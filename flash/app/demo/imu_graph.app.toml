@@ -1,6 +1,16 @@
 app_handle_name = "imu_graph"
 app_screen_name = "IMU Graph"
 app_screen_name_ja = "加速度グラフ"
-default_window_mode = "fullscreen"
-fullscreen_any_size = true   # lays itself out at any size: no 426x240 screen on a 640x360 one
+default_window_mode = "window"
+# A window beside the other demo (Body Sound left, IMU Graph right on a
+# 640x360 screen); it lays itself out at any size, so resizing works too.
+default_window_width = 248
+default_window_height = 330
+default_window_pos_x = 388
+default_window_pos_y = 18
+resizable = 1
+min_window_width = 200
+min_window_height = 150
+# F11 still makes it full screen, at any size.
+fullscreen_any_size = true
 single_instance = true
