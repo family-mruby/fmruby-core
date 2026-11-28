@@ -7,6 +7,8 @@
 #   ruby tools/imu/step_send.rb [--count N] [--cadence SPM] [--start N]
 #        [--node NAME] [--router tcp/127.0.0.1:7447] [--interactive]
 #        [--measure] [--wait SEC]
+#   ruby tools/imu/step_send.rb --accel SEC [--node NAME] [--shake-ms MS]
+#        [--phase DEG] [--hz F]
 #
 # --count N      steps to send (default 10), at --cadence steps per minute
 #                (default 110). "--cadence 90:20,140:20" walks 20 steps at
@@ -20,6 +22,16 @@
 #                to that frame being presented
 # --wait SEC     before the first step, the "state" value and a pause
 #                (default 1.5 s) so a reader learns the starting total
+#
+# --accel SEC    instead: SEC seconds of raw values on
+#                asterism/<node>/step/pedometer/accel at 20 Hz (x, y, z, m,
+#                m_peak, dyn, dyn_peak, rise, steps in mg, as the sensor
+#                app puts them): the board waved slowly (tilt swinging at
+#                --hz, default 0.5, shifted by --phase DEG, default 0) with
+#                a shake every --shake-ms (default 900; 0 none) whose
+#                dyn_peak varies between 300 and 1800 mg. Each shake is
+#                also a step on the step topic. Two runs with different
+#                --node look like two boards.
 #
 # Every 3 s without a step it repeats the last value (event "repeat"), as
 # the app does. Needs the asterism gem.
@@ -39,6 +51,10 @@ start = 0
 interactive = false
 measure = false
 wait = 1.5
+accel_sec = 0.0
+shake_ms = 900
+phase = 0.0
+wave_hz = 0.5
 args = ARGV.dup
 until args.empty?
   a = args.shift
@@ -57,6 +73,10 @@ until args.empty?
   when "--interactive" then interactive = true
   when "--measure" then measure = true
   when "--wait" then wait = args.shift.to_f
+  when "--accel" then accel_sec = args.shift.to_f
+  when "--shake-ms" then shake_ms = args.shift.to_i
+  when "--phase" then phase = args.shift.to_f
+  when "--hz" then wave_hz = args.shift.to_f
   when "-h", "--help"
     puts File.read(__FILE__)[/\A.*?\n\n/m].lines.drop(1).map { _1.sub(/^# ?/, "") }.join
     exit
@@ -145,7 +165,41 @@ Asterism.connect(router, node: node, app: "step") do |net|
   puts "#{key}: state, steps #{w.steps}"
   sleep wait
 
-  if interactive
+  if accel_sec > 0
+    acc = net.publish("pedometer/accel")
+    rng = Random.new(node.sum)
+    t0 = now_ms
+    next_shake = t0 + (shake_ms > 0 ? shake_ms : Float::INFINITY)
+    last_repeat = t0
+    shakes = 0
+    while (now = now_ms) - t0 < accel_sec * 1000
+      t = (now - t0) / 1000.0
+      a = (Math::PI / 180) * (70 * Math.sin(2 * Math::PI * wave_hz * t + phase * Math::PI / 180))
+      x = (1000 * Math.sin(a)).round
+      z = (1000 * Math.cos(a)).round
+      y = (250 * Math.sin(2 * Math::PI * wave_hz * 0.37 * t)).round
+      dyn = rng.rand(-25..25)
+      peak = dyn.abs
+      if now >= next_shake
+        peak = rng.rand(300..1800)
+        dyn = peak / 2
+        next_shake = now + shake_ms * (0.7 + 0.6 * rng.rand)
+        shakes += 1
+        put.call(w.step)
+        last_repeat = now
+      end
+      m = Math.sqrt(x * x + y * y + z * z).round
+      acc.put({ "x" => x, "y" => y, "z" => z, "m" => m, "m_peak" => m + peak, "dyn" => dyn,
+                "dyn_peak" => peak, "rise" => 150, "steps" => w.steps })
+      if now - last_repeat > 3000
+        put.call(w.value("repeat"))
+        last_repeat = now
+      end
+      rest = 0.05 - (now_ms - now) / 1000.0
+      sleep rest if rest > 0
+    end
+    puts "#{node}: #{accel_sec} s of accel, #{shakes} shakes"
+  elsif interactive
     puts "Enter: one step, q: stop"
     q = Queue.new
     Thread.new { $stdin.each_line { |l| q << l }; q << :eof }
