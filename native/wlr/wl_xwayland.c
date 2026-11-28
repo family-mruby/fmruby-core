@@ -51,6 +51,7 @@ static void x11_map(struct wl_listener *l, void *data)
     comp_route_window_add(&s.route, w->id, xs->width, xs->height, parent, name);
     if (xs->title != NULL) comp_route_notice(&s.route, COMP_NOTICE_TITLE, w->id, 0, 0, 0, 0, xs->title);
     w->told_state = COMP_STATE_NONE;
+    w->fs = false;
     if (xs->maximized_horz && xs->maximized_vert) {
         comp_route_notice(&s.route, COMP_NOTICE_MAXIMIZE, w->id, 1, 0, 0, 0, NULL);
     }
@@ -63,12 +64,15 @@ static void x11_map(struct wl_listener *l, void *data)
                                                                      : "its own (two title bars)",
             name, rel);
     apply_layout();
+    /* _NET_WM_STATE_FULLSCREEN set before it was mapped. */
+    if (xs->fullscreen) set_fullscreen(w, true, "asked before it was shown");
 }
 
 static void x11_unmap(struct wl_listener *l, void *data)
 {
     (void)data;
     window_t *w = wl_container_of(l, w, unmap);
+    if (w->fs) set_fullscreen(w, false, "gone");
     w->mapped = false;
     if (w->content != NULL) {
         wlr_scene_node_destroy(&w->content->node);
@@ -123,6 +127,11 @@ static void x11_request_configure(struct wl_listener *l, void *data)
     struct wlr_xwayland_surface_configure_event *ev = data;
     struct wlr_xwayland_surface *xs = w->xs;
     const comp_window_t *cw = w->mapped && !w->or_win ? comp_route_window(&s.route, w->id) : NULL;
+    if (w->mapped && !w->or_win && w->fs) {
+        /* Fullscreen: the whole output, whatever it asks. */
+        wlr_xwayland_surface_configure(xs, 0, 0, (uint16_t)s.route.out_w, (uint16_t)s.route.out_h);
+        return;
+    }
     if (cw == NULL || !cw->placed) {
         wlr_xwayland_surface_configure(xs, ev->x, ev->y, ev->width, ev->height);
         return;
@@ -158,7 +167,7 @@ static void x11_set_geometry(struct wl_listener *l, void *data)
         return;
     }
     const comp_window_t *cw = comp_route_window(&s.route, w->id);
-    if (cw != NULL && (cw->w != xs->width || cw->h != xs->height)) {
+    if (!w->fs && cw != NULL && (cw->w != xs->width || cw->h != xs->height)) {
         comp_route_window_resize(&s.route, w->id, xs->width, xs->height);
     }
 }
@@ -209,6 +218,21 @@ static void x11_request_maximize(struct wl_listener *l, void *data)
     w->told_state = -1;   /* tell it again, whatever Family mruby decides */
 }
 
+/* _NET_WM_STATE_FULLSCREEN asked by the program: granted by the compositor
+ * (set_fullscreen), as for an xdg window. */
+static void x11_request_fullscreen(struct wl_listener *l, void *data)
+{
+    (void)data;
+    window_t *w = wl_container_of(l, w, x_request_fullscreen);
+    if (!w->mapped || w->or_win) return;
+    bool on = w->xs->fullscreen;
+    if (on != w->fs) {
+        fprintf(stderr, "native: compositor: window %d (X11) asked to be %s\n", w->id,
+                on ? "fullscreen" : "no longer fullscreen");
+    }
+    set_fullscreen(w, on, "asked");
+}
+
 static void x11_destroy(struct wl_listener *l, void *data)
 {
     (void)data;
@@ -225,6 +249,7 @@ static void x11_destroy(struct wl_listener *l, void *data)
     wl_list_remove(&w->request_move.link);
     wl_list_remove(&w->request_resize.link);
     wl_list_remove(&w->x_request_maximize.link);
+    wl_list_remove(&w->x_request_fullscreen.link);
     wl_list_remove(&w->link);
     wlr_scene_node_destroy(&w->tree->node);
     wlr_scene_node_destroy(&w->popups->node);
@@ -270,6 +295,8 @@ static void x11_new_surface(struct wl_listener *l, void *data)
     wl_signal_add(&xs->events.request_resize, &w->request_resize);
     w->x_request_maximize.notify = x11_request_maximize;
     wl_signal_add(&xs->events.request_maximize, &w->x_request_maximize);
+    w->x_request_fullscreen.notify = x11_request_fullscreen;
+    wl_signal_add(&xs->events.request_fullscreen, &w->x_request_fullscreen);
     wl_list_insert(&s.windows, &w->link);
 }
 

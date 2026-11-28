@@ -136,11 +136,12 @@ typedef struct window {
     struct wl_listener set_title, request_move, request_resize, request_maximize, request_fullscreen;
     struct wl_listener set_parent;
     int told_state;                         /* COMP_STATE_* last told to it (L13) */
+    bool fs;                                /* fullscreen: asked by it, granted and told */
 #if WLR_HAS_XWAYLAND
     struct wlr_xwayland_surface *xs;        /* WIN_X11 */
     bool or_win;                            /* override-redirect: a menu or tooltip, no stand-in */
     struct wl_listener associate, dissociate, request_configure, set_geometry;
-    struct wl_listener x_request_maximize;
+    struct wl_listener x_request_maximize, x_request_fullscreen;
 #endif
 } window_t;
 
@@ -222,6 +223,8 @@ struct output_wlr_state {
     struct wlr_scene_rect *black;
     struct wlr_scene_tree *windows_tree;
     struct wlr_scene_buffer *picture;
+    struct wlr_scene_tree *fullscreen_tree; /* a fullscreen window over the picture */
+    struct wlr_scene_rect *fs_black;        /* ...on black over the whole output, while one shows */
     struct wlr_scene_tree *popups_tree;
     struct wlr_scene_tree *ime_tree;        /* the IME's candidates and composing text (L12b) */
     struct wlr_scene_tree *lock_tree;       /* the screen lock, over everything (L13) */
@@ -366,6 +369,10 @@ bool surface_origin(struct wlr_surface *surface, int *x, int *y);
 void apply_focus(void);
 void take_from_fmrb(void);
 void begin_grab(window_t *w, grab_mode_t mode, uint32_t edges);
+/* Fullscreen: the window shown over everything, NULL none (one that
+ * is fullscreen and has the keyboard); grant or end a window's. */
+window_t *fullscreen_shown(void);
+void set_fullscreen(window_t *w, bool on, const char *why);
 extern const float s_black[4];
 void new_toplevel(struct wl_listener *l, void *data);
 void new_popup(struct wl_listener *l, void *data);

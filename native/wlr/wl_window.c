@@ -142,6 +142,16 @@ void take_from_fmrb(void)
         }
         if (ch & COMP_PLACE_FOCUS) {
             apply_focus();
+            /* A fullscreen window shows or hides with its stand-in's keyboard. */
+            if (!(ch & (COMP_PLACE_MOVED | COMP_PLACE_ORDER))) {
+                window_t *fw;
+                wl_list_for_each(fw, &s.windows, link) {
+                    if (!fw->fs) continue;
+                    apply_layout();
+                    recheck_pointer();
+                    break;
+                }
+            }
             fprintf(stderr, "native: compositor: keyboard to %s%d (Family mruby's focus)\n",
                     pl.focus == COMP_FMRB ? "Family mruby " : "window ", comp_route_focus(&s.route));
         }
@@ -167,6 +177,52 @@ void take_from_fmrb(void)
     }
 }
 
+/* --------------------------------------------------------- fullscreen */
+
+/* The fullscreen window shown: one that is fullscreen and whose stand-in
+ * has Family mruby's keyboard. Another window taking the keyboard (Ctrl+Tab,
+ * a click on a stand-in) hides it -- it stays fullscreen -- and it shows
+ * again when the keyboard comes back. */
+window_t *fullscreen_shown(void)
+{
+    int focus = comp_route_focus(&s.route);
+    if (focus == COMP_FMRB) return NULL;
+    window_t *w = window_by_id(focus);
+    if (w == NULL || !w->fs || !w->mapped || is_or(w)) return NULL;
+    return w;
+}
+
+/* Grant (or end) a window's fullscreen: the compositor's alone, Family
+ * mruby's stand-in keeps its place. On, the window's tree moves to the
+ * fullscreen layer over the picture and takes the whole output
+ * (apply_window); off, it goes back under the picture and is asked its
+ * stand-in's size again. */
+void set_fullscreen(window_t *w, bool on, const char *why)
+{
+    if (on && (!w->mapped || w->id <= 0 || is_or(w))) on = false;
+    if (w->fs == on) return;
+    w->fs = on;
+    wlr_scene_node_reparent(&w->tree->node, on ? s.fullscreen_tree : s.windows_tree);
+    if (!on) {
+        /* Asked its stand-in's size and place again (apply_window). */
+        w->asked_w = w->asked_h = 0;
+        w->asked_x = w->asked_y = INT32_MIN;
+        w->hold_until_ms = 0;
+    }
+#if WLR_HAS_XWAYLAND
+    if (w->kind == WIN_X11) {
+        wlr_xwayland_surface_set_fullscreen(w->xs, on);
+    } else
+#endif
+    if (w->toplevel->base->initialized) {
+        wlr_xdg_toplevel_set_fullscreen(w->toplevel, on);
+    }
+    fprintf(stderr, "native: compositor: window %d %s (%s)%s\n", w->id, on ? "fullscreen" : "no longer fullscreen",
+            why, on && comp_route_focus(&s.route) != w->id ? "; shown when its stand-in has the keyboard" : "");
+    apply_layout();
+    recheck_pointer();
+}
+
 /* ------------------------------------------------------------ windows */
 
 static void window_map(struct wl_listener *l, void *data)
@@ -186,18 +242,22 @@ static void window_map(struct wl_listener *l, void *data)
     w->told_state = COMP_STATE_NONE;
     /* Asked before it was mapped (a program that starts maximized). */
     if (w->toplevel->requested.maximized) comp_route_notice(&s.route, COMP_NOTICE_MAXIMIZE, w->id, 1, 0, 0, 0, NULL);
+    w->fs = false;
     char rel[32] = "";
     if (parent > 0) snprintf(rel, sizeof(rel), ", a dialog of window %d", parent);
     fprintf(stderr, "native: compositor: window %d \"%s\" %dx%d (decoration: %s; app id %s, named %s%s)\n", w->id,
             w->toplevel->title ? w->toplevel->title : "", g.width, g.height,
             w->deco != NULL ? "server side" : "none asked", app_id, name, rel);
     apply_layout();
+    /* Asked before it was mapped (a browser started fullscreen). */
+    if (w->toplevel->requested.fullscreen) set_fullscreen(w, true, "asked before it was shown");
 }
 
 static void window_unmap(struct wl_listener *l, void *data)
 {
     (void)data;
     window_t *w = wl_container_of(l, w, unmap);
+    if (w->fs) set_fullscreen(w, false, "gone");
     w->mapped = false;
     int focus = comp_route_focus(&s.route);
     comp_route_window_remove(&s.route, w->id);
@@ -217,9 +277,10 @@ static void window_commit(struct wl_listener *l, void *data)
          * frame is ours. */
         wlr_xdg_toplevel_set_size(w->toplevel, 0, 0);
         /* Maximize is offered (L13): Family mruby's window operations do
-         * it. Fullscreen is not. */
+         * it. Fullscreen too: the compositor grants it (set_fullscreen). */
         if (wl_resource_get_version(w->toplevel->resource) >= XDG_TOPLEVEL_WM_CAPABILITIES_SINCE_VERSION) {
-            wlr_xdg_toplevel_set_wm_capabilities(w->toplevel, WLR_XDG_TOPLEVEL_WM_CAPABILITIES_MAXIMIZE);
+            wlr_xdg_toplevel_set_wm_capabilities(w->toplevel, WLR_XDG_TOPLEVEL_WM_CAPABILITIES_MAXIMIZE |
+                                                                  WLR_XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN);
         }
         if (w->deco != NULL) {
             wlr_xdg_toplevel_decoration_v1_set_mode(w->deco, WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE);
@@ -228,6 +289,12 @@ static void window_commit(struct wl_listener *l, void *data)
     }
     if (!w->mapped) return;
     struct wlr_box g = w->toplevel->base->geometry;
+    if (w->fs) {
+        /* Fullscreen: its size is the output's, nothing for the stand-in;
+         * the cut follows the geometry's offset. */
+        set_clip(w, &w->tree->node, (struct wlr_box){ g.x, g.y, s.route.out_w, s.route.out_h });
+        return;
+    }
     const comp_window_t *cw = comp_route_window(&s.route, w->id);
     if (cw != NULL && (cw->w != g.width || cw->h != g.height)) {
         comp_route_window_resize(&s.route, w->id, g.width, g.height);
@@ -316,8 +383,8 @@ static void window_request_resize(struct wl_listener *l, void *data)
  * lays its stand-in out; the window is told the state with the places that
  * follow (tell_state). The protocol wants a configure in answer at once, so
  * one is sent with nothing changed yet. Before the window is mapped the
- * request waits (its requested state is read at the map). Fullscreen is not
- * offered: answered without a change. */
+ * request waits (its requested state is read at the map). Fullscreen is the
+ * compositor's own (set_fullscreen). */
 static void window_request_state(struct wlr_xdg_toplevel *t)
 {
     if (t->base->initialized) wlr_xdg_surface_schedule_configure(t->base);
@@ -339,6 +406,14 @@ static void window_request_fullscreen(struct wl_listener *l, void *data)
 {
     (void)data;
     window_t *w = wl_container_of(l, w, request_fullscreen);
+    if (w->mapped) {
+        bool on = w->toplevel->requested.fullscreen;
+        if (on != w->fs) {
+            fprintf(stderr, "native: compositor: window %d asked to be %s\n", w->id,
+                    on ? "fullscreen" : "no longer fullscreen");
+        }
+        set_fullscreen(w, on, "asked");
+    }
     window_request_state(w->toplevel);
 }
 
@@ -417,7 +492,15 @@ static void popup_unconstrain(popup_t *p)
     }
     struct wlr_box g = w->toplevel->base->current.geometry;
     int bx = 0, by = 0, bw = 0, bh = 0;
-    comp_route_picture_box(&s.route, cw->x - g.x, cw->y - g.y, &bx, &by, &bw, &bh);
+    if (w == fullscreen_shown()) {
+        /* Fullscreen: inside the output (the window's geometry at 0,0). */
+        bx = g.x;
+        by = g.y;
+        bw = s.route.out_w;
+        bh = s.route.out_h;
+    } else {
+        comp_route_picture_box(&s.route, cw->x - g.x, cw->y - g.y, &bx, &by, &bw, &bh);
+    }
     struct wlr_box box = { .x = bx, .y = by, .width = bw, .height = bh };
     wlr_xdg_popup_unconstrain_from_box(p->popup, &box);
 }

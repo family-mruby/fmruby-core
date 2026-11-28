@@ -22,6 +22,9 @@
 #   2. Super + left / right / up / down on the window in front: the halves
 #      (tiled left / right), maximized, back; the arrows never reach the
 #      window; the same for the editor
+#   2b. fullscreen: the client's request (wl_dialog "full") gives it the
+#      whole output over the picture, with the pointer and the keys; Ctrl+Tab
+#      away hides it, round the windows back to it shows it; "unfull" puts it back in its stand-in
 #   3. the screen lock: logind's Lock starts the lock program, which covers
 #      the screen; keys and clicks reach it and nothing else (Family mruby
 #      gets no input event, the window no key); the program dying leaves
@@ -65,6 +68,8 @@ KEY_RIGHT = 106
 KEY_UP = 103
 KEY_DOWN = 108
 KEY_A = 30
+KEY_LEFTCTRL = 29
+KEY_TAB = 15
 ARROWS = [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN].freeze
 
 opts = { engine: "standard", renderer: "pixman", keep: false }
@@ -433,6 +438,72 @@ class WinopsRun
     result("Super and the arrows lay the Linux window out",
            seq.all? { |x| x.include?(": true") } && arrows.empty? && tl && tr,
            "#{seq.join('; ')}; the arrows that reached the window: #{arrows.inspect}; told tiled left #{tl}, right #{tr}")
+
+    # ---- 2b. fullscreen: the client's request covers the whole output and
+    # takes the pointer and the keys; Ctrl+Tab away hides it (still
+    # fullscreen), back shows it; its unfullscreen puts it back in its stand-in
+    d2 = win(info, dlg)
+    l0 = client_log("wl_dialog").lines.size
+    tell("wl_dialog", "full")
+    fs_on = try_wait(10) { info["fullscreen"] == "#{dlg}s" }
+    sleep 1.0
+    got = client_log("wl_dialog").lines.drop(l0)
+    told_full = got.any? { |x| x.start_with?("states parent") && x.include?(" full") }
+    size_full = got.grep(/^configure parent/).last.to_s.split.drop(2).map(&:to_i)
+    out_sz = @info["out"].split("x").map(&:to_i)
+    img = grim("fullscreen_on")
+    green = count(img, GREEN)
+    l1 = client_log("wl_dialog").lines.size
+    comp("click", 4, out_sz[1] - 4)
+    tap(KEY_A)
+    sleep 0.6
+    got = client_log("wl_dialog").lines.drop(l1)
+    pressed = got.grep(/^button parent 272 1 /).last.to_s.split.drop(4).map(&:to_f)
+    keyed = got.any? { |x| x.start_with?("key parent #{KEY_A} 1") }
+    result("a fullscreen request covers the output and takes the input",
+           fs_on && told_full && size_full == out_sz && green > out_sz[0] * out_sz[1] * 95 / 100 &&
+             pressed.size == 2 && (pressed[0] - 4).abs <= 1 && (pressed[1] - (out_sz[1] - 4)).abs <= 1 && keyed,
+           "shown #{fs_on ? true : false} (fullscreen told #{told_full}, configure #{size_full.join('x')}, output " \
+           "#{out_sz.join('x')}); #{green} of #{out_sz[0] * out_sz[1]} pixels its green; a press at its corner " \
+           "#{pressed.inspect}, a key #{keyed}")
+    key(KEY_LEFTCTRL, true)
+    tap(KEY_TAB)
+    key(KEY_LEFTCTRL, false)
+    hid = try_wait(10) { (i = info)["fullscreen"] == dlg.to_s && i["focus"].to_i != dlg }
+    sleep 0.8
+    green_hid = count(grim("fullscreen_hidden"), GREEN)
+    # Ctrl+Tab goes round the windows: on until it is the window's turn again.
+    again = nil
+    tabs = 1
+    6.times do
+      key(KEY_LEFTCTRL, true)
+      tap(KEY_TAB)
+      key(KEY_LEFTCTRL, false)
+      tabs += 1
+      again = try_wait(3) { info["fullscreen"] == "#{dlg}s" }
+      break if again
+    end
+    sleep 0.8
+    green_again = count(grim("fullscreen_again"), GREEN)
+    result("Ctrl+Tab away hides the fullscreen window, back shows it",
+           hid && again && green_hid < out_sz[0] * out_sz[1] / 4 && green_again > out_sz[0] * out_sz[1] * 95 / 100,
+           "hidden #{hid ? true : false} (#{green_hid} green pixels), shown again #{again ? true : false} " \
+           "(#{green_again}, after #{tabs} Ctrl+Tab)")
+    l2 = client_log("wl_dialog").lines.size
+    tell("wl_dialog", "unfull")
+    fs_off = try_wait(10) { info["fullscreen"] == "-" }
+    sleep 1.2
+    got = client_log("wl_dialog").lines.drop(l2)
+    told_off = got.any? { |x| x.start_with?("states parent") && !x.include?(" full") }
+    size_off = got.grep(/^configure parent/).last.to_s.split.drop(2).map(&:to_i)
+    d3 = win(info, dlg)
+    green_off = count(grim("fullscreen_off"), GREEN)
+    result("its unfullscreen puts it back in its stand-in",
+           fs_off && told_off && size_off == [d3[:w], d3[:h]] && d3[:fw] == d2[:fw] && d3[:fh] == d2[:fh] &&
+             d3[:x] == d2[:x] && d3[:y] == d2[:y] && green_off < out_sz[0] * out_sz[1] / 2,
+           "back #{fs_off ? true : false} (told #{told_off}, configure #{size_off.join('x')}), the window " \
+           "#{d3[:w]}x#{d3[:h]} at (#{d3[:x]},#{d3[:y]}) (was #{d2[:w]}x#{d2[:h]} at (#{d2[:x]},#{d2[:y]})); " \
+           "#{green_off} green pixels")
 
     # ---- 3. the screen lock: logind's Lock
     tell("wl_dialog", "quit")

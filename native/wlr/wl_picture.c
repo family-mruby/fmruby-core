@@ -154,9 +154,55 @@ void set_clip(window_t *w, struct wlr_scene_node *node, struct wlr_box box)
     wlr_scene_subsurface_tree_set_clip(node, &box);
 }
 
+/* A fullscreen window (set_fullscreen): in the fullscreen layer at the
+ * output's top-left, the whole output's size, shown while its stand-in has
+ * the keyboard. Its backdrop stays at the stand-in, so the stand-in's hole
+ * shows its frame's colour while it is hidden. */
+static void apply_fullscreen_window(window_t *w, const comp_window_t *cw)
+{
+    bool shown = w == fullscreen_shown();
+    wlr_scene_node_set_enabled(&w->tree->node, shown);
+    wlr_scene_node_set_enabled(&w->popups->node, shown);
+    wlr_scene_node_set_position(&w->tree->node, 0, 0);
+    wlr_scene_node_set_position(&w->popups->node, 0, 0);
+    int ww = 0, wh = 0;
+    bool back = cw != NULL && cw->placed && cw->visible && comp_route_wanted_size(&s.route, w->id, &ww, &wh);
+    wlr_scene_node_set_enabled(&w->backdrop->node, back);
+    if (back) {
+        wlr_scene_node_set_position(&w->backdrop->node, cw->x, cw->y);
+        wlr_scene_rect_set_size(w->backdrop, ww, wh);
+        set_backdrop_colour(w, cw);
+    }
+    int ow = s.route.out_w, oh = s.route.out_h;
+    if (!w->mapped || ow <= 0 || oh <= 0) return;
+#if WLR_HAS_XWAYLAND
+    if (w->kind == WIN_X11) {
+        if (w->content != NULL) set_clip(w, &w->content->node, (struct wlr_box){ 0, 0, ow, oh });
+        if (ow != w->asked_w || oh != w->asked_h || w->asked_x != 0 || w->asked_y != 0) {
+            w->asked_x = w->asked_y = 0;
+            w->asked_w = ow;
+            w->asked_h = oh;
+            wlr_xwayland_surface_configure(w->xs, 0, 0, (uint16_t)ow, (uint16_t)oh);
+        }
+        return;
+    }
+#endif
+    struct wlr_box g = w->toplevel->base->geometry;
+    set_clip(w, &w->tree->node, (struct wlr_box){ g.x, g.y, ow, oh });
+    if (ow != w->asked_w || oh != w->asked_h) {
+        w->asked_w = ow;
+        w->asked_h = oh;
+        w->asked_serial = wlr_xdg_toplevel_set_size(w->toplevel, ow, oh);
+    }
+}
+
 void apply_window(window_t *w)
 {
     const comp_window_t *cw = comp_route_window(&s.route, w->id);
+    if (w->fs) {
+        apply_fullscreen_window(w, cw);
+        return;
+    }
     bool on = w->mapped && cw != NULL && cw->visible;
     wlr_scene_node_set_enabled(&w->tree->node, on);
     wlr_scene_node_set_enabled(&w->popups->node, on);
@@ -218,7 +264,16 @@ void popup_clip(popup_t *p)
     wlr_scene_node_coords(&p->tree->node, &tx, &ty);
     struct wlr_box g = p->popup->base->current.geometry;
     int bx = 0, by = 0, bw = 0, bh = 0;
-    comp_route_picture_box(&s.route, tx - g.x, ty - g.y, &bx, &by, &bw, &bh);
+    window_t *fw = fullscreen_shown();
+    if (fw != NULL && fw->id == p->win_id) {
+        /* A fullscreen window's: cut at the output's edge. */
+        bx = -(tx - g.x);
+        by = -(ty - g.y);
+        bw = s.route.out_w;
+        bh = s.route.out_h;
+    } else {
+        comp_route_picture_box(&s.route, tx - g.x, ty - g.y, &bx, &by, &bw, &bh);
+    }
     struct wlr_box clip = { .x = bx, .y = by, .width = bw, .height = bh };
     wlr_scene_subsurface_tree_set_clip(&p->tree->node, &clip);
 }
@@ -295,6 +350,12 @@ void apply_layout(void)
         wlr_scene_node_raise_to_top(&w->popups->node);
         apply_window(w);
     }
+    /* A fullscreen window shown: on black over the whole output, over the
+     * picture (and any other fullscreen window, hidden anyway). */
+    window_t *fw = fullscreen_shown();
+    wlr_scene_rect_set_size(s.fs_black, r->out_w, r->out_h);
+    wlr_scene_node_set_enabled(&s.fs_black->node, fw != NULL);
+    if (fw != NULL) wlr_scene_node_raise_to_top(&fw->tree->node);
     /* X11 menus and tooltips over every window's popups. */
     window_t *w;
     wl_list_for_each_reverse(w, &s.windows, link) {

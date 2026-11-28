@@ -317,20 +317,29 @@ static struct wlr_surface *surface_at(int id, double cx, double cy, double *sx, 
     const comp_window_t *cw = comp_route_window(&s.route, id);
     if (cw == NULL) return NULL;
     struct wlr_box g = win_geometry(w);
-    *sx = cx - cw->x + g.x;
-    *sy = cy - cw->y + g.y;
+    /* Fullscreen: its origin is the output's top-left. */
+    int ox = w->fs ? 0 : cw->x, oy = w->fs ? 0 : cw->y;
+    *sx = cx - ox + g.x;
+    *sy = cy - oy + g.y;
     return win_surface(w);
 }
 
-/* What the point (x, y) of the layout is over: a popup, a hole (with the
- * window's surface there), or Family mruby. */
+/* What the point (x, y) of the layout is over: a popup, a fullscreen
+ * window (all of the output), a hole (with the window's surface there), or
+ * Family mruby. */
 ptr_hit_t point_hit(double x, double y)
 {
     ptr_hit_t p = { 0 };
     int pid = popup_at(x, y, &p.surf, &p.sx, &p.sy);
+    window_t *fw = fullscreen_shown();
     if (pid != COMP_FMRB) {
         p.hit.target = pid;
         p.popup = true;
+    } else if (fw != NULL) {
+        p.hit.target = fw->id;
+        p.hit.x = (int)x;
+        p.hit.y = (int)y;
+        p.hit.fx = p.hit.fy = -1;
     } else {
         p.hit = comp_route_at(&s.route, (int)x, (int)y);
     }
@@ -560,6 +569,14 @@ static void end_grab(void)
  * place it landed in frame coordinates is in the hit. */
 comp_hit_t press_focus(double cx, double cy, uint32_t time_msec, uint32_t button)
 {
+    /* A fullscreen window shown has every press (no frame pixel under it:
+     * fx, fy -1, nothing for Family mruby); it has the keyboard already. */
+    window_t *fw = fullscreen_shown();
+    if (fw != NULL) {
+        close_popups(fw->id);
+        press_x11_menus(fw->id, cx, cy, time_msec, button);
+        return (comp_hit_t){ .target = fw->id, .x = (int)cx, .y = (int)cy, .fx = -1, .fy = -1 };
+    }
     /* Menus close on a press outside them (but on their own window,
      * which closes them itself as it sees fit). */
     int under = comp_route_at(&s.route, (int)cx, (int)cy).target;
@@ -620,7 +637,7 @@ void cursor_button(struct wl_listener *l, void *data)
             if (h.target != COMP_FMRB) {
                 /* Family mruby gets the press too, at the frame pixel: its
                  * window manager raises and focuses the stand-in. */
-                if (b != 0) {
+                if (b != 0 && h.fx >= 0) {
                     fmrb_press(h.fx, h.fy, b, true);
                     s.pointer_fmrb_too = true;
                 }

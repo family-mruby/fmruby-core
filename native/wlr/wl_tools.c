@@ -98,7 +98,8 @@ static void tool_wheel(int notches)
  *                        view=VX,VY,VWxVH vscale=S vat=X,Y focus=F
  *                        windows=ID:WxH+X+Y/FXxFY+FWxFH/V,... ptr=ID:SX,SY
  *                        cursor=fmrb|window keymap=us|jp socket=NAME
- *                        renderer=R": each window's size and place on the
+ *                        renderer=R ... fullscreen=ID[s],...|-" (s: shown)
+ *                        : each window's size and place on the
  *                        output, its content rectangle in frame coordinates
  *                        and whether it shows (V 1/0), bottom to top; the
  *                        last pointer position sent to a window
@@ -219,6 +220,18 @@ bool wlr_ctl(const char *req, char *out, size_t cap)
             n += snprintf(out + n, cap - (size_t)n, "%s%d:%s", i ? "," : "", cw->id, st);
         }
         if (n > 0 && (size_t)n < cap && r->n == 0) n += snprintf(out + n, cap - (size_t)n, "-");
+        /* The fullscreen windows (id, s when shown), "-" none. */
+        if (n > 0 && (size_t)n < cap) n += snprintf(out + n, cap - (size_t)n, " fullscreen=");
+        {
+            window_t *fw = fullscreen_shown();
+            int nf = 0;
+            window_t *ww;
+            wl_list_for_each(ww, &s.windows, link) {
+                if (!ww->fs || n <= 0 || (size_t)n >= cap) continue;
+                n += snprintf(out + n, cap - (size_t)n, "%s%d%s", nf++ ? "," : "", ww->id, ww == fw ? "s" : "");
+            }
+            if (nf == 0 && n > 0 && (size_t)n < cap) n += snprintf(out + n, cap - (size_t)n, "-");
+        }
         const char *lk = s.lk.locked ? (s.lk.lock != NULL ? "locked" : "dead") : (s.lk.awaiting ? "locking" : "none");
         if (n > 0 && (size_t)n < cap) {
             n += snprintf(out + n, cap - (size_t)n, " lock=%s locker=%s", lk, s.lk.available ? "yes" : "no");

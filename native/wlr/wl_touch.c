@@ -149,7 +149,7 @@ static void touch_down(struct wl_listener *l, void *data)
     if (!s.lk.locked && p.hit.target != COMP_FMRB && p.surf != NULL && wlr_surface_accepts_touch(p.surf, s.seat)) {
         if (!p.popup) {
             comp_hit_t h = press_focus(px, py, ev->time_msec, BTN_LEFT);
-            if (h.target != COMP_FMRB) {
+            if (h.target != COMP_FMRB && h.fx >= 0) {
                 /* Family mruby's window manager raises the stand-in. */
                 fmrb_press(h.fx, h.fy, 1, true);
                 pt->fmrb_too = true;

@@ -19,6 +19,9 @@
  *                       pointer (a grab) once it shows, and closed by a press
  *                       outside it
  *   unmenu              the menu destroyed
+ *   full / unfull       the parent asks to be fullscreen / no longer
+ *                       (_NET_WM_STATE_FULLSCREEN, the client message to the
+ *                       root a toolkit sends)
  *   own W H             the parent asks to be W x H (a size of its own,
  *                       L15) and turns magenta
  *   quit                end
@@ -142,6 +145,16 @@ static void command(char *line)
         if (menu != 0) XDestroyWindow(d, menu);
         menu = 0;
         menu_w = menu_h = 0;
+    } else if (strcmp(line, "full") == 0 || strcmp(line, "unfull") == 0) {
+        XEvent e = { 0 };
+        e.xclient.type = ClientMessage;
+        e.xclient.window = parent;
+        e.xclient.message_type = XInternAtom(d, "_NET_WM_STATE", False);
+        e.xclient.format = 32;
+        e.xclient.data.l[0] = strcmp(line, "full") == 0 ? 1 : 0;   /* _NET_WM_STATE_ADD / _REMOVE */
+        e.xclient.data.l[1] = (long)XInternAtom(d, "_NET_WM_STATE_FULLSCREEN", False);
+        e.xclient.data.l[3] = 1;                                     /* a normal application */
+        XSendEvent(d, DefaultRootWindow(d), False, SubstructureRedirectMask | SubstructureNotifyMask, &e);
     } else if (strcmp(line, "quit") == 0) {
         quit = true;
     } else {

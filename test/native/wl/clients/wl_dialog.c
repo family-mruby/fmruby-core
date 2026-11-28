@@ -26,6 +26,7 @@
  *                       button press's serial when there is one
  *   unpopup             the popup destroyed
  *   max / unmax         the parent asks to be maximized / no longer (L13)
+ *   full / unfull       the parent asks to be fullscreen / no longer
  *   sub W H             the parent gets a subsurface of W x H at its top-left
  *                       (L15: a browser draws its page into one), magenta,
  *                       made after the parent is shown (desynchronized)
@@ -44,7 +45,7 @@
  * (keyboard focus), "dialog closed by its button", "close parent|dialog"
  * (the compositor asked), "states parent|dialog [max] [tl] [tr] [act]"
  * after each toplevel configure (the states it carries: maximized, tiled
- * left, tiled right, activated).
+ * left, tiled right, activated, fullscreen as " full").
  *
  * A test program, not part of the product: plain libc and libwayland.
  */
@@ -204,7 +205,8 @@ static void top_configure(void *data, struct xdg_toplevel *t, int32_t w, int32_t
         const char *name = *st == XDG_TOPLEVEL_STATE_MAXIMIZED ? " max"
                          : *st == XDG_TOPLEVEL_STATE_TILED_LEFT ? " tl"
                          : *st == XDG_TOPLEVEL_STATE_TILED_RIGHT ? " tr"
-                         : *st == XDG_TOPLEVEL_STATE_ACTIVATED ? " act" : "";
+                         : *st == XDG_TOPLEVEL_STATE_ACTIVATED ? " act"
+                         : *st == XDG_TOPLEVEL_STATE_FULLSCREEN ? " full" : "";
         if (n > 0 && (size_t)n < sizeof(line)) n += snprintf(line + n, sizeof(line) - (size_t)n, "%s", name);
     }
     say("%s", line);
@@ -632,6 +634,10 @@ static void command(char *line)
         xdg_toplevel_set_maximized(c.parent.top);
     } else if (strcmp(line, "unmax") == 0) {
         xdg_toplevel_unset_maximized(c.parent.top);
+    } else if (strcmp(line, "full") == 0) {
+        xdg_toplevel_set_fullscreen(c.parent.top, NULL);
+    } else if (strcmp(line, "unfull") == 0) {
+        xdg_toplevel_unset_fullscreen(c.parent.top);
     } else if (strcmp(line, "remap") == 0) {
         wl_surface_attach(c.parent.surface, NULL, 0, 0);
         wl_surface_commit(c.parent.surface);

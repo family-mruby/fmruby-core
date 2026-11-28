@@ -83,7 +83,15 @@
  *               Super+arrows, which wl_input.c takes from the keyboard
  *               whoever has it) lay the stand-in out; each window is told
  *               how it is laid out (maximized, tiled left / right).
- *               Fullscreen requests are answered without a change.
+ *   fullscreen  a window's request (xdg set_fullscreen, X11
+ *               _NET_WM_STATE_FULLSCREEN; a browser's Fullscreen API, a
+ *               presentation) is granted by the compositor alone: the
+ *               window takes the whole output, over the picture, on black
+ *               (wl_window.c set_fullscreen). It shows while its stand-in
+ *               has the keyboard; Ctrl+Tab to another window hides it (it
+ *               stays fullscreen, its stand-in's hole shows black) and
+ *               back shows it again. Pointer and keys go to it while it
+ *               shows. Asked off, unmapped: back to its stand-in's place.
  *   lock        ext-session-lock: see wl_screen_lock.c. The lock
  *               program (compositor.locker) is started by the power menu's
  *               Lock and by logind's Lock and PrepareForSleep
@@ -566,6 +574,11 @@ static bool wlr_open(const native_machine_t *m, char *why, size_t why_len)
     s.windows_tree = wlr_scene_tree_create(&s.scene->tree);
     s.picture = wlr_scene_buffer_create(&s.scene->tree, NULL);
     wlr_scene_buffer_set_filter_mode(s.picture, WLR_SCALE_FILTER_NEAREST);
+    /* A fullscreen window over the picture, on black over the whole output
+     * (set_fullscreen); the popups and menus over it. */
+    s.fullscreen_tree = wlr_scene_tree_create(&s.scene->tree);
+    s.fs_black = wlr_scene_rect_create(s.fullscreen_tree, 0, 0, black);
+    wlr_scene_node_set_enabled(&s.fs_black->node, false);
     s.popups_tree = wlr_scene_tree_create(&s.scene->tree);
     /* The IME's candidates and Family mruby's composing text over all. */
     s.ime_tree = wlr_scene_tree_create(&s.scene->tree);
@@ -575,7 +588,7 @@ static bool wlr_open(const native_machine_t *m, char *why, size_t why_len)
     s.new_output.notify = new_output;
     wl_signal_add(&s.backend->events.new_output, &s.new_output);
     /* Version 5: the window is told which window-manager features there
-     * are (maximize, L13; no fullscreen, minimize or window menu). */
+     * are (maximize, L13; fullscreen; no minimize or window menu). */
     s.xdg_shell = wlr_xdg_shell_create(s.display, 5);
     s.new_toplevel.notify = new_toplevel;
     wl_signal_add(&s.xdg_shell->events.new_toplevel, &s.new_toplevel);

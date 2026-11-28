@@ -29,7 +29,8 @@
 #      overlaps it; a click on the parent brings the parent in front and the
 #      dialog with it, over the parent
 #   7. an X11 transient dialog: a stand-in, in the middle of its parent,
-#      the keyboard and keys, closed by its button
+#      the keyboard and keys, closed by its button; the parent's
+#      _NET_WM_STATE_FULLSCREEN gives it the whole output, and back
 #   8. an X11 menu (override-redirect) asked for across the picture's edge
 #      is moved inside it
 #   L9e: the parent clicked gives the dialog the keyboard as well (6); a
@@ -560,6 +561,29 @@ class DialogRun
            "stand-in #{stand_in?(xd[:id])}; the parent's content centre #{pc.inspect}, the dialog's #{dc.inspect}; " \
            "keyboard on #{inf['focus']} (the dialog #{xd[:id]}), #{xkeys} of 5 keys reached it; #{xblue} of " \
            "#{xfull} blue pixels; closed by its button #{xclosed}, gone #{xgone}; #{xout} pixels outside the picture")
+
+    # 7b. the X11 parent's _NET_WM_STATE_FULLSCREEN: the whole output over
+    #     the picture, then back in its stand-in
+    xp = win(info, xp[:id])
+    wclick(xp[:fx] + xp[:fw] / 2, xp[:fy] + xp[:fh] / 2)
+    sleep 0.5
+    out_sz = info["out"].split("x").map(&:to_i)
+    tell("x11_dialog", "full")
+    xfs = wait_for("the X11 window fullscreen", 10) { info["fullscreen"] == "#{xp[:id]}s" } rescue false
+    sleep 1.0
+    xconf = client_log("x11_dialog").lines.grep(/^configure parent/).last.to_s.split[2..].to_a.map(&:to_i)
+    xgreen = count(grim("x11_fullscreen"), GREEN)
+    tell("x11_dialog", "unfull")
+    xback = wait_for("the X11 window back", 10) { info["fullscreen"] == "-" } rescue false
+    sleep 1.0
+    xb = win(info, xp[:id])
+    xconf2 = client_log("x11_dialog").lines.grep(/^configure parent/).last.to_s.split[2..].to_a.map(&:to_i)
+    result("an X11 window's fullscreen, and back",
+           xfs && xconf == [0, 0, *out_sz] && xgreen > out_sz[0] * out_sz[1] * 95 / 100 && xback &&
+             xb[:fw] == xp[:fw] && xb[:fh] == xp[:fh] && xconf2[2, 2] == [xb[:w], xb[:h]],
+           "fullscreen #{xfs ? true : false} (configure #{xconf.inspect}, #{xgreen} of #{out_sz[0] * out_sz[1]} " \
+           "green pixels); back #{xback ? true : false} (configure #{xconf2.inspect}, its stand-in's content " \
+           "#{xb[:fw]}x#{xb[:fh]}, was #{xp[:fw]}x#{xp[:fh]})")
 
     # 8. an X11 menu across the picture's right edge
     mx = rect[0] + rect[2] - 60
