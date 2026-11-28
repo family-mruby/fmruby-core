@@ -27,6 +27,12 @@
  *                             mode when the output does not list it -- the
  *                             headless and nested outputs take any size)
  *              rotate         0 / 90 / 180 / 270, clockwise
+ *              output         wlroots: the output to use by its name
+ *                             ("HDMI-A-1"; "" = the first found). When
+ *                             that output is there at the start it is
+ *                             used, unturned (rotate is for a panel
+ *                             mounted sideways); else the first output,
+ *                             turned by rotate. One output is used.
  *              scale          "auto" (largest whole scale that fits; the
  *                             window's magnification 3 on sdl) or a number;
  *                             with screen.form "output" the divisor of the
@@ -155,6 +161,7 @@ typedef struct {
         char device[NATIVE_MACHINE_STR];
         char mode[32];                   /* "auto" or "1280x720[@60]" */
         int rotate;
+        char output[32];                 /* wlroots: the output's name, "" = the first */
         int scale;                       /* 0 = auto */
         bool fullscreen;                 /* sdl only */
         char look[8];                    /* "sharp" or "crt" (wlroots) */

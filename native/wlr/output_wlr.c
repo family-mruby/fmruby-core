@@ -44,6 +44,11 @@
  * source box), the Linux windows hidden as under any fullscreen app.
  * display.mode sets the output's mode (a custom one on the headless and
  * nested backends, for the tests and a window of a chosen size).
+ * display.output names the output to use (an HDMI monitor beside a PC's
+ * own panel): the outputs found while the backend starts are passed over
+ * until that one, which is used without display.rotate (that turns a
+ * panel mounted sideways); without it there, the first one found is used
+ * as before, turned. Still one output; one plugged in later is not taken.
  *
  * Pointer: over a hole (or a popup) it goes to that Linux window at the
  * output's own resolution, with wlroots' cursor (Family mruby's is hidden);
@@ -221,6 +226,8 @@ static void output_destroy(struct wl_listener *l, void *data)
     s.quit = true;
 }
 
+static void use_output(struct wlr_output *out, int rotate);
+
 static void new_output(struct wl_listener *l, void *data)
 {
     (void)l;
@@ -229,6 +236,27 @@ static void new_output(struct wl_listener *l, void *data)
         fprintf(stderr, "native: compositor: output %s not used (one output in L8)\n", out->name);
         return;
     }
+    if (s.want_output[0] != '\0') {
+        if (strcmp(out->name, s.want_output) == 0) {
+            if (s.spare_output != NULL) {
+                fprintf(stderr, "native: compositor: output %s not used (display.output is %s)\n",
+                        s.spare_output->name, s.want_output);
+                s.spare_output = NULL;
+            }
+            use_output(out, 0);
+        } else if (s.spare_output == NULL) {
+            s.spare_output = out;    /* used after the start if the named one never comes */
+        } else {
+            fprintf(stderr, "native: compositor: output %s not used (one output in L8)\n", out->name);
+        }
+        return;
+    }
+    use_output(out, s.rotate);
+}
+
+/* The output Family mruby draws on, turned by rotate (degrees). */
+static void use_output(struct wlr_output *out, int rotate)
+{
     wlr_output_init_render(out, s.allocator, s.renderer);
     struct wlr_output_state st;
     wlr_output_state_init(&st);
@@ -254,7 +282,7 @@ static void new_output(struct wl_listener *l, void *data)
      * did in the cage session (L7); the pointer turns with it. */
     static const enum wl_output_transform turns[] = { WL_OUTPUT_TRANSFORM_NORMAL, WL_OUTPUT_TRANSFORM_90,
                                                       WL_OUTPUT_TRANSFORM_180, WL_OUTPUT_TRANSFORM_270 };
-    int turn = (s.rotate / 90) & 3;
+    int turn = (rotate / 90) & 3;
     if (turn != 0) wlr_output_state_set_transform(&st, turns[turn]);
     wlr_output_commit_state(out, &st);
     wlr_output_state_finish(&st);
@@ -272,7 +300,7 @@ static void new_output(struct wl_listener *l, void *data)
     wlr_scene_output_layout_add_output(s.scene_layout, lo, s.scene_output);
     touch_map_output();
     fprintf(stderr, "native: compositor: output %s %dx%d, rotate %d\n", out->name, out->width, out->height,
-            s.rotate);
+            rotate);
     relayout();
 }
 
@@ -435,6 +463,7 @@ static bool wlr_open(const native_machine_t *m, char *why, size_t why_len)
     wl_list_init(&s.keyboards);
     snprintf(s.autostart, sizeof(s.autostart), "%s", m->compositor.autostart);
     s.rotate = m->display.rotate;
+    snprintf(s.want_output, sizeof(s.want_output), "%s", m->display.output);
     if (strcmp(m->display.mode, "auto") != 0 &&
         sscanf(m->display.mode, "%dx%d@%d", &s.mode_w, &s.mode_h, &s.mode_hz) < 2) {
         snprintf(why, why_len, "display.mode \"%s\" is not auto, WxH or WxH@Hz", m->display.mode);
@@ -550,6 +579,13 @@ static bool wlr_open(const native_machine_t *m, char *why, size_t why_len)
         snprintf(why, why_len, "the wlroots backend did not start");
         return false;
     }
+    /* display.output named an output that was not there: the first one. */
+    if (s.output == NULL && s.spare_output != NULL) {
+        fprintf(stderr, "native: compositor: output %s not found; using %s\n", s.want_output,
+                s.spare_output->name);
+        use_output(s.spare_output, s.rotate);
+    }
+    s.spare_output = NULL;
     /* The parent compositor (nested) is connected by now: from here on the
      * program's own children, and the Shell's "!" programs, see this one
      * (and this one's Xwayland, never the parent's X server). */

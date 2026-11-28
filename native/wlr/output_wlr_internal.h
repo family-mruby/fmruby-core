@@ -232,6 +232,8 @@ struct output_wlr_state {
     struct wlr_compositor *compositor;
     struct wlr_session *session;            /* on a console: the seat (logind / seatd) */
     int rotate;                             /* display.rotate: the output's transform */
+    char want_output[32];                   /* display.output: the output to use, "" = the first */
+    struct wlr_output *spare_output;        /* the first output passed over for want_output */
     int mode_w, mode_h, mode_hz;            /* display.mode, 0x0 = the output's preferred */
 #if WLR_HAS_XWAYLAND
     struct wlr_xwayland *xwayland;          /* NULL: none (not installed, or failed) */

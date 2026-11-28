@@ -24,8 +24,11 @@
 # input works as on the devices. FMRB_ARGS="--set compositor.ime=" leaves
 # fcitx5 out.
 #
-# Settings: /etc/default/family-mruby-session (a shell fragment, optional;
-# every variable set there is passed on to the program):
+# Settings: /etc/default/family-mruby-session, then the user's
+# ~/.config/family-mruby/session (shell fragments, optional; every
+# variable set there is passed on to the program). An HDMI monitor beside
+# the PC's own panel: FMRB_ARGS="--set display.output=HDMI-A-1" uses it
+# when it is plugged in at the start (unturned), else the panel:
 #
 #   ROTATE=0|90|180|270  turn the output clockwise, for a panel mounted
 #                        sideways. The compositor turns it, so the pointer
@@ -91,6 +94,10 @@ CONF=${FMRB_SESSION_CONF:-/etc/default/family-mruby-session}
 set -a
 # shellcheck disable=SC1090
 [ -r "$CONF" ] && . "$CONF"
+# The user's own, after the system's (no root needed): the same variables.
+USER_CONF="${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}/family-mruby/session"
+# shellcheck disable=SC1090
+[ -r "$USER_CONF" ] && . "$USER_CONF"
 set +a
 
 # The log that outlives the login (see above); "" when it cannot be written.

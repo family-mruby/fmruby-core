@@ -75,6 +75,7 @@ void native_machine_defaults(native_machine_t *m)
     snprintf(m->display.device, sizeof(m->display.device), "auto");
     snprintf(m->display.mode, sizeof(m->display.mode), "auto");
     m->display.rotate = 0;
+    m->display.output[0] = '\0';
     m->display.scale = 0;
     snprintf(m->display.look, sizeof(m->display.look), "sharp");
     /* The CRT look's strengths start as its Standard set (doc/web_crt C6b),
@@ -226,6 +227,7 @@ int native_machine_set(native_machine_t *m, const char *key, const char *value,
         }
         return copy_str(m->display.mode, sizeof(m->display.mode), value, key, err, n);
     }
+    if (strcmp(key, "display.output") == 0) return copy_str(m->display.output, sizeof(m->display.output), value, key, err, n);
     if (strcmp(key, "display.rotate") == 0) {
         int r = 0;
         if (parse_int(value, 0, 270, &r) != 0 || (r != 0 && r != 90 && r != 180 && r != 270)) {
