@@ -234,6 +234,9 @@ struct output_wlr_state {
     int rotate;                             /* display.rotate: the output's transform */
     char want_output[32];                   /* display.output: the output to use, "" = the first */
     struct wlr_output *spare_output;        /* the first output passed over for want_output */
+    struct wlr_output *mirror_output;       /* that output showing the same picture (display.output found) */
+    struct wlr_scene_output *mirror_scene_output;
+    struct wl_listener mirror_frame, mirror_destroy;
     int mode_w, mode_h, mode_hz;            /* display.mode, 0x0 = the output's preferred */
 #if WLR_HAS_XWAYLAND
     struct wlr_xwayland *xwayland;          /* NULL: none (not installed, or failed) */

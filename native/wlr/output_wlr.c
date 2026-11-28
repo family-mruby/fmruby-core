@@ -48,7 +48,10 @@
  * own panel): the outputs found while the backend starts are passed over
  * until that one, which is used without display.rotate (that turns a
  * panel mounted sideways); without it there, the first one found is used
- * as before, turned. Still one output; one plugged in later is not taken.
+ * as before, turned. When the named one is used, the first output passed
+ * over (the PC's panel) shows the same picture, turned by display.rotate,
+ * without the CRT look: a mirror for the person at the PC. One plugged in
+ * later is not taken.
  *
  * Pointer: over a hole (or a popup) it goes to that Linux window at the
  * output's own resolution, with wlroots' cursor (Family mruby's is hidden);
@@ -238,11 +241,6 @@ static void new_output(struct wl_listener *l, void *data)
     }
     if (s.want_output[0] != '\0') {
         if (strcmp(out->name, s.want_output) == 0) {
-            if (s.spare_output != NULL) {
-                fprintf(stderr, "native: compositor: output %s not used (display.output is %s)\n",
-                        s.spare_output->name, s.want_output);
-                s.spare_output = NULL;
-            }
             use_output(out, 0);
         } else if (s.spare_output == NULL) {
             s.spare_output = out;    /* used after the start if the named one never comes */
@@ -252,6 +250,62 @@ static void new_output(struct wl_listener *l, void *data)
         return;
     }
     use_output(out, s.rotate);
+}
+
+static void mirror_frame(struct wl_listener *l, void *data)
+{
+    (void)l;
+    (void)data;
+    if (s.mirror_scene_output == NULL) return;
+    wlr_scene_output_commit(s.mirror_scene_output, NULL);
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    wlr_scene_output_send_frame_done(s.mirror_scene_output, &ts);
+}
+
+static void mirror_destroy(struct wl_listener *l, void *data)
+{
+    (void)l;
+    (void)data;
+    wl_list_remove(&s.mirror_frame.link);
+    wl_list_remove(&s.mirror_destroy.link);
+    s.mirror_output = NULL;
+    s.mirror_scene_output = NULL;
+}
+
+/* A second output showing what the first shows (the same part of the
+ * scene, from its top-left), turned by rotate. */
+static void mirror_output(struct wlr_output *out, int rotate)
+{
+    wlr_output_init_render(out, s.allocator, s.renderer);
+    struct wlr_output_state st;
+    wlr_output_state_init(&st);
+    wlr_output_state_set_enabled(&st, true);
+    struct wlr_output_mode *mode = wlr_output_preferred_mode(out);
+    if (mode != NULL) wlr_output_state_set_mode(&st, mode);
+    static const enum wl_output_transform turns[] = { WL_OUTPUT_TRANSFORM_NORMAL, WL_OUTPUT_TRANSFORM_90,
+                                                      WL_OUTPUT_TRANSFORM_180, WL_OUTPUT_TRANSFORM_270 };
+    int turn = (rotate / 90) & 3;
+    if (turn != 0) wlr_output_state_set_transform(&st, turns[turn]);
+    bool ok = wlr_output_commit_state(out, &st);
+    wlr_output_state_finish(&st);
+    if (!ok) {
+        fprintf(stderr, "native: compositor: output %s could not mirror\n", out->name);
+        return;
+    }
+    s.mirror_output = out;
+    s.mirror_scene_output = wlr_scene_output_create(s.scene, out);
+    struct wlr_box box;
+    wlr_output_layout_get_box(s.layout, s.output, &box);
+    wlr_scene_output_set_position(s.mirror_scene_output, box.x, box.y);
+    s.mirror_frame.notify = mirror_frame;
+    wl_signal_add(&out->events.frame, &s.mirror_frame);
+    s.mirror_destroy.notify = mirror_destroy;
+    wl_signal_add(&out->events.destroy, &s.mirror_destroy);
+    int ew = 0, eh = 0;
+    wlr_output_effective_resolution(out, &ew, &eh);
+    fprintf(stderr, "native: compositor: output %s mirrors %s (%dx%d, rotate %d)\n", out->name, s.output->name,
+            ew, eh, rotate);
 }
 
 /* The output Family mruby draws on, turned by rotate (degrees). */
@@ -579,11 +633,14 @@ static bool wlr_open(const native_machine_t *m, char *why, size_t why_len)
         snprintf(why, why_len, "the wlroots backend did not start");
         return false;
     }
-    /* display.output named an output that was not there: the first one. */
+    /* display.output named an output that was not there: the first one.
+     * It was there: the first one passed over mirrors it. */
     if (s.output == NULL && s.spare_output != NULL) {
         fprintf(stderr, "native: compositor: output %s not found; using %s\n", s.want_output,
                 s.spare_output->name);
         use_output(s.spare_output, s.rotate);
+    } else if (s.output != NULL && s.spare_output != NULL) {
+        mirror_output(s.spare_output, s.rotate);
     }
     s.spare_output = NULL;
     /* The parent compositor (nested) is connected by now: from here on the
