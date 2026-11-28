@@ -1,0 +1,6 @@
+app_handle_name = "imu_graph"
+app_screen_name = "IMU Graph"
+app_screen_name_ja = "加速度グラフ"
+default_window_mode = "fullscreen"
+fullscreen_any_size = true   # lays itself out at any size: no 426x240 screen on a 640x360 one
+single_instance = true

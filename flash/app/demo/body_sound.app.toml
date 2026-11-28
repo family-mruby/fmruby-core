@@ -1,0 +1,6 @@
+app_handle_name = "body_sound"
+app_screen_name = "Body Sound"
+app_screen_name_ja = "からだで音"
+default_window_mode = "fullscreen"
+fullscreen_any_size = true   # lays itself out at any size: no 426x240 screen on a 640x360 one
+single_instance = true
