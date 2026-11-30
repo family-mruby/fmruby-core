@@ -240,6 +240,13 @@ def self.new: (FmrbApp owner, String app, ?tag: String, ?retry_ms: Integer?) -> 
   フックに **`%a{fmrb.hook}`**。印は `def` の前の行に置く (`def` と同じ行に
   書くと `rakelib/fmrb_system.rake` の数え方から漏れる)。印は RBS の標準の
   注釈なので、エディタの型 db と F1 のヘルプは印の有無で変わらない。
+- **Ruby だけの境界の関数に `%a{fmrb.ruby}`** (メソッドに付ける。2026-11-30、
+  doc/sdk_refresh)。本体の Ruby だけが使う内側の物 (転送のアプリのリモートシェルの
+  `FmrbFile.secret_path?`) に付ける。C の実体の照合・ファームのヘッダ
+  (`fmrb_boundary.h`)・mruby の gem・Spinel の包みと ffi_func には出て、Lua・
+  MicroPython・wasm のつなぎ・代わりの本体 (stub)・SDK (`sdk/c/fmrb_boundary.h`・
+  `sdk/boundary.json`)・ABI の印には出ない。internal・hook と一緒には付けない
+  (道具が止める)。
 - 境界のメソッドは必須の位置引数だけで書く。省略できる引数・キーワードを
   持つメソッド (包み) は internal にし、隣に後ろへ `_raw` を付けた省略なしの形を
   書く (`draw_text` と `draw_text_raw`)。説明文に「包みは draw_text」と書く。

@@ -9,6 +9,8 @@
 # FmrbFile はモジュールごと本体との境界に載る (%a{fmrb.boundary}、doc/app_boundary)。
 # 結果が nil のことがあるもの (read・size・free_bytes) は、ほかの言語では
 # FMRB_BOUNDARY_NONE (C) や None・nil で「無い」を表す。
+# secret_path? は Ruby だけに出す (%a{fmrb.ruby})。本体の Ruby (転送のアプリのリモート
+# シェル) が鍵のファイルを断るために使う内側の物で、Lua・MicroPython・wasm と SDK には出さない。
 
 # ファイルを丸ごと読み書きする <<en>> Read and write whole files by path
 #
@@ -174,6 +176,7 @@ module FmrbFile
   # ```ruby
   # FmrbFile.secret_path?("/home/wifi.toml")
   # ```
+  %a{fmrb.ruby}
   def self.secret_path?: (String path) -> bool
 
   # その場所にあと何バイト書けるか <<en>> How many more bytes can be written where the path lives

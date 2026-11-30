@@ -7,25 +7,30 @@
 # puts every method of its own on the app boundary, except the ones marked
 # %a{fmrb.internal} (written in Ruby, or state an engine's object keeps) and
 # the hooks marked %a{fmrb.hook} (what the app exports; listed, not called).
+# A method marked %a{fmrb.ruby} is a boundary function for Ruby only (the
+# firmware's own Ruby, e.g. the remote shell's FmrbFile.secret_path?): it has
+# its C body and its flat declaration, the mruby gem method and the Spinel
+# adaptor and ffi_func, but no Lua, MicroPython or wasm glue, no stand-in body,
+# and no place in the SDK (the C header, boundary.json) or the ABI hash.
 # Each boundary method becomes one flat C function by the fixed rules below,
 # and the glue of every engine is written from that one table. The firmware
 # calls it fmrb_bnd_<class>_<method> (its body and every engine's glue); a C
 # app calls it fmrb_<class>_<method> (the SDK header, the wasm import
 # "<class>_<method>"):
 #
-#   in the firmware, made on every build, not committed
-#     components/fmrb_common/include/fmrb_gen/fmrb_boundary.h       flat declarations, records
-#     components/fmrb_common/include/fmrb_gen/fmrb_boundary_mrb.inc  mruby gem methods
-#     components/fmrb_common/include/fmrb_gen/fmrb_boundary_lua.inc  Lua methods
-#     components/fmrb_common/include/fmrb_gen/fmrb_boundary_mp.inc   MicroPython _fmrb functions
-#     components/fmrb_common/include/fmrb_gen/fmrb_boundary_py.h     MicroPython classes (Python source)
-#     components/fmrb_common/include/fmrb_gen/fmrb_boundary_wasm.inc WAMR raw natives
-#     components/fmrb_common/include/fmrb_gen/fmrb_boundary_spx.inc  Spinel adaptors (results as bytes)
-#     components/fmrb_common/include/fmrb_gen/fmrb_boundary_stub.inc stand-in bodies (wamr_poc host)
-#     main/ruby/spinel/fmrb_gen/fmrb_boundary_ffi.rb                 Spinel ffi_func
+#   in the firmware, made on every build, not committed (R: with the Ruby-only functions)
+#     components/fmrb_common/include/fmrb_gen/fmrb_boundary.h       R flat declarations, records
+#     components/fmrb_common/include/fmrb_gen/fmrb_boundary_mrb.inc  R mruby gem methods
+#     components/fmrb_common/include/fmrb_gen/fmrb_boundary_lua.inc    Lua methods
+#     components/fmrb_common/include/fmrb_gen/fmrb_boundary_mp.inc     MicroPython _fmrb functions
+#     components/fmrb_common/include/fmrb_gen/fmrb_boundary_py.h       MicroPython classes (Python source)
+#     components/fmrb_common/include/fmrb_gen/fmrb_boundary_wasm.inc   WAMR raw natives
+#     components/fmrb_common/include/fmrb_gen/fmrb_boundary_spx.inc  R Spinel adaptors (results as bytes)
+#     components/fmrb_common/include/fmrb_gen/fmrb_boundary_stub.inc   stand-in bodies (wamr_poc host)
+#     main/ruby/spinel/fmrb_gen/fmrb_boundary_ffi.rb                 R Spinel ffi_func
 #   the SDK, committed (checked by --check)
-#     sdk/c/fmrb_boundary.h                                          C header (the reference)
-#     sdk/boundary.json                                              the boundary as data (below)
+#     sdk/c/fmrb_boundary.h                                            C header (the reference)
+#     sdk/boundary.json                                                the boundary as data (below)
 #
 #   ruby tools/boundary/gen.rb            # write what changed
 #   ruby tools/boundary/gen.rb --check    # fail when a committed product is stale
@@ -90,6 +95,7 @@ BODY_GLOB = File.join(ROOT, 'main/app/fmrb_boundary_*.c')
 MARK_CLASS = 'fmrb.boundary'
 MARK_INTERNAL = 'fmrb.internal'
 MARK_HOOK = 'fmrb.hook'
+MARK_RUBY = 'fmrb.ruby'
 
 # Classes whose instance methods take no receiver number: the receiver is the
 # app that calls (doc/app_boundary/plan.md, "FmrbApp のインスタンスメソッドと
@@ -109,6 +115,10 @@ OUTPUTS = {
   'fmrb_boundary_stub.inc.erb' => File.join(FW_DIR, 'fmrb_boundary_stub.inc'),
   'fmrb_boundary_ffi.rb.erb' => File.join(ROOT, 'main/ruby/spinel/fmrb_gen/fmrb_boundary_ffi.rb')
 }.freeze
+# The templates that get the Ruby-only functions too (MARK_RUBY); the rest of
+# OUTPUTS, SDK_OUTPUTS, the manifest and the ABI hash leave them out.
+RUBY_TEMPLATES = %w[fmrb_boundary.h.erb fmrb_boundary_mrb.inc.erb fmrb_boundary_spx.inc.erb
+                    fmrb_boundary_ffi.rb.erb].freeze
 SDK_OUTPUTS = {
   'sdk_c.h.erb' => File.join(ROOT, 'sdk/c/fmrb_boundary.h')
 }.freeze
@@ -156,7 +166,7 @@ Param = Struct.new(:name, :ty)
 # (inside WAMR), so only the firmware's names share a namespace with the
 # firmware's own API (decided 2026-11-15, doc/app_boundary/plan.md).
 Func = Struct.new(:klass, :method, :prefix, :flat, :api, :import_name, :recv, :params, :ret,
-                  :doc_ja, :doc_en, :singleton, :name, keyword_init: true) do
+                  :doc_ja, :doc_en, :singleton, :name, :ruby_only, keyword_init: true) do
   # ret: :self, :void, or a Ty (:int, :bool, :choice, :record, :str, :bin)
   # name: the method's name in C and the languages without setters
   # (main_volume= -> set_main_volume); method is Ruby's.
@@ -299,6 +309,10 @@ class Collector
               '(doc/app_boundary/plan.md, W4a decisions)'
       end
       next unless on_class
+      if ms.include?(MARK_RUBY) && (ms & [MARK_INTERNAL, MARK_HOOK]).any?
+        abort "#{where}: %a{#{MARK_RUBY}} is a boundary function for Ruby only; " \
+              "it goes with neither %a{#{MARK_INTERNAL}} nor %a{#{MARK_HOOK}}"
+      end
       next if ms.include?(MARK_INTERNAL)
 
       ja, en = split_summary(m.comment&.string)
@@ -306,7 +320,9 @@ class Collector
         @hooks << build_hook(where, klass, m, ja, en)
         next
       end
-      @funcs << build_func(where, klass, m, ja, en)
+      f = build_func(where, klass, m, ja, en)
+      f.ruby_only = ms.include?(MARK_RUBY)
+      @funcs << f
     end
   end
 
@@ -482,6 +498,13 @@ end
 
 # ---------------------------------------------------------------- output
 
+# What the other languages and the SDK see: the table without the Ruby-only
+# functions (a record only they take stays; there is none today).
+Table = Struct.new(:funcs, :hooks, :records, :hook_records)
+def public_table(table)
+  Table.new(table.funcs.reject(&:ruby_only), table.hooks, table.records, table.hook_records)
+end
+
 # From what a C app sees (its names, not the firmware's own), so renaming the
 # firmware's side leaves it as it is.
 def abi_hash(table)
@@ -497,10 +520,14 @@ end
 
 # ja: false leaves out the Japanese half of each description (the SDK
 # repository's copy of the C header, which keeps its sources ASCII).
+# The Ruby templates get every function, the others the public ones; the ABI
+# hash is the public table's in all of them (the firmware's and the SDK's agree).
 def render(template, table, ja: true)
+  pub = public_table(table)
+  funcs = RUBY_TEMPLATES.include?(template) ? table.funcs : pub.funcs
   ERB.new(File.read(File.join(TEMPLATE_DIR, template)), trim_mode: '-')
-     .result_with_hash(funcs: table.funcs, hooks: table.hooks, records: table.records.values,
-                       hook_records: table.hook_records.values, abi_hash: abi_hash(table), ja: ja)
+     .result_with_hash(funcs: funcs, hooks: table.hooks, records: table.records.values,
+                       hook_records: table.hook_records.values, abi_hash: abi_hash(pub), ja: ja)
 end
 
 # ---------------------------------------------------------------- boundary.json
@@ -583,7 +610,12 @@ def manifest(table)
   }
 end
 
-def manifest_text(table) = "#{JSON.pretty_generate(manifest(table), ascii_only: true)}\n"
+def manifest_text(table) = "#{JSON.pretty_generate(manifest(public_table(table)), ascii_only: true)}\n"
+
+def func_count(table)
+  n = table.funcs.count(&:ruby_only)
+  "#{table.funcs.size} functions#{n.zero? ? '' : " (#{n} Ruby only)"}"
+end
 
 # Only a changed file is rewritten, so a build that regenerates nothing new
 # recompiles nothing.
@@ -629,12 +661,12 @@ if ARGV.include?('--check')
     abort "boundary: MicroPython's qstr table lacks #{missing.join(', ')} " \
           '(run rake micropython:gen and commit components/micropython/mp_embed)'
   end
-  puts "boundary: SDK and MicroPython qstrs match sig/ (#{table.funcs.size} functions, " \
+  puts "boundary: SDK and MicroPython qstrs match sig/ (#{func_count(table)}, " \
        "#{table.records.size + table.hook_records.size} records, #{table.hooks.size} hooks)"
   exit
 end
 
 changed = OUTPUTS.merge(SDK_OUTPUTS).select { |t, path| write_if_changed(path, render(t, table)) }
 changed[:manifest] = MANIFEST if write_if_changed(MANIFEST, manifest_text(table))
-puts "boundary: #{table.funcs.size} functions, #{table.records.size} records, " \
+puts "boundary: #{func_count(table)}, #{table.records.size} records, " \
      "#{changed.empty? ? 'nothing changed' : "wrote #{changed.values.map { |p| p.sub("#{ROOT}/", '') }.join(', ')}"}"

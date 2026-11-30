@@ -258,6 +258,7 @@
 | 印の書き方 | **クラスに付け、載せないものに印**: クラスに `%a{fmrb.boundary}` を付けてそのクラスのメソッドを全部載せ、載せないメソッドに `%a{fmrb.internal}`。RBS の標準の注釈で、独自の記法は増やさない。Ruby で書かれたメソッドが混ざるクラスでは、載せないものの付け忘れに注意する (生成の道具が、本体の C に実体の無いメソッドを載せようとしたら止める) |
 | 境界の関数の名前 | 包みを持つ関数は後ろに `_raw` を付け、全言語で同じ名前 (`draw_text_raw`、C は `fmrb_gfx_draw_text_raw`)。包みを持たない関数はそのまま |
 | フック・リクエスト・内側 | 印で分ける: リクエストは `%a{fmrb.boundary}` (クラスに付けたもの)、フックは `%a{fmrb.hook}`、内側は `%a{fmrb.internal}` |
+| Ruby だけの関数 | `%a{fmrb.ruby}` をメソッドに付ける (2026-11-30、doc/sdk_refresh S0)。境界の関数として C の実体・ファームのヘッダ・mruby の gem・Spinel の ffi には出るが、Lua・MicroPython・wasm・stub・SDK (C のヘッダ・boundary.json)・ABI の印には出さない。本体の Ruby だけが使う内側の物 (`FmrbFile.secret_path?`) のため |
 | Lua・MicroPython の書き方 | Lua の `gfx:draw_text` は Ruby と同じ `(x, y, text, color)` の順に。Lua にも省略できる引数のための小さな前置き。Lua の大きさは `FmrbApp.user_area_width()` などの関数に。MicroPython の既定の引数は、包みを持つメソッドだけ手書きで残し、ほかは生成。型定義の引数名を自然な名前に (`str` → `text`) |
 | BASIC | 生成の対象に入れない |
 
