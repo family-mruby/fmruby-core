@@ -50,8 +50,9 @@
  * panel mounted sideways); without it there, the first one found is used
  * as before, turned. When the named one is used, the first output passed
  * over (the PC's panel) shows the same picture, turned by display.rotate,
- * without the CRT look: a mirror for the person at the PC. One plugged in
- * later is not taken.
+ * without the CRT look: a mirror for the person at the PC, with wlroots'
+ * cursor too (it is in the layout at the main output's place; the pointer
+ * stays confined to the main output). One plugged in later is not taken.
  *
  * Pointer: over a hole (or a popup) it goes to that Linux window at the
  * output's own resolution, with wlroots' cursor (Family mruby's is hidden);
@@ -306,6 +307,17 @@ static void mirror_output(struct wlr_output *out, int rotate)
     struct wlr_box box;
     wlr_output_layout_get_box(s.layout, s.output, &box);
     wlr_scene_output_set_position(s.mirror_scene_output, box.x, box.y);
+    /* wlroots' cursor (over a Linux window) is drawn on the outputs of the
+     * layout only: the mirror goes in at the main output's place, both
+     * pinned there (an output placed by itself would be moved right of
+     * the other), the mirror's cursor turned with it. The pointer stays
+     * on the main output: its movement is confined there and absolute
+     * devices map to it, whatever the mirror's size. The picture, the
+     * windows and the touch screens keep the main output's size (they read
+     * s.output, never the layout's whole box). */
+    wlr_output_layout_add(s.layout, s.output, box.x, box.y);
+    wlr_output_layout_add(s.layout, out, box.x, box.y);
+    wlr_cursor_map_to_output(s.cursor, s.output);
     s.mirror_frame.notify = mirror_frame;
     wl_signal_add(&out->events.frame, &s.mirror_frame);
     s.mirror_destroy.notify = mirror_destroy;
