@@ -1,0 +1,50 @@
+# スタックをほとんど使わない snprintf とログ
+
+> 状態: 計画済 | 更新: 2026-11-30 | newlib の printf の仲間は 1 回で約 1 KB のスタックを使い、余りの少ないタスク (mruby の VM が深く使ったアプリのタスク、status_led など) の上で呼ぶと溢れる (2026-11-28 の Tab5 の Wi-Fi の画面のリブート)。使う書式だけを小さな作業領域で整形する自前の `fmrb_snprintf` を作り、`FMRB_LOG*` (今は ESP_LOG の vprintf とログのバッファの vsnprintf で 2 回整形している) もそれに通す。出力の中身と形は変えない
+
+## 1. 目的
+
+- アプリのタスクと余りの少ないタスクの上で、整形とログが 1 KB 単位のスタックを使わないようにする。
+- `FMRB_LOG*` の 1 回あたりのスタックと手間を減らす (今は同じ書式を 2 回整形している)。
+- 内蔵 RAM は増やさない (静的な大きなバッファを足さない)。
+
+## 2. 今の状態 (2026-11-30)
+
+- 自前の C (`main/`・`components/fmrb_*`・`lib/gems`) に `snprintf` などの呼び出しが 364 か所、printf かログを使うファイルが 119 個
+  (2026-11-28 の数え)。アプリから呼ばれる C (`lib/gems/picoruby-fmrb-app/ports/esp32/app.c`) にログが 45 か所。
+- `FMRB_LOGx` は `ESP_LOGx` (esp_log → vprintf) と `fmrb_log_buffer_printf` (vsnprintf、`components/fmrb_log/fmrb_log_buffer.c`)
+  を続けて呼ぶ。ESP32 以外 (Linux・ブラウザ版) は `fmrb_log_port.h` の写しで同じ形。
+- 経緯と数字は doc/reference/TODO.md の「スタックをほとんど使わない snprintf とログ」(この計画に移した)。
+
+## 3. 方針
+
+1. **自前の整形**: `fmrb_vsnprintf` / `fmrb_snprintf` と、1 文字ずつ書き出し先に渡す形 (`fmrb_vcbprintf(sink, ctx, fmt, ap)`)。
+   対応する書式は一覧 (段 L0) で使われているものだけ (`%s %d %i %u %x %X %c %p %%`、`l`・`ll`・`z` の長さ、桁・0 埋め・左寄せ・
+   精度、要れば簡単な `%f`)。作業領域は数十バイト。既存の小さな実装を取り込むか自前で書くかは L1 で決める (取り込むなら MIT 等、
+   lib/ の決まりに従う)。
+2. **同じ出力**: ホストの試験で、対応する書式の組み合わせを newlib (ホストの libc) と突き合わせ、同じ文字列と同じ戻り値になることを確かめる。
+3. **ログ**: `FMRB_LOG*` は 1 回だけ整形し、その文字を ESP の出力 (時刻・レベル・タグ・色の形はそのまま) とログのバッファの両方へ
+   流す。レベルによる抑止 (esp_log_level_set、ログのバッファの D) は今と同じに効く。整形のための大きな局所の配列を持たない。
+4. **置き換えの範囲**: L0 の一覧のうち、アプリのタスクと余りの少ないタスクの上で呼ばれる所。全部の snprintf を機械的に置き換えはしない。
+5. sdkconfig (`CONFIG_LIBC_NEWLIB_NANO_FORMAT`) は触らない (編集しない決まり、全体の printf が変わる)。
+
+## 4. 段
+
+| 段 | 内容 | 状態 |
+|---|---|---|
+| L0 | **一覧**: アプリから呼べる C (境界の関数・`FmrbSystem`・`FmrbApp` などの手書きの分) から呼ばれる先と、余りの少ないタスク (status_led・fmrb_kernel・system_desktop・Wi-Fi の画面ほか) の中で、printf の仲間とログを使う所。使われている書式の種類 | 未着手 |
+| L1 | **`fmrb_snprintf`**: 実装と、newlib と突き合わせるホストの試験 (`rake test` に入れる)。1 回あたりのスタックをホストで測る (-fstack-usage) | 未着手 |
+| L2 | **ログ**: `FMRB_LOG*` を 1 回の整形に。ESP32・Linux・ブラウザ版の 3 つで、出力の形が変わらないこと (起動ログの diff) | 未着手 |
+| L3 | **置き換え**: L0 の所を `fmrb_snprintf` に。Tab5 と P4-Nano で、タスクごとのスタックの残り (10 秒ごとの `fmrb_task:` の Free) を変える前と後で比べる | 未着手 |
+
+## 5. 受け入れ条件
+
+- L1: ホストの試験で、対応する書式の全部の組み合わせが newlib と同じ文字列・同じ戻り値。`fmrb_vsnprintf` の 1 回のスタックが 200 B 以下 (-fstack-usage)。
+- L2: 3 つの端末で起動ログの形が同じ (時刻・レベル・タグ・色)。ログのバッファ (Log Viewer) の中身も同じ。`rake regress` が通る。
+- L3: Tab5 で、Wi-Fi の画面・status_led・アプリのタスクの最低の残りが増える (数字を報告に)。内蔵 RAM の総量は増えない (`rake regress:size`)。
+
+## 6. 未確定事項
+
+1. 取り込むか自前か (L1)。
+2. `%f` を持つか (L0 で使われていなければ持たない)。
+3. ESP の出力の形を自前で組むか、esp_log の低い層の口 (esp_log_write のレベル・タグの部分) を使うか (L2)。
