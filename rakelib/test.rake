@@ -20,7 +20,7 @@
 # live there with the code they test.
 desc "Run all native host test suites (FmrbUI + FmrbText/HitAreas + FmrbToml + receive.toml + the remote shell + the app package (W6) + the kernel's msgpack + services + assoc + desktop icons + Asterism link and table client + WAV + the sprite editor's PNG + NSF end of a song + tts + native backends + secret files + the debug server's TCP transport + saved Wi-Fi networks + CA bundle + mahjong screen overflow and voices + BMI270 and step detector + boot log reader and calibration + the browser CRT look's curve + the kanji dictionary + the font partition image + the shared wire headers + no FmrbSystem call left on FmrbApp + the sig coverage tool + the F1 help files + the API fixes found while writing sig (File.path, JSON, MIDI) + an app's UART (ring, pins, the UART class) + the ESP32 build option guard + picoruby-ti + BASIC + MicroPython)"
 task :test => ["ui:test", "text:test", "toml:test", "receive_conf:test", "rshell:test", "app_package:test", "msgpack:test", "services:test", "assoc:test", "desktop_icons:test", "asterism:link_test", "asterism:table_test", "wav:test", "png332:test", "nsf:test", "tts:test", "native:test",
-               "secret:test", "remote_guard:test", "debug_tcp:test", "wificonf:test", "certs:test", "mahjong:overflow", "voice:test", "imu:test", "regress:boot:test", "webcrt:test", "kanji:test", "font_ja:test", "wire:check", "system:check", "boundary:check", "sig:test", "api_fixes:test", "app_uart:test", "build_options:test", "ti:site:test", "ti:help:test", "ti:test", "basic:test", "micropython:smoke"]
+               "secret:test", "remote_guard:test", "debug_tcp:test", "wificonf:test", "certs:test", "mahjong:overflow", "voice:test", "imu:test", "regress:boot:test", "webcrt:test", "kanji:test", "font_ja:test", "wire:check", "system:check", "boundary:check", "sig:test", "api_fixes:test", "app_uart:test", "lean_printf:test", "build_options:test", "ti:site:test", "ti:help:test", "ti:test", "basic:test", "micropython:smoke"]
 
 namespace :rshell do
   # The remote shell's machine side (main/ruby/default_app/transfer/rshell.rb,
@@ -49,6 +49,15 @@ namespace :app_uart do
   desc "App UART: ring, pin table per board, the UART class (host, no docker)"
   task :test do
     sh "ruby test/app_uart/run.rb"
+  end
+end
+
+namespace :lean_printf do
+  # The small-stack printf (doc/lean_printf): fmrb_vsnprintf against the host
+  # C library over a matrix of formats, values and buffer sizes (C, gcc).
+  desc "Small-stack printf against the host libc (host, no docker)"
+  task :test do
+    sh "ruby test/lean_printf/run.rb"
   end
 end
 

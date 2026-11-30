@@ -7,7 +7,7 @@ else()
 endif()
 
 idf_component_register(
-    SRCS "src/fmrb_task.c" "src/fmrb_debug.c" "src/fmrb_sysinfo.c"
+    SRCS "src/fmrb_task.c" "src/fmrb_debug.c" "src/fmrb_sysinfo.c" "src/fmrb_printf.c"
     INCLUDE_DIRS "include"
     REQUIRES picoruby-esp32 fmrb_wire ${PLATFORM_REQUIRES}
 )
