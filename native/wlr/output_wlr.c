@@ -973,6 +973,12 @@ static void wlr_close(void)
     s.display = NULL;
 }
 
+/* The output the picture is on (audio.output "display"). */
+static const char *wlr_output_name(void)
+{
+    return s.output != NULL ? s.output->name : NULL;
+}
+
 const native_output_t native_output_wlroots = {
     .name    = "wlroots",
     .open    = wlr_open,
@@ -981,4 +987,5 @@ const native_output_t native_output_wlroots = {
     .close   = wlr_close,
     .ctl     = wlr_ctl,
     .size    = wlr_size,
+    .output_name = wlr_output_name,
 };

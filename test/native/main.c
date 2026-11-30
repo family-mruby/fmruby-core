@@ -579,6 +579,9 @@ static void test_machine(void)
     CHECK(native_machine_set(&m, "audio.mixer", "Speaker", err, sizeof(err)) == 0 &&
           strcmp(m.audio.mixer, "Speaker") == 0, "--set mixer");
     CHECK(native_machine_set(&m, "audio.mixer", "", err, sizeof(err)) != 0, "empty mixer refused");
+    CHECK(m.audio.output[0] == '\0', "audio.output: the default sink by default");
+    CHECK(native_machine_set(&m, "audio.output", "display", err, sizeof(err)) == 0 &&
+          strcmp(m.audio.output, "display") == 0, "--set audio.output display");
     native_machine_defaults(&m);
     CHECK(native_machine_set(&m, "display.rotate", "270", err, sizeof(err)) == 0 && m.display.rotate == 270, "rotate");
     CHECK(native_machine_set(&m, "display.rotate", "45", err, sizeof(err)) != 0, "rotate 45 refused");

@@ -330,6 +330,20 @@ exit_key = "esc_long"     # keys のメニューで Esc の長押しがプログ
   定義は残す)。Xwayland は X11 のアプリが来たときに起こす。
 - X11 のアプリは Xwayland で動かす。ポップアップ・メニュー・クリップボードは
   段階的に広げる。
+- **HDMI のモニタ (2026-11-28〜30)**: `display.output` (例 `"HDMI-A-1"`) で
+  描く出力を名前で選ぶ。起動時にあればそれを回さずに使い、最初に見送った
+  出力 (PC の液晶) は `display.rotate` で回して同じ絵を映す (鏡)。鏡は出力の
+  配置 (wlr_output_layout) に同じ位置で入れてあり、Linux の Window の上の
+  wlroots のマウスカーソルも鏡に出る (ポインタは描く出力の中に留める)。
+  `audio.output = "display"` で音もその出力の HDMI / DisplayPort の sink へ
+  (`pactl list sinks` から、使える (available) ものを先に、番号がコネクタと
+  同じものを次に。液晶・sink 無しは既定の sink のまま 1 行で言う)。
+  `audio.output = "<sink の名前>"` はその sink。既定の `""` は今までどおり
+  システムの既定の sink。変わるのは Family mruby の音と、そこから起動した
+  Linux のアプリ (PULSE_SINK を継ぐもの) だけで、システムの既定は変えない。
+  音量のキーはその sink を動かす (pactl)。音は DISPLAY を外して開く
+  (PulseAudio のクライアントが自分の Xwayland の設定を読みに行き、入れ子で
+  固まったため)。項目の説明は native/machine/native_machine.h。
 - **注意: 画面の取り込みと打鍵の送り込みは、どのアプリにも開いている**
   (2026-10-28 ユーザ判断で現状維持、sway など wlroots 系の既定と同じ)。
   写しの口 (wlr-screencopy、ext-image-copy-capture、L14) と、仮想キーボード・

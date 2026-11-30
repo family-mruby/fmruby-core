@@ -98,6 +98,7 @@ void native_machine_defaults(native_machine_t *m)
     snprintf(m->audio.device, sizeof(m->audio.device), "default");
     m->audio.latency_ms = 100;
     snprintf(m->audio.mixer, sizeof(m->audio.mixer), "auto");
+    m->audio.output[0] = '\0';
     snprintf(m->desktop.variant, sizeof(m->desktop.variant), "mouse");
     m->desktop.window_ops = true;
     snprintf(m->system.services, sizeof(m->system.services), "linux");
@@ -309,6 +310,7 @@ int native_machine_set(native_machine_t *m, const char *key, const char *value,
         if (value[0] == '\0') return fail(err, n, "audio.mixer: empty (use \"auto\" or \"none\")");
         return copy_str(m->audio.mixer, sizeof(m->audio.mixer), value, key, err, n);
     }
+    if (strcmp(key, "audio.output") == 0) return copy_str(m->audio.output, sizeof(m->audio.output), value, key, err, n);
 
     if (strcmp(key, "desktop.variant") == 0) return copy_str(m->desktop.variant, sizeof(m->desktop.variant), value, key, err, n);
     if (strcmp(key, "desktop.window_ops") == 0) {
@@ -598,7 +600,7 @@ void native_machine_describe(const native_machine_t *m, char *out, size_t out_le
     }
     snprintf(out, out_len,
              "machine %s (%s): screen %s, display %s device=%s mode=%s rotate=%d scale=%s%s%s, "
-             "input %s%s%s%s%s, audio %s%s%s, desktop %s%s, services %s%s, power %s%s, "
+             "input %s%s%s%s%s, audio %s%s%s%s%s, desktop %s%s, services %s%s, power %s%s, "
              "files host=%s root=%s%s%s%s%s%s%s%s%s",
              m->name, m->source[0] ? m->source : "built-in", m->screen.form,
              m->display.backend, m->display.device, m->display.mode, m->display.rotate, scale,
@@ -606,6 +608,7 @@ void native_machine_describe(const native_machine_t *m, char *out, size_t out_le
              m->input.backend, m->input.keymap[0] ? " keymap=" : "", m->input.keymap,
              strcmp(m->input.ime, "none") != 0 ? " ime=" : "", strcmp(m->input.ime, "none") != 0 ? m->input.ime : "",
              m->audio.backend, alsa ? " device=" : "", alsa ? m->audio.device : "",
+             m->audio.output[0] ? " output=" : "", m->audio.output,
              m->desktop.variant, m->desktop.window_ops ? " (window ops)" : "", m->system.services,
              m->system.settings ? " (settings)" : "", m->system.power,
              m->system.power_log_only ? " (log only)" : "", m->files.host, m->files.root,

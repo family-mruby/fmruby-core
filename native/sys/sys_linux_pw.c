@@ -8,6 +8,16 @@
  * their own, never on a FreeRTOS task. The value the desktop reads is the
  * last one known (read again when asked for and older than 2 s); a change
  * is taken at once into it and handed to the thread, which runs the tool.
+ *
+ * The tools run without DISPLAY (pactl, as any PulseAudio client, reads
+ * its settings from the X server named there: in the compositor that is
+ * our own Xwayland, which a call from the main thread before the event
+ * loop runs would wait for, and which a later one would start for
+ * nothing) and in the C locale (pactl's words are translated otherwise).
+ *
+ * audio.output (sys_linux_pw_choose_sink): the sink the sound goes to,
+ * from `pactl list sinks` (PulseAudio, or PipeWire's pipewire-pulse); when
+ * one is chosen, the volume is that sink's, through pactl.
  */
 
 #define _GNU_SOURCE
@@ -24,6 +34,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -48,6 +59,7 @@ static struct {
     bool want_mute;
     bool set_mute;
     bool started;
+    char sink[128];         /* audio.output's sink, "" the default one */
 } s_pw = { .lock = PTHREAD_MUTEX_INITIALIZER, .cond = PTHREAD_COND_INITIALIZER };
 
 static uint64_t ms_now(void)
@@ -108,6 +120,27 @@ int sys_linux_pw_step(double volume, int max_step)
 
 /* ---- running a tool ---- */
 
+/* The tools' environment: ours without DISPLAY and the locale (see the
+ * top), in the C locale. Freed with free(). */
+static char **tool_env(void)
+{
+    size_t n = 0;
+    while (environ != NULL && environ[n] != NULL) n++;
+    char **env = malloc((n + 2) * sizeof(*env));
+    if (env == NULL) return NULL;
+    size_t k = 0;
+    for (size_t i = 0; i < n; i++) {
+        const char *e = environ[i];
+        if (strncmp(e, "DISPLAY=", 8) == 0 || strncmp(e, "LC_ALL=", 7) == 0 || strncmp(e, "LANGUAGE=", 9) == 0) {
+            continue;
+        }
+        env[k++] = (char *)e;
+    }
+    env[k++] = (char *)"LC_ALL=C";
+    env[k] = NULL;
+    return env;
+}
+
 /* Runs argv with its output into out (cut to cap), at most TOOL_MS. The
  * exit status, or -1 when it did not run or end in time. */
 static int run_tool(char *const argv[], char *out, size_t cap)
@@ -130,7 +163,9 @@ static int run_tool(char *const argv[], char *out, size_t cap)
     posix_spawnattr_setsigdefault(&at, &all);
     posix_spawnattr_setflags(&at, POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF);
     pid_t pid = 0;
-    int rc = posix_spawnp(&pid, argv[0], &fa, &at, argv, environ);
+    char **env = tool_env();
+    int rc = posix_spawnp(&pid, argv[0], &fa, &at, argv, env != NULL ? env : environ);
+    free(env);
     posix_spawn_file_actions_destroy(&fa);
     posix_spawnattr_destroy(&at);
     close(p[1]);
@@ -165,6 +200,13 @@ static int run_tool(char *const argv[], char *out, size_t cap)
     return -1;
 }
 
+/* The sink pactl works on: audio.output's (set before open, never after),
+ * else the default. */
+static char *pactl_sink(void)
+{
+    return s_pw.sink[0] != '\0' ? s_pw.sink : (char *)"@DEFAULT_SINK@";
+}
+
 static bool read_now(pw_tool_t tool, double *volume, bool *muted)
 {
     char out[512];
@@ -173,10 +215,10 @@ static bool read_now(pw_tool_t tool, double *volume, bool *muted)
         return run_tool(argv, out, sizeof(out)) == 0 && sys_linux_pw_parse_wpctl(out, volume, muted);
     }
     if (tool == PW_PACTL) {
-        char *const av[] = { "pactl", "get-sink-volume", "@DEFAULT_SINK@", NULL };
+        char *const av[] = { "pactl", "get-sink-volume", pactl_sink(), NULL };
         int pc = 0;
         if (run_tool(av, out, sizeof(out)) != 0 || !sys_linux_pw_parse_pactl_volume(out, &pc)) return false;
-        char *const am[] = { "pactl", "get-sink-mute", "@DEFAULT_SINK@", NULL };
+        char *const am[] = { "pactl", "get-sink-mute", pactl_sink(), NULL };
         bool mu = false;
         if (run_tool(am, out, sizeof(out)) != 0 || !sys_linux_pw_parse_pactl_mute(out, &mu)) return false;
         *volume = pc / 100.0;
@@ -202,11 +244,11 @@ static void set_now(pw_tool_t tool, bool volume, double v, bool mute, bool m)
     } else if (tool == PW_PACTL) {
         if (volume) {
             snprintf(arg, sizeof(arg), "%d%%", (int)(v * 100 + 0.5));
-            char *const argv[] = { "pactl", "set-sink-volume", "@DEFAULT_SINK@", arg, NULL };
+            char *const argv[] = { "pactl", "set-sink-volume", pactl_sink(), arg, NULL };
             run_tool(argv, out, sizeof(out));
         }
         if (mute) {
-            char *const argv[] = { "pactl", "set-sink-mute", "@DEFAULT_SINK@", m ? "1" : "0", NULL };
+            char *const argv[] = { "pactl", "set-sink-mute", pactl_sink(), m ? "1" : "0", NULL };
             run_tool(argv, out, sizeof(out));
         }
     }
@@ -245,7 +287,10 @@ bool sys_linux_pw_open(char *why, size_t cap)
     double v = 0;
     bool m = false;
     pw_tool_t tool = PW_NONE;
-    if (read_now(PW_WPCTL, &v, &m)) tool = PW_WPCTL;
+    /* audio.output's sink is named to pactl (wpctl takes the default or
+     * an id). */
+    if (s_pw.sink[0] != '\0' && read_now(PW_PACTL, &v, &m)) tool = PW_PACTL;
+    else if (read_now(PW_WPCTL, &v, &m)) tool = PW_WPCTL;
     else if (read_now(PW_PACTL, &v, &m)) tool = PW_PACTL;
     if (tool == PW_NONE) {
         snprintf(why, cap, "no PipeWire (wpctl) or PulseAudio (pactl) answered");
@@ -272,7 +317,8 @@ const char *sys_linux_pw_name(void)
 {
     switch (s_pw.tool) {
     case PW_WPCTL: return "PipeWire (wpctl) on the default output";
-    case PW_PACTL: return "PulseAudio (pactl) on the default output";
+    case PW_PACTL: return s_pw.sink[0] != '\0' ? "PulseAudio (pactl) on audio.output's sink"
+                                                : "PulseAudio (pactl) on the default output";
     default: return "none";
     }
 }
@@ -318,4 +364,162 @@ bool sys_linux_pw_mute(bool on)
     pthread_cond_signal(&s_pw.cond);
     pthread_mutex_unlock(&s_pw.lock);
     return true;
+}
+
+/* ---- audio.output: the sink the sound goes to ---- */
+
+static bool has_ci(const char *s, size_t len, const char *needle)
+{
+    size_t nl = strlen(needle);
+    for (size_t i = 0; i + nl <= len; i++) {
+        if (strncasecmp(s + i, needle, nl) == 0) return true;
+    }
+    return false;
+}
+
+/* The value after "key: " on a line of [b, e) (one tab-indented line of a
+ * sink's block), into out. */
+static bool block_value(const char *b, const char *e, const char *key, char *out, size_t cap)
+{
+    size_t kl = strlen(key);
+    for (const char *p = b; p < e;) {
+        const char *nl = memchr(p, '\n', (size_t)(e - p));
+        const char *le = nl != NULL ? nl : e;
+        const char *q = p;
+        while (q < le && (*q == '\t' || *q == ' ')) q++;
+        if ((size_t)(le - q) > kl + 1 && strncmp(q, key, kl) == 0 && q[kl] == ':') {
+            q += kl + 1;
+            while (q < le && *q == ' ') q++;
+            size_t n = (size_t)(le - q);
+            if (n >= cap) n = cap - 1;
+            memcpy(out, q, n);
+            out[n] = '\0';
+            return true;
+        }
+        p = le + 1;
+    }
+    return false;
+}
+
+/* The connector number a sink is for: "hdmi-output-N" (0 based), "HDMI N",
+ * "HDMIN" or "DisplayPort N" in its port or description; 0 none. */
+static int sink_number(const char *port, const char *desc)
+{
+    const char *texts[2] = { port, desc };
+    for (int t = 0; t < 2; t++) {
+        const char *s = texts[t];
+        for (size_t i = 0; s[i] != '\0'; i++) {
+            if (strncasecmp(s + i, "hdmi-output-", 12) == 0 && s[i + 12] >= '0' && s[i + 12] <= '9') {
+                return atoi(s + i + 12) + 1;
+            }
+            size_t w = strncasecmp(s + i, "displayport", 11) == 0 ? 11 : strncasecmp(s + i, "hdmi", 4) == 0 ? 4 : 0;
+            if (w == 0) continue;
+            const char *q = s + i + w;
+            if (*q == ' ') q++;
+            if (*q >= '1' && *q <= '9') return atoi(q);
+        }
+    }
+    return 0;
+}
+
+/* The number of a DRM connector's name ("HDMI-A-2" 2, "DP-1" 1), 0 none;
+ * whether it carries sound at all (HDMI or DisplayPort, not eDP). */
+static bool output_digital(const char *output, int *number)
+{
+    *number = 0;
+    if (output == NULL) return false;
+    bool hdmi = strncmp(output, "HDMI", 4) == 0, dp = strncmp(output, "DP-", 3) == 0;
+    if (!hdmi && !dp) return false;
+    const char *dash = strrchr(output, '-');
+    if (dash != NULL && dash[1] >= '0' && dash[1] <= '9') *number = atoi(dash + 1);
+    return true;
+}
+
+bool sys_linux_pw_pick_sink(const char *list, const char *want, const char *output, char *sink, size_t cap,
+                            char *why, size_t why_cap)
+{
+    sink[0] = '\0';
+    bool display = strcmp(want, "display") == 0;
+    int out_n = 0;
+    if (display && !output_digital(output, &out_n)) {
+        snprintf(why, why_cap, "the picture is on %s, not an HDMI or DisplayPort output",
+                 output != NULL && output[0] != '\0' ? output : "no named output");
+        return false;
+    }
+    /* The best so far: available 3, unknown 2 (the server cannot tell),
+     * not available 0 (not taken); a number like the connector's +1. */
+    int best = 0, n_digital = 0;
+    const char *p = list;
+    while ((p = strstr(p, "Sink #")) != NULL) {
+        const char *e = strstr(p + 6, "\nSink #");
+        if (e == NULL) e = p + strlen(p);
+        char name[128] = "", desc[160] = "", port[96] = "";
+        block_value(p, e, "Name", name, sizeof(name));
+        block_value(p, e, "Description", desc, sizeof(desc));
+        block_value(p, e, "Active Port", port, sizeof(port));
+        if (!display) {
+            if (strcmp(name, want) == 0) {
+                snprintf(sink, cap, "%s", name);
+                snprintf(why, why_cap, "%s (%s)", name, desc);
+                return true;
+            }
+            p = e;
+            continue;
+        }
+        bool digital = has_ci(name, strlen(name), "hdmi") || has_ci(desc, strlen(desc), "hdmi") ||
+                       has_ci(desc, strlen(desc), "displayport") || has_ci(port, strlen(port), "hdmi");
+        if (!digital || name[0] == '\0') {
+            p = e;
+            continue;
+        }
+        n_digital++;
+        /* The active port's own line in Ports: "\t\t<port>: ... available)". */
+        int score = 2;
+        if (port[0] != '\0') {
+            char key[100];
+            snprintf(key, sizeof(key), "\t\t%s: ", port);
+            const char *pl = strstr(p, key);
+            if (pl != NULL && pl < e) {
+                const char *le = strchr(pl, '\n');
+                size_t ll = le != NULL && le < e ? (size_t)(le - pl) : (size_t)(e - pl);
+                if (has_ci(pl, ll, "not available")) score = 0;
+                else if (has_ci(pl, ll, "availability unknown")) score = 2;
+                else if (has_ci(pl, ll, "available")) score = 3;
+            }
+        }
+        if (score > 0 && out_n > 0 && sink_number(port, desc) == out_n) score += 1;
+        /* Numbers break a tie, never availability: 3 beats 2 + 1. */
+        int rank = score >= 3 ? score + 10 : score;
+        if (score > 0 && rank > best) {
+            best = rank;
+            snprintf(sink, cap, "%s", name);
+            snprintf(why, why_cap, "%s (%s, %s)", name, desc,
+                     score >= 3 ? "available" : "availability not known");
+        }
+        p = e;
+    }
+    if (sink[0] != '\0') return true;
+    if (!display) snprintf(why, why_cap, "no sink named %s", want);
+    else if (n_digital == 0) snprintf(why, why_cap, "no HDMI or DisplayPort sink (the card's profile may leave it out)");
+    else snprintf(why, why_cap, "the HDMI sinks (%d) say not available (a monitor without speakers?)", n_digital);
+    return false;
+}
+
+bool sys_linux_pw_choose_sink(const char *want, const char *output, char *sink, size_t cap, char *why, size_t why_cap)
+{
+    sink[0] = '\0';
+    size_t lcap = 64 * 1024;
+    char *list = malloc(lcap);
+    if (list == NULL) {
+        snprintf(why, why_cap, "no memory");
+        return false;
+    }
+    char *const argv[] = { "pactl", "list", "sinks", NULL };
+    int rc = run_tool(argv, list, lcap);
+    bool ok = false;
+    if (rc != 0) snprintf(why, why_cap, "pactl list sinks did not answer (no PulseAudio or pipewire-pulse)");
+    else ok = sys_linux_pw_pick_sink(list, want, output, sink, cap, why, why_cap);
+    free(list);
+    if (ok) snprintf(s_pw.sink, sizeof(s_pw.sink), "%s", sink);
+    return ok;
 }

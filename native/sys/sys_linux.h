@@ -49,6 +49,15 @@ bool sys_linux_pw_parse_wpctl(const char *out, double *volume, bool *muted);
 bool sys_linux_pw_parse_pactl_volume(const char *out, int *percent);
 bool sys_linux_pw_parse_pactl_mute(const char *out, bool *muted);
 int sys_linux_pw_step(double volume, int max_step);
+/* audio.output (native_machine.h): the sink for want ("display", or a
+ * sink's name) when the picture is on output (a DRM connector's name,
+ * "HDMI-A-1"; NULL or "" none), from `pactl list sinks`; true with its name
+ * in sink and what it is in why, else false and the reason. choose runs
+ * pactl and, when one is found, makes it the sink the volume moves (call
+ * it before sys_linux_pw_open); pick is the pure part over pactl's text. */
+bool sys_linux_pw_choose_sink(const char *want, const char *output, char *sink, size_t cap, char *why, size_t why_cap);
+bool sys_linux_pw_pick_sink(const char *list, const char *want, const char *output, char *sink, size_t cap,
+                            char *why, size_t why_cap);
 
 /* The PC's settings and notices (L14), from main_native.c after install:
  * start the Wi-Fi and Bluetooth threads (they connect when first asked),

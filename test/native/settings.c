@@ -202,6 +202,90 @@ static void test_volume(void)
           sys_linux_pw_step(0.66, 10) == 7, "steps");
 }
 
+/* audio.output: `pactl list sinks` as PipeWire's pipewire-pulse prints it
+ * (cut to the lines read), a laptop with a UCM card: speakers and three
+ * HDMI sinks, the second one with a monitor plugged in. */
+static const char k_sinks_ucm[] =
+    "Sink #50\n"
+    "\tState: SUSPENDED\n"
+    "\tName: alsa_output.pci-0000_00_1f.3-platform-skl_hda_dsp_generic.HiFi__Speaker__sink\n"
+    "\tDescription: Alder Lake PCH-P High Definition Audio Controller Speaker\n"
+    "\tPorts:\n"
+    "\t\t[Out] Speaker: Speaker (type: Speaker, priority: 100, availability unknown)\n"
+    "\tActive Port: [Out] Speaker\n"
+    "\n"
+    "Sink #51\n"
+    "\tName: alsa_output.pci-0000_00_1f.3-platform-skl_hda_dsp_generic.HiFi__HDMI1__sink\n"
+    "\tDescription: Alder Lake PCH-P High Definition Audio Controller HDMI / DisplayPort 1 Output\n"
+    "\tPorts:\n"
+    "\t\t[Out] HDMI1: HDMI / DisplayPort 1 Output (type: HDMI, priority: 1100, not available)\n"
+    "\tActive Port: [Out] HDMI1\n"
+    "\n"
+    "Sink #52\n"
+    "\tName: alsa_output.pci-0000_00_1f.3-platform-skl_hda_dsp_generic.HiFi__HDMI2__sink\n"
+    "\tDescription: Alder Lake PCH-P High Definition Audio Controller HDMI / DisplayPort 2 Output\n"
+    "\tPorts:\n"
+    "\t\t[Out] HDMI2: HDMI / DisplayPort 2 Output (type: HDMI, priority: 1200, available)\n"
+    "\tActive Port: [Out] HDMI2\n"
+    "\n"
+    "Sink #53\n"
+    "\tName: alsa_output.pci-0000_00_1f.3-platform-skl_hda_dsp_generic.HiFi__HDMI3__sink\n"
+    "\tDescription: Alder Lake PCH-P High Definition Audio Controller HDMI / DisplayPort 3 Output\n"
+    "\tPorts:\n"
+    "\t\t[Out] HDMI3: HDMI / DisplayPort 3 Output (type: HDMI, priority: 1300, not available)\n"
+    "\tActive Port: [Out] HDMI3\n";
+
+/* PulseAudio's legacy profiles: one analog and one HDMI sink whose
+ * availability is not known. */
+static const char k_sinks_legacy[] =
+    "Sink #0\n"
+    "\tName: alsa_output.pci-0000_00_1f.3.analog-stereo\n"
+    "\tDescription: Built-in Audio Analog Stereo\n"
+    "\tPorts:\n"
+    "\t\tanalog-output-speaker: Speakers (type: Speaker, priority: 10000, availability unknown)\n"
+    "\tActive Port: analog-output-speaker\n"
+    "\n"
+    "Sink #1\n"
+    "\tName: alsa_output.pci-0000_00_1f.3.hdmi-stereo-extra1\n"
+    "\tDescription: Built-in Audio Digital Stereo (HDMI 2)\n"
+    "\tPorts:\n"
+    "\t\thdmi-output-1: HDMI / DisplayPort 2 (type: HDMI, priority: 5800, availability unknown)\n"
+    "\tActive Port: hdmi-output-1\n";
+
+static void test_sink_pick(void)
+{
+    char sink[128], why[320];
+    CHECK(sys_linux_pw_pick_sink(k_sinks_ucm, "display", "HDMI-A-1", sink, sizeof(sink), why, sizeof(why)) &&
+          strstr(sink, "HDMI2__sink") != NULL, "the available HDMI sink over the numbered one: %s", sink);
+    CHECK(sys_linux_pw_pick_sink(k_sinks_ucm, "display", "DP-2", sink, sizeof(sink), why, sizeof(why)) &&
+          strstr(sink, "HDMI2__sink") != NULL, "DP-2: %s", sink);
+    CHECK(!sys_linux_pw_pick_sink(k_sinks_ucm, "display", "eDP-1", sink, sizeof(sink), why, sizeof(why)) &&
+          sink[0] == '\0' && strstr(why, "eDP-1") != NULL, "the panel has no sound: %s", why);
+    CHECK(!sys_linux_pw_pick_sink(k_sinks_ucm, "display", NULL, sink, sizeof(sink), why, sizeof(why)),
+          "no output: %s", why);
+    CHECK(!sys_linux_pw_pick_sink(k_sinks_ucm, "display", "WL-1", sink, sizeof(sink), why, sizeof(why)),
+          "a nested output: %s", why);
+    CHECK(sys_linux_pw_pick_sink(k_sinks_legacy, "display", "HDMI-A-2", sink, sizeof(sink), why, sizeof(why)) &&
+          strcmp(sink, "alsa_output.pci-0000_00_1f.3.hdmi-stereo-extra1") == 0, "legacy, unknown: %s", sink);
+    CHECK(sys_linux_pw_pick_sink(k_sinks_legacy, "display", "HDMI-A-1", sink, sizeof(sink), why, sizeof(why)) &&
+          strcmp(sink, "alsa_output.pci-0000_00_1f.3.hdmi-stereo-extra1") == 0, "legacy, the only one: %s", sink);
+    /* Only the speakers and a sink that says not available: none. */
+    char one[2048];
+    snprintf(one, sizeof(one), "%.*s", (int)(strstr(k_sinks_ucm, "Sink #52") - k_sinks_ucm), k_sinks_ucm);
+    CHECK(!sys_linux_pw_pick_sink(one, "display", "HDMI-A-1", sink, sizeof(sink), why, sizeof(why)) &&
+          strstr(why, "not available") != NULL, "not available: %s", why);
+    snprintf(one, sizeof(one), "%.*s", (int)(strstr(k_sinks_ucm, "Sink #51") - k_sinks_ucm), k_sinks_ucm);
+    CHECK(!sys_linux_pw_pick_sink(one, "display", "HDMI-A-1", sink, sizeof(sink), why, sizeof(why)) &&
+          strstr(why, "no HDMI") != NULL, "speakers only: %s", why);
+    CHECK(!sys_linux_pw_pick_sink("", "display", "HDMI-A-1", sink, sizeof(sink), why, sizeof(why)), "no sinks");
+    /* A sink by its name, whatever the output. */
+    CHECK(sys_linux_pw_pick_sink(k_sinks_legacy, "alsa_output.pci-0000_00_1f.3.analog-stereo", NULL, sink,
+                                 sizeof(sink), why, sizeof(why)) &&
+          strcmp(sink, "alsa_output.pci-0000_00_1f.3.analog-stereo") == 0, "by name: %s", sink);
+    CHECK(!sys_linux_pw_pick_sink(k_sinks_legacy, "alsa_output.nothing", NULL, sink, sizeof(sink), why,
+                                  sizeof(why)) && strstr(why, "no sink named") != NULL, "an unknown name: %s", why);
+}
+
 static void test_fcitx(void)
 {
     CHECK(linux_fcitx_judge(2, "mozc") == LINUX_FCITX_JAPANESE, "mozc active");
@@ -219,6 +303,7 @@ int main(void)
     test_wifi();
     test_bt();
     test_volume();
+    test_sink_pick();
     test_fcitx();
     printf("native settings: %d/%d checks passed\n", g_count - g_fail, g_count);
     return g_fail == 0 ? 0 : 1;

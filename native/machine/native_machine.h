@@ -31,8 +31,12 @@
  *                             ("HDMI-A-1"; "" = the first found). When
  *                             that output is there at the start it is
  *                             used, unturned (rotate is for a panel
- *                             mounted sideways); else the first output,
- *                             turned by rotate. One output is used.
+ *                             mounted sideways), and the first output
+ *                             passed over mirrors it, turned by rotate,
+ *                             wlroots' pointer included (the pointer stays
+ *                             on the used one); else the first output,
+ *                             turned by rotate. audio.output "display"
+ *                             sends the sound to the used one's HDMI.
  *              scale          "auto" (largest whole scale that fits; the
  *                             window's magnification 3 on sdl) or a number;
  *                             with screen.form "output" the divisor of the
@@ -75,6 +79,24 @@
  *              mixer          alsa: the mixer element the desktop's volume
  *                             moves: "auto" (Master, PCM, Speaker, ...),
  *                             "none" (the internal volume) or a name (L6)
+ *              output         sdl through PulseAudio / PipeWire: where the
+ *                             sound goes. "" (the default) the system's
+ *                             default sink, as it is; "display" the HDMI /
+ *                             DisplayPort sink of the output the picture
+ *                             is on (wlroots, an HDMI-A-n / DP-n output,
+ *                             as display.output picks): the HDMI sink that
+ *                             says available, the one numbered as the
+ *                             connector first, else the first; none (the
+ *                             panel, or no such sink): the default sink,
+ *                             said on one line. A sink's name
+ *                             ("alsa_output....hdmi-stereo", pactl list
+ *                             sinks short) that one. Only Family mruby's
+ *                             sound and the Linux programs it starts
+ *                             (PULSE_SINK) go there, and the volume keys
+ *                             move that sink; the system default stays
+ *                             as it is. The sound opens without DISPLAY
+ *                             (PulseAudio's client would ask the
+ *                             compositor's own Xwayland, not yet served)
  *   [desktop]  variant        mouse (the Modern desktop) | keys (the
  *                             keyboard-only desktop, system_desktop_keys)
  *              window_ops     true: the PC's window operations (L13,
@@ -184,6 +206,7 @@ typedef struct {
         char device[128];
         int latency_ms;
         char mixer[64];
+        char output[128];                /* "" (the default sink), "display" or a sink's name */
     } audio;
 
     struct {

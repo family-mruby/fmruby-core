@@ -50,6 +50,9 @@ typedef struct {
     /* The output's size once open (as the picture is laid out on it), for
      * the screen form "output"; NULL where the form is not offered. */
     bool (*size)(int *w, int *h);
+    /* The name of the output the picture is on once open ("HDMI-A-1", a
+     * DRM connector's), for audio.output "display"; NULL where unknown. */
+    const char *(*output_name)(void);
 } native_output_t;
 
 typedef struct {

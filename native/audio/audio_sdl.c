@@ -12,6 +12,7 @@
 
 #include <SDL.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "native_audio.h"
 #include "native_backends.h"
@@ -26,10 +27,22 @@ static void audio_callback(void *ud, Uint8 *stream, int len)
 
 static bool sdl_audio_open(const native_machine_t *m, char *why, size_t why_len)
 {
-    (void)m;
     (void)why;
     (void)why_len;
-    if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
+    /* audio.output chose a sink (main_native.c sets PULSE_SINK): SDL's
+     * PulseAudio driver goes there (PipeWire's own driver would not read
+     * it; pipewire-pulse serves the PulseAudio one), else SDL's choice. */
+    const char *forced = getenv("SDL_AUDIODRIVER");
+    bool pulse = m->audio.output[0] != '\0' && getenv("PULSE_SINK") != NULL && (forced == NULL || forced[0] == '\0');
+    int rc = -1;
+    if (pulse) {
+        setenv("SDL_AUDIODRIVER", "pulseaudio", 1);
+        rc = SDL_InitSubSystem(SDL_INIT_AUDIO);
+        unsetenv("SDL_AUDIODRIVER");
+        if (rc != 0) fprintf(stderr, "native: audio: no PulseAudio driver (%s); the sink chosen is not used\n", SDL_GetError());
+    }
+    if (rc != 0) rc = SDL_InitSubSystem(SDL_INIT_AUDIO);
+    if (rc != 0) {
         fprintf(stderr, "native: no audio (%s); running silent\n", SDL_GetError());
         return true;
     }

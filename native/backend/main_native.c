@@ -537,6 +537,28 @@ static void files_place(const char *value, bool home, char *out, size_t out_len)
     snprintf(out, out_len, "%s", dir);
 }
 
+/* audio.output (native_machine.h): the sink the sound goes to, as
+ * PULSE_SINK before SDL opens the sound (the Linux programs started from
+ * here inherit it); "" leaves the default sink. Every outcome is one line. */
+static void audio_output_choose(const native_machine_t *m, const native_output_t *out)
+{
+    if (m->audio.output[0] == '\0') return;
+    if (strcmp(m->audio.backend, "sdl") != 0) {
+        fprintf(stderr, "native: audio: audio.output is for audio.backend sdl (it is %s); not used\n",
+                m->audio.backend);
+        return;
+    }
+    const char *name = out->output_name != NULL ? out->output_name() : NULL;
+    char sink[128], why[320];
+    if (sys_linux_pw_choose_sink(m->audio.output, name, sink, sizeof(sink), why, sizeof(why))) {
+        setenv("PULSE_SINK", sink, 1);
+        fprintf(stderr, "native: audio: out of %s (audio.output %s%s%s)\n", why, m->audio.output,
+                name != NULL ? ", the picture on " : "", name != NULL ? name : "");
+    } else {
+        fprintf(stderr, "native: audio: the default sink (audio.output %s: %s)\n", m->audio.output, why);
+    }
+}
+
 static int refuse(const char *what, const char *why)
 {
     fprintf(stderr, "native: refused: machine %s: %s: %s\n", g_native_config.machine.name, what, why);
@@ -636,7 +658,22 @@ int main(int argc, char **argv)
     fmrb_kernel_set_native_machine((uint16_t)screen_w, (uint16_t)screen_h,
                                    strcmp(m->desktop.variant, "keys") == 0,
                                    strcmp(m->system.exit_key, "esc_long") == 0);
-    if (!be.audio->open(m, why, sizeof(why))) {
+    audio_output_choose(m, be.output);
+    /* The compositor's own Xwayland is DISPLAY by now: PulseAudio's client
+     * library (SDL's sound) reads its settings from the X server named
+     * there, and would wait on ours, whose event loop has not started yet
+     * (the nested session hung there). The sound opens without it. */
+    char *display_kept = NULL;
+    if (strcmp(be.output->name, "wlroots") == 0 && getenv("DISPLAY") != NULL) {
+        display_kept = strdup(getenv("DISPLAY"));
+        unsetenv("DISPLAY");
+    }
+    bool audio_ok = be.audio->open(m, why, sizeof(why));
+    if (display_kept != NULL) {
+        setenv("DISPLAY", display_kept, 1);
+        free(display_kept);
+    }
+    if (!audio_ok) {
         be.output->close();
         return refuse("audio", why);
     }
