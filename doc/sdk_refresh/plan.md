@@ -32,7 +32,7 @@
 3. **UART は 4 言語の薄い層に同じ形で足す** (決定 2026-11-30 ユーザ)。Go は `Uart` 型と OpenUart/Read/ReadLine/Write/Available/Close、
    Rust・Zig は `Uart` の struct、C は文字列を書く補助だけ。開くのは 8N1 の簡単な形と全部を取る形の 2 つ。
 5. **SDK の版は 0.1.1** (決定 2026-11-30 ユーザ。SDK の版の道具の答えどおり、足しただけ)。
-6. `file_secret_path` を Ruby だけに出す印は、境界の生成の道具に新しく足す (`%a{fmrb.ruby}` の見込み、2026-11-30 の下調べ)。
+6. `file_secret_path` を Ruby だけに出す印は、境界の生成の道具に新しく足す (`%a{fmrb.ruby}`、S0 で足した。report/s0.md)。
    Ruby 用の 4 つの生成物 (fmrb_boundary.h・mrb.inc・spx.inc・ffi.rb) にだけ出し、ほかの言語・SDK・ABI の印からは外す。
 4. **古い SDK で作ったアプリとの互換は気にしない** (ユーザ 2026-11-27: wasm のアプリを使っている人は今いない)。互換のための
    確かめや、関数の名前・形を古いまま残す工夫はしない。直した方がよい名前や形があれば、この機会に変えてよい (変えるときは
@@ -42,7 +42,7 @@
 
 | 段 | 内容 | 状態 |
 |---|---|---|
-| S0 | **`file_secret_path` を内側に**: sig の印を変えて、Ruby (mruby・Spinel) からは呼べ、Lua・MicroPython・wasm・SDK には出ない形にする。境界の生成物 (`sdk/boundary.json`・`sdk/c/fmrb_boundary.h`・MicroPython の qstr の表) を作り直し、リモートシェルの試験 (`rake rshell:test`)・`rake regress`・ESP32 のビルドを通す | 未着手 |
+| S0 | **`file_secret_path` を内側に**: sig の印を変えて、Ruby (mruby・Spinel) からは呼べ、Lua・MicroPython・wasm・SDK には出ない形にする。境界の生成物 (`sdk/boundary.json`・`sdk/c/fmrb_boundary.h`・MicroPython の qstr の表) を作り直し、リモートシェルの試験 (`rake rshell:test`)・`rake regress`・ESP32 のビルドを通す | 実装済 (2026-11-30、印は `%a{fmrb.ruby}`、156 関数・ABI の印 `42fa87aa`。ESP32 のビルドと Spinel の包みの判断が残り、report/s0.md) |
 | S1 | **SDK の境界とつなぎ**: 本体の `sdk/boundary.json` を SDK へ写し、4 言語のつなぎを作り直す。`check_bindings.rb`・SDK の試験 (`test_version.rb` ほか) を通す | 未着手 |
 | S2 | **言語ごとの層と見本**: UART を各言語の薄い層に足すか決める。tour・hello を 4 言語で作り直し、本体の `/app/tinygo`・`/app/rust`・`/app/zig`・`/app/c` の見本も新しい SDK で作り直す (sim・ブラウザ版・P4 で動くこと) | 未着手 |
 | S3 | **文書と版**: SDK の README・手順書 (英語、日本語は README.ja.md)・CHANGELOG (新しく作る)、SDK の版を 0.1.1 に。サイトの WebAssembly のページ (languages/wasm) の SDK の版の記述 | 未着手 |
