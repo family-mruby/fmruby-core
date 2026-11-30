@@ -12,15 +12,51 @@
 // The ESP_LOG* names stay visible on every platform on purpose: several
 // shared files and the posix HAL log through them without the log-buffer
 // copy FMRB_LOG* adds, and changing that routing would be a behavior change.
+//
+// FMRB_LOG* itself (fmrb_log.c) formats each line once and streams the
+// characters to the console through the fmrb_log_port_* functions below and
+// to the log buffer, so the console line looks exactly as ESP_LOGx prints it
+// (doc/lean_printf/).
+
+#include <stdarg.h>
+#include <stddef.h>
 
 #ifndef FMRB_PLATFORM_HOSTED
 
 #include "esp_log.h"
 
+// The call site's compile-time level filter (LOG_LOCAL_LEVEL), as ESP_LOGx.
+#define FMRB_LOG_PORT_LOCAL_ON(level) (_ESP_LOG_ENABLED(level) ? 1 : 0)
+// ESP_LOGx has no printf format check on ESP-IDF; FMRB_LOG* keeps it so.
+#define FMRB_LOG_PORT_FORMAT_ATTR(f, a)
+// No limit on the message length of a console line.
+#define FMRB_LOG_PORT_MSG_MAX 0
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * Run the console output of FMRB_LOG* lines inside enter()/exit() when the
+ * ESP log output function is owner (the Linux simulator's log guard, which
+ * installs owner with esp_log_set_vprintf). The output is flushed before
+ * exit().
+ */
+void fmrb_log_port_set_guard(vprintf_like_t owner, void (*enter)(void), void (*exit)(void));
+
+#ifdef __cplusplus
+}
+#endif
+
 #else /* FMRB_PLATFORM_HOSTED */
 
 #include <stdint.h>
 #include <stdio.h>
+
+#define FMRB_LOG_PORT_LOCAL_ON(level) 1
+#define FMRB_LOG_PORT_FORMAT_ATTR(f, a) __attribute__((format(printf, f, a)))
+// esp_log_write below cuts the message at 511 characters.
+#define FMRB_LOG_PORT_MSG_MAX 511
 
 #ifdef __cplusplus
 extern "C" {
@@ -61,3 +97,33 @@ void esp_log_write(esp_log_level_t level, const char *tag,
 #endif
 
 #endif /* FMRB_PLATFORM_HOSTED */
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** True when the console prints a line of this level and tag (the runtime level filter). */
+int fmrb_log_port_enabled(esp_log_level_t level, const char *tag);
+
+/**
+ * Start a console line: lock the output and write the prefix. Returns 0 when
+ * the console cannot take a streamed line (an output function installed by
+ * someone else); the caller then uses fmrb_log_port_vwrite instead.
+ */
+int fmrb_log_port_begin(esp_log_level_t level, const char *tag);
+
+/** Write message characters between begin and end. */
+void fmrb_log_port_write(const char *s, size_t n);
+
+/** Write a message formatted by the C library (formats fmrb_printf does not support) between begin and end. */
+void fmrb_log_port_vprintf(const char *format, va_list args);
+
+/** End the line: suffix, newline, unlock. */
+void fmrb_log_port_end(esp_log_level_t level);
+
+/** A whole line through the installed output function, when begin returned 0. */
+void fmrb_log_port_vwrite(esp_log_level_t level, const char *tag, const char *format, va_list args);
+
+#ifdef __cplusplus
+}
+#endif

@@ -32,6 +32,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include "esp_log.h"
+#include "fmrb_log_port.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -94,7 +95,21 @@ static int sim_log_guarded_vprintf(const char *format, va_list args)
     return n;
 }
 
+// FMRB_LOG* writes its lines without going through the vprintf above
+// (fmrb_log_port_idf.c, doc/lean_printf/); it runs them inside the same
+// critical section and flushes before leaving it.
+static void sim_log_guard_enter(void)
+{
+    vPortEnterCritical();
+}
+
+static void sim_log_guard_exit(void)
+{
+    vPortExitCritical();
+}
+
 void fmrb_sim_log_guard_init(void)
 {
+    fmrb_log_port_set_guard(sim_log_guarded_vprintf, sim_log_guard_enter, sim_log_guard_exit);
     esp_log_set_vprintf(sim_log_guarded_vprintf);
 }

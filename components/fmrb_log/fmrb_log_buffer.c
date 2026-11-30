@@ -103,51 +103,72 @@ static void ring_read(uint32_t pos, void *dst, size_t len)
     }
 }
 
-void fmrb_log_buffer_printf(const char *tag, char level, const char *format, ...)
+/* Drop the oldest lines until an entry of entry_size bytes starting at wp
+ * fits without overwriting them. The condition only grows with entry_size,
+ * so calling this as a streamed entry grows evicts exactly the lines a
+ * single call with the final size would. */
+static void evict_for(uint32_t wp, size_t entry_size)
 {
-    if (!g_header || !g_data) return;
-
-    char line[LOG_LINE_MAX];
-    int prefix_len = snprintf(line, sizeof(line), "[%c][%s] ", level, tag ? tag : "?");
-    if (prefix_len < 0) return;
-
-    va_list args;
-    va_start(args, format);
-    int msg_len = vsnprintf(line + prefix_len, sizeof(line) - prefix_len, format, args);
-    va_end(args);
-
-    if (msg_len < 0) return;
-
-    int total_len = prefix_len + msg_len;
-    if (total_len >= (int)sizeof(line)) total_len = sizeof(line) - 1;
-    line[total_len] = '\0';
-
-    /* Entry format: uint16_t length + text bytes */
-    uint16_t entry_len = (uint16_t)total_len;
-    size_t entry_size = sizeof(uint16_t) + entry_len;
-
-    if (entry_size > g_header->data_size / 2) return;  // Sanity check
-
-    if (!g_mutex) return;
-    fmrb_semaphore_take(g_mutex, FMRB_MAX_DELAY);
-
-    uint32_t wp = g_header->write_pos;
-
-    /* Advance oldest_pos if we would overwrite old data */
     while (g_header->oldest_pos < wp &&
            (wp + entry_size - g_header->oldest_pos) > g_header->data_size) {
-        /* Skip over the oldest entry */
         uint16_t old_len;
         ring_read(g_header->oldest_pos, &old_len, sizeof(uint16_t));
         g_header->oldest_pos += sizeof(uint16_t) + old_len;
     }
+}
 
-    /* Write entry */
-    ring_write(wp, &entry_len, sizeof(uint16_t));
-    ring_write(wp + sizeof(uint16_t), line, entry_len);
-    g_header->write_pos = wp + entry_size;
+/* The entry being streamed (between begin and end, under g_mutex). */
+static uint32_t s_entry_pos;
+static uint16_t s_entry_len;
 
+int fmrb_log_buffer_begin(char level, const char *tag)
+{
+    if (!g_header || !g_data || !g_mutex) return 0;
+    /* Sanity check: the longest entry must fit in half the ring. */
+    if (sizeof(uint16_t) + LOG_LINE_MAX - 1 > g_header->data_size / 2) return 0;
+
+    fmrb_semaphore_take(g_mutex, FMRB_MAX_DELAY);
+    s_entry_pos = g_header->write_pos;
+    s_entry_len = 0;
+
+    /* Prefix "[L][tag] " */
+    const char *t = tag ? tag : "?";
+    fmrb_log_buffer_putc('[');
+    fmrb_log_buffer_putc(level);
+    fmrb_log_buffer_putc(']');
+    fmrb_log_buffer_putc('[');
+    while (*t) fmrb_log_buffer_putc(*t++);
+    fmrb_log_buffer_putc(']');
+    fmrb_log_buffer_putc(' ');
+    return 1;
+}
+
+void fmrb_log_buffer_putc(char c)
+{
+    /* Lines are cut at LOG_LINE_MAX - 1 characters. */
+    if (s_entry_len >= LOG_LINE_MAX - 1) return;
+    size_t used = sizeof(uint16_t) + s_entry_len + 1;
+    evict_for(s_entry_pos, used);
+    ring_write(s_entry_pos + sizeof(uint16_t) + s_entry_len, &c, 1);
+    s_entry_len++;
+}
+
+void fmrb_log_buffer_end(void)
+{
+    /* Entry format: uint16_t length + text bytes */
+    ring_write(s_entry_pos, &s_entry_len, sizeof(uint16_t));
+    g_header->write_pos = s_entry_pos + sizeof(uint16_t) + s_entry_len;
     fmrb_semaphore_give(g_mutex);
+}
+
+void fmrb_log_buffer_vprintf(const char *tag, char level, const char *format, va_list args)
+{
+    char line[LOG_LINE_MAX];
+    int n = vsnprintf(line, sizeof(line), format, args);
+    if (n < 0) return;
+    if (!fmrb_log_buffer_begin(level, tag)) return;
+    for (int i = 0; i < n && i < (int)sizeof(line) - 1; i++) fmrb_log_buffer_putc(line[i]);
+    fmrb_log_buffer_end();
 }
 
 int fmrb_log_buffer_read_lines(char *out_buf, size_t out_size, int max_lines, uint32_t *read_pos)

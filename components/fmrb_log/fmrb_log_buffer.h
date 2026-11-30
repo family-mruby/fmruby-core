@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include <stdarg.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -15,10 +16,21 @@ extern "C" {
 void fmrb_log_buffer_init(void *buf, size_t size);
 
 /**
- * Write a formatted log message to the ring buffer (thread-safe).
- * Called from FMRB_LOG macros.
+ * Stream one line into the ring buffer (FMRB_LOG*, fmrb_log.c): begin takes
+ * the buffer's lock and writes the "[L][tag] " prefix, putc adds message
+ * characters (a line is cut at 255 characters), end stores the line and
+ * releases the lock. begin returns 0 (and the others must not be called)
+ * when the buffer is not initialized.
  */
-void fmrb_log_buffer_printf(const char *tag, char level, const char *format, ...);
+int fmrb_log_buffer_begin(char level, const char *tag);
+void fmrb_log_buffer_putc(char c);
+void fmrb_log_buffer_end(void);
+
+/**
+ * Write a line formatted by the C library (for formats fmrb_printf does not
+ * support, such as floating point).
+ */
+void fmrb_log_buffer_vprintf(const char *tag, char level, const char *format, va_list args);
 
 /**
  * Read log lines from the ring buffer.

@@ -8,27 +8,36 @@
 #include "fmrb_log_port.h"
 #include "fmrb_log_buffer.h"
 
-// Re-export ESP log macros with FMRB_ prefix + log buffer hook
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * One FMRB_LOG line: formatted once, sent to the console (when the call
+ * site's LOG_LOCAL_LEVEL, local_on, and the runtime tag level allow it) and
+ * to the log buffer (E/W/I always, D at the buffer's D level).
+ */
+void fmrb_log_write(esp_log_level_t level, int local_on, const char *tag, const char *format, ...)
+    FMRB_LOG_PORT_FORMAT_ATTR(4, 5);
+
+#ifdef __cplusplus
+}
+#endif
+
 #define FMRB_LOGE(tag, format, ...) do { \
-    ESP_LOGE(tag, format, ##__VA_ARGS__); \
-    fmrb_log_buffer_printf(tag, 'E', format, ##__VA_ARGS__); \
+    fmrb_log_write(ESP_LOG_ERROR, FMRB_LOG_PORT_LOCAL_ON(ESP_LOG_ERROR), tag, format, ##__VA_ARGS__); \
 } while(0)
 
 #define FMRB_LOGW(tag, format, ...) do { \
-    ESP_LOGW(tag, format, ##__VA_ARGS__); \
-    fmrb_log_buffer_printf(tag, 'W', format, ##__VA_ARGS__); \
+    fmrb_log_write(ESP_LOG_WARN, FMRB_LOG_PORT_LOCAL_ON(ESP_LOG_WARN), tag, format, ##__VA_ARGS__); \
 } while(0)
 
 #define FMRB_LOGI(tag, format, ...) do { \
-    ESP_LOGI(tag, format, ##__VA_ARGS__); \
-    fmrb_log_buffer_printf(tag, 'I', format, ##__VA_ARGS__); \
+    fmrb_log_write(ESP_LOG_INFO, FMRB_LOG_PORT_LOCAL_ON(ESP_LOG_INFO), tag, format, ##__VA_ARGS__); \
 } while(0)
 
 #define FMRB_LOGD(tag, format, ...) do { \
-    ESP_LOGD(tag, format, ##__VA_ARGS__); \
-    if (fmrb_log_buffer_level_enabled('D')) { \
-        fmrb_log_buffer_printf(tag, 'D', format, ##__VA_ARGS__); \
-    } \
+    fmrb_log_write(ESP_LOG_DEBUG, FMRB_LOG_PORT_LOCAL_ON(ESP_LOG_DEBUG), tag, format, ##__VA_ARGS__); \
 } while(0)
 
 #define FMRB_LOGV(tag, format, ...) ESP_LOGV(tag, format, ##__VA_ARGS__)

@@ -9,6 +9,7 @@
  */
 
 #include "fmrb_log_port.h"
+#include "fmrb_printf.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -50,4 +51,57 @@ void esp_log_write(esp_log_level_t level, const char *tag,
     printf("%c (%u) %s: %s\n", marks[level], (unsigned)esp_log_timestamp(),
            tag, line);
     fflush(stdout);
+}
+
+/* The streamed FMRB_LOG* line (fmrb_log.c): the same "%c (%u) %s: %s\n" as
+ * esp_log_write above, written under stdout's lock and flushed per line.
+ * fmrb_log.c cuts the message at FMRB_LOG_PORT_MSG_MAX like the line buffer
+ * above does. */
+
+int fmrb_log_port_enabled(esp_log_level_t level, const char *tag)
+{
+    (void)tag;
+    return !(level > s_level || level == ESP_LOG_NONE);
+}
+
+int fmrb_log_port_begin(esp_log_level_t level, const char *tag)
+{
+    static const char marks[] = { '?', 'E', 'W', 'I', 'D', 'V' };
+    char head[64];
+    flockfile(stdout);
+    int n = fmrb_snprintf(head, sizeof(head), "%c (%u) ", marks[level],
+                          (unsigned)esp_log_timestamp());
+    fwrite(head, 1, (size_t)n, stdout);
+    fputs(tag ? tag : "(null)", stdout);
+    fputs(": ", stdout);
+    return 1;
+}
+
+void fmrb_log_port_write(const char *s, size_t n)
+{
+    fwrite(s, 1, n, stdout);
+}
+
+void fmrb_log_port_vprintf(const char *format, va_list args)
+{
+    char line[512];
+    vsnprintf(line, sizeof(line), format, args);
+    fputs(line, stdout);
+}
+
+void fmrb_log_port_end(esp_log_level_t level)
+{
+    (void)level;
+    fputc('\n', stdout);
+    funlockfile(stdout);
+    fflush(stdout);
+}
+
+void fmrb_log_port_vwrite(esp_log_level_t level, const char *tag,
+                          const char *format, va_list args)
+{
+    /* begin never refuses here */
+    fmrb_log_port_begin(level, tag);
+    fmrb_log_port_vprintf(format, args);
+    fmrb_log_port_end(level);
 }
