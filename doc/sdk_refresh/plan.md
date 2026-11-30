@@ -42,7 +42,7 @@
 
 | 段 | 内容 | 状態 |
 |---|---|---|
-| S0 | **`file_secret_path` を内側に**: sig の印を変えて、Ruby (mruby・Spinel) からは呼べ、Lua・MicroPython・wasm・SDK には出ない形にする。境界の生成物 (`sdk/boundary.json`・`sdk/c/fmrb_boundary.h`・MicroPython の qstr の表) を作り直し、リモートシェルの試験 (`rake rshell:test`)・`rake regress`・ESP32 のビルドを通す | 実装済 (2026-11-30、印は `%a{fmrb.ruby}`、156 関数・ABI の印 `42fa87aa`。ESP32 のビルドと Spinel の包みの判断が残り、report/s0.md) |
+| S0 | **`file_secret_path` を内側に**: sig の印を変えて、Ruby (mruby・Spinel) からは呼べ、Lua・MicroPython・wasm・SDK には出ない形にする。境界の生成物 (`sdk/boundary.json`・`sdk/c/fmrb_boundary.h`・MicroPython の qstr の表) を作り直し、リモートシェルの試験 (`rake rshell:test`)・`rake regress`・ESP32 のビルドを通す | 済 (2026-11-30、%a{fmrb.ruby}。SDK の境界は 156 関数・ABI 42fa87aa。Spinel の包みは足さない: 呼ぶ所が無く、要るときは境界の関数を直接呼べる。ESP32 の S3・P4 のビルドは通った。report/s0.md) |
 | S1 | **SDK の境界とつなぎ**: 本体の `sdk/boundary.json` を SDK へ写し、4 言語のつなぎを作り直す。`check_bindings.rb`・SDK の試験 (`test_version.rb` ほか) を通す | 未着手 |
 | S2 | **言語ごとの層と見本**: UART を各言語の薄い層に足すか決める。tour・hello を 4 言語で作り直し、本体の `/app/tinygo`・`/app/rust`・`/app/zig`・`/app/c` の見本も新しい SDK で作り直す (sim・ブラウザ版・P4 で動くこと) | 未着手 |
 | S3 | **文書と版**: SDK の README・手順書 (英語、日本語は README.ja.md)・CHANGELOG (新しく作る)、SDK の版を 0.1.1 に。サイトの WebAssembly のページ (languages/wasm) の SDK の版の記述 | 未着手 |
