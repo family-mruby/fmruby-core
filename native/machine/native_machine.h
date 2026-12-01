@@ -86,9 +86,17 @@
  *                             is on (wlroots, an HDMI-A-n / DP-n output,
  *                             as display.output picks): the HDMI sink that
  *                             says available, the one numbered as the
- *                             connector first, else the first; none (the
- *                             panel, or no such sink): the default sink,
- *                             said on one line. A sink's name
+ *                             connector first, else the first. No HDMI
+ *                             sink at all (the card on its analog
+ *                             profile, which leaves them out): the card
+ *                             is switched to an available HDMI profile
+ *                             (pactl set-card-profile: the connector's
+ *                             number, HDMI-A-1 hdmi-stereo, HDMI-A-n
+ *                             hdmi-stereo-extra(n-1); the analog input
+ *                             kept; stereo), said on one line, and put
+ *                             back at a clean exit when it is still
+ *                             ours. None (the panel, no such profile):
+ *                             the default sink, said on one line. A sink's name
  *                             ("alsa_output....hdmi-stereo", pactl list
  *                             sinks short) that one. Only Family mruby's
  *                             sound and the Linux programs it starts

@@ -32,9 +32,10 @@
 # then mirrors it (the mouse pointer too). "--set audio.output=display"
 # also sends the sound to that monitor's HDMI (its sink, when the monitor
 # has speakers: Family mruby's sound and the Linux programs it starts; the
-# volume keys move that sink; without one the default sink, said in the
-# log); "--set audio.output=<sink name>" (pactl list sinks short) a sink
-# of your choice:
+# volume keys move that sink; when the card is on its analog profile it
+# is switched to the HDMI one and back at the exit; without one the
+# default sink, said in the log); "--set audio.output=<sink name>"
+# (pactl list sinks short) a sink of your choice:
 #
 #   ROTATE=0|90|180|270  turn the output clockwise, for a panel mounted
 #                        sideways. The compositor turns it, so the pointer

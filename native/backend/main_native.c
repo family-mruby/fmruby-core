@@ -733,6 +733,9 @@ int main(int argc, char **argv)
     /* The output's close may wait for the Linux windows (the compositor,
      * L9a): the control socket stays open until after it (L9e). */
     be.audio->close();
+    /* audio.output switched a card to its HDMI profile: the old one back
+     * (a clean exit only; the PC's desktop gets its speakers again). */
+    sys_linux_pw_restore_profile();
     be.output->close();
     native_ctl_close();
     char pid_path[NATIVE_PATH_MAX + 16];

@@ -58,6 +58,17 @@ int sys_linux_pw_step(double volume, int max_step);
 bool sys_linux_pw_choose_sink(const char *want, const char *output, char *sink, size_t cap, char *why, size_t why_cap);
 bool sys_linux_pw_pick_sink(const char *list, const char *want, const char *output, char *sink, size_t cap,
                             char *why, size_t why_cap);
+/* With "display" and no such sink (the card's profile is the analog one,
+ * which leaves the HDMI sinks out), choose first switches a card to an
+ * HDMI profile from `pactl list cards` (pick_profile, the pure part):
+ * available, the connector's number (HDMI-A-1 hdmi-stereo, HDMI-A-n
+ * hdmi-stereo-extra(n-1)), the card's input kept, stereo over surround,
+ * then the card's priority; true with the card, the profile and the
+ * active one. restore_profile puts the old profile back at a clean exit,
+ * when the card still has ours (nothing when choose switched none). */
+bool sys_linux_pw_pick_profile(const char *cards, const char *output, char *card, size_t card_cap, char *profile,
+                               size_t profile_cap, char *active, size_t active_cap);
+void sys_linux_pw_restore_profile(void);
 
 /* The PC's settings and notices (L14), from main_native.c after install:
  * start the Wi-Fi and Bluetooth threads (they connect when first asked),

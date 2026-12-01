@@ -338,6 +338,19 @@ exit_key = "esc_long"     # keys のメニューで Esc の長押しがプログ
   `audio.output = "display"` で音もその出力の HDMI / DisplayPort の sink へ
   (`pactl list sinks` から、使える (available) ものを先に、番号がコネクタと
   同じものを次に。液晶・sink 無しは既定の sink のまま 1 行で言う)。
+  カードがアナログのプロファイル (`output:analog-stereo+input:analog-stereo`)
+  だと HDMI の sink がそもそも無い (GPD MicroPC 2 + PipeWire で実測、
+  2026-12-01)。そのときは `pactl list cards` から使える (available: yes)
+  HDMI のプロファイルへカードを切り替えてから sink を選ぶ。選び方は、
+  使えるもの、番号がコネクタと同じもの (HDMI-A-1 は `hdmi-stereo`、
+  HDMI-A-n は `hdmi-stereo-extra(n-1)`。DP-n も同じ番号で見るが、
+  ALSA の番号とコネクタの対応は機種しだいで、同点の決め手にとどまる)、
+  アナログの入力を残すもの (`+input:analog-stereo`)、ステレオ、カードの
+  priority の順。切り替えはカード・前・後のプロファイルを 1 行で言い、
+  正常な終了のときに、まだこちらのプロファイルなら前のものへ戻す
+  (PipeWire は選んだプロファイルを覚えるので、戻さないと PC のデスクトップに
+  戻っても音が HDMI のまま。利用者が途中で変えたものは触らない)。
+  切り替えても sink が出てこなければその場で戻す。
   `audio.output = "<sink の名前>"` はその sink。既定の `""` は今までどおり
   システムの既定の sink。変わるのは Family mruby の音と、そこから起動した
   Linux のアプリ (PULSE_SINK を継ぐもの) だけで、システムの既定は変えない。

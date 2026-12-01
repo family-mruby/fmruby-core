@@ -17,7 +17,9 @@
  *
  * audio.output (sys_linux_pw_choose_sink): the sink the sound goes to,
  * from `pactl list sinks` (PulseAudio, or PipeWire's pipewire-pulse); when
- * one is chosen, the volume is that sink's, through pactl.
+ * one is chosen, the volume is that sink's, through pactl. With "display"
+ * and no HDMI sink at all, a card on its analog profile is switched to an
+ * HDMI one first (`pactl list cards`), and back at a clean exit.
  */
 
 #define _GNU_SOURCE
@@ -505,21 +507,220 @@ bool sys_linux_pw_pick_sink(const char *list, const char *want, const char *outp
     return false;
 }
 
+/* ---- audio.output "display" without an HDMI sink: the card's profile ---- */
+
+/* The profile part starting with kind ("output:" or "input:") of a
+ * profile's name ("output:hdmi-stereo+input:analog-stereo"), into out; ""
+ * none. false when there are two of that kind. */
+static bool profile_part(const char *profile, const char *kind, char *out, size_t cap)
+{
+    out[0] = '\0';
+    size_t kl = strlen(kind);
+    int n = 0;
+    for (const char *p = profile; *p != '\0';) {
+        const char *plus = strchr(p, '+');
+        size_t len = plus != NULL ? (size_t)(plus - p) : strlen(p);
+        if (len >= kl && strncmp(p, kind, kl) == 0) {
+            n++;
+            size_t c = len < cap ? len : cap - 1;
+            memcpy(out, p, c);
+            out[c] = '\0';
+        }
+        p += len;
+        if (*p == '+') p++;
+    }
+    return n <= 1;
+}
+
+/* The connector number of an HDMI output profile part: "output:hdmi-stereo"
+ * 1, "output:hdmi-stereo-extraN" N + 1 (ALSA's HDMI devices in order). */
+static int profile_number(const char *out_part)
+{
+    const char *x = strstr(out_part, "-extra");
+    if (x == NULL) return 1;
+    return x[6] >= '0' && x[6] <= '9' ? atoi(x + 6) + 1 : 0;
+}
+
+bool sys_linux_pw_pick_profile(const char *cards, const char *output, char *card, size_t card_cap, char *profile,
+                               size_t profile_cap, char *active, size_t active_cap)
+{
+    card[0] = profile[0] = active[0] = '\0';
+    int out_n = 0;
+    if (!output_digital(output, &out_n)) return false;
+    long best = -1;
+    const char *p = cards;
+    while ((p = strstr(p, "Card #")) != NULL) {
+        const char *e = strstr(p + 6, "\nCard #");
+        if (e == NULL) e = p + strlen(p);
+        char name[128] = "", act[128] = "", act_in[128] = "";
+        block_value(p, e, "Name", name, sizeof(name));
+        block_value(p, e, "Active Profile", act, sizeof(act));
+        profile_part(act, "input:", act_in, sizeof(act_in));
+        const char *pl = strstr(p, "\n\tProfiles:\n");
+        if (name[0] == '\0' || pl == NULL || pl >= e) {
+            p = e;
+            continue;
+        }
+        /* The profiles: "\t\t<name>: <description> (sinks: 1, sources: 1,
+         * priority: 5965, available: yes)", one per line. */
+        for (const char *l = pl + 12; l < e && strncmp(l, "\t\t", 2) == 0;) {
+            const char *le = memchr(l, '\n', (size_t)(e - l));
+            if (le == NULL) le = e;
+            const char *q = l + 2;
+            const char *colon = NULL;
+            for (const char *c = q; c + 1 < le; c++) {
+                if (c[0] == ':' && c[1] == ' ') {
+                    colon = c;
+                    break;
+                }
+            }
+            char prof[128] = "", out_part[128], in_part[128];
+            if (colon != NULL && (size_t)(colon - q) < sizeof(prof)) {
+                memcpy(prof, q, (size_t)(colon - q));
+                prof[colon - q] = '\0';
+            }
+            size_t ll = (size_t)(le - l);
+            bool usable = prof[0] != '\0' && strcmp(prof, act) != 0 &&
+                          profile_part(prof, "output:", out_part, sizeof(out_part)) &&
+                          profile_part(prof, "input:", in_part, sizeof(in_part)) &&
+                          strncmp(out_part, "output:hdmi-", 12) == 0 && !has_ci(l, ll, "available: no");
+            if (usable) {
+                /* Available first (unknown after), then the connector's
+                 * number, then the input kept as it was (an input over
+                 * none), then stereo over surround, then the card's own
+                 * priority. */
+                const char *pr = strstr(l, "priority: ");
+                long prio = pr != NULL && pr < le ? atol(pr + 10) : 0;
+                if (prio < 0) prio = 0;
+                if (prio > 99999) prio = 99999;
+                long score = 0;
+                if (has_ci(l, ll, "available: yes")) score += 1000;
+                if (out_n > 0 && profile_number(out_part) == out_n) score += 500;
+                if (in_part[0] != '\0' && strcmp(in_part, act_in) == 0) score += 200;
+                else if (in_part[0] != '\0') score += 100;
+                if (strncmp(out_part, "output:hdmi-stereo", 18) == 0) score += 50;
+                score = score * 100000 + prio;
+                if (score > best) {
+                    best = score;
+                    snprintf(card, card_cap, "%s", name);
+                    snprintf(profile, profile_cap, "%s", prof);
+                    snprintf(active, active_cap, "%s", act);
+                }
+            }
+            l = le + 1;
+        }
+        p = e;
+    }
+    return best >= 0;
+}
+
+/* The card audio.output switched (restored at a clean exit), "" none. */
+static struct {
+    char card[128];
+    char old_profile[128];
+    char new_profile[128];
+} s_card;
+
+static bool list_sinks_pick(char *list, size_t lcap, const char *want, const char *output, char *sink, size_t cap,
+                            char *why, size_t why_cap)
+{
+    char *const argv[] = { "pactl", "list", "sinks", NULL };
+    if (run_tool(argv, list, lcap) != 0) {
+        snprintf(why, why_cap, "pactl list sinks did not answer (no PulseAudio or pipewire-pulse)");
+        return false;
+    }
+    return sys_linux_pw_pick_sink(list, want, output, sink, cap, why, why_cap);
+}
+
+/* The active profile of card from `pactl list cards`, into out. */
+static bool card_active_profile(const char *cards, const char *card, char *out, size_t cap)
+{
+    out[0] = '\0';
+    for (const char *p = cards; (p = strstr(p, "Card #")) != NULL;) {
+        const char *e = strstr(p + 6, "\nCard #");
+        if (e == NULL) e = p + strlen(p);
+        char name[128] = "";
+        block_value(p, e, "Name", name, sizeof(name));
+        if (strcmp(name, card) == 0) return block_value(p, e, "Active Profile", out, cap);
+        p = e;
+    }
+    return false;
+}
+
+/* No HDMI sink for the picture's output: switch a card to an available HDMI
+ * profile (the analog profile leaves the HDMI sinks out), then pick again.
+ * Back to the old profile when no sink came of it. */
+static bool switch_card_and_pick(char *list, size_t lcap, const char *want, const char *output, char *sink,
+                                 size_t cap, char *why, size_t why_cap)
+{
+    char *const lc[] = { "pactl", "list", "cards", NULL };
+    char card[128], prof[128], old[128];
+    if (run_tool(lc, list, lcap) != 0 ||
+        !sys_linux_pw_pick_profile(list, output, card, sizeof(card), prof, sizeof(prof), old, sizeof(old))) {
+        return false;
+    }
+    char *const set[] = { "pactl", "set-card-profile", card, prof, NULL };
+    char out[256];
+    if (run_tool(set, out, sizeof(out)) != 0) {
+        fprintf(stderr, "native: audio: card %s: the profile %s was refused (it stays %s)\n", card, prof, old);
+        return false;
+    }
+    fprintf(stderr, "native: audio: card %s: profile %s -> %s (an HDMI sink for %s)\n", card, old, prof, output);
+    snprintf(s_card.card, sizeof(s_card.card), "%s", card);
+    snprintf(s_card.old_profile, sizeof(s_card.old_profile), "%s", old);
+    snprintf(s_card.new_profile, sizeof(s_card.new_profile), "%s", prof);
+    /* The sink comes a moment after the profile (the server makes it). */
+    for (int i = 0; i < 10; i++) {
+        if (list_sinks_pick(list, lcap, want, output, sink, cap, why, why_cap)) return true;
+        struct timespec ts = { 0, 100 * 1000000L };
+        nanosleep(&ts, NULL);
+    }
+    sys_linux_pw_restore_profile();
+    return false;
+}
+
 bool sys_linux_pw_choose_sink(const char *want, const char *output, char *sink, size_t cap, char *why, size_t why_cap)
 {
     sink[0] = '\0';
-    size_t lcap = 64 * 1024;
+    size_t lcap = 128 * 1024;
     char *list = malloc(lcap);
     if (list == NULL) {
         snprintf(why, why_cap, "no memory");
         return false;
     }
-    char *const argv[] = { "pactl", "list", "sinks", NULL };
-    int rc = run_tool(argv, list, lcap);
-    bool ok = false;
-    if (rc != 0) snprintf(why, why_cap, "pactl list sinks did not answer (no PulseAudio or pipewire-pulse)");
-    else ok = sys_linux_pw_pick_sink(list, want, output, sink, cap, why, why_cap);
+    bool ok = list_sinks_pick(list, lcap, want, output, sink, cap, why, why_cap);
+    int out_n = 0;
+    if (!ok && strcmp(want, "display") == 0 && output_digital(output, &out_n)) {
+        char why2[320];
+        snprintf(why2, sizeof(why2), "%s", why);
+        ok = switch_card_and_pick(list, lcap, want, output, sink, cap, why, why_cap);
+        if (!ok) snprintf(why, why_cap, "%s; no card has an available HDMI profile to switch to", why2);
+    }
     free(list);
     if (ok) snprintf(s_pw.sink, sizeof(s_pw.sink), "%s", sink);
     return ok;
+}
+
+void sys_linux_pw_restore_profile(void)
+{
+    if (s_card.card[0] == '\0') return;
+    char *list = malloc(128 * 1024);
+    if (list == NULL) return;
+    char *const lc[] = { "pactl", "list", "cards", NULL };
+    char now[128] = "";
+    /* Only when it is still ours: a profile chosen since (by the user, in
+     * the desktop's settings) stays. */
+    if (run_tool(lc, list, 128 * 1024) == 0 && card_active_profile(list, s_card.card, now, sizeof(now)) &&
+        strcmp(now, s_card.new_profile) == 0) {
+        char *const set[] = { "pactl", "set-card-profile", s_card.card, s_card.old_profile, NULL };
+        char out[256];
+        bool done = run_tool(set, out, sizeof(out)) == 0;
+        fprintf(stderr, "native: audio: card %s: profile %s -> %s%s\n", s_card.card, s_card.new_profile,
+                s_card.old_profile, done ? " (as it was)" : " refused");
+    } else {
+        fprintf(stderr, "native: audio: card %s: the profile is %s now, left as it is\n", s_card.card,
+                now[0] != '\0' ? now : "not known");
+    }
+    free(list);
+    s_card.card[0] = '\0';
 }

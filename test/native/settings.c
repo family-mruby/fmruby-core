@@ -12,7 +12,8 @@
 //                 new connection gets from the access point's flags; the
 //                 outcome from the device's state reason
 //   Bluetooth     linux_bt.c: which devices are listed
-//   the volume    sys_linux_pw.c: wpctl's and pactl's output, the steps
+//   the volume    sys_linux_pw.c: wpctl's and pactl's output, the steps;
+//                 audio.output's sink and the card profile it switches to
 //   fcitx5        linux_fcitx.c: State and CurrentInputMethod made one answer
 //                 (Japanese or letters) for the kana indicator
 //
@@ -286,6 +287,102 @@ static void test_sink_pick(void)
                                   sizeof(why)) && strstr(why, "no sink named") != NULL, "an unknown name: %s", why);
 }
 
+/* `pactl list cards` (cut to the lines read) on a PC whose card is on the
+ * analog profile, so no HDMI sink exists, with a monitor on the first HDMI
+ * (as a GPD MicroPC 2 on Ubuntu 26.04 showed it). */
+static const char k_cards_analog[] =
+    "Card #42\n"
+    "\tName: alsa_card.pci-0000_00_1f.3\n"
+    "\tDriver: alsa\n"
+    "\tOwner Module: n/a\n"
+    "\tProperties:\n"
+    "\t\tdevice.description = \"Built-in Audio\"\n"
+    "\tProfiles:\n"
+    "\t\toff: Off (sinks: 0, sources: 0, priority: 0, available: yes)\n"
+    "\t\toutput:analog-stereo+input:analog-stereo: Analog Stereo Duplex (sinks: 1, sources: 1, priority: 6565, "
+    "available: yes)\n"
+    "\t\toutput:analog-stereo: Analog Stereo Output (sinks: 1, sources: 0, priority: 6500, available: yes)\n"
+    "\t\toutput:hdmi-stereo+input:analog-stereo: Digital Stereo (HDMI) Output + Analog Stereo Input (sinks: 1, "
+    "sources: 1, priority: 5965, available: yes)\n"
+    "\t\toutput:hdmi-stereo: Digital Stereo (HDMI) Output (sinks: 1, sources: 0, priority: 5900, available: yes)\n"
+    "\t\toutput:hdmi-surround+input:analog-stereo: Digital Surround 5.1 (HDMI) Output + Analog Stereo Input "
+    "(sinks: 1, sources: 1, priority: 865, available: yes)\n"
+    "\t\toutput:hdmi-stereo-extra1+input:analog-stereo: Digital Stereo (HDMI 2) Output + Analog Stereo Input "
+    "(sinks: 1, sources: 1, priority: 5765, available: no)\n"
+    "\t\toutput:hdmi-stereo-extra1: Digital Stereo (HDMI 2) Output (sinks: 1, sources: 0, priority: 5700, "
+    "available: no)\n"
+    "\t\toutput:hdmi-stereo-extra2: Digital Stereo (HDMI 3) Output (sinks: 1, sources: 0, priority: 5700, "
+    "available: no)\n"
+    "\t\toutput:hdmi-stereo-extra3: Digital Stereo (HDMI 4) Output (sinks: 1, sources: 0, priority: 5700, "
+    "available: no)\n"
+    "\t\tpro-audio: Pro Audio (sinks: 4, sources: 1, priority: 1, available: yes)\n"
+    "\tActive Profile: output:analog-stereo+input:analog-stereo\n"
+    "\tPorts:\n"
+    "\t\tanalog-output-speaker: Speakers (type: Speaker, priority: 10000, latency offset: 0 usec, "
+    "availability unknown)\n"
+    "\t\t\tPart of profile(s): output:analog-stereo+input:analog-stereo, output:analog-stereo\n"
+    "\t\thdmi-output-0: HDMI / DisplayPort (type: HDMI, priority: 5900, latency offset: 0 usec, available)\n"
+    "\t\t\tPart of profile(s): output:hdmi-stereo+input:analog-stereo, output:hdmi-stereo\n";
+
+static void test_profile_pick(void)
+{
+    char card[128], prof[128], act[128];
+    CHECK(sys_linux_pw_pick_profile(k_cards_analog, "HDMI-A-1", card, sizeof(card), prof, sizeof(prof), act,
+                                    sizeof(act)) &&
+          strcmp(card, "alsa_card.pci-0000_00_1f.3") == 0 &&
+          strcmp(prof, "output:hdmi-stereo+input:analog-stereo") == 0 &&
+          strcmp(act, "output:analog-stereo+input:analog-stereo") == 0,
+          "HDMI-A-1: the HDMI stereo keeping the analog input: %s (was %s)", prof, act);
+    /* HDMI 2 says not available: the available first one, whatever the number. */
+    CHECK(sys_linux_pw_pick_profile(k_cards_analog, "HDMI-A-2", card, sizeof(card), prof, sizeof(prof), act,
+                                    sizeof(act)) &&
+          strcmp(prof, "output:hdmi-stereo+input:analog-stereo") == 0, "HDMI-A-2 not available: %s", prof);
+    CHECK(sys_linux_pw_pick_profile(k_cards_analog, "DP-1", card, sizeof(card), prof, sizeof(prof), act,
+                                    sizeof(act)) &&
+          strcmp(prof, "output:hdmi-stereo+input:analog-stereo") == 0, "DP-1: %s", prof);
+    CHECK(!sys_linux_pw_pick_profile(k_cards_analog, "eDP-1", card, sizeof(card), prof, sizeof(prof), act,
+                                     sizeof(act)) && prof[0] == '\0', "the panel switches nothing");
+    CHECK(!sys_linux_pw_pick_profile(k_cards_analog, NULL, card, sizeof(card), prof, sizeof(prof), act,
+                                     sizeof(act)), "no output switches nothing");
+    /* The monitor on HDMI 2, now available: its own profile, the input kept. */
+    char two[sizeof(k_cards_analog) + 16];
+    const char *x = strstr(k_cards_analog, "priority: 5765, available: no)");
+    const char *y = strstr(k_cards_analog, "priority: 5965, available: yes)");
+    CHECK(x != NULL && y != NULL && y < x, "the sample has HDMI 1 and 2");
+    if (x != NULL && y != NULL) {
+        snprintf(two, sizeof(two), "%.*spriority: 5965, available: no)%.*spriority: 5765, available: yes)%s",
+                 (int)(y - k_cards_analog), k_cards_analog, (int)(x - (y + 31)), y + 31, x + 30);
+    }
+    CHECK(sys_linux_pw_pick_profile(two, "HDMI-A-2", card, sizeof(card), prof, sizeof(prof), act, sizeof(act)) &&
+          strcmp(prof, "output:hdmi-stereo-extra1+input:analog-stereo") == 0, "HDMI-A-2 available: %s", prof);
+    /* No input in the card's profiles: output only, stereo over surround. */
+    static const char k_out_only[] =
+        "Card #1\n"
+        "\tName: alsa_card.pci-0000_01_00.1\n"
+        "\tProfiles:\n"
+        "\t\toutput:hdmi-surround: Digital Surround 5.1 (HDMI) Output (sinks: 1, sources: 0, priority: 9000, "
+        "available: yes)\n"
+        "\t\toutput:hdmi-stereo: Digital Stereo (HDMI) Output (sinks: 1, sources: 0, priority: 5900, "
+        "available: yes)\n"
+        "\t\toff: Off (sinks: 0, sources: 0, priority: 0, available: yes)\n"
+        "\tActive Profile: off\n";
+    CHECK(sys_linux_pw_pick_profile(k_out_only, "HDMI-A-1", card, sizeof(card), prof, sizeof(prof), act,
+                                    sizeof(act)) &&
+          strcmp(card, "alsa_card.pci-0000_01_00.1") == 0 && strcmp(prof, "output:hdmi-stereo") == 0 &&
+          strcmp(act, "off") == 0, "stereo over surround: %s", prof);
+    /* Already on the HDMI profile: nothing to switch to but the others. */
+    static const char k_on_hdmi[] =
+        "Card #1\n"
+        "\tName: c\n"
+        "\tProfiles:\n"
+        "\t\toutput:hdmi-stereo: Digital Stereo (HDMI) Output (sinks: 1, sources: 0, priority: 5900, available: yes)\n"
+        "\tActive Profile: output:hdmi-stereo\n";
+    CHECK(!sys_linux_pw_pick_profile(k_on_hdmi, "HDMI-A-1", card, sizeof(card), prof, sizeof(prof), act,
+                                     sizeof(act)), "the active profile is not switched to");
+    CHECK(!sys_linux_pw_pick_profile("", "HDMI-A-1", card, sizeof(card), prof, sizeof(prof), act, sizeof(act)),
+          "no cards");
+}
+
 static void test_fcitx(void)
 {
     CHECK(linux_fcitx_judge(2, "mozc") == LINUX_FCITX_JAPANESE, "mozc active");
@@ -304,6 +401,7 @@ int main(void)
     test_bt();
     test_volume();
     test_sink_pick();
+    test_profile_pick();
     test_fcitx();
     printf("native settings: %d/%d checks passed\n", g_count - g_fail, g_count);
     return g_fail == 0 ? 0 : 1;
