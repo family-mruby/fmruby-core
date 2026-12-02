@@ -308,7 +308,7 @@ namespace :flash do
   # this task without READ_FLASH.
   desc "Full flash keeping /home over the serial line: copy /home off (files over serial), flash, write it back, restart " \
        "(BACKUP=dir writes that backup back instead; BACKUP_DIR= where the copy goes; STORAGE_ONLY=1 writes only storage; " \
-       "SERIAL_BAUD=auto|115200; PORT=; READ_FLASH=1 the old way for firmware before 3.2.0, with DEVICE=<machine>-<mac>, READ_BAUD=)"
+       "SERIAL_BAUD=auto|115200; PORT=; a board kept on the USB host PC goes there (BUSID=); READ_FLASH=1 the old way for firmware before 3.2.0, with DEVICE=<machine>-<mac>, READ_BAUD=)"
   task :keep_home_serial => :flash_options do
     if ENV['READ_FLASH'] == "1"
       flash_keep_serial_read_flash
@@ -316,9 +316,9 @@ namespace :flash do
     end
     require "json"
     flash_keep_need_storage_root
-    if !ENV['USB_HOST'].to_s.empty? && ENV['PORT'].to_s.empty?
-      abort "keep_home_serial needs the board's port on this PC (PORT=); for a board kept on the USB host PC, " \
-            "run ../tools/fmrb_serial_fs.rb there (doc/serial_fs/plan.md, the host-side runner)"
+    if (busid = remote_flash_busid)
+      flash_keep_serial_on_host(busid)
+      next
     end
     port = ENV['PORT'].to_s.empty? ? get_serial_port : ENV['PORT']
     serial = [RbConfig.ruby, FLASH_SERIAL_TOOL, "-p", port, "--baud", ENV['SERIAL_BAUD'].to_s.empty? ? "auto" : ENV['SERIAL_BAUD']]
@@ -352,6 +352,67 @@ namespace :flash do
 end
 
 FLASH_SERIAL_TOOL = File.expand_path("../tools/fmrb_serial_fs.rb", PWD_)
+
+# keep_home_serial for a board kept on the USB host PC (local mode there,
+# ../tools/fmrb_remote_usb.rb): the serial file tool runs on the host against
+# its port, at the host's own USB speed. The backup is brought back into
+# ~/asterism_keys/devices/<machine>-<mac>/ (or BACKUP_DIR=) and deleted on
+# the host; for the write-back it goes over again and is deleted once more,
+# whatever happens, so no keys stay there.
+def flash_keep_serial_on_host(busid)
+  require FLASH_SERIAL_TOOL
+  abort "STORAGE_ONLY=1 is not done on the USB host PC; leave it out (a full flash)" if ENV['STORAGE_ONLY'] == "1"
+  baud = ENV['SERIAL_BAUD'].to_s.empty? ? "auto" : ENV['SERIAL_BAUD']
+  tool = File.basename(FLASH_SERIAL_TOOL)
+  on_host = lambda do |push, *args|
+    sh "ruby", REMOTE_USB_TOOL, "run", busid, "--push", FLASH_SERIAL_TOOL, *push.flat_map { |p| ["--push", p] },
+       "--", "ruby", tool, "-p", "{port}", "--baud", baud, *args
+  end
+  host_rm = ->(rel) { sh "ruby", REMOTE_USB_TOOL, "work-rm", rel }
+  t0 = Time.now
+  if ENV['BACKUP'].to_s.empty?
+    name = "home_backup_serial_#{Time.now.strftime('%Y%m%d-%H%M%S')}"
+    keys = File.expand_path("~/asterism_keys/devices")
+    FmrbSerialHome.private_mkdir(keys)
+    incoming = File.join(keys, ".incoming-#{name}")
+    begin
+      on_host.call([], "--wait", "20", "backup", name)
+      FmrbSerialHome.private_mkdir(incoming)
+      sh "ruby", REMOTE_USB_TOOL, "pull", name, incoming
+    ensure
+      host_rm.call(name)
+    end
+    got = File.join(incoming, name)
+    manifest = JSON.parse(File.read(File.join(got, "manifest.json")))
+    abort "the backup in #{got} is not complete" unless manifest["complete"]
+    backup = if ENV['BACKUP_DIR'].to_s.empty?
+               File.join(File.dirname(FmrbSerialHome.default_dir(manifest)), name)
+             else
+               File.expand_path(ENV['BACKUP_DIR'])
+             end
+    FmrbSerialHome.private_mkdir(File.dirname(backup))
+    abort "#{backup} already exists; the copy is left in #{got}" if File.exist?(backup)
+    File.rename(got, backup)
+    Dir.rmdir(incoming)
+    system("chmod", "-R", "go-rwx", backup)
+    puts "backup=#{backup}"
+  else
+    backup = File.expand_path(ENV['BACKUP'].chomp("/"))
+    abort "#{backup}/home is not a directory" unless File.directory?(File.join(backup, "home"))
+  end
+  t1 = Time.now
+  remote_flash(busid, app_only: false)
+  t2 = Time.now
+  name = File.basename(backup)
+  begin
+    on_host.call([backup], "--wait", "90", "restore", name)
+  ensure
+    host_rm.call(name)
+  end
+  on_host.call([], "--wait", "20", "reboot")
+  puts format("keep_home_serial (USB host PC, board %s): backup %ds, flash %ds, write-back and restart %ds; " \
+              "/home is saved in %s", busid, t1 - t0, t2 - t1, Time.now - t2, backup)
+end
 
 # Run the serial file tool, its output shown as it comes and returned.
 def flash_serial_run(*cmd)
