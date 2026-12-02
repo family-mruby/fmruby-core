@@ -235,7 +235,44 @@ Dir.mktmpdir("serial_fs") do |tmp|
   master, slave = PTY.open
   slave.raw!
   fs = FmrbSerialFs.new(FmrbSerialPort.new(io: master))
-  check "no board", raised { fs.connect(timeout: 1) }&.first, "FmrbSerialFs::NoBoard"
+  e = raised { fs.connect(timeout: 1) }
+  check "no board", e&.first, "FmrbSerialFs::NoBoard"
+  check "no board: says the port was silent", e&.last.to_s.include?("silent"), true
+  master.close
+  slave.close
+
+  # A board in a boot loop (an app that fails its checksum): the tool says so.
+  master, slave = PTY.open
+  slave.raw!
+  feeder = Thread.new do
+    6.times do
+      slave.write("ESP-ROM:esp32s3-20210327\r\nI (94) esp_image: segment 0\r\n" \
+                  "E (1144) esp_image: Checksum failed. Calculated 0x49 read 0x3d\r\n")
+      sleep 0.2
+    end
+  rescue IOError, Errno::EIO
+    nil
+  end
+  fs = FmrbSerialFs.new(FmrbSerialPort.new(io: master))
+  e = raised { fs.connect(timeout: 1.5) }
+  check "boot loop is named", e&.last.to_s.match?(/restarted \d+ times.*Checksum failed/), true
+  feeder.join
+  master.close
+  slave.close
+
+  # A real tty path: the speed is set, then DTR/RTS are lowered, after the
+  # first stty and after every change of speed (a pty has no modem lines, so
+  # the lowering is only recorded here).
+  order = []
+  rec = Module.new do
+    define_method(:lower_lines) { order << [:lower, baud] }
+  end
+  FmrbSerialPort.prepend(rec)
+  master, slave = PTY.open
+  port = FmrbSerialPort.new(path: slave.path)
+  port.set_baud(921_600)
+  check "lines lowered after each stty", order, [[:lower, 115_200], [:lower, 921_600]]
+  port.close
   master.close
   slave.close
 end

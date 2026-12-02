@@ -325,7 +325,7 @@ namespace :flash do
     t0 = Time.now
     if ENV['BACKUP'].to_s.empty?
       dir = ENV['BACKUP_DIR'].to_s.empty? ? [] : [File.expand_path(ENV['BACKUP_DIR'])]
-      out = flash_serial_run(*serial, "--wait", "20", "backup", *dir)
+      out = flash_serial_run(*serial, "--wait", "60", "backup", *dir)
       backup = out[/^backup=(.+)$/, 1] or abort "the backup did not say where it went"
     else
       backup = File.expand_path(ENV['BACKUP'])
@@ -345,7 +345,7 @@ namespace :flash do
     # The board boots with an empty /home: wait for it to answer, write the
     # backup back, then restart it so the WiFi settings and keys are read.
     flash_serial_run(*serial, "--wait", "90", "restore", backup)
-    flash_serial_run(*serial, "--wait", "20", "reboot")
+    flash_serial_run(*serial, "--wait", "60", "reboot")
     puts format("keep_home_serial: backup %ds, flash %ds, write-back and restart %ds; /home is saved in %s",
                 t1 - t0, t2 - t1, Time.now - t2, backup)
   end
@@ -376,7 +376,7 @@ def flash_keep_serial_on_host(busid)
     FmrbSerialHome.private_mkdir(keys)
     incoming = File.join(keys, ".incoming-#{name}")
     begin
-      on_host.call([], "--wait", "20", "backup", name)
+      on_host.call([], "--wait", "60", "backup", name)
       FmrbSerialHome.private_mkdir(incoming)
       sh "ruby", REMOTE_USB_TOOL, "pull", name, incoming
     ensure
@@ -409,7 +409,7 @@ def flash_keep_serial_on_host(busid)
   ensure
     host_rm.call(name)
   end
-  on_host.call([], "--wait", "20", "reboot")
+  on_host.call([], "--wait", "60", "reboot")
   puts format("keep_home_serial (USB host PC, board %s): backup %ds, flash %ds, write-back and restart %ds; " \
               "/home is saved in %s", busid, t1 - t0, t2 - t1, Time.now - t2, backup)
 end
