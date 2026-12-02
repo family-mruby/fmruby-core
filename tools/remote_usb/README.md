@@ -1,137 +1,191 @@
-# LAN の USB ホスト PC に挿したボードを WSL から使う
+# LAN の USB ホスト PC に挿したボードを使う
 
-ボードを開発の PC ではなく LAN の Linux 機 (以下 USB ホスト PC) の USB ハブに挿しておき、
-WSL から usbip で借りて `/dev/ttyACM*`・`/dev/ttyUSB*` として使う。ハブのポートごとの
-電源を USB ホスト PC の uhubctl で切り替えられるので、実機の電源を入れ直す
-(rst:0x1 POWERON) ところまで手を触れずにできる。
+ボードを開発の PC (WSL) ではなく、LAN の Linux 機 (以下 USB ホスト PC) の USB ハブに挿しておき、
+開発の PC から書き込み・シリアルのログ・ポートの電源の切り替えを行う。
 
-道具は `tools/fmrb_remote_usb.rb`、rake は `rake remote:*` (rakelib/remote_usb.rake)。
+## 1. 2 つの使い方
 
-## 最初に 1 回
+ボードごとに、次のどちらかを選ぶ (busid で区別する)。
 
-1. USB ホスト PC (Linux、systemd): `sudo sh setup_host.sh <lan>/24 [ユーザ]`
-   - 要るパッケージ: linux-tools・uhubctl・rsync・ruby・python3-venv。
-   - `usbip bind`・`unbind` だけをパスワードなしの sudo で許し (ローカルと貸し出しの切り替え)、
-     dialout に入れる (ローカルのボードの口)。udev はローカルのボードを貸し出さない。
-   - usbip-host を起動時に読み、usbipd を systemd のサービスにする。
-   - udev で CH343 (1a86:55d3)・CH340 (1a86:7523)・ESP32 の USB Serial/JTAG
-     (303a:1001) を挿すたびに貸し出す (bind)。電源を入れ直した後も自動で戻る。
-   - uhubctl を root なしで使えるようにする (Realtek のハブ 0bda 用の udev 規則と
-     plugdev。別のハブは `HUB_VID=xxxx`)。一度ログインし直す。
+| 使い方 | ボードの居場所 | 書き込み・シリアル | 向いているとき |
+|---|---|---|---|
+| **ローカル (local)** (普段はこちら) | USB ホスト PC の `/dev/ttyUSB*`・`ttyACM*` | USB ホスト PC の上で esptool・capture を動かし、開発の PC から ssh で操作する | 書き込み・ログ・`/home` の控え。速く、化けない |
+| 貸し出し (lent) | usbip で WSL に貸す | WSL の `/dev/tty*` として、従来の道具をそのまま使う | WSL の上でしか動かない道具を、口に直接つなぎたいとき |
+
+usbip 越しの CH340 は遅く、長い転送が化ける (esptool の読み出しは 460800 でも 115200 でも失敗し、
+書き込みは 115200 でだけ通る)。ローカルなら 921600 で書け、読み出しも化けない (7 章の実測)。
+
+## 2. 準備 (最初に 1 回)
+
+### 2.1 USB ホスト PC
+
+1. パッケージを入れる。
+   ```
+   sudo apt-get install -y linux-tools-generic hwdata uhubctl rsync ruby python3-venv
+   ```
+2. 開発の PC から設定の台本を送り、USB ホスト PC で sudo で流す。
+   ```
+   # 開発の PC (fmruby-core の中) で
+   scp tools/remote_usb/setup_host.sh <host>:setup_host.sh
+   # USB ホスト PC で
+   sudo sh ~/setup_host.sh <lan>/24 <ユーザ>
+   ```
+   台本がすること:
+   - usbipd を systemd のサービスにし、usbip-host を起動時に読む。
+   - udev で CH343 (1a86:55d3)・CH340 (1a86:7523)・ESP32 の USB Serial/JTAG (303a:1001) を、
+     挿すたびに貸し出しの対象にする。ただし、ローカルに決めたボードは貸し出さない。
+   - `usbip bind`・`unbind` だけを、パスワードなしの sudo で許す (ローカルと貸し出しの切り替え用)。
+   - 利用者を dialout (ローカルのボードの口) と plugdev (ハブの電源) に入れる。
+     uhubctl を root なしで使えるようにする (Realtek のハブ 0bda 用の udev 規則。別のハブは
+     `HUB_VID=xxxx`)。
    - TCP 3240 を LAN からだけ通す (firewalld か ufw のうち動いている方)。
-2. WSL: `sudo sh setup_wsl.sh [ユーザ]`
-   - `/usr/local/sbin/usbip-client` と、その `attach`・`detach`・`port` と
-     `modprobe vhci-hcd` だけをパスワードなしの sudo で許す。
-3. WSL から USB ホスト PC へ鍵で ssh できるようにし (rsync も使う) (ssh の alias でよい)、
-   `fmruby-core/.env` (この PC の設定。git に入らない) に書く:
+3. 一度ログインし直す (グループを効かせるため。ssh なら入り直すだけ)。
+
+### 2.2 開発の PC (WSL)
+
+1. USB ホスト PC へ鍵で ssh できるようにする (ssh の alias でよい。rsync も使う)。
+2. `fmruby-core/.env` (この PC だけの設定。git に入らない) に書く。git に入る
+   `config/build.env` には書かない。
    ```
    USB_HOST=<ssh の alias かアドレス>
    ```
-   usbip はその alias を `ssh -G` で引いたアドレスにつなぐ。git に入っている既定の
-   `config/build.env` には書かない。
-4. ボードをローカルで使うなら、WSL で `ruby tools/fmrb_remote_usb.rb setup` (sudo 不要)。
+3. 道具を USB ホスト PC に送り、esptool の venv を作る (sudo 不要)。
+   ```
+   ruby tools/fmrb_remote_usb.rb setup
+   ```
+4. 貸し出し (lent) も使うなら、WSL で `sudo sh tools/remote_usb/setup_wsl.sh [ユーザ]`。
+   `/usr/local/sbin/usbip-client` と、その `attach`・`detach`・`port` と
+   `modprobe vhci-hcd` だけを、パスワードなしの sudo で許す。
 
-## 使い方
+### 2.3 ハブ
+
+- ハブに AC アダプタをつなぐ (ボードの電源を USB から取るため)。
+- **ポートごとの物理のボタンは、押し込んだ (入りの) 状態にしておく**。押されていないと、
+  ソフトウェアから電源を切り替えられない。
+- uhubctl が電源を切り替えられるハブ (per-port power switching) を使う。ROSONWAY RSH-A10 で
+  VBUS が落ちることを確かめてある。
+
+## 3. ボードを決める
 
 ```
-ruby tools/fmrb_remote_usb.rb list      # 貸し出し中 (空き) と、この WSL に attach 済み
-ruby tools/fmrb_remote_usb.rb status    # 上に加えて、ポートの電源の状態 (uhubctl)
+ruby tools/fmrb_remote_usb.rb list               # ボードの一覧 (ローカル・貸し出し中・この WSL に attach 済み)
+ruby tools/fmrb_remote_usb.rb local <busid>      # ローカルにする (チップを調べて記録する)
+ruby tools/fmrb_remote_usb.rb lend <busid>       # 貸し出しに戻す
+```
+
+- busid `a-b.c.d` はハブ `a-b.c` のポート `d`。
+- **NARYA v3 の S3 と WROVER は、どちらも同じ CH340 (`1a86:7523`) に見える**。ローカルにするときに
+  チップ (esp32s3 / esp32) を記録し、像と違うチップのボードには書かない。どの busid がどちらかは、
+  片方の電源を `power off` して、`list` から消えた方で分かる。
+- AtomS3R と Tab5 も、どちらも `303a:1001` に見える。busid で区別する。
+
+## 4. 普段の使い方 (ローカル)
+
+`.env` に `USB_HOST` があり、ボードがローカルなら、いつもの道具がそのまま USB ホスト PC の上で動く。
+
+| やること | コマンド |
+|---|---|
+| 書き込み | `rake flash`・`rake flash:app` (`flash:app_sync` も)。MCP の `flash` も同じ |
+| シリアルのログ | MCP の `serial_start`・`serial_log`・`serial_stop`、または `ruby tools/fmrb_remote_usb.rb log [busid] [--tail N]` |
+| 電源 | `ruby tools/fmrb_remote_usb.rb power off\|on\|cycle [busid]`、MCP の `board_power` |
+| `/home` を残して全部焼く | `rake flash:keep_home_serial` (5 章) |
+
+- 書き込みは、要る物 (flasher_args.json と、全部なら bootloader・パーティション表・app・storage、
+  app だけなら app) を USB ホスト PC に rsync し、921600 → 460800 → 115200 の順に試す。始めの速さは
+  `REMOTE_FLASH_BAUD=` で下げられる。ローカルのボードが複数あれば `BUSID=` で選ぶ。`PORT=` を付けたら
+  必ず WSL の口を使う。graphics-audio の `rake flash` (WROVER) も同じ経路を通る。
+- シリアルのログは、USB ホスト PC で開きっぱなしにする (`--reset` で RTS のリセットから、無しは
+  `--no-reset`)。書き込みの間は止め、終わったら `--no-reset` で開き直す。
+- **シリアルが答えない・化けるなど、不可解なときは、まず `power cycle` を試す**。esptool のリセット
+  (RTS) は ESP32 だけを戻し、USB とシリアルの変換チップは戻らない。
+- 電源を切っている間も、USB ホスト PC のカーネルはデバイスを一覧に残すことがある。lsusb や sysfs を、
+  電源が切れた証拠にしない (VBUS は実際に落ちている)。
+
+## 5. `/home` を残して全部焼く (`keep_home_serial`)
+
+```
+rake flash:keep_home_serial [BUSID=<busid>]
+```
+
+1. シリアルで `/home` のファイルだけを控える (鍵や `wifi.toml` も含む)。控えは開発の PC の
+   `~/asterism_keys/devices/<機種>-<MAC 下 3 桁>/home_backup_serial_<時刻>/` に持ち帰り、
+   USB ホスト PC の写しは消す。
+2. 全部焼く。
+3. ポートの電源を入れ直し、端末の起動が落ち着くのを待つ。
+4. `/home` を書き戻し、端末を再起動する (デスクトップが書き戻した設定を読み直すため)。
+
+- シリアルのファイル転送は、端末の 3.2.0 からのファーム (doc/serial_fs) で使える。それより古い
+  ファームの端末は、区画まるごと読む方法 (`READ_FLASH=1`) を使う。
+- `BACKUP=<dir>` で、控えを取らずにその控えを書き戻す。
+- 手で使うときは、ルートの `tools/fmrb_serial_fs.rb` を USB ホスト PC で動かす:
+  ```
+  ruby tools/fmrb_remote_usb.rb run <busid> --push ../tools/fmrb_serial_fs.rb -- ruby fmrb_serial_fs.rb -p {port} info
+  ruby tools/fmrb_remote_usb.rb run <busid> --push ../tools/fmrb_serial_fs.rb -- ruby fmrb_serial_fs.rb -p {port} backup bk
+  ruby tools/fmrb_remote_usb.rb pull bk <手元のディレクトリ>
+  ruby tools/fmrb_remote_usb.rb work-rm bk      # 鍵の入った写しを USB ホスト PC に残さない
+  ```
+  `restore` は書き終えると端末を再起動する (`--no-reboot` で止められる)。
+
+## 6. 貸し出しの使い方 (lent)
+
+```
 ruby tools/fmrb_remote_usb.rb attach [busid|vid:pid]
 ruby tools/fmrb_remote_usb.rb detach [busid|vid:pid]
 ruby tools/fmrb_remote_usb.rb power off|on|cycle [busid] [--wait 秒]
 ```
 
-- 選び方: 指定があればそれ、無ければ貸し出しが 1 台ならそれ、複数なら `VIDPID`
-  (`.env`、無ければ `config/build.env`) に合うもの (合うものは全部 attach する)。
-- **NARYA v3 の S3 と WROVER は、どちらも同じ CH340 (`1a86:7523`) に見える**。両方を
-  USB でつないでいると両方を attach し、`/dev/ttyUSB0`・`/dev/ttyUSB1` のどちらが
-  どちらかは決まらない。片方だけ使うときは busid で指定する (`attach <busid>`、
-  `rake attach BUSID=...`)。焼く前に口の先のチップを確かめる (esptool の
-  "Chip is ESP32-S3" か "ESP32-D0WD..."。core の像は WROVER では、graphics-audio の像は
-  S3 では起動しない)。どの busid がどちらかは、片方の電源を `power off` して
-  `list` から消えた方で分かる。
-- `power cycle`: attach 済みなら detach → off → 待つ (既定 3 秒) → on → 貸し出しに
-  戻るのを待つ (最大 15 秒) → attach → シリアルのデバイスが出るのを待つ。
-  `on` も貸し出しを待って attach まで行う。
-- busid `a-b.c.d` はハブ `a-b.c` のポート `d`。uhubctl は USB3 側の対のハブも一緒に切る。
-- **off の間も USB ホスト PC のカーネルはデバイスを一覧に残すことがある**。lsusb や sysfs を
-  電源が切れた証拠にしない (VBUS は実際に落ちている)。
-- capture (MCP の serial_start ほか) がポートを開いたまま cycle するとそのポートは消える。
-  先に止め、後で開き直す。MCP の `board_power` は止めてから cycle する (開き直しはしない)。
-- 電源を入れてから attach まで 2〜5 秒かかるが、CH343 の P4-Nano では、cycle の直後に
-  `--no-reset` で開いた capture に ROM バナー (`rst:0x1 (POWERON)`) から残っていた。
+- 選び方: 指定があればそれ、無ければ貸し出しが 1 台ならそれ、複数なら `VIDPID` (`.env`、無ければ
+  `config/build.env`) に合うものを全部 attach する。S3 と WROVER を両方つないでいると両方を借り、
+  `/dev/ttyUSB0`・`/dev/ttyUSB1` のどちらがどちらかは決まらない。片方だけなら busid で指定する。
+- `power cycle`: attach 済みなら detach → off → 待つ (既定 3 秒) → on → 貸し出しに戻るのを待つ
+  (最大 15 秒) → attach → シリアルのデバイスが出るのを待つ。
+- シリアルのログ (MCP の serial_start ほか) が口を開いたまま cycle すると、その口は消える。先に止め、
+  後で開き直す。MCP の `board_power` は止めてから切り替える (開き直しはしない)。
+- `USB_HOST` があれば `rake attach`・`rake detach` もこちらを通る (無ければ Windows の usbipd)。
 
-## 書き込みとシリアルを USB ホスト PC で行う (ボードごとの「ローカル」)
+## 7. rake のタスク
 
-usbip 越しの CH340 は遅く、長い転送が化ける (esptool の read_flash は 460800 でも
-115200 でも失敗し、書き込みは 115200 でだけ通り 6〜7 MB の app に 5〜6 分)。USB ホスト PC
-の上で直接なら 921600 で 1 MB を 13.7 秒で読め、中身も一致する。そこで、ボードごとに
-次のどちらかを選ぶ。
+| タスク | すること |
+|---|---|
+| `rake remote:list` | ボードの一覧 |
+| `rake remote:local BUSID=`・`remote:lend BUSID=` | ローカル・貸し出しの切り替え |
+| `rake remote:log [BUSID=] [TAIL=]` | ローカルのボードのログ |
+| `rake remote:attach`・`remote:detach` | 貸し出しの attach・detach |
+| `rake remote:power_cycle [BUSID=] [WAIT=]` | ポートの電源の入れ直し |
 
-| モード | ボードの居場所 | 書き込み・シリアル |
-|---|---|---|
-| 貸し出し (lent) | usbip-host に bind、WSL が attach | 従来どおり WSL の `/dev/tty*` |
-| ローカル (local) | USB ホスト PC の `/dev/ttyUSB*`・`ttyACM*` | USB ホスト PC の上で esptool・capture |
+## 8. うまくいかないとき
 
-```
-ruby tools/fmrb_remote_usb.rb setup          # 最初に 1 回 (sudo 不要): 道具を送り、esptool の venv を作る
-ruby tools/fmrb_remote_usb.rb local <busid>  # ローカルにする (WSL に attach 中なら detach、unbind、チップを調べて記録)
-ruby tools/fmrb_remote_usb.rb lend <busid>   # 貸し出しに戻す
-ruby tools/fmrb_remote_usb.rb list           # 最後に「local on the host」としてローカルのボードとチップ
-ruby tools/fmrb_remote_usb.rb flash [busid] [--build DIR] [--app-only] [--baud B]
-ruby tools/fmrb_remote_usb.rb capture start|stop|status [busid] [--reset] [--baud B]
-ruby tools/fmrb_remote_usb.rb log [busid] [--tail N]
-ruby tools/fmrb_remote_usb.rb run <busid> [--push FILE|DIR]... -- CMD...
-ruby tools/fmrb_remote_usb.rb pull <REL> <LOCAL_DIR>   # run が work/ に残した物を取ってくる
-ruby tools/fmrb_remote_usb.rb work-rm <REL>            # それを USB ホスト PC から消す (鍵の入った退避は残さない)
-```
+| 出るもの | 見ること |
+|---|---|
+| シリアルが答えない・化ける | まず `power cycle`。次に、口を掴んでいるプロセスが無いか (USB ホスト PC で `fuser -v /dev/ttyUSB0`) |
+| `no board answered ... firmware older than 3.2.0` | 端末のファームが古い (シリアルのファイル転送が無い)。`READ_FLASH=1` か、ファームだけ先に焼く |
+| `no answer ... on TCP 3240` | USB ホスト PC が落ちているか、ファイアウォールが 3240 を捨てている |
+| `refused TCP 3240` | usbipd が動いていない (`systemctl status usbipd`) |
+| `sudo -n ... is not allowed` | WSL 側の setup_wsl.sh がまだ |
+| `lends no board` | 挿さっていない、電源が切れている (`power on`)、ほかの PC が借りている、ローカルにしてある |
 
-- USB ホスト PC 側の半分は `tools/remote_usb/fmrb_usbhost.rb` (Ruby の標準ライブラリだけ)。
-  呼ぶたびに rsync で `~/.cache/fmrb-usbhost/bin/` へ送り (変わっていなければ送らない)、ssh で動かす。
-  capture は WSL と同じ `tools/fmrb_serial_capture.py` (ルートのリポジトリ) をそこで動かす。
-- esptool は USB ホスト PC の venv (`~/.cache/fmrb-usbhost/venv`、`esptool>=4.8,<5`)。
-  ビルドの像 (ESP-IDF v5.5.4) と同じ 4 系で、flasher_args.json の引数がそのまま通る。
-  docker の像 (数 GB) を USB ホスト PC に置かずに済み、起動も 1 秒かからない。
-- ローカルのボードの一覧は USB ホスト PC の `~/.config/fmrb-usbhost/local` (busid とチップ)。
-  udev の規則 (setup_host.sh) はここにあるボードを挿し直し・電源の入れ直しで貸し出さない。
-  規則が古いままでも、`power on`・`cycle` の後に道具が unbind し直す。
-- **書き込み**: `rake flash`・`rake flash:app` (と、それを使う `flash:keep_home`・`flash:app_sync`)
-  は、`USB_HOST` があり、`BUSID=` のボードか build/ のチップ (flasher_args.json) に合う
-  ローカルのボードが 1 つあれば、そこで焼く。要る物だけ (flasher_args.json と、全部なら
-  bootloader・パーティション表・app・storage、app だけなら app) を
-  `~/.cache/fmrb-usbhost/boards/<busid>/image/` へ rsync し、921600 → 460800 → 115200 の順に
-  試す (`REMOTE_FLASH_BAUD=` で始めを下げる。`FLASH_BAUD` は WSL の口用で、ここでは見ない)。
-  `PORT=` を付けたら必ず WSL の口。graphics-audio の `rake flash` も同じ (WROVER のチップ esp32)。
-- **チップの取り違え**: S3 と WROVER は同じ CH340。ローカルにするときに `esptool chip_id` で
-  チップを記録し、像のチップと違うボードは選ばず、記録と違えば焼く前に断る。esptool にも
-  `--chip` を渡すので、記録が無くても違うチップには書かない。
-- **シリアル**: capture は USB ホスト PC で開きっぱなし (`--reset` で RTS のリセットから、
-  無しは `--no-reset`)。書き込みと `run` はその間 capture を止め、終わったら `--no-reset` で
-  開き直す。ログは `~/.cache/fmrb-usbhost/boards/<busid>/` の `current.log` (今の区切り) と
-  `capture.log` (前までの区切り)。WSL からは `log`、MCP の serial_log は rsync で写して読む。
-- **run**: USB ホスト PC の上で、そのボードの口を使う道具を動かす (シリアルのファイル転送など)。
-  `{port}`・`{python}` (venv の python、pyserial 入り)・`{esptool}` を置き換え、環境変数
-  `FMRB_PORT`・`FMRB_PYTHON` も渡す。`--push` のファイルは `~/.cache/fmrb-usbhost/work/` へ送り、
-  そこで動かす。結果は `pull` で取ってくる。シリアルのファイル転送
-  (ルートの `tools/fmrb_serial_fs.rb`、1 ファイルで標準ライブラリと stty だけ) なら
-  `run <busid> --push ../tools/fmrb_serial_fs.rb -- ruby fmrb_serial_fs.rb -p {port} backup bk`
-  → `pull bk <dir>`。例 (パーティション表を読む):
-  `run <busid> -- '{esptool} --chip esp32s3 -p {port} -b 921600 read_flash 0x8000 0x1000 pt.bin'`
-- **電源**: ローカルのボードの `power off`・`cycle` は、USB ホスト PC の capture を止めてから
-  切る。`on`・`cycle` の後は attach せず、ローカルの口が出るのを待つ (capture は開き直さない)。
-- 実測 (2026-12-02、NARYA v3 の S3、app 6.9 MB): app だけの書き込みが 921600 で 70 秒
-  (像の転送 0.6 秒、esptool 67.5 秒)。usbip 越しの 115200 では 5〜6 分。
+## 9. 仕組みと実測
 
-rake からは `rake remote:local BUSID=`・`remote:lend BUSID=`・`remote:log [BUSID=] [TAIL=]` も。
+- USB ホスト PC で動く側は `tools/remote_usb/fmrb_usbhost.rb` (Ruby の標準ライブラリだけ)。呼ぶたびに
+  rsync で `~/.cache/fmrb-usbhost/bin/` へ送り (変わっていなければ送らない)、ssh で動かす。
+  capture は開発の PC と同じ `tools/fmrb_serial_capture.py` (ルートのリポジトリ) を、そこで動かす。
+- esptool は USB ホスト PC の venv (`~/.cache/fmrb-usbhost/venv`、`esptool>=4.8,<5`)。ビルドの像
+  (ESP-IDF v5.5.4) と同じ 4 系で、flasher_args.json の引数がそのまま通る。docker の像 (数 GB) を
+  USB ホスト PC に置かずに済み、起動も 1 秒かからない。
+- ローカルのボードの一覧は、USB ホスト PC の `~/.config/fmrb-usbhost/local` (busid とチップ)。udev の
+  規則はここにあるボードを貸し出さない。規則が古いままでも、`power on`・`cycle` の後に道具が
+  unbind し直す。
+- ログは USB ホスト PC の `~/.cache/fmrb-usbhost/boards/<busid>/` の `current.log` (今の区切り) と
+  `capture.log` (前までの区切り)。MCP の serial_log は rsync で写して読む。
+- `run` は、USB ホスト PC の上で、そのボードの口を使う道具を動かす。`{port}`・`{python}` (venv の
+  python、pyserial 入り)・`{esptool}` を置き換え、環境変数 `FMRB_PORT`・`FMRB_PYTHON` も渡す。
+  `--push` のファイルは `~/.cache/fmrb-usbhost/work/` へ送ってそこで動かし、結果は `pull` で取ってくる。
+- 実測 (2026-12-02、NARYA v3 の S3、CH340)
 
-rake からは `rake remote:list`・`remote:attach`・`remote:detach`・`remote:power_cycle`
-(`BUSID=`、`WAIT=`)。`USB_HOST` があれば `rake attach`・`rake detach` もこちらを通る
-(無ければ従来の Windows の usbipd)。
-
-## うまくいかないとき
-
-- `no answer ... on TCP 3240`: USB ホスト PC が落ちているか、ファイアウォールが 3240 を捨てている。
-- `refused TCP 3240`: usbipd が動いていない (`systemctl status usbipd`)。
-- `sudo -n ... is not allowed`: WSL 側の setup_wsl.sh がまだ。
-- `lends no board`: 挿さっていない、電源が切れている (`power on`)、ほかの PC が借りている。
-  USB ホスト PC で `usbip list -l`。
+  | 操作 | ローカル (921600) | usbip 越し (115200) |
+  |---|---|---|
+  | app だけの書き込み (6.9 MB) | 約 70 秒 | 5〜6 分 |
+  | 全部の書き込み | 約 2 分 | — |
+  | 1 MB の読み出し | 13.7 秒 | 460800・115200 とも化けて失敗 |
+  | `/home` の控え (347 KB) | 5.8 秒 | — |
+  | `keep_home_serial` の通し | 2 分 15 秒 | — |
