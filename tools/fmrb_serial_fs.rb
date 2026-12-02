@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 # Move files to and from a board over its serial console, while the firmware
-# runs (fmruby-core doc/serial_fs/plan.md). The way to keep /home across a full
+# runs (fmruby-core doc/archive/serial_fs/plan.md). The way to keep /home across a full
 # flash when the board has no WiFi, and the one way to reach the WiFi password
 # and the Asterism keys without WiFi: the serial line is the owner's, so it
 # reads and writes every file. (The WiFi and BLE paths keep their own rules,

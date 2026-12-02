@@ -1,4 +1,4 @@
-// Host test of FMRB_CONSOLE_LOGx (doc/lean_printf/ L3): with the hosted log
+// Host test of FMRB_CONSOLE_LOGx (doc/archive/lean_printf/ L3): with the hosted log
 // port, each case is logged once through esp_log_write (what ESP_LOGx is
 // there) and once through fmrb_log_console_write, between marker lines.
 // run.rb compares the two lines with the timestamps masked.

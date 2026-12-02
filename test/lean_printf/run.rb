@@ -1,5 +1,5 @@
 #!/usr/bin/env ruby
-# Host test of fmrb_printf (doc/lean_printf): builds test/lean_printf/printf_test.c
+# Host test of fmrb_printf (doc/archive/lean_printf): builds test/lean_printf/printf_test.c
 # with the host gcc and compares fmrb_vsnprintf with the host C library over a
 # generated matrix of formats and values, at every buffer size. Then
 # console_test.c checks that FMRB_CONSOLE_LOGx prints the same line as

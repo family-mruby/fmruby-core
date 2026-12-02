@@ -96,7 +96,7 @@ static int sim_log_guarded_vprintf(const char *format, va_list args)
 }
 
 // FMRB_LOG* writes its lines without going through the vprintf above
-// (fmrb_log_port_idf.c, doc/lean_printf/); it runs them inside the same
+// (fmrb_log_port_idf.c, doc/archive/lean_printf/); it runs them inside the same
 // critical section and flushes before leaving it.
 static void sim_log_guard_enter(void)
 {

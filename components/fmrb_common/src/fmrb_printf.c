@@ -1,4 +1,4 @@
-// A printf-family formatter with a small stack frame (doc/lean_printf/).
+// A printf-family formatter with a small stack frame (doc/archive/lean_printf/).
 // See fmrb_printf.h for what it supports. The rules follow C11 7.21.6.1 and,
 // where the standard leaves room, newlib (the ESP32 C library): %p always
 // carries "0x", a NULL %s is "(null)" cut by the precision, and the '0' flag

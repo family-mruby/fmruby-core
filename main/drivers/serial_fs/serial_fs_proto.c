@@ -1,4 +1,4 @@
-// Files over the serial console: the line protocol (doc/serial_fs/plan.md).
+// Files over the serial console: the line protocol (doc/archive/serial_fs/plan.md).
 // The port (serial_fs_esp32.c on the boards, test/serial_fs/ on the host)
 // hands it bytes and gives it a way to write a line; everything else is here.
 //

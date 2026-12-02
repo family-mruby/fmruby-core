@@ -1,6 +1,6 @@
 #pragma once
 
-// Files over the serial console (doc/serial_fs/plan.md). Built into the ESP32
+// Files over the serial console (doc/archive/serial_fs/plan.md). Built into the ESP32
 // firmware only (FMRB_SERIAL_FS); the sim, the native and the browser builds
 // have no console line to listen on.
 

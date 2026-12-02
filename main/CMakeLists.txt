@@ -94,7 +94,7 @@ set(COMPONENT_ESP32_SRCS
     "conn_check/usb_hid_conn_check.c"
     "conn_check/i2c_conn_check.c"
     "conn_check/sd_conn_check.c"
-    # Files over the serial console (doc/serial_fs): the line protocol and
+    # Files over the serial console (doc/archive/serial_fs): the line protocol and
     # the console UART's side. In every ESP32 build, release included.
     "drivers/serial_fs/serial_fs_proto.c"
     "drivers/serial_fs/serial_fs_esp32.c"
@@ -645,7 +645,7 @@ endif()
 # /home and /app, keys never read (doc/remote_guard/plan.md). rake build:esp32
 # turns it off when FMRB_RELEASE=1 (the release workflow); by hand:
 #   CMAKE_OPTS="-DFMRB_DEV_REMOTE_CTL=OFF" rake build:esp32
-# Files over the serial console (doc/serial_fs): app_main listens for a PC.
+# Files over the serial console (doc/archive/serial_fs): app_main listens for a PC.
 if(NOT IDF_TARGET STREQUAL "linux")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_SERIAL_FS)
 endif()

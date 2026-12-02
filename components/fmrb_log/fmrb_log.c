@@ -1,4 +1,4 @@
-// FMRB_LOG*: one formatting pass per line (doc/lean_printf/). The message is
+// FMRB_LOG*: one formatting pass per line (doc/archive/lean_printf/). The message is
 // formatted by fmrb_vcbprintf, which needs a few dozen bytes of stack, and
 // each character goes both to the console (fmrb_log_port_*, the same line
 // ESP_LOGx prints) and to the log buffer. Formats fmrb_printf does not

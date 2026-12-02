@@ -1,7 +1,7 @@
 /*
  * fmrb_log_port_idf.c - the console side of FMRB_LOG* on the ESP-IDF targets
  * (the boards and the Linux simulator), for the streamed lines of fmrb_log.c
- * (doc/lean_printf/).
+ * (doc/archive/lean_printf/).
  *
  * ESP_LOGx (log V1) prints LOG_FORMAT / LOG_SYSTEM_TIME_FORMAT through
  * esp_log_vprint_func (vprintf unless someone installs another). This file

@@ -17,7 +17,7 @@ void app_main(void)
 
 #ifdef FMRB_SERIAL_FS
     // This task only sleeps from here on, so it is the one that listens for a
-    // PC on the console line (files over serial, doc/serial_fs): a look at the
+    // PC on the console line (files over serial, doc/archive/serial_fs): a look at the
     // UART's FIFO every 100 ms, no task or buffer of its own until one asks.
     while (1) {
         serial_fs_poll();

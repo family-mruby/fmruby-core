@@ -53,7 +53,7 @@ namespace :app_uart do
 end
 
 namespace :serial_fs do
-  # Files over the serial console (doc/serial_fs): the board's protocol
+  # Files over the serial console (doc/archive/serial_fs): the board's protocol
   # (serial_fs_proto.c, gcc) under a pty, driven by tools/fmrb_serial_fs.rb,
   # on a clean line, a spoiling one and a speed that does not get through.
   desc "Files over serial: the board's protocol and the PC's tool through a pty (host, no docker)"
@@ -63,7 +63,7 @@ namespace :serial_fs do
 end
 
 namespace :lean_printf do
-  # The small-stack printf (doc/lean_printf): fmrb_vsnprintf against the host
+  # The small-stack printf (doc/archive/lean_printf): fmrb_vsnprintf against the host
   # C library over a matrix of formats, values and buffer sizes (C, gcc).
   desc "Small-stack printf against the host libc (host, no docker)"
   task :test do

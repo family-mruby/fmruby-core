@@ -1,6 +1,6 @@
 #pragma once
 
-// Files over the serial console (doc/serial_fs/plan.md): the line protocol,
+// Files over the serial console (doc/archive/serial_fs/plan.md): the line protocol,
 // without the port. Pure C over libc's file calls and the file HAL's path
 // resolution, so the host tests run it as it is (test/serial_fs/); the board's
 // side (serial_fs_esp32.c) feeds it the bytes from the console UART and gives

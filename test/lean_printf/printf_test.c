@@ -1,4 +1,4 @@
-// Host test of fmrb_printf (doc/lean_printf): every combination of the
+// Host test of fmrb_printf (doc/archive/lean_printf): every combination of the
 // supported flags, widths, precisions, length modifiers and conversions over a
 // set of values, against the host C library's snprintf -- same text, same
 // return value, and the same truncation at every buffer size from 0 up.
@@ -178,7 +178,7 @@ static void run_text(void)
 }
 
 // The formats of the calls moved to fmrb_snprintf / FMRB_CONSOLE_LOGx
-// (doc/lean_printf/report/l3b.md), with the values they see.
+// (doc/archive/lean_printf/report/l3b.md), with the values they see.
 static void run_real_l3(void)
 {
     // usb_task.c: the raw report dump, "%02X " for every byte value.

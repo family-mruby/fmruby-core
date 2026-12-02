@@ -1,4 +1,4 @@
-// Files over the serial console, the board's side (doc/serial_fs/plan.md):
+// Files over the serial console, the board's side (doc/archive/serial_fs/plan.md):
 // the console's port for the line protocol in serial_fs_proto.c. Two kinds of
 // console line, whichever the board has (both on some):
 // - a UART (CONFIG_ESP_CONSOLE_UART): the NARYA v3's S3 (CH340), the P4-Nano
@@ -327,7 +327,7 @@ static void session_task(void *arg)
         fmrb_sys_free(s);
     }
     line_close();
-    // The task's worst stack depth, for doc/serial_fs (6 KB was the guess).
+    // The task's worst stack depth, for doc/archive/serial_fs (6 KB was the guess).
     FMRB_LOGI(TAG, "session end: stack free %u of %u bytes",
               (unsigned)(fmrb_task_get_stack_high_water_mark(NULL) * sizeof(StackType_t)),
               (unsigned)SERIAL_FS_TASK_STACK);

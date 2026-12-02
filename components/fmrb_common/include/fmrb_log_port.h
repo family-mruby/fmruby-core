@@ -16,7 +16,7 @@
 // FMRB_LOG* itself (fmrb_log.c) formats each line once and streams the
 // characters to the console through the fmrb_log_port_* functions below and
 // to the log buffer, so the console line looks exactly as ESP_LOGx prints it
-// (doc/lean_printf/).
+// (doc/archive/lean_printf/).
 
 #include <stdarg.h>
 #include <stddef.h>
@@ -127,7 +127,7 @@ void fmrb_log_port_vwrite(esp_log_level_t level, const char *tag, const char *fo
 /**
  * A console-only line, the same as ESP_LOGx prints (no copy in the log
  * buffer), formatted by fmrb_printf with a few hundred bytes of stack
- * instead of the C library's vprintf (doc/lean_printf/). Floating point
+ * instead of the C library's vprintf (doc/archive/lean_printf/). Floating point
  * formats still go through the C library. Use the FMRB_CONSOLE_LOGx macros.
  */
 void fmrb_log_console_write(esp_log_level_t level, const char *tag,

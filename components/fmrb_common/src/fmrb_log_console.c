@@ -1,5 +1,5 @@
 // A console-only log line, as ESP_LOGx prints it, formatted by fmrb_printf
-// (doc/lean_printf/ L3). For the places that log through ESP_LOGx on purpose
+// (doc/archive/lean_printf/ L3). For the places that log through ESP_LOGx on purpose
 // (no copy in the log buffer) but run on a task with little stack to spare:
 // ESP_LOGx formats with the C library's vprintf, about 1 KB of stack.
 // Formats fmrb_printf does not support (floating point) still go through

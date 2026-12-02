@@ -1,7 +1,7 @@
 #pragma once
 
 // A printf-family formatter that needs only a few dozen bytes of stack
-// (doc/lean_printf/). newlib's printf family takes about 1 KB per call, which
+// (doc/archive/lean_printf/). newlib's printf family takes about 1 KB per call, which
 // overflows tasks with little stack headroom (an app task after a deep mruby
 // call, status_led, ...). This one formats the conversions the code base
 // uses and produces the same text and return value as the C library.

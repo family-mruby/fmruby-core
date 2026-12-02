@@ -20,6 +20,7 @@
 | 同じ Spinel プログラムの 2 つ目を断る、gem の持ち主、.app.toml の single_instance / exclusive_group | エディタの 2 つ目、断られた後のキー入力 | spinel_multi_instance (C1-G4) |
 | Shell の打鍵、App Store のスタック | 打鍵の感じ、App Store の install の連打 | shell_input_lag、App Store 16 KB |
 | 起動の和音 (FMSQ、MAIN と SUB) | 起動の音が鳴り、低音が弱くならないか (2 つの三角波は同じコマで始まらないと 1 コマのずれで 0.67 倍)。WROVER のオーディオ側の FMSQ の表 (16 件) が起動のくり返しで埋まらないか | boot_splash (report/b2.md) |
+| NSF プレーヤでの POWERON リセット | NSF を鳴らすと端末が落ちる (panic なし、rst:0x1)。音量を下げる・別の電源で起きないか (ハブの電源の不足の見立て)。WROVER の USB の認識が不安定な件も同じ電源か | 2026-12-02、Spinel デスクトップの確認中 |
 
 ## Tab5 (P4)
 
@@ -33,3 +34,11 @@
 | マウスの遅れ・Shell の打鍵の感じ | 済 (2026-10-07、ユーザ確認で問題なし)。ユーザの体感で確かめる。アプリの終了 (16 回)・Spinel の多重起動の断り・exclusive_group は済 (2026-10-07、同 3 章) | p4_cursor_lag ほか |
 | Zenoh (Asterism Z2) | 済 (2026-10-07、report/tab5_20261007.md 1 章): 往復・開き直し 5 回・問い合わせ・生存の監視、内蔵 RAM は閉じて 3 分で戻る | ruby_asterism (Z2) |
 | ESP-Hosted の mempool なし | 済 (2026-10-07、同 2 章): 負荷の後は 1 回だけ -7.7 KB で以後は増えない、速さ同等、BLE 起動、書き込みで落ちない | hosted_mempool |
+
+## シリアルのファイル転送 (3.2.0、archive/serial_fs)
+
+| 項目 | 確かめること | 経緯 |
+|---|---|---|
+| Tab5 の書き戻し | `rake flash:keep_home_serial` の通し (退避・全部焼く・書き戻し・再起動) で /home と鍵・WiFi が戻る。Tab5 の /home は実データなので、先に WiFi か serial で控えを取ってから | serial_fs report/s3_s4.md。info と退避は済 (353 KB を 1.3 s) |
+| P4-Nano の UART の線 | info・退避・書き戻し。UART と USB の両方で待ち受ける構成の UART 側 | 同上 |
+| AtomS3R・StickS3 (USB-Serial-JTAG がコンソール) | info・退避・書き戻し | 同上。構文の確認まで |

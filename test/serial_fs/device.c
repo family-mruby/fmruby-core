@@ -1,4 +1,4 @@
-// A board's side of files over serial, on the host (doc/serial_fs): the
+// A board's side of files over serial, on the host (doc/archive/serial_fs): the
 // firmware's serial_fs_proto.c as it is, over stdin and stdout instead of the
 // console UART, with a directory standing in for the board's storage. The
 // test (test/serial_fs/run.rb) runs it under a pty and drives it with

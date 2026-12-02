@@ -435,7 +435,7 @@ sync (`fmrb_rd_fs.rb sync`・`fmrb_flash_keep.rb sync`、つまり `rake flash:a
 
 ## スタックをほとんど使わない snprintf とログ (2026-11-28 記録、ユーザ決定「3.1.1 のリリース後に」)
 
-> 2026-11-30: 計画にした → doc/lean_printf/plan.md (以下は記録のときの内容)
+> 2026-11-30: 計画にした → doc/archive/lean_printf/plan.md (以下は記録のときの内容)
 
 ### きっかけ
 

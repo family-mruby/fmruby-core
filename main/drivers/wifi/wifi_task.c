@@ -288,7 +288,7 @@ static void hostname_from_mac(void)
 
 /* The WiFi MAC's last three bytes, kept in NVS once the radio is up, so
  * the board can say its name before WiFi is (files over serial,
- * doc/serial_fs: the backup's directory is named by it, as the WiFi
+ * doc/archive/serial_fs: the backup's directory is named by it, as the WiFi
  * backup's is). On the P4 the radio is the C6's: its MAC is nowhere else. */
 #define WIFI_NVS_NS   "fmrb_wifi"
 #define WIFI_NVS_MAC6 "mac6"

@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Host tests of files over serial (doc/serial_fs).
+# Host tests of files over serial (doc/archive/serial_fs).
 #
 #   - The board's side: main/drivers/serial_fs/serial_fs_proto.c as it is,
 #     built with gcc into test/serial_fs/device.c, which stands in for the

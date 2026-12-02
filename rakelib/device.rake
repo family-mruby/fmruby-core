@@ -293,7 +293,7 @@ namespace :flash do
 
   # The serial way, for a board WiFi does not bring back with an empty /home
   # (no /etc/wifi.toml in the image). The firmware answers files over its
-  # console line (doc/serial_fs): /home -- the WiFi password and the keys
+  # console line (doc/archive/serial_fs): /home -- the WiFi password and the keys
   # included, serial being the owner's line -- is copied off with
   # tools/fmrb_serial_fs.rb, the board is fully flashed, and once it boots
   # /home is written back and the board restarted so it reads its settings
