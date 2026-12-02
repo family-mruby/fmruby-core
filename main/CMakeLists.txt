@@ -94,6 +94,10 @@ set(COMPONENT_ESP32_SRCS
     "conn_check/usb_hid_conn_check.c"
     "conn_check/i2c_conn_check.c"
     "conn_check/sd_conn_check.c"
+    # Files over the serial console (doc/serial_fs): the line protocol and
+    # the console UART's side. In every ESP32 build, release included.
+    "drivers/serial_fs/serial_fs_proto.c"
+    "drivers/serial_fs/serial_fs_esp32.c"
 )
 
 # Include Ruby to bytecode compilation script
@@ -495,7 +499,7 @@ endif()
 
 idf_component_register(
     SRCS ${COMPONENT_SRCS}
-    INCLUDE_DIRS "boot" "kernel" "kernel/include" "kernel/host" "../lib/gems/picoruby-fmrb-fft/native" "../lib/gems/picoruby-fmrb-spinel-hello/native" "../lib/gems/picoruby-fmrb-raycast/native" "drivers/led_status" "drivers/usb" "drivers/ble" "drivers/m5gfx" "drivers/i2c_keyboard" "drivers/display_local" ${BOARD_DISPLAY_INCLUDE_DIRS} "drivers/touch" "drivers/tab5_keyboard" "drivers/audio_p4" "drivers/wifi" "drivers/remote_desktop" "drivers/devctl" "drivers/debug" "conn_check"
+    INCLUDE_DIRS "boot" "kernel" "kernel/include" "kernel/host" "../lib/gems/picoruby-fmrb-fft/native" "../lib/gems/picoruby-fmrb-spinel-hello/native" "../lib/gems/picoruby-fmrb-raycast/native" "drivers/led_status" "drivers/usb" "drivers/ble" "drivers/m5gfx" "drivers/i2c_keyboard" "drivers/display_local" ${BOARD_DISPLAY_INCLUDE_DIRS} "drivers/touch" "drivers/tab5_keyboard" "drivers/audio_p4" "drivers/wifi" "drivers/remote_desktop" "drivers/devctl" "drivers/serial_fs" "drivers/debug" "conn_check"
     REQUIRES ${COMPONENT_REQUIRES}
     EMBED_FILES ${RD_EMBED_FILES}
     LDFRAGMENTS ${FMRB_LDFRAGMENTS}
@@ -641,6 +645,11 @@ endif()
 # /home and /app, keys never read (doc/remote_guard/plan.md). rake build:esp32
 # turns it off when FMRB_RELEASE=1 (the release workflow); by hand:
 #   CMAKE_OPTS="-DFMRB_DEV_REMOTE_CTL=OFF" rake build:esp32
+# Files over the serial console (doc/serial_fs): app_main listens for a PC.
+if(NOT IDF_TARGET STREQUAL "linux")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_SERIAL_FS)
+endif()
+
 if(FMRB_DEV_REMOTE_CTL)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_DEV_REMOTE_CTL)
     message(STATUS "FMRB_DEV_REMOTE_CTL=ON: development build, the remote control needs no pairing")

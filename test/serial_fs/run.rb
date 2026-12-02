@@ -1,0 +1,244 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Host tests of files over serial (doc/serial_fs).
+#
+#   - The board's side: main/drivers/serial_fs/serial_fs_proto.c as it is,
+#     built with gcc into test/serial_fs/device.c, which stands in for the
+#     console UART with stdin/stdout and for the storage with a directory.
+#   - The PC's side: tools/fmrb_serial_fs.rb, talking to that program through
+#     a pty: files both ways (binary, empty, odd names, the secret files),
+#     trees, /home backup and restore in the WiFi backup's layout, a backup
+#     finished on a second run, the refusals. Then the same over a line that
+#     spoils bytes and writes log lines between ours, and a speed that does
+#     not get through (both sides must fall back).
+#
+#   ruby test/serial_fs/run.rb        (or: rake serial_fs:test)
+
+require "tmpdir"
+require "pty"
+require "io/console"
+require "fileutils"
+require "json"
+require "digest"
+require "stringio"
+
+ROOT = File.expand_path("../..", __dir__)
+require File.expand_path("../tools/fmrb_serial_fs.rb", ROOT)
+
+$failures = 0
+$count = 0
+
+def check(name, got, want)
+  $count += 1
+  return if got == want
+
+  $failures += 1
+  puts "FAIL #{name}: got #{got.inspect[0, 200]}, want #{want.inspect[0, 200]}"
+end
+
+def raised
+  yield
+  nil
+rescue StandardError => e
+  [e.class.name, e.message]
+end
+
+def build(dir)
+  exe = File.join(dir, "serial_fs_device")
+  cmd = ["gcc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Werror",
+         "-I#{ROOT}/main/drivers/serial_fs", "-I#{ROOT}/components/fmrb_hal",
+         "-I#{ROOT}/components/fmrb_common/include",
+         "-o", exe, "#{__dir__}/device.c", "#{ROOT}/main/drivers/serial_fs/serial_fs_proto.c",
+         "#{ROOT}/components/fmrb_common/src/fmrb_printf.c"]
+  system(*cmd) or abort "gcc failed"
+  exe
+end
+
+# The board, as a program under a pty; yields a connected FmrbSerialFs.
+def with_board(exe, root, env = {})
+  master, slave = PTY.open
+  slave.raw!
+  master.raw!
+  pid = spawn({ "SERIAL_FS_ROOT" => root }.merge(env), exe, in: slave, out: slave, err: $stderr)
+  slave.close
+  port = FmrbSerialPort.new(io: master)
+  fs = FmrbSerialFs.new(port)
+  yield fs, port
+ensure
+  master&.close
+  if pid
+    begin
+      Process.kill("TERM", pid)
+    rescue Errno::ESRCH
+      nil
+    end
+    Process.wait(pid)
+  end
+end
+
+def tree(dir)
+  Dir.glob("**/*", File::FNM_DOTMATCH, base: dir).reject { |r| File.basename(r).match?(/\A\.\.?\z/) }.sort.map do |r|
+    f = File.join(dir, r)
+    [r, File.directory?(f) ? :dir : Digest::MD5.file(f).hexdigest]
+  end
+end
+
+def seed_home(root)
+  home = File.join(root, "home")
+  FileUtils.mkdir_p(File.join(home, "asterism"))
+  FileUtils.mkdir_p(File.join(home, "empty dir"))
+  FileUtils.mkdir_p(File.join(home, "apps", "game"))
+  File.write(File.join(home, "wifi.toml"), "[[network]]\nssid = \"x\"\npassword = \"not real\"\n")
+  File.binwrite(File.join(home, "asterism", "node.tar"), Random.new(1).bytes(70_000))
+  File.binwrite(File.join(home, "apps", "game", "main.app.rb"), "puts 1\n" * 3000)
+  File.binwrite(File.join(home, "apps", "game", "あ 100%.txt"), "kana")
+  File.binwrite(File.join(home, "zero"), "")
+  home
+end
+
+# ---- the codec ----
+
+line = FmrbSerialCodec.crc_line("@fs 12 list /home")
+check "crc line form", line.match?(/\A@fs 12 list \/home #\h{8}\n\z/), true
+check "crc line checks", FmrbSerialCodec.checked(line.chomp), "@fs 12 list /home"
+check "crc line spoiled", FmrbSerialCodec.checked(line.chomp.sub("home", "hume")), nil
+name = "/home/a b%c/あい.txt"
+check "pct has no space", FmrbSerialCodec.pct(name).include?(" "), false
+check "pct round trip", FmrbSerialCodec.unpct(FmrbSerialCodec.pct(name)), name
+
+Dir.mktmpdir("serial_fs") do |tmp|
+  exe = build(tmp)
+
+  # ---- a clean line ----
+  root = File.join(tmp, "board")
+  FileUtils.mkdir_p(root)
+  home = seed_home(root)
+  with_board(exe, root) do |fs, port|
+    info = fs.connect(timeout: 5)
+    check "hello board", info["board"], "narya_v3"
+    check "hello host", info["host"], "fmruby-a1b2c3"
+    check "hello version", info["v"], "1"
+    check "status for the backup's name", FmrbSerialHome.default_dir(fs.status).include?("/naryav3-a1b2c3/home_backup_"), true
+    check "speed up", fs.speed_up([921_600]), 921_600
+    check "speed kept", port.baud, 921_600
+
+    names = fs.list("/home").map { |e| [e["name"], e["dir"]] }.sort
+    check "list", names, [["apps", true], ["asterism", true], ["empty dir", true], ["wifi.toml", false], ["zero", false]]
+    check "list sizes", fs.list("/home").find { |e| e["name"] == "wifi.toml" }["size"], File.size(File.join(home, "wifi.toml"))
+
+    big = Random.new(2).bytes(200_001)
+    fs.put("/home/big.bin", big)
+    check "put lands", File.binread(File.join(home, "big.bin")) == big, true
+    check "no .part left", File.exist?(File.join(home, "big.bin.part")), false
+    check "get back", fs.get("/home/big.bin") == big, true
+    check "md5", fs.md5("/home/big.bin"), { "size" => big.bytesize, "md5" => Digest::MD5.hexdigest(big) }
+    fs.put("/home/big.bin", "short")
+    check "put replaces", File.binread(File.join(home, "big.bin")), "short"
+    fs.put("/home/empty.txt", "")
+    check "empty put", File.exist?(File.join(home, "empty.txt")) && File.size(File.join(home, "empty.txt")), 0
+    check "empty get", fs.get("/home/zero"), "".b
+    check "secret read (serial is the owner's)", fs.get("/home/wifi.toml").include?("password"), true
+    odd = "/home/apps/game/あ 100%.txt"
+    check "odd name get", fs.get(odd), "kana".b
+    fs.put("/home/apps/game/い #1.txt", "i")
+    check "odd name put", File.binread(File.join(home, "apps", "game", "い #1.txt")), "i"
+    check "mkdir", fs.mkdir("/home/new")["existed"], false
+    check "mkdir again", fs.mkdir("/home/new")["existed"], true
+    fs.del("/home/new")
+    check "del dir", File.exist?(File.join(home, "new")), false
+    check "del missing", raised { fs.del("/home/nothing") }, ["FmrbSerialFs::DeviceError", "noent"]
+    check "get missing", raised { fs.get("/home/nothing") }, ["FmrbSerialFs::DeviceError", "noent"]
+    check "dotdot refused", raised { fs.get("/home/../etc/x") }&.first, "FmrbSerialFs::DeviceError"
+    check "relative refused", raised { fs.list("home") }&.first, "FmrbSerialFs::DeviceError"
+    check "put without parent", raised { fs.put("/home/no/such/f", "x") }&.first, "FmrbSerialFs::DeviceError"
+    check "df", fs.df("/")["total"], 8 * 1024 * 1024
+    fs.del("/home/big.bin")
+    fs.del("/home/empty.txt")
+    fs.del("/home/apps/game/い #1.txt")
+
+    pulled = File.join(tmp, "pulled")
+    fs.pull_tree("/home/apps", pulled, false)
+    check "pull", tree(pulled), tree(File.join(home, "apps"))
+    fs.push_tree(pulled, "/home/apps2", false)
+    check "push", tree(File.join(home, "apps2")), tree(File.join(home, "apps"))
+    FileUtils.rm_rf(File.join(home, "apps2"))
+
+    # /home backup, restore onto an emptied /home, and a second backup run.
+    before = tree(home)
+    bdir = File.join(tmp, "backup")
+    r = FmrbSerialHome.new(fs, ->(_) {}).backup(bdir)
+    check "backup counts", [r[:files], r[:dirs], r[:copied]], [5, 4, 5]
+    check "backup tree", tree(File.join(bdir, "home")), before
+    m = JSON.parse(File.read(File.join(bdir, "manifest.json")))
+    check "manifest complete", [m["complete"], m["board"], m["host"], m["via"]], [true, "narya_v3", "fmruby-a1b2c3", "serial"]
+    check "manifest entries", m["entries"].size, 9
+    check "backup modes", [File.stat(bdir).mode & 0o777, File.stat(File.join(bdir, "home", "wifi.toml")).mode & 0o777], [0o700, 0o600]
+    r2 = FmrbSerialHome.new(fs, ->(_) {}).backup(bdir)
+    check "second run keeps", [r2[:copied], r2[:kept]], [0, 5]
+    FileUtils.rm_rf(home)
+    Dir.mkdir(home)
+    File.write(File.join(home, "new_on_board.txt"), "left alone")
+    r3 = FmrbSerialHome.new(fs, ->(_) {}).restore(bdir, false)
+    check "restore sent", r3[:sent], 5
+    check "restore extra listed", r3[:extra], ["/home/new_on_board.txt"]
+    File.delete(File.join(home, "new_on_board.txt"))
+    check "restore tree", tree(home), before
+    r4 = FmrbSerialHome.new(fs, ->(_) {}).restore(bdir, false)
+    check "restore again sends nothing", [r4[:sent], r4[:same]], [0, 5]
+    fs.bye
+    check "baud back after bye", port.baud, 115_200
+  end
+
+  # ---- a line that spoils bytes, with log lines between ours ----
+  root2 = File.join(tmp, "board2")
+  FileUtils.mkdir_p(root2)
+  home2 = seed_home(root2)
+  with_board(exe, root2, "SERIAL_FS_NOISE" => "7") do |fs, _port|
+    fs.connect(timeout: 10)
+    big = Random.new(3).bytes(150_000)
+    fs.put("/home/noisy.bin", big)
+    check "noisy put", File.binread(File.join(home2, "noisy.bin")) == big, true
+    check "noisy get", fs.get("/home/noisy.bin") == big, true
+    before = tree(home2)
+    bdir = File.join(tmp, "backup2")
+    FmrbSerialHome.new(fs, ->(_) {}).backup(bdir)
+    check "noisy backup", tree(File.join(bdir, "home")), before
+    FileUtils.rm_rf(home2)
+    Dir.mkdir(home2)
+    FmrbSerialHome.new(fs, ->(_) {}).restore(bdir, false)
+    check "noisy restore", tree(home2), before
+  end
+
+  # ---- a speed that does not get through ----
+  root3 = File.join(tmp, "board3")
+  FileUtils.mkdir_p(root3)
+  home3 = seed_home(root3)
+  with_board(exe, root3, "SERIAL_FS_BAD" => "921600") do |fs, port|
+    fs.connect(timeout: 5)
+    check "falls back to the next speed", fs.speed_up([921_600, 460_800]), 460_800
+    check "port at that speed", port.baud, 460_800
+    check "works after the fall back", fs.get("/home/wifi.toml"), File.binread(File.join(home3, "wifi.toml"))
+  end
+
+  # ---- the command line, and no board ----
+  root4 = File.join(tmp, "board4")
+  FileUtils.mkdir_p(root4)
+  seed_home(root4)
+  with_board(exe, root4) do |_fs, port|
+    out = StringIO.new
+    $stdout = out
+    code = FmrbSerialCli.run(["--baud", "115200", "md5", "/home/zero"], port: port)
+    $stdout = STDOUT
+    check "cli md5", [code, out.string.strip], [0, "d41d8cd98f00b204e9800998ecf8427e  0  /home/zero"]
+  end
+  master, slave = PTY.open
+  slave.raw!
+  fs = FmrbSerialFs.new(FmrbSerialPort.new(io: master))
+  check "no board", raised { fs.connect(timeout: 1) }&.first, "FmrbSerialFs::NoBoard"
+  master.close
+  slave.close
+end
+
+puts "serial_fs: #{$count - $failures}/#{$count} passed"
+exit($failures.zero? ? 0 : 1)
