@@ -496,7 +496,10 @@ class FmrbUI
   # "< value >" integer stepper. The pressed half is inverted; the id is
   # reported only when the value actually moved.
   class Stepper < Widget
-    attr_reader :value, :min, :max, :step, :text
+    attr_reader :min, :max, :step, :text
+
+    # A def, not an attr_reader: see Scrollbar#value.
+    def value; @value; end
 
     def initialize(id, x, y, w, h, value, min, max, step, gfx, text_size)
       super(id, x, y, w, h, text_size)
@@ -678,7 +681,14 @@ class FmrbUI
     BTN_H = 10       # arrow button height, top and bottom
     MIN_THUMB = 6
 
-    attr_reader :value, :total, :visible_count
+    attr_reader :total, :visible_count
+
+    # value is a def, not an attr_reader: Widget defines value (0) for the
+    # base-typed callers, and the Spinel compiler's dispatch over the widget
+    # classes did not count an attr_reader as overriding it -- FmrbUI#value
+    # answered 0 for every scrollbar, so the Spinel desktop's launcher bar
+    # never scrolled.
+    def value; @value; end
 
     def initialize(id, x, y, w, h, total, visible, scroll, gfx, text_size)
       super(id, x, y, w, h, text_size)

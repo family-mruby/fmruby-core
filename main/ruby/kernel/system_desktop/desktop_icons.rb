@@ -292,18 +292,20 @@ module DesktopIconsMixin
     0
   end
 
+  # Written a piece at a time. Building the file with `buf << ...` onto a
+  # String literal failed on the Spinel desktop, whose literals are frozen
+  # ("can't modify frozen String"), so Add to desktop did nothing there.
   def save_desktop_icon_paths
-    buf = "# Apps shown as icons on the desktop, top to bottom. The launcher's\n"
-    buf << "# icon menu (right click) writes this file; delete it to get the default set back.\n"
-    buf << "# hidden: the ones taken off, which a new default set does not bring back.\n"
-    buf << "apps = [\n"
-    @dicon_paths.each { |p| buf << "  \"#{p}\",\n" }
-    buf << "]\n"
-    buf << "hidden = [\n"
-    (@dicon_hidden || []).each { |p| buf << "  \"#{p}\",\n" }
-    buf << "]\n"
     f = File.open(DICON_USER_PATH, "w")
-    f.write(buf)
+    f.write("# Apps shown as icons on the desktop, top to bottom. The launcher's\n")
+    f.write("# icon menu (right click) writes this file; delete it to get the default set back.\n")
+    f.write("# hidden: the ones taken off, which a new default set does not bring back.\n")
+    f.write("apps = [\n")
+    @dicon_paths.each { |p| f.write("  \"#{p}\",\n") }
+    f.write("]\n")
+    f.write("hidden = [\n")
+    (@dicon_hidden || []).each { |p| f.write("  \"#{p}\",\n") }
+    f.write("]\n")
     f.close
     true
   rescue => e
