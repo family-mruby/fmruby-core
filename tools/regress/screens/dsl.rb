@@ -170,6 +170,12 @@ module Regress
         @driver.seed_fm!
       end
 
+      # /home/desktop.toml is put back as it was after the configuration's
+      # scenes (the sim only: its /home is this checkout's flash/home).
+      def keep_desktop_icons
+        @driver.keep_desktop_icons!
+      end
+
       # --- masks ------------------------------------------------------------
 
       # Leave a rectangle out of every comparison of this scene (and of the

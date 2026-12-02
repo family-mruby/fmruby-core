@@ -73,11 +73,18 @@ module Regress
       "FMRB_APP_ENGINE_EDITOR" => "mruby"
     }.freeze
 
+    # The standard configuration with the desktop compiled by Spinel (the
+    # Retro machine's candidate: its desktop takes far less of the 800 KB
+    # pool than the mruby one).
+    SPINEL_DESKTOP_ENV = { "FMRB_APP_ENGINE_DESKTOP" => "spinel" }.freeze
+
     # machine: the native program's machine definition (nil = sdl).
     Config = Struct.new(:name, :family, :engine, :kind, :target, :full, :machine, keyword_init: true) do
       def env
         e = target.firmware_env
-        engine == "mruby" ? e.merge(MRUBY_ENV) : e
+        return e.merge(MRUBY_ENV) if engine == "mruby"
+        return e.merge(SPINEL_DESKTOP_ENV) if engine == "spinel-desktop"
+        e
       end
 
       def size = SimRun.size_for(family)
@@ -87,6 +94,8 @@ module Regress
       sim = %w[retro modern].map { |f| [f, TARGETS.find { |t| t.family == f && t.firmware }] }
       std = sim.map { |f, t| Config.new(name: f, family: f, engine: "standard", kind: :sim, target: t, full: false) }
       mr = sim.map { |f, t| Config.new(name: "#{f}-mruby", family: f, engine: "mruby", kind: :sim, target: t, full: true) }
+      retro = sim.find { |f, _| f == "retro" }.last
+      spd = Config.new(name: "retro-spdesk", family: "retro", engine: "spinel-desktop", kind: :sim, target: retro, full: false)
       web = Config.new(name: "web", family: "modern", engine: "standard", kind: :web,
                        target: TARGETS.find { |t| t.name == "wasm" }, full: false)
       native = Config.new(name: "native", family: "modern", engine: "standard", kind: :native,
@@ -95,7 +104,7 @@ module Regress
       # (doc/linux_native, L4): its own scenes (40_keys.rb), same build.
       keys = Config.new(name: "native-keys", family: "modern", engine: "standard", kind: :native,
                         target: TARGETS.find { |t| t.name == "wasm" }, full: false, machine: "sdl_keys")
-      std + mr + [web, native, keys]
+      std + [spd] + mr + [web, native, keys]
     end
 
     def self.load_scenes
@@ -145,7 +154,7 @@ module Regress
         if @opts[:only]
           want = @opts[:only].split(",").map(&:strip)
           all = all.select { |c| want.include?(c.name) || (c.kind == :sim && want.include?(c.family)) || want.include?(c.kind.to_s) }
-          raise "ONLY=#{@opts[:only]}: no such configuration (retro, modern, web, native, native-keys, retro-mruby, modern-mruby)" if all.empty?
+          raise "ONLY=#{@opts[:only]}: no such configuration (retro, modern, retro-spdesk, web, native, native-keys, retro-mruby, modern-mruby)" if all.empty?
         end
         all
       end

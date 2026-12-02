@@ -131,7 +131,21 @@ module Regress
         File.binwrite(File.join(FLASH, Fixtures::FM_STATE_VPATH), Fixtures.fm_state)
       end
 
+      # The desktop icons the user placed (/home/desktop.toml): a scene that
+      # adds one through the launcher writes it, so what was there (or that
+      # nothing was) is put back after the configuration's scenes.
+      DESKTOP_ICONS = File.join(FLASH, "home", "desktop.toml")
+
+      def keep_desktop_icons!
+        @dicons_was ||= [File.exist?(DESKTOP_ICONS) ? File.binread(DESKTOP_ICONS) : nil]
+      end
+
       def restore_fixtures!
+        if @dicons_was
+          was = @dicons_was.first
+          was ? File.binwrite(DESKTOP_ICONS, was) : FileUtils.rm_f(DESKTOP_ICONS)
+          @dicons_was = nil
+        end
         return unless @fm_state_was
         FileUtils.rm_rf(File.join(FLASH, Fixtures::FM_DIR))
         f = File.join(FLASH, Fixtures::FM_STATE_VPATH)

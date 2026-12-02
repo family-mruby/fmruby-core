@@ -84,6 +84,21 @@ Regress::Screens.helpers do
     wait_stable
   end
 
+  # The launcher (system_desktop/launcher.rb): 300 x 190, centred, 8 px under
+  # the menu bar. Its list (the icon area left of the scrollbar), and the
+  # scrollbar's bottom arrow (10 px wide at the right edge, 10 px tall).
+  def launcher_x = (w - 300) / 2
+  def launcher_y = menu_bar_h + 8
+  def launcher_list_rect = [launcher_x + 1, launcher_y + 14, 286, 170]
+  def launcher_down_arrow = [launcher_x + 294, launcher_y + 185]
+
+  def open_launcher
+    menu :launcher
+    wait_differs(desktop_at_rest, launcher_list_rect, timeout: 15, what: "the launcher")
+    park
+    wait_stable
+  end
+
   # Until an app whose name matches is running; its pid.
   def wait_app_named(re, what, timeout: 10)
     pid = nil

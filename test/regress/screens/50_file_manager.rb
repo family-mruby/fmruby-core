@@ -13,7 +13,7 @@
 # gamma.txt: two downs select alpha. Each scene closes the File Manager again,
 # so the desktop comes back as it was.
 
-Regress::Screens.scene "fmgr_remember", on: %w[modern retro native] do |s|
+Regress::Screens.scene "fmgr_remember", on: %w[modern retro retro-spdesk native] do |s|
   area = s.below_menu_bar_rect
   s.seed_fm
   s.menu :file_manager

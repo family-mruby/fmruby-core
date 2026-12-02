@@ -285,7 +285,7 @@ ruby ../tools/fmrb_rd_fs.rb <IP> df                                    # 空き 
 
 ```
 rake regress:screens                    # sim の Retro・Modern (標準構成)・ブラウザ版・ネイティブ版 (sdl・sdl_keys) (7 分ほど)
-rake regress:screens ONLY=modern        # 1 つだけ (retro・modern・web・native。FULL=1 のときは modern で modern-mruby も)
+rake regress:screens ONLY=modern        # 1 つだけ (retro・modern・retro-spdesk・web・native。FULL=1 のときは modern で modern-mruby も)
 rake regress:screens SCENE=editor       # 名前にこの文字を含む場面だけ (カンマで複数)
 rake regress:screens FULL=1             # 全 mruby の構成 (retro-mruby・modern-mruby) も足す (11 分ほど)
 rake regress:screens:update             # 前回の結果のうち落ちた・基準の無い領域の写しを基準にする (5 章の決まりを守る)
@@ -295,7 +295,7 @@ ruby tools/regress/screens.rb --attach modern   # もう動いている sim (web
 ```
 
 - `rake regress:full` に入っている。`rake regress` (安い方) には入らない。
-- 構成は 7 つ: `retro`・`modern` (標準構成: Spinel のカーネルとエディタ、mruby のデスクトップ。targets.rb の `FIRMWARE_ENV`)、`retro-mruby`・`modern-mruby` (カーネル・デスクトップ・エディタを mruby に。`FULL=1` のときだけ)、`web` (ブラウザ版、標準構成)、`native` (Linux のネイティブ版、標準構成、機種の定義 `sdl`。doc/linux_native/)、`native-keys` (同じネイティブ版を機種の定義 `sdl_keys` で: 320x170、キーだけのデスクトップ。`ONLY=native` に入る)。
+- 構成は 8 つ: `retro`・`modern` (標準構成: Spinel のカーネルとエディタ、mruby のデスクトップ。targets.rb の `FIRMWARE_ENV`)、`retro-spdesk` (Retro の標準構成のデスクトップを Spinel に。2026-12-02 から既定で流す。Retro の既定のデスクトップを Spinel にする候補のため)、`retro-mruby`・`modern-mruby` (カーネル・デスクトップ・エディタを mruby に。`FULL=1` のときだけ)、`web` (ブラウザ版、標準構成)、`native` (Linux のネイティブ版、標準構成、機種の定義 `sdl`。doc/linux_native/)、`native-keys` (同じネイティブ版を機種の定義 `sdl_keys` で: 320x170、キーだけのデスクトップ。`ONLY=native` に入る)。
 - 構成ごとに見ること:
 
 | 場面 | 構成 | 見ること |
@@ -304,6 +304,8 @@ ruby tools/regress/screens.rb --attach modern   # もう動いている sim (web
 | `boot`・`keys_boot` | 全部 | 画面が真っ黒でない・1 色でない |
 | `editor_type`・`keys_editor_type` | 全部 | メニューからエディタを開く: Window の出る範囲がデスクトップから変わり、プロセスの一覧 (sim・ネイティブ版) にエディタがいる。`a` を 1 打鍵して、エディタの 1 行目の範囲が変わる |
 | `apps` | sim・web・native | パスで kamon・picoruby の見本・Lua の見本を順に開き、並べて動かす。それぞれ Window の出る範囲が変わり、プロセスの一覧にいる。1 秒置いてもまだいる。kill して一覧から消える (ブラウザ版はプロセスの一覧が無いので、開いたことは launch の答え (pid、無いパスは失敗) と Window で見て、閉じるのは道具の読み直し) |
+| `launcher_scroll` | retro・retro-spdesk・modern (と -mruby) | ランチャーの一覧が、スクロールバーの下の矢印・ホイール・矢印キーのそれぞれで動く (一覧の範囲が変わる) |
+| `launcher_add_desktop` | retro・retro-spdesk・modern (と -mruby) | ランチャーで Kamon を選んで `d` (アイコンのメニューの「デスクトップに置く」と同じ): ログに added が出て、/home/desktop.toml に kamon が書かれ、デスクトップの絵が変わる。もう一度 `d` で外して元の絵に戻る。/home/desktop.toml は構成の場面の後で元に戻す |
 | `keys_switcher` | native-keys | エディタとシェルを開いて両方が一覧にいる、切り替えの一覧が出て Esc で戻る |
 | `fmgr_remember`・`keys_fmgr_remember` | retro・modern・native・native-keys | ファイルマネージャを開いて alpha へ入り、閉じて開き直すと alpha のまま (同じ回の写し同士で比べる) |
 | `alive` (場面の後) | 全部 | まだ動いている (sim・ネイティブ版は debug server がプロセスの一覧を返す、ブラウザ版はページが `running=true` を返す) と、コアのログにクラッシュの印 (`Guru Meditation`・`abort()`・`Backtrace:`・`Segmentation fault`・`stack overflow` など。`tools/regress/screens/drivers.rb` の `CRASH`) が無いこと。ブラウザ版はログを道具から読めないので印は見ていない |

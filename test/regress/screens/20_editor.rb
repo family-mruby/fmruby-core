@@ -7,7 +7,7 @@
 # (doc/spinel_aot/reports/editor_ivar_layout_bug.md). What is looked at is
 # that the key shows: the editor's first text line changes.
 
-Regress::Screens.scene "editor_type", on: %w[modern retro web native modern-mruby retro-mruby] do |s|
+Regress::Screens.scene "editor_type", on: %w[modern retro retro-spdesk web native modern-mruby retro-mruby] do |s|
   s.open_editor
   s.mark
   s.key "a"
@@ -21,7 +21,7 @@ end
 # top of the editor's Window (its menu row, the tab row and the first text
 # lines), against a capture of the same run: the first document has to look
 # the same each time it comes back.
-Regress::Screens.scene "editor_docs", on: %w[modern retro web native modern-mruby retro-mruby] do |s|
+Regress::Screens.scene "editor_docs", on: %w[modern retro retro-spdesk web native modern-mruby retro-mruby] do |s|
   area = [4, 30, 100, 40]
   s.open_editor
   s.mark
