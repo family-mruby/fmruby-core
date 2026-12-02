@@ -1,25 +1,31 @@
 // Files over the serial console, the board's side (doc/serial_fs/plan.md):
-// the console UART's port for the line protocol in serial_fs_proto.c.
+// the console's port for the line protocol in serial_fs_proto.c. Two kinds of
+// console line, whichever the board has (both on some):
+// - a UART (CONFIG_ESP_CONSOLE_UART): the NARYA v3's S3 (CH340), the P4-Nano
+//   (CH343);
+// - the chip's own USB-Serial-JTAG, as the console or the second console
+//   (CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG_ENABLED): the Tab5, the AtomS3R, the
+//   StickS3. Not on an S3 with a USB host (the NARYA v3): there the one USB
+//   PHY belongs to the keyboard's port. It has no speed to change (USB full
+//   speed whatever the PC sets), so a hello there says baud=0 and the PC
+//   does not ask for another.
 //
 // Nothing runs for it while no PC asks. app_main's task, which only sleeps
-// once the OS is up, looks at the UART's receive FIFO every 100 ms
+// once the OS is up, looks at each line's receive FIFO every 100 ms
 // (serial_fs_poll) without a driver; the only state it keeps is the line it is
-// collecting (a static 40 bytes). When a well-formed hello arrives it starts a
-// session task, which for as long as the session lasts:
-// - installs the UART driver (4 KB receive ring) and points stdout at it, so
-//   writing a line blocks on the driver instead of spinning on the FIFO, and
-//   the log keeps going between our lines (both go through stdout's lock);
+// collecting on each (40 bytes apiece, static). When a well-formed hello
+// arrives on one, it starts a session task on that line, which for as long as
+// the session lasts:
+// - installs that line's driver (receive ring 4 KB for the UART, 2 KB for
+//   USB-Serial-JTAG) and points stdout at it, so writing a line blocks on the
+//   driver instead of spinning on the FIFO, and the log keeps going between
+//   our lines (both go through stdout's lock);
 // - takes the session state (about 11 KB) from the system pool (PSRAM);
 // - runs at priority 4 so a busy app does not let the receive ring overflow.
-// A faster speed the PC asked for goes back to the console's own after 5 s
-// without a command, so a PC that lost the session finds the board again at
-// 115200. When the session ends (bye, reboot, 15 s without a command) all of it
-// is given back and the console is as it was: same speed, no driver.
-//
-// The console must be a UART (CONFIG_ESP_CONSOLE_UART): the NARYA v3's S3
-// (CH340) and the P4-Nano (CH343) are. The boards whose console is the chip's
-// own USB (Tab5, AtomS3R, StickS3) are a later step; on them this file
-// compiles to an empty poll.
+// A faster UART speed the PC asked for goes back to the console's own after
+// 5 s without a command, so a PC that lost the session finds the board again
+// at 115200. When the session ends (bye, reboot, 15 s without a command) all
+// of it is given back and the console is as it was: same speed, no driver.
 
 #include "serial_fs.h"
 #include "serial_fs_proto.h"
@@ -34,11 +40,25 @@
 
 #include "sdkconfig.h"
 
-#if CONFIG_ESP_CONSOLE_UART
+#define SERIAL_FS_ON_UART CONFIG_ESP_CONSOLE_UART
+#if CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG_ENABLED && !(CONFIG_IDF_TARGET_ESP32S3 && defined(FMRB_HAS_USB_HOST))
+#define SERIAL_FS_ON_USJ 1
+#else
+#define SERIAL_FS_ON_USJ 0
+#endif
 
+#if SERIAL_FS_ON_UART || SERIAL_FS_ON_USJ
+
+#if SERIAL_FS_ON_UART
 #include "driver/uart.h"
 #include "driver/uart_vfs.h"
 #include "hal/uart_ll.h"
+#endif
+#if SERIAL_FS_ON_USJ
+#include "driver/usb_serial_jtag.h"
+#include "driver/usb_serial_jtag_vfs.h"
+#include "hal/usb_serial_jtag_ll.h"
+#endif
 #include "esp_mac.h"
 #include "esp_rom_md5.h"
 #include "freertos/FreeRTOS.h"
@@ -48,17 +68,29 @@
 
 static const char *TAG = "serial_fs";
 
+#if SERIAL_FS_ON_UART
 #define SERIAL_FS_UART          CONFIG_ESP_CONSOLE_UART_NUM
 #define SERIAL_FS_DEFAULT_BAUD  CONFIG_ESP_CONSOLE_UART_BAUDRATE
-#define SERIAL_FS_RX_RING       4096
+#define SERIAL_FS_UART_RX_RING  4096
+#endif
+#define SERIAL_FS_USJ_RX_RING   2048
+#define SERIAL_FS_USJ_TX_RING   1024
 #define SERIAL_FS_TASK_STACK    (6 * 1024)
 #define SERIAL_FS_TASK_PRIO     4
 #define SERIAL_FS_WAKE_MAX      40  /* "@fs <seq> hello #<crc>" is 26 at most */
 
+typedef enum { LINE_UART = 0, LINE_USJ = 1, LINE_COUNT } serial_line_t;
+
+typedef struct {
+    char buf[SERIAL_FS_WAKE_MAX];
+    uint8_t len;
+    bool over;
+} wake_t;
+
 static volatile bool s_active;
-static char s_wake[SERIAL_FS_WAKE_MAX];
-static size_t s_wake_len;
-static bool s_wake_over;
+static serial_line_t s_line;              /* the session's line */
+static wake_t s_wake[LINE_COUNT];
+static char s_hello[SERIAL_FS_WAKE_MAX];  /* the hello that started it */
 
 static uint32_t now_ms(void)
 {
@@ -73,10 +105,21 @@ void serial_fs_port_write(const char *s, size_t n)
     funlockfile(stdout);
 }
 
+bool serial_fs_port_has_baud(void)
+{
+    return s_line == LINE_UART;
+}
+
 bool serial_fs_port_set_baud(uint32_t baud)
 {
+#if SERIAL_FS_ON_UART
+    if (s_line != LINE_UART) return false;
     uart_wait_tx_done(SERIAL_FS_UART, pdMS_TO_TICKS(1000));
     return uart_set_baudrate(SERIAL_FS_UART, baud) == ESP_OK;
+#else
+    (void)baud;
+    return false;
+#endif
 }
 
 size_t serial_fs_port_ident(char *out, size_t cap)
@@ -99,8 +142,9 @@ size_t serial_fs_port_ident(char *out, size_t cap)
     // them (wifi_task.c), read from eFuse so WiFi need not be up.
     uint8_t mac[6] = {0};
     esp_read_mac(mac, ESP_MAC_WIFI_STA);
-    int n = fmrb_snprintf(out, cap, " board=%s host=fmruby-%02x%02x%02x fw=%s",
-                          board, mac[3], mac[4], mac[5], FMRB_OS_VERSION);
+    int n = fmrb_snprintf(out, cap, " board=%s host=fmruby-%02x%02x%02x fw=%s line=%s",
+                          board, mac[3], mac[4], mac[5], FMRB_OS_VERSION,
+                          s_line == LINE_UART ? "uart" : "usb");
     return n < 0 ? 0 : (size_t)n;
 }
 
@@ -118,55 +162,125 @@ uint32_t serial_fs_port_md5(FILE *f, uint8_t *buf, size_t cap, uint8_t out[16])
     return total;
 }
 
+/* ---- the session's line: open, read, close ---- */
+
+static bool own_driver;
+
+static bool line_open(void)
+{
+#if SERIAL_FS_ON_UART
+    if (s_line == LINE_UART) {
+        own_driver = !uart_is_driver_installed(SERIAL_FS_UART);
+        if (own_driver &&
+            uart_driver_install(SERIAL_FS_UART, SERIAL_FS_UART_RX_RING, 0, 0, NULL, 0) != ESP_OK) {
+            return false;
+        }
+        uart_vfs_dev_use_driver(SERIAL_FS_UART);
+        return true;
+    }
+#endif
+#if SERIAL_FS_ON_USJ
+    if (s_line == LINE_USJ) {
+        own_driver = !usb_serial_jtag_is_driver_installed();
+        usb_serial_jtag_driver_config_t cfg = {
+            .tx_buffer_size = SERIAL_FS_USJ_TX_RING,
+            .rx_buffer_size = SERIAL_FS_USJ_RX_RING,
+        };
+        if (own_driver && usb_serial_jtag_driver_install(&cfg) != ESP_OK) return false;
+        usb_serial_jtag_vfs_use_driver();
+        return true;
+    }
+#endif
+    return false;
+}
+
+static int line_read(uint8_t *buf, size_t cap)
+{
+#if SERIAL_FS_ON_UART
+    if (s_line == LINE_UART) {
+        // What has come, at once; wait (20 ms at most) only when nothing has.
+        size_t avail = 0;
+        uart_get_buffered_data_len(SERIAL_FS_UART, &avail);
+        return avail == 0
+            ? uart_read_bytes(SERIAL_FS_UART, buf, 1, pdMS_TO_TICKS(20))
+            : uart_read_bytes(SERIAL_FS_UART, buf, avail < cap ? avail : cap, 0);
+    }
+#endif
+#if SERIAL_FS_ON_USJ
+    if (s_line == LINE_USJ) {
+        // Returns what the ring holds, up to cap, or waits 20 ms for some.
+        return usb_serial_jtag_read_bytes(buf, cap, pdMS_TO_TICKS(20));
+    }
+#endif
+    return 0;
+}
+
+static void line_close(void)
+{
+#if SERIAL_FS_ON_UART
+    if (s_line == LINE_UART) {
+        uart_wait_tx_done(SERIAL_FS_UART, pdMS_TO_TICKS(1000));
+        uart_set_baudrate(SERIAL_FS_UART, SERIAL_FS_DEFAULT_BAUD);
+        uart_vfs_dev_use_nonblocking(SERIAL_FS_UART);
+        if (own_driver) uart_driver_delete(SERIAL_FS_UART);
+        return;
+    }
+#endif
+#if SERIAL_FS_ON_USJ
+    if (s_line == LINE_USJ) {
+        usb_serial_jtag_wait_tx_done(pdMS_TO_TICKS(500));
+        usb_serial_jtag_vfs_use_nonblocking();
+        if (own_driver) usb_serial_jtag_driver_uninstall();
+    }
+#endif
+}
+
+static uint32_t line_start_baud(void)
+{
+#if SERIAL_FS_ON_UART
+    if (s_line == LINE_UART) return SERIAL_FS_DEFAULT_BAUD;
+#endif
+    return 0;  /* USB: no speed */
+}
+
 static void session_task(void *arg)
 {
     (void)arg;
     bool reboot = false;
-    bool own_driver = !uart_is_driver_installed(SERIAL_FS_UART);
-    if (own_driver &&
-        uart_driver_install(SERIAL_FS_UART, SERIAL_FS_RX_RING, 0, 0, NULL, 0) != ESP_OK) {
-        FMRB_LOGW(TAG, "no UART driver (internal RAM?); session refused");
+    if (!line_open()) {
+        FMRB_LOGW(TAG, "no driver for the line (internal RAM?); session refused");
         s_active = false;
         fmrb_task_delete(NULL);
         return;
     }
-    uart_vfs_dev_use_driver(SERIAL_FS_UART);
     serial_fs_t *s = (serial_fs_t *)fmrb_sys_malloc(sizeof(serial_fs_t));
     if (!s) {
         FMRB_LOGW(TAG, "no memory for a session (%u bytes)", (unsigned)sizeof(serial_fs_t));
     } else {
-        FMRB_LOGI(TAG, "session start");
-        serial_fs_init(s, SERIAL_FS_DEFAULT_BAUD, now_ms());
-        serial_fs_line(s, s_wake, now_ms());
+        FMRB_LOGI(TAG, "session start on %s", s_line == LINE_UART ? "the UART" : "USB-Serial-JTAG");
+        serial_fs_init(s, line_start_baud(), now_ms());
+        serial_fs_line(s, s_hello, now_ms());
         uint8_t rx[128];
         uint32_t backs = 0;
         while (!s->end) {
-            // What has come, at once; wait (20 ms at most) only when nothing has.
-            size_t avail = 0;
-            uart_get_buffered_data_len(SERIAL_FS_UART, &avail);
-            int n = avail == 0
-                ? uart_read_bytes(SERIAL_FS_UART, rx, 1, pdMS_TO_TICKS(20))
-                : uart_read_bytes(SERIAL_FS_UART, rx, avail < sizeof(rx) ? avail : sizeof(rx), 0);
+            int n = line_read(rx, sizeof(rx));
             if (n > 0) serial_fs_feed(s, rx, (size_t)n, now_ms());
             serial_fs_tick(s, now_ms());
             if (s->baud_backs != backs) {
                 backs = s->baud_backs;
                 FMRB_LOGW(TAG, "no command for %d s at the faster speed: back to %u baud",
-                          SERIAL_FS_BAUD_IDLE_MS / 1000, (unsigned)SERIAL_FS_DEFAULT_BAUD);
+                          SERIAL_FS_BAUD_IDLE_MS / 1000, (unsigned)s->baud_start);
             }
         }
         static const char *const why[] = { "?", "bye", "reboot", "no command for 15 s" };
         FMRB_LOGI(TAG, "session end (%s) at %u baud; back to %u",
                   why[s->end_why >= 0 && s->end_why <= SERIAL_FS_END_IDLE ? s->end_why : 0],
-                  (unsigned)s->baud, (unsigned)SERIAL_FS_DEFAULT_BAUD);
+                  (unsigned)s->baud, (unsigned)s->baud_start);
         serial_fs_finish(s);
         reboot = s->reboot;
         fmrb_sys_free(s);
     }
-    uart_wait_tx_done(SERIAL_FS_UART, pdMS_TO_TICKS(1000));
-    uart_set_baudrate(SERIAL_FS_UART, SERIAL_FS_DEFAULT_BAUD);
-    uart_vfs_dev_use_nonblocking(SERIAL_FS_UART);
-    if (own_driver) uart_driver_delete(SERIAL_FS_UART);
+    line_close();
     // The task's worst stack depth, for doc/serial_fs (6 KB was the guess).
     FMRB_LOGI(TAG, "session end: stack free %u of %u bytes",
               (unsigned)(fmrb_task_get_stack_high_water_mark(NULL) * sizeof(StackType_t)),
@@ -180,12 +294,28 @@ static void session_task(void *arg)
     fmrb_task_delete(NULL);
 }
 
-static void wake_line_done(void)
+/* One byte from a line while no session runs: a whole hello starts one. */
+static void wake_byte(serial_line_t line, uint8_t b)
 {
-    if (s_wake_over || s_wake_len == 0) return;
-    if (s_wake[s_wake_len - 1] == '\r') s_wake_len--;
-    s_wake[s_wake_len] = '\0';
-    if (!serial_fs_is_hello(s_wake)) return;
+    wake_t *w = &s_wake[line];
+    if (b != '\n') {
+        if (w->len + 1 < sizeof(w->buf)) {
+            w->buf[w->len++] = (char)b;
+        } else {
+            w->over = true;
+        }
+        return;
+    }
+    bool whole = !w->over && w->len > 0;
+    size_t len = w->len;
+    w->len = 0;
+    w->over = false;
+    if (!whole) return;
+    if (w->buf[len - 1] == '\r') len--;
+    w->buf[len] = '\0';
+    if (!serial_fs_is_hello(w->buf)) return;
+    memcpy(s_hello, w->buf, len + 1);
+    s_line = line;
     s_active = true;
     fmrb_task_handle_t h;
     if (fmrb_task_create(session_task, "serial_fs", SERIAL_FS_TASK_STACK, NULL,
@@ -197,28 +327,26 @@ static void wake_line_done(void)
 
 void serial_fs_poll(void)
 {
-    if (s_active) return;
-    uart_dev_t *hw = UART_LL_GET_HW(SERIAL_FS_UART);
     uint8_t b[32];
+#if SERIAL_FS_ON_UART
+    uart_dev_t *hw = UART_LL_GET_HW(SERIAL_FS_UART);
     uint32_t n;
     while (!s_active && (n = uart_ll_get_rxfifo_len(hw)) > 0) {
         if (n > sizeof(b)) n = sizeof(b);
         uart_ll_read_rxfifo(hw, b, n);
-        for (uint32_t i = 0; i < n && !s_active; i++) {
-            if (b[i] == '\n') {
-                wake_line_done();
-                s_wake_len = 0;
-                s_wake_over = false;
-            } else if (s_wake_len + 1 < sizeof(s_wake)) {
-                s_wake[s_wake_len++] = (char)b[i];
-            } else {
-                s_wake_over = true;
-            }
-        }
+        for (uint32_t i = 0; i < n && !s_active; i++) wake_byte(LINE_UART, b[i]);
     }
+#endif
+#if SERIAL_FS_ON_USJ
+    while (!s_active && usb_serial_jtag_ll_rxfifo_data_available()) {
+        int got = usb_serial_jtag_ll_read_rxfifo(b, sizeof(b));
+        if (got <= 0) break;
+        for (int i = 0; i < got && !s_active; i++) wake_byte(LINE_USJ, b[i]);
+    }
+#endif
 }
 
-#else  /* the console is the chip's USB: a later step (doc/serial_fs/plan.md) */
+#else  /* no console line this board can listen on */
 
 void serial_fs_poll(void)
 {

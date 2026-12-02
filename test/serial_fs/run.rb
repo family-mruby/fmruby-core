@@ -235,6 +235,22 @@ Dir.mktmpdir("serial_fs") do |tmp|
     check "the put landed", File.binread(File.join(home5, "late.bin")) == data, true
   end
 
+  # ---- a USB-Serial-JTAG line: no speed ----
+  root6 = File.join(tmp, "board6")
+  FileUtils.mkdir_p(root6)
+  home6 = seed_home(root6)
+  with_board(exe, root6, "SERIAL_FS_USB" => "1") do |fs, port|
+    info = fs.connect(timeout: 5)
+    check "usb: hello says no speed", [info["baud"], info["line"]], ["0", "usb"]
+    check "usb: no speed asked for", [fs.speed_up, port.baud], [115_200, 115_200]
+    check "usb: a baud command is refused",
+          raised { fs.send(:request, "baud", 921_600) }&.last.to_s.start_with?("unsupported"), true
+    data = Random.new(6).bytes(30_000)
+    fs.put("/home/usb.bin", data)
+    check "usb: files move", [File.binread(File.join(home6, "usb.bin")) == data, fs.get("/home/usb.bin") == data],
+          [true, true]
+  end
+
   # ---- settling: a board still printing its boot ----
   master, slave = PTY.open
   slave.raw!

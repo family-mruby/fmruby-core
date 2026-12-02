@@ -11,6 +11,8 @@
 //                    is spoiled -- what the PC must survive on a real line
 //   SERIAL_FS_BAD    a speed that "does not work": once switched to it, what
 //                    goes either way is spoiled until the speed is undone
+//   SERIAL_FS_USB    set: a line without a speed (USB-Serial-JTAG): hello says
+//                    baud=0 and a baud command is refused
 //   SERIAL_FS_BAD_AFTER  ms: that speed works for this long, then goes bad
 //                    (a line that fails in the middle of a session)
 
@@ -71,6 +73,11 @@ void serial_fs_port_write(const char *s, size_t n)
     fflush(stdout);
 }
 
+bool serial_fs_port_has_baud(void)
+{
+    return getenv("SERIAL_FS_USB") == NULL;
+}
+
 bool serial_fs_port_set_baud(uint32_t baud)
 {
     s_baud = baud;
@@ -80,7 +87,8 @@ bool serial_fs_port_set_baud(uint32_t baud)
 
 size_t serial_fs_port_ident(char *out, size_t cap)
 {
-    int n = snprintf(out, cap, " board=narya_v3 host=fmruby-a1b2c3 fw=test");
+    int n = snprintf(out, cap, " board=narya_v3 host=fmruby-a1b2c3 fw=test line=%s",
+                     getenv("SERIAL_FS_USB") ? "usb" : "uart");
     return n < 0 ? 0 : (size_t)n;
 }
 
@@ -231,7 +239,7 @@ int main(void)
                     if (wl && wake[wl - 1] == '\r') wake[wl - 1] = '\0';
                     if (serial_fs_is_hello(wake)) {
                         in_session = true;
-                        serial_fs_init(&s_fs, 115200, now_ms());
+                        serial_fs_init(&s_fs, getenv("SERIAL_FS_USB") ? 0 : 115200, now_ms());
                         serial_fs_line(&s_fs, wake, now_ms());
                         /* The rest of this read belongs to the session. */
                         serial_fs_feed(&s_fs, rx + i + 1, (size_t)(n - i - 1), now_ms());

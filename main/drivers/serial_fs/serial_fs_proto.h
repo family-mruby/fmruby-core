@@ -89,16 +89,18 @@ typedef struct {
 
 /** Write one whole line (with its newline) so no log line lands inside it. */
 void serial_fs_port_write(const char *s, size_t n);
+/** Whether the line has a speed to change (a UART; not USB-Serial-JTAG). */
+bool serial_fs_port_has_baud(void);
 /** Change the line's speed once what was written has gone out. */
 bool serial_fs_port_set_baud(uint32_t baud);
-/** " board=<name> host=fmruby-<mac 3 bytes> fw=<version>" for hello. */
+/** " board=<name> host=fmruby-<mac 3 bytes> fw=<version> line=uart|usb" for hello. */
 size_t serial_fs_port_ident(char *out, size_t cap);
 /** MD5 of an open file read to its end through buf; returns its size. */
 uint32_t serial_fs_port_md5(FILE *f, uint8_t *buf, size_t cap, uint8_t out[16]);
 
 /* ---- the protocol ---- */
 
-/** Start a session at the line's current speed. */
+/** Start a session at the line's current speed (0: a line without one, USB). */
 void serial_fs_init(serial_fs_t *s, uint32_t baud, uint32_t now_ms);
 /** Bytes from the line. */
 void serial_fs_feed(serial_fs_t *s, const uint8_t *data, size_t n, uint32_t now_ms);

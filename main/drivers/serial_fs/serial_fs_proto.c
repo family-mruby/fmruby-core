@@ -289,6 +289,10 @@ static void cmd_baud(serial_fs_t *s, uint32_t seq, const char *arg, uint32_t now
         reply(s, seq, "ERR arg baud");
         return;
     }
+    if (!serial_fs_port_has_baud()) {
+        reply(s, seq, "ERR unsupported (this line has no speed)");
+        return;
+    }
     reply(s, seq, "OK baud %lu", (unsigned long)b);
     if (b == s->baud) return;
     uint32_t old = s->baud;
