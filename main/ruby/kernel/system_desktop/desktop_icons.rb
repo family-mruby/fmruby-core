@@ -395,10 +395,17 @@ module DesktopIconsMixin
   end
 
   # Column by column from the top left; a column holds as many cells as the
-  # screen is tall. Cells that would run off the right half are dropped.
+  # screen is tall. Cells that would run off the right half are dropped --
+  # except on Retro, whose 318x224 screen (NARYA v3's display margins) holds
+  # only eight cells in its left half, all of them taken by the default set:
+  # an icon added from the launcher was dropped without a word. There the
+  # columns go on across the whole width.
+  DICON_FULL_WIDTH = FmrbConst::HW_FAMILY == "retro"
+
   def layout_desktop_icons
     x = DICON_MARGIN_X
     y = SystemDesktopApp::MENU_BAR_HEIGHT + DICON_MARGIN_Y
+    right = DICON_FULL_WIDTH ? @window_width - DICON_MARGIN_X : @window_width / 2
     i = 0
     n = @dicon_items.size
     while i < n
@@ -407,7 +414,7 @@ module DesktopIconsMixin
         y = SystemDesktopApp::MENU_BAR_HEIGHT + DICON_MARGIN_Y
       end
       it = @dicon_items[i]
-      if x + DICON_CELL_W > @window_width / 2
+      if x + DICON_CELL_W > right
         it[:x] = -1
       else
         it[:x] = x

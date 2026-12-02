@@ -38,6 +38,7 @@ module FmrbConst
   THEME_WINDOW_BG = 0xFF
   THEME_HIGHLIGHT = 0x1F
   THEME_TEXT = 0x00
+  HW_FAMILY = "modern"
 end
 
 ROOT = File.expand_path("../..", __dir__)
