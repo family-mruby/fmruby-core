@@ -1,6 +1,6 @@
 # シリアルでファイルを読み書きする (/home を flash の前後で保つ)
 
-> 状態: 進行中 | 更新: 2026-12-02 | 動いているファームとシリアルの線でファイルを読み書きする。`rake flash:keep_home_serial` は /home だけをこれで退避・書き戻す。シリアルは持ち主の線なので鍵・WiFi のパスワードも含めて全部読める (WiFi・BLE の決まりは変えない)。S0 (計画)・S1 (ファーム)・S2 (PC の道具と rake) 済、次は S3 (S3 実機の確認)。3.2.0 に入れる
+> 状態: 進行中 | 更新: 2026-12-02 | 動いているファームとシリアルの線でファイルを読み書きする。`rake flash:keep_home_serial` は /home だけをこれで退避・書き戻す。シリアルは持ち主の線なので鍵・WiFi のパスワードも含めて全部読める (WiFi・BLE の決まりは変えない)。S0〜S2 と S5 (USB ホスト PC・MCP の flash) 済、次は S3 (S3 実機の確認)。3.2.0 に入れる
 
 ## 1. 目的
 
@@ -84,7 +84,10 @@ PC  → 端末   @fd <base64>                         write の中身 (1 行 576
   回路は動かない)。Tab5 のように開くとリセットされる端末でも、起きて hello に答えるまで待つ (`--wait`)。
 - `rake flash:keep_home_serial`: 退避 → 全部を焼く → 起動を待って書き戻す → 再起動。`BACKUP=dir` は退避を飛ばして
   その退避を書き戻す。`STORAGE_ONLY=1` は storage だけを焼く。`READ_FLASH=1` は旧い方法 (3.2.0 より前のファーム用。
-  新しい口が無いので答えない)。USB ホスト PC の端末は今のところ断る (下の「USB ホスト PC での実行」)。
+  新しい口が無いので答えない)。USB ホスト PC に置いた端末 (local) は、道具をホスト PC で動かす (6 章)。
+- MCP の flash の `keep_home`: `keep_home_via` が auto (既定) なら、USB ホスト PC の端末・WiFi で答える端末が無い・
+  新しい像の /etc/wifi.toml で WiFi が上がらない、のどれかでシリアルの方法 (`rake flash:keep_home_serial`) を使う。
+  `wifi` / `serial` で固定もできる。
 - 秘密の中身は画面に出さない (backup・restore はパスと大きさだけ)。
 
 ## 4. スコープ
@@ -105,7 +108,7 @@ PC  → 端末   @fd <base64>                         write の中身 (1 行 576
   鍵が戻る。速さの記録 (400 KB の /home の目安: 921600 で約 10 秒、115200 で約 55 秒)。
   やりとりのスタックの最悪値。
 
-## 6. USB ホスト PC での実行 (つなぐ係への覚え書き)
+## 6. USB ホスト PC での実行
 
 端末は LAN の USB ホスト PC につながっている (tools/remote_usb)。usbip 越しは化けて遅いので、道具はホスト PC の上で
 ローカルのポートに対して動かす。必要なもの:
@@ -120,6 +123,10 @@ PC  → 端末   @fd <base64>                         write の中身 (1 行 576
   答えない (旧いファーム・ポートの取り違え・ほかのプログラムがポートを持っている)。`info` は `board=`・`host=`
   (`fmruby-<MAC 下 3 バイト>`)・`fw=`・`baud=` を 1 行ずつ出す。
 - keep_home の順: `backup <dir>` → (ホスト PC で) 全部を焼く → `restore <dir> --wait 90` (起動を待つ) → `reboot`。
+- `rake flash:keep_home_serial` はこれを `tools/fmrb_remote_usb.rb` の run・pull・work-rm で行う (USB_HOST があり、
+  build の chip の端末が local のとき。BUSID= で選ぶ)。退避は host の作業場所に作って
+  `~/asterism_keys/devices/<機種>-<MAC>/home_backup_serial_<時刻>/` へ持ち帰り、host の写しは失敗しても消す。
+  書き戻しでも送った写しを最後に消す。
 
 ## 7. 段
 
@@ -130,9 +137,8 @@ PC  → 端末   @fd <base64>                         write の中身 (1 行 576
 | S2 | PC の道具・rake・host の試験 | 済 (2026-12-02) |
 | S3 | S3 実機: 初回は app-only で焼いて退避 → 全部焼く → 書き戻し。速さとスタックを測る | 未 |
 | S4 | USB-Serial-JTAG の端末 (Tab5・AtomS3R・StickS3) | 未 |
-| S5 | USB ホスト PC での実行をつなぐ (remote_usb・MCP の flash の keep_home) | 別の係 |
+| S5 | USB ホスト PC での実行 (rake)・MCP の flash の keep_home をシリアルに倒す | 済 (2026-12-02)。host の道具は別の係 (b1494cb5) |
 
 ## 8. 未確定
 
 - S4 の USB-Serial-JTAG は副のコンソールとして出力も持っているので、ドライバを入れたときの出力の行き先を確かめる。
-- MCP の flash の keep_home を WiFi が無いときシリアルに倒すか (S5 で決める)。
