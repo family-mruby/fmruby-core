@@ -131,7 +131,7 @@ ga_version = str_define(fmrb_h, "FMRB_GA_VERSION")
 link_version = define_values(link_ver_h, %w[FMRB_LINK_VERSION])["FMRB_LINK_VERSION"]
 
 # Which board this build is for. rake keeps it in the environment (the Rakefile
-# loads .env into ENV before any task runs), and the simulator follows the
+# loads config/build.env and .env into ENV before any task runs), and the simulator follows the
 # target it stands in for, exactly as the C macros do.
 hw_target = ENV["FMRB_HW_TARGET"].to_s
 # Keep in step with MODERN_HW_TARGETS in the Rakefile.

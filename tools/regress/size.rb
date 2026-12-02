@@ -73,7 +73,7 @@ module Regress
 
     def image
       return ENV["REGRESS_IDF_IMAGE"] if ENV["REGRESS_IDF_IMAGE"] && !ENV["REGRESS_IDF_IMAGE"].empty?
-      ver = File.readlines(File.join(CORE, ".env")).map { |l| l[/^\s*ESP_IDF_VERSION\s*=\s*([^#\s]+)/, 1] }.compact.first
+      ver = FmrbBuildEnv.settings(CORE)["ESP_IDF_VERSION"]
       "ghcr.io/family-mruby/fmruby-esp32-build:#{ver || 'v5.5.4'}"
     end
 

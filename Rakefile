@@ -1,7 +1,7 @@
 # Rakefile — Family mruby ESP-IDF build wrapper (Docker)
 require "rake"
 
-# EXPECTED_CHIP is derived from the HW target after .env is loaded (see below).
+# EXPECTED_CHIP is derived from the HW target after the settings are loaded (see below).
 PORT_CACHE_FILE = ".serial_port"
 PROBE_PORTS = ["/dev/ttyUSB0", "/dev/ttyUSB1", "/dev/ttyACM0", "/dev/ttyACM1"]
 # USB-UART bridges rake attach/detach picks up by default:
@@ -20,31 +20,18 @@ def get_serial_port
   abort "Serial port not configured. Run 'rake check-port' first."
 end
 
-# Load environment variables from .env.local (this machine only, not tracked:
-# e.g. USB_HOST for tools/fmrb_remote_usb.rb) and then .env; the first one to
-# set a key wins. DOTENV_KEYS remembers which variables came from them (rather
-# than from the shell), for the board defaults below.
-DOTENV_KEYS = []
-[".env.local", ".env"].select { |f| File.exist?(f) }.each do |env_file|
-  File.readlines(env_file).each do |line|
-    line.strip!
-    next if line.empty? || line.start_with?("#")
-    key, value = line.split("=", 2)
-    next unless key && value
-    value = value.split("#", 2).first.strip  # Remove inline comments
-    # Shell/command-line env takes precedence over .env (standard dotenv
-    # semantics): only apply the .env value when the var is not already set.
-    # Without this a command-line override (e.g. FMRB_HW_TARGET=TAB5) is
-    # silently clobbered by .env and the wrong chip is built.
-    next if value.empty? || ENV.key?(key.strip)
-    ENV[key.strip] = value
-    DOTENV_KEYS << key.strip
-  end
-end
+# Load the build settings: the shell/command line wins over .env (this
+# machine, not tracked), which wins over config/build.env (the tracked
+# defaults); tools/build_env.rb. Without the shell winning a command-line
+# override (e.g. FMRB_HW_TARGET=TAB5) would be silently clobbered and the
+# wrong chip built. DOTENV_KEYS remembers which variables came from the files
+# (rather than from the shell), for the board defaults below.
+require_relative "tools/build_env"
+DOTENV_KEYS = FmrbBuildEnv.load!(__dir__)
 
 # Build options a board needs by default, for the board as a whole rather than
 # for one developer's machine. They sit between the two sources above: they
-# win over .env (which holds a developer's everyday choice, usually made for
+# win over the settings files (a developer's everyday choice, usually made for
 # another board) and lose to the shell, so
 #   FMRB_HW_TARGET=ATOMS3R rake build:esp32
 # builds what fits the AtomS3R and
@@ -620,5 +607,5 @@ end
 # ---- Task files --------------------------------------------------------------
 # The actual tasks live in rakelib/*.rake (Rake auto-loads every file there
 # after this one). Grouped by concern: setup, build, device, spinel, ti, basic,
-# micropython, test. This file is only shared foundation: env/.env loading, the
+# micropython, test. This file is only shared foundation: the settings loading, the
 # path/pin constants, the docker command strings, and the helpers above.

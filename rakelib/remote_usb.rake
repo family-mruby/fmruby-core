@@ -1,5 +1,5 @@
 # rakelib/remote_usb.rake
-# Boards on a Linux PC on the LAN (USB_HOST in .env.local), borrowed over
+# Boards on a Linux PC on the LAN (USB_HOST in .env), borrowed over
 # usbip, with per-port power by uhubctl there. The work is done by
 # tools/fmrb_remote_usb.rb; these tasks only pass the selection on.
 # rake attach / detach (device.rake) come here when USB_HOST is set.
@@ -11,7 +11,7 @@ def remote_usb(*args)
 end
 
 # BUSID=x-y.z or VIDPID=xxxx:yyyy (one) picks the board; without them the tool
-# takes the only board lent, or those matching VIDPID from .env.
+# takes the only board lent, or those matching VIDPID (.env or config/build.env).
 def remote_usb_selection
   ENV["BUSID"] || (ENV["VIDPID"] && !ENV["VIDPID"].include?(",") ? ENV["VIDPID"] : nil)
 end

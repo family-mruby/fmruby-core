@@ -7,7 +7,7 @@
 #
 #   user  who may attach and detach without a password (default: the sudo caller)
 #
-# Then put USB_HOST=<ssh alias or address> in fmruby-core/.env.local; the
+# Then put USB_HOST=<ssh alias or address> in fmruby-core/.env (not tracked); the
 # alias needs key login (ssh runs uhubctl there).
 set -e
 USER_NAME="${1:-$SUDO_USER}"

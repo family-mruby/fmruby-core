@@ -33,7 +33,7 @@
 # REGRESS_BUILD_CACHE; then sim_build! takes a build made earlier in the run
 # for the same options from the source tree as it is now (the key: the build
 # options, the sim's sources as tools/build_stamp.rb sees them -- the same
-# state the stale-build guard compares --, .env and the mruby-checkpoint
+# state the stale-build guard compares --, the settings files and the mruby-checkpoint
 # checkout), and keep_for_later! puts it back there once the part is done
 # with it. Both move directories (no copy). A part run alone has no cache and
 # builds as before.
@@ -42,6 +42,7 @@ require "fileutils"
 require "json"
 require "open3"
 require_relative "../build_stamp"
+require_relative "../build_env"
 
 module Regress
   class BuildTree
@@ -159,11 +160,12 @@ module Regress
     end
 
     # What a build of the sim depends on, besides its options: the sim's
-    # sources (tools/build_stamp.rb), .env, and the gem checkout when one is
+    # sources (tools/build_stamp.rb), the settings files (.env and
+    # config/build.env, tools/build_env.rb), and the gem checkout when one is
     # given.
     def source_fingerprint
       parts = [FmrbBuildStamp.digest(@core, :linux)]
-      parts << (File.exist?(path(".env")) ? File.read(path(".env")) : "")
+      parts << FmrbBuildEnv.contents(@core)
       ck = ENV["MRUBY_CHECKPOINT_DIR"].to_s
       unless ck.empty?
         parts << ck << git_in(ck, "rev-parse", "HEAD") << git_in(ck, "diff", "HEAD", "--binary")

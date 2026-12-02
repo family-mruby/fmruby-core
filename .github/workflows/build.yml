@@ -54,27 +54,15 @@ jobs:
         id: repo_owner
         run: echo "owner=$(echo ${{ github.repository_owner }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT
 
-      - name: Load version from .env
+      - name: Load version from config/build.env
         id: version
-        run: echo "ESP_IDF_VERSION=$(grep ESP_IDF_VERSION .env | cut -d '=' -f2)" >> $GITHUB_OUTPUT
+        run: echo "ESP_IDF_VERSION=$(sed -n 's/^ESP_IDF_VERSION=\([^#[:space:]]*\).*/\1/p' config/build.env)" >> $GITHUB_OUTPUT
 
       - name: Pull Docker image from GHCR
         run: docker pull ghcr.io/${{ steps.repo_owner.outputs.owner }}/fmruby-esp32-build:${{ steps.version.outputs.ESP_IDF_VERSION }}
 
       - name: Tag image for Rakefile
         run: docker tag ghcr.io/${{ steps.repo_owner.outputs.owner }}/fmruby-esp32-build:${{ steps.version.outputs.ESP_IDF_VERSION }} esp32_build_container:${{ steps.version.outputs.ESP_IDF_VERSION }}
-
-      - name: Select HW target
-        # The target comes from .env, which overrides the environment (a CLI
-        # FMRB_HW_TARGET would be silently ignored), so edit the file itself
-        # and verify exactly one active target remains.
-        run: |
-          sed -i 's/^FMRB_HW_TARGET=/#FMRB_HW_TARGET=/' .env
-          sed -i 's/^#FMRB_HW_TARGET=${{ matrix.hw_target }}$/FMRB_HW_TARGET=${{ matrix.hw_target }}/' .env
-          # A target .env has no commented-out line for (STICKS3) is added.
-          grep -q '^FMRB_HW_TARGET=' .env || echo 'FMRB_HW_TARGET=${{ matrix.hw_target }}' >> .env
-          test "$(grep -c '^FMRB_HW_TARGET=' .env)" = 1
-          grep '^FMRB_HW_TARGET=${{ matrix.hw_target }}$' .env
 
       - name: Install 32-bit host headers
         # rake build:esp32 makes the mruby-checkpoint table on the host
@@ -84,6 +72,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y gcc-multilib
 
       - name: Build ESP32
+        # The shell wins over config/build.env (tools/build_env.rb), and the
+        # Rakefile adds the board's build defaults from the target.
+        env:
+          FMRB_HW_TARGET: ${{ matrix.hw_target }}
         run: rake build:esp32
 
       # - name: Upload ESP32 artifacts
@@ -232,9 +224,9 @@ jobs:
         id: repo_owner
         run: echo "owner=$(echo ${{ github.repository_owner }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT
 
-      - name: Load version from .env
+      - name: Load version from config/build.env
         id: version
-        run: echo "ESP_IDF_VERSION=$(grep ESP_IDF_VERSION .env | cut -d '=' -f2)" >> $GITHUB_OUTPUT
+        run: echo "ESP_IDF_VERSION=$(sed -n 's/^ESP_IDF_VERSION=\([^#[:space:]]*\).*/\1/p' config/build.env)" >> $GITHUB_OUTPUT
 
       - name: Pull Docker image from GHCR
         run: docker pull ghcr.io/${{ steps.repo_owner.outputs.owner }}/fmruby-esp32-build:${{ steps.version.outputs.ESP_IDF_VERSION }}

@@ -15,7 +15,10 @@ log/
 .rake_tasks~
 managed_components/
 .serial_port
-# This machine's own settings on top of .env (e.g. USB_HOST)
+# This machine's build settings on top of config/build.env (e.g. USB_HOST,
+# another FMRB_HW_TARGET); .env.example shows the form. .env.local was the
+# old place for USB_HOST: still ignored so a leftover one is never committed.
+.env
 .env.local
 flash/etc/system_conf.toml
 # System service list, generated from config/services.toml by the build

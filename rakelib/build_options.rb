@@ -5,7 +5,7 @@
 #
 # The firmware is two builds glued together: libmruby, made by rake from the
 # gembox and lib/upstream/family_mruby_esp32*.rb, and the app, made by CMake.
-# Both read the same environment variables (the Rakefile, after .env and the
+# Both read the same environment variables (the Rakefile, after the settings files and the
 # board defaults), but CMake reads them only when it configures, which a
 # changed variable does not cause, and libmruby is rebuilt only when its .a
 # is missing. So a build/ made with one choice and built again with another
@@ -43,7 +43,7 @@ module FmrbBuildOptions
   def chip_of(hw_target) = MODERN_HW_TARGETS.include?(hw_target) ? "esp32p4" : "esp32s3"
 
   # The options this rake run asks for. env is ENV after the Rakefile has
-  # laid .env and the board defaults on it; image the container (IMAGE).
+  # laid the settings files and the board defaults on it; image the container (IMAGE).
   def current(env, image)
     hw = env["FMRB_HW_TARGET"].to_s.strip
     p4 = chip_of(hw) == "esp32p4"

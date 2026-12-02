@@ -20,12 +20,12 @@ WSL から usbip で借りて `/dev/ttyACM*`・`/dev/ttyUSB*` として使う。
    - `/usr/local/sbin/usbip-client` と、その `attach`・`detach`・`port` と
      `modprobe vhci-hcd` だけをパスワードなしの sudo で許す。
 3. WSL から USB ホスト PC へ鍵で ssh できるようにし (ssh の alias でよい)、
-   `fmruby-core/.env.local` (git に入らない) に書く:
+   `fmruby-core/.env` (この PC の設定。git に入らない) に書く:
    ```
    USB_HOST=<ssh の alias かアドレス>
    ```
-   usbip はその alias を `ssh -G` で引いたアドレスにつなぐ。`.env` は git に入っているので
-   ここには書かない。
+   usbip はその alias を `ssh -G` で引いたアドレスにつなぐ。git に入っている既定の
+   `config/build.env` には書かない。
 
 ## 使い方
 
@@ -37,8 +37,8 @@ ruby tools/fmrb_remote_usb.rb detach [busid|vid:pid]
 ruby tools/fmrb_remote_usb.rb power off|on|cycle [busid] [--wait 秒]
 ```
 
-- 選び方: 指定があればそれ、無ければ貸し出しが 1 台ならそれ、複数なら `.env` の
-  `VIDPID` に合うもの (合うものは全部 attach する)。
+- 選び方: 指定があればそれ、無ければ貸し出しが 1 台ならそれ、複数なら `VIDPID`
+  (`.env`、無ければ `config/build.env`) に合うもの (合うものは全部 attach する)。
 - `power cycle`: attach 済みなら detach → off → 待つ (既定 3 秒) → on → 貸し出しに
   戻るのを待つ (最大 15 秒) → attach → シリアルのデバイスが出るのを待つ。
   `on` も貸し出しを待って attach まで行う。

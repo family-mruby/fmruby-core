@@ -10,14 +10,15 @@
 #   ruby tools/fmrb_remote_usb.rb detach [busid|vid:pid]
 #   ruby tools/fmrb_remote_usb.rb power off|on|cycle [busid] [--wait SEC]
 #
-# The host comes from USB_HOST (environment, then fmruby-core/.env.local, then
-# .env): an ssh alias or an address. ssh runs uhubctl there; usbip talks to the
+# The host comes from USB_HOST (environment, then fmruby-core/.env, which is
+# not tracked: tools/build_env.rb): an ssh alias or an address. ssh runs uhubctl there; usbip talks to the
 # address ssh resolves the alias to (ssh -G). VIDPID picks the board when more
 # than one is lent. One-time setup of both sides: tools/remote_usb/README.md.
 
 require "socket"
 require "timeout"
 require "fileutils"
+require_relative "build_env"
 
 module FmrbRemoteUsb
   CORE_DIR = File.expand_path("..", __dir__)
@@ -38,26 +39,13 @@ module FmrbRemoteUsb
   # --- configuration ---------------------------------------------------------
 
   def setting(key)
-    return ENV[key] if ENV[key] && !ENV[key].strip.empty?
-    [".env.local", ".env"].each do |name|
-      path = File.join(CORE_DIR, name)
-      next unless File.exist?(path)
-      File.foreach(path) do |line|
-        line = line.strip
-        next if line.empty? || line.start_with?("#")
-        k, v = line.split("=", 2)
-        next unless k&.strip == key && v
-        v = v.split("#", 2).first.strip
-        return v unless v.empty?
-      end
-    end
-    nil
+    FmrbBuildEnv.value(key, CORE_DIR)
   end
 
   def host_alias
     setting("USB_HOST") or
       raise Error, "USB_HOST is not set. Put USB_HOST=<ssh alias or address> in " \
-                   "fmruby-core/.env.local (not tracked by git) or the environment."
+                   "fmruby-core/.env (not tracked by git) or the environment."
   end
 
   def vidpids

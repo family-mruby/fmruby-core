@@ -45,7 +45,7 @@ desc "Attach USB serial devices to WSL2 via usbipd, selected by VID:PID " \
      "VIDPID=xxxx:yyyy[,xxxx:yyyy] to override, " \
      "BUSID=x-y to force one bus id; AUTO=1 attaches again after each " \
      "restart of the board, until rake detach). Attaches every matching device. " \
-     "With USB_HOST set (.env.local), borrows from that PC instead (rake remote:attach)."
+     "With USB_HOST set (.env), borrows from that PC instead (rake remote:attach)."
 task :attach do
   if ENV["USB_HOST"]
     Rake::Task["remote:attach"].invoke

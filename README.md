@@ -48,7 +48,9 @@ cd docker
 ### Building
 
 The board is selected with `FMRB_HW_TARGET`, on the command line or in
-`.env` (the command line wins). Switching between boards with different
+`.env` (this machine's settings, not tracked; `.env.example` shows the form).
+The command line wins over `.env`, which wins over the tracked defaults in
+`config/build.env`. Switching between boards with different
 chips (or different chip revisions) needs `rake clean_all` first.
 
 ```bash

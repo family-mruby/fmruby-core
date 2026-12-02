@@ -29,9 +29,9 @@ jobs:
         id: repo_owner
         run: echo "owner=$(echo ${{ github.repository_owner }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT
 
-      - name: Load version from .env
+      - name: Load version from config/build.env
         id: version
-        run: echo "ESP_IDF_VERSION=$(grep ESP_IDF_VERSION .env | cut -d '=' -f2)" >> $GITHUB_OUTPUT
+        run: echo "ESP_IDF_VERSION=$(sed -n 's/^ESP_IDF_VERSION=\([^#[:space:]]*\).*/\1/p' config/build.env)" >> $GITHUB_OUTPUT
 
       - name: Build and push Docker image
         uses: docker/build-push-action@v7
