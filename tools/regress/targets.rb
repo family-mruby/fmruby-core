@@ -57,7 +57,8 @@
 module Regress
   # The build options every firmware in the size table is built with, so the
   # table does not move with a developer's .env (the standard configuration:
-  # Spinel kernel and editor, mruby desktop). Empty means "off" (the Rakefile
+  # Spinel kernel and editor, mruby desktop; the NARYAv3's `build` makes its
+  # desktop the Spinel one, as its board default does). Empty means "off" (the Rakefile
   # passes these three through as they are). A board's `build` overrides.
   FIRMWARE_ENV = {
     "FMRB_KERNEL_ENGINE" => "spinel",
@@ -115,7 +116,7 @@ module Regress
   TARGETS = [
     Target.new(name: "narya_v3", family: "retro", screen: [320, 240], hires: nil, margin: [2, 16], app: [280, 180],
                font_ja: true, conf: "system_conf_naryav3.toml", exclude: "storage_exclude_naryav3.txt",
-               firmware: "NARYAv3", build: { "FMRB_ASTERISM" => "1" }, size_default: true,
+               firmware: "NARYAv3", build: { "FMRB_ASTERISM" => "1", "FMRB_APP_ENGINE_DESKTOP" => "spinel" }, size_default: true,
                serial: { usb: "1a86:7523", reset: "rts", baud: 115_200, flash_baud: 115_200 }),
     Target.new(name: "tab5", family: "modern", screen: [426, 240], hires: [640, 360], margin: [0, 0], app: [386, 180],
                font_ja: true, conf: "system_conf_tab5.toml", exclude: "storage_exclude_tab5.txt",

@@ -81,7 +81,7 @@ ruby tools/regress/run.rb --debug board/list@modern-426x240   # 1 つをこの�
 ## 3. 端末の一覧 (端末を足すとき)
 
 - 端末と画面の大きさは `tools/regress/targets.rb` の 1 か所にある。1 行 1 端末: 名前・種類 (modern / retro / mini)・画面の大きさ・高解像度の全画面 (あれば)・全画面の余白・Window の既定の大きさ・日本語フォントの有無・`config/` の system_conf と storage_exclude・ファームの FMRB_HW_TARGET (`firmware`、ブラウザ版は無し) とそのビルドの設定 (`build`)・実機のつなぎ方 (`serial`、8 章)。
-- `firmware` のある端末は `rake regress:size ALL=1` (7 章) の表にも入る (既定で作るのは `size_default` の付いた S3・P4 の 1 台ずつ)。ファームの設定は `FIRMWARE_ENV` (標準構成: Spinel のカーネルとエディタ、mruby のデスクトップ) に端末ごとの `build` を重ねたもので、`.env` には左右されない。Rakefile の BOARD_BUILD_DEFAULTS と食い違うと `rake regress:size` が止まる。
+- `firmware` のある端末は `rake regress:size ALL=1` (7 章) の表にも入る (既定で作るのは `size_default` の付いた S3・P4 の 1 台ずつ)。ファームの設定は `FIRMWARE_ENV` (標準構成: Spinel のカーネルとエディタ、mruby のデスクトップ) に端末ごとの `build` (NARYAv3 はデスクトップも Spinel、2026-12-02 から) を重ねたもので、`.env` には左右されない。Rakefile の BOARD_BUILD_DEFAULTS と食い違うと `rake regress:size` が止まる。
 - **端末を 1 台足すときは、この一覧に 1 行足す**。次の `rake regress` でその端末の記録が「基準が無い」と出るので、記録を見て `rake regress:update` する。
 - 実機の起動ログ (8 章) と sim の台本 (7.2) の基準と幅は、手で数回流して見比べずに calibrate で取る: `rake regress:boot:calibrate BOARD=<端末>` → 数行の要約を読む → `APPLY=1` (8.1)。
 - 画面が同じ端末 (Tab5・ブラウザ版) は同じ絵になるので、1 組の記録を共有する (端末の組、`modern-426x240` のような名前)。NARYAv4 は既定の画面が 640x360 なので別の組 (`modern-640x360`。宣言の無い全画面のアプリは 426x240、`targets.rb` の `plain`)。新しい大きさの端末だけが記録を増やす。端末が増えても確認の手間は大きさの種類の分しか増えない。
@@ -189,7 +189,7 @@ ruby tools/regress/size.rb --restore   # 途中で殺したときに、退避し
 
 ### 7.4 全部 Spinel の構成の生成 (rake regress:spinel)
 
-- 手元の .env も回帰の道具も、デスクトップを mruby で作る。デスクトップを Spinel で作るのは CI の spinel-gen・build-linux (spinel) だけなので、デスクトップが呼ぶ FmrbApp のメソッドが mruby の binding にだけあると、何週間も CI でしか分からなかった (report/ci_develop_20261107.md)。これを手元で拾う。
+- (2026-12-02 まで) 手元の .env も回帰の道具も、デスクトップを mruby で作っていた。今は Retro (NARYAv3) の既定が Spinel のデスクトップなので、Retro の sim の回帰がこれを見る。当時、デスクトップを Spinel で作るのは CI の spinel-gen・build-linux (spinel) だけだったので、デスクトップが呼ぶ FmrbApp のメソッドが mruby の binding にだけあると、何週間も CI でしか分からなかった (report/ci_develop_20261107.md)。これを手元で拾う。
 - `FMRB_KERNEL_ENGINE=spinel FMRB_APP_ENGINE_DESKTOP=spinel FMRB_APP_ENGINE_EDITOR=spinel rake spinel:gen` と同じ生成 (カーネル・エディタ・デスクトップと gem 3 つ、platform は linux) を、`rake spinel:gen` と同じ手順 (`spinel_gen_programs`、rakelib/spinel.rake) で流す。C のコンパイルはしない。
 - 書く先は `tmp/regress/spinel/` (毎回空から)。ビルドが使う `main/ruby/spinel/gen/*` と、gem の写しを置く `main/ruby/spinel/` には**触らない** (中身も時刻も変わらないので、次のビルドが作り直しにならない)。木の中に書くので、worktree からも並べて流せる。
 - 要約は `spinel: 6 programs, 6 generated, 0 failed (17.9 s)` の 1 行。落ちたら、プログラムごとに `FAIL spinel system_desktop_combined (tmp/regress/spinel/system_desktop_combined.log)` と、コンパイラが拒否した行 (`undefined method 'battery_level' for a Class: ...`) を 20 行まで出す。全部はその log にある。
@@ -285,7 +285,7 @@ ruby ../tools/fmrb_rd_fs.rb <IP> df                                    # 空き 
 
 ```
 rake regress:screens                    # sim の Retro・Modern (標準構成)・ブラウザ版・ネイティブ版 (sdl・sdl_keys) (7 分ほど)
-rake regress:screens ONLY=modern        # 1 つだけ (retro・modern・retro-spdesk・web・native。FULL=1 のときは modern で modern-mruby も)
+rake regress:screens ONLY=modern        # 1 つだけ (retro・modern・web・native。FULL=1 のときは modern で modern-mruby も)
 rake regress:screens SCENE=editor       # 名前にこの文字を含む場面だけ (カンマで複数)
 rake regress:screens FULL=1             # 全 mruby の構成 (retro-mruby・modern-mruby) も足す (11 分ほど)
 rake regress:screens:update             # 前回の結果のうち落ちた・基準の無い領域の写しを基準にする (5 章の決まりを守る)
@@ -295,7 +295,7 @@ ruby tools/regress/screens.rb --attach modern   # もう動いている sim (web
 ```
 
 - `rake regress:full` に入っている。`rake regress` (安い方) には入らない。
-- 構成は 8 つ: `retro`・`modern` (標準構成: Spinel のカーネルとエディタ、mruby のデスクトップ。targets.rb の `FIRMWARE_ENV`)、`retro-spdesk` (Retro の標準構成のデスクトップを Spinel に。2026-12-02 から既定で流す。Retro の既定のデスクトップを Spinel にする候補のため)、`retro-mruby`・`modern-mruby` (カーネル・デスクトップ・エディタを mruby に。`FULL=1` のときだけ)、`web` (ブラウザ版、標準構成)、`native` (Linux のネイティブ版、標準構成、機種の定義 `sdl`。doc/linux_native/)、`native-keys` (同じネイティブ版を機種の定義 `sdl_keys` で: 320x170、キーだけのデスクトップ。`ONLY=native` に入る)。
+- 構成は 7 つ: `retro`・`modern` (標準構成: Spinel のカーネルとエディタ。デスクトップは Retro が Spinel (NARYAv3 の既定、2026-12-02 から)、Modern が mruby。targets.rb の `FIRMWARE_ENV` と端末ごとの `build`)、`retro-mruby`・`modern-mruby` (カーネル・デスクトップ・エディタを mruby に。`FULL=1` のときだけ)、`web` (ブラウザ版、標準構成)、`native` (Linux のネイティブ版、標準構成、機種の定義 `sdl`。doc/linux_native/)、`native-keys` (同じネイティブ版を機種の定義 `sdl_keys` で: 320x170、キーだけのデスクトップ。`ONLY=native` に入る)。
 - 構成ごとに見ること:
 
 | 場面 | 構成 | 見ること |
@@ -304,8 +304,8 @@ ruby tools/regress/screens.rb --attach modern   # もう動いている sim (web
 | `boot`・`keys_boot` | 全部 | 画面が真っ黒でない・1 色でない |
 | `editor_type`・`keys_editor_type` | 全部 | メニューからエディタを開く: Window の出る範囲がデスクトップから変わり、プロセスの一覧 (sim・ネイティブ版) にエディタがいる。`a` を 1 打鍵して、エディタの 1 行目の範囲が変わる |
 | `apps` | sim・web・native | パスで kamon・picoruby の見本・Lua の見本を順に開き、並べて動かす。それぞれ Window の出る範囲が変わり、プロセスの一覧にいる。1 秒置いてもまだいる。kill して一覧から消える (ブラウザ版はプロセスの一覧が無いので、開いたことは launch の答え (pid、無いパスは失敗) と Window で見て、閉じるのは道具の読み直し) |
-| `launcher_scroll` | retro・retro-spdesk・modern (と -mruby) | ランチャーの一覧が、スクロールバーの下の矢印・ホイール・矢印キーのそれぞれで動く (一覧の範囲が変わる) |
-| `launcher_add_desktop` | retro・retro-spdesk・modern (と -mruby) | ランチャーで Kamon を選んで `d` (アイコンのメニューの「デスクトップに置く」と同じ): ログに added が出て、/home/desktop.toml に kamon が書かれ、デスクトップの絵が変わる。もう一度 `d` で外して元の絵に戻る。/home/desktop.toml は構成の場面の後で元に戻す |
+| `launcher_scroll` | retro・modern (と -mruby) | ランチャーの一覧が、スクロールバーの下の矢印・ホイール・矢印キーのそれぞれで動く (一覧の範囲が変わる) |
+| `launcher_add_desktop` | retro・modern (と -mruby) | ランチャーで Kamon を選んで `d` (アイコンのメニューの「デスクトップに置く」と同じ): ログに added が出て、/home/desktop.toml に kamon が書かれ、デスクトップの絵が変わる。もう一度 `d` で外して元の絵に戻る。/home/desktop.toml は構成の場面の後で元に戻す |
 | `keys_switcher` | native-keys | エディタとシェルを開いて両方が一覧にいる、切り替えの一覧が出て Esc で戻る |
 | `fmgr_remember`・`keys_fmgr_remember` | retro・modern・native・native-keys | ファイルマネージャを開いて alpha へ入り、閉じて開き直すと alpha のまま (同じ回の写し同士で比べる) |
 | `alive` (場面の後) | 全部 | まだ動いている (sim・ネイティブ版は debug server がプロセスの一覧を返す、ブラウザ版はページが `running=true` を返す) と、コアのログにクラッシュの印 (`Guru Meditation`・`abort()`・`Backtrace:`・`Segmentation fault`・`stack overflow` など。`tools/regress/screens/drivers.rb` の `CRASH`) が無いこと。ブラウザ版はログを道具から読めないので印は見ていない |

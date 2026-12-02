@@ -8,7 +8,7 @@
 # fixture (fixtures.rb: the built-ins, then twelve apps), one row more than
 # the launcher shows, so each input below has a row to move.
 
-LAUNCHER_SCENES_ON = %w[retro retro-spdesk modern retro-mruby modern-mruby].freeze
+LAUNCHER_SCENES_ON = %w[retro modern retro-mruby modern-mruby].freeze
 
 Regress::Screens.scene "launcher_scroll", on: LAUNCHER_SCENES_ON do |s|
   list = s.launcher_list_rect

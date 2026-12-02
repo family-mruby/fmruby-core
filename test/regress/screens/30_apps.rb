@@ -12,7 +12,7 @@
 # One app of each kind that comes up on every configuration with no
 # network, sensor or input: mruby (kamon, the picoruby demo) and Lua.
 
-Regress::Screens.scene "apps", on: %w[modern retro retro-spdesk web native modern-mruby retro-mruby] do |s|
+Regress::Screens.scene "apps", on: %w[modern retro web native modern-mruby retro-mruby] do |s|
   paths = %w[/app/demo/kamon.app.rb /app/demo/picoruby.app.rb /app/lua/lua.app.lua]
   pids = paths.map { |path| [path, s.open_app_checked(path)] }
   # Still there once all are open (none quit or died on the way).
