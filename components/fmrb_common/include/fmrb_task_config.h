@@ -218,11 +218,12 @@
 // Its 10 s dump (task table, VM pool) formats with fmrb_snprintf and
 // FMRB_CONSOLE_LOGI, not newlib's ~1KB printf frame: on the P4 (P4-Nano,
 // 2026-12-02) the high-water left 2,124 B of 4KB, so Modern takes 3KB. The S3
-// keeps 4KB until it is measured there (Xtensa frames are larger).
+// (NARYAv3, same day) left 1,668 B of 4KB -- Xtensa frames are larger -- so it
+// takes 3.5KB, which keeps a similar ~1.1KB margin.
 #ifdef FMRB_HW_FAMILY_MODERN
 #define FMRB_STATUS_LED_TASK_STACK_SIZE (3072)
 #else
-#define FMRB_STATUS_LED_TASK_STACK_SIZE (4096)
+#define FMRB_STATUS_LED_TASK_STACK_SIZE (3584)
 #endif
 #define FMRB_STATUS_LED_TASK_PRIORITY   (3)
 #define FMRB_STATUS_LED_TASK_FLAGS      FMRB_TASK_FLAG_PINNED_1
