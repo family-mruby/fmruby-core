@@ -62,6 +62,7 @@
 #include "ble_task.h"   /* ble_service_is_started: radio exclusivity */
 #endif
 #include "mdns.h"
+#include "nvs.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -285,8 +286,43 @@ static void hostname_from_mac(void)
              MDNS_SHARED_HOST, mac[3], mac[4], mac[5]);
 }
 
+/* The WiFi MAC's last three bytes, kept in NVS once the radio is up, so
+ * the board can say its name before WiFi is (files over serial,
+ * doc/serial_fs: the backup's directory is named by it, as the WiFi
+ * backup's is). On the P4 the radio is the C6's: its MAC is nowhere else. */
+#define WIFI_NVS_NS   "fmrb_wifi"
+#define WIFI_NVS_MAC6 "mac6"
+
+static void mac6_remember(void)
+{
+    uint8_t mac[6] = {0};
+    if (esp_wifi_get_mac(WIFI_IF_STA, mac) != ESP_OK) return;
+    char want[8];
+    snprintf(want, sizeof(want), "%02x%02x%02x", mac[3], mac[4], mac[5]);
+    nvs_handle_t h;
+    if (nvs_open(WIFI_NVS_NS, NVS_READWRITE, &h) != ESP_OK) return;
+    char have[8] = "";
+    size_t len = sizeof(have);
+    if (nvs_get_str(h, WIFI_NVS_MAC6, have, &len) != ESP_OK || strcmp(have, want) != 0) {
+        if (nvs_set_str(h, WIFI_NVS_MAC6, want) == ESP_OK) nvs_commit(h);
+    }
+    nvs_close(h);
+}
+
+bool wifi_last_mac6(char *buf, size_t buf_len)
+{
+    if (!buf || buf_len < 7) return false;
+    nvs_handle_t h;
+    if (nvs_open(WIFI_NVS_NS, NVS_READONLY, &h) != ESP_OK) return false;
+    size_t len = buf_len;
+    bool ok = nvs_get_str(h, WIFI_NVS_MAC6, buf, &len) == ESP_OK && strlen(buf) == 6;
+    nvs_close(h);
+    return ok;
+}
+
 static void mdns_start(void)
 {
+    mac6_remember();
     if (s_hostname[0] == '\0') hostname_from_mac();
 
     esp_err_t err = mdns_init();

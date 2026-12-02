@@ -64,6 +64,13 @@ void wifi_get_ssid(char *buf, size_t buf_len);
 void wifi_get_hostname(char *buf, size_t buf_len);
 
 /**
+ * @brief The WiFi MAC's last three bytes as 6 hex digits, as last seen with
+ *        the radio up (kept in NVS), so the board's name is known before
+ *        WiFi is. False when WiFi has never come up on this board.
+ */
+bool wifi_last_mac6(char *buf, size_t buf_len);
+
+/**
  * @brief The Wi-Fi page's text (fmrb_platform_sys.h wifi_list): the state
  *        line and one "ap" line per network in reach, then the saved ones
  *        out of reach. Never a password.

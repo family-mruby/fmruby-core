@@ -154,25 +154,38 @@ size_t serial_fs_port_ident(char *out, size_t cap)
     const char *board = "narya_v3";
 #endif
     // The board's name as /status says it (wifi_task.c: the configured one,
-    // else fmruby-<the WiFi MAC's last 3 bytes>), so a serial backup lands
-    // in the same ~/asterism_keys/devices/<machine>-<mac>/ as a WiFi one.
-    // Before WiFi is up (and on a P4, whose WiFi is the C6's), the name is
-    // made from the chip's own MAC instead: the S3's WiFi MAC is in its
-    // eFuse, the P4 has only the base MAC.
+    // else fmruby-<the WiFi MAC's last 3 bytes>) and those 3 bytes (mac=),
+    // so a serial backup lands in the same
+    // ~/asterism_keys/devices/<machine>-<mac>/ as a WiFi one. Before WiFi
+    // is up the bytes come from what the WiFi task kept the last time it was
+    // (wifi_last_mac6), else, on an S3, from its eFuse (its WiFi MAC is its
+    // own). A P4's WiFi is the C6's, so a P4 whose WiFi never came up says
+    // mac= (empty) and the PC asks which board it is.
     char host[32] = "";
+    char mac6[8] = "";
 #if defined(FMRB_HAS_WIFI)
     wifi_get_hostname(host, sizeof(host));
 #endif
-    char mac6[7] = "";
     size_t hl = strlen(host);
     if (hl > 7 && host[hl - 7] == '-' && strspn(host + hl - 6, "0123456789abcdef") == 6) {
         memcpy(mac6, host + hl - 6, 7);
-    } else {
+    }
+#if defined(FMRB_HAS_WIFI)
+    if (mac6[0] == '\0' && !wifi_last_mac6(mac6, sizeof(mac6))) mac6[0] = '\0';
+#endif
+#if !CONFIG_IDF_TARGET_ESP32P4
+    if (mac6[0] == '\0') {
         uint8_t mac[6] = {0};
-        if (esp_read_mac(mac, ESP_MAC_WIFI_STA) != ESP_OK) esp_read_mac(mac, ESP_MAC_BASE);
-        fmrb_snprintf(mac6, sizeof(mac6), "%02x%02x%02x", mac[3], mac[4], mac[5]);
-        if (host[0] == '\0' || strcmp(host, "fmruby") == 0) {
+        if (esp_read_mac(mac, ESP_MAC_WIFI_STA) == ESP_OK) {
+            fmrb_snprintf(mac6, sizeof(mac6), "%02x%02x%02x", mac[3], mac[4], mac[5]);
+        }
+    }
+#endif
+    if (host[0] == '\0' || strcmp(host, "fmruby") == 0) {
+        if (mac6[0]) {
             fmrb_snprintf(host, sizeof(host), "fmruby-%s", mac6);
+        } else {
+            strcpy(host, "fmruby");
         }
     }
     int n = fmrb_snprintf(out, cap, " board=%s host=%s mac=%s fw=%s line=%s",

@@ -97,6 +97,26 @@ def seed_home(root)
   home
 end
 
+# ---- where a backup is filed ----
+
+Dir.mktmpdir("serial_fs_keys") do |keys|
+  FmrbSerialHome.send(:remove_const, :KEYS_DIR)
+  FmrbSerialHome.const_set(:KEYS_DIR, keys)
+  check "dir from mac=", FmrbSerialHome.default_dir({ "board" => "tab5", "host" => "kids", "mac" => "d4e5f6" })
+                                       .start_with?("#{keys}/tab5-d4e5f6/home_backup_"), true
+  check "dir from the name", FmrbSerialHome.default_dir({ "board" => "narya_v3", "host" => "fmruby-a1b2c3", "mac" => "" })
+                                           .start_with?("#{keys}/naryav3-a1b2c3/"), true
+  e = raised { FmrbSerialHome.default_dir({ "board" => "tab5", "host" => "fmruby-000000", "mac" => "000000" }) }
+  check "no MAC and no known dir: refused", e&.last.to_s.include?("does not know its WiFi MAC"), true
+  Dir.mkdir(File.join(keys, "tab5-d4e5f6"))
+  check "no MAC, one known dir: that one",
+        FmrbSerialHome.default_dir({ "board" => "tab5", "host" => "fmruby", "mac" => "" })
+                      .start_with?("#{keys}/tab5-d4e5f6/home_backup_"), true
+  Dir.mkdir(File.join(keys, "tab5-112233"))
+  e = raised { FmrbSerialHome.default_dir({ "board" => "tab5", "host" => "fmruby", "mac" => "" }) }
+  check "no MAC, two known dirs: refused, named", e&.last.to_s.include?("tab5-112233"), true
+end
+
 # ---- the codec ----
 
 line = FmrbSerialCodec.crc_line("@fs 12 list /home")

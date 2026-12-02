@@ -403,7 +403,12 @@ def flash_keep_serial_on_host(busid)
     manifest = JSON.parse(File.read(File.join(got, "manifest.json")))
     abort "the backup in #{got} is not complete" unless manifest["complete"]
     backup = if ENV['BACKUP_DIR'].to_s.empty?
-               File.join(File.dirname(FmrbSerialHome.default_dir(manifest)), name)
+               begin
+                 File.join(File.dirname(FmrbSerialHome.default_dir(manifest, log: ->(s) { puts s })), name)
+               rescue ArgumentError => e
+                 abort "#{e.message}. Nothing was flashed; the backup is in #{got}: move it to " \
+                       "~/asterism_keys/devices/<machine>-<mac>/ and run again with BACKUP=<where it went>"
+               end
              else
                File.expand_path(ENV['BACKUP_DIR'])
              end
