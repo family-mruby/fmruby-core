@@ -1,6 +1,6 @@
 # Flash の割り付け (機種ごと)
 
-> 更新: 2026-11-26 | P4-Nano・Tab5・S3 の機種の Flash の区画と、ファーム・storage・フォントの使用量。
+> 更新: 2026-12-02 | P4-Nano・Tab5・S3 の機種の Flash の区画と、ファーム・storage・フォントの使用量。Retro の像から外すアプリの案 (6 章)。
 > 区画の表の正は `config/partitions_*.csv`。経緯 (storage を減らしフォントを専用の区画へ) は doc/flash_layout/plan.md。
 
 ## 1. 前提 (2026-11-26 ユーザ決定)
@@ -103,3 +103,31 @@ P4-Nano は、ビルドが作った像 (`build/storage.bin`) の使っている�
   割り当てていない場所は無い。
 - storage の見積もりは、像を作らずに数えた物。区画を変える判断の前には、その機種の像を作って実測する
   (`build/storage.bin` の、全部が 0xFF でないブロックを数える)。
+
+## 6. Retro (NARYA v3) の storage から外すアプリ (案、2026-12-02、ユーザの判断待ち)
+
+背景: 全部を焼いた直後の NARYA v3 で、デスクトップがランチャーの一覧を作るところ (/app の走査) で
+NoMemoryError になり、起動しなくなった (VM プール 800 KB)。一覧の作り方は直した (launcher.rb の
+`settle_scanned_apps` と、索引の読み書きを少しずつにしたこと)。これとは別に、Retro で動かない・意味の無い
+アプリを Retro の像から外すと、走査も一覧も軽くなる。下は**案**で、決めるのはユーザ。外す先は
+`config/storage_exclude_naryav3.txt` (ファイルは git と sim に残り、要るときは WiFi で送れる)。
+
+| アプリ (flash/ からのパス) | 理由 | 案 |
+|---|---|---|
+| `app/modern/` (imu・mic_spectrum・video_play) | マイク・6 軸センサ・P4 の動画の経路が要る。NARYA v3 は launcher_exclude で一覧から隠しているだけで、像には入っている | 外す |
+| `app/debug/` | 開発用。一覧から隠している (launcher_exclude)。試験のアプリ (`app/test`、common で外し済み) と同じく、要るときに WiFi で送る形にできる | 外す |
+| `app/c/`・`app/rust/`・`app/tinygo/`・`app/zig/` (tour と hello) | 同じ SDK のツアーが 4 言語。WAMR は S3 にも入っていて動くので、意味が無いわけではない。1 言語 (C など) だけ残す案と、全部残す案 | 3 言語を外す (要判断) |
+| `app/demo/body_sound`・`app/demo/imu_graph` | 歩数センサの端末 2 台 (Asterism) が要る演示。画面の大きさは選ばない (`fullscreen_any_size`) | 外す (要判断: Asterism があれば動く) |
+| `app/demo/i2c_kbd` | I2C のキーボード (0x5F) を基板の I2C につなぐ前提 | NARYA v3 に I2C の口が無ければ外す (要確認) |
+| `app/demo/led_matrix` | WS2812B (RMT) を基板につなぐ前提。つながっていなければ画面の見本だけ | NARYA v3 の空きピン次第 (要確認) |
+| `app/python/pybench`・`app/demo/pub_demo`・`app/demo/sub_demo`・`app/tool/gpio_viewer`・各言語の hello | 一覧に出ない (`launcher_visible = false`)。計測・試験・別のアプリから起こす物 | 計測・試験用 (pybench・gpio_viewer) は外す案。pub/sub と hello は他から使うなら残す |
+
+外し済み (変えない): mahjong・walk_scroller・大きい壁紙・ai_helper・chat・display のヘルプ (naryav3)、
+`app/test`・試験の音 (common)。
+
+StickS3・AtomS3R (画面なし、1 つのアプリだけ) は game・demo・debug・tinygo を外し済み
+(`storage_exclude_atoms3r.txt`・`_sticks3.txt`)。残っている物で意味の無いもの (案): `app/modern/` の残り
+(imu・mic_spectrum・video_play。StickS3 の IMU は画面のアプリでなく本体の機能で使う)、`app/basic/`・
+`app/lua/`・`app/python/`・`app/c/`・`app/rust/`・`app/zig/` の窓を開く見本、`app/tool/` の画面のツール
+(image_viewer・sprite_editor・picorabbit・nsf_player・smf_player・serial_terminal・welcome)。
+画面なしの端末で何を残すかは、その端末で起こすアプリの決め方 (doc/headless_s3) と合わせて決める。
