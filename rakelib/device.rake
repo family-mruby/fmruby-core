@@ -195,8 +195,34 @@ task :flash_options do
   esp32_options_guard!('flash', what: "flash")
 end
 
-desc "Flash to ESP32 (FLASH_BAUD= overrides the speed; CH34x boards 115200, others 460800)"
+# A board kept on the USB host PC (USB_HOST in .env, the board in local mode
+# there: tools/remote_usb/README.md) is flashed there, at the host's own USB
+# speed: the files the flash needs are copied over and esptool runs on the
+# host (921600, then 460800 and 115200 if that fails; REMOTE_FLASH_BAUD= to
+# start lower). The board is picked by BUSID= or by the chip of build/; a
+# capture running there is paused and resumed. PORT= always means this PC.
+# Like the other flash tasks it writes what build/ holds, without building.
+def remote_flash_busid
+  return nil if ENV["USB_HOST"].to_s.empty? || !ENV["PORT"].to_s.empty?
+  require_relative "../tools/fmrb_remote_usb"
+  FmrbRemoteUsb.target(chip: FmrbRemoteUsb.image_chip("build"), sel: ENV["BUSID"])
+rescue FmrbRemoteUsb::Error => e
+  warn "USB host: #{e.message}; flashing through this PC's port instead"
+  nil
+end
+
+def remote_flash(busid, app_only:)
+  baud = ENV["REMOTE_FLASH_BAUD"].to_s.empty? ? [] : ["--baud", ENV["REMOTE_FLASH_BAUD"]]
+  sh "ruby", REMOTE_USB_TOOL, "flash", busid, "--build", "build", *(["--app-only"] if app_only), *baud
+end
+
+desc "Flash to ESP32 (FLASH_BAUD= overrides the speed; CH34x boards 115200, others 460800; " \
+     "a board kept on the USB host PC is flashed there, BUSID= picks it)"
 task :flash => :flash_options do
+  if (busid = remote_flash_busid)
+    remote_flash(busid, app_only: false)
+    next
+  end
   port = get_serial_port
   sh "#{DOCKER_CMD_PRIVILEGED} idf.py -p #{port} #{flash_baud_opt(port)} flash".gsub(/\s+/, ' ')
 end
@@ -207,8 +233,12 @@ namespace :flash do
   # partition stale: if flash/ or config/ changed, use the full `rake flash`.
   # PORT=/dev/ttyACMx flashes that port instead of the cached one (rake
   # regress:boot finds its board by VID:PID and passes it here).
-  desc "Flash only the app partition (keeps storage incl. the device's /home; PORT= overrides .serial_port)"
+  desc "Flash only the app partition (keeps storage incl. the device's /home; PORT= overrides .serial_port; a board kept on the USB host PC is flashed there)"
   task :app => :flash_options do
+    if (busid = remote_flash_busid)
+      remote_flash(busid, app_only: true)
+      next
+    end
     port = ENV['PORT'] && !ENV['PORT'].empty? ? ENV['PORT'] : get_serial_port
     sh "#{DOCKER_CMD_PRIVILEGED} idf.py -p #{port} #{flash_baud_opt(port)} app-flash".gsub(/\s+/, ' ')
   end

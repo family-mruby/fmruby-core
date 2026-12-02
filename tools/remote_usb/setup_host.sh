@@ -8,8 +8,10 @@
 #   <lan>/24  the LAN allowed to reach usbipd, e.g. 192.0.2.0/24
 #   user      who may run uhubctl without root (default: the sudo caller)
 #
-# Needs: linux-tools (usbip, usbipd) and uhubctl, e.g.
-#   apt-get install linux-tools-generic hwdata uhubctl
+# Needs: linux-tools (usbip, usbipd), uhubctl, rsync, ruby and python3-venv
+# (the boards kept on this PC are flashed and logged here), e.g.
+#   apt-get install linux-tools-generic hwdata uhubctl rsync ruby python3-venv
+# Afterwards, from the development PC (no sudo): ruby tools/fmrb_remote_usb.rb setup
 # The uhubctl rule below is for Realtek hub chips (VID 0bda); change
 # HUB_VID for another hub (uhubctl -v lists what it supports).
 set -e
@@ -20,6 +22,7 @@ if [ -z "$LAN" ] || [ -z "$USER_NAME" ]; then
   echo "usage: sudo sh $0 <lan>/24 [user]" >&2
   exit 2
 fi
+USER_HOME=$(getent passwd "$USER_NAME" | cut -d: -f6)
 USBIPD=$(ls /usr/lib/linux-tools/*/usbipd | sort -V | tail -1)
 USBIP=$(ls /usr/lib/linux-tools/*/usbip | sort -V | tail -1)
 
@@ -42,9 +45,13 @@ UNIT
 
 # 3. Lend the boards whenever they are plugged in (again after a power cycle):
 #    CH343 (1a86:55d3), CH340 (1a86:7523), ESP32 USB Serial/JTAG (303a:1001).
+#    Not those kept here (local mode: the bus ids in the user's
+#    ~/.config/fmrb-usbhost/local, written by tools/remote_usb/fmrb_usbhost.rb).
 cat > /usr/local/sbin/usbip-bind-board <<BIND
 #!/bin/sh
-# Called by udev with the device's bus id: bind it for lending (quietly when already bound).
+# Called by udev with the device's bus id: bind it for lending (quietly when already bound),
+# unless it is kept on this PC.
+grep -qs "^\$1\\( \\|\$\\)" "$USER_HOME/.config/fmrb-usbhost/local" && exit 0
 sleep 1
 $USBIP bind -b "\$1" >/dev/null 2>&1 || true
 BIND
@@ -59,7 +66,16 @@ RULES
 cat > /etc/udev/rules.d/52-usb-hub-power.rules <<RULES
 SUBSYSTEM=="usb", DRIVER=="hub|usb", ATTR{idVendor}=="$HUB_VID", MODE="0664", GROUP="plugdev", RUN+="/bin/sh -c \"chmod -f 666 \$sys\$devpath/*-port*/disable || true\""
 RULES
-usermod -aG plugdev "$USER_NAME"
+usermod -aG plugdev,dialout "$USER_NAME"
+
+# 4b. Switching a board between lent and kept here (usbip bind / unbind)
+#     without a password, and nothing else as root.
+USBIP_CMD=$(command -v usbip || echo "$USBIP")
+cat > /etc/sudoers.d/fmrb-usbip <<SUDO
+$USER_NAME ALL=(root) NOPASSWD: $USBIP_CMD bind *, $USBIP_CMD unbind *
+SUDO
+chmod 440 /etc/sudoers.d/fmrb-usbip
+visudo -cf /etc/sudoers.d/fmrb-usbip
 
 # 5. The firewall: usbip only from the LAN. firewalld or ufw, whichever runs.
 if command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
@@ -78,8 +94,9 @@ udevadm trigger --subsystem-match=usb
 systemctl daemon-reload
 systemctl enable --now usbipd.service
 sleep 2
-# Bind what is plugged in now.
+# Bind what is plugged in now (not the boards kept here).
 for d in $($USBIP list -l | sed -n 's/^ - busid \([^ ]*\) (\(1a86:55d3\|1a86:7523\|303a:1001\)).*/\1/p'); do
+  grep -qs "^$d\( \|\$\)" "$USER_HOME/.config/fmrb-usbhost/local" && continue
   $USBIP bind -b "$d" || true
 done
 systemctl is-active usbipd.service

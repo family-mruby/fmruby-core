@@ -32,6 +32,22 @@ namespace :remote do
     remote_usb("detach", ENV["BUSID"])
   end
 
+  desc "Keep a board on the USB host (BUSID=...): rake flash and the serial capture run there " \
+       "at its own USB speed, it is no longer lent over usbip"
+  task :local do
+    remote_usb("local", ENV["BUSID"] || abort("BUSID=... (rake remote:list)"))
+  end
+
+  desc "Lend a board kept on the USB host over usbip again (BUSID=...)"
+  task :lend do
+    remote_usb("lend", ENV["BUSID"] || abort("BUSID=... (rake remote:list)"))
+  end
+
+  desc "Show the serial log of a board kept on the USB host (BUSID=..., TAIL=100)"
+  task :log do
+    remote_usb("log", ENV["BUSID"], "--tail", ENV["TAIL"] || "100")
+  end
+
   desc "Power-cycle a board's hub port on the USB host and attach it again " \
        "(BUSID=...; WAIT=seconds off, default 3). Stop any serial capture first."
   task :power_cycle do

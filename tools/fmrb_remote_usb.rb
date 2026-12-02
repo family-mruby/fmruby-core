@@ -10,6 +10,19 @@
 #   ruby tools/fmrb_remote_usb.rb detach [busid|vid:pid]
 #   ruby tools/fmrb_remote_usb.rb power off|on|cycle [busid] [--wait SEC]
 #
+# Boards kept on the host ("local" mode: flash and the serial log run there,
+# at the host's own USB speed; tools/remote_usb/fmrb_usbhost.rb does the work):
+#   ruby tools/fmrb_remote_usb.rb setup               copy the host half there, make its esptool venv
+#   ruby tools/fmrb_remote_usb.rb local BUSID         keep the board on the host (no longer lent)
+#   ruby tools/fmrb_remote_usb.rb lend BUSID          lend it over usbip again
+#   ruby tools/fmrb_remote_usb.rb target [--build DIR] [BUSID|vid:pid]   the local board for DIR's chip
+#   ruby tools/fmrb_remote_usb.rb flash [BUSID] [--build DIR] [--app-only|--full] [--baud B]
+#   ruby tools/fmrb_remote_usb.rb capture start|stop|status [BUSID] [--reset] [--baud B]
+#   ruby tools/fmrb_remote_usb.rb log [BUSID] [--tail N]
+#   ruby tools/fmrb_remote_usb.rb run BUSID [--push FILE|DIR]... -- CMD...   ({port} {python} {esptool})
+#   ruby tools/fmrb_remote_usb.rb pull REL LOCAL_DIR   what a run left in the host's work directory
+#   ruby tools/fmrb_remote_usb.rb work-rm REL          delete it there
+#
 # The host comes from USB_HOST (environment, then fmruby-core/.env, which is
 # not tracked: tools/build_env.rb): an ssh alias or an address. ssh runs uhubctl there; usbip talks to the
 # address ssh resolves the alias to (ssh -G). VIDPID picks the board when more
@@ -18,6 +31,8 @@
 require "socket"
 require "timeout"
 require "fileutils"
+require "json"
+require "shellwords"
 require_relative "build_env"
 
 module FmrbRemoteUsb
@@ -224,7 +239,9 @@ module FmrbRemoteUsb
     return here.first.busid if here.size == 1
     lent = exported.select { |b| matches?(b, sel) }
     lent = pick(lent, nil) if lent.size > 1
-    candidates = (here.map(&:busid) + lent.map(&:busid)).uniq
+    kept = (host_boards.select { |b| b["kept_local"] && matches?(Board.new(busid: b["busid"], vidpid: b["vidpid"]), sel) }
+                       .map { |b| b["busid"] } rescue [])
+    candidates = (here.map(&:busid) + lent.map(&:busid) + kept).uniq
     return candidates.first if candidates.size == 1
     raise Error, "which board? #{candidates.join(', ')}" if candidates.size > 1
     remembered or raise Error, "no board found on #{host_alias}; name its bus id (e.g. 1-1.2.3)"
@@ -242,6 +259,7 @@ module FmrbRemoteUsb
   def power(action, sel = nil, wait: 3)
     busid = power_target(sel)
     remember(busid)
+    return power_local(action, busid, wait) if local_on_host?(busid)
     case action
     when "off"
       detach(busid)
@@ -262,6 +280,19 @@ module FmrbRemoteUsb
     else
       raise Error, "power off|on|cycle"
     end
+  end
+
+  # A board kept on the host: its capture there is stopped first (the device
+  # goes away under it) and not started again; after power on it is made
+  # local again if the host's udev lent it.
+  def power_local(action, busid, wait)
+    raise Error, "power off|on|cycle" unless %w[off on cycle].include?(action)
+    hx("capture-stop", busid) unless action == "on"
+    uhubctl(busid, "off") unless action == "on"
+    sleep wait if action == "cycle"
+    return if action == "off"
+    uhubctl(busid, "on")
+    hx!("ensure-local", busid)
   end
 
   # After power on the board enumerates again (2-5 s) and udev lends it again;
@@ -290,6 +321,181 @@ module FmrbRemoteUsb
     end
   end
 
+  # --- boards kept on the host (local mode) -----------------------------------
+
+  HOST_DIR = ".cache/fmrb-usbhost"            # under the host user's home
+  HOST_TOOL = "#{HOST_DIR}/bin/fmrb_usbhost.rb"
+  HOST_HALF = File.join(__dir__, "remote_usb", "fmrb_usbhost.rb")
+  CAPTURE_SCRIPT = File.expand_path("../../tools/fmrb_serial_capture.py", __dir__)
+  # The same esptool line as the ESP-IDF image the build uses (v5.5.4: 4.x).
+  ESPTOOL_REQ = "esptool>=4.8,<5"
+
+  def ssh_base = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", host_alias]
+
+  # Copies the host half (and the capture script it runs) there; rsync skips
+  # it when nothing changed. Once per process.
+  def ship!
+    return if @shipped
+    raise Error, "#{CAPTURE_SCRIPT} is missing (the root repository's tools/)" unless File.exist?(CAPTURE_SCRIPT)
+    out = IO.popen(["rsync", "-c", "--chmod=F755", "--rsync-path=mkdir -p #{HOST_DIR}/bin && rsync",
+                    HOST_HALF, CAPTURE_SCRIPT, "#{host_alias}:#{HOST_DIR}/bin/"], err: [:child, :out], &:read)
+    raise Error, "cannot copy the host half to #{host_alias}:\n#{out.strip}" unless $?.success?
+    @shipped = true
+  end
+
+  # Runs the host half: its output returned (stream: false) or shown as it
+  # comes (stream: true, returns true/false).
+  def hx(*args, stream: false)
+    ship!
+    cmd = ssh_base + [Shellwords.join(["ruby", HOST_TOOL, *args.map(&:to_s)])]
+    if stream
+      system(*cmd)
+    else
+      out = IO.popen(cmd, err: [:child, :out], &:read)
+      raise Error, out.strip.sub(/\Afmrb_usbhost: /, "") unless $?.success?
+      out
+    end
+  end
+
+  def hx!(*args)
+    hx(*args, stream: true) or raise Error, "#{args.first} on #{host_alias} failed (see above)"
+  end
+
+  def host_boards = JSON.parse(hx("list"))
+
+  def setup
+    ship!
+    venv = "#{HOST_DIR}/venv"
+    script = "test -x #{venv}/bin/python || python3 -m venv #{venv}; " \
+             "#{venv}/bin/pip install -q --upgrade #{Shellwords.escape(ESPTOOL_REQ)} && " \
+             "#{venv}/bin/python -m esptool version | tail -1"
+    system(*ssh_base, script) or raise Error, "making the esptool venv on #{host_alias} failed " \
+                                              "(python3-venv installed there?)"
+    puts "#{host_alias}: #{HOST_TOOL} and the venv #{venv} are ready"
+  end
+
+  def local(busid)
+    raise Error, "local BUSID (ruby #{$PROGRAM_NAME} list shows them)" unless busid
+    detach(busid) if imported_here.any? { |i| i.busid == busid }
+    hx!("local", busid)
+  end
+
+  def lend(busid)
+    raise Error, "lend BUSID" unless busid
+    hx!("lend", busid)
+  end
+
+  def image_chip(build)
+    f = File.join(build, "flasher_args.json")
+    File.exist?(f) ? JSON.parse(File.read(f)).dig("extra_esptool_args", "chip") : nil
+  end
+
+  # The board on the host in local mode that sel (bus id or vid:pid) names,
+  # else the one whose chip is chip; nil when there is none (then the board,
+  # if any, is lent and used through usbip as before).
+  def target(chip: nil, sel: nil)
+    boards = host_boards.select { |b| b["mode"] == "local" }
+    boards = boards.select { |b| b["busid"] == sel || b["vidpid"] == sel.downcase } if sel
+    boards = boards.select { |b| b["chip"].nil? || b["chip"] == chip } if chip
+    return nil if boards.empty?
+    return boards.first["busid"] if boards.size == 1
+    raise Error, "#{boards.size} boards on #{host_alias} are local and fit#{chip ? " #{chip}" : ''}: " \
+                 "#{boards.map { |b| "#{b['busid']} (#{b['chip'] || b['vidpid']})" }.join(', ')}; name one (BUSID=)"
+  end
+
+  def target!(build, sel)
+    chip = image_chip(build)
+    target(chip: chip, sel: sel) or
+      raise Error, "no board on #{host_alias} is in local mode#{sel ? " as #{sel}" : ''}#{chip ? " for #{chip}" : ''} " \
+                   "(ruby #{$PROGRAM_NAME} local BUSID)"
+  end
+
+  # Copies what the flash needs (flasher_args.json and the files it names)
+  # into a directory per board on the host, then flashes there.
+  def flash(sel, build:, app_only: false, baud: nil)
+    build = File.expand_path(build)
+    fa_path = File.join(build, "flasher_args.json")
+    raise Error, "no #{fa_path}: build first" unless File.exist?(fa_path)
+    busid = sel&.match?(/\A\d+-[\d.]+\z/) ? sel : target!(build, sel)
+    fa = JSON.parse(File.read(fa_path))
+    files = app_only ? [fa.dig("app", "file")] : fa["flash_files"].values
+    dest = "#{HOST_DIR}/boards/#{busid}/image"
+    t0 = Time.now
+    ship!
+    out = IO.popen(["rsync", "-aR", "--rsync-path=mkdir -p #{dest} && rsync", "flasher_args.json", *files,
+                    "#{host_alias}:#{dest}/"], chdir: build, err: [:child, :out], &:read)
+    raise Error, "copying the image to #{host_alias} failed:\n#{out.strip}" unless $?.success?
+    puts format("%s: image copied in %.1f s (%s)", host_alias, Time.now - t0, app_only ? "app only" : "full")
+    hx!("flash", busid, dest, *("--app-only" if app_only), *(["--baud", baud] if baud))
+    puts format("total %.1f s", Time.now - t0)
+    busid
+  end
+
+  def capture(action, sel, reset: false, baud: nil)
+    busid = sel&.match?(/\A\d+-[\d.]+\z/) ? sel : target(sel: sel) || raise(Error, "no local board on #{host_alias}")
+    case action
+    when "start" then hx!("capture-start", busid, *("--reset" if reset), *(["--baud", baud] if baud))
+    when "stop" then hx!("capture-stop", busid)
+    when "status" then puts hx("capture-status", busid)
+    else raise Error, "capture start|stop|status"
+    end
+  end
+
+  def remote_log(sel, tail: 100)
+    busid = sel&.match?(/\A\d+-[\d.]+\z/) ? sel : target(sel: sel) || raise(Error, "no local board on #{host_alias}")
+    hx!("log", busid, "--tail", tail)
+  end
+
+  # Copies the log files of a board's capture into dir (rsync, so only what
+  # is new travels). Returns the paths of capture.log and current.log there.
+  def fetch_log(busid, dir)
+    FileUtils.mkdir_p(dir)
+    src = "#{HOST_DIR}/boards/#{busid}"
+    out = IO.popen(["rsync", "-a", "--inplace", "--delete", "--include=capture.log", "--include=current.log",
+                    "--exclude=*", "#{host_alias}:#{src}/", "#{dir}/"], err: [:child, :out], &:read)
+    raise Error, "reading the log from #{host_alias} failed:\n#{out.strip}" unless $?.success?
+    [File.join(dir, "capture.log"), File.join(dir, "current.log")]
+  end
+
+  # A command on the host with the board's port: the files pushed go into
+  # a work directory there (its working directory), the capture is paused.
+  def run(busid, cmd, push: [])
+    raise Error, "run BUSID [--push FILE]... -- CMD..." if busid.nil? || cmd.empty?
+    work = "#{HOST_DIR}/work"
+    unless push.empty?
+      out = IO.popen(["rsync", "-a", "--rsync-path=mkdir -p #{work} && rsync", *push, "#{host_alias}:#{work}/"],
+                     err: [:child, :out], &:read)
+      raise Error, "pushing #{push.join(' ')} failed:\n#{out.strip}" unless $?.success?
+    end
+    hx("run", busid, "--cwd", work, "--", *cmd, stream: true)
+  end
+
+  # Brings back what a run left in the work directory on the host.
+  def pull(rel, local_dir)
+    raise Error, "pull REL LOCAL_DIR" if rel.nil? || local_dir.nil?
+    FileUtils.mkdir_p(local_dir)
+    out = IO.popen(["rsync", "-a", "#{host_alias}:#{HOST_DIR}/work/#{rel}", "#{local_dir}/"],
+                   err: [:child, :out], &:read)
+    raise Error, "pulling #{rel} failed:\n#{out.strip}" unless $?.success?
+    puts "#{rel} -> #{local_dir}"
+  end
+
+  # Deletes what a run left in the work directory on the host (a /home
+  # backup holds keys: do not leave it there).
+  def work_rm(rel)
+    raise Error, "work-rm REL (a path under the host's work directory)" if rel.nil? || rel.empty? ||
+                                                                         rel.start_with?("/") || rel.split("/").include?("..")
+    system(*ssh_base, Shellwords.join(["rm", "-rf", "--", "#{HOST_DIR}/work/#{rel}"])) or
+      raise Error, "rm #{rel} on #{host_alias} failed"
+    puts "#{rel} removed from #{host_alias}"
+  end
+
+  def local_on_host?(busid)
+    host_boards.any? { |b| b["busid"] == busid && b["kept_local"] }
+  rescue Error
+    false
+  end
+
   def list
     lent = exported
     here = imported_here
@@ -299,6 +505,12 @@ module FmrbRemoteUsb
     puts "attached here:"
     puts(here.empty? ? "  (none)" : here.map { |i| "  #{i.busid}  #{i.vidpid}  port #{i.port}" })
     puts "serial devices: #{ttys.empty? ? '(none)' : ttys.join(' ')}"
+    kept = host_boards.select { |b| b["mode"] == "local" }
+    puts "local on the host (flash and capture run there):"
+    puts(kept.empty? ? "  (none)" : kept.map { |b|
+      "  #{b['busid']}  #{b['vidpid']}  #{b['tty']}  #{b['chip'] || 'chip ?'}#{b['capture'] ? '  capture running' : ''}" \
+      "#{b['kept_local'] ? '' : '  (not kept: lent again when replugged)'}"
+    })
     [lent, here]
   end
 
@@ -316,6 +528,13 @@ module FmrbRemoteUsb
     end
   end
 
+  def opt!(argv, name)
+    i = argv.index(name) or return nil
+    v = argv[i + 1]
+    argv.slice!(i, 2)
+    v
+  end
+
   def main(argv)
     wait = 3
     if (i = argv.index("--wait"))
@@ -329,8 +548,42 @@ module FmrbRemoteUsb
     when "detach" then detach(argv[1])
     when "power" then power(argv[1], argv[2], wait: wait)
     when "host" then puts "#{host_alias} #{host_address}"
+    when "setup" then setup
+    when "local" then local(argv[1])
+    when "lend" then lend(argv[1])
+    when "target"
+      build = opt!(argv, "--build")
+      busid = target(chip: build ? image_chip(build) : opt!(argv, "--chip"), sel: argv[1])
+      puts busid if busid
+    when "flash"
+      build = opt!(argv, "--build") || File.join(CORE_DIR, "build")
+      baud = opt!(argv, "--baud")
+      app_only = !argv.delete("--app-only").nil?
+      argv.delete("--full")
+      flash(argv[1], build: build, app_only: app_only, baud: baud)
+    when "capture"
+      baud = opt!(argv, "--baud")
+      reset = !argv.delete("--reset").nil?
+      capture(argv[1], argv[2], reset: reset, baud: baud)
+    when "log"
+      tail = (opt!(argv, "--tail") || 100).to_i
+      remote_log(argv[1], tail: tail)
+    when "pull" then pull(argv[1], argv[2])
+    when "work-rm" then work_rm(argv[1])
+    when "fetch-log"
+      puts fetch_log(argv[1] || raise(Error, "fetch-log BUSID DIR"), argv[2] || raise(Error, "fetch-log BUSID DIR"))
+    when "run"
+      i = argv.index("--") or raise Error, "run BUSID [--push FILE]... -- CMD..."
+      cmd = argv[(i + 1)..]
+      head = argv[0...i]
+      push = []
+      while (j = head.index("--push"))
+        push << head[j + 1]
+        head.slice!(j, 2)
+      end
+      exit(run(head[1], cmd, push: push) ? 0 : 1)
     else
-      puts File.read(__FILE__)[/^#   ruby.*?(?=\n#\n)/m].gsub(/^# ?/, "")
+      puts File.read(__FILE__)[/^#   ruby.*?(?=\n#\n# The host)/m].gsub(/^# ?/, "")
       exit(argv.empty? || %w[-h --help help].include?(argv[0]) ? 0 : 2)
     end
   rescue Error => e
