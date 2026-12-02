@@ -262,62 +262,133 @@ namespace :flash do
   end
 
   # The serial way, for a board WiFi does not bring back with an empty /home
-  # (no /etc/wifi.toml in the image): the storage partition read with esptool
-  # (or the /home of a WiFi backup, BACKUP=), opened with littlefs-python, its
-  # /home put into the new storage tree, and that image written in place of
-  # build/storage.bin. Everything in the container the build uses, with the
-  # build's own littlefs venv.
-  desc "Full flash keeping /home over serial: read storage, put its /home into the new image, write (BACKUP=dir uses a backup's /home instead of reading; STORAGE_ONLY=1 writes only storage; BACKUP_DIR=, DEVICE=<machine>-<mac>, READ_BAUD=, PORT=)"
+  # (no /etc/wifi.toml in the image). The firmware answers files over its
+  # console line (doc/serial_fs): /home -- the WiFi password and the keys
+  # included, serial being the owner's line -- is copied off with
+  # ../tools/fmrb_serial_fs.rb, the board is fully flashed, and once it boots
+  # /home is written back and the board restarted so it reads its settings
+  # again. BACKUP=dir writes that backup (a serial or a WiFi one) back instead
+  # of copying off first.
+  #
+  # Firmware from before files over serial (3.2.0) cannot answer: READ_FLASH=1
+  # takes the old way, the whole storage partition read with esptool, its
+  # /home put into the new image with littlefs-python (in the build's
+  # container) and that image written. The first time, an app-only flash of
+  # the new firmware (rake flash:app, storage untouched) is quicker: then
+  # this task without READ_FLASH.
+  desc "Full flash keeping /home over the serial line: copy /home off (files over serial), flash, write it back, restart " \
+       "(BACKUP=dir writes that backup back instead; BACKUP_DIR= where the copy goes; STORAGE_ONLY=1 writes only storage; " \
+       "SERIAL_BAUD=auto|115200; PORT=; READ_FLASH=1 the old way for firmware before 3.2.0, with DEVICE=<machine>-<mac>, READ_BAUD=)"
   task :keep_home_serial => :flash_options do
+    if ENV['READ_FLASH'] == "1"
+      flash_keep_serial_read_flash
+      next
+    end
     require "json"
-    require "fileutils"
     flash_keep_need_storage_root
-    fa = JSON.parse(File.read("build/flasher_args.json"))
-    offset = fa.dig("storage", "offset") or abort "build/flasher_args.json names no storage partition"
-    chip = fa.dig("extra_esptool_args", "chip")
-    size = File.size("build/storage.bin")
-    name_max = File.read("sdkconfig")[/^CONFIG_LITTLEFS_OBJ_NAME_LEN=(\d+)/, 1] || "64"
-    port = ENV['PORT'] && !ENV['PORT'].empty? ? ENV['PORT'] : get_serial_port
-    old_umask = File.umask(0o077)
-    if ENV['BACKUP'] && !ENV['BACKUP'].empty?
-      dir = File.expand_path(ENV['BACKUP'])
-      home_rel = "home"
-      abort "#{dir}/home is not a directory" unless File.directory?(File.join(dir, home_rel))
-    else
-      dir = flash_keep_serial_dir
-      FileUtils.mkdir_p(dir, mode: 0o700)
-      read_baud = ENV['READ_BAUD'] && !ENV['READ_BAUD'].empty? ? ENV['READ_BAUD'] : "460800"
-      sh "#{flash_keep_docker_priv(dir)} esptool.py --chip #{chip} -p #{port} -b #{read_baud} " \
-         "read_flash #{offset} #{size} /backup/storage.bin"
-      sh "#{flash_keep_docker_lfs(dir)} extract --block-size=4096 --name-max=#{name_max} " \
-         "/backup/storage.bin /backup/extract"
-      home_rel = "extract/home"
-      FileUtils.mkdir_p(File.join(dir, home_rel))
+    if !ENV['USB_HOST'].to_s.empty? && ENV['PORT'].to_s.empty?
+      abort "keep_home_serial needs the board's port on this PC (PORT=); for a board kept on the USB host PC, " \
+            "run ../tools/fmrb_serial_fs.rb there (doc/serial_fs/plan.md, the host-side runner)"
     end
-    merged = File.join(dir, "merged_root")
-    FileUtils.rm_rf(merged)
-    FileUtils.cp_r(FLASH_KEEP_ROOT, merged)
-    FileUtils.rm_rf(File.join(merged, "home"))
-    FileUtils.cp_r(File.join(dir, home_rel), File.join(merged, "home"))
-    sh "#{flash_keep_docker_lfs(dir)} create /backup/merged_root /backup/storage_keep_home.bin " \
-       "--fs-size=#{size} --name-max=#{name_max} --block-size=4096"
-    baud = flash_baud(port) || "460800"
+    port = ENV['PORT'].to_s.empty? ? get_serial_port : ENV['PORT']
+    serial = [RbConfig.ruby, FLASH_SERIAL_TOOL, "-p", port, "--baud", ENV['SERIAL_BAUD'].to_s.empty? ? "auto" : ENV['SERIAL_BAUD']]
+    t0 = Time.now
+    if ENV['BACKUP'].to_s.empty?
+      dir = ENV['BACKUP_DIR'].to_s.empty? ? [] : [File.expand_path(ENV['BACKUP_DIR'])]
+      out = flash_serial_run(*serial, "--wait", "20", "backup", *dir)
+      backup = out[/^backup=(.+)$/, 1] or abort "the backup did not say where it went"
+    else
+      backup = File.expand_path(ENV['BACKUP'])
+      abort "#{backup}/home is not a directory" unless File.directory?(File.join(backup, "home"))
+    end
+    t1 = Time.now
     if ENV['STORAGE_ONLY'] == "1"
-      sh "#{flash_keep_docker_priv(dir)} esptool.py --chip #{chip} -p #{port} -b #{baud} " \
-         "--before default_reset --after hard_reset write_flash #{offset} /backup/storage_keep_home.bin"
+      fa = JSON.parse(File.read("build/flasher_args.json"))
+      offset = fa.dig("storage", "offset") or abort "build/flasher_args.json names no storage partition"
+      sh "#{DOCKER_CMD_PRIVILEGED} esptool.py --chip #{fa.dig('extra_esptool_args', 'chip')} -p #{port} " \
+         "-b #{flash_baud(port) || '460800'} --before default_reset --after hard_reset " \
+         "write_flash #{offset} /project/build/storage.bin"
     else
-      args = File.read("build/flash_args").lines.map do |l|
-        l.split.first == offset ? "#{offset} /backup/storage_keep_home.bin\n" : l
-      end
-      File.write(File.join(dir, "flash_args_keep_home"), args.join)
-      sh "#{flash_keep_docker_priv(dir, workdir: '/project/build')} esptool.py --chip #{chip} -p #{port} " \
-         "-b #{baud} --before default_reset --after hard_reset write_flash @/backup/flash_args_keep_home"
+      sh "#{DOCKER_CMD_PRIVILEGED} idf.py -p #{port} #{flash_baud_opt(port)} flash".gsub(/\s+/, ' ')
     end
-    system("chmod", "-R", "go-rwx", dir)
-    puts "keep_home_serial: done; the storage image read, the merged tree and the image written are in #{dir}"
-  ensure
-    File.umask(old_umask) if old_umask
+    t2 = Time.now
+    # The board boots with an empty /home: wait for it to answer, write the
+    # backup back, then restart it so the WiFi settings and keys are read.
+    flash_serial_run(*serial, "--wait", "90", "restore", backup)
+    flash_serial_run(*serial, "--wait", "20", "reboot")
+    puts format("keep_home_serial: backup %ds, flash %ds, write-back and restart %ds; /home is saved in %s",
+                t1 - t0, t2 - t1, Time.now - t2, backup)
   end
+end
+
+FLASH_SERIAL_TOOL = File.expand_path("../tools/fmrb_serial_fs.rb", PWD_)
+
+# Run the serial file tool, its output shown as it comes and returned.
+def flash_serial_run(*cmd)
+  out = +""
+  IO.popen(cmd, err: [:child, :out]) do |io|
+    io.each_line { |l| print l; out << l }
+  end
+  return out if $?.success?
+  abort "fmrb_serial_fs.rb #{cmd[cmd.index('--wait') + 2]} failed (exit #{$?.exitstatus}" \
+        "#{$?.exitstatus == 3 ? ': no answer; firmware before 3.2.0 needs READ_FLASH=1' : ''})"
+end
+
+# keep_home_serial for firmware without files over serial (before 3.2.0): the
+# storage partition read with esptool (or the /home of a backup, BACKUP=),
+# opened with littlefs-python, its /home put into the new storage tree, and
+# that image written in place of build/storage.bin. Everything in the
+# container the build uses, with the build's own littlefs venv. Slow (8 MB at
+# the ROM's speed) and fragile over usbip.
+def flash_keep_serial_read_flash
+  require "json"
+  require "fileutils"
+  flash_keep_need_storage_root
+  fa = JSON.parse(File.read("build/flasher_args.json"))
+  offset = fa.dig("storage", "offset") or abort "build/flasher_args.json names no storage partition"
+  chip = fa.dig("extra_esptool_args", "chip")
+  size = File.size("build/storage.bin")
+  name_max = File.read("sdkconfig")[/^CONFIG_LITTLEFS_OBJ_NAME_LEN=(\d+)/, 1] || "64"
+  port = ENV['PORT'] && !ENV['PORT'].empty? ? ENV['PORT'] : get_serial_port
+  old_umask = File.umask(0o077)
+  if ENV['BACKUP'] && !ENV['BACKUP'].empty?
+    dir = File.expand_path(ENV['BACKUP'])
+    home_rel = "home"
+    abort "#{dir}/home is not a directory" unless File.directory?(File.join(dir, home_rel))
+  else
+    dir = flash_keep_serial_dir
+    FileUtils.mkdir_p(dir, mode: 0o700)
+    read_baud = ENV['READ_BAUD'] && !ENV['READ_BAUD'].empty? ? ENV['READ_BAUD'] : "460800"
+    sh "#{flash_keep_docker_priv(dir)} esptool.py --chip #{chip} -p #{port} -b #{read_baud} " \
+       "read_flash #{offset} #{size} /backup/storage.bin"
+    sh "#{flash_keep_docker_lfs(dir)} extract --block-size=4096 --name-max=#{name_max} " \
+       "/backup/storage.bin /backup/extract"
+    home_rel = "extract/home"
+    FileUtils.mkdir_p(File.join(dir, home_rel))
+  end
+  merged = File.join(dir, "merged_root")
+  FileUtils.rm_rf(merged)
+  FileUtils.cp_r(FLASH_KEEP_ROOT, merged)
+  FileUtils.rm_rf(File.join(merged, "home"))
+  FileUtils.cp_r(File.join(dir, home_rel), File.join(merged, "home"))
+  sh "#{flash_keep_docker_lfs(dir)} create /backup/merged_root /backup/storage_keep_home.bin " \
+     "--fs-size=#{size} --name-max=#{name_max} --block-size=4096"
+  baud = flash_baud(port) || "460800"
+  if ENV['STORAGE_ONLY'] == "1"
+    sh "#{flash_keep_docker_priv(dir)} esptool.py --chip #{chip} -p #{port} -b #{baud} " \
+       "--before default_reset --after hard_reset write_flash #{offset} /backup/storage_keep_home.bin"
+  else
+    args = File.read("build/flash_args").lines.map do |l|
+      l.split.first == offset ? "#{offset} /backup/storage_keep_home.bin\n" : l
+    end
+    File.write(File.join(dir, "flash_args_keep_home"), args.join)
+    sh "#{flash_keep_docker_priv(dir, workdir: '/project/build')} esptool.py --chip #{chip} -p #{port} " \
+       "-b #{baud} --before default_reset --after hard_reset write_flash @/backup/flash_args_keep_home"
+  end
+  system("chmod", "-R", "go-rwx", dir)
+  puts "keep_home_serial: done; the storage image read, the merged tree and the image written are in #{dir}"
+ensure
+  File.umask(old_umask) if old_umask
 end
 
 FLASH_KEEP_ROOT = "build/storage_root"
