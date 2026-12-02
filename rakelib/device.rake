@@ -364,9 +364,27 @@ def flash_keep_serial_on_host(busid)
   abort "STORAGE_ONLY=1 is not done on the USB host PC; leave it out (a full flash)" if ENV['STORAGE_ONLY'] == "1"
   baud = ENV['SERIAL_BAUD'].to_s.empty? ? "auto" : ENV['SERIAL_BAUD']
   tool = File.basename(FLASH_SERIAL_TOOL)
+  run_tool = lambda do |push, speed, *args|
+    system("ruby", REMOTE_USB_TOOL, "run", busid, "--push", FLASH_SERIAL_TOOL, *push.flat_map { |p| ["--push", p] },
+           "--", "ruby", tool, "-p", "{port}", "--baud", speed, *args)
+  end
+  power_cycle = lambda do
+    return true if system("ruby", REMOTE_USB_TOOL, "power", "cycle", busid)
+
+    warn "keep_home_serial: the USB power cycle of #{busid} failed; going on without it"
+    false
+  end
+  # A serial step that fails is tried once more after a USB power cycle, at
+  # 115200 and once the boot has settled: a line that went bad (the CH340
+  # after an RTS reset, drops at 921600 while the board boots) stayed bad
+  # until the port's power was cycled (2026-12-02).
   on_host = lambda do |push, *args|
-    sh "ruby", REMOTE_USB_TOOL, "run", busid, "--push", FLASH_SERIAL_TOOL, *push.flat_map { |p| ["--push", p] },
-       "--", "ruby", tool, "-p", "{port}", "--baud", baud, *args
+    next if run_tool.call(push, baud, *args)
+
+    warn "keep_home_serial: #{args.find { |a| %w[backup restore reboot].include?(a) }} failed; power-cycling #{busid} and trying once more at 115200"
+    power_cycle.call
+    run_tool.call(push, "115200", "--settle", "30", *args) or
+      abort "keep_home_serial: #{args.find { |a| %w[backup restore reboot].include?(a) }} failed twice on #{busid}"
   end
   host_rm = ->(rel) { sh "ruby", REMOTE_USB_TOOL, "work-rm", rel }
   t0 = Time.now
@@ -406,14 +424,13 @@ def flash_keep_serial_on_host(busid)
   # the USB-serial bridge; on the NARYA v3 (CH340) the board then got what
   # the PC sent a couple of lines late and never answered the write-back,
   # until its USB port was power-cycled (2026-12-02). So the port is
-  # power-cycled here (uhubctl on the host); a host without it goes on.
-  unless system("ruby", REMOTE_USB_TOOL, "power", "cycle", busid)
-    warn "keep_home_serial: the USB power cycle of #{busid} failed; writing back without it"
-  end
+  # power-cycled here (uhubctl on the host), and the write-back waits for
+  # the first boot (fresh storage: a long, busy one) to settle.
+  power_cycle.call
   t2 = Time.now
   name = File.basename(backup)
   begin
-    on_host.call([backup], "--wait", "90", "restore", name)
+    on_host.call([backup], "--wait", "90", "--settle", "40", "restore", name)
   ensure
     host_rm.call(name)
   end

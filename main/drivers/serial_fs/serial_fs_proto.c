@@ -533,6 +533,7 @@ void serial_fs_init(serial_fs_t *s, uint32_t baud, uint32_t now_ms)
 {
     memset(s, 0, sizeof(*s));
     s->baud = baud;
+    s->baud_start = baud;
     s->last_ms = now_ms;
 }
 
@@ -588,8 +589,16 @@ void serial_fs_line(serial_fs_t *s, char *line, uint32_t now_ms)
     else if (strcmp(cmd, "wopen") == 0) cmd_wopen(s, seq, arg[0]);
     else if (strcmp(cmd, "write") == 0) cmd_write(s, seq, arg, now_ms);
     else if (strcmp(cmd, "wclose") == 0) cmd_wclose(s, seq, arg);
-    else if (strcmp(cmd, "reboot") == 0) { reply(s, seq, "OK"); s->reboot = true; s->end = true; }
-    else if (strcmp(cmd, "bye") == 0) { reply(s, seq, "OK"); s->end = true; }
+    else if (strcmp(cmd, "reboot") == 0) {
+        reply(s, seq, "OK");
+        s->reboot = true;
+        s->end = true;
+        s->end_why = SERIAL_FS_END_REBOOT;
+    } else if (strcmp(cmd, "bye") == 0) {
+        reply(s, seq, "OK");
+        s->end = true;
+        s->end_why = SERIAL_FS_END_BYE;
+    }
     else reply(s, seq, "ERR unknown %s", cmd);
 }
 
@@ -621,8 +630,23 @@ void serial_fs_tick(serial_fs_t *s, uint32_t now_ms)
         s->line_len = 0;
         s->line_over = false;
     }
+    /* A PC that lost us at a faster speed (its answers dropped, it gave
+     * up, a new tool came at the console's speed) finds us at the start's
+     * speed again after a short silence, not only when the session ends. */
+    if (s->baud_deadline == 0 && s->baud != s->baud_start &&
+        now_ms - s->last_ms > SERIAL_FS_BAUD_IDLE_MS) {
+        if (serial_fs_port_set_baud(s->baud_start)) {
+            s->baud = s->baud_start;
+            s->baud_backs++;
+        }
+        s->line_len = 0;
+        s->line_over = false;
+    }
     if (s->collecting && now_ms - s->c_ms > 3000) s->collecting = false;
-    if (now_ms - s->last_ms > SERIAL_FS_IDLE_MS) s->end = true;
+    if (now_ms - s->last_ms > SERIAL_FS_IDLE_MS) {
+        s->end = true;
+        s->end_why = SERIAL_FS_END_IDLE;
+    }
 }
 
 void serial_fs_finish(serial_fs_t *s)

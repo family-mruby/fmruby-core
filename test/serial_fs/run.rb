@@ -221,6 +221,37 @@ Dir.mktmpdir("serial_fs") do |tmp|
     check "works after the fall back", fs.get("/home/wifi.toml"), File.binread(File.join(home3, "wifi.toml"))
   end
 
+  # ---- a faster speed that goes bad in the middle of a session ----
+  root5 = File.join(tmp, "board5")
+  FileUtils.mkdir_p(root5)
+  home5 = seed_home(root5)
+  with_board(exe, root5, "SERIAL_FS_BAD" => "921600", "SERIAL_FS_BAD_AFTER" => "1000") do |fs, port|
+    fs.connect(timeout: 5)
+    check "fast at first", fs.speed_up([921_600]), 921_600
+    sleep 1.2
+    data = Random.new(5).bytes(20_000)
+    fs.put("/home/late.bin", data)
+    check "carried on at 115200", port.baud, 115_200
+    check "the put landed", File.binread(File.join(home5, "late.bin")) == data, true
+  end
+
+  # ---- settling: a board still printing its boot ----
+  master, slave = PTY.open
+  slave.raw!
+  feeder = Thread.new do
+    8.times { slave.write("I (1) boot: busy\r\n"); sleep 0.1 }
+  rescue IOError, Errno::EIO
+    nil
+  end
+  fs = FmrbSerialFs.new(FmrbSerialPort.new(io: master))
+  t = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  fs.settle(10)
+  dt = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t
+  check "settle waits for 2 s of quiet", dt > 2.5 && dt < 4.5, true
+  feeder.join
+  master.close
+  slave.close
+
   # ---- the command line, and no board ----
   root4 = File.join(tmp, "board4")
   FileUtils.mkdir_p(root4)

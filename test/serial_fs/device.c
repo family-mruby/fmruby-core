@@ -11,6 +11,8 @@
 //                    is spoiled -- what the PC must survive on a real line
 //   SERIAL_FS_BAD    a speed that "does not work": once switched to it, what
 //                    goes either way is spoiled until the speed is undone
+//   SERIAL_FS_BAD_AFTER  ms: that speed works for this long, then goes bad
+//                    (a line that fails in the middle of a session)
 
 #include "serial_fs_proto.h"
 #include "fmrb_hal_file.h"
@@ -26,6 +28,15 @@ static const char *s_root;
 static unsigned s_noise;      /* 0: off */
 static uint32_t s_bad;
 static uint32_t s_baud = 115200;
+static uint32_t s_bad_after;
+static uint32_t s_baud_since;
+
+static uint32_t now_ms(void);
+
+static bool bad_now(void)
+{
+    return s_bad && s_baud == s_bad && now_ms() - s_baud_since >= s_bad_after;
+}
 
 static unsigned rnd(void)
 {
@@ -47,7 +58,7 @@ void serial_fs_port_write(const char *s, size_t n)
     char buf[SERIAL_FS_OUT_MAX + 8];
     if (n > sizeof(buf)) n = sizeof(buf);
     memcpy(buf, s, n);
-    if (s_bad && s_baud == s_bad) {
+    if (bad_now()) {
         for (size_t i = 0; i + 1 < n; i += 3) buf[i] = (char)(0x80 | rnd());
     } else if (s_noise) {
         if (rnd() % 23 == 0) {
@@ -63,6 +74,7 @@ void serial_fs_port_write(const char *s, size_t n)
 bool serial_fs_port_set_baud(uint32_t baud)
 {
     s_baud = baud;
+    s_baud_since = now_ms();
     return true;
 }
 
@@ -186,6 +198,7 @@ int main(void)
     }
     if (getenv("SERIAL_FS_NOISE")) s_noise = (unsigned)strtoul(getenv("SERIAL_FS_NOISE"), NULL, 10);
     if (getenv("SERIAL_FS_BAD")) s_bad = (uint32_t)strtoul(getenv("SERIAL_FS_BAD"), NULL, 10);
+    if (getenv("SERIAL_FS_BAD_AFTER")) s_bad_after = (uint32_t)strtoul(getenv("SERIAL_FS_BAD_AFTER"), NULL, 10);
     /* The boot log a board prints before it listens. */
     fputs("I (310) boot: a board starting\nI (320) app_main: Family mruby OS initialization complete\n", stdout);
     fflush(stdout);
@@ -205,7 +218,7 @@ int main(void)
         if (r > 0) {
             n = read(0, rx, sizeof(rx));
             if (n <= 0) return 0;
-            if (s_bad && s_baud == s_bad) {
+            if (bad_now()) {
                 for (ssize_t i = 0; i < n; i += 2) rx[i] ^= 0x20;
             } else if (s_noise && rnd() % 97 == 0) {
                 rx[rnd() % (unsigned)n] ^= 0x01;

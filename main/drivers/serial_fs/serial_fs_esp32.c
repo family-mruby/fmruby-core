@@ -11,7 +11,9 @@
 //   the log keeps going between our lines (both go through stdout's lock);
 // - takes the session state (about 11 KB) from the system pool (PSRAM);
 // - runs at priority 4 so a busy app does not let the receive ring overflow.
-// When the session ends (bye, reboot, a minute without a command) all of it
+// A faster speed the PC asked for goes back to the console's own after 5 s
+// without a command, so a PC that lost the session finds the board again at
+// 115200. When the session ends (bye, reboot, 15 s without a command) all of it
 // is given back and the console is as it was: same speed, no driver.
 //
 // The console must be a UART (CONFIG_ESP_CONSOLE_UART): the NARYA v3's S3
@@ -137,6 +139,7 @@ static void session_task(void *arg)
         serial_fs_init(s, SERIAL_FS_DEFAULT_BAUD, now_ms());
         serial_fs_line(s, s_wake, now_ms());
         uint8_t rx[128];
+        uint32_t backs = 0;
         while (!s->end) {
             // What has come, at once; wait (20 ms at most) only when nothing has.
             size_t avail = 0;
@@ -146,7 +149,16 @@ static void session_task(void *arg)
                 : uart_read_bytes(SERIAL_FS_UART, rx, avail < sizeof(rx) ? avail : sizeof(rx), 0);
             if (n > 0) serial_fs_feed(s, rx, (size_t)n, now_ms());
             serial_fs_tick(s, now_ms());
+            if (s->baud_backs != backs) {
+                backs = s->baud_backs;
+                FMRB_LOGW(TAG, "no command for %d s at the faster speed: back to %u baud",
+                          SERIAL_FS_BAUD_IDLE_MS / 1000, (unsigned)SERIAL_FS_DEFAULT_BAUD);
+            }
         }
+        static const char *const why[] = { "?", "bye", "reboot", "no command for 15 s" };
+        FMRB_LOGI(TAG, "session end (%s) at %u baud; back to %u",
+                  why[s->end_why >= 0 && s->end_why <= SERIAL_FS_END_IDLE ? s->end_why : 0],
+                  (unsigned)s->baud, (unsigned)SERIAL_FS_DEFAULT_BAUD);
         serial_fs_finish(s);
         reboot = s->reboot;
         fmrb_sys_free(s);

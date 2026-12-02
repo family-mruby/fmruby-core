@@ -39,8 +39,17 @@ extern "C" {
 #define SERIAL_FS_READ_MAX    65536  /* the largest read */
 #define SERIAL_FS_PATH_MAX    256
 #define SERIAL_FS_RPATH_MAX   300
-#define SERIAL_FS_IDLE_MS     60000  /* a session with no command for this long ends */
+#define SERIAL_FS_IDLE_MS     15000  /* a session with no command for this long ends */
 #define SERIAL_FS_BAUD_TRY_MS 2500   /* a new speed nobody uses for this long is undone */
+#define SERIAL_FS_BAUD_IDLE_MS 5000  /* a faster speed with no command for this long goes back to the start's */
+
+/* Why a session ended, and what the port may want to log. */
+enum {
+    SERIAL_FS_END_NONE = 0,
+    SERIAL_FS_END_BYE,
+    SERIAL_FS_END_REBOOT,
+    SERIAL_FS_END_IDLE,
+};
 
 /** The session's state. Big (about 11 KB): the caller puts it in PSRAM. */
 typedef struct {
@@ -66,10 +75,13 @@ typedef struct {
     uint32_t c_ms;
     /* Speeds. */
     uint32_t baud;
+    uint32_t baud_start;            /* the console's own speed */
     uint32_t baud_old;
+    uint32_t baud_backs;            /* times the speed went back for lack of commands (the port logs it) */
     uint32_t baud_deadline;         /* 0: the speed is settled */
     uint32_t last_ms;
-    bool end;                       /* bye, or idle */
+    bool end;                       /* bye, reboot, or idle */
+    int end_why;                    /* SERIAL_FS_END_* */
     bool reboot;                    /* reboot asked: the port restarts after the session */
 } serial_fs_t;
 
@@ -92,7 +104,7 @@ void serial_fs_init(serial_fs_t *s, uint32_t baud, uint32_t now_ms);
 void serial_fs_feed(serial_fs_t *s, const uint8_t *data, size_t n, uint32_t now_ms);
 /** One whole line (without its newline). */
 void serial_fs_line(serial_fs_t *s, char *line, uint32_t now_ms);
-/** Time passing: undoes an unconfirmed speed, ends an idle session. */
+/** Time passing: undoes an unconfirmed speed, goes back to the start's speed after a silence, ends an idle session. */
 void serial_fs_tick(serial_fs_t *s, uint32_t now_ms);
 /** Close what the session left open (a write not finished is dropped). */
 void serial_fs_finish(serial_fs_t *s);
