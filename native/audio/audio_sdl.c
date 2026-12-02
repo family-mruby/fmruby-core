@@ -29,11 +29,13 @@ static bool sdl_audio_open(const native_machine_t *m, char *why, size_t why_len)
 {
     (void)why;
     (void)why_len;
-    /* audio.output chose a sink (main_native.c sets PULSE_SINK): SDL's
-     * PulseAudio driver goes there (PipeWire's own driver would not read
-     * it; pipewire-pulse serves the PulseAudio one), else SDL's choice. */
+    /* audio.output is set: SDL's PulseAudio driver, to the sink it chose
+     * (main_native.c sets PULSE_SINK; PipeWire's own driver would not read
+     * it, pipewire-pulse serves the PulseAudio one) or the default one, a
+     * stream the sound server can move when the picture moves to another
+     * output ("display", sys_linux_pw_follow). Else SDL's choice. */
     const char *forced = getenv("SDL_AUDIODRIVER");
-    bool pulse = m->audio.output[0] != '\0' && getenv("PULSE_SINK") != NULL && (forced == NULL || forced[0] == '\0');
+    bool pulse = m->audio.output[0] != '\0' && (forced == NULL || forced[0] == '\0');
     int rc = -1;
     if (pulse) {
         setenv("SDL_AUDIODRIVER", "pulseaudio", 1);

@@ -69,6 +69,35 @@ bool sys_linux_pw_pick_sink(const char *list, const char *want, const char *outp
 bool sys_linux_pw_pick_profile(const char *cards, const char *output, char *card, size_t card_cap, char *profile,
                                size_t profile_cap, char *active, size_t active_cap);
 void sys_linux_pw_restore_profile(void);
+/* audio.output "display" while running: the picture moved to output (the
+ * HDMI monitor unplugged, the panel the main output now; or plugged back).
+ * On a thread of its own (pactl takes a moment): the sink for the new
+ * output (sys_linux_pw_plan), the card switched back to the profile it had
+ * before (when we switched it and it is still ours) or to HDMI, Family
+ * mruby's own streams moved there (pactl move-sink-input), the volume keys
+ * on it; one line says what. first is the output the start chose for.
+ * follow_env hands the main thread the new PULSE_SINK ("" none) once, for
+ * the programs started after. */
+void sys_linux_pw_follow(const char *first, const char *output);
+bool sys_linux_pw_follow_env(char *sink, size_t cap);
+/* The pure part: what to do for output, from `pactl list sinks` and
+ * `pactl list cards`, the card switched before and the profile we gave it
+ * ("" none). A digital output: its sink, or (none) a card to switch to
+ * an HDMI profile, or the default sink. Not digital (the panel): the
+ * default sink, restore when the switched card still has our profile. */
+typedef struct {
+    bool restore;            /* put the switched card back to its old profile first */
+    char card[128];          /* switch this card... */
+    char profile[128];       /* ...to this profile ("" no switch) */
+    char active[128];        /* ...whose profile is this now */
+    char sink[128];          /* the sink ("" the default; after a switch, picked again) */
+    char why[640];
+} sys_linux_pw_plan_t;
+void sys_linux_pw_plan(const char *sinks, const char *cards, const char *output, const char *switched_card,
+                       const char *switched_profile, sys_linux_pw_plan_t *p);
+/* The sink inputs of `pactl list sink-inputs` whose
+ * application.process.id is pid, into ids (at most max); the count. */
+int sys_linux_pw_our_inputs(const char *list, long pid, int *ids, int max);
 
 /* The PC's settings and notices (L14), from main_native.c after install:
  * start the Wi-Fi and Bluetooth threads (they connect when first asked),

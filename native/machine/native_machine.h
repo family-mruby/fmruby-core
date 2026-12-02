@@ -35,8 +35,16 @@
  *                             passed over mirrors it, turned by rotate,
  *                             wlroots' pointer included (the pointer stays
  *                             on the used one); else the first output,
- *                             turned by rotate. audio.output "display"
- *                             sends the sound to the used one's HDMI.
+ *                             turned by rotate. Unplugged while running
+ *                             (DRM): the mirror becomes the used one,
+ *                             turned by rotate (Family mruby's screen
+ *                             keeps its size; none left, the program
+ *                             ends); plugged in again: used again,
+ *                             unturned, the other mirroring it. Other
+ *                             outputs plugged in are not used. Nested,
+ *                             closing the window ends the program.
+ *                             audio.output "display" sends the sound to
+ *                             the used one's HDMI, and follows it.
  *              scale          "auto" (largest whole scale that fits; the
  *                             window's magnification 3 on sdl) or a number;
  *                             with screen.form "output" the divisor of the
@@ -98,7 +106,12 @@
  *                             ours. None (the panel, no such profile):
  *                             the default sink, said on one line. A sink's name
  *                             ("alsa_output....hdmi-stereo", pactl list
- *                             sinks short) that one. Only Family mruby's
+ *                             sinks short) that one. "display" follows
+ *                             the used output while running (HDMI
+ *                             unplugged: the card back to its old profile
+ *                             and the default sink; plugged back: HDMI
+ *                             again), Family mruby's stream moved there
+ *                             (pactl move-sink-input). Only Family mruby's
  *                             sound and the Linux programs it starts
  *                             (PULSE_SINK) go there, and the volume keys
  *                             move that sink; the system default stays

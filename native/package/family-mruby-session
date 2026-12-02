@@ -29,11 +29,14 @@
 # variable set there is passed on to the program). An HDMI monitor beside
 # the PC's own panel: FMRB_ARGS="--set display.output=HDMI-A-1" uses it
 # when it is plugged in at the start (unturned), else the panel; the panel
-# then mirrors it (the mouse pointer too). "--set audio.output=display"
+# then mirrors it (the mouse pointer too). Unplugged while running, the
+# panel takes over (turned by ROTATE); plugged back, it is used again and
+# the panel mirrors it. "--set audio.output=display"
 # also sends the sound to that monitor's HDMI (its sink, when the monitor
 # has speakers: Family mruby's sound and the Linux programs it starts; the
 # volume keys move that sink; when the card is on its analog profile it
-# is switched to the HDMI one and back at the exit; without one the
+# is switched to the HDMI one and back at the exit, and when the monitor
+# is unplugged; the sound follows the monitor in and out; without one the
 # default sink, said in the log); "--set audio.output=<sink name>"
 # (pactl list sinks short) a sink of your choice:
 #

@@ -52,7 +52,18 @@
  * over (the PC's panel) shows the same picture, turned by display.rotate,
  * without the CRT look: a mirror for the person at the PC, with wlroots'
  * cursor too (it is in the layout at the main output's place; the pointer
- * stays confined to the main output). One plugged in later is not taken.
+ * stays confined to the main output).
+ * Hotplug (DRM; the headless outputs of the checks, comp output add /
+ * remove): the main output unplugged with a mirror left, the mirror is the
+ * main output from then on, turned by display.rotate (the look, the
+ * pointer, the touch screens, the lock and a fullscreen window follow);
+ * none left, the session ends. The output named by display.output plugged
+ * in while another is the main one: it is the main one, unturned, and the
+ * other mirrors it, as at the start. Any other output plugged in is not
+ * used. Family mruby's screen keeps the size it had at the start; an
+ * output of another size shows it at its largest whole scale. Nested
+ * (another desktop's window), the window closing ends the session as
+ * before. audio.output "display" follows the main output (main_native.c).
  *
  * Pointer: over a hole (or a popup) it goes to that Linux window at the
  * output's own resolution, with wlroots' cursor (Family mruby's is hidden);
@@ -223,38 +234,158 @@ static void output_request_state(struct wl_listener *l, void *data)
     relayout();
 }
 
+/* An output that is a window in another desktop (the nested backends):
+ * its closing ends the session, as closing any program's window does. */
+static bool output_nested(struct wlr_output *out)
+{
+    if (wlr_output_is_wl(out)) return true;
+#if WLR_HAS_X11_BACKEND
+    if (wlr_output_is_x11(out)) return true;
+#endif
+    return false;
+}
+
+static void main_listeners_off(void)
+{
+    wl_list_remove(&s.output_frame.link);
+    wl_list_remove(&s.output_request_state.link);
+    wl_list_remove(&s.output_destroy.link);
+}
+
+static void use_output(struct wlr_output *out, int rotate);
+static void mirror_output(struct wlr_output *out, int rotate);
+static void mirror_drop(void);
+
+/* After the main output changed (unplugged, plugged back): the pointer
+ * onto it, a fullscreen Linux window told the new size, everything drawn
+ * again. The picture, the touch screens and the lock were laid out by
+ * use_output (relayout, touch_map_output). Family mruby's screen keeps its
+ * size (it is chosen once, at the start, from the first output): on an
+ * output of another size the frame is laid at its largest whole scale
+ * there, black around, as for any output. */
+static void main_changed(void)
+{
+    if (s.output == NULL) return;
+    wlr_cursor_map_to_output(s.cursor, s.output);
+    wlr_cursor_warp_closest(s.cursor, NULL, s.cursor->x, s.cursor->y);
+    lock_relayout();
+    window_t *w;
+    wl_list_for_each(w, &s.windows, link) {
+        if (!w->fs) continue;
+#if WLR_HAS_XWAYLAND
+        if (w->kind == WIN_X11) {
+            wlr_xwayland_surface_configure(w->xs, 0, 0, (uint16_t)s.route.out_w, (uint16_t)s.route.out_h);
+            continue;
+        }
+#endif
+        if (w->toplevel->base->initialized) wlr_xdg_toplevel_set_size(w->toplevel, s.route.out_w, s.route.out_h);
+    }
+    apply_layout();
+    recheck_pointer();
+    if (s.scene_output != NULL) wlr_damage_ring_add_whole(&s.scene_output->damage_ring);
+    wlr_output_schedule_frame(s.output);
+}
+
+/* The main output went and a mirror is left (the HDMI monitor unplugged,
+ * the PC's panel mirroring it): the panel is the main output from now on,
+ * turned by display.rotate as when it is used alone. Run when idle, after
+ * wlroots has taken the one that went out of the layout and the scene. */
+static void promote_mirror(void *data)
+{
+    (void)data;
+    s.promote_idle = NULL;
+    struct wlr_output *out = s.mirror_output;
+    if (s.output != NULL) return;
+    if (out == NULL) {
+        fprintf(stderr, "native: compositor: output %s gone and no other; quitting\n", s.gone_output);
+        s.quit = true;
+        return;
+    }
+    mirror_drop();
+    use_output(out, s.rotate);
+    main_changed();
+    fprintf(stderr, "native: compositor: output %s gone: %s is the main output now (%dx%d)\n", s.gone_output,
+            out->name, s.route.out_w, s.route.out_h);
+}
+
 static void output_destroy(struct wl_listener *l, void *data)
 {
     (void)l;
     (void)data;
-    wl_list_remove(&s.output_frame.link);
-    wl_list_remove(&s.output_request_state.link);
-    wl_list_remove(&s.output_destroy.link);
+    struct wlr_output *gone = s.output;
+    main_listeners_off();
     crt_output_gone();
     s.output = NULL;
     s.scene_output = NULL;
-    /* The nested window closed (or the display went): the session ends. */
-    fprintf(stderr, "native: compositor: the output went away; quitting\n");
+    snprintf(s.gone_output, sizeof(s.gone_output), "%s", gone->name);
+    /* A monitor unplugged with the panel mirroring it: the panel takes
+     * over. The nested window closed (or no other output): the session
+     * ends. */
+    if (!output_nested(gone) && s.mirror_output != NULL) {
+        if (s.promote_idle == NULL) s.promote_idle = wl_event_loop_add_idle(s.loop, promote_mirror, NULL);
+        if (s.promote_idle != NULL) return;
+    }
+    if (output_nested(gone)) fprintf(stderr, "native: compositor: the output went away; quitting\n");
+    else fprintf(stderr, "native: compositor: output %s gone and no other; quitting\n", gone->name);
     s.quit = true;
 }
 
-static void use_output(struct wlr_output *out, int rotate);
+/* The output named by display.output came (back) while another is the
+ * main one (the panel, after the monitor was unplugged or when it was not
+ * there at the start): it is the main output, unturned, and the panel
+ * mirrors it, as at the start. */
+static void take_named(struct wlr_output *out)
+{
+    struct wlr_output *old = s.output;
+    crt_output_leave();
+    main_listeners_off();
+    if (s.scene_output != NULL) wlr_scene_output_destroy(s.scene_output);
+    s.scene_output = NULL;
+    wlr_output_layout_remove(s.layout, old);
+    s.output = NULL;
+    if (s.mirror_output != NULL) mirror_drop();
+    use_output(out, 0);
+    mirror_output(old, s.rotate);
+    main_changed();
+    fprintf(stderr, "native: compositor: output %s back: main (%dx%d), %s mirrors it\n", out->name, s.route.out_w,
+            s.route.out_h, old->name);
+}
 
 static void new_output(struct wl_listener *l, void *data)
 {
     (void)l;
     struct wlr_output *out = data;
+    /* comp output add NAME: the checks' stand-in for a monitor plugged in
+     * (not advertised yet, so it may still be renamed). */
+    if (s.tool_output_name[0] != '\0') {
+        wlr_output_set_name(out, s.tool_output_name);
+        s.tool_output_name[0] = '\0';
+    }
+    bool named = s.want_output[0] != '\0' && strcmp(out->name, s.want_output) == 0;
+    if (s.started) {
+        /* Plugged in while running. */
+        if (named && s.output != NULL && !output_nested(s.output)) {
+            take_named(out);
+        } else {
+            fprintf(stderr, "native: compositor: output %s not used (%s)\n", out->name,
+                    s.want_output[0] == '\0' ? "display.output is not set; the first output stays the only one"
+                                             : "not display.output's");
+        }
+        return;
+    }
     if (s.output != NULL) {
-        fprintf(stderr, "native: compositor: output %s not used (one output in L8)\n", out->name);
+        /* The named one came first: the first one after it mirrors it. */
+        if (s.want_output[0] != '\0' && s.spare_output == NULL) s.spare_output = out;
+        else fprintf(stderr, "native: compositor: output %s not used (one output and its mirror)\n", out->name);
         return;
     }
     if (s.want_output[0] != '\0') {
-        if (strcmp(out->name, s.want_output) == 0) {
+        if (named) {
             use_output(out, 0);
         } else if (s.spare_output == NULL) {
             s.spare_output = out;    /* used after the start if the named one never comes */
         } else {
-            fprintf(stderr, "native: compositor: output %s not used (one output in L8)\n", out->name);
+            fprintf(stderr, "native: compositor: output %s not used (one output and its mirror)\n", out->name);
         }
         return;
     }
@@ -278,6 +409,21 @@ static void mirror_destroy(struct wl_listener *l, void *data)
     (void)data;
     wl_list_remove(&s.mirror_frame.link);
     wl_list_remove(&s.mirror_destroy.link);
+    fprintf(stderr, "native: compositor: output %s gone (it mirrored %s)\n", s.mirror_output->name,
+            s.output != NULL ? s.output->name : s.gone_output);
+    s.mirror_output = NULL;
+    s.mirror_scene_output = NULL;
+}
+
+/* The mirror stops mirroring (it is about to be the main output): out of
+ * the scene and the layout, its listeners off. */
+static void mirror_drop(void)
+{
+    if (s.mirror_output == NULL) return;
+    wl_list_remove(&s.mirror_frame.link);
+    wl_list_remove(&s.mirror_destroy.link);
+    if (s.mirror_scene_output != NULL) wlr_scene_output_destroy(s.mirror_scene_output);
+    wlr_output_layout_remove(s.layout, s.mirror_output);
     s.mirror_output = NULL;
     s.mirror_scene_output = NULL;
 }
@@ -358,7 +504,14 @@ static void use_output(struct wlr_output *out, int rotate)
                                                       WL_OUTPUT_TRANSFORM_180, WL_OUTPUT_TRANSFORM_270 };
     int turn = (rotate / 90) & 3;
     if (turn != 0) wlr_output_state_set_transform(&st, turns[turn]);
-    wlr_output_commit_state(out, &st);
+    if (!wlr_output_commit_state(out, &st) && s.mode_w > 0 && mode != NULL) {
+        /* display.mode is not for this output (a monitor's mode on the
+         * panel that took over from it): its preferred one. */
+        wlr_output_state_set_mode(&st, mode);
+        bool ok = wlr_output_commit_state(out, &st);
+        fprintf(stderr, "native: compositor: output %s: display.mode %dx%d refused; %s\n", out->name, s.mode_w,
+                s.mode_h, ok ? "its preferred mode" : "its preferred mode refused too");
+    }
     wlr_output_state_finish(&st);
 
     s.output = out;
@@ -376,6 +529,62 @@ static void use_output(struct wlr_output *out, int rotate)
     fprintf(stderr, "native: compositor: output %s %dx%d, rotate %d\n", out->name, out->width, out->height,
             rotate);
     relayout();
+}
+
+/* ------------------------------------------------- the outputs' tools */
+
+static void find_headless(struct wlr_backend *b, void *data)
+{
+    struct wlr_backend **found = data;
+    if (*found == NULL && wlr_backend_is_headless(b)) *found = b;
+}
+
+static int describe_output(char *out, size_t cap, const char *key, struct wlr_output *o)
+{
+    if (o == NULL) return snprintf(out, cap, " %s=-", key);
+    int ew = 0, eh = 0;
+    wlr_output_effective_resolution(o, &ew, &eh);
+    return snprintf(out, cap, " %s=%s:%dx%d", key, o->name, ew, eh);
+}
+
+bool output_tool(const char *a, char *out, size_t cap)
+{
+    if (strcmp(a, "outputs") == 0) {
+        int n = snprintf(out, cap, "OK");
+        if (n > 0 && (size_t)n < cap) n += describe_output(out + n, cap - (size_t)n, "main", s.output);
+        if (n > 0 && (size_t)n < cap) n += describe_output(out + n, cap - (size_t)n, "mirror", s.mirror_output);
+        if (n > 0 && (size_t)n < cap) snprintf(out + n, cap - (size_t)n, " want=%s\n", s.want_output[0] ? s.want_output : "-");
+        return true;
+    }
+    char name[32];
+    int w = 0, h = 0;
+    if (sscanf(a, "output add %31s %dx%d", name, &w, &h) == 3) {
+        struct wlr_backend *hb = NULL;
+        if (wlr_backend_is_headless(s.backend)) hb = s.backend;
+        else wlr_multi_for_each_backend(s.backend, find_headless, &hb);
+        if (hb == NULL || w <= 0 || h <= 0) {
+            snprintf(out, cap, "ERR comp output add: %s\n", hb == NULL ? "not the headless backend" : "WxH");
+            return true;
+        }
+        snprintf(s.tool_output_name, sizeof(s.tool_output_name), "%s", name);
+        struct wlr_output *o = wlr_headless_add_output(hb, (unsigned)w, (unsigned)h);
+        s.tool_output_name[0] = '\0';
+        snprintf(out, cap, o != NULL ? "OK\n" : "ERR comp output add: wlroots made none\n");
+        return true;
+    }
+    if (sscanf(a, "output remove %31s", name) == 1) {
+        struct wlr_output *o = NULL;
+        if (s.output != NULL && strcmp(s.output->name, name) == 0) o = s.output;
+        else if (s.mirror_output != NULL && strcmp(s.mirror_output->name, name) == 0) o = s.mirror_output;
+        if (o == NULL || !wlr_output_is_headless(o)) {
+            snprintf(out, cap, "ERR comp output remove: %s\n", o == NULL ? "no such output in use" : "not a headless output");
+            return true;
+        }
+        wlr_output_destroy(o);
+        snprintf(out, cap, "OK\n");
+        return true;
+    }
+    return false;
 }
 
 /* ----------------------------------------------------- the autostart */
@@ -658,6 +867,7 @@ static bool wlr_open(const native_machine_t *m, char *why, size_t why_len)
         snprintf(why, why_len, "the wlroots backend did not start");
         return false;
     }
+    s.started = true;
     /* display.output named an output that was not there: the first one.
      * It was there: the first one passed over mirrors it. */
     if (s.output == NULL && s.spare_output != NULL) {

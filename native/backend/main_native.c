@@ -404,6 +404,8 @@ static void install_quit_signals(void)
     sigaction(SIGTERM, &sa, NULL);
 }
 
+static void audio_output_follow(const native_output_t *out);
+
 /* The machine's frames onto the output until something says quit. */
 static int main_loop(const native_output_t *out)
 {
@@ -417,6 +419,7 @@ static int main_loop(const native_output_t *out)
     bool quit = false;
     while (!quit) {
         quit |= out->pump(LOOP_WAIT_MS);
+        audio_output_follow(out);
         bool changed = false;
         if (native_frame_seq() != shown) {
             int nw = 0, nh = 0;
@@ -537,6 +540,31 @@ static void files_place(const char *value, bool home, char *out, size_t out_len)
     snprintf(out, out_len, "%s", dir);
 }
 
+/* audio.output "display": the output the sound follows (its name), and
+ * whether it does. */
+static bool s_audio_follow;
+static char s_audio_on[64];
+
+/* From the main loop: the picture went to another output (the compositor's
+ * hotplug): the sound follows on the sound server's thread
+ * (sys_linux_pw_follow), and the programs started after it get its sink. */
+static void audio_output_follow(const native_output_t *out)
+{
+    if (!s_audio_follow) return;
+    const char *name = out->output_name();
+    if (name != NULL && strcmp(name, s_audio_on) != 0) {
+        char first[64];
+        snprintf(first, sizeof(first), "%s", s_audio_on);
+        snprintf(s_audio_on, sizeof(s_audio_on), "%s", name);
+        sys_linux_pw_follow(first, name);
+    }
+    char sink[128];
+    if (sys_linux_pw_follow_env(sink, sizeof(sink))) {
+        if (sink[0] != '\0') setenv("PULSE_SINK", sink, 1);
+        else unsetenv("PULSE_SINK");
+    }
+}
+
 /* audio.output (native_machine.h): the sink the sound goes to, as
  * PULSE_SINK before SDL opens the sound (the Linux programs started from
  * here inherit it); "" leaves the default sink. Every outcome is one line. */
@@ -549,6 +577,11 @@ static void audio_output_choose(const native_machine_t *m, const native_output_t
         return;
     }
     const char *name = out->output_name != NULL ? out->output_name() : NULL;
+    /* "display" follows the picture when the main output changes
+     * (audio_output_follow): the compositor's HDMI monitor unplugged or
+     * plugged back. */
+    s_audio_follow = strcmp(m->audio.output, "display") == 0 && out->output_name != NULL;
+    snprintf(s_audio_on, sizeof(s_audio_on), "%s", name != NULL ? name : "");
     char sink[128], why[320];
     if (sys_linux_pw_choose_sink(m->audio.output, name, sink, sizeof(sink), why, sizeof(why))) {
         setenv("PULSE_SINK", sink, 1);

@@ -357,6 +357,29 @@ exit_key = "esc_long"     # keys のメニューで Esc の長押しがプログ
   音量のキーはその sink を動かす (pactl)。音は DISPLAY を外して開く
   (PulseAudio のクライアントが自分の Xwayland の設定を読みに行き、入れ子で
   固まったため)。項目の説明は native/machine/native_machine.h。
+  **抜き差し (2026-12-02)**: DRM で `display.output` の出力が抜けたら終わらず、
+  鏡の出力 (液晶) が描く出力になる (`display.rotate` で回す、単独で使うときと
+  同じ)。絵の配置・ポインタ・タッチ・画面ロック・全画面の Linux の Window・
+  CRT の見た目 (新しい出力でかけ直す) が付いていき、ログに
+  `output HDMI-A-1 gone: DSI-1 is the main output now` の 1 行。Family mruby の
+  画面の大きさは起動時に決めたまま (GPD は HDMI 1920x1080 も回した液晶も
+  1920x1080 で同じ)。大きさの違う出力では最大の整数倍で真ん中に出し、
+  周りは黒。出力が何も残らなければ今までどおり終わる。`display.output` の
+  出力が走行中に挿さったら、それを回さずに描く出力にし、液晶はまた鏡になる
+  (`output HDMI-A-1 back: main, DSI-1 mirrors it`)。それ以外の出力が挿さっても
+  使わない (`display.output` が空のときも。鏡にはしない、1 行で言う)。入れ子
+  (別のデスクトップの Window) は今までどおり Window を閉じたら終わる。
+  `audio.output = "display"` の音も付いていく: 描く出力が液晶になったら、
+  こちらで HDMI へ切り替えたカードを前のプロファイルへ戻し (まだこちらの
+  ものなら)、既定の sink へ。HDMI に戻ったら HDMI の sink (無ければまた
+  カードを HDMI へ切り替える)。鳴っている Family mruby の音は
+  `pactl move-sink-input` で新しい sink へ動かす (SDL の音を開き直さない。
+  そのため `audio.output` があるときは SDL を常に PulseAudio の口で開く)。
+  後から起動する Linux のアプリ向けに PULSE_SINK も替える。pactl は別の
+  スレッドで走らせ、コンポジタを待たせない。決め方は sys_linux_pw_plan
+  (`rake native:test` に試験)、抜き差しは test/native/wl/wl_hotplug_check.rb
+  (headless の出力を `comp output add / remove` で足し引き、`rake regress:wl`)。
+  GPD の実機 (DRM の抜き差し・音の移り) はユーザの確認待ち。
 - **注意: 画面の取り込みと打鍵の送り込みは、どのアプリにも開いている**
   (2026-10-28 ユーザ判断で現状維持、sway など wlroots 系の既定と同じ)。
   写しの口 (wlr-screencopy、ext-image-copy-capture、L14) と、仮想キーボード・

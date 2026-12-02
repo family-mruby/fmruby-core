@@ -34,14 +34,28 @@ static void lock_cover_size(void)
     wlr_scene_rect_set_size(s.lk.cover, box.width, box.height);
 }
 
+static void lock_focus(struct wlr_surface *surf);
+
 void lock_relayout(void)
 {
     lock_cover_size();
     lock_surface_t *ls;
+    struct wlr_surface *primary = NULL;
     wl_list_for_each(ls, &s.lk.surfaces, link) {
         int ew = 0, eh = 0;
         if (ls->wlr->output != NULL) wlr_output_effective_resolution(ls->wlr->output, &ew, &eh);
         if (ew > 0 && eh > 0) wlr_session_lock_surface_v1_configure(ls->wlr, (uint32_t)ew, (uint32_t)eh);
+        /* The main output may have changed (HDMI unplugged or back): only
+         * its surface shows and takes the keyboard. */
+        struct wlr_box b = { 0 };
+        if (ls->wlr->output != NULL) wlr_output_layout_get_box(s.layout, ls->wlr->output, &b);
+        wlr_scene_node_set_position(&ls->tree->node, b.x, b.y);
+        wlr_scene_node_set_enabled(&ls->tree->node, lock_primary(ls));
+        if (lock_primary(ls) && ls->wlr->surface->mapped) primary = ls->wlr->surface;
+    }
+    if (s.lk.locked && primary != NULL && s.lk.focus != primary) {
+        lock_focus(primary);
+        lock_motion((uint32_t)now_ms());
     }
 }
 

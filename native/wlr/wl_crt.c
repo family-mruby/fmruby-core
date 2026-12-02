@@ -697,6 +697,11 @@ done:
     return true;
 }
 
+void crt_output_leave(void)
+{
+    crt_stop();
+}
+
 void crt_output_gone(void)
 {
     crt_drop_last();

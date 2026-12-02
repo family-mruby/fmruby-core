@@ -32,7 +32,10 @@
 #include <linux/input-event-codes.h>
 #include <wayland-server-core.h>
 #include <wlr/backend.h>
+#include <wlr/backend/headless.h>
+#include <wlr/backend/multi.h>
 #include <wlr/backend/session.h>
+#include <wlr/backend/wayland.h>
 #include <wlr/config.h>
 #include <wlr/interfaces/wlr_buffer.h>
 #include <wlr/interfaces/wlr_keyboard.h>
@@ -68,6 +71,9 @@
 #include <wlr/version.h>
 #if WLR_HAS_LIBINPUT_BACKEND
 #include <wlr/backend/libinput.h>
+#endif
+#if WLR_HAS_X11_BACKEND
+#include <wlr/backend/x11.h>
 #endif
 #if WLR_HAS_XWAYLAND
 #include <wlr/xwayland.h>
@@ -218,7 +224,7 @@ struct output_wlr_state {
     struct wlr_scene *scene;
     struct wlr_scene_output_layout *scene_layout;
     struct wlr_output_layout *layout;
-    struct wlr_output *output;              /* the one output used */
+    struct wlr_output *output;              /* the output used (the main one) */
     struct wlr_scene_output *scene_output;
     struct wlr_scene_rect *black;
     struct wlr_scene_tree *windows_tree;
@@ -240,6 +246,10 @@ struct output_wlr_state {
     struct wlr_output *mirror_output;       /* that output showing the same picture (display.output found) */
     struct wlr_scene_output *mirror_scene_output;
     struct wl_listener mirror_frame, mirror_destroy;
+    bool started;                           /* the backend has started (its first outputs are in) */
+    struct wl_event_source *promote_idle;   /* the main output went: the mirror takes over (idle) */
+    char gone_output[32];                   /* ...the name of the one that went */
+    char tool_output_name[32];              /* comp output add: the name the next output gets */
     int mode_w, mode_h, mode_hz;            /* display.mode, 0x0 = the output's preferred */
 #if WLR_HAS_XWAYLAND
     struct wlr_xwayland *xwayland;          /* NULL: none (not installed, or failed) */
@@ -355,6 +365,9 @@ extern struct output_wlr_state s;
 
 /* output_wlr.c */
 uint64_t now_ms(void);
+/* comp outputs / comp output add|remove: the outputs, and headless ones
+ * added and removed while running (the hotplug checks). */
+bool output_tool(const char *a, char *out, size_t cap);
 const char *renderer_name(void);
 window_t *window_by_id(int id);
 int toplevel_id(const struct wlr_xdg_toplevel *t);
@@ -436,6 +449,9 @@ void crt_init(const native_machine_t *m);
  * nothing to draw); false for the plain wlr_scene_output_commit. */
 bool crt_frame(void);
 void crt_output_gone(void);
+/* The main output is about to become a mirror (an output named by
+ * display.output came back): the look leaves it, drawn plainly again. */
+void crt_output_leave(void);
 /* Switch while running (C5 calls it from the desktop's settings): look
  * "sharp" / "crt" or NULL to keep it; strengths in comp_crt_t's order
  * (COMP_CRT_N of them, 0..100, -1 keeps one) or NULL. False with why. */

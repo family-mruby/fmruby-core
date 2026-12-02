@@ -332,6 +332,7 @@ bool wlr_ctl(const char *req, char *out, size_t cap)
         return true;
     }
     if (touch_tool(a, out, cap)) return true;
+    if (output_tool(a, out, cap)) return true;
     if (strncmp(a, "apps", 4) == 0 || strncmp(a, "app ", 4) == 0) {
         apps_ctl(a, out, cap);
         return true;
@@ -352,7 +353,7 @@ bool wlr_ctl(const char *req, char *out, size_t cap)
     } else if (sscanf(a, "scroll %d", &n) == 1) {
         tool_scroll(n);
     } else {
-        snprintf(out, cap, "ERR comp: info, stats [reset], clip, crt [k=v ...], key CODE 1|0, move X Y, button B 1|0, click X Y, wheel N, scroll D, touch ...\n");
+        snprintf(out, cap, "ERR comp: info, stats [reset], clip, crt [k=v ...], key CODE 1|0, move X Y, button B 1|0, click X Y, wheel N, scroll D, touch ..., outputs, output add NAME WxH, output remove NAME\n");
         return true;
     }
     wl_display_flush_clients(s.display);

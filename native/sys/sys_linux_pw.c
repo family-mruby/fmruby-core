@@ -202,11 +202,14 @@ static int run_tool(char *const argv[], char *out, size_t cap)
     return -1;
 }
 
-/* The sink pactl works on: audio.output's (set before open, never after),
- * else the default. */
-static char *pactl_sink(void)
+/* The sink pactl works on, into buf: audio.output's (set before open, and
+ * again when the picture moves to another output), else the default. */
+static char *pactl_sink(char *buf, size_t cap)
 {
-    return s_pw.sink[0] != '\0' ? s_pw.sink : (char *)"@DEFAULT_SINK@";
+    pthread_mutex_lock(&s_pw.lock);
+    snprintf(buf, cap, "%s", s_pw.sink[0] != '\0' ? s_pw.sink : "@DEFAULT_SINK@");
+    pthread_mutex_unlock(&s_pw.lock);
+    return buf;
 }
 
 static bool read_now(pw_tool_t tool, double *volume, bool *muted)
@@ -217,10 +220,12 @@ static bool read_now(pw_tool_t tool, double *volume, bool *muted)
         return run_tool(argv, out, sizeof(out)) == 0 && sys_linux_pw_parse_wpctl(out, volume, muted);
     }
     if (tool == PW_PACTL) {
-        char *const av[] = { "pactl", "get-sink-volume", pactl_sink(), NULL };
+        char sk[128];
+        pactl_sink(sk, sizeof(sk));
+        char *const av[] = { "pactl", "get-sink-volume", sk, NULL };
         int pc = 0;
         if (run_tool(av, out, sizeof(out)) != 0 || !sys_linux_pw_parse_pactl_volume(out, &pc)) return false;
-        char *const am[] = { "pactl", "get-sink-mute", pactl_sink(), NULL };
+        char *const am[] = { "pactl", "get-sink-mute", sk, NULL };
         bool mu = false;
         if (run_tool(am, out, sizeof(out)) != 0 || !sys_linux_pw_parse_pactl_mute(out, &mu)) return false;
         *volume = pc / 100.0;
@@ -244,13 +249,15 @@ static void set_now(pw_tool_t tool, bool volume, double v, bool mute, bool m)
             run_tool(argv, out, sizeof(out));
         }
     } else if (tool == PW_PACTL) {
+        char sk[128];
+        pactl_sink(sk, sizeof(sk));
         if (volume) {
             snprintf(arg, sizeof(arg), "%d%%", (int)(v * 100 + 0.5));
-            char *const argv[] = { "pactl", "set-sink-volume", pactl_sink(), arg, NULL };
+            char *const argv[] = { "pactl", "set-sink-volume", sk, arg, NULL };
             run_tool(argv, out, sizeof(out));
         }
         if (mute) {
-            char *const argv[] = { "pactl", "set-sink-mute", pactl_sink(), m ? "1" : "0", NULL };
+            char *const argv[] = { "pactl", "set-sink-mute", sk, m ? "1" : "0", NULL };
             run_tool(argv, out, sizeof(out));
         }
     }
@@ -614,6 +621,8 @@ bool sys_linux_pw_pick_profile(const char *cards, const char *output, char *card
     return best >= 0;
 }
 
+static void restore_profile(void);
+
 /* The card audio.output switched (restored at a clean exit), "" none. */
 static struct {
     char card[128];
@@ -675,7 +684,7 @@ static bool switch_card_and_pick(char *list, size_t lcap, const char *want, cons
         struct timespec ts = { 0, 100 * 1000000L };
         nanosleep(&ts, NULL);
     }
-    sys_linux_pw_restore_profile();
+    restore_profile();
     return false;
 }
 
@@ -697,11 +706,28 @@ bool sys_linux_pw_choose_sink(const char *want, const char *output, char *sink, 
         if (!ok) snprintf(why, why_cap, "%s; no card has an available HDMI profile to switch to", why2);
     }
     free(list);
-    if (ok) snprintf(s_pw.sink, sizeof(s_pw.sink), "%s", sink);
+    if (ok) {
+        pthread_mutex_lock(&s_pw.lock);
+        snprintf(s_pw.sink, sizeof(s_pw.sink), "%s", sink);
+        pthread_mutex_unlock(&s_pw.lock);
+    }
     return ok;
 }
 
+/* The follower (sys_linux_pw_follow) holds this while it changes sinks and
+ * profiles; the exit's restore waits for it. */
+static pthread_mutex_t s_apply_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static void restore_profile(void);
+
 void sys_linux_pw_restore_profile(void)
+{
+    pthread_mutex_lock(&s_apply_lock);
+    restore_profile();
+    pthread_mutex_unlock(&s_apply_lock);
+}
+
+static void restore_profile(void)
 {
     if (s_card.card[0] == '\0') return;
     char *list = malloc(128 * 1024);
@@ -723,4 +749,195 @@ void sys_linux_pw_restore_profile(void)
     }
     free(list);
     s_card.card[0] = '\0';
+}
+
+/* ---- audio.output "display" following the picture (hotplug) ---- */
+
+void sys_linux_pw_plan(const char *sinks, const char *cards, const char *output, const char *switched_card,
+                       const char *switched_profile, sys_linux_pw_plan_t *p)
+{
+    memset(p, 0, sizeof(*p));
+    int n = 0;
+    const char *on = output != NULL && output[0] != '\0' ? output : "no named output";
+    if (!output_digital(output, &n)) {
+        /* The panel: the default sink, the card back to the profile it had
+         * before we switched it (when it still has ours). */
+        char now[128] = "";
+        if (switched_card != NULL && switched_card[0] != '\0' && cards != NULL &&
+            card_active_profile(cards, switched_card, now, sizeof(now)) && switched_profile != NULL &&
+            strcmp(now, switched_profile) == 0) {
+            p->restore = true;
+        }
+        snprintf(p->why, sizeof(p->why), "the picture is on %s, not HDMI or DisplayPort: the default sink%s", on,
+                 p->restore ? " (the card back to its profile first)" : "");
+        return;
+    }
+    char why[320];
+    if (sinks != NULL && sys_linux_pw_pick_sink(sinks, "display", output, p->sink, sizeof(p->sink), why, sizeof(why))) {
+        snprintf(p->why, sizeof(p->why), "%s", why);
+        return;
+    }
+    p->sink[0] = '\0';
+    if (cards != NULL && sys_linux_pw_pick_profile(cards, output, p->card, sizeof(p->card), p->profile,
+                                                   sizeof(p->profile), p->active, sizeof(p->active))) {
+        snprintf(p->why, sizeof(p->why), "%s; card %s to %s", why, p->card, p->profile);
+        return;
+    }
+    snprintf(p->why, sizeof(p->why), "%s; no HDMI profile to switch to: the default sink", why);
+}
+
+int sys_linux_pw_our_inputs(const char *list, long pid, int *ids, int max)
+{
+    int n = 0;
+    char want[48];
+    snprintf(want, sizeof(want), "application.process.id = \"%ld\"", pid);
+    for (const char *p = list; (p = strstr(p, "Sink Input #")) != NULL;) {
+        int id = atoi(p + 12);
+        const char *e = strstr(p + 12, "\nSink Input #");
+        if (e == NULL) e = p + strlen(p);
+        const char *hit = strstr(p, want);
+        if (hit != NULL && hit < e && n < max) ids[n++] = id;
+        p = e;
+    }
+    return n;
+}
+
+static struct {
+    pthread_mutex_t lock;
+    pthread_cond_t cond;
+    bool started;
+    char want[64];          /* the output the picture is on now */
+    char done[64];          /* the one the sound follows */
+    bool env_ready;         /* a new PULSE_SINK for the main thread */
+    char env_sink[128];
+} s_follow = { .lock = PTHREAD_MUTEX_INITIALIZER, .cond = PTHREAD_COND_INITIALIZER };
+
+/* Family mruby's own streams moved to sink ("" the default). The count. */
+static int move_ours(const char *sink, char *list, size_t lcap)
+{
+    char *const ls[] = { "pactl", "list", "sink-inputs", NULL };
+    if (run_tool(ls, list, lcap) != 0) return 0;
+    int ids[16];
+    int n = sys_linux_pw_our_inputs(list, (long)getpid(), ids, 16);
+    int moved = 0;
+    for (int i = 0; i < n; i++) {
+        char id[16], out[128];
+        snprintf(id, sizeof(id), "%d", ids[i]);
+        char *const mv[] = { "pactl", "move-sink-input", id, (char *)(sink[0] != '\0' ? sink : "@DEFAULT_SINK@"), NULL };
+        if (run_tool(mv, out, sizeof(out)) == 0) moved++;
+    }
+    return moved;
+}
+
+static void follow_apply(const char *output)
+{
+    size_t lcap = 128 * 1024;
+    char *sinks = malloc(lcap), *cards = malloc(lcap);
+    if (sinks == NULL || cards == NULL) {
+        free(sinks);
+        free(cards);
+        return;
+    }
+    char *const ls[] = { "pactl", "list", "sinks", NULL };
+    char *const lc[] = { "pactl", "list", "cards", NULL };
+    if (run_tool(ls, sinks, lcap) != 0) {
+        fprintf(stderr, "native: audio: the picture on %s; pactl did not answer, the sound stays\n", output);
+        free(sinks);
+        free(cards);
+        return;
+    }
+    if (run_tool(lc, cards, lcap) != 0) cards[0] = '\0';
+    pthread_mutex_lock(&s_apply_lock);
+    sys_linux_pw_plan_t plan;
+    sys_linux_pw_plan(sinks, cards, output, s_card.card, s_card.new_profile, &plan);
+    /* Off HDMI: the card we switched back (restore_profile does it only
+     * while the card still has our profile, and says either way). */
+    int digital_n = 0;
+    if (!output_digital(output, &digital_n) && s_card.card[0] != '\0') restore_profile();
+    char sink[128];
+    snprintf(sink, sizeof(sink), "%s", plan.sink);
+    if (plan.profile[0] != '\0') {
+        char *const set[] = { "pactl", "set-card-profile", plan.card, plan.profile, NULL };
+        char out[256], why[320];
+        if (run_tool(set, out, sizeof(out)) != 0) {
+            fprintf(stderr, "native: audio: card %s: the profile %s was refused (it stays %s)\n", plan.card,
+                    plan.profile, plan.active);
+        } else {
+            fprintf(stderr, "native: audio: card %s: profile %s -> %s (an HDMI sink for %s)\n", plan.card,
+                    plan.active, plan.profile, output);
+            /* Recorded only when it is not ours already (the first switch
+             * keeps the profile from before it). */
+            if (s_card.card[0] == '\0' || strcmp(s_card.card, plan.card) != 0) {
+                snprintf(s_card.card, sizeof(s_card.card), "%s", plan.card);
+                snprintf(s_card.old_profile, sizeof(s_card.old_profile), "%s", plan.active);
+            }
+            snprintf(s_card.new_profile, sizeof(s_card.new_profile), "%s", plan.profile);
+            for (int i = 0; i < 10 && sink[0] == '\0'; i++) {
+                if (!list_sinks_pick(sinks, lcap, "display", output, sink, sizeof(sink), why, sizeof(why))) {
+                    sink[0] = '\0';
+                    struct timespec ts = { 0, 100 * 1000000L };
+                    nanosleep(&ts, NULL);
+                }
+            }
+            if (sink[0] != '\0') snprintf(plan.why, sizeof(plan.why), "%s", why);
+        }
+    }
+    pthread_mutex_lock(&s_pw.lock);
+    snprintf(s_pw.sink, sizeof(s_pw.sink), "%s", sink);
+    /* A sink by name is pactl's (wpctl takes the default or an id). */
+    if (sink[0] != '\0' && s_pw.tool == PW_WPCTL) s_pw.tool = PW_PACTL;
+    s_pw.read_ms = 0;
+    pthread_mutex_unlock(&s_pw.lock);
+    int moved = move_ours(sink, sinks, lcap);
+    pthread_mutex_unlock(&s_apply_lock);
+    fprintf(stderr, "native: audio: the picture on %s: %s%s (%d stream%s of ours moved)\n", output,
+            sink[0] != '\0' ? "out of " : "", plan.why, moved, moved == 1 ? "" : "s");
+    pthread_mutex_lock(&s_follow.lock);
+    snprintf(s_follow.env_sink, sizeof(s_follow.env_sink), "%s", sink);
+    s_follow.env_ready = true;
+    pthread_mutex_unlock(&s_follow.lock);
+    free(sinks);
+    free(cards);
+}
+
+static void *follower(void *arg)
+{
+    (void)arg;
+    pthread_mutex_lock(&s_follow.lock);
+    for (;;) {
+        while (strcmp(s_follow.want, s_follow.done) == 0) pthread_cond_wait(&s_follow.cond, &s_follow.lock);
+        char output[64];
+        snprintf(output, sizeof(output), "%s", s_follow.want);
+        pthread_mutex_unlock(&s_follow.lock);
+        follow_apply(output);
+        pthread_mutex_lock(&s_follow.lock);
+        snprintf(s_follow.done, sizeof(s_follow.done), "%s", output);
+    }
+    return NULL;
+}
+
+void sys_linux_pw_follow(const char *first, const char *output)
+{
+    pthread_mutex_lock(&s_follow.lock);
+    if (!s_follow.started) {
+        snprintf(s_follow.done, sizeof(s_follow.done), "%s", first != NULL ? first : "");
+        pthread_t t;
+        if (pthread_create(&t, NULL, follower, NULL) == 0) {
+            pthread_detach(t);
+            s_follow.started = true;
+        }
+    }
+    snprintf(s_follow.want, sizeof(s_follow.want), "%s", output);
+    pthread_cond_signal(&s_follow.cond);
+    pthread_mutex_unlock(&s_follow.lock);
+}
+
+bool sys_linux_pw_follow_env(char *sink, size_t cap)
+{
+    pthread_mutex_lock(&s_follow.lock);
+    bool ready = s_follow.env_ready;
+    if (ready) snprintf(sink, cap, "%s", s_follow.env_sink);
+    s_follow.env_ready = false;
+    pthread_mutex_unlock(&s_follow.lock);
+    return ready;
 }
