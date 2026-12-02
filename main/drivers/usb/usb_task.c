@@ -8,6 +8,7 @@
 #include "fmrb_rtos.h"
 #include "fmrb_task_config.h"
 #include "fmrb_log.h"
+#include "fmrb_printf.h"
 #include "usb_task.h"
 #include "host_task.h"
 #include "boot.h"
@@ -877,7 +878,7 @@ static void process_mouse_report(hid_device_info_t *device, const uint8_t *data,
             int pos = 0;
             int dump_len = (len > 32) ? 32 : (int)len;
             for (int i = 0; i < dump_len && pos < (int)sizeof(hex) - 3; i++) {
-                pos += snprintf(hex + pos, sizeof(hex) - pos, "%02X ", data[i]);
+                pos += fmrb_snprintf(hex + pos, sizeof(hex) - pos, "%02X ", data[i]);
             }
             FMRB_LOGW(TAG, "DUMP slot=%d len=%d: %s", slot_index, (int)len, hex);
             device->dump_count++;
@@ -908,7 +909,7 @@ static void process_mouse_report(hid_device_info_t *device, const uint8_t *data,
         int pos = 0;
         int dump_len = (len > 16) ? 16 : (int)len;
         for (int i = 0; i < dump_len && pos < (int)sizeof(hex) - 3; i++) {
-            pos += snprintf(hex + pos, sizeof(hex) - pos, "%02X ", data[i]);
+            pos += fmrb_snprintf(hex + pos, sizeof(hex) - pos, "%02X ", data[i]);
         }
         FMRB_LOGD(TAG, "Mouse report slot=%d len=%d: %s", slot_index, (int)len, hex);
     }

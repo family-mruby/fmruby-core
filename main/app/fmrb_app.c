@@ -14,6 +14,7 @@
 #include "fmrb_hal.h"
 #include "fmrb_rtos.h"
 #include "fmrb_log.h"
+#include "fmrb_printf.h"
 #include "fmrb_app.h"
 #include "fmrb_app_uart.h"
 #if !defined(FMRB_PLATFORM_HOSTED)
@@ -685,7 +686,7 @@ void fmrb_app_dump_vm_pools(void)
            sp_oom_die when its pool cannot satisfy an allocation, so its headroom
            is the number to watch. ExcHW = begin/catch stack depth high-waters
            (Spinel only), the observations SP_EXC_STACK_MAX is sized from. */
-        snprintf(rows[count].name, sizeof(rows[count].name), "%s", ctx->app_name);
+        fmrb_snprintf(rows[count].name, sizeof(rows[count].name), "%s", ctx->app_name);
         rows[count].vm = ctx->vm_type == FMRB_VM_TYPE_NATIVE ? "spx" : "mrb";
         rows[count].used = (unsigned)used;
         rows[count].free_bytes = (unsigned)free_bytes;
@@ -703,7 +704,7 @@ void fmrb_app_dump_vm_pools(void)
         if (ctx->vm_type == FMRB_VM_TYPE_NATIVE) {
             int exc_hw = 0, catch_hw = 0;
             if (fmrb_spinel_instance_exc_hw(ctx->est, &exc_hw, &catch_hw) == 0) {
-                snprintf(rows[count].exc_hw, sizeof(rows[count].exc_hw), "%d/%d", exc_hw, catch_hw);
+                fmrb_snprintf(rows[count].exc_hw, sizeof(rows[count].exc_hw), "%d/%d", exc_hw, catch_hw);
             }
         }
 #endif
@@ -742,7 +743,7 @@ static void set_last_error(fmrb_app_task_context_t *ctx, const char *plain_msg, 
     s_last_error_name[sizeof(s_last_error_name) - 1] = '\0';
 
     size_t pos = 0;
-    pos += snprintf(s_last_error_msg + pos, FMRB_ERROR_BUF_SIZE - pos, "%s", plain_msg);
+    pos += fmrb_snprintf(s_last_error_msg + pos, FMRB_ERROR_BUF_SIZE - pos, "%s", plain_msg);
 
     // Append backtrace if exception is available
     if (mrb && mrb->exc) {
@@ -752,7 +753,7 @@ static void set_last_error(fmrb_app_task_context_t *ctx, const char *plain_msg, 
             for (mrb_int i = 0; i < bt_len && pos < FMRB_ERROR_BUF_SIZE - 2; i++) {
                 mrb_value line = mrb_ary_ref(mrb, bt, i);
                 if (mrb_string_p(line)) {
-                    pos += snprintf(s_last_error_msg + pos, FMRB_ERROR_BUF_SIZE - pos,
+                    pos += fmrb_snprintf(s_last_error_msg + pos, FMRB_ERROR_BUF_SIZE - pos,
                                    "\n%s", RSTRING_PTR(line));
                 }
             }
@@ -1605,7 +1606,7 @@ static fmrb_err_t launch_claim(fmrb_app_task_context_t* ctx) {
                   ctx->app_name, same_group->app_name, (int)same_group->app_id,
                   ctx->exclusive_group);
         char msg[128];
-        snprintf(msg, sizeof(msg),
+        fmrb_snprintf(msg, sizeof(msg),
                  "%s is already running.\n"
                  "Only one \"%s\" app can run at a time.",
                  same_group->app_name, ctx->exclusive_group);
@@ -2300,7 +2301,7 @@ fmrb_err_t fmrb_app_spawn(const fmrb_spawn_attr_t* attr, int32_t* out_id) {
         // Per-app internal-RAM cost lands in the same M-1 table as the boot
         // steps; diff against the previous line to price one app.
         char label[48];
-        snprintf(label, sizeof(label), "spawn:%s", ctx->app_name);
+        fmrb_snprintf(label, sizeof(label), "spawn:%s", ctx->app_name);
         fmrb_mem_log_boot_snapshot(label);
     }
     return FMRB_OK;

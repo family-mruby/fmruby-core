@@ -28,6 +28,7 @@
 #include "hw_proxy.h"
 #include "hw_proxy_internal.h"
 #include "fmrb_log.h"
+#include "fmrb_printf.h"
 #include "sdkconfig.h"
 
 #define TAG "fmrb_hal_file"
@@ -881,7 +882,7 @@ fmrb_err_t fmrb_hal_file_stat(const char *path, fmrb_file_info_t *info) {
         memset(info, 0, sizeof(fmrb_file_info_t));
         const char *basename = strrchr(path, '/');
         basename = (basename && basename[1]) ? basename + 1 : path;
-        snprintf(info->name, sizeof(info->name), "%s", basename);
+        fmrb_snprintf(info->name, sizeof(info->name), "%s", basename);
         info->mode = FMRB_S_IFDIR;
         info->is_dir = true;
         return FMRB_OK;
@@ -914,7 +915,7 @@ fmrb_err_t fmrb_hal_file_stat(const char *path, fmrb_file_info_t *info) {
     } else {
         basename = path;
     }
-    snprintf(info->name, sizeof(info->name), "%s", basename);
+    fmrb_snprintf(info->name, sizeof(info->name), "%s", basename);
 
     info->mode = st.st_mode;
     info->size = st.st_size;
@@ -992,7 +993,7 @@ fmrb_err_t fmrb_hal_file_opendir(const char *path, fmrb_dir_t *out_handle) {
     slot->in_use = true;
     slot->owner = xTaskGetCurrentTaskHandle();
     // Remember full path so readdir() can stat() each entry by full path.
-    snprintf(slot->path, sizeof(slot->path), "%s", full_path);
+    fmrb_snprintf(slot->path, sizeof(slot->path), "%s", full_path);
     *out_handle = (fmrb_dir_t)slot;
 
     UNLOCK();
@@ -1043,7 +1044,7 @@ fmrb_err_t fmrb_hal_file_readdir(fmrb_dir_t handle, fmrb_file_info_t *info) {
     }
 
     memset(info, 0, sizeof(fmrb_file_info_t));
-    snprintf(info->name, sizeof(info->name), "%s", entry->d_name);
+    fmrb_snprintf(info->name, sizeof(info->name), "%s", entry->d_name);
     info->size = 0;
     info->mtime = 0;
 
@@ -1053,9 +1054,9 @@ fmrb_err_t fmrb_hal_file_readdir(fmrb_dir_t handle, fmrb_file_info_t *info) {
     // every such call has to be inside it (see fmrb_hal_file_lock).
     char entry_path[MAX_PATH_LEN + 1 + sizeof(info->name)];
     if (strcmp(slot->path, "/") == 0) {
-        snprintf(entry_path, sizeof(entry_path), "/%s", entry->d_name);
+        fmrb_snprintf(entry_path, sizeof(entry_path), "/%s", entry->d_name);
     } else {
-        snprintf(entry_path, sizeof(entry_path), "%s/%s", slot->path, entry->d_name);
+        fmrb_snprintf(entry_path, sizeof(entry_path), "%s/%s", slot->path, entry->d_name);
     }
     struct stat st;
     if (stat(entry_path, &st) == 0) {

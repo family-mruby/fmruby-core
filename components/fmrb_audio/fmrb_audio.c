@@ -77,10 +77,10 @@ static fmrb_audio_err_t send_audio_command(uint8_t sub_cmd, const void *data, si
         FMRB_TRANSPORT_TIMEOUT_DEFAULT);
 
     if (ret == FMRB_OK) {
-        ESP_LOGI(TAG, "Audio command 0x%02x sent", sub_cmd);
+        FMRB_CONSOLE_LOGI(TAG, "Audio command 0x%02x sent", sub_cmd);
         return FMRB_AUDIO_OK;
     } else {
-        ESP_LOGE(TAG, "Failed to send audio command 0x%02x: %d", sub_cmd, ret);
+        FMRB_CONSOLE_LOGE(TAG, "Failed to send audio command 0x%02x: %d", sub_cmd, ret);
         return FMRB_AUDIO_ERR_FAILED;
     }
 }
@@ -94,7 +94,7 @@ fmrb_audio_err_t fmrb_audio_init(void) {
     audio_ctx.current_status = FMRB_APU_STATUS_STOPPED;
     audio_ctx.current_volume = 128;
 
-    ESP_LOGI(TAG, "Audio subsystem initialized");
+    FMRB_CONSOLE_LOGI(TAG, "Audio subsystem initialized");
     return FMRB_AUDIO_OK;
 }
 
@@ -105,7 +105,7 @@ fmrb_audio_err_t fmrb_audio_deinit(void) {
 
     fmrb_audio_stop();
     audio_ctx.initialized = false;
-    ESP_LOGI(TAG, "Audio subsystem deinitialized");
+    FMRB_CONSOLE_LOGI(TAG, "Audio subsystem deinitialized");
     return FMRB_AUDIO_OK;
 }
 
@@ -117,7 +117,7 @@ fmrb_audio_err_t fmrb_audio_load_music(const fmrb_audio_music_t *music) {
         return FMRB_AUDIO_ERR_INVALID_PARAM;
     }
 
-    ESP_LOGI(TAG, "Loading music binary: ID=%u, size=%zu bytes", music->id, music->size);
+    FMRB_CONSOLE_LOGI(TAG, "Loading music binary: ID=%u, size=%zu bytes", music->id, music->size);
     return send_audio_command(FMRB_LINK_MSG_AUDIO_PLAY, music->data, music->size);
 }
 
@@ -126,7 +126,7 @@ fmrb_audio_err_t fmrb_audio_play(uint32_t music_id) {
         return FMRB_AUDIO_ERR_NOT_INITIALIZED;
     }
 
-    ESP_LOGI(TAG, "Starting playback: music_id=%u", music_id);
+    FMRB_CONSOLE_LOGI(TAG, "Starting playback: music_id=%u", music_id);
     fmrb_audio_err_t ret = send_audio_command(FMRB_LINK_MSG_AUDIO_PLAY, &music_id, sizeof(music_id));
     if (ret == FMRB_AUDIO_OK) {
         audio_ctx.current_status = FMRB_APU_STATUS_PLAYING;
@@ -139,7 +139,7 @@ fmrb_audio_err_t fmrb_audio_stop(void) {
         return FMRB_AUDIO_ERR_NOT_INITIALIZED;
     }
 
-    ESP_LOGI(TAG, "Stopping playback");
+    FMRB_CONSOLE_LOGI(TAG, "Stopping playback");
     fmrb_audio_err_t ret = send_audio_command(FMRB_LINK_MSG_AUDIO_STOP, NULL, 0);
     if (ret == FMRB_AUDIO_OK) {
         audio_ctx.current_status = FMRB_APU_STATUS_STOPPED;
@@ -152,7 +152,7 @@ fmrb_audio_err_t fmrb_audio_pause(void) {
         return FMRB_AUDIO_ERR_NOT_INITIALIZED;
     }
 
-    ESP_LOGI(TAG, "Pausing playback");
+    FMRB_CONSOLE_LOGI(TAG, "Pausing playback");
     fmrb_audio_err_t ret = send_audio_command(FMRB_LINK_MSG_AUDIO_PAUSE, NULL, 0);
     if (ret == FMRB_AUDIO_OK) {
         audio_ctx.current_status = FMRB_APU_STATUS_PAUSED;
@@ -165,7 +165,7 @@ fmrb_audio_err_t fmrb_audio_resume(void) {
         return FMRB_AUDIO_ERR_NOT_INITIALIZED;
     }
 
-    ESP_LOGI(TAG, "Resuming playback");
+    FMRB_CONSOLE_LOGI(TAG, "Resuming playback");
     fmrb_audio_err_t ret = send_audio_command(FMRB_LINK_MSG_AUDIO_RESUME, NULL, 0);
     if (ret == FMRB_AUDIO_OK) {
         audio_ctx.current_status = FMRB_APU_STATUS_PLAYING;
@@ -178,7 +178,7 @@ fmrb_audio_err_t fmrb_audio_set_volume(uint8_t volume) {
         return FMRB_AUDIO_ERR_NOT_INITIALIZED;
     }
 
-    ESP_LOGI(TAG, "Setting volume: %u", volume);
+    FMRB_CONSOLE_LOGI(TAG, "Setting volume: %u", volume);
     fmrb_audio_err_t ret = send_audio_command(FMRB_LINK_MSG_AUDIO_SET_VOLUME, &volume, sizeof(volume));
     if (ret == FMRB_AUDIO_OK) {
         audio_ctx.current_volume = volume;

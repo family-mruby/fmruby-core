@@ -7,6 +7,7 @@
 
 #include <picoruby.h>
 #include "fmrb_log.h"
+#include "fmrb_printf.h"
 #include "fmrb_hal.h"
 #include "fmrb_rtos.h"
 #include "fmrb_mem.h"
@@ -724,7 +725,7 @@ fmrb_err_t fmrb_kernel_save_conf_value(const char *key, const char *value)
     in[in_len] = '\0';
 
     char line[64];
-    int line_len = snprintf(line, sizeof(line), "%s = %s", key, value);
+    int line_len = fmrb_snprintf(line, sizeof(line), "%s = %s", key, value);
     if (line_len <= 0 || line_len >= (int)sizeof(line)) {
         ret = FMRB_ERR_INVALID_PARAM;
         goto done;
@@ -1050,7 +1051,7 @@ static void extract_table_kv(const toml_table_t *tab, fmrb_config_table_t *out)
         }
         toml_datum_t vi = toml_int_in(tab, key);
         if (vi.ok) {
-            snprintf(kv->value, FMRB_CONFIG_VAL_MAX, "%lld", (long long)vi.u.i);
+            fmrb_snprintf(kv->value, FMRB_CONFIG_VAL_MAX, "%lld", (long long)vi.u.i);
             out->count++;
             continue;
         }

@@ -39,6 +39,7 @@
 #include "wifi_conf.h"
 
 #include "fmrb_log.h"
+#include "fmrb_printf.h"
 #include "fmrb_mem.h"
 #include "fmrb_toml.h"
 #include "fmrb_hal_file.h"
@@ -247,7 +248,7 @@ static void wifi_event_handler(void *arg, esp_event_base_t base,
         }
     } else if (base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
         ip_event_got_ip_t *ev = (ip_event_got_ip_t *)data;
-        snprintf(s_ip_str, sizeof(s_ip_str), IPSTR, IP2STR(&ev->ip_info.ip));
+        fmrb_snprintf(s_ip_str, sizeof(s_ip_str), IPSTR, IP2STR(&ev->ip_info.ip));
         s_connected = true;
         xEventGroupSetBits(s_wifi_events, WIFI_EV_GOT_IP);
         mdns_share_address(ev->ip_info.ip);

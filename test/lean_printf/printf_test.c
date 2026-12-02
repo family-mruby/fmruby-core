@@ -177,6 +177,56 @@ static void run_text(void)
         for (size_t v = 0; v < 4; v++) check(PFLAGS[f], ptrs[v]);
 }
 
+// The formats of the calls moved to fmrb_snprintf / FMRB_CONSOLE_LOGx
+// (doc/lean_printf/report/l3b.md), with the values they see.
+static void run_real_l3(void)
+{
+    // usb_task.c: the raw report dump, "%02X " for every byte value.
+    for (int b = 0; b < 256; b++) check("%02X ", (unsigned)(uint8_t)b);
+    // fmrb_boundary_gfx.c: the wallclock (in and out of range) and free IRAM.
+    check("%02d/%02d %02d:%02d:%02d", 1, 2, 3, 4, 5);
+    check("%02d/%02d %02d:%02d:%02d", 12, 31, 23, 59, 59);
+    check("%02d/%02d %02d:%02d:%02d", -1, 100, -99, 0, 255);
+    check("---KB");
+    unsigned kbs[] = { 0, 7, 42, 187, 999 };
+    for (size_t i = 0; i < sizeof kbs / sizeof *kbs; i++) check("%3uKB", kbs[i]);
+    // fmrb_hal_file_esp32.c: names and paths.
+    check("%s", "launcher.app.rb");
+    check("/%s", "home");
+    check("%s/%s", "/flash/app", "a_rather_long_file_name.app.toml");
+    // fmrb_kernel.c: config values and a conf line.
+    long long ints[] = { 0, -1, 426, 2147483648LL, -9223372036854775807LL - 1 };
+    for (size_t i = 0; i < sizeof ints / sizeof *ints; i++) check("%lld", ints[i]);
+    check("%s = %s", "audio_volume", "12");
+    // fmrb_app.c: the VM pool rows, spawn label, last error and its backtrace.
+    check("%s", "system_desktop");
+    check("%d/%d", 3, 12);
+    check("%d/%d", -1, 0);
+    check("spawn:%s", "wifi");
+    check("\n%s", "/flash/app/foo.app.rb:12:in 'bar'");
+    check("%s is already running.\nOnly one \"%s\" app can run at a time.", "mahjong", "table");
+    check("%-16s %4s %8u %8u %8u %8u %8u %4d%% %6s",
+          "a_name_longer_than_16", "spx", 1234u, 56789u, 65536u, 60000u, 4096u, 37, "3/12");
+    // wifi_task.c: IPSTR.
+    check("%d.%d.%d.%d", 192, 0, 2, 255);
+    // host_task.c: the volume.
+    check("%u", 15u);
+    // fmrb_task.c: the task table (console only).
+    check("--- Task Status (%d tracked) ---", 23);
+    check("%-16s %s %4s %5s %5s %-5s %s", "Name", "Act", "Core", "Stack", "Free", "Mem", "Pin");
+    check("%-16s %3s %4s %5u %5u %-5s %s", "status_led", "Y", "1", 4096u, 1780u, "IRAM", "PIN1");
+    check("%-16s %3s %4s %5u %5u %-5s %s", "a_task_name_over_16", "N", "-", 131072u, 0u, "PSRAM", "ANY");
+    check("IRAM free: %u bytes, PSRAM free: %u bytes", 123456u, 31457280u);
+    check("Task monitor full, cannot register '%s'", "usb_host_lib");
+    // fmrb_gfx.c and fmrb_audio.c (console only).
+    check("Graphics initialized: %dx%d, %d bpp", 426, 240, 8);
+    check("init: g_gfx_context=%p, initialized=%d", (void *)0x4ff12340, 1);
+    check("Sprite image created: id=%u, %ux%u", 17u, 16u, 16u);
+    check("define_prog: payload %zu bytes exceeds single-frame limit %d", (size_t)70000, 4096);
+    check("Audio command 0x%02x sent", 0x0a);
+    check("Loading music binary: ID=%u, size=%zu bytes", 3u, (size_t)12345);
+}
+
 // Formats taken from the code base's log lines and snprintf calls.
 static void run_real(void)
 {
@@ -190,6 +240,7 @@ static void run_real(void)
     check("%%d literal %5% end");
     check("no conversions at all");
     check("%hhd %hhu %hd %hu", 300, 300, 70000, 70000);
+    run_real_l3();
 }
 
 static void run_edges(void)

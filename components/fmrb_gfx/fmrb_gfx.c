@@ -66,7 +66,7 @@ static fmrb_gfx_err_t send_gfx_sync_via_host(
     fmrb_semaphore_delete(sc.done);
 
     if (wait_result != FMRB_TRUE) {
-        ESP_LOGW(TAG, "send_gfx_sync_via_host: timeout");
+        FMRB_CONSOLE_LOGW(TAG, "send_gfx_sync_via_host: timeout");
         return FMRB_GFX_ERR_FAILED;
     }
 
@@ -80,7 +80,7 @@ fmrb_gfx_err_t fmrb_gfx_init(const fmrb_gfx_config_t *config) {
 
     // If global context already exists, prevent double initialization
     if (g_gfx_context != NULL) {
-        ESP_LOGW(TAG, "Graphics context already initialized, reusing existing context");
+        FMRB_CONSOLE_LOGW(TAG, "Graphics context already initialized, reusing existing context");
         return FMRB_GFX_OK;
     }
 
@@ -103,8 +103,8 @@ fmrb_gfx_err_t fmrb_gfx_init(const fmrb_gfx_config_t *config) {
     // Store as global context
     g_gfx_context = ctx;
 
-    ESP_LOGI(TAG, "Graphics initialized: %dx%d, %d bpp", config->screen_width, config->screen_height, config->bits_per_pixel);
-    ESP_LOGI(TAG, "init: g_gfx_context=%p, initialized=%d", g_gfx_context, ctx->initialized);
+    FMRB_CONSOLE_LOGI(TAG, "Graphics initialized: %dx%d, %d bpp", config->screen_width, config->screen_height, config->bits_per_pixel);
+    FMRB_CONSOLE_LOGI(TAG, "init: g_gfx_context=%p, initialized=%d", g_gfx_context, ctx->initialized);
 
     return FMRB_GFX_OK;
 }
@@ -118,9 +118,9 @@ fmrb_gfx_err_t fmrb_gfx_deinit(void) {
         g_gfx_context->initialized = false;
         g_gfx_context = NULL;
 
-        ESP_LOGI(TAG, "Graphics deinitialized");
+        FMRB_CONSOLE_LOGI(TAG, "Graphics deinitialized");
     } else {
-        ESP_LOGW(TAG, "Attempted to deinit NULL global context, ignoring");
+        FMRB_CONSOLE_LOGW(TAG, "Attempted to deinit NULL global context, ignoring");
     }
 
     return FMRB_GFX_OK;
@@ -166,9 +166,9 @@ fmrb_gfx_err_t fmrb_gfx_create_canvas(
         uint16_t canvas_id;
         memcpy(&canvas_id, response_data, sizeof(uint16_t));
         *canvas_handle = canvas_id;
-        ESP_LOGI(TAG, "Canvas created: ID=%u, %dx%d", canvas_id, width, height);
+        FMRB_CONSOLE_LOGI(TAG, "Canvas created: ID=%u, %dx%d", canvas_id, width, height);
     } else {
-        ESP_LOGE(TAG, "Failed to create canvas: %dx%d, error=%d", width, height, ret);
+        FMRB_CONSOLE_LOGE(TAG, "Failed to create canvas: %dx%d, error=%d", width, height, ret);
     }
 
     return ret;
@@ -204,10 +204,10 @@ fmrb_gfx_err_t fmrb_gfx_delete_canvas(
     // is not acceptable. The marker keeps the host's give side balanced.
     fmrb_err_t send_ret = fmrb_gfx_submit_unmetered(&cmd);
     if (send_ret != FMRB_OK) {
-        ESP_LOGE(TAG, "Failed to queue delete_canvas: %d", send_ret);
+        FMRB_CONSOLE_LOGE(TAG, "Failed to queue delete_canvas: %d", send_ret);
         return FMRB_GFX_ERR_FAILED;
     }
-    ESP_LOGI(TAG, "Canvas delete queued: ID=%u", canvas_handle);
+    FMRB_CONSOLE_LOGI(TAG, "Canvas delete queued: ID=%u", canvas_handle);
     return FMRB_GFX_OK;
 }
 
@@ -224,7 +224,7 @@ fmrb_gfx_err_t fmrb_gfx_set_composite_regions(
         return FMRB_GFX_ERR_INVALID_PARAM;
     }
     if (count > FMRB_GFX_MAX_COMPOSITE_REGIONS) {
-        ESP_LOGW(TAG, "set_composite_regions: count %u exceeds max %u, clipping",
+        FMRB_CONSOLE_LOGW(TAG, "set_composite_regions: count %u exceeds max %u, clipping",
                  count, (unsigned)FMRB_GFX_MAX_COMPOSITE_REGIONS);
         count = FMRB_GFX_MAX_COMPOSITE_REGIONS;
     }
@@ -244,7 +244,7 @@ fmrb_gfx_err_t fmrb_gfx_set_composite_regions(
 
     fmrb_err_t send_ret = fmrb_gfx_submit(&cmd);
     if (send_ret != FMRB_OK) {
-        ESP_LOGE(TAG, "Failed to queue set_composite_regions: %d", send_ret);
+        FMRB_CONSOLE_LOGE(TAG, "Failed to queue set_composite_regions: %d", send_ret);
         return FMRB_GFX_ERR_FAILED;
     }
     return FMRB_GFX_OK;
@@ -276,7 +276,7 @@ fmrb_gfx_err_t fmrb_gfx_set_canvas_viewport(
 
     fmrb_err_t send_ret = fmrb_gfx_submit(&cmd);
     if (send_ret != FMRB_OK) {
-        ESP_LOGE(TAG, "Failed to queue set_canvas_viewport: %d", send_ret);
+        FMRB_CONSOLE_LOGE(TAG, "Failed to queue set_canvas_viewport: %d", send_ret);
         return FMRB_GFX_ERR_FAILED;
     }
     return FMRB_GFX_OK;
@@ -308,7 +308,7 @@ fmrb_gfx_err_t fmrb_gfx_set_sprite_clip(
 
     fmrb_err_t send_ret = fmrb_gfx_submit(&cmd);
     if (send_ret != FMRB_OK) {
-        ESP_LOGE(TAG, "Failed to queue set_sprite_clip: %d", send_ret);
+        FMRB_CONSOLE_LOGE(TAG, "Failed to queue set_sprite_clip: %d", send_ret);
         return FMRB_GFX_ERR_FAILED;
     }
     return FMRB_GFX_OK;
@@ -341,11 +341,11 @@ uint16_t fmrb_gfx_create_sprite_image(
     if (ret == FMRB_GFX_OK) {
         uint16_t image_id;
         memcpy(&image_id, response_data, sizeof(uint16_t));
-        ESP_LOGI(TAG, "Sprite image created: id=%u, %ux%u", image_id, width, height);
+        FMRB_CONSOLE_LOGI(TAG, "Sprite image created: id=%u, %ux%u", image_id, width, height);
         return image_id;
     }
 
-    ESP_LOGE(TAG, "Failed to create sprite image: %ux%u, err=%d", width, height, ret);
+    FMRB_CONSOLE_LOGE(TAG, "Failed to create sprite image: %ux%u, err=%d", width, height, ret);
     return 0;
 }
 
@@ -375,11 +375,11 @@ uint16_t fmrb_gfx_create_sprite_instance(
     if (ret == FMRB_GFX_OK) {
         uint16_t instance_id;
         memcpy(&instance_id, response_data, sizeof(uint16_t));
-        ESP_LOGD(TAG, "Sprite instance created: id=%u", instance_id);
+        FMRB_CONSOLE_LOGD(TAG, "Sprite instance created: id=%u", instance_id);
         return instance_id;
     }
 
-    ESP_LOGE(TAG, "Failed to create sprite instance, err=%d", ret);
+    FMRB_CONSOLE_LOGE(TAG, "Failed to create sprite instance, err=%d", ret);
     return 0;
 }
 
@@ -409,7 +409,7 @@ fmrb_gfx_err_t fmrb_gfx_define_prog(
     size_t total = sizeof(fmrb_link_graphics_define_prog_t)
                  + (size_t)bytecode_len + (size_t)strtable_len;
     if (total > FMRB_GFX_DEFINE_PROG_SINGLE_FRAME_LIMIT) {
-        ESP_LOGE(TAG, "define_prog: payload %zu bytes exceeds single-frame limit %d",
+        FMRB_CONSOLE_LOGE(TAG, "define_prog: payload %zu bytes exceeds single-frame limit %d",
                  total, FMRB_GFX_DEFINE_PROG_SINGLE_FRAME_LIMIT);
         return FMRB_GFX_ERR_INVALID_PARAM;
     }
@@ -427,15 +427,15 @@ fmrb_gfx_err_t fmrb_gfx_define_prog(
     uint8_t response[1] = { FMRB_GFX_VM_INVALID_PROG_ID };
     fmrb_gfx_err_t ret = send_gfx_sync_via_host(&cmd, response, sizeof(response), 2000);
     if (ret != FMRB_GFX_OK) {
-        ESP_LOGE(TAG, "define_prog: send failed: %d", ret);
+        FMRB_CONSOLE_LOGE(TAG, "define_prog: send failed: %d", ret);
         return ret;
     }
     *out_prog_id = response[0];
     if (response[0] == FMRB_GFX_VM_INVALID_PROG_ID) {
-        ESP_LOGE(TAG, "define_prog: WROVER returned INVALID_PROG_ID (pool full?)");
+        FMRB_CONSOLE_LOGE(TAG, "define_prog: WROVER returned INVALID_PROG_ID (pool full?)");
         return FMRB_GFX_ERR_NO_MEMORY;
     }
-    ESP_LOGD(TAG, "define_prog: canvas=%u prog_id=%u bc=%u st=%u",
+    FMRB_CONSOLE_LOGD(TAG, "define_prog: canvas=%u prog_id=%u bc=%u st=%u",
              canvas_id, response[0], bytecode_len, strtable_len);
     return FMRB_GFX_OK;
 }

@@ -29,7 +29,7 @@ static void register_task(TaskHandle_t handle, const char *name,
                           uint32_t stack_size, UBaseType_t prio, uint32_t flags)
 {
     if (s_task_count >= FMRB_TASK_MONITOR_MAX) {
-        ESP_LOGW(TAG, "Task monitor full, cannot register '%s'", name);
+        FMRB_CONSOLE_LOGW(TAG, "Task monitor full, cannot register '%s'", name);
         return;
     }
     task_entry_t *e = &s_tasks[s_task_count++];
@@ -143,8 +143,8 @@ int fmrb_task_get_status_list(fmrb_task_info_t *out, int max_count)
 
 void fmrb_task_dump_status(void)
 {
-    ESP_LOGI(TAG, "--- Task Status (%d tracked) ---", s_task_count);
-    ESP_LOGI(TAG, "%-16s %s %4s %5s %5s %-5s %s",
+    FMRB_CONSOLE_LOGI(TAG, "--- Task Status (%d tracked) ---", s_task_count);
+    FMRB_CONSOLE_LOGI(TAG, "%-16s %s %4s %5s %5s %-5s %s",
              "Name", "Act", "Core", "Stack", "Free", "Mem", "Pin");
     for (int i = 0; i < s_task_count; i++) {
         task_entry_t *e = &s_tasks[i];
@@ -180,7 +180,7 @@ void fmrb_task_dump_status(void)
             core_str[0] = '-';
             core_str[1] = '\0';
         }
-        ESP_LOGI(TAG, "%-16s %3s %4s %5u %5u %-5s %s",
+        FMRB_CONSOLE_LOGI(TAG, "%-16s %3s %4s %5u %5u %-5s %s",
                  e->name,
                  active ? "Y" : "N",
                  core_str,
@@ -193,8 +193,8 @@ void fmrb_task_dump_status(void)
            priority task on this core for the duration. */
         fmrb_task_delay_ms(1);
     }
-    ESP_LOGI(TAG, "IRAM free: %u bytes, PSRAM free: %u bytes",
+    FMRB_CONSOLE_LOGI(TAG, "IRAM free: %u bytes, PSRAM free: %u bytes",
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
-    ESP_LOGI(TAG, "--------------------------------");
+    FMRB_CONSOLE_LOGI(TAG, "--------------------------------");
 }

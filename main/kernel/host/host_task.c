@@ -6,6 +6,7 @@
 #include "fmrb_hal.h"
 #include "fmrb_rtos.h"
 #include "fmrb_log.h"
+#include "fmrb_printf.h"
 #include "fmrb_msg.h"
 #include "fmrb_hid_msg.h"
 #include "host_task.h"
@@ -2000,7 +2001,7 @@ static void host_audio_save_now(void)
     }
     if (vol != s_audio_saved_volume) {
         char v[4];
-        snprintf(v, sizeof(v), "%u", (unsigned)vol);
+        fmrb_snprintf(v, sizeof(v), "%u", (unsigned)vol);
         if (fmrb_kernel_save_conf_value("audio_volume", v) == FMRB_OK) {
             s_audio_saved_volume = vol;
         } else {

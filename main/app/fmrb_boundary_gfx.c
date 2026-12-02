@@ -31,6 +31,7 @@
 #include "fmrb_gfx_msg.h"
 #include "fmrb_msg.h"
 #include "fmrb_mem.h"
+#include "fmrb_printf.h"
 #include "fmrb_rtos.h"
 #include "fmrb_hal.h"
 #include "fmrb_hal_time.h"
@@ -495,7 +496,7 @@ int32_t fmrb_bnd_gfx_draw_wallclock(int32_t gfx, int32_t x, int32_t y, int32_t c
     // 24 covers the compiler's worst case (each %02d may print 3 digits for
     // out-of-range field values); the normal output is 14 chars.
     char buf[24];
-    snprintf(buf, sizeof(buf), "%02d/%02d %02d:%02d:%02d",
+    fmrb_snprintf(buf, sizeof(buf), "%02d/%02d %02d:%02d:%02d",
              (int)wc.month, (int)wc.day, (int)wc.hour, (int)wc.minute, (int)wc.second);
     gfx_cmd_t cmd;
     fmrb_gfx_cmd_text(&cmd, t.canvas, TX(t, x), TY(t, y), buf, (fmrb_color_t)color,
@@ -512,10 +513,10 @@ int32_t fmrb_bnd_gfx_draw_free_iram(int32_t gfx, int32_t x, int32_t y, int32_t c
     TARGET(gfx, t);
     char buf[12];
 #ifdef CONFIG_IDF_TARGET_LINUX
-    snprintf(buf, sizeof(buf), "---KB");
+    fmrb_snprintf(buf, sizeof(buf), "---KB");
 #else
     unsigned kb = (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024);
-    snprintf(buf, sizeof(buf), "%3uKB", kb > 999 ? 999u : kb);
+    fmrb_snprintf(buf, sizeof(buf), "%3uKB", kb > 999 ? 999u : kb);
 #endif
     gfx_cmd_t cmd;
     fmrb_gfx_cmd_text(&cmd, t.canvas, TX(t, x), TY(t, y), buf, (fmrb_color_t)color,

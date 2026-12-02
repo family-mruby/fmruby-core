@@ -124,6 +124,25 @@ void fmrb_log_port_end(esp_log_level_t level);
 /** A whole line through the installed output function, when begin returned 0. */
 void fmrb_log_port_vwrite(esp_log_level_t level, const char *tag, const char *format, va_list args);
 
+/**
+ * A console-only line, the same as ESP_LOGx prints (no copy in the log
+ * buffer), formatted by fmrb_printf with a few hundred bytes of stack
+ * instead of the C library's vprintf (doc/lean_printf/). Floating point
+ * formats still go through the C library. Use the FMRB_CONSOLE_LOGx macros.
+ */
+void fmrb_log_console_write(esp_log_level_t level, const char *tag,
+                            const char *format, ...) FMRB_LOG_PORT_FORMAT_ATTR(3, 4);
+
+// The compile-time level filter is checked here, as ESP_LOGx does, so a
+// disabled level costs nothing at the call site.
+#define FMRB_CONSOLE_LOG_LEVEL(level, tag, format, ...) do { \
+    if (FMRB_LOG_PORT_LOCAL_ON(level)) fmrb_log_console_write(level, tag, format, ##__VA_ARGS__); \
+} while (0)
+#define FMRB_CONSOLE_LOGE(tag, format, ...) FMRB_CONSOLE_LOG_LEVEL(ESP_LOG_ERROR, tag, format, ##__VA_ARGS__)
+#define FMRB_CONSOLE_LOGW(tag, format, ...) FMRB_CONSOLE_LOG_LEVEL(ESP_LOG_WARN,  tag, format, ##__VA_ARGS__)
+#define FMRB_CONSOLE_LOGI(tag, format, ...) FMRB_CONSOLE_LOG_LEVEL(ESP_LOG_INFO,  tag, format, ##__VA_ARGS__)
+#define FMRB_CONSOLE_LOGD(tag, format, ...) FMRB_CONSOLE_LOG_LEVEL(ESP_LOG_DEBUG, tag, format, ##__VA_ARGS__)
+
 #ifdef __cplusplus
 }
 #endif
