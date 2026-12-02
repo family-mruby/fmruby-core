@@ -499,9 +499,11 @@ module LauncherMixin
 
     # Single virtual path - the HAL resolver maps "/app" to LittleFS on ESP32
     # and to the local "flash/app" directory on Linux.
+    walk_gc_start
     scan_app_dir("/app")
+    @walk_gc_mark = nil
     settle_scanned_apps(builtin_count)
-    Log.info("Launcher: #{@launcher_apps.size} apps found")
+    Log.info("Launcher: #{@launcher_apps.size} apps found, pool #{::FmrbApp.pool_used / 1024} KB")
   end
 
   # The cached entries, without any under a category hidden from the
@@ -677,6 +679,39 @@ module LauncherMixin
       @launcher_apps << app_entry
       Log.info("Found app: #{app_entry[:label]} (#{app_entry[:app]})")
     end
+    walk_gc_check
+  end
+
+  # Collect as the walk goes. The desktop runs with idle_gc (GC.scheduler_
+  # driven): nothing collects unless it is asked or an allocation fails, and
+  # the boot walk runs inside on_create, where there is no idle time at all.
+  # Left alone a walk of 48 apps grew the simulator's pool by 257 KB of
+  # garbage; on a Retro S3 (800 KB) that ran the pool out half way through
+  # /app/demo, and the full GC the failed allocation then forced found 41 KB
+  # free but in pieces (largest 2632) -- not one block for a new object page
+  # (2576 bytes: 128 objects of 20). A full GC whenever the walk has added
+  # WALK_GC_BYTES keeps the garbage from ever filling the pool (simulator:
+  # the walk's high point 289 KB above its start before, 108 KB after, most
+  # of that the 48 KB object pages of the 64-bit build). Only the boot walk:
+  # the Reload rescan runs from on_update, which steps the collector itself
+  # (system_desktop.app.rb, tick_rescan).
+  WALK_GC_BYTES = 24 * 1024
+
+  def walk_gc_start
+    used = ::FmrbApp.pool_used
+    GC.start
+    @walk_gc_mark = ::FmrbApp.pool_used
+    Log.info("Launcher: walking /app, pool #{used / 1024} -> #{@walk_gc_mark / 1024} KB")
+  end
+
+  def walk_gc_check
+    mark = @walk_gc_mark
+    return unless mark
+    used = ::FmrbApp.pool_used
+    return if used - mark < WALK_GC_BYTES
+    GC.start
+    @walk_gc_mark = ::FmrbApp.pool_used
+    Log.info("Launcher: walk GC, pool #{used / 1024} -> #{@walk_gc_mark / 1024} KB")
   end
 
   # An .app.rb without an .app.toml may still be an app through its comment
