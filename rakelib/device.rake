@@ -44,8 +44,13 @@ desc "Attach USB serial devices to WSL2 via usbipd, selected by VID:PID " \
      "(default 1a86:7523 = CH340 and 1a86:55d3 = CH343 (P4-Nano); " \
      "VIDPID=xxxx:yyyy[,xxxx:yyyy] to override, " \
      "BUSID=x-y to force one bus id; AUTO=1 attaches again after each " \
-     "restart of the board, until rake detach). Attaches every matching device."
+     "restart of the board, until rake detach). Attaches every matching device. " \
+     "With USB_HOST set (.env.local), borrows from that PC instead (rake remote:attach)."
 task :attach do
+  if ENV["USB_HOST"]
+    Rake::Task["remote:attach"].invoke
+    next
+  end
   if ENV["BUSID"]
     sh usbipd_attach_cmd(ENV["BUSID"])
     next
@@ -77,8 +82,13 @@ end
 
 desc "Detach USB serial devices from WSL2 back to Windows (e.g. for the web " \
      "installer's WebSerial). Same selection as attach: VID:PID default " \
-     "CH340 + CH343; VIDPID=... to override, BUSID=x-y to force one."
+     "CH340 + CH343; VIDPID=... to override, BUSID=x-y to force one. " \
+     "With USB_HOST set, gives back the boards borrowed from that PC."
 task :detach do
+  if ENV["USB_HOST"]
+    Rake::Task["remote:detach"].invoke
+    next
+  end
   if ENV["BUSID"]
     usbipd_stop_auto_attach(ENV["BUSID"])
     sh "powershell.exe -Command \"usbipd detach --busid #{ENV['BUSID']}\""

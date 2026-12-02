@@ -15,6 +15,8 @@ log/
 .rake_tasks~
 managed_components/
 .serial_port
+# This machine's own settings on top of .env (e.g. USB_HOST)
+.env.local
 flash/etc/system_conf.toml
 # System service list, generated from config/services.toml by the build
 flash/etc/services.toml

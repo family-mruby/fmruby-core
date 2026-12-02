@@ -20,12 +20,13 @@ def get_serial_port
   abort "Serial port not configured. Run 'rake check-port' first."
 end
 
-# Load environment variables from .env file. DOTENV_KEYS remembers which
-# variables came from it (rather than from the shell), for the board defaults
-# below.
+# Load environment variables from .env.local (this machine only, not tracked:
+# e.g. USB_HOST for tools/fmrb_remote_usb.rb) and then .env; the first one to
+# set a key wins. DOTENV_KEYS remembers which variables came from them (rather
+# than from the shell), for the board defaults below.
 DOTENV_KEYS = []
-if File.exist?(".env")
-  File.readlines(".env").each do |line|
+[".env.local", ".env"].select { |f| File.exist?(f) }.each do |env_file|
+  File.readlines(env_file).each do |line|
     line.strip!
     next if line.empty? || line.start_with?("#")
     key, value = line.split("=", 2)
