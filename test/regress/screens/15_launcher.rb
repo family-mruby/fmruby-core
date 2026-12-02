@@ -36,7 +36,7 @@ Regress::Screens.scene "launcher_scroll", on: LAUNCHER_SCENES_ON do |s|
 end
 
 # Kamon (the tenth entry: three built-ins, then the fixture in label order)
-# is not one of the default desktop icons. "d" puts the selected entry on the
+# is not one of the default desktop icons, and on Retro the ninth icon. "d" puts the selected entry on the
 # desktop, the same as the icon menu's Add to desktop; "d" again takes it
 # off. /home/desktop.toml is put back after the configuration's scenes.
 Regress::Screens.scene "launcher_add_desktop", on: LAUNCHER_SCENES_ON do |s|
@@ -63,6 +63,13 @@ Regress::Screens.scene "launcher_add_desktop", on: LAUNCHER_SCENES_ON do |s|
   s.key "esc"
   s.park
   s.wait_differs(s.desktop_at_rest, area, what: "Kamon's icon on the desktop")
+  # Retro (318x224 with the NARYA v3's margins, as on the S3): the default
+  # set fills the eight cells of the left half, so Kamon is the ninth and has
+  # to show in the right half -- it used to be dropped without a word.
+  if s.family == "retro"
+    right = [s.w / 2, s.menu_bar_h, s.w / 2, s.h - s.menu_bar_h - 16]
+    s.wait_differs(s.desktop_at_rest, right, what: "Kamon's icon in the right half")
+  end
   select_kamon.call
   s.key "d"
   s.key "esc"
