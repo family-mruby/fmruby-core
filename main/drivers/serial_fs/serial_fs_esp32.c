@@ -16,8 +16,8 @@
 // collecting on each (40 bytes apiece, static). When a well-formed hello
 // arrives on one, it starts a session task on that line, which for as long as
 // the session lasts:
-// - installs that line's driver (receive ring 4 KB for the UART, 2 KB for
-//   USB-Serial-JTAG) and points stdout at it, so writing a line blocks on the
+// - installs that line's driver (receive ring 4 KB for the UART; 4 KB in and
+//   2 KB out for USB-Serial-JTAG) and points stdout at it, so writing a line blocks on the
 //   driver instead of spinning on the FIFO, and the log keeps going between
 //   our lines (both go through stdout's lock);
 // - takes the session state (about 11 KB) from the system pool (PSRAM);
@@ -60,6 +60,9 @@
 #include "hal/usb_serial_jtag_ll.h"
 #endif
 #include "esp_mac.h"
+#if defined(FMRB_HAS_WIFI)
+#include "wifi_task.h"
+#endif
 #include "esp_rom_md5.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -73,8 +76,8 @@ static const char *TAG = "serial_fs";
 #define SERIAL_FS_DEFAULT_BAUD  CONFIG_ESP_CONSOLE_UART_BAUDRATE
 #define SERIAL_FS_UART_RX_RING  4096
 #endif
-#define SERIAL_FS_USJ_RX_RING   2048
-#define SERIAL_FS_USJ_TX_RING   1024
+#define SERIAL_FS_USJ_RX_RING   4096
+#define SERIAL_FS_USJ_TX_RING   2048
 #define SERIAL_FS_TASK_STACK    (6 * 1024)
 #define SERIAL_FS_TASK_PRIO     4
 #define SERIAL_FS_WAKE_MAX      40  /* "@fs <seq> hello #<crc>" is 26 at most */
@@ -100,6 +103,18 @@ static uint32_t now_ms(void)
 void serial_fs_port_write(const char *s, size_t n)
 {
     flockfile(stdout);
+#if SERIAL_FS_ON_USJ
+    if (s_line == LINE_USJ) {
+        // Straight to the USB line, under stdout's lock so no log line lands
+        // inside ours. Not through stdout: where USB-Serial-JTAG is the
+        // second console (Tab5, P4-Nano) stdout also writes every byte to
+        // the UART at 115200, which held the whole transfer to ~8 KB/s.
+        fflush(stdout);
+        usb_serial_jtag_write_bytes(s, n, pdMS_TO_TICKS(1000));
+        funlockfile(stdout);
+        return;
+    }
+#endif
     fwrite(s, 1, n, stdout);
     fflush(stdout);
     funlockfile(stdout);
@@ -138,12 +153,30 @@ size_t serial_fs_port_ident(char *out, size_t cap)
 #else
     const char *board = "narya_v3";
 #endif
-    // The WiFi station MAC's last three bytes, as the board's mDNS name has
-    // them (wifi_task.c), read from eFuse so WiFi need not be up.
-    uint8_t mac[6] = {0};
-    esp_read_mac(mac, ESP_MAC_WIFI_STA);
-    int n = fmrb_snprintf(out, cap, " board=%s host=fmruby-%02x%02x%02x fw=%s line=%s",
-                          board, mac[3], mac[4], mac[5], FMRB_OS_VERSION,
+    // The board's name as /status says it (wifi_task.c: the configured one,
+    // else fmruby-<the WiFi MAC's last 3 bytes>), so a serial backup lands
+    // in the same ~/asterism_keys/devices/<machine>-<mac>/ as a WiFi one.
+    // Before WiFi is up (and on a P4, whose WiFi is the C6's), the name is
+    // made from the chip's own MAC instead: the S3's WiFi MAC is in its
+    // eFuse, the P4 has only the base MAC.
+    char host[32] = "";
+#if defined(FMRB_HAS_WIFI)
+    wifi_get_hostname(host, sizeof(host));
+#endif
+    char mac6[7] = "";
+    size_t hl = strlen(host);
+    if (hl > 7 && host[hl - 7] == '-' && strspn(host + hl - 6, "0123456789abcdef") == 6) {
+        memcpy(mac6, host + hl - 6, 7);
+    } else {
+        uint8_t mac[6] = {0};
+        if (esp_read_mac(mac, ESP_MAC_WIFI_STA) != ESP_OK) esp_read_mac(mac, ESP_MAC_BASE);
+        fmrb_snprintf(mac6, sizeof(mac6), "%02x%02x%02x", mac[3], mac[4], mac[5]);
+        if (host[0] == '\0' || strcmp(host, "fmruby") == 0) {
+            fmrb_snprintf(host, sizeof(host), "fmruby-%s", mac6);
+        }
+    }
+    int n = fmrb_snprintf(out, cap, " board=%s host=%s mac=%s fw=%s line=%s",
+                          board, host, mac6, FMRB_OS_VERSION,
                           s_line == LINE_UART ? "uart" : "usb");
     return n < 0 ? 0 : (size_t)n;
 }

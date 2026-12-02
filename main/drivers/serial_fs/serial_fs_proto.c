@@ -273,8 +273,13 @@ static void cmd_hello(serial_fs_t *s, uint32_t seq)
 {
     char ident[96];
     serial_fs_port_ident(ident, sizeof(ident));
+    /* The write chunk the PC should send: on a line without a speed (USB)
+     * the data comes faster than the board may read it while busy, and
+     * that driver drops what does not fit its receive ring, so a chunk has
+     * to fit there (base64 makes 2 KB about 2.8 KB). */
     reply(s, seq, "OK hello v=%d%s baud=%lu chunk=%d read=%d", SERIAL_FS_VERSION, ident,
-          (unsigned long)s->baud, SERIAL_FS_CHUNK_MAX, SERIAL_FS_READ_MAX);
+          (unsigned long)s->baud, s->baud == 0 ? SERIAL_FS_CHUNK_USB : SERIAL_FS_CHUNK_MAX,
+          SERIAL_FS_READ_MAX);
 }
 
 static void cmd_baud(serial_fs_t *s, uint32_t seq, const char *arg, uint32_t now_ms)

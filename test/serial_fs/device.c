@@ -87,7 +87,7 @@ bool serial_fs_port_set_baud(uint32_t baud)
 
 size_t serial_fs_port_ident(char *out, size_t cap)
 {
-    int n = snprintf(out, cap, " board=narya_v3 host=fmruby-a1b2c3 fw=test line=%s",
+    int n = snprintf(out, cap, " board=narya_v3 host=fmruby-a1b2c3 mac=a1b2c3 fw=test line=%s",
                      getenv("SERIAL_FS_USB") ? "usb" : "uart");
     return n < 0 ? 0 : (size_t)n;
 }

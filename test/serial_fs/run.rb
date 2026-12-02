@@ -241,7 +241,7 @@ Dir.mktmpdir("serial_fs") do |tmp|
   home6 = seed_home(root6)
   with_board(exe, root6, "SERIAL_FS_USB" => "1") do |fs, port|
     info = fs.connect(timeout: 5)
-    check "usb: hello says no speed", [info["baud"], info["line"]], ["0", "usb"]
+    check "usb: hello says no speed, a small chunk", [info["baud"], info["line"], info["chunk"]], ["0", "usb", "2048"]
     check "usb: no speed asked for", [fs.speed_up, port.baud], [115_200, 115_200]
     check "usb: a baud command is refused",
           raised { fs.send(:request, "baud", 921_600) }&.last.to_s.start_with?("unsupported"), true

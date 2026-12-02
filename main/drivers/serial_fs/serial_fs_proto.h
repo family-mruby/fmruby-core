@@ -36,6 +36,7 @@ extern "C" {
 #define SERIAL_FS_OUT_MAX     800    /* one line out */
 #define SERIAL_FS_DATA_RAW    512    /* bytes per data line out */
 #define SERIAL_FS_CHUNK_MAX   8192   /* the largest write */
+#define SERIAL_FS_CHUNK_USB   2048   /* the write a USB line asks for: its base64 fits the 4 KB receive ring */
 #define SERIAL_FS_READ_MAX    65536  /* the largest read */
 #define SERIAL_FS_PATH_MAX    256
 #define SERIAL_FS_RPATH_MAX   300
