@@ -1,0 +1,63 @@
+# LAN の USB ホスト PC に挿したボードを WSL から使う
+
+ボードを開発の PC ではなく LAN の Linux 機 (以下 USB ホスト PC) の USB ハブに挿しておき、
+WSL から usbip で借りて `/dev/ttyACM*`・`/dev/ttyUSB*` として使う。ハブのポートごとの
+電源を USB ホスト PC の uhubctl で切り替えられるので、実機の電源を入れ直す
+(rst:0x1 POWERON) ところまで手を触れずにできる。
+
+道具は `tools/fmrb_remote_usb.rb`、rake は `rake remote:*` (rakelib/remote_usb.rake)。
+
+## 最初に 1 回
+
+1. USB ホスト PC (Linux、systemd): `sudo sh setup_host.sh <lan>/24 [ユーザ]`
+   - usbip-host を起動時に読み、usbipd を systemd のサービスにする。
+   - udev で CH343 (1a86:55d3)・CH340 (1a86:7523)・ESP32 の USB Serial/JTAG
+     (303a:1001) を挿すたびに貸し出す (bind)。電源を入れ直した後も自動で戻る。
+   - uhubctl を root なしで使えるようにする (Realtek のハブ 0bda 用の udev 規則と
+     plugdev。別のハブは `HUB_VID=xxxx`)。一度ログインし直す。
+   - TCP 3240 を LAN からだけ通す (firewalld か ufw のうち動いている方)。
+2. WSL: `sudo sh setup_wsl.sh [ユーザ]`
+   - `/usr/local/sbin/usbip-client` と、その `attach`・`detach`・`port` と
+     `modprobe vhci-hcd` だけをパスワードなしの sudo で許す。
+3. WSL から USB ホスト PC へ鍵で ssh できるようにし (ssh の alias でよい)、
+   `fmruby-core/.env.local` (git に入らない) に書く:
+   ```
+   USB_HOST=<ssh の alias かアドレス>
+   ```
+   usbip はその alias を `ssh -G` で引いたアドレスにつなぐ。`.env` は git に入っているので
+   ここには書かない。
+
+## 使い方
+
+```
+ruby tools/fmrb_remote_usb.rb list      # 貸し出し中 (空き) と、この WSL に attach 済み
+ruby tools/fmrb_remote_usb.rb status    # 上に加えて、ポートの電源の状態 (uhubctl)
+ruby tools/fmrb_remote_usb.rb attach [busid|vid:pid]
+ruby tools/fmrb_remote_usb.rb detach [busid|vid:pid]
+ruby tools/fmrb_remote_usb.rb power off|on|cycle [busid] [--wait 秒]
+```
+
+- 選び方: 指定があればそれ、無ければ貸し出しが 1 台ならそれ、複数なら `.env` の
+  `VIDPID` に合うもの (合うものは全部 attach する)。
+- `power cycle`: attach 済みなら detach → off → 待つ (既定 3 秒) → on → 貸し出しに
+  戻るのを待つ (最大 15 秒) → attach → シリアルのデバイスが出るのを待つ。
+  `on` も貸し出しを待って attach まで行う。
+- busid `a-b.c.d` はハブ `a-b.c` のポート `d`。uhubctl は USB3 側の対のハブも一緒に切る。
+- **off の間も USB ホスト PC のカーネルはデバイスを一覧に残すことがある**。lsusb や sysfs を
+  電源が切れた証拠にしない (VBUS は実際に落ちている)。
+- capture (MCP の serial_start ほか) がポートを開いたまま cycle するとそのポートは消える。
+  先に止め、後で開き直す。MCP の `board_power` は止めてから cycle する (開き直しはしない)。
+- 電源を入れてから attach まで 2〜5 秒かかるが、CH343 の P4-Nano では、cycle の直後に
+  `--no-reset` で開いた capture に ROM バナー (`rst:0x1 (POWERON)`) から残っていた。
+
+rake からは `rake remote:list`・`remote:attach`・`remote:detach`・`remote:power_cycle`
+(`BUSID=`、`WAIT=`)。`USB_HOST` があれば `rake attach`・`rake detach` もこちらを通る
+(無ければ従来の Windows の usbipd)。
+
+## うまくいかないとき
+
+- `no answer ... on TCP 3240`: USB ホスト PC が落ちているか、ファイアウォールが 3240 を捨てている。
+- `refused TCP 3240`: usbipd が動いていない (`systemctl status usbipd`)。
+- `sudo -n ... is not allowed`: WSL 側の setup_wsl.sh がまだ。
+- `lends no board`: 挿さっていない、電源が切れている (`power on`)、ほかの PC が借りている。
+  USB ホスト PC で `usbip list -l`。

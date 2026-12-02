@@ -118,6 +118,9 @@ rake -T # その他のコマンドの使い方
   変化が意図したものだと人が確認したときだけ。
 - 端末を足すときは `tools/regress/targets.rb` に 1 行、揺れの幅は
   `:calibrate` が測る (usage.md)。
+- 実機を WSL へつなぐのは `rake attach`。LAN の USB ホスト PC に挿した実機は、
+  `.env.local` の `USB_HOST` で usbip から借り、ポートの電源も切り替えられる
+  (`tools/fmrb_remote_usb.rb`、tools/remote_usb/README.md)。
 
 テストの中身は 2 層に分かれている。
 
