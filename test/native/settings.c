@@ -383,6 +383,82 @@ static void test_profile_pick(void)
           "no cards");
 }
 
+/* audio.output "display" while running (the HDMI monitor unplugged and
+ * plugged back): what is done for each change of the picture's output. */
+static void test_follow_plan(void)
+{
+    static const char card[] = "alsa_card.pci-0000_00_1f.3";
+    static const char ours[] = "output:hdmi-stereo+input:analog-stereo";
+    /* The card as we left it: on the HDMI profile we switched it to. */
+    static char on_hdmi[sizeof(k_cards_analog) + 64];
+    const char *act = strstr(k_cards_analog, "\tActive Profile: ");
+    const char *act_end = act != NULL ? strchr(act + 1, '\n') : NULL;
+    CHECK(act != NULL && act_end != NULL, "the sample has an active profile");
+    if (act == NULL || act_end == NULL) return;
+    snprintf(on_hdmi, sizeof(on_hdmi), "%.*s\tActive Profile: %s%s", (int)(act - k_cards_analog), k_cards_analog,
+             ours, act_end);
+    /* Only the analog sink (the card on its analog profile). */
+    char analog_only[1024];
+    snprintf(analog_only, sizeof(analog_only), "%.*s", (int)(strstr(k_sinks_legacy, "Sink #1") - k_sinks_legacy),
+             k_sinks_legacy);
+    sys_linux_pw_plan_t p;
+
+    /* Unplugged: the panel is the main output. */
+    sys_linux_pw_plan(analog_only, on_hdmi, "DSI-1", card, ours, &p);
+    CHECK(p.restore && p.sink[0] == '\0' && p.profile[0] == '\0', "unplugged, the card ours: back, the default (%s)",
+          p.why);
+    sys_linux_pw_plan(analog_only, k_cards_analog, "DSI-1", card, ours, &p);
+    CHECK(!p.restore && p.sink[0] == '\0' && p.profile[0] == '\0',
+          "unplugged, the profile changed since (by the user): left, the default (%s)", p.why);
+    sys_linux_pw_plan(k_sinks_ucm, k_cards_analog, "eDP-1", "", "", &p);
+    CHECK(!p.restore && p.sink[0] == '\0' && p.profile[0] == '\0', "unplugged, nothing switched: the default (%s)",
+          p.why);
+    sys_linux_pw_plan(k_sinks_ucm, NULL, "DSI-1", card, ours, &p);
+    CHECK(!p.restore && p.sink[0] == '\0', "unplugged, no cards known: nothing restored");
+
+    /* Plugged back: an HDMI sink there (the card has one already). */
+    sys_linux_pw_plan(k_sinks_ucm, k_cards_analog, "HDMI-A-1", "", "", &p);
+    CHECK(!p.restore && strstr(p.sink, "HDMI2__sink") != NULL && p.profile[0] == '\0',
+          "plugged back, a sink: %s (%s)", p.sink, p.why);
+    /* Plugged back, the card on its analog profile (restored when it was
+     * unplugged): to HDMI again, the analog one recorded as before. */
+    sys_linux_pw_plan(analog_only, k_cards_analog, "HDMI-A-1", "", "", &p);
+    CHECK(!p.restore && p.sink[0] == '\0' && strcmp(p.card, card) == 0 && strcmp(p.profile, ours) == 0 &&
+          strcmp(p.active, "output:analog-stereo+input:analog-stereo") == 0,
+          "plugged back, no HDMI sink: card %s to %s from %s", p.card, p.profile, p.active);
+    sys_linux_pw_plan(analog_only, "", "HDMI-A-1", "", "", &p);
+    CHECK(p.sink[0] == '\0' && p.profile[0] == '\0' && strstr(p.why, "default") != NULL,
+          "plugged back, no sink and no profile: the default (%s)", p.why);
+    sys_linux_pw_plan(NULL, NULL, "HDMI-A-1", "", "", &p);
+    CHECK(p.sink[0] == '\0' && p.profile[0] == '\0', "pactl gave nothing: the default");
+
+    /* Family mruby's own streams among `pactl list sink-inputs`. */
+    static const char k_inputs[] =
+        "Sink Input #71\n"
+        "\tDriver: PipeWire\n"
+        "\tSink: 52\n"
+        "\tProperties:\n"
+        "\t\tapplication.name = \"fmruby-native\"\n"
+        "\t\tapplication.process.id = \"4242\"\n"
+        "\n"
+        "Sink Input #75\n"
+        "\tSink: 52\n"
+        "\tProperties:\n"
+        "\t\tapplication.name = \"Firefox\"\n"
+        "\t\tapplication.process.id = \"5151\"\n"
+        "\n"
+        "Sink Input #80\n"
+        "\tSink: 50\n"
+        "\tProperties:\n"
+        "\t\tapplication.process.id = \"4242\"\n";
+    int ids[4] = { 0 };
+    int n = sys_linux_pw_our_inputs(k_inputs, 4242, ids, 4);
+    CHECK(n == 2 && ids[0] == 71 && ids[1] == 80, "ours: %d (%d %d)", n, ids[0], ids[1]);
+    CHECK(sys_linux_pw_our_inputs(k_inputs, 424, ids, 4) == 0, "a pid that is a prefix of ours: none");
+    CHECK(sys_linux_pw_our_inputs(k_inputs, 5151, ids, 1) == 1 && ids[0] == 75, "another program's");
+    CHECK(sys_linux_pw_our_inputs("", 4242, ids, 4) == 0, "no streams");
+}
+
 static void test_fcitx(void)
 {
     CHECK(linux_fcitx_judge(2, "mozc") == LINUX_FCITX_JAPANESE, "mozc active");
@@ -402,6 +478,7 @@ int main(void)
     test_volume();
     test_sink_pick();
     test_profile_pick();
+    test_follow_plan();
     test_fcitx();
     printf("native settings: %d/%d checks passed\n", g_count - g_fail, g_count);
     return g_fail == 0 ? 0 : 1;
