@@ -402,6 +402,14 @@ def flash_keep_serial_on_host(busid)
   end
   t1 = Time.now
   remote_flash(busid, app_only: false)
+  # The flash ends with esptool's RTS reset, which restarts the S3 but not
+  # the USB-serial bridge; on the NARYA v3 (CH340) the board then got what
+  # the PC sent a couple of lines late and never answered the write-back,
+  # until its USB port was power-cycled (2026-12-02). So the port is
+  # power-cycled here (uhubctl on the host); a host without it goes on.
+  unless system("ruby", REMOTE_USB_TOOL, "power", "cycle", busid)
+    warn "keep_home_serial: the USB power cycle of #{busid} failed; writing back without it"
+  end
   t2 = Time.now
   name = File.basename(backup)
   begin
