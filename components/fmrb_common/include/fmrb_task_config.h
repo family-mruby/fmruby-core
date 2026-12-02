@@ -215,7 +215,15 @@
 // Status LED task (GPIO). Sits in the control/liveness tier with the RTC and
 // the debugger so it keeps beating while a guest spins: "blinking" has to mean
 // "the OS is alive", which it cannot if a busy app can starve it.
+// Its 10 s dump (task table, VM pool) formats with fmrb_snprintf and
+// FMRB_CONSOLE_LOGI, not newlib's ~1KB printf frame: on the P4 (P4-Nano,
+// 2026-12-02) the high-water left 2,124 B of 4KB, so Modern takes 3KB. The S3
+// keeps 4KB until it is measured there (Xtensa frames are larger).
+#ifdef FMRB_HW_FAMILY_MODERN
+#define FMRB_STATUS_LED_TASK_STACK_SIZE (3072)
+#else
 #define FMRB_STATUS_LED_TASK_STACK_SIZE (4096)
+#endif
 #define FMRB_STATUS_LED_TASK_PRIORITY   (3)
 #define FMRB_STATUS_LED_TASK_FLAGS      FMRB_TASK_FLAG_PINNED_1
 
