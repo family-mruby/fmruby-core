@@ -104,7 +104,11 @@ P4-Nano は、ビルドが作った像 (`build/storage.bin`) の使っている�
 - storage の見積もりは、像を作らずに数えた物。区画を変える判断の前には、その機種の像を作って実測する
   (`build/storage.bin` の、全部が 0xFF でないブロックを数える)。
 
-## 6. Retro (NARYA v3) の storage から外すアプリ (案、2026-12-02、ユーザの判断待ち)
+## 6. Retro (NARYA v3) の storage から外すアプリ (2026-12-02 決定)
+
+決定 (ユーザ、2026-12-02): `app/modern`・`app/debug`・Body Sound と IMU Graph・計測用 (pybench・gpio_viewer) を
+外した (`config/storage_exclude_naryav3.txt`)。SDK の tour は 4 言語とも残す。i2c_kbd と led_matrix は
+NARYA v3 につなぐ口があるので残す。pub/sub の見本と hello は残す。下の表は決める前の案のまま残す。
 
 背景: 全部を焼いた直後の NARYA v3 で、デスクトップがランチャーの一覧を作るところ (/app の走査) で
 NoMemoryError になり、起動しなくなった (VM プール 800 KB)。一覧の作り方は直した (launcher.rb の
