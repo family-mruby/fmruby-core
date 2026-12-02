@@ -1,6 +1,6 @@
 # L3b: L0 の所を fmrb_snprintf と FMRB_CONSOLE_LOGx に置き換える
 
-> 2026-12-02。行番号は置き換えた後の develop のもの。ESP32 のビルドと実機の測りは親 (下の 4)。数字は未記入 (TODO)
+> 2026-12-02。行番号は置き換えた後の develop のもの。ESP32 のビルドと実機の測りは親 (下の 4)。結果は 5 章
 
 ## 1. 置き換えた所
 
@@ -70,4 +70,20 @@
 
 ## 5. 結果
 
-TODO (親が測ったら: タスクごとの前・後・差、起動ログの diff、regress:size)
+2026-12-02、P4-Nano (NARYAv4 の開発のビルド、41dd855e、app_sync で焼いた)。起動から 6 回目の `fmrb_task:` の表まで。
+
+| タスク | スタック | L3a の後 | L3b の後 | 差 |
+|---|---|---|---|---|
+| status_led | 4,096 | 1,780 | 2,124 | +344 |
+| hid_host | 5,120 | 2,952 | 2,952 | 0 (マウスなし) |
+| debugd | 6,144 | 3,876 | 3,876 | 0 |
+| ble_fs | 8,192 | 7,288 | 7,288 | 0 |
+| wifi_mgr | 6,144 | 4,040 | 4,048 | +8 |
+
+- crash の印 (Guru・abort) 0 件。起動ログの行の頭と `fmrb_task:` の表の形は L3a と同じ。
+- ESP_LOGx は前からログのバッファに入っていない (esp_log_set_vprintf の差し替えは sim の見張りだけ) ので、
+  FMRB_CONSOLE_LOGx にしても Log Viewer の見え方は変わらない。
+- `rake regress:size` (基準 147bb556): 内蔵 RAM が DIRAM +24 B で FAIL (S3・P4 とも)。中身は L2 (6be8c129) の
+  静的な変数で、fmrb_common の log port の見張りの 4 つ (16 B) と fmrb_log の 1 回で書く行の位置と長さ (6 B)。
+  L3b のコードは内蔵 RAM を足していない (fmrb_log_console.c は flash だけ)。ファームは S3 -83,536 B・P4 -124,432 B
+  (基準からの差で、この間の他のコミットを含む)。扱いはユーザが決める (plan.md の未確定事項)。

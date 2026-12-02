@@ -1,6 +1,6 @@
 # スタックをほとんど使わない snprintf とログ
 
-> 状態: 進行中 (L0〜L2 済、L3 の置き換え済・実機の測り待ち) | 更新: 2026-12-02 | newlib の printf の仲間は 1 回で約 1 KB のスタックを使い、余りの少ないタスク (mruby の VM が深く使ったアプリのタスク、status_led など) の上で呼ぶと溢れる (2026-11-28 の Tab5 の Wi-Fi の画面のリブート)。使う書式だけを小さな作業領域で整形する自前の `fmrb_snprintf` を作り、`FMRB_LOG*` (今は ESP_LOG の vprintf とログのバッファの vsnprintf で 2 回整形している) もそれに通す。出力の中身と形は変えない
+> 状態: 進行中 (L0〜L2 済、L3 の置き換えと P4-Nano の測り済、内蔵 RAM +24 B の扱い待ち) | 更新: 2026-12-02 | newlib の printf の仲間は 1 回で約 1 KB のスタックを使い、余りの少ないタスク (mruby の VM が深く使ったアプリのタスク、status_led など) の上で呼ぶと溢れる (2026-11-28 の Tab5 の Wi-Fi の画面のリブート)。使う書式だけを小さな作業領域で整形する自前の `fmrb_snprintf` を作り、`FMRB_LOG*` (今は ESP_LOG の vprintf とログのバッファの vsnprintf で 2 回整形している) もそれに通す。出力の中身と形は変えない
 
 ## 1. 目的
 
@@ -35,7 +35,7 @@
 | L0 | **一覧** (済、report/l0.md): アプリから呼べる C (境界の関数・`FmrbSystem`・`FmrbApp` などの手書きの分) から呼ばれる先と、余りの少ないタスク (status_led・fmrb_kernel・system_desktop・Wi-Fi の画面ほか) の中で、printf の仲間とログを使う所。使われている書式の種類 | 済 |
 | L1 | **`fmrb_snprintf`** (済、自前で書いた。`components/fmrb_common` の fmrb_printf、浮動小数点は持たない。試験は `rake lean_printf:test`。1 回のフレームは ESP32 で 144〜160 B、report/l1.md): 実装と、newlib と突き合わせるホストの試験 (`rake test` に入れる)。1 回あたりのスタックをホストで測る (-fstack-usage) | 済 |
 | L2 | **ログ** (済、1 回の整形で ESP のコンソールとログのバッファへ 1 文字ずつ。浮動小数点を含む書式だけ C ライブラリ。経路のスタックは約 420 B、前は 1 KB 超。sim とネイティブ版で起動ログと Log Viewer を diff して同じ。ESP32 の S3・P4 のビルドは通った (2026-11-30)、report/l2.md): `FMRB_LOG*` を 1 回の整形に。ESP32・Linux・ブラウザ版の 3 つで、出力の形が変わらないこと (起動ログの diff) | 済 |
-| L3 | **置き換え**: L0 の所を `fmrb_snprintf` に。Tab5 と P4-Nano で、タスクごとのスタックの残り (10 秒ごとの `fmrb_task:` の Free) を変える前と後で比べる | 一部済 (L2 を P4-Nano で確認: status_led +688 B・hid_host +864 B・debugd +992 B ほか、起動ログの形は同じ、report/l3a.md。L0 の所の置き換え済 (fmrb_snprintf 22 か所、ESP_LOGx をコンソールだけの FMRB_CONSOLE_LOGx に 38 か所、浮動小数点の `%g` ほかは残した、report/l3b.md)。TODO: P4-Nano のスタックの比べと regress:size の数字) |
+| L3 | **置き換え**: L0 の所を `fmrb_snprintf` に。Tab5 と P4-Nano で、タスクごとのスタックの残り (10 秒ごとの `fmrb_task:` の Free) を変える前と後で比べる | 一部済 (L2 を P4-Nano で確認: status_led +688 B・hid_host +864 B・debugd +992 B ほか、起動ログの形は同じ、report/l3a.md。L0 の所の置き換え済 (fmrb_snprintf 22 か所、ESP_LOGx をコンソールだけの FMRB_CONSOLE_LOGx に 38 か所、浮動小数点の `%g` ほかは残した、report/l3b.md)。P4-Nano で status_led がさらに +344 B、他は同じ、crash 0。regress:size は L2 の静的な変数で内蔵 RAM +24 B) |
 
 ## 5. 受け入れ条件
 
