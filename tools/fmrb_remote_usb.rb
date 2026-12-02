@@ -537,7 +537,8 @@ module FmrbRemoteUsb
 
   def main(argv)
     wait = 3
-    if (i = argv.index("--wait"))
+    # Only before "--": what follows is run's command, which may have its own --wait.
+    if (i = argv.index("--wait")) && (argv.index("--").nil? || i < argv.index("--"))
       wait = Float(argv[i + 1])
       argv.slice!(i, 2)
     end
