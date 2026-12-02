@@ -39,6 +39,13 @@ ruby tools/fmrb_remote_usb.rb power off|on|cycle [busid] [--wait 秒]
 
 - 選び方: 指定があればそれ、無ければ貸し出しが 1 台ならそれ、複数なら `VIDPID`
   (`.env`、無ければ `config/build.env`) に合うもの (合うものは全部 attach する)。
+- **NARYA v3 の S3 と WROVER は、どちらも同じ CH340 (`1a86:7523`) に見える**。両方を
+  USB でつないでいると両方を attach し、`/dev/ttyUSB0`・`/dev/ttyUSB1` のどちらが
+  どちらかは決まらない。片方だけ使うときは busid で指定する (`attach <busid>`、
+  `rake attach BUSID=...`)。焼く前に口の先のチップを確かめる (esptool の
+  "Chip is ESP32-S3" か "ESP32-D0WD..."。core の像は WROVER では、graphics-audio の像は
+  S3 では起動しない)。どの busid がどちらかは、片方の電源を `power off` して
+  `list` から消えた方で分かる。
 - `power cycle`: attach 済みなら detach → off → 待つ (既定 3 秒) → on → 貸し出しに
   戻るのを待つ (最大 15 秒) → attach → シリアルのデバイスが出るのを待つ。
   `on` も貸し出しを待って attach まで行う。
