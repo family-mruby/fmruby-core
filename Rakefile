@@ -49,7 +49,11 @@ DOTENV_KEYS = FmrbBuildEnv.load!(__dir__)
 #   Its TLS path links mbedTLS's PSA core (692 B of .bss), which
 #   main/mbedtls_psram.lf puts in PSRAM along with the cipher-suite list, so
 #   static internal RAM ends 240 B below a build without Asterism
-#   (doc/checkpoint/report/s3_next.md).
+#   (doc/checkpoint/report/s3_next.md). Its desktop is the Spinel one
+#   (2026-12-02): the mruby desktop sat at 86-92% of its 800 KB VM pool and
+#   died walking /app on the first boot after a full flash, the Spinel one
+#   boots at 325-367 KB. Modern keeps the mruby desktop. The other S3 boards
+#   are headless and have no desktop.
 MINI_BUILD_DEFAULTS = {
   "FMRB_APP_ENGINE_EDITOR" => "mruby",
   "FMRB_FFT_SPINEL" => "0",
@@ -60,7 +64,7 @@ MINI_BUILD_DEFAULTS = {
 BOARD_BUILD_DEFAULTS = {
   "ATOMS3R" => MINI_BUILD_DEFAULTS,
   "STICKS3" => MINI_BUILD_DEFAULTS.merge("FMRB_IMU" => "1").freeze,
-  "NARYAv3" => { "FMRB_ASTERISM" => "1" }.freeze,
+  "NARYAv3" => { "FMRB_ASTERISM" => "1", "FMRB_APP_ENGINE_DESKTOP" => "spinel" }.freeze,
 }
 (BOARD_BUILD_DEFAULTS[ENV.fetch("FMRB_HW_TARGET", "").strip] || {}).each do |key, value|
   next if ENV.key?(key) && !DOTENV_KEYS.include?(key)
