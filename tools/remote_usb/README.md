@@ -117,10 +117,10 @@ rake flash:keep_home_serial [BUSID=<busid>]
 - シリアルのファイル転送は、端末の 3.2.0 からのファーム (doc/serial_fs) で使える。それより古い
   ファームの端末は、区画まるごと読む方法 (`READ_FLASH=1`) を使う。
 - `BACKUP=<dir>` で、控えを取らずにその控えを書き戻す。
-- 手で使うときは、ルートの `tools/fmrb_serial_fs.rb` を USB ホスト PC で動かす:
+- 手で使うときは、`tools/fmrb_serial_fs.rb` を USB ホスト PC で動かす:
   ```
-  ruby tools/fmrb_remote_usb.rb run <busid> --push ../tools/fmrb_serial_fs.rb -- ruby fmrb_serial_fs.rb -p {port} info
-  ruby tools/fmrb_remote_usb.rb run <busid> --push ../tools/fmrb_serial_fs.rb -- ruby fmrb_serial_fs.rb -p {port} backup bk
+  ruby tools/fmrb_remote_usb.rb run <busid> --push tools/fmrb_serial_fs.rb -- ruby fmrb_serial_fs.rb -p {port} info
+  ruby tools/fmrb_remote_usb.rb run <busid> --push tools/fmrb_serial_fs.rb -- ruby fmrb_serial_fs.rb -p {port} backup bk
   ruby tools/fmrb_remote_usb.rb pull bk <手元のディレクトリ>
   ruby tools/fmrb_remote_usb.rb work-rm bk      # 鍵の入った写しを USB ホスト PC に残さない
   ```

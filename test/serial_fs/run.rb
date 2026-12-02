@@ -24,7 +24,7 @@ require "digest"
 require "stringio"
 
 ROOT = File.expand_path("../..", __dir__)
-require File.expand_path("../tools/fmrb_serial_fs.rb", ROOT)
+require File.expand_path("tools/fmrb_serial_fs.rb", ROOT)
 
 $failures = 0
 $count = 0

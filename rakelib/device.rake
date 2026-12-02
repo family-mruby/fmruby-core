@@ -295,7 +295,7 @@ namespace :flash do
   # (no /etc/wifi.toml in the image). The firmware answers files over its
   # console line (doc/serial_fs): /home -- the WiFi password and the keys
   # included, serial being the owner's line -- is copied off with
-  # ../tools/fmrb_serial_fs.rb, the board is fully flashed, and once it boots
+  # tools/fmrb_serial_fs.rb, the board is fully flashed, and once it boots
   # /home is written back and the board restarted so it reads its settings
   # again. BACKUP=dir writes that backup (a serial or a WiFi one) back instead
   # of copying off first.
@@ -350,7 +350,7 @@ namespace :flash do
   end
 end
 
-FLASH_SERIAL_TOOL = File.expand_path("../tools/fmrb_serial_fs.rb", PWD_)
+FLASH_SERIAL_TOOL = File.expand_path("tools/fmrb_serial_fs.rb", PWD_)
 
 # keep_home_serial for a board kept on the USB host PC (local mode there,
 # ../tools/fmrb_remote_usb.rb): the serial file tool runs on the host against

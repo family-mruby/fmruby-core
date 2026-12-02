@@ -86,7 +86,7 @@ PC  → 端末   @fd <base64>                         write の中身 (1 行 576
 
 ### PC の側
 
-- `tools/fmrb_serial_fs.rb` (リポジトリ直下): 1 ファイル、Ruby の標準ライブラリと stty だけ。info・ls・get・put・
+- `tools/fmrb_serial_fs.rb` (fmruby-core。CI の host 試験が読むので、ルートのリポジトリから移した): 1 ファイル、Ruby の標準ライブラリと stty だけ。info・ls・get・put・
   del・mkdir・md5・df・pull・push・backup・restore・reboot。ポートは DTR/RTS を同時に下げて開く (S3 の自動リセットの
   回路は動かない)。Tab5 のように開くとリセットされる端末でも、起きて hello に答えるまで待つ (`--wait`)。
 - `rake flash:keep_home_serial`: 退避 → 全部を焼く → 起動を待って書き戻す → 再起動。`BACKUP=dir` は退避を飛ばして
