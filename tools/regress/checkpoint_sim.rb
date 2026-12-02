@@ -440,6 +440,18 @@ module Regress
         [x, y, w, h]
       end
 
+      # The area a framed window is fitted into: the screen less the
+      # desktop's margins (display_margin_x / _y in the sim's system_conf,
+      # the NARYA v3's own since the Retro sim mirrors it). A fullscreen app
+      # still gets the whole screen.
+      def desktop_size(to, sw, sh)
+        return [sw, sh] unless to.kind == :sim
+        conf = File.read(File.join(CORE, "config", "system_conf_linux.toml"))
+        mx = conf[/^display_margin_x\s*=\s*(\d+)/, 1].to_i
+        my = conf[/^display_margin_y\s*=\s*(\d+)/, 1].to_i
+        [sw - mx, sh - my]
+      end
+
       # The four red squares ckpt_wide / ckpt_full draw inside the corners of
       # the user area (x0, y0, w, h in screen coordinates).
       def corners_red!(img, area, round)
@@ -463,7 +475,7 @@ module Regress
         lines = ep_lines(to)
         got = lines[i]
         sw, sh = to.kind == :sim ? SimRun.size_for(@family) : NATIVE_SCREEN
-        x, y, w, h = rect ? fitted(rect, sw, sh) : [0, 0, sw, sh]
+        x, y, w, h = rect ? fitted(rect, *desktop_size(to, sw, sh)) : [0, 0, sw, sh]
         want = rect ? "window=#{w}x#{h} user=1,#{TITLE_BAR_H},#{w - 2}x#{h - TITLE_BAR_H - 1} at #{x},#{y}" :
                       "window=#{w}x#{h} user=0,0,#{w}x#{h} at 0,0"
         raise Failure, "#{round}: on_restore said #{got[/on_restore (.*)/, 1]}, #{want} expected" unless got.include?(want)
