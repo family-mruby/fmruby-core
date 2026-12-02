@@ -262,6 +262,19 @@ Dir.mktmpdir("serial_fs") do |tmp|
     code = FmrbSerialCli.run(["--baud", "115200", "md5", "/home/zero"], port: port)
     $stdout = STDOUT
     check "cli md5", [code, out.string.strip], [0, "d41d8cd98f00b204e9800998ecf8427e  0  /home/zero"]
+    cli = lambda do |*argv|
+      o = StringIO.new
+      $stdout = o
+      c = FmrbSerialCli.run(["--baud", "115200", *argv], port: port)
+      $stdout = STDOUT
+      [c, o.string]
+    end
+    bdir = File.join(tmp, "backup4")
+    check "cli backup", cli.call("backup", bdir).first, 0
+    code, text = cli.call("restore", bdir)
+    check "cli restore reboots", [code, text.include?("rebooting the board so it reads the restored /home")], [0, true]
+    code, text = cli.call("restore", bdir, "--no-reboot")
+    check "cli restore --no-reboot says so", [code, text.include?("not rebooting (--no-reboot)")], [0, true]
   end
   master, slave = PTY.open
   slave.raw!

@@ -125,11 +125,11 @@ PC  → 端末   @fd <base64>                         write の中身 (1 行 576
   ポートを持つ capture は先に止め、終わったら戻す (排他)。
 - 退避は置き場を引数で渡す (`backup <dir>`。既定の `~/asterism_keys/` はホスト PC には無い)。終わったら dir ごと
   この PC の `~/asterism_keys/devices/<機種>-<MAC>/` へ持ち帰り、ホスト PC の写しは消す (鍵が入っている)。書き戻しは
-  逆に dir を送って `restore <dir>`、その後 `reboot`。
+  逆に dir を送って `restore <dir>` (書き終えると端末を再起動する。動いているデスクトップが古い /home の設定で上書きしないため。`--no-reboot` で止める)。
 - 出力の取り決め: backup の最後の行は `backup=<dir>`。終了コードは 0 成功・1 端末が断った/転送の失敗・3 端末が
   答えない (旧いファーム・ポートの取り違え・ほかのプログラムがポートを持っている)。`info` は `board=`・`host=`
   (`fmruby-<MAC 下 3 バイト>`)・`fw=`・`baud=` を 1 行ずつ出す。
-- keep_home の順: `backup <dir>` → (ホスト PC で) 全部を焼く → `restore <dir> --wait 90` (起動を待つ) → `reboot`。
+- keep_home の順: `backup <dir>` → (ホスト PC で) 全部を焼く → `restore <dir> --wait 90` (起動を待ち、書き戻して再起動する)。
 - `rake flash:keep_home_serial` はこれを `tools/fmrb_remote_usb.rb` の run・pull・work-rm で行う (USB_HOST があり、
   build の chip の端末が local のとき。BUSID= で選ぶ)。退避は host の作業場所に作って
   `~/asterism_keys/devices/<機種>-<MAC>/home_backup_serial_<時刻>/` へ持ち帰り、host の写しは失敗しても消す。

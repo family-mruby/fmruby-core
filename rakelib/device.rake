@@ -344,8 +344,7 @@ namespace :flash do
     t2 = Time.now
     # The board boots with an empty /home: wait for it to answer, write the
     # backup back, then restart it so the WiFi settings and keys are read.
-    flash_serial_run(*serial, "--wait", "90", "restore", backup)
-    flash_serial_run(*serial, "--wait", "60", "reboot")
+    flash_serial_run(*serial, "--wait", "90", "restore", backup)  # restarts the board when done
     puts format("keep_home_serial: backup %ds, flash %ds, write-back and restart %ds; /home is saved in %s",
                 t1 - t0, t2 - t1, Time.now - t2, backup)
   end
@@ -430,11 +429,11 @@ def flash_keep_serial_on_host(busid)
   t2 = Time.now
   name = File.basename(backup)
   begin
+    # restore restarts the board when it has written /home back.
     on_host.call([backup], "--wait", "90", "--settle", "40", "restore", name)
   ensure
     host_rm.call(name)
   end
-  on_host.call([], "--wait", "60", "reboot")
   puts format("keep_home_serial (USB host PC, board %s): backup %ds, flash %ds, write-back and restart %ds; " \
               "/home is saved in %s", busid, t1 - t0, t2 - t1, Time.now - t2, backup)
 end
