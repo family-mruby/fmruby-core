@@ -104,16 +104,17 @@ module GC
 
   # 停止時間の統計を 0 に戻す <<en>> Zero the pause statistics
   #
-  # **計測用のビルド (`FMRB_GC_PROFILE=1`) にだけある**。ふつうのビルドでは NoMethodError に
-  # なるので、`GC.respond_to?(:reset_stat)` で確かめてから呼ぶ。戻り値は nil。
+  # 0 に戻す統計は**計測用のビルド (`FMRB_GC_PROFILE=1`) にだけある**。ふつうのビルドでも
+  # 呼べて、何もしない。戻り値は nil。
   # ```ruby
-  # GC.reset_stat if GC.respond_to?(:reset_stat)
+  # GC.reset_stat
   # ```
   # <<en>>
-  # **Only in a measurement build (`FMRB_GC_PROFILE=1`).** An ordinary build raises
-  # NoMethodError, so check `GC.respond_to?(:reset_stat)` first. Returns nil.
+  # The statistics it zeroes exist **only in a measurement build
+  # (`FMRB_GC_PROFILE=1`)**; an ordinary build has the method too, and it does
+  # nothing there. Returns nil.
   # ```ruby
-  # GC.reset_stat if GC.respond_to?(:reset_stat)
+  # GC.reset_stat
   # ```
   def self.reset_stat: () -> nil
 

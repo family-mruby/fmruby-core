@@ -12,6 +12,9 @@ MRuby::GemBox.new do |conf|
   conf.gem core: "picoruby-fmrb-filesystem"
 
   conf.gem core: 'picoruby-machine'
+  # Core methods the editor's type list has (Array#count, Hash#key, nil.to_i,
+  # Kernel#proc ...: doc/ai_app_dev D2c), in C.
+  conf.gem core: 'picoruby-fmrb-core-ext'
   conf.gem core: 'picoruby-require'
   conf.gem core: 'picoruby-sandbox'
   conf.gem core: 'picoruby-env'

@@ -425,16 +425,22 @@ class Array
 
   # 要素の数を返す <<en>> Return the number of elements
   #
-  # `length` と同じ。
+  # 引数なしは `length` と同じ。値を渡すとそれと == の要素の数、ブロックを
+  # 渡すとブロックが真になった要素の数。
   # ```ruby
   # n = a.count
+  # twos = a.count(2)
+  # big = a.count { |v| v > 10 }
   # ```
   # <<en>>
-  # The same as `length`.
+  # Without an argument, the same as `length`. With a value, the elements
+  # == to it; with a block, the elements it is true for.
   # ```ruby
   # n = a.count
+  # twos = a.count(2)
+  # big = a.count { |v| v > 10 }
   # ```
-  def count: () -> Integer
+  def count: (?untyped object) ?{ (untyped element) -> untyped } -> Integer
 
   # その位置の要素を消す <<en>> Delete element at specified position
   #

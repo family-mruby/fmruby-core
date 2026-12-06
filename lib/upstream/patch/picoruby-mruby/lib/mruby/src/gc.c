@@ -2318,18 +2318,19 @@ gc_stat(mrb_state *mrb, mrb_value self)
   return hash;
 }
 
-#ifdef MRB_GC_PROFILE
 /*
  *  call-seq:
  *     GC.reset_stat  -> nil
  *
- *  Zeroes the MRB_GC_PROFILE pause/work counters. Only defined when the
- *  profiler is compiled in. Lets a benchmark discard warm-up before the
- *  measured window.
+ *  Zeroes the MRB_GC_PROFILE pause/work counters. Lets a benchmark discard
+ *  warm-up before the measured window. Defined in every build (fmrb: the
+ *  editor's type list has it), and does nothing without the profiler, whose
+ *  counters are the only ones GC.stat could reset.
  */
 static mrb_value
 gc_reset_stat(mrb_state *mrb, mrb_value self)
 {
+#ifdef MRB_GC_PROFILE
   mrb_gc *gc = &mrb->gc;
   memset(&gc->prof_sync, 0, sizeof(gc->prof_sync));
   memset(&gc->prof_step, 0, sizeof(gc->prof_step));
@@ -2340,9 +2341,11 @@ gc_reset_stat(mrb_state *mrb, mrb_value self)
   gc->prof_mark_work_total = 0;
   gc->prof_sweep_work_total = 0;
   gc->prof_emergency_count = 0;
+#else
+  (void)mrb; (void)self;
+#endif
   return mrb_nil_value();
 }
-#endif
 
 void
 mrb_init_gc(mrb_state *mrb)
@@ -2360,9 +2363,7 @@ mrb_init_gc(mrb_state *mrb)
   gc = mrb_define_module_id(mrb, MRB_SYM(GC));
 
   mrb_define_class_method_id(mrb, gc, MRB_SYM(stat), gc_stat, MRB_ARGS_NONE());
-#ifdef MRB_GC_PROFILE
   mrb_define_class_method(mrb, gc, "reset_stat", gc_reset_stat, MRB_ARGS_NONE());
-#endif
   mrb_define_class_method_id(mrb, gc, MRB_SYM(start), gc_start, MRB_ARGS_NONE());
   mrb_define_class_method_id(mrb, gc, MRB_SYM(enable), gc_enable, MRB_ARGS_NONE());
   mrb_define_class_method_id(mrb, gc, MRB_SYM(disable), gc_disable, MRB_ARGS_NONE());

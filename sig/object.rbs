@@ -369,6 +369,7 @@ class Object
   # 他の仕事に順番をゆずる <<en>> Give other tasks a turn
   #
   # **他の仕事に順番をゆずる**。長い計算の途中に挟むと画面が固まらない。
+  # `Task.pass` と同じ (mruby/c の名前)。戻り値は true。
   # ```ruby
   # i = 0
   # while i < 10000
@@ -378,7 +379,7 @@ class Object
   # ```
   # <<en>>
   # Hands the turn to other tasks; drop it into a long calculation and the
-  # screen keeps moving.
+  # screen keeps moving. The same as `Task.pass` (mruby/c's name); returns true.
   # ```ruby
   # i = 0
   # while i < 10000

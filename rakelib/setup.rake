@@ -144,6 +144,9 @@ task :setup do
   # area512 (AREA512's widgets and dot images in C for the App Store's AREA512
   # layer: doc/area512_compat). ports/esp32 is compiled with the other ports.
   setup_mirror "#{mrbgem_path}/picoruby-fmrb-area512", "lib/gems/picoruby-fmrb-area512"
+  # core-ext (the core methods the editor's type list has and the app VM did
+  # not: doc/ai_app_dev D2c)
+  setup_mirror "#{mrbgem_path}/picoruby-fmrb-core-ext", "lib/gems/picoruby-fmrb-core-ext"
   # sha256 (Digest::SHA256 in C for the browser build, which has no mbedTLS:
   # doc/asterism_file_transfer T2)
   setup_mirror "#{mrbgem_path}/picoruby-fmrb-sha256", "lib/gems/picoruby-fmrb-sha256"
@@ -240,7 +243,9 @@ task :setup do
   # GC root hook (only with MRB_VM_SAFEPOINT_HOOK, doc/checkpoint Ff), marked
   # "fmrb: checkpoint" (doc/checkpoint/plan.md). src/string.c carries one
   # backported line, marked "fmrb: backport" (mrb_utf8_strlen stops at the
-  # end of a shared string; doc/ai_coding/report/a3e.md). These are whole-file copies,
+  # end of a shared string; doc/ai_coding/report/a3e.md), and src/numeric.c
+  # mruby's fix of Integer#round to negative digits (also "fmrb: backport",
+  # doc/ai_app_dev D2c). gc.c defines GC.reset_stat in every build. These are whole-file copies,
   # so they have to be refreshed when the mruby submodule moves.
   setup_overlay "lib/upstream/patch/picoruby-mruby", "#{mrbgem_path}/picoruby-mruby"
 
