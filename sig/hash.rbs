@@ -378,17 +378,25 @@ class Hash
 
   # 空の Hash を作る <<en>> Make an empty hash
   #
-  # **既定値は渡せない** (無い印はいつも nil)。
+  # 既定値を渡すと、無い印を読んだときにそれが返る (数え上げに便利)。
+  # ブロックを渡すと、無い印のたびに `{ |h, k| ... }` の値が返る。
+  # **既定値は 1 つを使い回す**ので、配列や文字列を渡すと全部の印で
+  # 同じ物になる。そのときはブロックで作る。
   # ```ruby
-  # h = Hash.new
-  # h = {}
+  # count = Hash.new(0)
+  # count[:a] += 1
+  # lists = Hash.new { |h, k| h[k] = [] }
   # ```
   # <<en>>
-  # **No default can be given**; a missing key is always nil.
+  # With a default, reading a missing key gives it (handy for counting).
+  # With a block, a missing key gives the block's value `{ |h, k| ... }`.
+  # **The default is one object shared by every key**, so pass an Array
+  # or a String through a block instead.
   # ```ruby
-  # h = Hash.new
-  # h = {}
+  # count = Hash.new(0)
+  # count[:a] += 1
+  # lists = Hash.new { |h, k| h[k] = [] }
   # ```
-  def self.new: () -> Hash
+  def self.new: (?untyped default) ?{ (Hash[untyped, untyped] hash, untyped key) -> untyped } -> Hash
 
 end

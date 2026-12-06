@@ -196,13 +196,6 @@ class String
   # ```
   def []=: (untyped index_or_range, String replacement) -> String
 
-  # ljust / rjust の引数検査に使う内部メソッド <<en>> Internal argument check for ljust and rjust
-  #
-  # **内部用**。自分で呼ぶものではない。
-  # <<en>>
-  # **Internal.** Not meant to be called.
-  def __ljust_rjust_argcheck: ((Integer | String) width_or_padding) -> nil
-
   # バイトを足す (文字として検査しない) <<en>> Append bytes without checking them
   #
   # **引数は 1 つだけ** (Integer なら 1 バイト)。UTF-8 として正しいかは見ない。

@@ -806,26 +806,30 @@ def set_text_size_raw: (Integer size) -> FmrbGfx
   #
   # いま set_font で選んでいる字と set_text_size の倍率で測る。字を変えたら
   # 測り直す。UTF-8 を走査して画素の幅を返すので、日本語混じりでも文字数では
-  # なく実際の幅が返る。
+  # なく実際の幅が返る。family と size (set_font と同じ指定) を渡すと、
+  # 選んでいる字でなくその字で測る (選び直しはしない)。
   #
   # ```ruby
   # w = gfx.text_width(text)
   # x = (gfx.area_width - w) / 2
   # gfx.draw_text(x, 20, text, FmrbGfx::WHITE)
+  # w12 = gfx.text_width(text, :ja, 12)
   # ```
   # <<en>>
   # Measured with the font set_font selected and the multiplier set_text_size
   # set, so measure again after changing either. It walks the UTF-8, so a
   # mixed Japanese and ASCII string gives a real pixel width rather than a
-  # character count.
+  # character count. Given family and size (as set_font takes them), it
+  # measures with that font instead, without selecting it.
   #
   # ```ruby
   # w = gfx.text_width(text)
   # x = (gfx.area_width - w) / 2
   # gfx.draw_text(x, 20, text, FmrbGfx::WHITE)
+  # w12 = gfx.text_width(text, :ja, 12)
   # ```
   %a{fmrb.internal}
-  def text_width: (String text) -> Integer
+  def text_width: (String text, ?Symbol family, ?Integer size) -> Integer
 
   # 一行分の高さを調べる <<en>> The height of one line
   #
