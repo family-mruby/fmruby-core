@@ -2,12 +2,18 @@
 
 #include <mruby.h>
 #include <stdbool.h>
+#include <stdint.h>
 
 void mrb_picoruby_fmrb_app_init_impl(mrb_state *mrb);
 void mrb_picoruby_fmrb_app_final_impl(mrb_state *mrb);
 
 // C API: Cleanup VM resources after script execution completes
 void fmrb_app_vm_cleanup(mrb_state *mrb);
+
+// The drawer number (fmrb_gfx_drawer.h, the receiver of the app boundary's
+// FmrbGfx functions) of an FmrbGfx object, or -1 when it is not one or has
+// none. Implemented in ports/esp32/gfx.c, for gems that draw in C.
+int32_t fmrb_gfx_drawer_of(mrb_state *mrb, mrb_value gfx);
 
 // Send one APU note on/off to the kernel on behalf of an app.
 //

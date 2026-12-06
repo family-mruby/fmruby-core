@@ -265,6 +265,17 @@ bool fmrb_gfx_origin_of(mrb_state *mrb, mrb_value gfx, int *ox, int *oy)
     return true;
 }
 
+// The drawer of an FmrbGfx (fmrb_gfx_drawer.h), for a gem that draws on the
+// app boundary in C (picoruby-fmrb-area512). -1 when gfx is not one or has
+// none (destroyed).
+int32_t fmrb_gfx_drawer_of(mrb_state *mrb, mrb_value gfx)
+{
+    (void)mrb;
+    if (!mrb_data_p(gfx) || DATA_TYPE(gfx) != &mrb_gfx_data_type) return -1;
+    mrb_gfx_data *data = (mrb_gfx_data *)DATA_PTR(gfx);
+    return data ? data->drawer : -1;
+}
+
 #ifdef FMRB_HAVE_CHECKPOINT
 // ============================================================
 // Carrying an FmrbGfx in a checkpoint image (doc/checkpoint F3, D7, D8)

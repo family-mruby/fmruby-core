@@ -141,6 +141,9 @@ task :setup do
   # Same shape as fft: mrblib/raycast_core.rb is what the Spinel backend
   # compiles too, staged by rake spinel:gen -- one file, both engines.
   setup_mirror "#{mrbgem_path}/picoruby-fmrb-raycast", "lib/gems/picoruby-fmrb-raycast"
+  # area512 (AREA512's widgets and dot images in C for the App Store's AREA512
+  # layer: doc/area512_compat). ports/esp32 is compiled with the other ports.
+  setup_mirror "#{mrbgem_path}/picoruby-fmrb-area512", "lib/gems/picoruby-fmrb-area512"
   # sha256 (Digest::SHA256 in C for the browser build, which has no mbedTLS:
   # doc/asterism_file_transfer T2)
   setup_mirror "#{mrbgem_path}/picoruby-fmrb-sha256", "lib/gems/picoruby-fmrb-sha256"

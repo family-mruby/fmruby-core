@@ -292,7 +292,7 @@ list(APPEND FMRB_HOSTED_CORE_SRCS
 # where they matter, the FreeRTOS-dependent ones compile against our port)
 foreach(gem fmrb-app fmrb-kernel fmrb-const fmrb-log fmrb-io fmrb-filesystem
         fmrb-msgpack fmrb-bmp332 fmrb-fft fmrb-spinel-hello fmrb-raycast
-        fmrb-debug fmrb-editor-core fmrb-midi)
+        fmrb-area512 fmrb-debug fmrb-editor-core fmrb-midi)
   file(GLOB GEM_PORT_SRCS ${MRBGEMS}/picoruby-${gem}/ports/esp32/*.c)
   list(APPEND FMRB_HOSTED_CORE_SRCS ${GEM_PORT_SRCS})
   # (also on their own: the checkpoint table maker compiles them again,

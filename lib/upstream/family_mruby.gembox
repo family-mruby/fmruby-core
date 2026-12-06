@@ -36,6 +36,10 @@ MRuby::GemBox.new do |conf|
   conf.gem core: "picoruby-fmrb-spinel-hello"
   conf.gem core: "picoruby-fmrb-raycast"
   conf.gem core: "picoruby-fmrb-app"
+  # AREA512's Widget, WidgetList, WidgetTextView and Dot in C, for the AREA512
+  # layer of the App Store (doc/area512_compat). Defines nothing in a VM until
+  # the layer asks (FmrbApp._area512_native).
+  conf.gem core: "picoruby-fmrb-area512"
   # The editor's gems: FMRB_EDITOR=0 (the AtomS3R's and StickS3's default, see
   # the Rakefile) leaves them out of the ESP32 firmware (and its checkpoint
   # table, ckpt-table-*), whose CMake side reads the same variable. The Linux

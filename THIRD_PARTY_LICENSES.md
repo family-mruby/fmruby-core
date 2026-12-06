@@ -27,6 +27,7 @@ Family mruby Core includes code from several open source projects. The following
 17. [Asterism (picoruby-asterism, picoruby-asterism-zenoh)](#asterism-picoruby-asterism-picoruby-asterism-zenoh)
 18. [zenoh-pico](#zenoh-pico)
 19. [ROS 2 message definitions](#ros-2-message-definitions)
+20. [AREA512](#area512)
 
 ---
 
@@ -968,5 +969,43 @@ from the asterism repository (data/msgs) through `rake setup`, with its NOTICE
 and the Apache License 2.0 text, and are not tracked in this repository.
 Each file states at its top the package it was made from and that package's
 license (Apache License 2.0, from its package.xml).
+
+================================================================================
+
+## AREA512
+Repository: https://github.com/engneer-hamachan/area512
+License: MIT License
+
+Note: AREA512 is a PicoRuby OS for the M5Stack Cardputer by hamachang (the
+author of picoruby-ti, above). The picoruby-fmrb-area512 gem
+(lib/gems/picoruby-fmrb-area512) is written from its C: the widget toolkit
+(components/area512/mrbgems/picoruby-area512-widget) and the dot images and
+their editor (components/area512/mrbgems/picoruby-area512-dot), with the
+same layout, sizes, colours, key rules and .a5d file format. The gem is
+compiled into every firmware (it defines nothing in a VM until the AREA512
+layer of the App Store asks for it), so the derived code is present in the
+distributed binary. The gem carries this notice in its LICENSE file and in
+the head of each C file.
+--------------------------------------------------------------------------------
+
+Copyright (c) 2026 hamachang
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ================================================================================

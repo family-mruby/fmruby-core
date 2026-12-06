@@ -69,7 +69,7 @@ function(fmrb_ckpt_table_idf main_lib)
   set(srcs)
   foreach(gem fmrb-app fmrb-kernel fmrb-const fmrb-log fmrb-io fmrb-filesystem
           fmrb-msgpack fmrb-bmp332 fmrb-fft fmrb-spinel-hello fmrb-raycast
-          fmrb-debug fmrb-editor-core fmrb-midi)
+          fmrb-area512 fmrb-debug fmrb-editor-core fmrb-midi)
     file(GLOB gem_srcs ${mrbgems}/picoruby-${gem}/ports/esp32/*.c)
     list(APPEND srcs ${gem_srcs})
   endforeach()
