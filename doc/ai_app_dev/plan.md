@@ -1,6 +1,6 @@
 # AI で Family mruby のアプリを作る環境
 
-> 状態: 進行中 | 更新: 2026-12-07 | D0・D1 済 (公開の .deb を Ubuntu 26.04 のコンテナで動かし、family-mruby-apps の MCP サーバ fmrb-apps で操作できる。ブランチ ai-app-dev、未 push)。family-mruby-apps を clone して 1 つのコマンドで準備すれば、Claude Code がアプリを書き・公開済みの Family mruby で動かして確かめ・端末へ送るまでを回せる。ファームのビルドは要らない。スマホからは Remote Control で同じことができる
+> 状態: 進行中 | 更新: 2026-12-07 | D0〜D2 済 (公開の .deb を Ubuntu 26.04 のコンテナで動かし、family-mruby-apps の MCP サーバ fmrb-apps と skill fmrb-app でアプリを作って画面で確かめられる。ブランチ ai-app-dev、未 push)。family-mruby-apps を clone して 1 つのコマンドで準備すれば、Claude Code がアプリを書き・公開済みの Family mruby で動かして確かめ・端末へ送るまでを回せる。ファームのビルドは要らない。スマホからは Remote Control で同じことができる
 
 ## 目的
 
@@ -38,7 +38,7 @@
   - 置き場は `.mcp.json` と `tools/`。
   - 道具: ネイティブ版の起動と停止、アプリの起動、画面、入力、ログ、App Store の検査 (`rake validate`)。
   - 中身は family-mruby の fmrb-mcp (tools/mcp) の物を土台にする。写すか共有するかは D1 で決める。
-- **D2 作る流れの skill**: `.claude/skills/` に、頼む → 書く → 動かして画面で確かめる → 直す → 出す、の手順。
+- **D2 作る流れの skill** (完了 2026-12-07、report/d2.md。skill は fmrb-app、sig は `rake setup` で公開のタグから `.work/sig/` に取る): `.claude/skills/` に、頼む → 書く → 動かして画面で確かめる → 直す → 出す、の手順。
   - アプリの書き方の要点を入れる (fmruby-core の .claude/skills/fmrb-app-new の中身と sig から)。
   - 論理は試験で確かめ、画面は撮って見る。VM プールの予算も見る。
   - 型の情報 (sig) をどう渡すかも決める。
@@ -60,6 +60,4 @@
 ## 未確定事項
 
 - 公開のリリースで道具が使えない場合の対処 (配布用の設定を変えるか、開発用の版を別に出すか)。
-- MCP サーバの中身を fmrb-mcp と共有する方法 (写す・gem にする・family-mruby-apps 側を正にする)。
-- 論理の試験を何で回すか (ネイティブ版の中で回すか、PC の Ruby で回すか。picoruby との差)。
 - Windows (WSL 以外)・macOS を対象にするか。
