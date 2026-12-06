@@ -242,6 +242,7 @@ class FmrbGfx
   # The pixels as a short digest, so a record stays one line.
   def write_sprite_image(id, x, y, w, h, px) = (__rec(:sprite_pixels, id, x, y, w, h, px.to_s.bytesize, px.to_s.sum); self)
   def set_sprite_image_target(id) = (@__image = id != 0; __rec(:sprite_target, id); self)
+  def set_sprite_image_transparent(id, tc, use) = (__rec(:sprite_transparent, id, tc, use ? 1 : 0); self)
   def create_sprite_instance(imgs, x, y, z) = (id = __next_id; __rec(:sprite, id, imgs, x + @__ox, y + @__oy, z); id)
   def delete_sprite_instance(id) = (__rec(:delete_sprite, id); self)
   def move_sprite(id, x, y) = (__rec(:sprite_move, id, x + @__ox, y + @__oy); self)

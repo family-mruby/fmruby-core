@@ -1,0 +1,8 @@
+app_handle_name = "sprite_target_a"
+app_screen_name = "Sprite target A"
+default_window_mode = "window"
+default_window_width = 100
+default_window_height = 90
+default_window_pos_x = 4
+default_window_pos_y = 20
+launcher_visible = false
