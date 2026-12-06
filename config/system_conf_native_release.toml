@@ -11,6 +11,9 @@
 #                 /etc/default/keyboard -- until the user picks one in
 #                 Config; the development file keeps jp, its keyboard's)
 system_name = "Family mruby OS (Native)"
+# The screen size is the machine definition's ([screen] form), not these two:
+# 426x240, 320x240 (Retro's size) or 640x360, for one run
+# `family-mruby --set screen.form=320x240` (see --help).
 display_width = 426
 display_height = 240
 display_margin_x = 0

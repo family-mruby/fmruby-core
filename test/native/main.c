@@ -652,6 +652,11 @@ static void test_machine(void)
           native_machine_check(&m, err, sizeof(err)) != 0 && strstr(err, "mouse or keys") != NULL,
           "unknown desktop refused (%s)", err);
     native_machine_defaults(&m);
+    // Retro's size and Modern's high resolution, to see an app at either.
+    CHECK(native_machine_set(&m, "screen.form", "320x240", err, sizeof(err)) == 0 &&
+          native_machine_check(&m, err, sizeof(err)) == 0, "320x240 accepted (%s)", err);
+    CHECK(native_machine_set(&m, "screen.form", "640x360", err, sizeof(err)) == 0 &&
+          native_machine_check(&m, err, sizeof(err)) == 0, "640x360 accepted (%s)", err);
     CHECK(native_machine_set(&m, "screen.form", "640x480", err, sizeof(err)) == 0 &&
           native_machine_check(&m, err, sizeof(err)) != 0 && strstr(err, "640x480") != NULL,
           "unknown screen refused (%s)", err);

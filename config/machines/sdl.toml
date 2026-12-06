@@ -7,7 +7,8 @@
 description = "development: an SDL window"
 
 [screen]
-form = "426x240"
+form = "426x240"   # 426x240 (Modern), 320x240 (Retro's size), 640x360 (Modern's high
+                   # resolution); for one run: --set screen.form=320x240
 
 [display]
 backend = "sdl"

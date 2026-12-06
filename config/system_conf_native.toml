@@ -12,6 +12,9 @@
 # (~/.local/share/family-mruby-dev/etc by default), which is the one the
 # machine reads and Config writes from then on.
 system_name = "Family mruby OS (Native)"
+# The screen size is the machine definition's ([screen] form), not these two:
+# 426x240, 320x240 (Retro's size) or 640x360, for one run
+# `family-mruby --set screen.form=320x240` (see --help).
 display_width = 426
 display_height = 240
 display_margin_x = 0

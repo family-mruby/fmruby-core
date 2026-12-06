@@ -131,6 +131,10 @@ static void usage(const char *argv0)
             "usage: %s [--machine NAME|PATH] [--set KEY=VALUE]... [--scale N]\n"
             "          [--machines-dir DIR] [--user-dir DIR] [--cache-dir DIR]\n"
             "          [--system-dir DIR] [--etc-seed DIR] [--run-dir DIR]\n"
+            "--set changes one field of the machine definition, e.g. the screen size:\n"
+            "  --set screen.form=426x240   Modern (the default)\n"
+            "  --set screen.form=320x240   Retro's size\n"
+            "  --set screen.form=640x360   Modern's high resolution\n"
             "outputs in this build: %s; audio: %s; input: %s\n",
             argv0, native_backends_outputs_built(), native_backends_audio_built(),
             native_backends_inputs_built());

@@ -511,8 +511,10 @@ void native_machine_resolve(const char *arg, const char *machines_dir, char *out
 int native_machine_check(const native_machine_t *m, char *err, size_t n)
 {
     /* The screens this program has: Modern's 426x240 (its fullscreen
-     * high-resolution mode stays with it), the Cardputer's 320x170, and the
-     * compositor's output over its scale (L9d). */
+     * high-resolution mode stays with it), the Cardputer's 320x170, the
+     * compositor's output over its scale (L9d), and two to see an app at
+     * another machine's size: Retro's 320x240 and the high Modern
+     * resolution 640x360 (doc/ai_app_dev D2b). */
     if (native_machine_screen_from_output(m)) {
         if (strcmp(m->display.backend, "wlroots") != 0) {
             return fail(err, n, "screen.form output needs display.backend wlroots (it is %s)", m->display.backend);
@@ -521,9 +523,11 @@ int native_machine_check(const native_machine_t *m, char *err, size_t n)
             return fail(err, n, "screen.form output needs desktop.variant mouse");
         }
     } else if (!(m->screen.w == 426 && m->screen.h == 240) &&
-               !(m->screen.w == 320 && m->screen.h == 170)) {
-        return fail(err, n, "screen.form %s is not a screen this program has (426x240, 320x170, output)",
-                    m->screen.form);
+               !(m->screen.w == 320 && m->screen.h == 170) &&
+               !(m->screen.w == 320 && m->screen.h == 240) &&
+               !(m->screen.w == 640 && m->screen.h == 360)) {
+        return fail(err, n, "screen.form %s is not a screen this program has "
+                    "(426x240, 320x240, 640x360, 320x170, output)", m->screen.form);
     }
     if (strcmp(m->desktop.variant, "mouse") != 0 && strcmp(m->desktop.variant, "keys") != 0) {
         return fail(err, n, "desktop.variant \"%s\" is not mouse or keys", m->desktop.variant);
