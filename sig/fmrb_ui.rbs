@@ -249,9 +249,10 @@ class FmrbUI
   # 1 行の文字入力欄を置く <<en>> Place a one-line text field
   #
   # クリックで焦点が移り、焦点のある欄にキーが入ります。Enter で handle が
-  # id を返し (確定)、Esc で焦点が外れます。文字数は max まで。
+  # id を返し (確定)、Esc で焦点が外れます。日本語 (かな・漢字の確定) も
+  # 入ります。max は半角の桁で数えます (全角の字は 2 桁)。
   # カーソルは点滅しません (点滅は毎フレーム描くことになるため)。
-  # 矢印キーによる欄内の移動はありません。追加と後退だけです。
+  # 矢印キーによる欄内の移動はありません。追加と後退 (1 字ずつ) だけです。
   #
   # ```ruby
   # @ui.text_field(:name, 40, 100, 120, 10, "song", max: 24)
@@ -262,7 +263,9 @@ class FmrbUI
   # Click to focus; keys go to whichever field has the focus. Enter makes
   # handle report the id, Escape drops the focus. The caret does not blink
   # (blinking would mean drawing every frame) and there are no arrow keys:
-  # characters go on the end and backspace takes from the end.
+  # characters go on the end and backspace takes from the end, one character
+  # at a time. Japanese (kana, a confirmed kanji conversion) is taken too.
+  # max counts half-width cells; a full-width character is two.
   def text_field: (Symbol id, Integer x, Integer y, Integer w, Integer h, ?String text, ?max: Integer, ?text_size: Integer) -> FmrbUI::TextField
 
   # 打たれている文字 <<en>> What has been typed

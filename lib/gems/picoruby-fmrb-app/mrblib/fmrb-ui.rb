@@ -825,6 +825,13 @@ class FmrbUI
   # and backspace takes from the end, which is what the two places that
   # wanted a field (a filename, a search term) actually do. An editing
   # caret can come when something needs it.
+  #
+  # Japanese arrives the way it reaches the editor and the shell: a
+  # composed (or kana-mode) character comes as its UTF-8 bytes, one
+  # key_down per byte. The field collects them and takes the character
+  # once it is whole; backspace takes a whole character, never a byte.
+  # max counts half-width cells: ASCII and half-width katakana one, any
+  # other character two, so a full-width character costs what it shows.
   class TextField < Widget
     BACKSPACE = 8
     ENTER_LF = 10
@@ -836,6 +843,8 @@ class FmrbUI
       @gfx = gfx
       @max = max
       @focused = false
+      @u8_buf = ""
+      @u8_need = 0
       set_field_text(text)
     end
 
@@ -869,7 +878,17 @@ class FmrbUI
     # Returns true when the app should be told (Enter). The container turns
     # that into the widget's id.
     def type_key(code, keycode)
+      # A byte of a multi-byte character; anything else interrupts a
+      # half-built one.
+      if code >= 0x80 && code <= 0xFF
+        s = utf8_feed(code)
+        append(s) if s
+        return false
+      end
+      @u8_need = 0 if @u8_need != 0
       if code == BACKSPACE
+        # String#length and [] count UTF-8 characters, so this drops one
+        # whole character.
         n = @text.length
         @text = @text[0, n - 1] if n > 0
         @dirty = true
@@ -877,9 +896,7 @@ class FmrbUI
       end
       return true if code == ENTER_LF || code == ENTER_CR
       return false if code < 32 || code > 126
-      return false if @text.length >= @max
-      @text = @text + code.chr
-      @dirty = true
+      append(code.chr)
       false
     end
 
@@ -894,6 +911,83 @@ class FmrbUI
         gfx.draw_line(cx, ty, cx, ty + text_h - 1, C_FIELD_TEXT)
       end
       nil
+    end
+
+    private
+
+    # Put one finished character on the end when it still fits in max.
+    def append(s)
+      return nil if cells(@text) + cells(s) > @max
+      @text = @text + s
+      @dirty = true
+      nil
+    end
+
+    # Feed one byte of a multi-byte character; returns the finished
+    # character or nil while more bytes are needed. Same shape as the
+    # shell's and the editor's.
+    def utf8_feed(byte)
+      if @u8_need == 0
+        if byte >= 0xF0
+          need = 3
+        elsif byte >= 0xE0
+          need = 2
+        elsif byte >= 0xC0
+          need = 1
+        else
+          return nil  # a continuation byte with nothing in front of it
+        end
+        @u8_buf = one_byte(byte)
+        @u8_need = need
+        return nil
+      end
+      if byte >= 0xC0
+        # A new lead byte: the half-built character is lost, start again.
+        @u8_need = 0
+        return utf8_feed(byte)
+      end
+      @u8_buf = @u8_buf + one_byte(byte)
+      @u8_need -= 1
+      return nil if @u8_need > 0
+      s = @u8_buf
+      @u8_buf = ""
+      s
+    end
+
+    def one_byte(byte)
+      s = " ".dup
+      s.setbyte(0, byte)
+      s
+    end
+
+    # Half-width cells str takes: what max is counted in.
+    def cells(str)
+      c = 0
+      i = 0
+      n = str.bytesize
+      while i < n
+        b = str.getbyte(i)
+        if b < 0x80
+          c += 1
+          i += 1
+        elsif b < 0xC0
+          i += 1
+        elsif b < 0xE0
+          c += 2
+          i += 2
+        elsif b < 0xF0
+          # Half-width katakana (U+FF61-U+FF9F, EF BD A1 .. EF BE 9F) is one cell.
+          b1 = i + 1 < n ? str.getbyte(i + 1) : 0
+          b2 = i + 2 < n ? str.getbyte(i + 2) : 0
+          half = b == 0xEF && ((b1 == 0xBD && b2 >= 0xA1) || (b1 == 0xBE && b2 <= 0x9F))
+          c += half ? 1 : 2
+          i += 3
+        else
+          c += 2
+          i += 4
+        end
+      end
+      c
     end
   end
 
@@ -1046,7 +1140,8 @@ class FmrbUI
                     text_size || @ts))
   end
 
-  # One line of typed text. max is how many characters it will take.
+  # One line of typed text. max is how many half-width cells it will take
+  # (a full-width character is two).
   def text_field(id, x, y, w, h, text = "", max: 32, text_size: nil)
     add(TextField.new(id, x, y, w, h, text, max, @gfx,
                       text_size || @ts))

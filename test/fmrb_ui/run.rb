@@ -510,6 +510,52 @@ check("stops at max", ui12.field_text(:name), "songszzz")
 check("escape drops the focus", (ui12.handle(key(27)); ui12.focused), nil)
 check("and the keys stop landing", (ui12.handle(key(97)); ui12.field_text(:name)), "songszzz")
 
+# Japanese comes as the UTF-8 bytes of each character, one key_down a byte
+# (the IME and kana mode both). The field takes whole characters only.
+def bytes_of(str) = str.bytes.map { |b| key(b) }
+
+g14 = FakeGfx.new(1)
+ui14 = FmrbUI.new(FakeApp.new(g14))
+ui14.text_field(:jp, 0, 0, 100, 12, "", max: 9)
+ui14.focus(:jp)
+bs = bytes_of("\u3042")                              # one kana, three bytes
+ui14.handle(bs[0]); ui14.handle(bs[1])
+check("half a character is not taken", ui14.field_text(:jp), "")
+ui14.handle(bs[2])
+check("the whole character is", ui14.field_text(:jp), "\u3042")
+bytes_of("\u65e5\u672c").each { |e| ui14.handle(e) }
+ui14.handle(key(97))
+check("kanji and ASCII mix", ui14.field_text(:jp), "\u3042\u65e5\u672ca")
+ui14.handle(key(8))
+check("backspace takes the ASCII", ui14.field_text(:jp), "\u3042\u65e5\u672c")
+ui14.handle(key(8))
+check("backspace takes a whole kanji, not a byte", ui14.field_text(:jp), "\u3042\u65e5")
+check("and leaves valid UTF-8", ui14.field_text(:jp).valid_encoding?, true)
+# max counts cells: two kana are 4 of 9; three more would make 10.
+bytes_of("\u3044\u3046").each { |e| ui14.handle(e) }
+check("full-width costs two cells", ui14.field_text(:jp), "\u3042\u65e5\u3044\u3046")
+bytes_of("\u3048").each { |e| ui14.handle(e) }
+check("one that does not fit is refused", ui14.field_text(:jp), "\u3042\u65e5\u3044\u3046")
+ui14.handle(key(122))
+check("but one ASCII cell still fits", ui14.field_text(:jp), "\u3042\u65e5\u3044\u3046z")
+# Half-width katakana is drawn in a half cell and costs one.
+ui14.set_field_text(:jp, "abcdefgh")
+bytes_of("\uff71").each { |e| ui14.handle(e) }
+check("half-width katakana costs one cell", ui14.field_text(:jp), "abcdefgh\uff71")
+# A key in the middle of a character drops the half-built one.
+ui14.set_field_text(:jp, "")
+bs = bytes_of("\u3042")
+ui14.handle(bs[0]); ui14.handle(key(98)); ui14.handle(bs[1]); ui14.handle(bs[2])
+check("an interrupted character is dropped", ui14.field_text(:jp), "b")
+check("no stray bytes", ui14.field_text(:jp).valid_encoding?, true)
+# The caret sits after the drawn width: a kanji is 8 px at size 1 (the
+# area starts at x = 1).
+ui14.set_field_text(:jp, "a\u3042")
+g14.log.clear
+ui14.flush
+line = g14.log.find { |e| e[0] == :line }
+check("caret after the full-width glyph", line && line[1], 1 + 2 + 6 + 8)
+
 # Clicking something that cannot hold the focus takes it away.
 ui12.focus(:name)
 check("focus by id works", ui12.focused, :name)
