@@ -72,6 +72,9 @@ class AppStoreApp < FmrbApp
     @scroll = 0
     @note = "fetching the list..."
     @job = nil                 # an install in progress
+    @queue = []                # the apps to install after @job (dependencies first)
+    @installed = []            # the apps of this install that are already in
+    @confirm = nil             # the removal waiting for Yes or No
     @thumbs = {}               # app id -> local path, or :none once given up
     @thumb_req = nil           # [id, request] -- one at a time
     @req = FmrbNet.request(base + "registry.tsv")
@@ -209,6 +212,12 @@ class AppStoreApp < FmrbApp
     # read as three unrelated buttons.
     @ui.button(:b_go, 0, BAR_TOP, BTN_W, BAR_H, "Install")
     @ui.button(:b_del, col2, BAR_TOP, BTN_W, BAR_H, "Remove")
+    # The confirm's answers, placed when it opens (confirm_box). Yes keeps the
+    # desktop's confirm green: it is the answer that acts.
+    @ui.button(:c_yes, 0, 0, CONFIRM_BTN_W, BAR_H, "Yes", accent: CONFIRM_YES)
+    @ui.button(:c_no, 0, 0, CONFIRM_BTN_W, BAR_H, "No")
+    @ui.set_visible(:c_yes, false)
+    @ui.set_visible(:c_no, false)
   end
 
   # ---- drawing ------------------------------------------------------------
@@ -223,7 +232,15 @@ class AppStoreApp < FmrbApp
     draw_thumb(a)
     want_thumb(a)
     draw_window_frame
-    @gfx.present
+    if @confirm
+      # The panel over everything, then its two buttons over the panel: the
+      # flush that draws them is also the present.
+      draw_confirm
+      @ui.invalidate_all
+      @ui.flush
+    else
+      @gfx.present
+    end
   end
 
   def shown
@@ -353,8 +370,11 @@ class AppStoreApp < FmrbApp
     n < 4 ? 4 : n
   end
 
+  # An app this firmware is too old for stays in the list, greyed and marked
+  # with the version it needs (doc/area512_compat A5, 2026-12-06).
   def row_label(a)
-    "#{a['name']} v#{a['version']}"[0, row_cols].to_s
+    mark = os_too_old?(a) ? " [#{a['min_os']}+]" : ""
+    "#{a['name']} v#{a['version']}#{mark}"[0, row_cols].to_s
   end
 
   def draw_rules
@@ -383,7 +403,12 @@ class AppStoreApp < FmrbApp
     if a
       ver = a["version"].to_s
       have = installed_version(a["id"].to_s)
-      head = have ? "v#{ver} (have #{have}) #{a['category']}" : "v#{ver} #{a['category']}"
+      # What installing it also puts in takes the category's place: it is
+      # what the user has to know before pressing Install, and the line
+      # is too short on Retro for both.
+      with = dependency_names(a)
+      kind = with ? "also installs #{with}" : a["category"].to_s
+      head = have ? "v#{ver} (have #{have}) #{kind}" : "v#{ver} #{kind}"
       @gfx.draw_text(x + 2, y, head[0, cols].to_s, theme_fg, theme_bg)
       why = blocked_reason(a)
       @gfx.draw_text(x + 2, y + 10, (why || a["description"]).to_s[0, cols].to_s,
@@ -423,6 +448,9 @@ class AppStoreApp < FmrbApp
 
   # nil when it can run here, otherwise the reason in one short line.
   def blocked_reason(a)
+    if os_too_old?(a)
+      return "needs firmware #{a['min_os']}+ (this: #{os_version})"
+    end
     envs = a["env"]
     if envs.is_a?(Array) && !envs.empty? && !envs.include?(@env)
       return "not checked on #{@env}"
@@ -434,6 +462,201 @@ class AppStoreApp < FmrbApp
     kb = heap_kb(a)
     return "needs #{kb}KB heap" if kb && kb > @info[:large]
     nil
+  end
+
+  # ---- the firmware version ----------------------------------------------
+
+  def os_version
+    ::FmrbConst::OS_VERSION.to_s
+  end
+
+  # True when the app says it needs a newer firmware than this one. An app
+  # that says nothing (min_os empty) runs on any.
+  def os_too_old?(a)
+    want = a["min_os"].to_s
+    return false if want.empty?
+    version_cmp(os_version, want) < 0
+  end
+
+  # -1, 0 or 1, comparing "3.2.0" with "3.10.1" part by part as numbers.
+  # A part's leading digits are its number ("0-dev" is 0); a missing part
+  # is 0.
+  def version_cmp(x, y)
+    xs = x.split(".")
+    ys = y.split(".")
+    n = xs.size > ys.size ? xs.size : ys.size
+    i = 0
+    while i < n
+      a = version_part(xs[i])
+      b = version_part(ys[i])
+      return -1 if a < b
+      return 1 if a > b
+      i += 1
+    end
+    0
+  end
+
+  def version_part(s)
+    return 0 if s.nil?
+    n = 0
+    i = 0
+    while i < s.bytesize
+      c = s.getbyte(i)
+      break if c < 48 || c > 57
+      n = n * 10 + (c - 48)
+      i += 1
+    end
+    n
+  end
+
+  # ---- dependencies -------------------------------------------------------
+  #
+  # An app may need others installed beside it (the AREA512 games need
+  # AREA512 Launcher, which holds the layer they run on). Installing it puts
+  # in the ones that are missing first, without asking; the details say so
+  # beforehand. Removing it leaves them. Removing one of them asks first when
+  # an installed app still uses it (doc/area512_compat A5, 2026-12-06).
+
+  def app_by_id(id)
+    i = 0
+    while i < @apps.size
+      return @apps[i] if @apps[i]["id"] == id
+      i += 1
+    end
+    nil
+  end
+
+  # [the apps to install before a, dependencies of dependencies first], or a
+  # String saying why it cannot be done. Only the ones not installed yet.
+  def install_plan(a)
+    plan = []
+    why = add_dependencies(a, plan, [a["id"].to_s])
+    why || plan
+  end
+
+  def add_dependencies(a, plan, seen)
+    reqs = a["requires"]
+    return nil unless reqs.is_a?(Array)
+    i = 0
+    while i < reqs.size
+      id = reqs[i].to_s
+      i += 1
+      next if id.empty? || seen.include?(id)
+      seen << id
+      next if installed_version(id)
+      dep = app_by_id(id)
+      return "needs #{id}, which the list does not have" unless dep
+      why = blocked_reason(dep)
+      return "needs #{dep['name']}: #{why}" if why
+      why = add_dependencies(dep, plan, seen)
+      return why if why
+      plan << dep
+    end
+    nil
+  end
+
+  # The names of what installing a would also put in, or nil when nothing.
+  def dependency_names(a)
+    reqs = a["requires"]
+    return nil unless reqs.is_a?(Array) && !reqs.empty?
+    plan = install_plan(a)
+    return nil unless plan.is_a?(Array) && !plan.empty?
+    names = []
+    i = 0
+    while i < plan.size
+      names << plan[i]["name"].to_s
+      i += 1
+    end
+    names.join(", ")
+  end
+
+  # The names of the installed apps that need id. Their own .app.toml is the
+  # record (app_requires), as it is for the version; an app installed from
+  # a list that said more than its file counts too.
+  def dependents(id)
+    names = []
+    dirs = begin
+      Dir.exist?(INSTALL_ROOT) ? Dir.children(INSTALL_ROOT) : []
+    rescue
+      []
+    end
+    i = 0
+    while i < dirs.size
+      other = dirs[i]
+      i += 1
+      next if other == id || other.start_with?(".")
+      next unless requires_installed?(other, id)
+      entry = app_by_id(other)
+      names << (entry ? entry["name"].to_s : other)
+    end
+    names
+  end
+
+  def requires_installed?(other, id)
+    path = "#{app_dir(other)}/#{other}.app.toml"
+    return false unless File.exist?(path)
+    text = File.open(path, "r") { |f| f.read }
+    conf = text ? FmrbToml.parse(text) : nil
+    reqs = conf ? conf["app_requires"] : nil
+    return true if reqs.is_a?(Array) && reqs.include?(id)
+    entry = app_by_id(other)
+    listed = entry ? entry["requires"] : nil
+    listed.is_a?(Array) && listed.include?(id)
+  rescue
+    false
+  end
+
+  # ---- the confirm --------------------------------------------------------
+  #
+  # The desktop's confirm, inside this window: a box titled "Confirm", the
+  # question, and Yes (green) / No. Enter is Yes, Esc is No; the rest of the
+  # window does not answer while it is open.
+
+  CONFIRM_YES = 0x34
+  CONFIRM_BTN_W = 40
+
+  def confirm_box
+    w = area_w - 16
+    w = 220 if w > 220
+    h = 70
+    [(area_w - w) / 2, list_y + 2, w, h]
+  end
+
+  def open_confirm(a, users)
+    @confirm = { app: a, users: users }
+    x, y, w, h = confirm_box
+    by = y + h - BAR_H - 4
+    @ui.move(:c_yes, x + w / 2 - CONFIRM_BTN_W - 6, by, CONFIRM_BTN_W, BAR_H)
+    @ui.move(:c_no, x + w / 2 + 6, by, CONFIRM_BTN_W, BAR_H)
+    @ui.set_visible(:c_yes, true)
+    @ui.set_visible(:c_no, true)
+  end
+
+  def close_confirm(yes)
+    c = @confirm
+    @confirm = nil
+    @ui.set_visible(:c_yes, false)
+    @ui.set_visible(:c_no, false)
+    if yes
+      remove_files_of(c[:app])
+    else
+      @note = "kept #{c[:app]['name']}"
+    end
+  end
+
+  def draw_confirm
+    x, y, w, h = confirm_box
+    cols = (w - 8) / 6
+    @gfx.fill_rect(x, y, w, h, theme_bg)
+    @gfx.draw_rect(x, y, w, h, theme_border)
+    @gfx.fill_rect(x + 1, y + 1, w - 2, 12, FmrbConst::THEME_MENU_BG)
+    @gfx.draw_text(x + 4, y + 3, "Confirm", theme_fg_light, FmrbConst::THEME_MENU_BG)
+    c = @confirm
+    users = c[:users]
+    @gfx.draw_text(x + 4, y + 17, "Remove #{c[:app]['name']}?"[0, cols].to_s, theme_fg, theme_bg)
+    used = users.size == 1 ? "Installed app using it:" : "#{users.size} installed apps use it:"
+    @gfx.draw_text(x + 4, y + 27, used[0, cols].to_s, theme_fg, theme_bg)
+    @gfx.draw_text(x + 4, y + 37, users.join(", ")[0, cols].to_s, theme_fg, theme_bg)
   end
 
   # The number for this machine's object model: boards are 32-bit, the
@@ -474,13 +697,49 @@ class AppStoreApp < FmrbApp
       @note = why
       return
     end
-    files = a["files"]
-    unless files.is_a?(Array) && !files.empty?
-      @note = "the list has no files for it"
+    plan = install_plan(a)
+    if plan.is_a?(String)
+      @note = plan
       return
     end
-    @job = { app: a, files: files, idx: 0, got: [], req: nil, digest: new_digest }
-    @note = "getting 1/#{files.size}..."
+    plan << a
+    # Every app's files are checked before anything is fetched, so a list
+    # that lacks them stops here rather than after a dependency went in.
+    i = 0
+    while i < plan.size
+      files = plan[i]["files"]
+      unless files.is_a?(Array) && !files.empty?
+        @note = "the list has no files for #{plan[i]['name']}"
+        return
+      end
+      i += 1
+    end
+    @queue = plan
+    @installed = []
+    next_job
+  end
+
+  # The next app of the queue. One at a time, each fetched, checked and
+  # written whole before the next starts: a dependency that went in stays
+  # in even when the app after it fails, since it is a complete app of its
+  # own, and installing again then only fetches what is still missing.
+  def next_job
+    a = @queue.shift
+    return false unless a
+    files = a["files"]
+    @job = { app: a, files: files, idx: 0, got: [], req: nil, digest: new_digest,
+             label: @queue.empty? && @installed.empty? ? "" : "#{a['name']} " }
+    @note = "getting #{@job[:label]}1/#{files.size}..."
+    true
+  end
+
+  # An install that went wrong: the apps after it in the queue are not
+  # tried (the app itself is always the last one).
+  def fail_job(note)
+    label = @job ? @job[:label].to_s : ""
+    @note = "#{label}#{note}"
+    @job = nil
+    @queue = []
   end
 
   HEX = "0123456789abcdef"
@@ -540,8 +799,7 @@ class AppStoreApp < FmrbApp
     req = job[:req]
     f = job[:files][job[:idx]]
     unless req.ok?
-      @note = "#{f['path']}: #{req.error || "status #{req.status}"}"
-      @job = nil
+      fail_job("#{f['path']}: #{req.error || "status #{req.status}"}")
       return
     end
     body = req.body.to_s
@@ -549,8 +807,7 @@ class AppStoreApp < FmrbApp
     # Size first: it is free, and a truncated transfer is worth catching
     # before the digest gets a chance to blame the whole app for it.
     if size.is_a?(Integer) && body.bytesize != size
-      @note = "#{f['path']}: #{body.bytesize}B, expected #{size}B"
-      @job = nil
+      fail_job("#{f['path']}: #{body.bytesize}B, expected #{size}B")
       return
     end
     digest_file(job[:digest], f["path"].to_s, body)
@@ -561,7 +818,7 @@ class AppStoreApp < FmrbApp
       return unless digest_ok?(job)
       finish_install(job)
     else
-      @note = "getting #{job[:idx] + 1}/#{job[:files].size}..."
+      @note = "getting #{job[:label]}#{job[:idx] + 1}/#{job[:files].size}..."
     end
   end
 
@@ -576,8 +833,7 @@ class AppStoreApp < FmrbApp
     end
     got = to_hex(d.finish)
     return true if got == want
-    @note = "the files do not match the list (#{got[0, 8]} vs #{want[0, 8]})"
-    @job = nil
+    fail_job("the files do not match the list (#{got[0, 8]} vs #{want[0, 8]})")
     false
   end
 
@@ -599,11 +855,23 @@ class AppStoreApp < FmrbApp
     end
     drop_launcher_cache
     @job = nil
+    @installed << a
+    return if next_job
     tail = job[:unchecked] ? " (size checked only)" : ""
+    with = ""
+    if @installed.size > 1
+      names = []
+      i = 0
+      while i < @installed.size - 1
+        names << @installed[i]["name"].to_s
+        i += 1
+      end
+      with = " with #{names.join(', ')}"
+    end
     @note = if large
-              "installed#{tail}, large pool. Rescan to see it."
+              "installed#{with}#{tail}, large pool. Rescan to see it."
             else
-              "installed#{tail}. Right-click the launcher to rescan."
+              "installed#{with}#{tail}. Right-click the launcher to rescan."
             end
   end
 
@@ -636,13 +904,24 @@ class AppStoreApp < FmrbApp
     Dir.rmdir(dir) rescue nil
   end
 
+  # Removing an app that installed apps still use asks first; nothing else
+  # is removed with it either way (what it needs stays too).
   def remove_app(a)
     id = a["id"].to_s
     unless installed_version(id)
       @note = "it is not installed"
       return
     end
-    remove_files(id)
+    users = dependents(id)
+    if users.empty?
+      remove_files_of(a)
+    else
+      open_confirm(a, users)
+    end
+  end
+
+  def remove_files_of(a)
+    remove_files(a["id"].to_s)
     drop_launcher_cache
     @note = "removed. Rescan to update the launcher."
   end
@@ -660,6 +939,7 @@ class AppStoreApp < FmrbApp
   # ---- events -------------------------------------------------------------
 
   def on_event(ev)
+    return confirm_event(ev) if @confirm
     id = @ui.handle(ev)
     if id
       case id
@@ -683,6 +963,30 @@ class AppStoreApp < FmrbApp
     return if idx >= items.size
     return if idx == @sel
     select(idx, items)
+  end
+
+  # While the confirm is open only its answers count: Yes or Enter, No or Esc.
+  # A click outside the box is not handed to FmrbUI at all, so the buttons
+  # and tabs under it neither act nor change.
+  def confirm_event(ev)
+    yes = nil
+    t = ev[:type]
+    if t == :key_down
+      sc = ev[:scancode]
+      yes = true if sc == FmrbConst::KEY_ENTER
+      yes = false if sc == FmrbConst::KEY_ESC
+    elsif t == :mouse_down || t == :mouse_up
+      x, y, w, h = confirm_box
+      ex = ev[:x].to_i
+      ey = ev[:y].to_i
+      return if ex < x || ex >= x + w || ey < y || ey >= y + h
+      id = @ui.handle(ev)
+      yes = true if id == :c_yes
+      yes = false if id == :c_no
+    end
+    return if yes.nil?
+    close_confirm(yes)
+    draw_screen
   end
 
   # Moving the selection repaints two rows and the detail area, not the
@@ -710,7 +1014,7 @@ class AppStoreApp < FmrbApp
       step_install
       draw_screen if @job.nil? || @job[:idx] != before
     end
-    if step_thumb
+    if step_thumb && @confirm.nil?
       a = current
       draw_thumb(a)
       @gfx.present
@@ -733,9 +1037,13 @@ class AppStoreApp < FmrbApp
   # A line whose first field is not known is skipped, so a later version can
   # add records without breaking this.
   TSV_VERSION = "1"
+  #
+  # requires and min_os came later, at the end of the line, so an older store
+  # reads the rest as before; a line without them leaves them off (empty).
   A_FIELDS = %w[id version name name_ja description description_ja
                 category author env min_width min_height
-                heap_esp32 heap_linux sha256 base thumb_path thumb_size]
+                heap_esp32 heap_linux sha256 base thumb_path thumb_size
+                requires min_os]
 
   def load_registry(req)
     unless req.ok?
@@ -783,6 +1091,7 @@ class AppStoreApp < FmrbApp
           j += 1
         end
         current["env"] = current["env"].split(",")
+        current["requires"] = current["requires"].empty? ? [] : current["requires"].split(",")
         current["files"] = []
         apps << current
       elsif kind == "F" && current
