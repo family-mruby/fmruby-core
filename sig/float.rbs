@@ -137,6 +137,84 @@ class Float
   # ```
   def abs: () -> Float
 
+  # 2 つの値の間にあるか <<en>> Whether it lies between two values
+  #
+  # ```ruby
+  # v.between?(0.0, 1.0)
+  # ```
+  def between?: ((Integer | Float) min, (Integer | Float) max) -> bool
+
+  # 切り上げる (桁を指せる) <<en>> Round up (to a number of digits)
+  #
+  # 桁を省くと Integer、桁を渡すと Float。
+  # ```ruby
+  # 3.11.ceil     #=> 4
+  # 3.11.ceil(1)  #=> 3.2
+  # ```
+  # <<en>>
+  # An Integer without digits, a Float with them.
+  # ```ruby
+  # 3.11.ceil     #=> 4
+  # 3.11.ceil(1)  #=> 3.2
+  # ```
+  def ceil: (?Integer ndigits) -> (Integer | Float)
+
+  # 割り算の商 (小さい方へ丸めた整数) <<en>> Integer quotient, rounding down
+  #
+  # ```ruby
+  # 7.5.div(2)  #=> 3
+  # ```
+  def div: ((Integer | Float) other) -> Integer
+
+  # 商と余りの組を返す <<en>> Return the quotient and the remainder
+  #
+  # ```ruby
+  # 7.5.divmod(2)  #=> [3, 1.5]
+  # ```
+  def divmod: ((Integer | Float) other) -> Array[Integer | Float]
+
+  # 割り算を返す <<en>> Divide
+  #
+  # ```ruby
+  # x.fdiv(2)
+  # ```
+  def fdiv: ((Integer | Float) other) -> Float
+
+  # 有限か <<en>> Whether it is finite
+  #
+  # ```ruby
+  # v.finite?
+  # ```
+  def finite?: () -> bool
+
+  # 切り捨てる (桁を指せる) <<en>> Round down (to a number of digits)
+  #
+  # ```ruby
+  # 3.19.floor(1)  #=> 3.1
+  # ```
+  def floor: (?Integer ndigits) -> (Integer | Float)
+
+  # 無限か (正は 1、負は -1、でなければ nil) <<en>> Whether infinite: 1, -1 or nil
+  #
+  # ```ruby
+  # (1.0 / 0).infinite?  #=> 1
+  # ```
+  def infinite?: () -> (Integer | nil)
+
+  # 数でない値 (NaN) か <<en>> Whether it is NaN
+  #
+  # ```ruby
+  # (0.0 / 0.0).nan?  #=> true
+  # ```
+  def nan?: () -> bool
+
+  # 割り算を返す (fdiv と同じ) <<en>> Divide (same as fdiv)
+  #
+  # ```ruby
+  # x.quo(2)
+  # ```
+  def quo: ((Integer | Float) other) -> Float
+
   # 四捨五入する <<en>> Round to the nearest
   #
   # **ndigits を省くか 0 以下なら Integer、1 以上なら Float** を返す。ndigits が負なら
@@ -156,6 +234,13 @@ class Float
   # 2.5.round          #=> 3
   # ```
   def round: (?Integer ndigits) -> (Integer | Float)
+
+  # 上限まで刻みながらブロックを実行する <<en>> Run the block stepping up to a limit
+  #
+  # ```ruby
+  # 0.0.step(1.0, 0.5) { |x| p x }
+  # ```
+  def step: ((Integer | Float) limit, ?(Integer | Float) step) { (Float x) -> untyped } -> self
 
   # 自分自身を小数として返す <<en>> Return self as floating point number
   #
@@ -191,5 +276,12 @@ class Float
   # x.to_s
   # ```
   def to_s: () -> String
+
+  # 0 の方へ切り捨てる <<en>> Truncate toward zero
+  #
+  # ```ruby
+  # -2.7.truncate  #=> -2
+  # ```
+  def truncate: (?Integer ndigits) -> (Integer | Float)
 
 end

@@ -75,6 +75,13 @@ class Object
   # ```
   def attr_reader: (*Symbol names) -> nil
 
+  # 書き込み用のメソッドを作る <<en>> Define writers for instance variables
+  #
+  # ```ruby
+  # attr_writer :speed
+  # ```
+  def attr_writer: (*Symbol names) -> nil
+
   # ブロックが渡されたかどうか <<en>> Whether a block was given
   #
   # `yield` の前に確かめる。
@@ -94,6 +101,20 @@ class Object
   # obj.class.name
   # ```
   def class: () -> Class
+
+  # 凍結の状態ごと写しを作る <<en>> Copy it, frozen state and all
+  #
+  # ```ruby
+  # b = a.clone
+  # ```
+  def clone: (?freeze: bool) -> self
+
+  # その物だけのメソッドを作る <<en>> Define a method on this object alone
+  #
+  # ```ruby
+  # o.define_singleton_method(:hi) { 1 }
+  # ```
+  def define_singleton_method: (Symbol name) { (*untyped arguments) -> untyped } -> Symbol
 
   # 複製を作る <<en>> Duplicate object
   #
@@ -135,6 +156,13 @@ class Object
   # exit
   # ```
   def exit: (?Integer status) -> nil
+
+  # 凍結されているか <<en>> Whether it is frozen
+  #
+  # ```ruby
+  # s.frozen?
+  # ```
+  def frozen?: () -> bool
 
   # モジュールをまぜる <<en>> Mix a module in
   #
@@ -192,6 +220,47 @@ class Object
   # ```
   def inspect: () -> String
 
+  # ちょうどそのクラスの物か <<en>> Whether it is exactly of that class
+  #
+  # 親クラスは数えない (数えるなら `is_a?`)。
+  # ```ruby
+  # 1.instance_of?(Integer)  #=> true
+  # ```
+  # <<en>>
+  # Parent classes do not count (`is_a?` counts them).
+  # ```ruby
+  # 1.instance_of?(Integer)  #=> true
+  # ```
+  def instance_of?: (untyped klass) -> bool
+
+  # インスタンス変数があるか <<en>> Whether an instance variable is set
+  #
+  # ```ruby
+  # instance_variable_defined?(:@x)
+  # ```
+  def instance_variable_defined?: (Symbol name) -> bool
+
+  # インスタンス変数の値を名前で読む <<en>> Read an instance variable by name
+  #
+  # ```ruby
+  # o.instance_variable_get(:@x)
+  # ```
+  def instance_variable_get: (Symbol name) -> untyped
+
+  # インスタンス変数に名前で入れる <<en>> Set an instance variable by name
+  #
+  # ```ruby
+  # o.instance_variable_set(:@x, 1)
+  # ```
+  def instance_variable_set: (Symbol name, untyped value) -> untyped
+
+  # インスタンス変数の名前の一覧 <<en>> The names of the instance variables
+  #
+  # ```ruby
+  # p instance_variables
+  # ```
+  def instance_variables: () -> Array[Symbol]
+
   # そのクラスかモジュールに属するか <<en>> Check if instance of specified class or module
   #
   # **`defined?` は無い**ので、有無を調べるときはこれか `const_defined?`、
@@ -205,6 +274,13 @@ class Object
   # if v.is_a?(Integer)
   # ```
   def is_a?: (untyped class_or_module) -> bool
+
+  # そのクラスか、その子孫の物か (is_a? と同じ) <<en>> Whether it is of a class (same as is_a?)
+  #
+  # ```ruby
+  # x.kind_of?(Numeric)
+  # ```
+  def kind_of?: (untyped class_or_module) -> bool
 
   # ずっとくり返す <<en>> Repeat forever
   #
@@ -223,12 +299,26 @@ class Object
   # ```
   def loop: () { (nil value) -> untyped } -> nil
 
+  # 呼べるメソッドの名前の一覧 <<en>> The names of the methods it answers
+  #
+  # ```ruby
+  # p 1.methods.size
+  # ```
+  def methods: () -> Array[Symbol]
+
   # nil かどうか <<en>> Check if nil
   #
   # ```ruby
   # return if v.nil?
   # ```
   def nil?: () -> bool
+
+  # 物ごとの番号を返す <<en>> Return a number unique to the object
+  #
+  # ```ruby
+  # a.object_id == b.object_id
+  # ```
+  def object_id: () -> Integer
 
   # 以降を外から呼べなくする <<en>> Make what follows private
   #
@@ -245,6 +335,13 @@ class Object
   # public
   # ```
   def public: (*Symbol names) -> nil
+
+  # 公開メソッドを名前で呼ぶ <<en>> Call a public method by name
+  #
+  # ```ruby
+  # o.public_send(:draw, gfx)
+  # ```
+  def public_send: (Symbol name, *untyped arguments) -> untyped
 
   # 例外を投げる <<en>> Raise an exception
   #
@@ -308,6 +405,20 @@ class Object
   # GC.respond_to?(:reset_stat)
   # ```
   def respond_to?: ((Symbol | String) name, ?bool include_all) -> bool
+
+  # メソッドを名前で呼ぶ <<en>> Call a method by name
+  #
+  # ```ruby
+  # 1.send(:+, 2)  #=> 3
+  # ```
+  def send: (Symbol name, *untyped arguments) -> untyped
+
+  # その物だけのクラスを返す <<en>> Return the object's singleton class
+  #
+  # ```ruby
+  # o.singleton_class
+  # ```
+  def singleton_class: () -> Class
 
   # 秒だけ待つ <<en>> Wait, in seconds
   #

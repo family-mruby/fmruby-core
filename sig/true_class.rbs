@@ -6,4 +6,22 @@
 # <<en>>
 # No methods are listed in this file.
 class TrueClass < Bool
+  # 論理積 <<en>> Logical AND
+  #
+  # ```ruby
+  # true & false  #=> false
+  # ```
+  def &: (untyped other) -> bool
+  # 排他的論理和 <<en>> Logical exclusive OR
+  #
+  # ```ruby
+  # true ^ true  #=> false
+  # ```
+  def ^: (untyped other) -> bool
+  # 論理和 (いつも true) <<en>> Logical OR (always true)
+  #
+  # ```ruby
+  # true | x  #=> true
+  # ```
+  def |: (untyped other) -> bool
 end

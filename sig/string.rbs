@@ -24,6 +24,21 @@ class String
   # ```
   def !: () -> bool
 
+  # 書式に値を入れた文字列を返す <<en>> Format values into the string
+  #
+  # `format` と同じ書式。値が 2 つ以上なら配列で渡す。
+  # ```ruby
+  # "%03d" % 7        #=> "007"
+  # "%d-%s" % [1, "a"] #=> "1-a"
+  # ```
+  # <<en>>
+  # The same directives as `format`; pass two or more values as an array.
+  # ```ruby
+  # "%03d" % 7        #=> "007"
+  # "%d-%s" % [1, "a"] #=> "1-a"
+  # ```
+  def %: (untyped arguments) -> String
+
   # 文字列を指定の回数くり返す <<en>> Repeat string specified number of times
   #
   # **区切り線や埋め草を作る**のに使う。0 を渡すと空になる。
@@ -51,6 +66,21 @@ class String
   # a = "foo" + "bar"
   # ```
   def +: (String other) -> String
+
+  # 書き換えられる文字列を返す <<en>> Return a string that may be changed
+  #
+  # ```ruby
+  # s = +""
+  # s << "abc"
+  # ```
+  def +@: () -> String
+
+  # 書き換えない文字列 (凍結) を返す <<en>> Return a frozen string
+  #
+  # ```ruby
+  # NAME = -"title"
+  # ```
+  def -@: () -> String
 
   # 辞書順で前かどうか <<en>> Check if lexicographically smaller
   #
@@ -173,6 +203,68 @@ class String
   # **Internal.** Not meant to be called.
   def __ljust_rjust_argcheck: ((Integer | String) width_or_padding) -> nil
 
+  # バイトを足す (文字として検査しない) <<en>> Append bytes without checking them
+  #
+  # **引数は 1 つだけ** (Integer なら 1 バイト)。UTF-8 として正しいかは見ない。
+  # ```ruby
+  # s = "".dup
+  # s.append_as_bytes(0xE3)
+  # ```
+  # <<en>>
+  # **One argument only** (an Integer is one byte). It does not check the result is valid UTF-8.
+  # ```ruby
+  # s = "".dup
+  # s.append_as_bytes(0xE3)
+  # ```
+  def append_as_bytes: ((String | Integer) bytes) -> String
+
+  # ASCII だけでできているか <<en>> Whether it has only ASCII characters
+  #
+  # ```ruby
+  # "abc".ascii_only?  #=> true
+  # ```
+  def ascii_only?: () -> bool
+
+  # バイト列として扱う写しを返す <<en>> Return a copy that counts bytes
+  #
+  # 写しは `length` と `[]` がバイトで数える。元の文字列はそのまま。
+  # ```ruby
+  # "あ".b.length  #=> 3
+  # ```
+  # <<en>>
+  # In the copy `length` and `[]` count bytes; the original is unchanged.
+  # ```ruby
+  # "あ".b.length  #=> 3
+  # ```
+  def b: () -> String
+
+  # 2 つの値の間にあるか <<en>> Whether it lies between two values
+  #
+  # ```ruby
+  # "b".between?("a", "c")  #=> true
+  # ```
+  def between?: (String min, String max) -> bool
+
+  # 部分文字列のバイトの位置を返す <<en>> Return the byte position of a substring
+  #
+  # 位置は**バイト**で数える (`index` は文字)。無ければ nil。
+  # ```ruby
+  # "あい".byteindex("い")  #=> 3
+  # ```
+  # <<en>>
+  # The position counts **bytes** (`index` counts characters). nil when it is not there.
+  # ```ruby
+  # "あい".byteindex("い")  #=> 3
+  # ```
+  def byteindex: (String substring, ?Integer offset) -> (Integer | nil)
+
+  # 後ろから探したバイトの位置を返す <<en>> Return the last byte position of a substring
+  #
+  # ```ruby
+  # "a/b/c".byterindex("/")  #=> 3
+  # ```
+  def byterindex: (String substring, ?Integer offset) -> (Integer | nil)
+
   # バイトの並びを配列で返す <<en>> Return byte sequence of string as array
   #
   # **配列を作る**ので大きい文字列では重い。1 バイトだけなら `getbyte`。
@@ -256,6 +348,66 @@ class String
   def byteslice: (Integer start, ?Integer length) -> (String | nil)
                | (Range range) -> (String | nil)
 
+  # バイトの範囲を置き換える <<en>> Replace a range of bytes
+  #
+  # **自分を書き換える**。位置と長さはバイトで、文字の途中を指すと例外。
+  # ```ruby
+  # s.bytesplice(0, 3, "x")
+  # ```
+  # <<en>>
+  # **Changes the receiver.** Start and length are bytes; one in the middle of a character raises.
+  # ```ruby
+  # s.bytesplice(0, 3, "x")
+  # ```
+  def bytesplice: (Integer start, Integer length, String replacement) -> String
+
+  # 先頭だけ大文字にした文字列を返す <<en>> Return it with the first letter capitalized
+  #
+  # ```ruby
+  # "abc".capitalize  #=> "Abc"
+  # ```
+  def capitalize: () -> String
+
+  # 先頭だけ大文字にする (自分を書き換える) <<en>> Capitalize the first letter in place
+  #
+  # 変わらなかったときは nil。
+  # ```ruby
+  # s.capitalize!
+  # ```
+  # <<en>>
+  # nil when nothing changed.
+  # ```ruby
+  # s.capitalize!
+  # ```
+  def capitalize!: () -> (String | nil)
+
+  # 大文字小文字を区別せず比べる <<en>> Compare ignoring case
+  #
+  # ```ruby
+  # "a".casecmp("A")  #=> 0
+  # ```
+  def casecmp: (String other) -> (Integer | nil)
+
+  # 大文字小文字を区別せず等しいか <<en>> Whether equal ignoring case
+  #
+  # ```ruby
+  # "AbC".casecmp?("abc")  #=> true
+  # ```
+  def casecmp?: (String other) -> (bool | nil)
+
+  # 中央に寄せて幅を埋める <<en>> Center it in a width, padding both sides
+  #
+  # 幅は**文字数**で数える (画面の幅ではない)。全角の字も 1 と数える。
+  # ```ruby
+  # "ab".center(6, "*")  #=> "**ab**"
+  # ```
+  # <<en>>
+  # The width counts **characters**, not screen width; a full-width character counts as 1.
+  # ```ruby
+  # "ab".center(6, "*")  #=> "**ab**"
+  # ```
+  def center: (Integer width, ?String padding) -> String
+
   # 1 文字ずつの配列を返す <<en>> Return characters of string as array
   #
   # 日本語も 1 文字ずつに分かれる。
@@ -295,6 +447,27 @@ class String
   # ```
   def chomp!: () -> (String | nil)
 
+  # 最後の 1 文字を除いた文字列を返す <<en>> Return it without the last character
+  #
+  # ```ruby
+  # "abc".chop  #=> "ab"
+  # ```
+  def chop: () -> String
+
+  # 最後の 1 文字を除く (自分を書き換える) <<en>> Remove the last character in place
+  #
+  # ```ruby
+  # s.chop!
+  # ```
+  def chop!: () -> (String | nil)
+
+  # 最初の 1 文字を返す <<en>> Return the first character
+  #
+  # ```ruby
+  # "abc".chr  #=> "a"
+  # ```
+  def chr: () -> String
+
   # 文字列を空にする <<en>> Clear string contents
   #
   # 同じ入れ物を使いまわす。
@@ -307,6 +480,89 @@ class String
   # buf.clear
   # ```
   def clear: () -> String
+
+  # 文字ごとの符号位置の配列を返す <<en>> Return the code points as an array
+  #
+  # ```ruby
+  # "あa".codepoints  #=> [12354, 97]
+  # ```
+  def codepoints: () -> Array[Integer]
+
+  # 後ろにつなげる (自分を書き換える) <<en>> Append to the receiver
+  #
+  # Integer は符号位置として 1 文字を足す。
+  # ```ruby
+  # s.concat("a", "b")
+  # ```
+  # <<en>>
+  # An Integer appends the character with that code point.
+  # ```ruby
+  # s.concat("a", "b")
+  # ```
+  def concat: (*(String | Integer) others) -> String
+
+  # 指定した文字が何個あるか数える <<en>> Count the characters from a set
+  #
+  # 引数は**文字の集まり** (`tr` と同じ書き方、`a-z` も可)。部分文字列の数ではない。
+  # ```ruby
+  # "hello".count("l")   #=> 2
+  # "hello".count("lo")  #=> 3
+  # ```
+  # <<en>>
+  # The argument is **a set of characters** (written as for `tr`, `a-z` too), not a substring.
+  # ```ruby
+  # "hello".count("l")   #=> 2
+  # "hello".count("lo")  #=> 3
+  # ```
+  def count: (String characters) -> Integer
+
+  # 指定した文字を除いた文字列を返す <<en>> Return it without the characters from a set
+  #
+  # 引数は文字の集まり (`count` と同じ)。
+  # ```ruby
+  # "hello".delete("l")  #=> "heo"
+  # ```
+  # <<en>>
+  # The argument is a set of characters, as for `count`.
+  # ```ruby
+  # "hello".delete("l")  #=> "heo"
+  # ```
+  def delete: (String characters) -> String
+
+  # 指定した文字を除く (自分を書き換える) <<en>> Delete characters from a set in place
+  #
+  # ```ruby
+  # s.delete!(" ")
+  # ```
+  def delete!: (String characters) -> (String | nil)
+
+  # 先頭の決まった文字列を除いて返す <<en>> Return it without a leading string
+  #
+  # ```ruby
+  # "/home/a".delete_prefix("/home/")
+  # ```
+  def delete_prefix: (String prefix) -> String
+
+  # 先頭の決まった文字列を除く (書き換える) <<en>> Remove a leading string in place
+  #
+  # ```ruby
+  # path.delete_prefix!("/")
+  # ```
+  def delete_prefix!: (String prefix) -> (String | nil)
+
+  # 末尾の決まった文字列を除いて返す <<en>> Return it without a trailing string
+  #
+  # ```ruby
+  # "a.rb".delete_suffix(".rb")  #=> "a"
+  # ```
+  def delete_suffix: (String suffix) -> String
+
+  # 末尾の決まった文字列を除く (書き換える) <<en>> Remove a trailing string in place
+  #
+  # ```ruby
+  # name.delete_suffix!(".txt")
+  # ```
+  def delete_suffix!: (String suffix) -> (String | nil)
 
   # 小文字にした文字列を返す <<en>> Return string converted to lowercase
   #
@@ -333,6 +589,13 @@ class String
   # s.downcase!
   # ```
   def downcase!: () -> (String | nil)
+
+  # エスケープした表記を返す <<en>> Return it with escapes, in quotes
+  #
+  # ```ruby
+  # "a\n".dump  #=> "\"a\\n\""
+  # ```
+  def dump: () -> String
 
   # 1 バイトずつブロックを実行する <<en>> Execute block for each byte
   #
@@ -361,6 +624,13 @@ class String
   # end
   # ```
   def each_char: () { (String character) -> untyped } -> self
+
+  # 符号位置ごとにブロックを実行する <<en>> Run the block for each code point
+  #
+  # ```ruby
+  # s.each_codepoint { |c| p c }
+  # ```
+  def each_codepoint: () { (Integer codepoint) -> untyped } -> self
 
   # 1 行ずつブロックを実行する <<en>> Execute block for each line
   #
@@ -411,6 +681,146 @@ class String
   # b = data.getbyte(4)
   # ```
   def getbyte: (Integer index) -> (Integer | nil)
+
+  # 一致した所を全部置き換えた文字列を返す <<en>> Return it with every match replaced
+  #
+  # **探すのは文字列だけ** (Regexp が無い)。置き換えは文字列かブロック。置き換えの文字列の `\0` は一致した所。ハッシュは渡せない (TypeError)。
+  # ```ruby
+  # "a-b-c".gsub("-", "+")  #=> "a+b+c"
+  # s.gsub("x") { |m| m.upcase }
+  # ```
+  # <<en>>
+  # **The pattern is a String** (there is no Regexp). Replace with a string or a block; `\0` in the string is the match. A Hash is refused (TypeError).
+  # ```ruby
+  # "a-b-c".gsub("-", "+")  #=> "a+b+c"
+  # s.gsub("x") { |m| m.upcase }
+  # ```
+  def gsub: (String pattern, ?String replacement) ?{ (String match) -> untyped } -> String
+
+  # 一致した所を全部置き換える (書き換える) <<en>> Replace every match in place
+  #
+  # 置き換えが無かったときは nil。探すのは文字列だけ。
+  # ```ruby
+  # s.gsub!("\t", "  ")
+  # ```
+  # <<en>>
+  # nil when nothing was replaced. The pattern is a String.
+  # ```ruby
+  # s.gsub!("\t", "  ")
+  # ```
+  def gsub!: (String pattern, ?String replacement) ?{ (String match) -> untyped } -> (String | nil)
+
+  # 16 進数として読んだ整数を返す <<en>> Read it as a hexadecimal number
+  #
+  # ```ruby
+  # "ff".hex  #=> 255
+  # ```
+  def hex: () -> Integer
+
+  # 指定した位置に文字列を入れる (書き換える) <<en>> Insert a string at a position
+  #
+  # ```ruby
+  # "ac".insert(1, "b")  #=> "abc"
+  # ```
+  def insert: (Integer index, String other) -> String
+
+  # 行ごとに分けた配列を返す <<en>> Return the lines as an array
+  #
+  # 各行は改行を残したまま。除くなら `split("\n")`。
+  # ```ruby
+  # "a\nb\n".lines  #=> ["a\n", "b\n"]
+  # ```
+  # <<en>>
+  # Each line keeps its newline; `split("\n")` drops them.
+  # ```ruby
+  # "a\nb\n".lines  #=> ["a\n", "b\n"]
+  # ```
+  def lines: () -> Array[String]
+
+  # 次の文字列を返す ("az" から "ba") <<en>> Return the successor ("az" to "ba")
+  #
+  # ```ruby
+  # "a9".next  #=> "b0"
+  # ```
+  def next: () -> String
+
+  # 次の文字列にする (書き換える) <<en>> Replace it with its successor
+  #
+  # ```ruby
+  # s.next!
+  # ```
+  def next!: () -> String
+
+  # 8 進数として読んだ整数を返す <<en>> Read it as an octal number
+  #
+  # ```ruby
+  # "17".oct  #=> 15
+  # ```
+  def oct: () -> Integer
+
+  # 最初の区切りで 3 つに分ける <<en>> Split in three at the first separator
+  #
+  # 区切りが無ければ `[自分, "", ""]`。
+  # ```ruby
+  # "a=b=c".partition("=")
+  # #=> ["a", "=", "b=c"]
+  # ```
+  # <<en>>
+  # Without the separator: `[self, "", ""]`.
+  # ```ruby
+  # "a=b=c".partition("=")
+  # #=> ["a", "=", "b=c"]
+  # ```
+  def partition: (String separator) -> Array[String]
+
+  # 前につなげる (自分を書き換える) <<en>> Prepend to the receiver
+  #
+  # ```ruby
+  # "b".prepend("a")  #=> "ab"
+  # ```
+  def prepend: (*String others) -> String
+
+  # 中身を入れ替える <<en>> Replace the contents
+  #
+  # ```ruby
+  # s.replace("new")
+  # ```
+  def replace: (String other) -> String
+
+  # 文字を逆の順にした文字列を返す <<en>> Return the characters in reverse order
+  #
+  # ```ruby
+  # "あいう".reverse  #=> "ういあ"
+  # ```
+  def reverse: () -> String
+
+  # 文字を逆の順にする (書き換える) <<en>> Reverse the characters in place
+  #
+  # ```ruby
+  # s.reverse!
+  # ```
+  def reverse!: () -> String
+
+  # 最後の区切りで 3 つに分ける <<en>> Split in three at the last separator
+  #
+  # ```ruby
+  # "a=b=c".rpartition("=")
+  # #=> ["a=b", "=", "c"]
+  # ```
+  def rpartition: (String separator) -> Array[String]
+
+  # 壊れたバイトを置き換えた文字列を返す <<en>> Return it with invalid bytes replaced
+  #
+  # UTF-8 として読めないバイトを置き換える。省略すると U+FFFD。
+  # ```ruby
+  # "a\xffb".scrub("?")  #=> "a?b"
+  # ```
+  # <<en>>
+  # Replaces bytes that are not valid UTF-8; U+FFFD when no replacement is given.
+  # ```ruby
+  # "a\xffb".scrub("?")  #=> "a?b"
+  # ```
+  def scrub: (?String replacement) -> String
 
   # その位置のバイト値を書き換える <<en>> Set the byte value at a position
   #
@@ -627,6 +1037,21 @@ class String
   # ```
   def slice: (untyped index_or_range) -> (String | nil)
 
+  # 切り出して、その分を除く <<en>> Cut a part out and remove it
+  #
+  # 位置は文字で数える。範囲の外なら nil。
+  # ```ruby
+  # s = "abc".dup
+  # s.slice!(1)  #=> "b"  (s は "ac")
+  # ```
+  # <<en>>
+  # Positions count characters; nil outside the string.
+  # ```ruby
+  # s = "abc".dup
+  # s.slice!(1)  #=> "b"
+  # ```
+  def slice!: (untyped index_or_range, ?Integer length) -> (String | nil)
+
   # 区切り文字で分けて配列にする <<en>> Split by delimiter and return array
   #
   # **引数なしだと空白で分ける**。3 つめの引数で分ける回数を抑えられる
@@ -643,6 +1068,20 @@ class String
   # "k=a=b".split("=", 2)
   # ```
   def split: (?String separator, ?Integer limit) -> Array[String]
+
+  # 続いた同じ文字を 1 つにまとめる <<en>> Collapse runs of the same character
+  #
+  # ```ruby
+  # "aaab  c".squeeze  #=> "ab c"
+  # ```
+  def squeeze: (?String characters) -> String
+
+  # 続いた同じ文字をまとめる (書き換える) <<en>> Collapse runs in place
+  #
+  # ```ruby
+  # s.squeeze!(" ")
+  # ```
+  def squeeze!: (?String characters) -> (String | nil)
 
   # その文字列で始まるかどうか <<en>> Check if starts with specified string
   #
@@ -676,6 +1115,54 @@ class String
   # s.strip!
   # ```
   def strip!: () -> (String | nil)
+
+  # 最初に一致した所を置き換えた文字列を返す <<en>> Return it with the first match replaced
+  #
+  # 探すのは文字列だけ (Regexp が無い)。置き換えは文字列かブロック。
+  # ```ruby
+  # "a-b-c".sub("-", "+")  #=> "a+b-c"
+  # ```
+  # <<en>>
+  # The pattern is a String (there is no Regexp). Replace with a string or a block.
+  # ```ruby
+  # "a-b-c".sub("-", "+")  #=> "a+b-c"
+  # ```
+  def sub: (String pattern, ?String replacement) ?{ (String match) -> untyped } -> String
+
+  # 最初に一致した所を置き換える (書き換える) <<en>> Replace the first match in place
+  #
+  # ```ruby
+  # s.sub!(" ", "_")
+  # ```
+  def sub!: (String pattern, ?String replacement) ?{ (String match) -> untyped } -> (String | nil)
+
+  # 次の文字列を返す (next と同じ) <<en>> Return the successor (same as next)
+  #
+  # ```ruby
+  # "az".succ  #=> "ba"
+  # ```
+  def succ: () -> String
+
+  # 次の文字列にする (next! と同じ) <<en>> Replace it with its successor
+  #
+  # ```ruby
+  # s.succ!
+  # ```
+  def succ!: () -> String
+
+  # 大文字と小文字を入れ替えた文字列を返す <<en>> Return it with the case swapped
+  #
+  # ```ruby
+  # "aB".swapcase  #=> "Ab"
+  # ```
+  def swapcase: () -> String
+
+  # 大文字と小文字を入れ替える (書き換える) <<en>> Swap the case in place
+  #
+  # ```ruby
+  # s.swapcase!
+  # ```
+  def swapcase!: () -> (String | nil)
 
   # 小数に変える <<en>> Convert to floating point number
   #
@@ -757,6 +1244,42 @@ class String
   # ```
   def tr!: (String source, String replacement) -> (String | nil)
 
+  # 文字を置き換え、続いた結果をまとめる <<en>> Translate characters, squeezing the runs
+  #
+  # ```ruby
+  # "aabb".tr_s("ab", "xy")  #=> "xy"
+  # ```
+  def tr_s: (String source, String replacement) -> String
+
+  # tr_s を自分に施す <<en>> tr_s in place
+  #
+  # ```ruby
+  # s.tr_s!("ab", "xy")
+  # ```
+  def tr_s!: (String source, String replacement) -> (String | nil)
+
+  # バイト列を書式で数の配列に戻す <<en>> Decode the bytes into values by a template
+  #
+  # 書式は `Array#pack` と同じ (C・n・N・v・V・a・A など)。
+  # ```ruby
+  # "AB".unpack("C*")  #=> [65, 66]
+  # w, h = data.unpack("nn")
+  # ```
+  # <<en>>
+  # The template is `Array#pack`'s (C, n, N, v, V, a, A and so on).
+  # ```ruby
+  # "AB".unpack("C*")  #=> [65, 66]
+  # w, h = data.unpack("nn")
+  # ```
+  def unpack: (String template) -> Array[untyped]
+
+  # 書式で最初の 1 つだけ取り出す <<en>> Decode just the first value
+  #
+  # ```ruby
+  # "\x01\x02".unpack1("n")  #=> 258
+  # ```
+  def unpack1: (String template) -> untyped
+
   # 大文字にした文字列を返す <<en>> Return string converted to uppercase
   #
   # ```ruby
@@ -776,5 +1299,12 @@ class String
   # s.upcase!
   # ```
   def upcase!: () -> (String | nil)
+
+  # その文字列まで順にブロックを実行する <<en>> Run the block for each string up to a last one
+  #
+  # ```ruby
+  # "a".upto("c") { |s| p s }
+  # ```
+  def upto: (String last, ?bool exclusive) { (String s) -> untyped } -> self
 
 end

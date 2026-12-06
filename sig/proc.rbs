@@ -9,6 +9,25 @@
 # Spinel it **cannot capture an outer local**, so pass what a stored Proc
 # needs as arguments.
 class Proc
+  # 呼び出す (call と同じ) <<en>> Call it (same as call)
+  #
+  # ```ruby
+  # f = lambda { |x| x * 2 }
+  # f[3]  #=> 6
+  # ```
+  def []: (*untyped arguments) -> untyped
+  # 受け取る引数の数を返す <<en>> Return the number of parameters
+  #
+  # 省略できる引数があると負の数。
+  # ```ruby
+  # lambda { |a, b| }.arity  #=> 2
+  # ```
+  # <<en>>
+  # Negative when some are optional.
+  # ```ruby
+  # lambda { |a, b| }.arity  #=> 2
+  # ```
+  def arity: () -> Integer
   # Proc を呼び出す <<en>> Call Proc
   #
   # `.()` とも書ける。

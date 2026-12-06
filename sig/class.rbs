@@ -16,6 +16,21 @@ class Class
   # ```
   def name: () -> String
 
+  # そのクラスの物を作る <<en>> Make an instance of the class
+  #
+  # ```ruby
+  # k = Ball
+  # b = k.new(1, 2)
+  # ```
+  def new: (*untyped arguments) -> untyped
+
+  # 親クラスを返す <<en>> Return the parent class
+  #
+  # ```ruby
+  # Integer.superclass  #=> Numeric
+  # ```
+  def superclass: () -> (Class | nil)
+
 end
 
 # クラスとモジュールの操作 <<en>> Operations on classes and modules
@@ -27,6 +42,24 @@ end
 # `Object.const_defined?(:X)`. Implemented in mruby's own src/class.c
 # (const_defined?) and mruby-metaprog (remove_method).
 class Module
+  # メソッドに別の名前を付ける <<en>> Give a method another name
+  #
+  # ```ruby
+  # alias_method :size, :length
+  # ```
+  def alias_method: (Symbol new_name, Symbol old_name) -> Symbol
+  # 先祖のクラスとモジュールの一覧 <<en>> The classes and modules above it
+  #
+  # ```ruby
+  # String.ancestors
+  # ```
+  def ancestors: () -> Array[untyped]
+  # クラスの中としてブロックを実行する <<en>> Run the block inside the class
+  #
+  # ```ruby
+  # Foo.class_eval { attr_reader :x }
+  # ```
+  def class_eval: () { () -> untyped } -> untyped
   # 定数があるか調べる <<en>> Whether a constant is defined
   #
   # name の定数があれば true。**未定義でも例外は出さず false** (gem が入っているかの確認に使う)。
@@ -53,6 +86,68 @@ class Module
   # ```
   def const_defined?: (Symbol | String name, ?bool inherit) -> bool
 
+  # 定数を名前で読む <<en>> Read a constant by name
+  #
+  # ```ruby
+  # Object.const_get(:MyApp)
+  # ```
+  def const_get: (Symbol | String name) -> untyped
+
+  # 定数を名前で決める <<en>> Set a constant by name
+  #
+  # ```ruby
+  # Object.const_set(:MAX, 9)
+  # ```
+  def const_set: (Symbol | String name, untyped value) -> untyped
+
+  # 定数の名前の一覧 <<en>> The names of its constants
+  #
+  # ```ruby
+  # FmrbGfx.constants
+  # ```
+  def constants: () -> Array[Symbol]
+
+  # 名前とブロックでメソッドを作る <<en>> Define a method from a name and a block
+  #
+  # ```ruby
+  # define_method(:twice) { |x| x * 2 }
+  # ```
+  def define_method: (Symbol name) { (*untyped arguments) -> untyped } -> Symbol
+
+  # そのモジュールを取り込んでいるか <<en>> Whether it includes a module
+  #
+  # ```ruby
+  # Array.include?(Enumerable)  #=> true
+  # ```
+  def include?: (untyped mod) -> bool
+
+  # インスタンスのメソッドの名前の一覧 <<en>> The names of its instance methods
+  #
+  # ```ruby
+  # Foo.instance_methods(false)
+  # ```
+  def instance_methods: (?bool include_inherited) -> Array[Symbol]
+
+  # そのメソッドがあるか <<en>> Whether an instance method is defined
+  #
+  # 端末の Ruby に無いメソッドを、使う前に確かめるのに使える。
+  # ```ruby
+  # Array.method_defined?(:sum)  #=> false
+  # ```
+  # <<en>>
+  # Handy to check, before using it, whether the device's Ruby has a method.
+  # ```ruby
+  # Array.method_defined?(:sum)  #=> false
+  # ```
+  def method_defined?: (Symbol | String name) -> bool
+
+  # モジュールの中としてブロックを実行する <<en>> Run the block inside the module
+  #
+  # ```ruby
+  # M.module_eval { def hi = 1 }
+  # ```
+  def module_eval: () { () -> untyped } -> untyped
+
   # メソッドの定義を取り除く <<en>> Remove methods defined in this class
   #
   # **この受け手に直接定義したメソッドだけ**取り除ける。親から継承しているものは
@@ -75,6 +170,12 @@ class Module
   # self.class.remove_method(:draw_title)
   # ```
   def remove_method: (*(Symbol | String) names) -> self
+  # メソッドを呼べなくする <<en>> Make a method undefined
+  #
+  # ```ruby
+  # undef_method :old
+  # ```
+  def undef_method: (*Symbol names) -> self
 end
 
 # Object を受け手にする呼び方の写し <<en>> A copy for calls with Object as the receiver

@@ -8,4 +8,22 @@
 # Only `nil` and `false` are false; every other value, 0 and the empty
 # string included, is true. No methods are listed in this file.
 class FalseClass < Bool
+  # 論理積 (いつも false) <<en>> Logical AND (always false)
+  #
+  # ```ruby
+  # false & x  #=> false
+  # ```
+  def &: (untyped other) -> bool
+  # 排他的論理和 <<en>> Logical exclusive OR
+  #
+  # ```ruby
+  # false ^ true  #=> true
+  # ```
+  def ^: (untyped other) -> bool
+  # 論理和 <<en>> Logical OR
+  #
+  # ```ruby
+  # false | true  #=> true
+  # ```
+  def |: (untyped other) -> bool
 end

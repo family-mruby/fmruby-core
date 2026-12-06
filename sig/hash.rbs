@@ -46,12 +46,47 @@ class Hash
   # ```
   def []=: (untyped key, untyped value) -> self
 
+  # キーがあれば [キー, 値] を返す <<en>> Return [key, value] for a key
+  #
+  # ```ruby
+  # {a: 1}.assoc(:a)  #=> [:a, 1]
+  # ```
+  def assoc: (untyped key) -> (Array[untyped] | nil)
+
   # ハッシュを空にする <<en>> Remove all elements from hash
   #
   # ```ruby
   # h.clear
   # ```
   def clear: () -> Hash
+
+  # 無いキーで返す既定の値 <<en>> The value given for a missing key
+  #
+  # ```ruby
+  # Hash.new(0).default  #=> 0
+  # ```
+  def default: () -> untyped
+
+  # 無いキーで返す値を決める <<en>> Set the value given for a missing key
+  #
+  # ```ruby
+  # h.default = 0
+  # ```
+  def default=: (untyped value) -> untyped
+
+  # 無いキーで呼ぶブロックを返す <<en>> The block called for a missing key
+  #
+  # ```ruby
+  # h.default_proc
+  # ```
+  def default_proc: () -> (Proc | nil)
+
+  # 無いキーで呼ぶブロックを決める <<en>> Set the block called for a missing key
+  #
+  # ```ruby
+  # h.default_proc = proc_obj
+  # ```
+  def default_proc=: (Proc | nil block) -> (Proc | nil)
 
   # そのキーを消す <<en>> Delete specified key
   #
@@ -98,6 +133,13 @@ class Hash
   # ```
   def each_key: () { (untyped key) -> untyped } -> self
 
+  # 値ごとにブロックを実行する <<en>> Run the block for each value
+  #
+  # ```ruby
+  # h.each_value { |v| p v }
+  # ```
+  def each_value: () { (untyped value) -> untyped } -> self
+
   # ハッシュが空かどうか <<en>> Check if hash is empty
   #
   # ```ruby
@@ -117,6 +159,13 @@ class Hash
   # if h.has_key?(:name)
   # ```
   def has_key?: (untyped key) -> bool
+
+  # キーがあるか (key? と同じ) <<en>> Whether it has a key (same as key?)
+  #
+  # ```ruby
+  # h.include?(:a)
+  # ```
+  def include?: (untyped key) -> bool
 
   # そのキーがあるか <<en>> Whether the key is present
   #
@@ -184,6 +233,13 @@ class Hash
   # ```
   def length: () -> Integer
 
+  # キーがあるか (key? と同じ) <<en>> Whether it has a key (same as key?)
+  #
+  # ```ruby
+  # h.member?(:a)
+  # ```
+  def member?: (untyped key) -> bool
+
   # 他のハッシュと合わせた新しいハッシュを返す <<en>> Return new hash merged with another hash
   #
   # **同じ印は相手が勝つ**。設定の上書きに使う。
@@ -211,6 +267,88 @@ class Hash
   # ```
   def merge!: (Hash other) -> self
 
+  # 値がそれの [キー, 値] を返す <<en>> Return [key, value] for a value
+  #
+  # ```ruby
+  # {a: 1}.rassoc(1)  #=> [:a, 1]
+  # ```
+  def rassoc: (untyped value) -> (Array[untyped] | nil)
+
+  # キーの並びを作り直す <<en>> Rebuild the index of the keys
+  #
+  # キーにした配列などを後から書き換えたときに呼ぶ。
+  # ```ruby
+  # h.rehash
+  # ```
+  # <<en>>
+  # Call it after changing an object used as a key.
+  # ```ruby
+  # h.rehash
+  # ```
+  def rehash: () -> self
+
+  # ブロックが偽の組だけのハッシュを返す <<en>> Return a hash of the pairs the block rejects
+  #
+  # ```ruby
+  # h.reject { |k, v| v.nil? }
+  # ```
+  def reject: () { (untyped key, untyped value) -> untyped } -> Hash[untyped, untyped]
+
+  # ブロックが真の組を除く (書き換える) <<en>> Remove the pairs the block accepts
+  #
+  # ```ruby
+  # h.reject! { |k, v| v == 0 }
+  # ```
+  def reject!: () { (untyped key, untyped value) -> untyped } -> (Hash[untyped, untyped] | nil)
+
+  # 中身を別のハッシュと入れ替える <<en>> Replace the contents with another hash
+  #
+  # ```ruby
+  # h.replace({a: 1})
+  # ```
+  def replace: (Hash[untyped, untyped] other) -> self
+
+  # ブロックが真の組だけのハッシュを返す <<en>> Return a hash of the pairs the block accepts
+  #
+  # **ハッシュが返る** (配列でなく)。
+  # ```ruby
+  # h.select { |k, v| v > 1 }
+  # ```
+  # <<en>>
+  # **Returns a Hash** (not an array).
+  # ```ruby
+  # h.select { |k, v| v > 1 }
+  # ```
+  def select: () { (untyped key, untyped value) -> untyped } -> Hash[untyped, untyped]
+
+  # ブロックが真の組だけ残す (書き換える) <<en>> Keep the pairs the block accepts
+  #
+  # ```ruby
+  # h.select! { |k, v| v > 1 }
+  # ```
+  def select!: () { (untyped key, untyped value) -> untyped } -> (Hash[untyped, untyped] | nil)
+
+  # 最初の組を取り出して除く <<en>> Remove and return the first pair
+  #
+  # ```ruby
+  # k, v = h.shift
+  # ```
+  def shift: () -> (Array[untyped] | nil)
+
+  # 組の数を返す (length と同じ) <<en>> Return the number of pairs
+  #
+  # ```ruby
+  # h.size
+  # ```
+  def size: () -> Integer
+
+  # キーに値を入れる ([]= と同じ) <<en>> Set the value of a key (same as []=)
+  #
+  # ```ruby
+  # h.store(:a, 1)
+  # ```
+  def store: (untyped key, untyped value) -> untyped
+
   # 自分自身をハッシュとして返す <<en>> Return self as hash
   #
   # そのまま返る。
@@ -223,6 +361,13 @@ class Hash
   # h.to_h
   # ```
   def to_h: () -> self
+
+  # その値があるか <<en>> Whether it has a value
+  #
+  # ```ruby
+  # h.value?(1)
+  # ```
+  def value?: (untyped value) -> bool
 
   # 値を全部配列で返す <<en>> Return all values as array
   #

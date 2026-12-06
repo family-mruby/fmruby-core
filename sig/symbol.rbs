@@ -45,6 +45,20 @@ class Symbol
   # ```
   def inspect: () -> String
 
+  # 名前の文字列を返す <<en>> Return its name as a string
+  #
+  # ```ruby
+  # :ok.name  #=> "ok"
+  # ```
+  def name: () -> String
+
+  # そのメソッドを呼ぶ Proc にする <<en>> Make a Proc that calls the method
+  #
+  # ```ruby
+  # [1, 2].map(&:to_s)  #=> ["1", "2"]
+  # ```
+  def to_proc: () -> Proc
+
   # 自分自身をシンボルとして返す <<en>> Return self as symbol
   #
   # そのまま返る。

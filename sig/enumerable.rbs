@@ -9,6 +9,30 @@
 # `each_with_index`, `map` and `to_a`. `map` builds a new array (`collect!`
 # changes the receiver).
 module Enumerable
+  # 全部がブロックで真か <<en>> Whether the block is true for every item
+  #
+  # ```ruby
+  # ok = list.all? { |v| v > 0 }
+  # ```
+  def all?: () { (untyped item) -> untyped } -> bool
+  # どれかがブロックで真か <<en>> Whether the block is true for any item
+  #
+  # ```ruby
+  # hit = list.any? { |v| v.zero? }
+  # ```
+  def any?: () { (untyped item) -> untyped } -> bool
+  # 要素ごとの結果を集める (map と同じ) <<en>> Collect the block's results (same as map)
+  #
+  # ```ruby
+  # b = a.collect { |v| v + 1 }
+  # ```
+  def collect: () { (untyped item) -> untyped } -> Array[untyped]
+  # ブロックが真の最初の要素 (find と同じ) <<en>> The first item the block accepts
+  #
+  # ```ruby
+  # e = list.detect { |v| v > 3 }
+  # ```
+  def detect: () { (untyped item) -> untyped } -> untyped
   # 要素ごとにブロックを実行する <<en>> Run the block for each item
   #
   # ```ruby
@@ -31,6 +55,62 @@ module Enumerable
   # end
   # ```
   def each_with_index: () { (untyped item, Integer index) -> untyped } -> untyped
+  # 配列にする (to_a と同じ) <<en>> Turn it into an array (same as to_a)
+  #
+  # ```ruby
+  # (1..3).entries  #=> [1, 2, 3]
+  # ```
+  def entries: () -> Array[untyped]
+  # ブロックが真になる最初の要素を返す <<en>> Return the first item the block accepts
+  #
+  # 無ければ nil。
+  # ```ruby
+  # e = list.find { |v| v > 3 }
+  # ```
+  # <<en>>
+  # nil when none.
+  # ```ruby
+  # e = list.find { |v| v > 3 }
+  # ```
+  def find: () { (untyped item) -> untyped } -> untyped
+  # ブロックが真の要素の配列 (select と同じ) <<en>> The items the block accepts
+  #
+  # ```ruby
+  # big = list.find_all { |v| v > 3 }
+  # ```
+  def find_all: () { (untyped item) -> untyped } -> Array[untyped]
+  # === で一致する要素の配列を返す <<en>> Return the items that match with ===
+  #
+  # クラスや範囲で選ぶのに使う (Regexp は無い)。
+  # ```ruby
+  # [1, "a", 2].grep(Integer)  #=> [1, 2]
+  # ```
+  # <<en>>
+  # Select by a class or a range (there is no Regexp).
+  # ```ruby
+  # [1, "a", 2].grep(Integer)  #=> [1, 2]
+  # ```
+  def grep: (untyped pattern) -> Array[untyped]
+  # その値を含むか <<en>> Whether it contains a value
+  #
+  # ```ruby
+  # (1..9).include?(5)
+  # ```
+  def include?: (untyped object) -> bool
+  # 要素を順にまとめた 1 つの値を返す <<en>> Fold the items into one value
+  #
+  # 合計は `inject(:+)` (`sum` は無い)。
+  # ```ruby
+  # [1, 2, 3].inject(:+)            #=> 6
+  # a.inject(0) { |s, v| s + v }
+  # ```
+  # <<en>>
+  # For a total use `inject(:+)` (there is no `sum`).
+  # ```ruby
+  # [1, 2, 3].inject(:+)            #=> 6
+  # a.inject(0) { |s, v| s + v }
+  # ```
+  def inject: (?untyped initial) ?{ (untyped memo, untyped item) -> untyped } -> untyped
   # 要素ごとの結果を集めた配列を返す <<en>> Return an array of what the block gave back
   #
   # **新しい配列ができる**。自分を書き換えるなら `collect!`。
@@ -43,6 +123,68 @@ module Enumerable
   # b = a.map { |v| v * 2 }
   # ```
   def map: () { (untyped item) -> untyped } -> Array
+  # 一番大きい要素を返す <<en>> Return the largest item
+  #
+  # 個数の引数 (`max(2)`) は取らない。
+  # ```ruby
+  # list.max
+  # ```
+  # <<en>>
+  # It takes no count (`max(2)` is refused).
+  # ```ruby
+  # list.max
+  # ```
+  def max: () ?{ (untyped a, untyped b) -> Integer } -> untyped
+  # その値を含むか (include? と同じ) <<en>> Whether it contains a value
+  #
+  # ```ruby
+  # (1..9).member?(5)
+  # ```
+  def member?: (untyped object) -> bool
+  # 一番小さい要素を返す <<en>> Return the smallest item
+  #
+  # ```ruby
+  # list.min
+  # ```
+  def min: () ?{ (untyped a, untyped b) -> Integer } -> untyped
+  # ブロックの真と偽で 2 つの配列に分ける <<en>> Split into the accepted and the rest
+  #
+  # ```ruby
+  # yes, no = a.partition { |v| v > 1 }
+  # ```
+  def partition: () { (untyped item) -> untyped } -> Array[Array[untyped]]
+  # 要素を順にまとめる (inject と同じ) <<en>> Fold the items (same as inject)
+  #
+  # ```ruby
+  # a.reduce(:+)
+  # ```
+  def reduce: (?untyped initial) ?{ (untyped memo, untyped item) -> untyped } -> untyped
+  # ブロックが偽の要素の配列を返す <<en>> Return the items the block rejects
+  #
+  # ```ruby
+  # odd = (1..9).reject { |v| v % 2 == 0 }
+  # ```
+  def reject: () { (untyped item) -> untyped } -> Array[untyped]
+  # ブロックが真の要素の配列を返す <<en>> Return the items the block accepts
+  #
+  # ```ruby
+  # big = (1..9).select { |v| v > 5 }
+  # ```
+  def select: () { (untyped item) -> untyped } -> Array[untyped]
+  # 並べた配列を返す <<en>> Return the items sorted
+  #
+  # `sort_by` は無いので、ブロックで `<=>` を返す。
+  # ```ruby
+  # list.sort
+  # h.sort { |a, b| a[1] <=> b[1] }
+  # ```
+  # <<en>>
+  # There is no `sort_by`; return `<=>` from the block.
+  # ```ruby
+  # list.sort
+  # h.sort { |a, b| a[1] <=> b[1] }
+  # ```
+  def sort: () ?{ (untyped a, untyped b) -> Integer } -> Array[untyped]
   # 配列にする <<en>> Turn it into an array
   #
   # ```ruby

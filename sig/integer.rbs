@@ -209,6 +209,82 @@ class Integer
   # ```
   def abs: () -> Integer
 
+  # 2 つの値の間にあるか <<en>> Whether it lies between two values
+  #
+  # 両端を含む。`clamp` は無い。
+  # ```ruby
+  # x.between?(0, 9)
+  # ```
+  # <<en>>
+  # Both ends included. There is no `clamp`.
+  # ```ruby
+  # x.between?(0, 9)
+  # ```
+  def between?: ((Integer | Float) min, (Integer | Float) max) -> bool
+
+  # 切り上げる (負の桁で十の位などに) <<en>> Round up (to tens with a negative digit)
+  #
+  # ```ruby
+  # 15.ceil(-1)  #=> 20
+  # ```
+  def ceil: (?Integer ndigits) -> Integer
+
+  # 割り算の商 (小さい方へ丸める) <<en>> Integer division, rounding down
+  #
+  # ```ruby
+  # -7.div(2)  #=> -4
+  # ```
+  def div: ((Integer | Float) other) -> Integer
+
+  # 商と余りの組を返す <<en>> Return the quotient and the remainder
+  #
+  # ```ruby
+  # q, r = 7.divmod(2)  #=> [3, 1]
+  # ```
+  def divmod: ((Integer | Float) other) -> Array[Integer | Float]
+
+  # 割り算を小数で返す <<en>> Divide, giving a Float
+  #
+  # ```ruby
+  # 7.fdiv(2)  #=> 3.5
+  # ```
+  def fdiv: ((Integer | Float) other) -> Float
+
+  # 有限か (整数はいつも true) <<en>> Whether it is finite (always true)
+  #
+  # ```ruby
+  # n.finite?  #=> true
+  # ```
+  def finite?: () -> bool
+
+  # 切り捨てる (負の桁で十の位などに) <<en>> Round down (to tens with a negative digit)
+  #
+  # ```ruby
+  # 15.floor(-1)  #=> 10
+  # ```
+  def floor: (?Integer ndigits) -> Integer
+
+  # 無限か (整数はいつも nil) <<en>> Whether it is infinite (always nil)
+  #
+  # ```ruby
+  # n.infinite?  #=> nil
+  # ```
+  def infinite?: () -> (Integer | nil)
+
+  # 1 足した数を返す <<en>> Return the next integer
+  #
+  # ```ruby
+  # 1.next  #=> 2
+  # ```
+  def next: () -> Integer
+
+  # 割り算を小数で返す (fdiv と同じ) <<en>> Divide, giving a Float
+  #
+  # ```ruby
+  # 7.quo(2)  #=> 3.5
+  # ```
+  def quo: ((Integer | Float) other) -> Float
+
   # 桁を丸める <<en>> Round at a digit
   #
   # **ndigits を省くか 0 以上なら自分自身**を返す。負なら 10 の位から丸めた Integer
@@ -254,6 +330,26 @@ class Integer
   # end
   # ```
   def downto: (Integer limit) { (Integer block_limit) -> untyped } -> Integer
+
+  # 上限まで刻みながらブロックを実行する <<en>> Run the block stepping up to a limit
+  #
+  # **ブロックが要る** (ブロック無しは NotImplementedError)。
+  # ```ruby
+  # 1.step(10, 4) { |i| p i }  # 1, 5, 9
+  # ```
+  # <<en>>
+  # **Needs a block** (without one: NotImplementedError).
+  # ```ruby
+  # 1.step(10, 4) { |i| p i }  # 1, 5, 9
+  # ```
+  def step: ((Integer | Float) limit, ?(Integer | Float) step) { (Integer | Float i) -> untyped } -> self
+
+  # 1 足した数を返す (next と同じ) <<en>> Return the next integer
+  #
+  # ```ruby
+  # i.succ
+  # ```
+  def succ: () -> Integer
 
   # 自分の回数だけブロックを実行する <<en>> Execute block self times
   #
@@ -313,6 +409,20 @@ class Integer
   # 255.to_s(16)  #=> "ff"
   # ```
   def to_s: (?Integer base) -> String
+
+  # 0 の方へ切り捨てる <<en>> Truncate toward zero
+  #
+  # ```ruby
+  # 1234.truncate(-2)  #=> 1200
+  # ```
+  def truncate: (?Integer ndigits) -> Integer
+
+  # 上限まで 1 ずつブロックを実行する <<en>> Run the block counting up to a limit
+  #
+  # ```ruby
+  # 1.upto(3) { |i| p i }
+  # ```
+  def upto: (Integer limit) { (Integer i) -> untyped } -> self
 
   # ビットごとの論理和を求める <<en>> Perform bitwise OR operation
   #

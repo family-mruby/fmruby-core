@@ -34,6 +34,26 @@ class Range < Enumerable
   # ```
   def ===: (untyped object) -> bool
 
+  # 始まりの値を返す <<en>> Return the first value
+  #
+  # ```ruby
+  # (1...3).begin  #=> 1
+  # ```
+  def begin: () -> untyped
+
+  # 終わりの値を返す <<en>> Return the end value
+  #
+  # `...` の範囲でも終わりの値そのもの (含まない値) を返す。
+  # ```ruby
+  # (1...3).end  #=> 3
+  # ```
+  # <<en>>
+  # For a `...` range it is still the end value, the one left out.
+  # ```ruby
+  # (1...3).end  #=> 3
+  # ```
+  def end: () -> untyped
+
   # 終わりの値を含まない範囲かどうか <<en>> Check if end value is excluded
   #
   # `...` で作ったなら true。
@@ -54,6 +74,13 @@ class Range < Enumerable
   # ```
   def first: () -> untyped
 
+  # 範囲に含まれるか <<en>> Whether a value is in the range
+  #
+  # ```ruby
+  # (1..9).include?(5)  #=> true
+  # ```
+  def include?: (untyped object) -> bool
+
   # 中身が分かる形の文字列を返す <<en>> Return string representation for debugging
   #
   # ```ruby
@@ -73,6 +100,13 @@ class Range < Enumerable
   # (1...5).last  #=> 5
   # ```
   def last: () -> untyped
+
+  # 範囲に含まれるか (include? と同じ) <<en>> Whether a value is in the range
+  #
+  # ```ruby
+  # (1..9).member?(5)
+  # ```
+  def member?: (untyped object) -> bool
 
   # 文字列にして返す <<en>> Return string representation
   #

@@ -12,6 +12,26 @@
 # such as `push`, `each` and `include?`.
 class Array
   include Enumerable
+  # くり返すか、区切りでつなぐ <<en>> Repeat it, or join it with a string
+  #
+  # 数なら要素をくり返した配列、文字列なら `join` と同じ。
+  # ```ruby
+  # [0] * 3         #=> [0, 0, 0]
+  # [1, 2] * ","    #=> "1,2"
+  # ```
+  # <<en>>
+  # A number repeats the elements; a string does what `join` does.
+  # ```ruby
+  # [0] * 3         #=> [0, 0, 0]
+  # [1, 2] * ","    #=> "1,2"
+  # ```
+  def *: ((Integer | String) count_or_separator) -> (Array[untyped] | String)
+  # 末尾に 1 つ足す <<en>> Append one element
+  #
+  # ```ruby
+  # a << 1
+  # ```
+  def <<: (untyped object) -> self
   # その位置に要素を入れる <<en>> Set element at specified position
   #
   # **a[i], a[j] = a[j], a[i] は動かない** (picoruby の既知の穴)。
@@ -84,6 +104,262 @@ class Array
   # [1, 2, 3] - [2]  #=> [1, 3]
   # ```
   def -: (Array other) -> self
+
+  # 末尾に足す (push と同じ) <<en>> Append elements (same as push)
+  #
+  # ```ruby
+  # a.append(1, 2)
+  # ```
+  def append: (*untyped objects) -> self
+
+  # 先頭がその値の要素 (配列) を探す <<en>> Find the inner array whose first item matches
+  #
+  # ```ruby
+  # [[1, :a], [2, :b]].assoc(2)
+  # #=> [2, :b]
+  # ```
+  def assoc: (untyped key) -> (Array[untyped] | nil)
+
+  # 並んだ配列を二分探索する <<en>> Binary search a sorted array
+  #
+  # **並べてある配列だけ**。ブロックが true になる最初の要素、無ければ nil。
+  # ```ruby
+  # [1, 3, 5].bsearch { |x| x >= 3 }  #=> 3
+  # ```
+  # <<en>>
+  # **Sorted arrays only.** The first element the block is true for, nil when none.
+  # ```ruby
+  # [1, 3, 5].bsearch { |x| x >= 3 }  #=> 3
+  # ```
+  def bsearch: () { (untyped element) -> untyped } -> untyped
+
+  # 二分探索して位置を返す <<en>> Binary search, returning the position
+  #
+  # ```ruby
+  # i = a.bsearch_index { |x| x >= v }
+  # ```
+  def bsearch_index: () { (untyped element) -> untyped } -> (Integer | nil)
+
+  # n 個の組み合わせごとにブロックを実行する <<en>> Run the block for each combination of n
+  #
+  # **ブロックが要る** (ブロック無しは NotImplementedError: Enumerator が無い)。
+  # ```ruby
+  # [1, 2, 3].combination(2) { |c| p c }
+  # ```
+  # <<en>>
+  # **Needs a block** (without one it raises NotImplementedError: there is no Enumerator).
+  # ```ruby
+  # [1, 2, 3].combination(2) { |c| p c }
+  # ```
+  def combination: (Integer n) { (Array[untyped] combination) -> untyped } -> self
+
+  # nil を除いた配列を返す <<en>> Return it without the nils
+  #
+  # ```ruby
+  # [1, nil, 2].compact  #=> [1, 2]
+  # ```
+  def compact: () -> Array[untyped]
+
+  # nil を除く (自分を書き換える) <<en>> Remove the nils in place
+  #
+  # ```ruby
+  # a.compact!
+  # ```
+  def compact!: () -> (Array[untyped] | nil)
+
+  # 別の配列の要素を末尾に足す <<en>> Append the elements of another array
+  #
+  # **配列は 1 つだけ**渡せる (2 つ以上は ArgumentError)。
+  # ```ruby
+  # a.concat([3, 4])
+  # ```
+  # <<en>>
+  # **One array only** (two or more raise ArgumentError).
+  # ```ruby
+  # a.concat([3, 4])
+  # ```
+  def concat: (Array[untyped] other) -> self
+
+  # その値の要素を全部除く <<en>> Remove every element equal to a value
+  #
+  # 除いた値を返す。無ければ nil。
+  # ```ruby
+  # a.delete(:x)
+  # ```
+  # <<en>>
+  # Returns the value removed, nil when there was none.
+  # ```ruby
+  # a.delete(:x)
+  # ```
+  def delete: (untyped object) -> untyped
+
+  # 他の配列に無い要素の配列を返す <<en>> Return the elements not in the others
+  #
+  # ```ruby
+  # [1, 2, 3].difference([2])  #=> [1, 3]
+  # ```
+  def difference: (*Array[untyped] others) -> Array[untyped]
+
+  # 入れ子をたどって値を取る <<en>> Fetch a value through nested arrays and hashes
+  #
+  # 途中が nil なら nil を返す (例外にならない)。
+  # ```ruby
+  # data.dig(0, :name)
+  # ```
+  # <<en>>
+  # nil when a step on the way is nil (no exception).
+  # ```ruby
+  # data.dig(0, :name)
+  # ```
+  def dig: (*untyped keys) -> untyped
+
+  # 位置の要素を取る。無ければ既定の値 <<en>> Return the element at a position, or a default
+  #
+  # 範囲の外で既定の値も無いと IndexError。
+  # ```ruby
+  # a.fetch(5, 0)
+  # ```
+  # <<en>>
+  # Outside the array with no default it raises IndexError.
+  # ```ruby
+  # a.fetch(5, 0)
+  # ```
+  def fetch: (Integer index, ?untyped default) -> untyped
+
+  # いくつかの位置の要素を取る <<en>> Return the elements at several positions
+  #
+  # ```ruby
+  # a.fetch_values(0, 2)
+  # ```
+  def fetch_values: (*Integer indexes) -> Array[untyped]
+
+  # 要素を同じ値で埋める <<en>> Fill elements with a value
+  #
+  # ```ruby
+  # Array.new(4).fill(0)  #=> [0, 0, 0, 0]
+  # ```
+  def fill: (untyped value, ?Integer start, ?Integer length) -> self
+
+  # ブロックが真の要素だけ残す (select! と同じ) <<en>> Keep the elements the block accepts
+  #
+  # ```ruby
+  # a.filter! { |x| x > 0 }
+  # ```
+  def filter!: () { (untyped element) -> untyped } -> (Array[untyped] | nil)
+
+  # ブロックが真になる最初の要素を返す <<en>> Return the first element the block accepts
+  #
+  # ```ruby
+  # a.find { |e| e.id == id }
+  # ```
+  def find: () { (untyped element) -> untyped } -> untyped
+
+  # 入れ子をならした配列を返す <<en>> Return it with nested arrays flattened
+  #
+  # ```ruby
+  # [1, [2, [3]]].flatten  #=> [1, 2, 3]
+  # ```
+  def flatten: (?Integer depth) -> Array[untyped]
+
+  # 入れ子をならす (自分を書き換える) <<en>> Flatten in place
+  #
+  # ```ruby
+  # a.flatten!
+  # ```
+  def flatten!: (?Integer depth) -> (Array[untyped] | nil)
+
+  # 値が最初にある位置を返す <<en>> Return the first position of a value
+  #
+  # 値かブロックのどちらかで探す。無ければ nil。
+  # ```ruby
+  # [3, 4, 5].index(5)              #=> 2
+  # [3, 4, 5].index { |x| x > 3 }  #=> 1
+  # ```
+  # <<en>>
+  # Search by a value or by a block; nil when not found.
+  # ```ruby
+  # [3, 4, 5].index(5)              #=> 2
+  # [3, 4, 5].index { |x| x > 3 }  #=> 1
+  # ```
+  def index: (?untyped object) ?{ (untyped element) -> untyped } -> (Integer | nil)
+
+  # 指定した位置に要素を入れる <<en>> Insert elements at a position
+  #
+  # ```ruby
+  # [1, 3].insert(1, 2)  #=> [1, 2, 3]
+  # ```
+  def insert: (Integer index, *untyped objects) -> self
+
+  # 共通の要素があるか <<en>> Whether it shares an element with another
+  #
+  # ```ruby
+  # [1, 2].intersect?([2, 3])  #=> true
+  # ```
+  def intersect?: (Array[untyped] other) -> bool
+
+  # 共通の要素の配列を返す <<en>> Return the elements in all of them
+  #
+  # ```ruby
+  # [1, 2].intersection([2, 3])  #=> [2]
+  # ```
+  def intersection: (*Array[untyped] others) -> Array[untyped]
+
+  # ブロックが真の要素だけ残す <<en>> Keep only the elements the block accepts
+  #
+  # ```ruby
+  # a.keep_if { |x| x.alive? }
+  # ```
+  def keep_if: () { (untyped element) -> untyped } -> self
+
+  # 要素をブロックの結果に置き換える <<en>> Replace each element with the block's result
+  #
+  # ```ruby
+  # a.map! { |v| v * 2 }
+  # ```
+  def map!: () { (untyped element) -> untyped } -> self
+
+  # 数の配列を書式でバイト列にする <<en>> Encode the values into bytes by a template
+  #
+  # C (1 バイト)・n/N (ビッグエンディアン 16/32 ビット)・v/V (リトル)・a/A (文字列) など。戻すのは `String#unpack`。
+  # ```ruby
+  # [65, 66].pack("C*")  #=> "AB"
+  # [w, h].pack("nn")
+  # ```
+  # <<en>>
+  # C (a byte), n/N (big-endian 16/32 bits), v/V (little-endian), a/A (strings) and more. `String#unpack` reverses it.
+  # ```ruby
+  # [65, 66].pack("C*")  #=> "AB"
+  # [w, h].pack("nn")
+  # ```
+  def pack: (String template) -> String
+
+  # 順列ごとにブロックを実行する <<en>> Run the block for each permutation
+  #
+  # **ブロックが要る** (ブロック無しは NotImplementedError)。
+  # ```ruby
+  # [1, 2].permutation { |q| p q }
+  # ```
+  # <<en>>
+  # **Needs a block** (without one: NotImplementedError).
+  # ```ruby
+  # [1, 2].permutation { |q| p q }
+  # ```
+  def permutation: (?Integer n) { (Array[untyped] permutation) -> untyped } -> self
+
+  # 先頭に足す (unshift と同じ) <<en>> Prepend elements (same as unshift)
+  #
+  # ```ruby
+  # a.prepend(0)
+  # ```
+  def prepend: (*untyped objects) -> self
+
+  # 全部の組の配列を返す <<en>> Return every pairing with the other arrays
+  #
+  # ```ruby
+  # [1, 2].product([3])
+  # #=> [[1, 3], [2, 3]]
+  # ```
+  def product: (*Array[untyped] others) -> Array[untyped]
 
   # 末尾に要素を足す <<en>> Append element to end
   #
@@ -318,6 +594,13 @@ class Array
   # ```
   def pop: (?Integer count) -> (untyped | self)
 
+  # 2 番目がその値の要素 (配列) を探す <<en>> Find the inner array whose second item matches
+  #
+  # ```ruby
+  # pairs.rassoc(:b)
+  # ```
+  def rassoc: (untyped value) -> (Array[untyped] | nil)
+
   # ブロックが真の要素を除いた配列を返す <<en>> Return array without elements the block matches
   #
   # **真になったものを捨てる**。残したいものを書くなら `all?` ではなく
@@ -345,6 +628,86 @@ class Array
   # ```
   def reject!: () { (untyped element) -> untyped } -> self
 
+  # 重複ありの組み合わせごとに実行する <<en>> Run the block per combination with repeats
+  #
+  # ```ruby
+  # [1, 2].repeated_combination(2) do |c|
+  #   p c
+  # end
+  # ```
+  def repeated_combination: (Integer n) { (Array[untyped] combination) -> untyped } -> self
+
+  # 重複ありの順列ごとに実行する <<en>> Run the block per permutation with repeats
+  #
+  # ```ruby
+  # [0, 1].repeated_permutation(3) do |b|
+  #   p b
+  # end
+  # ```
+  def repeated_permutation: (Integer n) { (Array[untyped] permutation) -> untyped } -> self
+
+  # 中身を別の配列と入れ替える <<en>> Replace the contents with another array
+  #
+  # ```ruby
+  # a.replace([1, 2])
+  # ```
+  def replace: (Array[untyped] other) -> self
+
+  # 逆の順にした配列を返す <<en>> Return the elements in reverse order
+  #
+  # ```ruby
+  # [1, 2, 3].reverse  #=> [3, 2, 1]
+  # ```
+  def reverse: () -> Array[untyped]
+
+  # 逆の順にする (自分を書き換える) <<en>> Reverse in place
+  #
+  # ```ruby
+  # a.reverse!
+  # ```
+  def reverse!: () -> self
+
+  # 後ろから順にブロックを実行する <<en>> Run the block from the last element back
+  #
+  # **ブロックが要る** (ブロック無しは NotImplementedError)。
+  # ```ruby
+  # a.reverse_each { |v| p v }
+  # ```
+  # <<en>>
+  # **Needs a block** (without one: NotImplementedError).
+  # ```ruby
+  # a.reverse_each { |v| p v }
+  # ```
+  def reverse_each: () { (untyped element) -> untyped } -> self
+
+  # 後ろから探してブロックが真の要素を返す <<en>> Return the last element the block accepts
+  #
+  # ```ruby
+  # [1, 2, 3].rfind { |x| x < 3 }  #=> 2
+  # ```
+  def rfind: () { (untyped element) -> untyped } -> untyped
+
+  # 値が最後にある位置を返す <<en>> Return the last position of a value
+  #
+  # ```ruby
+  # [1, 2, 1].rindex(1)  #=> 2
+  # ```
+  def rindex: (?untyped object) ?{ (untyped element) -> untyped } -> (Integer | nil)
+
+  # 要素を回した配列を返す <<en>> Return it rotated
+  #
+  # ```ruby
+  # [1, 2, 3].rotate  #=> [2, 3, 1]
+  # ```
+  def rotate: (?Integer count) -> Array[untyped]
+
+  # 要素を回す (自分を書き換える) <<en>> Rotate in place
+  #
+  # ```ruby
+  # queue.rotate!
+  # ```
+  def rotate!: (?Integer count) -> self
+
   # 当てはまる要素だけを新しい配列で返す <<en>> Return the elements the block accepts
   #
   # ブロックが真を返した要素を集めた**新しい配列**を返す (もとの配列は変わらない)。
@@ -361,6 +724,19 @@ class Array
   # ```
   def select: () { (untyped element) -> untyped } -> Array[untyped]
 
+  # ブロックが真の要素だけ残す <<en>> Keep the elements the block accepts
+  #
+  # 何も除かなかったときは nil。
+  # ```ruby
+  # a.select! { |x| x > 0 }
+  # ```
+  # <<en>>
+  # nil when nothing was removed.
+  # ```ruby
+  # a.select! { |x| x > 0 }
+  # ```
+  def select!: () { (untyped element) -> untyped } -> (Array[untyped] | nil)
+
   # 先頭の要素を取り出す <<en>> Remove and return first element
   #
   # **先頭から**取り出す。待ち行列に使う。
@@ -373,6 +749,20 @@ class Array
   # v = a.shift
   # ```
   def shift: (?Integer count) -> (untyped | self)
+
+  # 要素の数を返す (length と同じ) <<en>> Return the number of elements
+  #
+  # ```ruby
+  # a.size
+  # ```
+  def size: () -> Integer
+
+  # 切り出して、その分を除く <<en>> Cut elements out and remove them
+  #
+  # ```ruby
+  # a.slice!(0, 2)
+  # ```
+  def slice!: (untyped index_or_range, ?Integer length) -> untyped
 
   # 並べ替えた配列を返す <<en>> Return sorted array
   #
@@ -409,6 +799,28 @@ class Array
   # a.slice(1, 2)
   # ```
   def slice: (untyped index_or_range) -> untyped
+
+  # [キー, 値] の配列からハッシュを作る <<en>> Make a hash from [key, value] pairs
+  #
+  # ```ruby
+  # [[:a, 1]].to_h  #=> {a: 1}
+  # ```
+  def to_h: () -> Hash[untyped, untyped]
+
+  # 行と列を入れ替える <<en>> Swap rows and columns
+  #
+  # ```ruby
+  # [[1, 2], [3, 4]].transpose
+  # #=> [[1, 3], [2, 4]]
+  # ```
+  def transpose: () -> Array[untyped]
+
+  # 重ならないようにまとめた配列を返す <<en>> Return the elements of all, without repeats
+  #
+  # ```ruby
+  # [1, 2].union([2, 3])  #=> [1, 2, 3]
+  # ```
+  def union: (*Array[untyped] others) -> Array[untyped]
 
   # 重複を取り除いた配列を返す <<en>> Return array with duplicates removed
   #
@@ -448,6 +860,13 @@ class Array
   # a.unshift(0)
   # ```
   def unshift: (untyped object) -> Array
+
+  # いくつかの位置の要素を返す <<en>> Return the elements at several positions
+  #
+  # ```ruby
+  # [1, 2, 3].values_at(0, 2)  #=> [1, 3]
+  # ```
+  def values_at: (*Integer indexes) -> Array[untyped]
 
   # つないで重複を消した配列 <<en>> The two arrays joined, without duplicates
   #

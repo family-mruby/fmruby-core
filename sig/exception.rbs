@@ -6,6 +6,18 @@
 # A bare `rescue => e` catches `StandardError` and its subclasses. Naming `Exception`
 # also catches running out of memory (`NoMemoryError`) and of stack (`SystemStackError`).
 class Exception
+  # 例外そのものか、伝言を変えた写しを返す <<en>> Return it, or a copy with another message
+  #
+  # ```ruby
+  # e2 = e.exception("again")
+  # ```
+  def exception: (?String message) -> Exception
+  # 例外を作る (new と同じ) <<en>> Make an exception (same as new)
+  #
+  # ```ruby
+  # RuntimeError.exception("x")
+  # ```
+  def self.exception: (?String message) -> Exception
   # 例外を作る <<en>> Make an exception
   #
   # ふつうは `raise ArgumentError, "bad size"` と書き、`new` は直接呼ばない。
@@ -43,6 +55,13 @@ class Exception
   # end
   # ```
   def message: () -> String
+
+  # 呼び出しの履歴を入れる <<en>> Set the backtrace
+  #
+  # ```ruby
+  # e.set_backtrace(caller)
+  # ```
+  def set_backtrace: (Array[String] backtrace) -> Array[String]
 
   # 例外の文 (message と同じ) <<en>> The exception's text (same as message)
   #

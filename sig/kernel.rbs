@@ -11,6 +11,94 @@
 # (not a Float as in CRuby). `proc`, `lambda` and `->` turn a block into a
 # Proc.
 module Kernel
+  # 配列にする (nil は [nil]) <<en>> Convert to an array
+  #
+  # 配列はそのまま、ほかは 1 要素の配列。**nil も `[nil]`** になる。
+  # ```ruby
+  # Array([1, 2])  #=> [1, 2]
+  # ```
+  # <<en>>
+  # An array stays as it is, anything else becomes one element. **nil gives `[nil]`.**
+  # ```ruby
+  # Array([1, 2])  #=> [1, 2]
+  # ```
+  def Array: (untyped object) -> Array[untyped]
+  # 小数に変える (読めないと例外) <<en>> Convert to a Float, raising if it cannot
+  #
+  # `to_f` と違い、数として読めない文字列は ArgumentError。
+  # ```ruby
+  # Float("1.5")  #=> 1.5
+  # ```
+  # <<en>>
+  # Unlike `to_f`, a string that is not a number raises ArgumentError.
+  # ```ruby
+  # Float("1.5")  #=> 1.5
+  # ```
+  def Float: (untyped object) -> Float
+  # ハッシュに変える <<en>> Convert to a hash
+  #
+  # ```ruby
+  # Hash(nil)  #=> {}
+  # ```
+  def Hash: (untyped object) -> Hash[untyped, untyped]
+  # 整数に変える (読めないと例外) <<en>> Convert to an Integer, raising if it cannot
+  #
+  # `to_i` と違い、数として読めない文字列は ArgumentError (`to_i` は 0)。`0x`・`0b` を読む。
+  # ```ruby
+  # Integer("0x1f")  #=> 31
+  # Integer("12", 8)  #=> 10
+  # ```
+  # <<en>>
+  # Unlike `to_i` (which gives 0), a string that is not a number raises ArgumentError. Reads `0x` and `0b`.
+  # ```ruby
+  # Integer("0x1f")  #=> 31
+  # Integer("12", 8)  #=> 10
+  # ```
+  def Integer: (untyped object, ?Integer base) -> Integer
+  # 文字列に変える <<en>> Convert to a string
+  #
+  # ```ruby
+  # String(12)  #=> "12"
+  # ```
+  def String: (untyped object) -> String
+  # 呼び出し元の一覧を返す <<en>> Return the calling stack
+  #
+  # ```ruby
+  # puts caller.first
+  # ```
+  def caller: (?Integer start, ?Integer length) -> Array[String]
+  # 文字列を Ruby として実行する <<en>> Run a string as Ruby
+  #
+  # その場でコンパイルするので重い。毎フレームは呼ばない。
+  # ```ruby
+  # eval("1 + 2")  #=> 3
+  # ```
+  # <<en>>
+  # It compiles on the spot, which is slow; do not call it every frame.
+  # ```ruby
+  # eval("1 + 2")  #=> 3
+  # ```
+  def eval: (String code) -> untyped
+  # 例外を起こす (raise と同じ) <<en>> Raise an exception (same as raise)
+  #
+  # ```ruby
+  # fail ArgumentError, "bad"
+  # ```
+  def fail: (?untyped exception, ?String message) -> bot
+  # 書式に値を入れた文字列を返す <<en>> Format values into a string
+  #
+  # `sprintf` と同じ。d・f・s・x・o・b・e と幅・桁・`0`・`-` が使える。
+  # ```ruby
+  # format("%05.2f", 3.14159)  #=> "03.14"
+  # format("%3d|%-4s|%x", 7, "ab", 255)
+  # ```
+  # <<en>>
+  # The same as `sprintf`: d, f, s, x, o, b, e with width, precision, `0` and `-`.
+  # ```ruby
+  # format("%05.2f", 3.14159)  #=> "03.14"
+  # format("%3d|%-4s|%x", 7, "ab", 255)
+  # ```
+  def format: (String format, *untyped arguments) -> String
   # 中身が分かる形で出力する <<en>> Inspect and output object
   #
   # **`inspect` した形**で出す。渡したものがそのまま返るので、式の途中に
@@ -78,6 +166,32 @@ module Kernel
   # t = 2000 + rand(4000)
   # ```
   def rand: (?Integer max) -> Integer
+
+  # Ruby のファイルを読み込む <<en>> Load a Ruby file
+  #
+  # 読み込み済みなら false (2 回目は読まない)。パスは絶対パスで書く。
+  # ```ruby
+  # require "/app/game/x/panels"
+  # ```
+  # <<en>>
+  # false when already loaded (it is read once). Write the path in full.
+  # ```ruby
+  # require "/app/game/x/panels"
+  # ```
+  def require: (String path) -> bool
+
+  # マイクロ秒だけ待つ <<en>> Wait for microseconds
+  #
+  # 待つ間ほかのタスクは動く。細かい値は OS の刻みに丸まる。
+  # ```ruby
+  # usleep(500)
+  # ```
+  # <<en>>
+  # Other tasks run meanwhile; short waits round to the OS tick.
+  # ```ruby
+  # usleep(500)
+  # ```
+  def usleep: (Integer microseconds) -> Integer
 
   # 渡されたブロックを呼ぶ <<en>> Call the block that was given
   #
