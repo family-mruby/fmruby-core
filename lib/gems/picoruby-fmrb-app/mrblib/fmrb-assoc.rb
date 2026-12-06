@@ -27,8 +27,11 @@
 #   txt = "edit"
 #
 # Read once and kept. Editing a table takes effect the next time the app that
-# reads it starts -- there is no reload, because the alternative is every
-# consumer polling a file it almost never has to.
+# reads it starts -- there is no polling, because that would have every
+# consumer watching a file it almost never has to. The one consumer that
+# lives as long as the machine, the desktop's File Manager, calls forget
+# before each file it opens, so a table written while it runs (AREA512
+# Launcher adds a line) is obeyed at once.
 module FmrbAssoc
   SYS_PATH = "/etc/associations.toml"
   USR_PATH = "/home/associations.toml"
@@ -83,8 +86,8 @@ module FmrbAssoc
     t
   end
 
-  # For a caller that has just written a table and wants it now (and for the
-  # host tests). Not wired to anything: see the note about reloading above.
+  # Read the tables again on the next lookup: the File Manager before each
+  # file it opens, an app restored from a checkpoint, and the host tests.
   def self.forget
     @table = nil
     nil

@@ -819,6 +819,12 @@ module FileManagerMixin
     vpath = fmgr_selected_virtual_path
     return unless vpath
 
+    # The desktop lives as long as the machine is up, so the tables are read
+    # again for each file opened here: an app that adds a line to
+    # /home/associations.toml (AREA512 Launcher adds manifest) is then
+    # obeyed at once rather than after a restart. Two small files per
+    # double click; nothing else in the desktop looks the table up.
+    FmrbAssoc.forget
     # A kind of file the table does not list goes to Linux's default app
     # where there are Linux apps (L11), and to the editor as before where
     # there are none or Linux has no app for it.
