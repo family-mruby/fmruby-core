@@ -1238,19 +1238,20 @@ static bool canvas_left_out(const p4_canvas_t *c, int fb_w, int fb_h) {
         (fb_w < DISPLAY_LOCAL_HIRES_W || fb_h < DISPLAY_LOCAL_HIRES_H) &&
 #endif
         c->width == DISPLAY_LOCAL_HIRES_W && c->height == DISPLAY_LOCAL_HIRES_H) return true;
-#if !defined(FMRB_PLATFORM_HOSTED)
     // The other way round on the 640x360 base (doc/modern_resolution R1b): a
     // fullscreen app's canvas at 426x240 is one laid out for that screen,
     // about to get it or just leaving it; at 2x it would show in the top-left
     // corner. A window can be 426x240 too, so the size alone does not say it:
-    // the app context does. Not the browser's and the native builds' screens,
-    // where no switch goes this way and a plain fullscreen app is 426x240 by
-    // right (the native compositor's Modern-sized fullscreen).
+    // the app context does. Only where the switch goes this way
+    // (fmrb_app_high_screen_switches_down: the P4 boards and the native
+    // machine's fixed 640x360 form); not the browser's 640x360 page or the
+    // native compositor's output, where a plain fullscreen app is 426x240 by
+    // right (the compositor's Modern-sized fullscreen).
     if (!g_smode.alt && c->view_w == 0 &&
         fb_w == DISPLAY_LOCAL_HIRES_W && fb_h == DISPLAY_LOCAL_HIRES_H &&
         c->width == DISPLAY_LOCAL_STD_W && c->height == DISPLAY_LOCAL_STD_H &&
+        fmrb_app_high_screen_switches_down() &&
         fmrb_app_canvas_fullscreen(c->canvas_id)) return true;
-#endif
     return false;
 }
 

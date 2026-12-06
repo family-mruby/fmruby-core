@@ -3905,22 +3905,41 @@ bool fmrb_app_screen_mode_size(uint8_t flags, uint16_t *width, uint16_t *height)
             return true;
         }
     }
-#if defined(FMRB_MODERN_RESOLUTIONS)
-    // The high-resolution screen chosen in Config (doc/modern_resolution):
-    // an app that declares neither 640x360 nor any size was laid out for
-    // 426x240, and gets that screen rather than the corner of this one. The
-    // other two take this screen as it is, without a mode switch.
-    if (conf && conf->display_width == FMRB_MODERN_HIGH_W &&
-        conf->display_height == FMRB_MODERN_HIGH_H &&
+    // The high-resolution screen (doc/modern_resolution): an app that
+    // declares neither 640x360 nor any size was laid out for 426x240, and
+    // gets that screen rather than the corner of this one. The other two
+    // take this screen as it is, without a mode switch.
+    if (fmrb_app_high_screen_switches_down() &&
         (flags & (FMRB_FULLSCREEN_HIRES | FMRB_FULLSCREEN_ANY_SIZE)) == 0) {
         if (width)  *width  = FMRB_MODERN_STD_W;
         if (height) *height = FMRB_MODERN_STD_H;
         return true;
     }
 #endif
-#endif
     (void)flags; (void)width; (void)height;
     return false;
+}
+
+bool fmrb_app_high_screen_switches_down(void)
+{
+    const fmrb_system_config_t *conf = fmrb_kernel_get_config();
+    if (conf == NULL || conf->display_width != FMRB_MODERN_HIGH_W ||
+        conf->display_height != FMRB_MODERN_HIGH_H) {
+        return false;
+    }
+#if defined(FMRB_MODERN_RESOLUTIONS)
+    // Chosen in Config on a Modern board or the Modern simulator.
+    return true;
+#elif defined(FMRB_PLATFORM_NATIVE)
+    // The native machine's fixed 640x360 form (screen.form = "640x360"), as
+    // on the P4-Nano (doc/ai_app_dev D2c). Not the compositor's output that
+    // happens to come out at 640x360: there a plain fullscreen app keeps
+    // Modern's 426x240 by itself, shown alone (fullscreen_w, L9e).
+    return fmrb_kernel_native_machine()->fullscreen_w == 0;
+#else
+    // The browser's 640x360 page: every fullscreen app takes it as it is.
+    return false;
+#endif
 }
 
 bool fmrb_app_pid_screen_mode_size(uint8_t pid, uint16_t *width, uint16_t *height)

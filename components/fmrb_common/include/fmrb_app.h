@@ -816,9 +816,9 @@ fmrb_err_t fmrb_app_set_screen_mode(uint8_t pid, uint16_t width, uint16_t height
  *   and on the Modern simulator.
  * - the base screen is 640x360 and the app has neither FMRB_FULLSCREEN_HIRES
  *   nor FMRB_FULLSCREEN_ANY_SIZE: 426x240, the screen it was laid out for
- *   (doc/modern_resolution/, R1b). Only where Modern's resolution is chosen
- *   (FMRB_MODERN_RESOLUTIONS: the Modern boards and the Modern simulator, not
- *   the browser's 640x360 page).
+ *   (doc/modern_resolution/, R1b). Only where fmrb_app_high_screen_switches_down
+ *   says so (the Modern boards, the Modern simulator and the native machine's
+ *   fixed 640x360 form; not the browser's 640x360 page).
  * On the Modern simulator only when its graphics-audio said in the
  * INIT_DISPLAY ACK that it knows SET_SCREEN_MODE
  * (FMRB_LINK_DISPLAY_CAP_SCREEN_MODE). False everywhere else (Retro, the
@@ -830,6 +830,18 @@ fmrb_err_t fmrb_app_set_screen_mode(uint8_t pid, uint16_t width, uint16_t height
  * @return true if the display switches for such an app
  */
 bool fmrb_app_screen_mode_size(uint8_t flags, uint16_t *width, uint16_t *height);
+
+/**
+ * @brief Whether the base screen is Modern's 640x360 and a fullscreen app
+ *        laid out for 426x240 gets that screen switched in while it is on top.
+ *
+ * True where Modern's resolution is chosen (FMRB_MODERN_RESOLUTIONS: the
+ * Modern boards and the Modern simulator) and on the native machine whose
+ * screen.form is "640x360" (as on the P4-Nano). False on the browser's
+ * 640x360 page and the native compositor's output, where every fullscreen
+ * app takes the screen as it is.
+ */
+bool fmrb_app_high_screen_switches_down(void);
 
 /**
  * @brief fmrb_app_screen_mode_size with app pid's fullscreen_flags.

@@ -10,9 +10,11 @@
  * after the file, and the L1 options (--scale) still win over both.
  *
  *   [screen]   form           "426x240" (Modern) | "320x240" (Retro's size)
- *                             | "640x360" (Modern's high resolution; every
- *                             fullscreen app gets all of it, as in the
- *                             browser's 640x360 page) | "320x170" (the Cardputer
+ *                             | "640x360" (Modern's high resolution; as on
+ *                             the P4-Nano, a fullscreen app that declares
+ *                             neither fullscreen_hires nor fullscreen_any_size
+ *                             gets a 426x240 screen while it is on top)
+ *                             | "320x170" (the Cardputer
  *                             Zero's LCD) | "output" (wlroots only, L9d: the
  *                             output over display.scale, 1280x800 at scale 2
  *                             a 640x400 screen; a portrait output or one
