@@ -1,6 +1,6 @@
 # AREA512 のアプリを Family mruby で動かす
 
-> 状態: 進行中 | 更新: 2026-12-07 | A1〜A5 済、A6 は P4-Nano の実機で確認済 (Retro の実機はあとで)。 AREA512 (Cardputer の PicoRuby の OS) の Ruby の API を全部移し、そのアプリを書き換えずに動かす。 AREA512 互換層は App Store の AREA512 ランチャー 1 本が持ち、ゲームはそれぞれランチャーに出す
+> 状態: 進行中 | 更新: 2026-12-07 | A1〜A5 済、A6 は P4-Nano と Retro の実機で確認済 (残りは 3.3.0 のリリース)。 AREA512 (Cardputer の PicoRuby の OS) の Ruby の API を全部移し、そのアプリを書き換えずに動かす。 AREA512 互換層は App Store の AREA512 ランチャー 1 本が持ち、ゲームはそれぞれランチャーに出す
 
 ## 目的
 

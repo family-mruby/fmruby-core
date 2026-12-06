@@ -21,6 +21,7 @@
 | Shell の打鍵、App Store のスタック | 打鍵の感じ、App Store の install の連打 | shell_input_lag、App Store 16 KB |
 | 起動の和音 (FMSQ、MAIN と SUB) | 起動の音が鳴り、低音が弱くならないか (2 つの三角波は同じコマで始まらないと 1 コマのずれで 0.67 倍)。WROVER のオーディオ側の FMSQ の表 (16 件) が起動のくり返しで埋まらないか | boot_splash (report/b2.md) |
 | NSF プレーヤでの POWERON リセット | NSF を鳴らすと端末が落ちる (panic なし、rst:0x1)。音量を下げる・別の電源で起きないか (ハブの電源の不足の見立て)。WROVER の USB の認識が不安定な件も同じ電源か | 2026-12-02、Spinel デスクトップの確認中 |
+| 壊れた SD カードで起動が落ち続ける | カードの不良で、起動のたびに落ちて再起動をくり返す (新旧どちらのファームも)。落ちる所は 2 つ: 漢字の辞書を探す stat の中の SD の読み (sdspi、Double exception)、その後の UART のリンクの割り込みの確保 (intr_alloc の表が壊れている、LoadProhibited)。見立て: 読みの失敗のくり返しで main_task のスタックが溢れ、近くを壊している。確かめるには不良のカードを挿して、スタックの high-water と、SD をマウントせずに辞書を探さない場合を比べる。直し方の候補: SD の確かめ (マウント後の 1 回の読み) に失敗したらアンマウントして先へ進む | 2026-12-07、AREA512 の Retro 確認 (area512_compat/report/a6.md) |
 
 ## Tab5 (P4)
 
