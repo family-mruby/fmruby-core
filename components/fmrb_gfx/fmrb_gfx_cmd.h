@@ -296,6 +296,13 @@ void fmrb_gfx_cmd_set_sprite_image_target(gfx_cmd_t *cmd,
                                           fmrb_canvas_handle_t canvas_id,
                                           uint16_t image_id);
 
+/** @brief Set a sprite image's colour key again (use_transparent false: none). */
+void fmrb_gfx_cmd_set_sprite_image_transparent(gfx_cmd_t *cmd,
+                                               fmrb_canvas_handle_t canvas_id,
+                                               uint16_t image_id,
+                                               uint8_t transparent_color,
+                                               bool use_transparent);
+
 /** @brief Free a sprite instance. */
 void fmrb_gfx_cmd_delete_sprite_instance(gfx_cmd_t *cmd,
                                          fmrb_canvas_handle_t canvas_id,

@@ -48,6 +48,7 @@ class FmrbGfx
   # fixed-pitch, so width and height per glyph are constants.
   #   :default      Font0 (6x8 ASCII)
   #   [:ja, 8]      misaki_8 (8x8, includes BMP CJK)
+  #   [:ja, 10]     efontJA_10 (10x10)
   #   [:ja, 12]     efontJA_12 (12x12)
   # char_w is the full-width (CJK) cell, half_w the ASCII cell. Both :ja fonts
   # are dual width -- misaki draws ASCII at 4px and kanji at 8, efont at 6 and
@@ -62,6 +63,7 @@ class FmrbGfx
   FONT_METRICS = {
     [:default]     => { char_w: 6,  half_w: 6, kana_w: 4,  line_h: 8  },
     [:ja, 8]       => { char_w: 8,  half_w: 4, kana_w: 4,  line_h: 8  },
+    [:ja, 10]      => { char_w: 10, half_w: 5, kana_w: 10, line_h: 10 },
     [:ja, 12]      => { char_w: 12, half_w: 6, kana_w: 12, line_h: 12 },
     [:ja, 16]      => { char_w: 16, half_w: 8, kana_w: 16, line_h: 16 },
     # The bold cut is the same metal-width as the regular one: efont is
@@ -71,9 +73,10 @@ class FmrbGfx
 
   # What each machine carries. Fonts live in the display's flash, so what can
   # be drawn is a property of the machine, not of the app. Both families
-  # carry the same set today -- the two extra efont cuts cost 758KB on the
-  # WROVER and its 2000K app partition still has 437KB free with them in --
-  # but Retro is the one with no room to spare, so the two rows stay apart
+  # carry the same set today -- the three extra efont cuts (16, bold 12 and
+  # 10) cost about 980KB on the WROVER, whose 2000K app partition keeps about
+  # 190KB free with them in (doc/area512_compat/report/a4a.md) -- but Retro
+  # is the one with no room to spare, so the two rows stay apart
   # and this is where a cut gets dropped if that changes. Dropping one here
   # means dropping it in the display too (FMRB_FONT_JA_EXTRA in
   # graphics_handler.cpp).
@@ -86,8 +89,8 @@ class FmrbGfx
   # LovyanGFX happens to have compiled in, so a deck checked in a Retro sim
   # looks like Retro.
   FONT_AVAILABLE = {
-    "modern" => [[:default], [:ja, 8], [:ja, 12], [:ja, 16], [:ja_bold, 12]],
-    "retro"  => [[:default], [:ja, 8], [:ja, 12], [:ja, 16], [:ja_bold, 12]],
+    "modern" => [[:default], [:ja, 8], [:ja, 10], [:ja, 12], [:ja, 16], [:ja_bold, 12]],
+    "retro"  => [[:default], [:ja, 8], [:ja, 10], [:ja, 12], [:ja, 16], [:ja_bold, 12]],
   }
 
   # A build without the efontJA fonts (FMRB_FONT_JA=0, FmrbConst::FONT_JA is
@@ -153,8 +156,8 @@ class FmrbGfx
   #
   # @param family [Symbol] :default (Font0 6x8 ASCII), :ja (Japanese) or
   #   :ja_bold (the bold cut of :ja)
-  # @param size [Integer, nil] Pixel height. :ja has 8 (misaki), 12 and 16
-  #   (efontJA); :ja_bold has 12. Ignored for :default.
+  # @param size [Integer, nil] Pixel height. :ja has 8 (misaki), 10, 12 and
+  #   16 (efontJA); :ja_bold has 12. Ignored for :default.
   def set_font(family, size = nil)
     asked = family == :default ? [:default] : [family, (size || 8)]
     key = FmrbGfx.resolve_font(asked)

@@ -207,6 +207,10 @@ typedef struct {
     // so the copy that is left out would not have changed anything.
     uint16_t     dirty_y0[4], dirty_y1[4];
     uint8_t      ndirty;
+    // SET_SPRITE_IMAGE_TARGET: while non-zero, this canvas's drawing goes to
+    // that SpriteImage. Per canvas, so an app drawing into its picture never
+    // takes another app's drawing with it.
+    uint16_t     image_target;
 } p4_canvas_t;
 
 #define CANVAS_DIRTY_MAX 4
@@ -215,9 +219,6 @@ typedef struct {
 FMRB_EXT_RAM_BSS_ATTR static p4_canvas_t g_canvases[DISPLAY_LOCAL_MAX_CANVAS];
 static size_t      g_canvas_count = 0;
 static uint16_t    g_next_canvas_id = 1;
-
-// When non-zero, draw commands are redirected to this SpriteImage's sprite.
-static uint16_t    g_sprite_target_id = 0;
 
 // ============================================================
 // PNG image store (CREATE_IMAGE_FROM_FILE / DRAW_IMAGE / DELETE_IMAGE)
@@ -566,6 +567,7 @@ static p4_canvas_t* canvas_alloc(uint16_t canvas_id,
     c->push_x                   = 0;
     c->push_y                   = 0;
     c->is_visible               = false;
+    c->image_target             = 0;
     c->create_transparent_color     = transparent_color;
     // Convert RGB332 -> RGB565(nonswapped) -> extract R5/G6/B5 -> RGB888 range
     // for PPA Blend color-key. PPA expands RGB565 to RGB888 internally;
@@ -684,16 +686,19 @@ static int canvas_cmp_zorder(const void *a, const void *b) {
          - (int)((const p4_canvas_t *)b)->z_order;
 }
 
-// Return the drawing target sprite. When g_sprite_target_id is set, drawing
-// commands are redirected to that SpriteImage rather than the canvas sprite.
+// Return the drawing target sprite. While the canvas has an image target,
+// its drawing commands go to that SpriteImage rather than the canvas sprite;
+// other canvases are not affected.
 static LGFX_Sprite* get_sprite(uint16_t canvas_id) {
-    if (g_sprite_target_id != 0) {
-        LGFX_Sprite *s = display_local_sprite_image_get(g_sprite_target_id);
-        if (s) return s;
-        // Target image gone; fall through to canvas
-    }
     p4_canvas_t *c = canvas_find(canvas_id);
-    return c ? c->sprite : nullptr;
+    if (!c) return nullptr;
+    if (c->image_target != 0) {
+        LGFX_Sprite *s = display_local_sprite_image_get(c->image_target);
+        if (s) return s;
+        // Target image gone; back to the canvas
+        c->image_target = 0;
+    }
+    return c->sprite;
 }
 
 // ============================================================
@@ -2409,8 +2414,9 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
                 break;
             case FMRB_LINK_GFX_FONT_FAMILY_JA: {
                 // size=8 -> misaki (matches the system 8px UI height),
-                // 12 and 16 -> efontJA (font_ja.h: the P4's font partition,
-                // linked in elsewhere). Anything else lands on 12: a caller
+                // 10, 12 and 16 -> efontJA (font_ja.h: the P4's font
+                // partition, linked in elsewhere; a partition written before
+                // the 10 px cut draws 10 in 12). Anything else lands on 12: a caller
                 // that cares which it got asks FmrbGfx#set_font, which
                 // answers from the same table. With no efontJA on this board
                 // (built with FMRB_FONT_JA=0, where set_font already answers
@@ -2419,6 +2425,9 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
                 const lgfx::IFont *f = nullptr;
                 if (cmd->size == 16) {
                     f = font_ja_get(FONT_JA_16);
+                } else if (cmd->size == 10) {
+                    f = font_ja_get(FONT_JA_10);
+                    if (!f) f = font_ja_get(FONT_JA_12);
                 } else if (cmd->size != 8) {
                     if (cmd->size != 12) {
                         FMRB_LOGW(TAG, "SET_FONT: no JA %upx, using 12",
@@ -2824,8 +2833,25 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
     case FMRB_LINK_GFX_SET_SPRITE_IMAGE_TARGET: {
         if (size < sizeof(fmrb_link_graphics_set_sprite_image_target_t)) break;
         const auto *cmd = (const fmrb_link_graphics_set_sprite_image_target_t *)data;
-        g_sprite_target_id = cmd->image_id;  // 0 = reset to canvas target
-        FMRB_LOGD(TAG, "SET_SPRITE_IMAGE_TARGET: image_id=%u", cmd->image_id);
+        p4_canvas_t *c = canvas_find(cmd->canvas_id);
+        if (!c) {
+            FMRB_LOGW(TAG, "SET_SPRITE_IMAGE_TARGET: no canvas %u", cmd->canvas_id);
+            return -1;
+        }
+        c->image_target = cmd->image_id;  // 0 = reset to canvas target
+        FMRB_LOGD(TAG, "SET_SPRITE_IMAGE_TARGET: canvas=%u image_id=%u",
+                  cmd->canvas_id, cmd->image_id);
+        return 0;
+    }
+
+    case FMRB_LINK_GFX_SET_SPRITE_IMAGE_TRANSPARENT: {
+        if (size < sizeof(fmrb_link_graphics_set_sprite_image_transparent_t)) break;
+        const auto *cmd = (const fmrb_link_graphics_set_sprite_image_transparent_t *)data;
+        if (!display_local_sprite_image_set_transparent(cmd->image_id, cmd->transparent_color,
+                                                        cmd->use_transparent != 0)) {
+            FMRB_LOGW(TAG, "SET_SPRITE_IMAGE_TRANSPARENT: no image %u", cmd->image_id);
+            return -1;
+        }
         return 0;
     }
 

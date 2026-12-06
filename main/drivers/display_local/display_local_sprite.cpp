@@ -108,6 +108,16 @@ bool display_local_sprite_image_get_transparent(uint16_t image_id, uint8_t *out_
     return img->use_transparent;
 }
 
+bool display_local_sprite_image_set_transparent(uint16_t image_id,
+                                              uint8_t transparent_color,
+                                              bool use_transparent) {
+    p4_sprite_image_t *img = image_find(image_id);
+    if (!img) return false;
+    img->transparent_color = transparent_color;
+    img->use_transparent   = use_transparent;
+    return true;
+}
+
 static void image_destroy(p4_sprite_image_t *img) {
     if (!img || !img->in_use) return;
     if (img->sprite) {

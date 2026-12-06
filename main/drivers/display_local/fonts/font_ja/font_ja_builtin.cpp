@@ -31,6 +31,7 @@ const lgfx::IFont *font_ja_get(font_ja_id_t id)
     case FONT_JA_16:      return &lgfx::fonts::efontJA_16;
     case FONT_JA_12:      return &lgfx::fonts::efontJA_12;
     case FONT_JA_12_BOLD: return &lgfx::fonts::efontJA_12_b;
+    case FONT_JA_10:      return &lgfx::fonts::efontJA_10;
     default:              return nullptr;
     }
 #endif

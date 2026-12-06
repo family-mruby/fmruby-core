@@ -727,18 +727,19 @@ def draw_text_raw: (Integer x, Integer y, String text, Integer color, Integer bg
   # 字の種類と大きさをえらぶ <<en>> Choose the font and size
   #
   # family は :default (6x8 の英数)、:ja (日本語)、:ja_bold (:ja の太字)。
-  # size は画素の高さで、:ja は 8 と 12 と 16、:ja_bold は 12。持っている字は
-  # 機種で違う (Retro は 12 まで) ので、無い大きさや太字を頼むと近いものが
-  # 選ばれる。戻り値は実際に選ばれた [family, size] で、太字が無かったことも
+  # size は画素の高さで、:ja は 8 (美咲) と 10・12・16 (efont)、:ja_bold は 12。
+  # 持っている字は機種で違うことがある (日本語の字を持たないビルドは 8 だけ)
+  # ので、無い大きさや太字を頼むと近いもの (多くは 12) が選ばれる。戻り値は実際に選ばれた [family, size] で、太字が無かったことも
   # これで分かる (自分で太く描くときの判断に使う)。
   # ```ruby
   # got = gfx.set_font(:ja, 12)
   # ```
   # <<en>>
   # family is :default (6x8 ASCII), :ja (Japanese) or :ja_bold (:ja in bold).
-  # size is the height in pixels: 8, 12 and 16 for :ja, 12 for :ja_bold.
-  # Which faces exist differs by machine (Retro stops at 12), so asking for a
-  # size or a weight it has not got gets you the nearest one. What comes back
+  # size is the height in pixels: 8 (misaki), 10, 12 and 16 (efont) for :ja,
+  # 12 for :ja_bold. Which faces exist can differ by machine (a build without
+  # the Japanese fonts has 8 only), so asking for a size or a weight it has
+  # not got gets you the nearest one (mostly 12). What comes back
   # is the [family, size] actually chosen -- which is also how you find out
   # that bold was unavailable and you should thicken the text yourself.
   # ```ruby
@@ -750,15 +751,15 @@ def draw_text_raw: (Integer x, Integer y, String text, Integer color, Integer bg
 # set_font の省略なしの形 <<en>> set_font with nothing left out
 #
 # 引数を省略できない単純な形。機種が持つ字への置き換えはしないので、
-# 無い大きさはエラーになる (:ja は 8・12・16、:ja_bold は 12。:default の
+# 無い大きさはエラーになる (:ja は 8・10・12・16、:ja_bold は 12。:default の
 # size は使われない)。current_font は変わらない。包みは set_font。
 # ```ruby
 # gfx.set_font_raw(:ja, 12)
 # ```
 # <<en>>
 # The simple form, with no argument left out. It does not pick the nearest
-# face this machine has, so a size it lacks is an error (:ja takes 8, 12
-# and 16, :ja_bold 12; :default ignores size). current_font is left as it
+# face this machine has, so a size it lacks is an error (:ja takes 8, 10,
+# 12 and 16, :ja_bold 12; :default ignores size). current_font is left as it
 # is. The wrapper is set_font.
 # ```ruby
 # gfx.set_font_raw(:ja, 12)
@@ -1623,7 +1624,8 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
   # 描く先をスプライトの絵にする <<en>> Draw into a sprite image
   #
   # この後の描画は、その絵の中の座標で絵に描かれる (原点は足さない)。0 で
-  # canvas に戻す。
+  # canvas に戻す。向け替わるのはこの canvas の描画だけで、ほかのアプリは
+  # その間も自分の canvas に描ける。
   # 包みは SpriteImage#set_target・#reset_target・#draw。
   # ```ruby
   # gfx.set_sprite_image_target(id)
@@ -1632,14 +1634,37 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
   # ```
   # <<en>>
   # What is drawn next goes into that image, in its own coordinates (no
-  # origin added); 0 goes back to the canvas. The wrappers are SpriteImage#set_target, #reset_target and
-  # #draw.
+  # origin added); 0 goes back to the canvas. Only this canvas's drawing
+  # goes there: other apps keep drawing on their own canvases meanwhile.
+  # The wrappers are SpriteImage#set_target, #reset_target and #draw.
   # ```ruby
   # gfx.set_sprite_image_target(id)
   # gfx.fill_rect(0, 0, 16, 16, FmrbGfx::RED)
   # gfx.set_sprite_image_target(0)
   # ```
   def set_sprite_image_target: (Integer image_id) -> FmrbGfx
+
+  # スプライトの絵の透ける色を替える <<en>> Change a sprite image's see-through colour
+  #
+  # これから置く・押す・型抜きで描くとき、transparent_color の画素が抜ける
+  # (use_transparent が偽なら全部の画素を描く)。描く命令といっしょに送る
+  # ので、前に頼んだ draw_tile は前の色で描かれる。
+  # 包みは SpriteImage#set_transparent。
+  # ```ruby
+  # gfx.set_sprite_image_transparent(
+  #   img.id, 0xE3, true)
+  # ```
+  # <<en>>
+  # From now on the pixels of transparent_color are left out where the
+  # image is placed, stamped or masked (use_transparent false: every pixel
+  # is drawn). It travels with the drawing commands, so a draw_tile asked
+  # for earlier still uses the old colour. The wrapper is
+  # SpriteImage#set_transparent.
+  # ```ruby
+  # gfx.set_sprite_image_transparent(
+  #   img.id, 0xE3, true)
+  # ```
+  def set_sprite_image_transparent: (Integer image_id, Integer transparent_color, bool use_transparent) -> FmrbGfx
 
   # スプライトの絵を画面に置く <<en>> Place sprite images on the canvas
   #

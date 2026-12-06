@@ -45,6 +45,11 @@ lgfx::LGFX_Sprite* display_local_sprite_image_get(uint16_t image_id);
 bool display_local_sprite_image_get_transparent(uint16_t image_id,
                                               uint8_t *out_color);
 
+// Change an image's color key after it was made. False if not found.
+bool display_local_sprite_image_set_transparent(uint16_t image_id,
+                                              uint8_t transparent_color,
+                                              bool use_transparent);
+
 // Delete a single image (also removes instances referencing it).
 void display_local_sprite_image_delete(uint16_t image_id);
 

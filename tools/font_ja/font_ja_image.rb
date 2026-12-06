@@ -2,7 +2,8 @@
 # frozen_string_literal: true
 #
 # The Japanese font image for the ESP32-P4's font partition (doc/flash_layout
-# F4). The efontJA fonts the P4 draws Japanese with (16 px, 12 px, 12 px bold)
+# F4). The efontJA fonts the P4 draws Japanese with (16 px, 12 px, 12 px bold,
+# and 10 px from doc/area512_compat A4a)
 # used to be linked into the firmware; they now sit in a partition of their
 # own, written by a full flash and left alone by an app-only one. The firmware
 # maps the partition and hands each font's bytes to LovyanGFX as they are
@@ -46,6 +47,7 @@ module FontJaImage
     ["efont_ja_16",   "lgfx_efont_ja_16"],
     ["efont_ja_12",   "lgfx_efont_ja_12"],
     ["efont_ja_12_b", "lgfx_efont_ja_12_b"],
+    ["efont_ja_10",   "lgfx_efont_ja_10"],
   ].freeze
 
   module_function

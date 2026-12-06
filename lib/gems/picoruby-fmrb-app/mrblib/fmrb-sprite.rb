@@ -17,13 +17,34 @@ class SpriteImage
     @gfx = gfx
     @width = width
     @height = height
+    @transparent_color = transparent_color
+    @use_transparent = use_transparent ? true : false
     @id = gfx.create_sprite_image(width, height, transparent_color,
-                                  use_transparent ? true : false)
+                                  @use_transparent)
+  end
+
+  # The colour key: which RGB332 colour is left out where this image is
+  # placed, stamped or masked (transparent_color), and whether there is one.
+  attr_reader :transparent_color
+
+  def use_transparent?
+    @use_transparent
+  end
+
+  # Change the colour key after the image was made: color is left out from
+  # now on (use false: every pixel is drawn). Rides the drawing commands, so
+  # a draw_tile asked for earlier still uses the old key.
+  def set_transparent(color, use = true)
+    @transparent_color = color
+    @use_transparent = use ? true : false
+    @gfx.set_sprite_image_transparent(@id, color, @use_transparent)
+    self
   end
 
   # Set this image as drawing target.
   # After calling this, FmrbGfx draw methods (fill_rect, draw_circle, etc.)
-  # will draw onto this sprite image.
+  # will draw onto this sprite image. Only this app's canvas is redirected:
+  # other apps keep drawing on their own canvases meanwhile.
   def set_target
     @gfx.set_sprite_image_target(@id)
   end

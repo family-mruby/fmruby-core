@@ -51,7 +51,7 @@ extern "C" {
  * refuses an app that imports a function it lacks, before the app starts.
  */
 /** Hash of the function list and records; changes whenever one of them changes. */
-#define FMRB_ABI_HASH 0x42fa87aau
+#define FMRB_ABI_HASH 0xe87c989au
 
 #define FMRB_BOUNDARY_ERR_FAILED (-1)
 #define FMRB_BOUNDARY_ERR_ARG    (-2)
@@ -1399,6 +1399,16 @@ int32_t fmrb_gfx_write_sprite_image(int32_t gfx, int32_t image_id, int32_t x, in
  */
 FMRB_IMPORT("gfx_set_sprite_image_target")
 int32_t fmrb_gfx_set_sprite_image_target(int32_t gfx, int32_t image_id);
+
+/**
+ * スプライトの絵の透ける色を替える
+ * Change a sprite image's see-through colour
+ *
+ * Ruby: FmrbGfx#set_sprite_image_transparent(image_id, transparent_color, use_transparent)
+ * @param gfx the FmrbGfx receiver number
+ */
+FMRB_IMPORT("gfx_set_sprite_image_transparent")
+int32_t fmrb_gfx_set_sprite_image_transparent(int32_t gfx, int32_t image_id, int32_t transparent_color, int32_t use_transparent);
 
 /**
  * スプライトの絵を画面に置く

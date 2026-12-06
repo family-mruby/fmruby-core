@@ -446,7 +446,7 @@ int32_t fmrb_bnd_gfx_set_font_raw(int32_t gfx, int32_t family, int32_t size)
         break;
     case FMRB_BND_GFX_SET_FONT_RAW_FAMILY_JA:
         fam = FMRB_LINK_GFX_FONT_FAMILY_JA;
-        if (size != 8 && size != 12 && size != 16) {
+        if (size != 8 && size != 10 && size != 12 && size != 16) {
             return ERR_ARG;
         }
         break;
@@ -1080,6 +1080,22 @@ int32_t fmrb_bnd_gfx_set_sprite_image_target(int32_t gfx, int32_t image_id)
     fmrb_gfx_drawer_set_to_image(gfx, image_id != 0);
     gfx_cmd_t cmd;
     fmrb_gfx_cmd_set_sprite_image_target(&cmd, t.canvas, (uint16_t)image_id);
+    return submit(&t, &cmd);
+}
+
+// Also through the queue: a draw_tile asked for before keeps the old key.
+int32_t fmrb_bnd_gfx_set_sprite_image_transparent(int32_t gfx, int32_t image_id,
+                                                  int32_t transparent_color,
+                                                  int32_t use_transparent)
+{
+    if (image_id <= 0 || image_id > 0xFFFF) {
+        return ERR_ARG;
+    }
+    TARGET(gfx, t);
+    gfx_cmd_t cmd;
+    fmrb_gfx_cmd_set_sprite_image_transparent(&cmd, t.canvas, (uint16_t)image_id,
+                                              (uint8_t)transparent_color,
+                                              use_transparent != 0);
     return submit(&t, &cmd);
 }
 

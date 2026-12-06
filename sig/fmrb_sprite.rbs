@@ -58,9 +58,48 @@ class SpriteImage
   # ```
   def self.new: (FmrbGfx gfx) -> SpriteImage
 
+  # 透ける色 (RGB332) <<en>> The see-through colour (RGB332)
+  #
+  # `use_transparent?` が偽なら使われていない。
+  # ```ruby
+  # c = img.transparent_color
+  # ```
+  # <<en>>
+  # Not in use when `use_transparent?` is false.
+  # ```ruby
+  # c = img.transparent_color
+  # ```
+  def transparent_color: () -> Integer
+
+  # 透ける色があるか <<en>> Whether a colour is see-through
+  #
+  # ```ruby
+  # img.use_transparent?
+  # ```
+  def use_transparent?: () -> bool
+
+  # 透ける色を替える <<en>> Change the see-through colour
+  #
+  # これから置く・押すとき color の画素が抜ける。use に false を渡すと
+  # 全部の画素を描く。前に頼んだ描画は前の色のまま。
+  # ```ruby
+  # img.set_transparent(0xE3)
+  # img.set_transparent(0, false)
+  # ```
+  # <<en>>
+  # From now on the pixels of color are left out where the image is placed
+  # or stamped; use false draws every pixel. Drawing asked for earlier keeps
+  # the old colour.
+  # ```ruby
+  # img.set_transparent(0xE3)
+  # img.set_transparent(0, false)
+  # ```
+  def set_transparent: (Integer color, ?bool use) -> SpriteImage
+
   # これから描く先をこの絵にする <<en>> Draw into this image from now on
   #
   # **戻すのを忘れない**。普通は `draw` を使えば前後の向け替えが要らない。
+  # 向け替わるのはこのアプリの描画だけで、ほかのアプリの描画は入らない。
   # ```ruby
   # img.set_target
   # @gfx.fill_rect(0, 0, 8, 8, 0xFF)

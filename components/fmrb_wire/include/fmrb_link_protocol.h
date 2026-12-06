@@ -146,6 +146,9 @@ typedef enum {
     // RGB332 pixels written into a rect of a sprite image (async). The core
     // splits a large rect so each message fits one entry of the host queue.
     FMRB_LINK_GFX_SPRITE_IMAGE_DATA = 0x42,
+    // A sprite image's colour key changed after it was made (async): which
+    // colour is skipped when it is placed, stamped or masked, or none.
+    FMRB_LINK_GFX_SET_SPRITE_IMAGE_TRANSPARENT = 0x43,
 
     // Canvas management (LovyanGFX sprite-based)
     FMRB_LINK_GFX_CREATE_CANVAS = 0x50,
@@ -612,9 +615,19 @@ typedef struct __attribute__((packed)) {
     uint16_t image_id;
 } fmrb_link_graphics_delete_sprite_image_t;
 
+// The image is the drawing target of canvas_id's commands only: another
+// canvas's drawing keeps going to that canvas meanwhile (one app drawing
+// into its picture never takes another app's drawing with it).
 typedef struct __attribute__((packed)) {
     uint16_t image_id;        // 0 = reset to canvas target
+    uint16_t canvas_id;       // the canvas whose drawing goes to the image
 } fmrb_link_graphics_set_sprite_image_target_t;
+
+typedef struct __attribute__((packed)) {
+    uint16_t image_id;
+    uint8_t transparent_color;  // RGB332 colour key
+    uint8_t use_transparent;    // 0 = no key (every pixel drawn), 1 = key
+} fmrb_link_graphics_set_sprite_image_transparent_t;
 
 // LOAD_SPRITE_IMAGE_BMP: an 8-bit RGB332 BMP or a PNG. A PNG's colours become
 // RGB332 by their top 3/3/2 bits and its transparent pixels (alpha below 128,

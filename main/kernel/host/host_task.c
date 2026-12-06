@@ -759,9 +759,20 @@ static int gfx_cmd_to_batch_entry(const gfx_cmd_t *cmd,
         }
         case GFX_CMD_SET_SPRITE_IMAGE_TARGET: {
             fmrb_link_graphics_set_sprite_image_target_t c = {
-                .image_id = cmd->params.set_sprite_image_target.image_id
+                .image_id = cmd->params.set_sprite_image_target.image_id,
+                .canvas_id = cmd->canvas_id
             };
             *sub_cmd_out = FMRB_LINK_GFX_SET_SPRITE_IMAGE_TARGET;
+            memcpy(payload_buf, &c, sizeof(c));
+            return sizeof(c);
+        }
+        case GFX_CMD_SET_SPRITE_IMAGE_TRANSPARENT: {
+            fmrb_link_graphics_set_sprite_image_transparent_t c = {
+                .image_id = cmd->params.set_sprite_image_transparent.image_id,
+                .transparent_color = cmd->params.set_sprite_image_transparent.transparent_color,
+                .use_transparent = cmd->params.set_sprite_image_transparent.use_transparent
+            };
+            *sub_cmd_out = FMRB_LINK_GFX_SET_SPRITE_IMAGE_TRANSPARENT;
             memcpy(payload_buf, &c, sizeof(c));
             return sizeof(c);
         }

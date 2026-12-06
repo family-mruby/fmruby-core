@@ -485,6 +485,18 @@ void fmrb_gfx_cmd_set_sprite_image_target(gfx_cmd_t *cmd,
     cmd->params.set_sprite_image_target.image_id = image_id;
 }
 
+void fmrb_gfx_cmd_set_sprite_image_transparent(gfx_cmd_t *cmd,
+                                               fmrb_canvas_handle_t canvas_id,
+                                               uint16_t image_id,
+                                               uint8_t transparent_color,
+                                               bool use_transparent)
+{
+    cmd_begin(cmd, GFX_CMD_SET_SPRITE_IMAGE_TRANSPARENT, canvas_id);
+    cmd->params.set_sprite_image_transparent.image_id = image_id;
+    cmd->params.set_sprite_image_transparent.transparent_color = transparent_color;
+    cmd->params.set_sprite_image_transparent.use_transparent = use_transparent ? 1 : 0;
+}
+
 void fmrb_gfx_cmd_delete_sprite_instance(gfx_cmd_t *cmd,
                                          fmrb_canvas_handle_t canvas_id,
                                          uint16_t instance_id)

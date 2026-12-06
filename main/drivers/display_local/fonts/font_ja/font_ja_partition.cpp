@@ -40,9 +40,11 @@ fmrb_err_t font_ja_init(void)
 
 #else
 
-// The image's names for font_ja_id_t, in its order (FONT_JA_16, 12, 12 bold).
+// The image's names for font_ja_id_t, in its order (FONT_JA_16, 12, 12 bold, 10).
+// An image written before the 10 px cut has no efont_ja_10: that size is then
+// drawn in 12 (display_local_task.cpp) until the partition is flashed again.
 static const char *const k_names[FONT_JA_COUNT] = {
-    "efont_ja_16", "efont_ja_12", "efont_ja_12_b",
+    "efont_ja_16", "efont_ja_12", "efont_ja_12_b", "efont_ja_10",
 };
 
 alignas(lgfx::U8g2font) FMRB_EXT_RAM_BSS_ATTR

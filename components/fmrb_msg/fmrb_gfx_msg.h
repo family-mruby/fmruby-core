@@ -89,7 +89,9 @@ typedef enum {
     // A piece of RGB332 pixels written into a sprite image. Rides the queue
     // (not the transport) so it stays in order with the draw_tile calls
     // before and after it that read the image.
-    GFX_CMD_SPRITE_IMAGE_DATA    // Async
+    GFX_CMD_SPRITE_IMAGE_DATA,   // Async
+    // A sprite image's colour key set again after it was made.
+    GFX_CMD_SET_SPRITE_IMAGE_TRANSPARENT  // Async
 } gfx_cmd_type_t;
 
 // Graphics command structure
@@ -209,6 +211,11 @@ typedef struct {
         struct {
             uint16_t image_id;  // 0 = reset target to canvas
         } set_sprite_image_target;
+        struct {
+            uint16_t image_id;
+            uint8_t  transparent_color;
+            uint8_t  use_transparent;
+        } set_sprite_image_transparent;
         struct {
             uint16_t image_id;
         } delete_sprite_image;

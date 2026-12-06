@@ -1,6 +1,6 @@
 #pragma once
 
-// Where the display task's efontJA fonts (16 px, 12 px, 12 px bold) come from
+// Where the display task's efontJA fonts (16 px, 12 px, 12 px bold, 10 px) come from
 // (doc/flash_layout F4).
 //
 // - ESP32-P4: a partition of their own (font_ja), mapped at boot and handed
@@ -49,6 +49,7 @@ enum font_ja_id_t {
     FONT_JA_16 = 0,
     FONT_JA_12,
     FONT_JA_12_BOLD,
+    FONT_JA_10,
     FONT_JA_COUNT
 };
 

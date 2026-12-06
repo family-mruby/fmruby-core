@@ -522,6 +522,7 @@ class FmrbGfx
   FONT_METRICS = {
     [:default] => { char_w: 6,  half_w: 6, kana_w: 4,  line_h: 8  },
     [:ja, 8]   => { char_w: 8,  half_w: 4, kana_w: 4,  line_h: 8  },
+    [:ja, 10]  => { char_w: 10, half_w: 5, kana_w: 10, line_h: 10 },
     [:ja, 12]  => { char_w: 12, half_w: 6, kana_w: 12, line_h: 12 },
     [:ja, 16]  => { char_w: 16, half_w: 8, kana_w: 16, line_h: 16 },
     # The bold cut is the same metal-width as the regular one (fmrb-gfx.rb).
@@ -601,14 +602,14 @@ class FmrbGfx
   end
 
   # Nearest font this machine has (FmrbGfx.resolve_font of the mruby class):
-  # both families carry misaki 8, efont 12 and 16 and the bold 12; a build
+  # both families carry misaki 8, efont 10, 12 and 16 and the bold 12; a build
   # without the efontJA fonts has misaki 8 alone. A size it does not carry
   # falls back to 12, a bold it does not carry to the regular cut.
   def resolve_font(family, size)
     return [:default] unless family == :ja || family == :ja_bold
     return [:ja, 8] unless FmrbConst::FONT_JA
     return [:ja_bold, 12] if family == :ja_bold && size == 12
-    return [:ja, size] if size == 8 || size == 12 || size == 16
+    return [:ja, size] if size == 8 || size == 10 || size == 12 || size == 16
     [:ja, 12]
   end
 
@@ -1038,6 +1039,12 @@ class FmrbGfx
     # drawing into a sprite image: its own coordinates (the drawer adds no
     # origin until the target is 0 again)
     FmrbBoundary.fmrb_bnd_gfx_set_sprite_image_target(@d, image_id)
+    self
+  end
+
+  def set_sprite_image_transparent(image_id, transparent_color, use_transparent)
+    FmrbBoundary.fmrb_bnd_gfx_set_sprite_image_transparent(@d, image_id, transparent_color,
+                                                           use_transparent ? 1 : 0)
     self
   end
 

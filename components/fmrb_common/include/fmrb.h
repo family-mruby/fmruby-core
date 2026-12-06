@@ -1,6 +1,11 @@
 #pragma once
 
 #define FMRB_OS_VERSION "3.2.0"
+// 3.3.0 / link 8 (doc/area512_compat A4a): the sprite image target is per
+// canvas (SET_SPRITE_IMAGE_TARGET names its canvas), SET_SPRITE_IMAGE_TRANSPARENT
+// (0x43), and the GA draws set_font(:ja, 10) in efontJA_10. Numbered for the
+// next release while it is being made; a GA built before them (link 7) is
+// refused instead of drawing one app's commands into another's picture.
 // 3.1.0 / link 7: DRAW_TILE_SCALED and SPRITE_IMAGE_DATA, and a PNG read into
 // a sprite image keeps its transparent pixels (0x01). The GA was numbered
 // 3.2.0 for them while 3.1.0 was being made, and went back to 3.1.0 for the
@@ -13,6 +18,6 @@
 // noise at period 0, EXPORT_FRAME added, and SET_FONT gained the bold
 // family and the 16px cut. Both checks are strict, so a GA firmware without
 // them refuses to pair rather than silently losing any of those.
-#define FMRB_GA_VERSION "3.1.0"
+#define FMRB_GA_VERSION "3.3.0"
 // FMRB_LINK_VERSION lives with the wire format (components/fmrb_wire).
 #include "fmrb_link_version.h"
