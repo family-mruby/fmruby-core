@@ -37,6 +37,7 @@ typedef struct {
     int canvas_face;         // the face last set on the window (0: unknown)
     uint8_t face_fam[5];     // per efont size index: the face drawn
     uint8_t face_size[5];
+    uint8_t face_scale[5];   // and its text size (24: 12 drawn twice as big)
 } a512_state_t;
 
 FMRB_EXT_RAM_BSS_ATTR static a512_state_t st;
@@ -79,19 +80,19 @@ static int font_index_or_raise(mrb_state *mrb, a512_surf_t *s, mrb_int size)
     return i;
 }
 
-// efont 10/12/14/16/24 -> :ja 8/12/16, the nearest this machine carries
-// (FmrbGfx.resolve_font). Asked once per VM that takes the gem.
+// efont 10/12/14/16/24 -> :ja 10/12/12/16 and 12 at text size 2, the
+// nearest this machine carries (FmrbGfx.resolve_font). 14 and 24 are not
+// carried whole (their full glyph sets are too big for the font areas).
+// Asked once per VM that takes the gem.
 static void resolve_faces(mrb_state *mrb)
 {
-    static const int sizes[5] = {10, 12, 14, 16, 24};
+    static const uint8_t asked[5] = {10, 12, 12, 16, 12};
+    static const uint8_t scale[5] = {1, 1, 1, 1, 2};
     struct RClass *gfx = mrb_class_get(mrb, "FmrbGfx");
     for (int i = 0; i < 5; i++) {
-        int s = 12;
-        if (sizes[i] <= 10) s = 8;
-        if (sizes[i] >= 16) s = 16;
         mrb_value key = mrb_ary_new_capa(mrb, 2);
         mrb_ary_push(mrb, key, mrb_symbol_value(mrb_intern_lit(mrb, "ja")));
-        mrb_ary_push(mrb, key, mrb_fixnum_value(s));
+        mrb_ary_push(mrb, key, mrb_fixnum_value(asked[i]));
         mrb_value got = mrb_funcall(mrb, mrb_obj_value(gfx), "resolve_font", 1, key);
         uint8_t fam = FMRB_BND_GFX_SET_FONT_RAW_FAMILY_DEFAULT;
         uint8_t size = 12;
@@ -108,6 +109,7 @@ static void resolve_faces(mrb_state *mrb)
         }
         st.face_fam[i] = fam;
         st.face_size[i] = size;
+        st.face_scale[i] = scale[i];
     }
 }
 
@@ -125,6 +127,7 @@ const a512_metrics_t *a512_metrics(mrb_state *mrb, int font)
     static const a512_metrics_t m10 = {5, 10, 10};
     static const a512_metrics_t m12 = {6, 12, 12};
     static const a512_metrics_t m16 = {8, 16, 16};
+    static const a512_metrics_t m12x2 = {12, 24, 24};
     int i = font_index(font);
     if (i < 0) {
         a512_raise(mrb, NULL, E_ARGUMENT_ERROR, "font size must be 10, 12, 14, 16, or 24");
@@ -134,7 +137,7 @@ const a512_metrics_t *a512_metrics(mrb_state *mrb, int font)
     case 8: return &m8;
     case 10: return &m10;
     case 16: return &m16;
-    default: return &m12;
+    default: return st.face_scale[i] == 2 ? &m12x2 : &m12;
     }
 }
 
@@ -403,6 +406,18 @@ static void surf_face(mrb_state *mrb, a512_surf_t *s)
     st.canvas_face = code;
 }
 
+// The text size around one draw_text of a scaled face (24). The window's goes
+// through FmrbGfx#set_text_size, which the app's frame saves and puts back;
+// an image's straight to the drawer while it is aimed at the image.
+static void surf_scale(mrb_state *mrb, a512_surf_t *s, int scale)
+{
+    if (s->kind == A512_SURF_IMAGE) {
+        fmrb_bnd_gfx_set_text_size_raw(s->drawer, scale);
+        return;
+    }
+    mrb_funcall(mrb, window_gfx(mrb), "set_text_size", 1, mrb_fixnum_value(scale));
+}
+
 // Text cut to the sprite's columns in whole characters (the canvas would
 // wrap a line that runs past its edge, where AREA512 cuts it).
 void a512_text(mrb_state *mrb, a512_surf_t *s, int x, int y, const char *str, int len, int c)
@@ -429,7 +444,10 @@ void a512_text(mrb_state *mrb, a512_surf_t *s, int x, int y, const char *str, in
     }
     surf_begin(mrb, s);
     surf_face(mrb, s);
+    int scale = st.face_scale[font_index(s->font)];
+    if (scale != 1) surf_scale(mrb, s, scale);
     fmrb_bnd_gfx_draw_text_raw(s->drawer, x + s->dx, y + s->dy, str, len, c, -1, 0);
+    if (scale != 1) surf_scale(mrb, s, 1);
 }
 
 // Text clipped to width px with AREA512's ">" mark.
