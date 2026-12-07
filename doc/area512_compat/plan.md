@@ -1,6 +1,6 @@
 # AREA512 のアプリを Family mruby で動かす
 
-> 状態: 進行中 | 更新: 2026-12-07 | A1〜A5 済、A6 は P4-Nano と Retro の実機で確認済 (残りは 3.3.0 のリリース)。 AREA512 (Cardputer の PicoRuby の OS) の Ruby の API を全部移し、そのアプリを書き換えずに動かす。 AREA512 互換層は App Store の AREA512 ランチャー 1 本が持ち、ゲームはそれぞれランチャーに出す
+> 状態: 進行中 | 更新: 2026-12-07 | A1〜A5 済、A6 は P4-Nano と Retro の実機で確認済 (残りは 3.3.0 のリリース)。 AREA512 (Cardputer の PicoRuby の OS) の Ruby の API を全部移し、そのアプリを書き換えずに動かす。 AREA512 互換層は App Store の AREA512 ランチャー 1 本が持つ。店にはランチャーと tour、ゲームは AREA512 から写したフォルダをランチャーが出す
 
 ## 目的
 
@@ -16,7 +16,9 @@
   前もって C にできない)。MicroPython の API とアプリ (Space Lander) は対象外。
 - **AREA512 の Ruby の API は全部移す** (2026-12-06 ユーザ決定)。ゲームで使う物だけに絞らない。
   ただし HW 系 (GPIO・I2C・SPI) は移さない (同日ユーザ決定)。
-- ゲームも AREA512 ランチャーも **App Store (family-mruby-apps) に置く**。fmruby-core の本体には
+- **App Store (family-mruby-apps) に置くのは AREA512 ランチャーと tour の 2 本** (2026-12-07 ユーザ決定)。AREA512 のゲームと道具は、
+  AREA512 のリポジトリからフォルダを写して使う (`/home/area512/` か SD の `/sd/area512/`。ランチャーが一覧に出す)。
+  店のエントリの形 (ゲーム・道具 9 本) は手元のブランチに残してある。fmruby-core の本体には
   ゲームを入れない。AREA512 互換層は Ruby で App Store に置くが、重い所 (Widget・Dot) は本体の C の
   mrbgem にする (2026-12-06 ユーザ決定で方針を変えた。当初は本体に AREA512 専用の物を入れない方針)。
 - AREA512 互換層は ** AREA512 ランチャー 1 本** (`area512_runner`) が持つ。ゲームはそれぞれ
