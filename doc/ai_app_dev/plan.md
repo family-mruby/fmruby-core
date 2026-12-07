@@ -1,6 +1,6 @@
 # AI で Family mruby のアプリを作る環境
 
-> 状態: 進行中 | 更新: 2026-12-07 | D0〜D2 済 (公開の .deb を Ubuntu 26.04 のコンテナで動かし、family-mruby-apps の MCP サーバ fmrb-apps と skill fmrb-app でアプリを作って画面で確かめられる。ブランチ ai-app-dev、未 push)。family-mruby-apps を clone して 1 つのコマンドで準備すれば、Claude Code がアプリを書き・公開済みの Family mruby で動かして確かめ・端末へ送るまでを回せる。ファームのビルドは要らない。スマホからは Remote Control で同じことができる
+> 状態: 進行中 | 更新: 2026-12-07 | D0〜D4 済 (D5 は先行の確認のみ) (公開の .deb を Ubuntu 26.04 のコンテナで動かし、family-mruby-apps の MCP サーバ fmrb-apps と skill fmrb-app でアプリを作って画面で確かめられる。ブランチ ai-app-dev、未 push)。family-mruby-apps を clone して 1 つのコマンドで準備すれば、Claude Code がアプリを書き・公開済みの Family mruby で動かして確かめ・端末へ送るまでを回せる。ファームのビルドは要らない。スマホからは Remote Control で同じことができる
 
 ## 目的
 
@@ -42,10 +42,10 @@
   - アプリの書き方の要点を入れる (fmruby-core の .claude/skills/fmrb-app-new の中身と sig から)。
   - 論理は試験で確かめ、画面は撮って見る。VM プールの予算も見る。
   - 型の情報 (sig) をどう渡すかも決める。
-- **D3 端末へ送る**: Wi-Fi の遠隔操作で端末へ送って起動する。
+- **D3 端末へ送る** (完了 2026-12-07、report/d3.md。P4-Nano で確認、リリースのビルドの pair は 3.3.0 の端末で): Wi-Fi の遠隔操作で端末へ送って起動する。
   - 端末の登録 (pair) とトークンは利用者の手元に置く。
   - App Store への出し方 (PR の下書き) も扱う。
-- **D4 スマホから**: WSL で Remote Control を動かし、スマホから一通り回す。
+- **D4 スマホから** (完了 2026-12-07、report/d4.md。許可の設定は README の例を各自が足す): WSL で Remote Control を動かし、スマホから一通り回す。
   道具が出した画面がスマホに見えるかを確かめる。
 - **D5 他の人の環境で**: 素の Ubuntu (コンテナか VM) で、README の手順だけで clone から最初のアプリの画面まで行けるか。
   時間を測る。
