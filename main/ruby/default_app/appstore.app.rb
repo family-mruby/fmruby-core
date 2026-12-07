@@ -6,6 +6,13 @@
 # launcher's third-level scan looks and, in the browser, one of the two
 # directories that survive a reload.
 #
+# An app's files may sit in directories below its own ("assets/a.png"). Each
+# file is written as it arrives into a hidden directory beside the app's,
+# /app/usr/.<id>.part/, and that directory takes the app's place only once
+# every file is there and the whole app matches the list's digest -- so the
+# store holds one file at a time however large the app is, and an install
+# that fails leaves the app that was there as it was (doc/appstore_dirs).
+#
 # Two faces, because a 320x240 window cannot hold two lists side by side:
 # "find" is the published list, "installed" is what is on this machine.
 
@@ -77,6 +84,7 @@ class AppStoreApp < FmrbApp
     @confirm = nil             # the removal waiting for Yes or No
     @thumbs = {}               # app id -> local path, or :none once given up
     @thumb_req = nil           # [id, request] -- one at a time
+    sweep_leftovers
     @req = FmrbNet.request(base + "registry.tsv")
     @ui = FmrbUI.new(self)
     build_ui
@@ -712,6 +720,11 @@ class AppStoreApp < FmrbApp
         @note = "the list has no files for #{plan[i]['name']}"
         return
       end
+      bad = unsafe_path(files)
+      if bad
+        @note = "the list puts #{bad} outside #{plan[i]['name']}"
+        return
+      end
       i += 1
     end
     @queue = plan
@@ -727,19 +740,160 @@ class AppStoreApp < FmrbApp
     a = @queue.shift
     return false unless a
     files = a["files"]
-    @job = { app: a, files: files, idx: 0, got: [], req: nil, digest: new_digest,
+    @job = { app: a, files: files, idx: 0, req: nil, digest: new_digest,
+             large: large_memory_needed?(a),
              label: @queue.empty? && @installed.empty? ? "" : "#{a['name']} " }
     @note = "getting #{@job[:label]}1/#{files.size}..."
+    begin
+      open_stage(a["id"].to_s)
+    rescue => e
+      fail_job("cannot write in #{INSTALL_ROOT}: #{e.message}")
+    end
     true
   end
 
   # An install that went wrong: the apps after it in the queue are not
-  # tried (the app itself is always the last one).
+  # tried (the app itself is always the last one), and what it had written
+  # so far goes.
   def fail_job(note)
     label = @job ? @job[:label].to_s : ""
+    if @job
+      begin
+        remove_tree(stage_dir(@job[:app]["id"].to_s))
+      rescue => e
+        Log.warn("appstore: could not clear the staging directory: #{e.message}")
+      end
+    end
     @note = "#{label}#{note}"
     @job = nil
     @queue = []
+  end
+
+  # ---- the staging directory ------------------------------------------------
+  #
+  # /app/usr/.<id>.part/ gathers the files of an install; /app/usr/.<id>.old/
+  # holds the installed app for the moment the two change places. The
+  # launcher walks only names without a dot, so it sees neither. An app id
+  # is [a-z0-9_], so these names cannot be an app's, nor the transfer app's
+  # (.<name>.new/ and .<name>.app.part).
+
+  def stage_dir(id)
+    "#{INSTALL_ROOT}/.#{id}.part"
+  end
+
+  def retired_dir(id)
+    "#{INSTALL_ROOT}/.#{id}.old"
+  end
+
+  def open_stage(id)
+    Dir.mkdir(INSTALL_ROOT) unless Dir.exist?(INSTALL_ROOT)
+    stage = stage_dir(id)
+    remove_tree(stage)
+    Dir.mkdir(stage)
+  end
+
+  # One fetched file into the staging directory, making the directories on
+  # its way.
+  def write_staged(job, name, data)
+    path = stage_dir(job[:app]["id"].to_s)
+    parts = name.split("/")
+    i = 0
+    while i < parts.size - 1
+      path = "#{path}/#{parts[i]}"
+      Dir.mkdir(path) unless Dir.exist?(path)
+      i += 1
+    end
+    data = with_large_memory(data) if job[:large] && name.end_with?(".app.toml")
+    File.open("#{path}/#{parts[parts.size - 1]}", "w") { |f| f.write(data) }
+  end
+
+  # The complete staging directory takes the installed app's place. The
+  # installed one steps aside first and is put back if the staging directory
+  # cannot move in, so at every point one whole app is in /app/usr/<id>.
+  def swap_in(id)
+    dir = app_dir(id)
+    stage = stage_dir(id)
+    old = retired_dir(id)
+    remove_tree(old)
+    had = Dir.exist?(dir)
+    File.rename(dir, old) if had
+    begin
+      File.rename(stage, dir)
+    rescue => e
+      File.rename(old, dir) if had
+      raise e
+    end
+    begin
+      remove_tree(old) if had
+    rescue => e
+      # the new app is in; what is left of the old one goes next time
+      Log.warn("appstore: #{old}: #{e.message}")
+    end
+  end
+
+  # What an install cut short left in /app/usr (the store closed half way,
+  # the power gone). A staging directory is never a whole app that has been
+  # checked, so it goes. A retired app whose place is empty is the installed
+  # one, caught between the two renames of swap_in: it goes back.
+  def sweep_leftovers
+    names = Dir.exist?(INSTALL_ROOT) ? Dir.children(INSTALL_ROOT) : []
+    i = 0
+    while i < names.size
+      n = names[i]
+      i += 1
+      next unless n.start_with?(".")
+      id = leftover_id(n, ".part")
+      if id
+        Log.info("appstore: #{n} left by an install that did not finish; removed")
+        remove_tree("#{INSTALL_ROOT}/#{n}")
+        next
+      end
+      id = leftover_id(n, ".old")
+      next unless id
+      if Dir.exist?(app_dir(id))
+        remove_tree("#{INSTALL_ROOT}/#{n}")
+      else
+        Log.info("appstore: #{n} put back as #{id}")
+        File.rename("#{INSTALL_ROOT}/#{n}", app_dir(id))
+      end
+    end
+  rescue => e
+    Log.warn("appstore: cleaning #{INSTALL_ROOT}: #{e.message}")
+  end
+
+  # ".<id><suffix>" -> id, or nil when n is not that shape.
+  def leftover_id(n, suffix)
+    return nil unless n.end_with?(suffix)
+    len = n.bytesize - 1 - suffix.bytesize
+    return nil if len < 1
+    id = n.byteslice(1, len).to_s
+    j = 0
+    while j < id.bytesize
+      c = id.getbyte(j)
+      return nil unless (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95
+      j += 1
+    end
+    id
+  end
+
+  # The first path of files that would land outside the app's directory
+  # (or a part that is empty, "." or ".."), or nil.
+  def unsafe_path(files)
+    i = 0
+    while i < files.size
+      p = files[i]["path"].to_s
+      i += 1
+      return "an empty name" if p.empty?
+      return p if p.start_with?("/") || p.end_with?("/")
+      parts = p.split("/")
+      j = 0
+      while j < parts.size
+        pc = parts[j]
+        return p if pc.empty? || pc == "." || pc == ".."
+        j += 1
+      end
+    end
+    nil
   end
 
   HEX = "0123456789abcdef"
@@ -785,8 +939,9 @@ class AppStoreApp < FmrbApp
     out
   end
 
-  # Driven from on_update. Everything is fetched before anything is written,
-  # so a failure halfway through cannot leave half an app behind.
+  # Driven from on_update. Each file goes into the staging directory as it
+  # arrives, and only the whole, checked app is put in place, so a failure
+  # halfway through cannot leave half an app behind.
   def step_install
     job = @job
     return unless job
@@ -811,7 +966,12 @@ class AppStoreApp < FmrbApp
       return
     end
     digest_file(job[:digest], f["path"].to_s, body)
-    job[:got] << [f["path"].to_s, body]
+    begin
+      write_staged(job, f["path"].to_s, body)
+    rescue => e
+      fail_job("#{f['path']}: cannot write (#{e.message})")
+      return
+    end
     job[:req] = nil
     job[:idx] += 1
     if job[:idx] >= job[:files].size
@@ -840,18 +1000,12 @@ class AppStoreApp < FmrbApp
   def finish_install(job)
     a = job[:app]
     id = a["id"].to_s
-    dir = app_dir(id)
-    remove_files(id)
-    Dir.mkdir(INSTALL_ROOT) unless Dir.exist?(INSTALL_ROOT)
-    Dir.mkdir(dir) unless Dir.exist?(dir)
-    large = large_memory_needed?(a)
-    i = 0
-    while i < job[:got].size
-      name = job[:got][i][0]
-      data = job[:got][i][1]
-      data = with_large_memory(data) if large && name.end_with?(".app.toml")
-      File.open("#{dir}/#{name}", "w") { |f| f.write(data) }
-      i += 1
+    large = job[:large]
+    begin
+      swap_in(id)
+    rescue => e
+      fail_job("cannot put #{id} in place (#{e.message})")
+      return
     end
     drop_launcher_cache
     @job = nil
@@ -890,7 +1044,12 @@ class AppStoreApp < FmrbApp
   end
 
   def remove_files(id)
-    dir = app_dir(id)
+    remove_tree(app_dir(id))
+  end
+
+  # A directory and everything in it, every level (nothing when it is not
+  # there).
+  def remove_tree(dir)
     return unless Dir.exist?(dir)
     names = Dir.children(dir)
     i = 0
@@ -899,9 +1058,13 @@ class AppStoreApp < FmrbApp
       i += 1
       next if n == "." || n == ".."
       path = "#{dir}/#{n}"
-      File.delete(path) if File.exist?(path)
+      if Dir.exist?(path)
+        remove_tree(path)
+      else
+        File.delete(path)
+      end
     end
-    Dir.rmdir(dir) rescue nil
+    Dir.rmdir(dir)
   end
 
   # Removing an app that installed apps still use asks first; nothing else
@@ -921,7 +1084,13 @@ class AppStoreApp < FmrbApp
   end
 
   def remove_files_of(a)
-    remove_files(a["id"].to_s)
+    begin
+      remove_files(a["id"].to_s)
+    rescue => e
+      drop_launcher_cache
+      @note = "could not remove all of it: #{e.message}"
+      return
+    end
     drop_launcher_cache
     @note = "removed. Rescan to update the launcher."
   end
