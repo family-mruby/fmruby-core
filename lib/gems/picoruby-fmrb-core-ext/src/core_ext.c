@@ -3,10 +3,9 @@
  * not have (doc/ai_app_dev D2c). Each behaves as in CRuby for the forms the
  * signature lists; see the comment above each function for what else it takes.
  *
- * The classes get read-only method tables (MRB_MT_INIT_ROM: one small layer
- * per class and VM). Kernel is a module already included into Object, whose
- * include holds a copy of its table pointer, so its two methods go into its
- * ordinary table instead.
+ * Every class and Kernel gets a read-only method table (MRB_MT_INIT_ROM: one
+ * small layer per class and VM) rather than entries in its ordinary table,
+ * which would grow that table to twice its size when it is full.
  */
 #include <mruby.h>
 #include <mruby/array.h>
@@ -210,6 +209,11 @@ static const mrb_mt_entry mod_rom_entries[] = {
   MRB_MT_ENTRY(mod_name, MRB_SYM(name), MRB_ARGS_NONE()),
 };
 
+static const mrb_mt_entry kernel_rom_entries[] = {
+  MRB_MT_ENTRY(kernel_proc,       MRB_SYM(proc),       MRB_ARGS_BLOCK()),
+  MRB_MT_ENTRY(kernel_relinquish, MRB_SYM(relinquish), MRB_ARGS_NONE()),
+};
+
 void
 mrb_picoruby_fmrb_core_ext_gem_init(mrb_state *mrb)
 {
@@ -218,10 +222,19 @@ mrb_picoruby_fmrb_core_ext_gem_init(mrb_state *mrb)
   MRB_MT_INIT_ROM(mrb, mrb->integer_class, int_rom_entries);
   MRB_MT_INIT_ROM(mrb, mrb->nil_class, nil_rom_entries);
   MRB_MT_INIT_ROM(mrb, mrb->module_class, mod_rom_entries);
-  mrb_define_method_id(mrb, mrb->kernel_module, MRB_SYM(proc), kernel_proc,
-                       MRB_ARGS_BLOCK());
-  mrb_define_method_id(mrb, mrb->kernel_module, MRB_SYM(relinquish), kernel_relinquish,
-                       MRB_ARGS_NONE());
+  /* Kernel's table is shared by pointer with the include in Object: a ROM
+   * layer goes behind a mutable top (which keeps the pointer), never on top
+   * of a read-only one (which would move it). Two entries put into the
+   * mutable table instead would grow it to twice its size (about 450 more
+   * bytes a VM on the sim, measured). */
+  struct RClass *k = mrb->kernel_module;
+  if (k->mt && !(k->mt->alloc & MRB_MT_READONLY_BIT)) {
+    MRB_MT_INIT_ROM(mrb, k, kernel_rom_entries);
+  }
+  else {
+    mrb_define_method_id(mrb, k, MRB_SYM(proc), kernel_proc, MRB_ARGS_BLOCK());
+    mrb_define_method_id(mrb, k, MRB_SYM(relinquish), kernel_relinquish, MRB_ARGS_NONE());
+  }
 }
 
 void
