@@ -352,6 +352,21 @@ end
 
 FLASH_SERIAL_TOOL = File.expand_path("tools/fmrb_serial_fs.rb", PWD_)
 
+# The arguments of a serial step's second try: the same step with the boot
+# given at least 30 s to settle. The step may name its own --settle already
+# (the write-back does); the longer of the two is passed once, as the tool
+# refuses a repeated option (before 2026-12-08 it got both and stopped at
+# its usage line).
+def flash_keep_serial_retry_args(args)
+  rest = args.dup
+  settle = 30.0
+  if (i = rest.index("--settle"))
+    settle = [settle, rest[i + 1].to_f].max
+    rest.slice!(i, 2)
+  end
+  ["--settle", format("%g", settle), *rest]
+end
+
 # keep_home_serial for a board kept on the USB host PC (local mode there,
 # ../tools/fmrb_remote_usb.rb): the serial file tool runs on the host against
 # its port, at the host's own USB speed. The backup is brought back into
@@ -382,7 +397,7 @@ def flash_keep_serial_on_host(busid)
 
     warn "keep_home_serial: #{args.find { |a| %w[backup restore reboot].include?(a) }} failed; power-cycling #{busid} and trying once more at 115200"
     power_cycle.call
-    run_tool.call(push, "115200", "--settle", "30", *args) or
+    run_tool.call(push, "115200", *flash_keep_serial_retry_args(args)) or
       abort "keep_home_serial: #{args.find { |a| %w[backup restore reboot].include?(a) }} failed twice on #{busid}"
   end
   host_rm = ->(rel) { sh "ruby", REMOTE_USB_TOOL, "work-rm", rel }

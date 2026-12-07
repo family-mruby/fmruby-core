@@ -784,6 +784,7 @@ module FmrbSerialCli
 
   def option(args, key)
     i = args.index(key) or return nil
+    abort "#{key} is given twice" if args.rindex(key) != i
     args.delete_at(i)
     args.delete_at(i)
   end

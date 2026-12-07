@@ -312,6 +312,20 @@ Dir.mktmpdir("serial_fs") do |tmp|
     code, text = cli.call("restore", bdir, "--no-reboot")
     check "cli restore --no-reboot says so", [code, text.include?("not rebooting (--no-reboot)")], [0, true]
   end
+  # An option given twice is refused before the port is touched (the retry
+  # of keep_home_serial once passed --settle twice and the second one was
+  # taken for the command).
+  err = StringIO.new
+  $stderr = err
+  twice = begin
+    FmrbSerialCli.run(["--settle", "30", "--settle", "40", "restore", "x"], port: :unused)
+    nil
+  rescue SystemExit => e
+    e.status
+  ensure
+    $stderr = STDERR
+  end
+  check "cli refuses an option given twice", [twice, err.string.include?("--settle is given twice")], [1, true]
   master, slave = PTY.open
   slave.raw!
   fs = FmrbSerialFs.new(FmrbSerialPort.new(io: master))
