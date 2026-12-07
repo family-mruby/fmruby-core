@@ -6,6 +6,8 @@
 # and song names, task names, app names) where FmrbUI will start to fit
 # them in app_refactor R6.
 
+require "digest"
+
 module UiScenes
   LONG_LOG = "[W] services: tts: the answer from the server did not come within the time limit, giving up after three tries"
 
@@ -157,6 +159,130 @@ Regress.app "appstore", "main/ruby/default_app/appstore.app.rb" do
     s.update
     s.tap(:f_inst)
     s.update
+  end
+
+  # ---- installing into directories (doc/appstore_dirs) ----
+  # Retro only: the files are the same on every profile, and Retro asks for
+  # no pictures, so the records hold the install and nothing else.
+
+  retro = ->(t) { t.family == "retro" }
+
+  # v2 of an app with files in directories, over v1 (which has a file v2
+  # does not): v2 replaces it whole, and removing it takes the directories.
+  scene "install_dirs", on: retro do |s|
+    StoreDirs.setup(s, StoreDirs::FILES)
+    StoreDirs.seed_v1(s)
+    s.start
+    s.update
+    s.tap(:b_go)
+    s.update(14)
+    StoreDirs.show(s)
+    s.tap(:b_del)
+    s.update
+    StoreDirs.show(s)
+  end
+
+  # The digest does not match: v1 stays as it was, nothing staged is left.
+  scene "install_bad_digest", on: retro do |s|
+    StoreDirs.setup(s, StoreDirs::FILES, digest: "0" * 64)
+    StoreDirs.seed_v1(s)
+    s.start
+    s.update
+    s.tap(:b_go)
+    s.update(14)
+    StoreDirs.show(s)
+  end
+
+  # A file of the app cannot be fetched (the third): the same.
+  scene "install_fetch_fails", on: retro do |s|
+    StoreDirs.setup(s, StoreDirs::FILES, missing: "assets/maps/b.txt")
+    StoreDirs.seed_v1(s)
+    s.start
+    s.update
+    s.tap(:b_go)
+    s.update(14)
+    StoreDirs.show(s)
+  end
+
+  # What an install cut short leaves: a staging directory goes, a retired
+  # app whose place is empty goes back, one whose place is taken goes, and
+  # the transfer app's part file is not the store's to touch.
+  scene "leftovers", on: retro do |s|
+    s.seed("/app/usr/.deep.part/assets/a.txt", "half")
+    s.seed("/app/usr/.keep.old/keep.app.toml", "app_version = \"1.0.0\"\n")
+    s.seed("/app/usr/.gone.old/gone.app.toml", "app_version = \"0.1.0\"\n")
+    s.seed("/app/usr/gone/gone.app.toml", "app_version = \"0.2.0\"\n")
+    s.seed("/app/usr/.sent.app.part", "the transfer app's")
+    s.start
+    s.update
+    StoreDirs.show(s)
+  end
+end
+
+# The registry and the files of one app, "deep", whose files sit in
+# directories, and the stand-in digest the store checks them with.
+module StoreDirs
+  BASE = "https://raw.githubusercontent.com/family-mruby/family-mruby-apps/main/"
+  TOML = "app_id = \"deep\"\napp_version = \"2.0.0\"\napp_screen_name = \"Deep\"\n"
+  FILES = [
+    ["deep.app.toml", TOML],
+    ["deep.app.rb", "class DeepApp < FmrbApp\nend\n"],
+    ["assets/a.txt", "a" * 300],
+    ["assets/maps/b.txt", "b" * 200],
+    ["assets/maps/c.txt", "c"]
+  ].freeze
+
+  module_function
+
+  # tools/registry.rb's digest: each file framed by its name and length.
+  def digest(files)
+    d = Digest::SHA256.new
+    files.each { |n, body| d << n << "\n" << body.bytesize.to_s << "\n" << body }
+    d.hexdigest
+  end
+
+  def setup(s, files, digest: nil, missing: nil)
+    sum = digest || digest(files)
+    row = ["A", "deep", "2.0.0", "Deep", "", "An app in directories", "", "tool", "author-a", "retro,modern,web",
+           "", "", "", "", sum, "apps/deep/", "", ""]
+    tsv = "1\n#{row.join("\t")}\n" + files.map { |n, b| "F\t#{n}\t#{b.bytesize}\n" }.join
+    http = { "#{BASE}registry.tsv" => tsv }
+    files.each { |n, b| http["#{BASE}apps/deep/#{n}"] = b unless n == missing }
+    s.env.extra[:http] = http
+    # The board's MbedTLS::Digest, over Ruby's: the store's own check runs.
+    unless Object.const_defined?(:MbedTLS)
+      Object.const_set(:MbedTLS, Module.new)
+      MbedTLS.const_set(:Digest, Class.new do
+        def initialize(_kind) = @d = ::Digest::SHA256.new
+        def update(x) = @d.update(x)
+        def finish = @d.digest
+      end)
+    end
+  end
+
+  def seed_v1(s)
+    s.seed("/app/usr/deep/deep.app.toml", TOML.sub("2.0.0", "1.0.0"))
+    s.seed("/app/usr/deep/deep.app.rb", "# v1\n")
+    s.seed("/app/usr/deep/assets/a.txt", "v1")
+    s.seed("/app/usr/deep/assets/only_in_v1.txt", "v1")
+  end
+
+  # Every file under /app/usr with its size, and the note.
+  def show(s)
+    s.mark("note: #{s.ivar(:@note)}")
+    walk("/app/usr").each { |line| s.mark(line) }
+  end
+
+  def walk(dir, rel = "")
+    return ["(no #{dir})"] unless Dir.exist?(dir)
+    Dir.children(dir).sort.flat_map do |n|
+      path = "#{dir}/#{n}"
+      if Dir.exist?(path)
+        ["#{rel}#{n}/"] + walk(path, "#{rel}#{n}/")
+      else
+        ["#{rel}#{n} #{File.size(path)}"]
+      end
+    end
   end
 end
 

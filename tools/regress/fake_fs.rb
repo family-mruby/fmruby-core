@@ -233,6 +233,15 @@ class << File
 
   def rename(a, b)
     return __regress_rename(a, b) unless Regress::FakeFS.device?(a)
+    # A directory moves whole, as rename(2) and littlefs do (only one the
+    # scene wrote: the tracked tree is read only).
+    if Regress::FakeFS.directory?(a)
+      from = Regress::FakeFS.over(Regress::FakeFS.norm(a))
+      raise Errno::ENOENT, a unless __regress_directory?(from)
+      to = Regress::FakeFS.write_path(b)
+      raise Errno::EEXIST, b if __regress_exist?(to)
+      return __regress_rename(from, to) && 0
+    end
     src = Regress::FakeFS.read_path(a) || raise(Errno::ENOENT, a)
     dst = Regress::FakeFS.write_path(b)
     FileUtils.cp(src, dst)
