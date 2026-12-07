@@ -281,6 +281,15 @@ Handshake` と返すので `HandshakeError: Invalid handshake response` にな�
   (doc/api_fixes/report/f4.md): JSON として読めない字が出る。修正: Float で `finite?` でなければ
   `JSON::GeneratorError` ("NaN not allowed in JSON"。CRuby と同じ)。JSON の 2 つと 1 本にまとめてよい。
 
+## 2026-12-07 追加: eval がコンパイルした irep を返さない [picoruby-eval src/mruby/eval.c]
+
+- `create_proc_from_string` が `mrb_proc_new` の後に作った側の参照 (refcnt 1) を返さない。proc が GC で
+  消えても irep が VM を閉じるまで残り、`eval("1 + 1")` で 1 回 約 1 KB ずつ増える
+- 直し: `mrb_proc_new` の後に `mrb_irep_decref(mrb, irep)` (本家 mruby の codegen と同じ)。
+  lib/upstream/patch/picoruby-eval/src/mruby/eval.c ("fmrb: fix")
+- 確認: sim と P4-Nano で増え方 0、eval が定義したメソッド・クラス・proc は GC の後も動く
+  (doc/eval_irep_leak/plan.md、flash/app/test/eval_free.app.rb)。上流 master は 2026-12-07 時点で未修正
+
 ## fmrb固有でPRに含めないもの
 
 - `fmrb_sys_malloc/free` (候補1) → 上流では malloc 等に読み替え
