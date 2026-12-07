@@ -1,6 +1,6 @@
 # AI で Family mruby のアプリを作る環境
 
-> 状態: 進行中 | 更新: 2026-12-07 | D0〜D4 済 (D5 は先行の確認のみ) (公開の .deb を Ubuntu 26.04 のコンテナで動かし、family-mruby-apps の MCP サーバ fmrb-apps と skill fmrb-app でアプリを作って画面で確かめられる。ブランチ ai-app-dev、未 push)。family-mruby-apps を clone して 1 つのコマンドで準備すれば、Claude Code がアプリを書き・公開済みの Family mruby で動かして確かめ・端末へ送るまでを回せる。ファームのビルドは要らない。スマホからは Remote Control で同じことができる
+> 状態: 進行中 | 更新: 2026-12-07 | D0〜D4 済、3.3.0 とともに family-mruby-apps の main で公開 (2026-12-07)。D5 は先行の確認のみ (公開の .deb を Ubuntu 26.04 のコンテナで動かし、family-mruby-apps の MCP サーバ fmrb-apps と skill fmrb-app でアプリを作って画面で確かめられる。ランタイムは 3.3.0、画面は 320x240・426x240・640x360)。family-mruby-apps を clone して 1 つのコマンドで準備すれば、Claude Code がアプリを書き・公開済みの Family mruby で動かして確かめ・端末へ送るまでを回せる。ファームのビルドは要らない。スマホからは Remote Control で同じことができる
 
 ## 目的
 
