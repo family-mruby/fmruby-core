@@ -3937,8 +3937,10 @@ bool fmrb_app_high_screen_switches_down(void)
     // Modern's 426x240 by itself, shown alone (fullscreen_w, L9e).
     return fmrb_kernel_native_machine()->fullscreen_w == 0;
 #else
-    // The browser's 640x360 page: every fullscreen app takes it as it is.
-    return false;
+    // The browser's 640x360 page, as on the P4-Nano: the page draws the
+    // 426x240 frame into the 640x360 box (both 16:9), so only the
+    // framebuffer changes.
+    return true;
 #endif
 }
 
