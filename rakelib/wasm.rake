@@ -63,13 +63,10 @@ namespace :wasm do
     wasm_emcmake! # same env check: emcc has to be on PATH
     picoruby = File.expand_path("components/picoruby-esp32/picoruby", ROOT_DIR)
     config = File.expand_path("lib/upstream/family_mruby_wasm.rb", ROOT_DIR)
+    # No allocf.o to drop any more: picoruby-mruby leaves allocf.c out of
+    # libmruby when PICORB_ALLOC_ESTALLOC is defined (family_mruby_wasm.rb
+    # defines it), so wasm-ld sees one mrb_basic_alloc_func only.
     sh "cd #{picoruby} && MRUBY_CONFIG=#{config} rake"
-    # libmruby carries both the stock allocator object (allocf.o, only
-    # mrb_basic_alloc_func) and the estalloc replacement (alloc.o, which also
-    # defines it). GNU ld happens to lazy-load only alloc.o; wasm-ld loads
-    # both and refuses the duplicate. Drop the stock object -- estalloc is
-    # the allocator on every fmrb target.
-    sh "emar d #{picoruby}/build/#{WASM_MRUBY_BUILD}/lib/libmruby.a allocf.o"
   end
 
   # The browser build compiles the mruby apps from their PRE-GENERATED
