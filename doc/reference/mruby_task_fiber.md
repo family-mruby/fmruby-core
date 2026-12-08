@@ -1,34 +1,59 @@
-# mruby-task と Fiber を混ぜない
+# mruby-task と Fiber
 
-> 状態: 確定 | 更新: 2026-11-03 | Family mruby の gembox に mruby-fiber と mruby-enumerator を入れない。アプリは全部 Task で動くので、Fiber を使えば必ず Task と混ざり、mruby-task はその組み合わせを保証していない
+> 状態: 確定 | 更新: 2026-12-09 | Family mruby の全端末に mruby-fiber・mruby-enumerator・mruby-enum-lazy を入れた (2026-12-09)。アプリの本体は Task なので Fiber は「Task の中の Fiber」になる。新しい mruby (f601369b9) の mruby-task はこれを支え、前に入れない理由だった 3 つの壊れ方は sim と Retro の実機で起きない。今も禁止なのは 1 つの context を Task と Fiber で共有させること
 
 ## 1. 決まり
 
-- `lib/upstream/family_mruby.gembox` (と、それを写す picoruby 側の gembox) に **mruby-fiber と
-  mruby-enumerator を入れない**。
-- mruby-enumerator を外すのは、外部イテレータ (`Enumerator#next`・`peek` など) が中で
-  Fiber を使うため。使う側は Fiber を使ったと気づかないまま混ぜてしまう。
-- 2026-11-03 時点で、どちらも入っていない (この決まりは今の状態を明文化したもの)。
+- `lib/upstream/family_mruby.gembox` に **mruby-fiber・mruby-enumerator・mruby-enum-lazy を入れる**
+  (2026-12-09 ユーザ決定、doc/picoruby_sync/plan.md の「決まったこと (2026-12-09)」。入れたのは Y5b、
+  doc/picoruby_sync/report/y5b.md)。全端末 (ESP32 の全機種・sim・ネイティブ版・ブラウザ版) で同じ。
+- アプリは `Fiber`、外部イテレータ (`Enumerator#next`・`peek`)、ブロックなしの `each_slice`・`each.with_index`、
+  `lazy` を使ってよい。どれも「Task の中の Fiber」として動く。
+- **今も禁止のこと**: 1 つの `mrb_context` を Task と Fiber で共有させること (Task の context を Fiber に渡す、
+  またはその逆)。`mrb_context` の 4 ビットの `status` をスケジューラと mruby-fiber が同じ値で読み書きするので
+  (`MRB_TASK_STOPPED` と `MRB_FIBER_TERMINATED` が同じ値)、共有するとスケジューラがどちらか分からなくなる
+  (mruby-task の README、Limitations and Compatibility)。C の gem で context を直接いじるときに気を付ける。
+  Ruby のアプリの書き方では起きない。
+- 次の場合は mruby-task の README の決まりに従う: C 関数の中から resume した Fiber・`mrb_fiber_resume()` で
+  resume した Fiber・`Fiber#transfer` で入った Fiber の中では、`sleep` は VM 全体を止め、`Task.pass`・`Task#join`・
+  待つ `Queue#pop` は RuntimeError になる (戻る先の Task が無いため)。Task が止まったときに終わっていない
+  Fiber は終わり扱い (`alive?` が false)。
 
-## 2. 理由
+## 2. 経緯
+
+### 2.1 前の決まり (2026-11-03〜2026-12-09): 入れない
 
 Family mruby は、アプリの本体を最初から mruby の Task として走らせる
 (`main/app/fmrb_app.c`: `mrc_create_task` のあと `mrb_task_run`)。Fiber を使えば
-必ず「Task の中の Fiber」になる。
-
-mruby-task の README (Limitations and Compatibility) は、Task と Fiber は同じ
-`mrb_context` を使うが互換ではなく、同じアプリで混ぜないこと、としている。
+必ず「Task の中の Fiber」になる。当時の mruby-task の README (Limitations and Compatibility) は、
+Task と Fiber は同じ `mrb_context` を使うが互換ではなく、同じアプリで混ぜないこと、としていた。
 
 実際に、mruby-checkpoint の原理検証 (`tmp/mruby-checkpoint`、mruby `f56d44ecc`) で次を
-確かめた。どれも checkpoint を使わなくても起きる。
+確かめた。どれも checkpoint を使わなくても起きた。
 
-| 起きること | 結果 |
+| 起きたこと | 結果 |
 |---|---|
 | Task の中で `Fiber.current` (`Enumerator#next` が呼ぶ) | `mrb_close` で不正な `free` |
 | Task の中で Fiber が動いている最中にタイムスライスが尽きる | その Task が DORMANT にされ、黙って止まる |
 | Task の中で `Fiber#transfer` | Task の残りが走らない |
 
-上流の決まりどおりの使い方の外なので、上流には報告しない。
+外部イテレータ (`Enumerator#next`) も中で Fiber を使うので、mruby-enumerator も一緒に外していた。
+
+### 2.2 改めた理由: 新しい mruby で 3 つとも起きない
+
+上流の mruby-task が Task の中の Fiber を支えるように直り (README も「Fiber はどこでも普通に動く。
+共有だけはできない」に変わった)、追従 (doc/picoruby_sync) で取り込んだ mruby (f601369b9) で
+3 つの再現を流し直した。
+
+| 再現 | ホスト (y4a、-O2 と ASan) | sim (y5、Retro) | Retro の実機 (y5、NARYAv3) |
+|---|---|---|---|
+| 1. `Fiber.current` と `Enumerator#next`、終わりに VM を閉じる | 値が正しい。ASan で不正な free なし | 値が正しい。閉じるのも正常 | 同じ (閉じるのに 35 ms) |
+| 2. Fiber が動いている間にタイムスライスが尽きる | Fiber の中で 41 回切り替わり、どちらも最後まで進む | 相手の Task が Fiber の間に 625,256 回進んだ | 3,941 回 (rec の版で 3,961 回) |
+| 3. Task の中で `Fiber#transfer` | 戻った後の残りが走る | 残りが走る | 同じ |
+| (追加) 2 つの Task がそれぞれ Enumerator を `next` で進め、間に `Task.pass` と `GC.start` | 値が正しい、ASan 報告なし | | |
+
+- 記録: doc/picoruby_sync/report/y4a.md 4 章 (ホスト)、y5.md 5 章 (sim・実機)。入れた後の確認は y5b.md。
+- 費用: flash +21 KB (fiber・enumerator・enum-lazy、enum-ext を除く)、VM は sim の Kamon で +2.8 KB (y5.md 2・3 章)。
 
 ## 3. Fiber と関係ない mruby-task の不具合 (参考)
 
