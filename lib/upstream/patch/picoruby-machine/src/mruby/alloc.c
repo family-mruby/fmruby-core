@@ -13,13 +13,17 @@
  *
  * Also here, for the fmrb runtime: mrb_get_estalloc_stats and
  * mrb_get_estalloc_usage (a given VM's figures, read from any task) and
- * picorb_abi_mrb_state_size (the rake/CMake sizeof(mrb_state) check).
+ * picorb_abi_mrb_state_size (the rake/CMake sizeof(mrb_state) check), and
+ * the trim of the method tables after mrb_open (trim_method_tables).
  *
  * Whole-file copy: refresh it when the picoruby submodule moves.
  */
 #include "mruby.h"
 #include "mruby/presym.h"
 #include "mruby/hash.h"
+#include "mruby/class.h"
+#include "mruby/gc.h"
+#include "mruby/internal.h"
 #include "../../lib/estalloc/estalloc.h"
 
 extern void* fmrb_get_current_est(void);
@@ -54,6 +58,38 @@ mrb_alloc_statistics(mrb_state *mrb)
   return hash;
 }
 
+/* family-mruby: trim the method tables to their size once the gems are in.
+ * mruby grows a class's method table by doubling (8, 16, 32 ...) and never
+ * gives the rest back, so a freshly opened VM carries about a third of its
+ * method table entries unused (Retro: ~20 KB of the 512,000-byte pool,
+ * doc/picoruby_sync/report/y4f.md). Lookups scan only `size` entries, and
+ * adding a method later grows the table again from its size as before, so
+ * nothing but the pool use changes. Read-only (ROM) tables are left alone;
+ * a module's table shared by its include classes is trimmed once, through
+ * the module. Walks the heap without collecting (no GC time is added to
+ * opening a VM). Drop this when upstream mruby compacts the tables itself. */
+static int
+trim_method_tables(mrb_state *mrb, struct RBasic *obj, void *ud)
+{
+  (void)mrb; (void)ud;
+  if (obj->tt != MRB_TT_CLASS && obj->tt != MRB_TT_MODULE && obj->tt != MRB_TT_SCLASS) {
+    return MRB_EACH_OBJ_OK;
+  }
+  for (mrb_mt_tbl *t = ((struct RClass*)obj)->mt; t; t = t->next) {
+    const int flags = MRB_MT_READONLY_BIT | MRB_MT_FROZEN_BIT;
+    if (t->alloc & MRB_MT_READONLY_BIT) continue;
+    int alloc = t->alloc & ~flags;
+    if (t->size <= 0 || alloc <= t->size) continue;
+    /* the allocator itself, not mrb_realloc: a failed call must not start
+       a GC in the middle of this walk (a shrink does not fail in estalloc) */
+    mrb_mt_entry *p = (mrb_mt_entry*)mrb_basic_alloc_func(t->ptr, sizeof(mrb_mt_entry) * t->size);
+    if (p == NULL) continue;        /* keep the larger table */
+    t->ptr = p;
+    t->alloc = (t->alloc & flags) | t->size;
+  }
+  return MRB_EACH_OBJ_OK;
+}
+
 mrb_state *
 mrb_open_with_custom_alloc(void *mem, size_t bytes)
 {
@@ -62,7 +98,11 @@ mrb_open_with_custom_alloc(void *mem, size_t bytes)
     return NULL;
   }
   fmrb_set_current_est(est);
-  return mrb_open();
+  mrb_state *mrb = mrb_open();
+  if (mrb) {
+    mrb_gc_each_live_object(mrb, trim_method_tables, NULL);
+  }
+  return mrb;
 }
 
 void
