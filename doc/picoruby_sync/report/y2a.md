@@ -247,3 +247,12 @@ fmruby-core (feature/picoruby-sync):
 5. `docs(picoruby_sync): report on following picoruby and mruby up to the sim` (この文書)。
 
 1 だけでは ti と checkpoint の pin が古くビルドが止まる。2・3 まで入れた状態で通る。
+
+## 親の検収 (2026-12-08)
+
+- 差分: 範囲の外の変更なし。main と components の C は fmrb_app.c の include 1 行と CMake だけ。個人の値なし。
+- `rake regress` を親が流し直した: host 44/44、描画の記録 312/312。
+- sim (Retro) が上がり、`flash/app/test/eval_free.app.rb` の 9 件が全部通った (eval の増え方 0)。
+- 気づき: 同じ試験アプリの mem_used が 3.4.0 の sim (457392) より約 94 KB 大きい (551632、64 ビットの sim)。
+  新しい mruby・新しい gem (picoruby-random・mruby-random ほか)・Prism 2 のどれの分かは未確定。Y4 の
+  regress:run (アプリごとの VM プール) で内訳を見る。

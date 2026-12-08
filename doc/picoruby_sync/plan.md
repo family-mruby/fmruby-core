@@ -1,6 +1,6 @@
 # 上流の picoruby・mruby に追従する
 
-> 状態: 進行中 | 更新: 2026-12-08 | Y1 (棚卸し) 済: 上書き 70 のうち要らない 22・作り直す 33、見積もり 10〜17 日 (report/y1.md)。Y2 の着手は未定
+> 状態: 進行中 | 更新: 2026-12-08 | Y2a 済 (feature/picoruby-sync、sim と rake regress が通る、上書き 70→48)。次は Y2b (checkpoint)。picoruby-ti・mruby-checkpoint の手元のコミットの push 待ち
 
 ## 目的
 

@@ -1,6 +1,6 @@
 # Y2a の指示: 版を上げ、sim (Linux) が上がって rake regress が通るまで
 
-> 状態: 進行中 | 更新: 2026-12-08 | Y2 を 3 つに分けた最初。Y2b は checkpoint、Y2c はブラウザ版・ネイティブ版・ESP32
+> 状態: 完了 | 更新: 2026-12-08 | Y2 を 3 つに分けた最初 (report/y2a.md)。Y2b は checkpoint、Y2c はブラウザ版・ネイティブ版・ESP32
 
 計画は plan.md、棚卸しは report/y1.md (まとめ) と y1_a.md・y1_b.md・y1_c.md (上書き 1 つごとの表)。
 **作り直しの中身と理由は y1_*.md に書いてある。まずそれを読む**。
