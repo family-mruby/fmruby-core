@@ -258,6 +258,14 @@ task :setup do
   # (doc/checkpoint/plan.md). gc.c defines GC.reset_stat in every build.
   # mruby-dir: mrbgem.rake without upstream's mruby-io dependency (Dir.glob
   # stays unusable, owner decision 2026-12-08) and the "flash/" posix port.
+  # lib/mruby/presym.rb and include/mruby/presym/scanning.h give `$!` a C name,
+  # MRB_OPSYM(errinfo) (marked "fmrb:"): the compiler saves and restores `$!`
+  # around every rescue and ensure, and an irep symbol table with a symbol
+  # that has no C name is written by mrbc -B as a writable array filled at
+  # boot (.data, internal RAM on ESP32, ~7 KB over all gems) instead of a const
+  # one. Only where the table lives changes; the symbols and their numbers do
+  # not (doc/picoruby_sync/report/y3.md). Goes with the cdump.c copy below.
+  # Drop the two once upstream mruby names `$!` itself.
   # These are whole-file copies, so they have to be refreshed when the mruby
   # submodule moves.
   setup_overlay "lib/upstream/patch/picoruby-mruby", "#{mrbgem_path}/picoruby-mruby"
@@ -276,7 +284,11 @@ task :setup do
   setup_copy "lib/upstream/patch/compiler/mruby-compiler2-ccontext.c", "#{mrbgem_path}/mruby-compiler/src/ccontext.c"
   # cdump.c: mrbc -B emits the child-irep tables (`*_reps_N`) as
   # `const mrb_irep *const`, so every gem's mrblib lands in flash instead of
-  # internal RAM (doc/iram_reduction/report/r1.md). Whole-file copy: refresh it
+  # internal RAM (doc/iram_reduction/report/r1.md). It also writes `$!` as
+  # MRB_OPSYM(errinfo) (with mruby's presym.rb and scanning.h above) and a `$`
+  # + identifier global as MRB_GVSYM(name), so the symbol tables of irep that
+  # rescue, ensure or read $stdout stay const (doc/picoruby_sync/report/y3.md);
+  # drop those two branches once upstream has them. Whole-file copy: refresh it
   # when the mruby-compiler submodule moves.
   setup_copy "lib/upstream/patch/compiler/mruby-compiler-cdump.c", "#{mrbgem_path}/mruby-compiler/src/cdump.c"
   # (codegen.c copy dropped: mruby-compiler 27a47f9 has the case/in fixes,

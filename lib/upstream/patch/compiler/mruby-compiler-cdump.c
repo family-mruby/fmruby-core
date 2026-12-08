@@ -212,6 +212,14 @@ sym_name_cvar_p(const char *name, mrc_int len)
   return len >= 3 && name[0] == '@' && sym_name_ivar_p(name+1, len-1);
 }
 
+/* fmrb: `$` + identifier as MRB_GVSYM(name) ($stdout, $LOAD_PATH, ...), so a
+   table with a global variable in it can stay const */
+static mrc_bool
+sym_name_gvar_p(const char *name, mrc_int len)
+{
+  return len >= 2 && name[0] == '$' && sym_name_word_p(name+1, len-1);
+}
+
 #define OPERATOR_SYMBOL(sym_name, name) {name, sym_name, sizeof(sym_name)-1}
 struct operator_symbol {
   const char *name;
@@ -234,6 +242,9 @@ static const struct operator_symbol operator_table[] = {
   OPERATOR_SYMBOL("~", "neg"),
   OPERATOR_SYMBOL("!=", "neq"),
   OPERATOR_SYMBOL("!~", "nmatch"),
+  /* fmrb: "$!" has the C name errinfo (OPERATORS in mruby's lib/mruby/presym.rb);
+     the table stays in (length, bytes) order for the search below */
+  OPERATOR_SYMBOL("$!", "errinfo"),
   OPERATOR_SYMBOL("&&", "andand"),
   OPERATOR_SYMBOL("**", "pow"),
   OPERATOR_SYMBOL("+@", "plus"),
@@ -321,6 +332,9 @@ cdump_sym(mrc_ccontext *c, mrc_sym sym, const char *var_name, int idx, mrc_strin
   }
   else if (sym_name_cvar_p(name, len)) {
     fprintf(fp, "MRB_CVSYM(%s)", name+2);
+  }
+  else if (sym_name_gvar_p(name, len)) {
+    fprintf(fp, "MRB_GVSYM(%s)", name+1);
   }
   else if ((op_name = sym_operator_name(name, len))) {
     fprintf(fp, "MRB_OPSYM(%s)", op_name);
