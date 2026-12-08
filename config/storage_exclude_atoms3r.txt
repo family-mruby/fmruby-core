@@ -43,3 +43,43 @@ usr/share/doc/display_ja.md
 # doc/api_fixes/report/f8.md).
 usr/share/doc/editor.md
 usr/share/doc/editor_ja.md
+
+# Apps that open a window, and what only they use (owner decision 2026-12-08,
+# doc/reference/flash_layout.md section 6): this board has no desktop and
+# runs its startup_app alone (/app/tool/welcome.app.rb stays), so a window
+# app cannot open here. Left out to give /home room after the app
+# partition grew (doc/picoruby_sync/report/y4d.md). Sent over WiFi if wanted.
+app/tool/gpio_viewer.app.rb
+app/tool/gpio_viewer.app.toml
+app/tool/image_viewer.app.rb
+app/tool/image_viewer.app.toml
+app/tool/image_viewer.icon
+app/tool/image_viewer.png
+app/tool/nsf_player.app.rb
+app/tool/nsf_player.app.toml
+app/tool/nsf_player.icon
+app/tool/nsf_player.png
+app/tool/picorabbit.app.rb
+app/tool/picorabbit.app.toml
+app/tool/receiving.app.rb
+app/tool/receiving.app.toml
+app/tool/serial_terminal.app.rb
+app/tool/serial_terminal.app.toml
+app/tool/smf_player.app.rb
+app/tool/smf_player.app.toml
+app/tool/sprite_editor.app.rb
+app/tool/sprite_editor.app.toml
+app/tool/sprite_editor.icon
+app/tool/sprite_editor.png
+app/tool/sprite_editor
+app/rust
+app/zig
+app/c
+app/basic
+app/python
+app/lua
+app/modern
+usr/share/basic
+usr/share/imu
+usr/share/sprites
+usr/share/picorabbit

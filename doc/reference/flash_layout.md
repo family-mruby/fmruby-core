@@ -135,6 +135,14 @@ NoMemoryError になり、起動しなくなった (VM プール 800 KB)。一�
 外し済み (変えない): mahjong・walk_scroller・大きい壁紙・ai_helper・chat・display のヘルプ (naryav3)、
 `app/test`・試験の音 (common)。
 
+決定 (ユーザ、2026-12-08): StickS3・AtomS3R は区画を factory 0x630000・storage 1,792 KB に見直した
+(doc/picoruby_sync/report/y4d.md) のに合わせ、窓を開くアプリとそれだけが使う物を像から外した
+(`storage_exclude_atoms3r.txt`・`_sticks3.txt`): `app/tool` の画面のツール (gpio_viewer・image_viewer・nsf_player・
+picorabbit・receiving・serial_terminal・smf_player・sprite_editor)、`app/rust`・`zig`・`c`・`basic`・`python`・`lua`・
+`modern`、`usr/share/basic`・`imu`・`sprites`・`picorabbit`。この 2 機種はデスクトップが無く startup_app だけを動かす
+ので、窓を開くアプリはもともと開けない。起動アプリの `app/tool/welcome.app.rb` は残す。/home の空きは約 200 KB から
+約 680 KB に戻った (git の木と生成物で 448 ブロック中 277、y4d と同じ数え方)。
+
 StickS3・AtomS3R (画面なし、1 つのアプリだけ) は game・demo・debug・tinygo を外し済み
 (`storage_exclude_atoms3r.txt`・`_sticks3.txt`)。残っている物で意味の無いもの (案): `app/modern/` の残り
 (imu・mic_spectrum・video_play。StickS3 の IMU は画面のアプリでなく本体の機能で使う)、`app/basic/`・
