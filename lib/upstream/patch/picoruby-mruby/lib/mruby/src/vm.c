@@ -2701,9 +2701,12 @@ mrb_task_across_c_boundary(mrb_state *mrb)
    patches/0001-vm-safepoint-hook.patch; doc/checkpoint/plan.md)
 
    Safe point hook (mruby-checkpoint). Called from the task-switch check, only
-   while task.switching is pending and only where a task switch would be
-   allowed apart from the root-context rule: no exception in flight, no
-   ObjectSpace walk, no C call boundary on the call-info stack. At that
+   while task.switching is pending, with no exception in flight, no
+   ObjectSpace walk and no frame of the current context entered from C
+   (ci->cci). That is wider than where a task may be switched away from:
+   mrb_task_across_c_boundary() also holds a switch back in a fiber the
+   root resumed, in a transferred fiber and in one under mrb_fiber_resume(),
+   and the hook judges the contexts below the current one itself. At that
    point every frame's pc and registers are in memory (ci->pc, ci->stack).
    The hook may return (nothing to do), raise, or never return. It may call
    methods (mrb_funcall), which may move the call-info stack: the VM takes
@@ -2714,6 +2717,19 @@ mrb_task_across_c_boundary(mrb_state *mrb)
    the builds that carry the gem (lib/upstream/family_mruby_*.rb). Without it the
    slow half below is the upstream test. The gem sets it only while that
    state has a request pending. */
+
+#ifdef MRB_VM_SAFEPOINT_HOOK
+/* A frame of context c above its first was entered from C (mrb_funcall,
+   mrb_yield): the safe point hook is not called there. */
+static mrb_bool
+context_entered_from_c(const struct mrb_context *c)
+{
+  for (const mrb_callinfo *ci = c->ci; ci > c->cibase; ci--) {
+    if (ci->cci > 0) return TRUE;
+  }
+  return FALSE;
+}
+#endif
 
 /* The slow half of RETURN_IF_TASK_STOPPED, kept out of line so that the
    check expanded at each check site (a taken jump, the entry of a method or
@@ -2726,14 +2742,14 @@ __attribute__((noinline))
 static mrb_bool
 task_stop_requested(mrb_state *mrb)
 {
-  if (mrb->task.switching && !mrb->exc && !mrb->gc.iterating &&
-      !mrb_task_across_c_boundary(mrb)) {
+  if (mrb->task.switching && !mrb->exc && !mrb->gc.iterating) {
 #ifdef MRB_VM_SAFEPOINT_HOOK
-    if (mrb->safepoint_hook) {
+    if (mrb->safepoint_hook && !context_entered_from_c(mrb->c)) {
       mrb->safepoint_hook(mrb);
       if (!mrb->task.switching) return mrb->c->status == MRB_TASK_STOPPED;
     }
 #endif
+    if (mrb_task_across_c_boundary(mrb)) return mrb->c->status == MRB_TASK_STOPPED;
     if (mrb->c != mrb->root_c) return TRUE;
     /* The root context has no task to leave: the scheduler would clear the
        flag before it runs a task (execute_task) anyway. Cleared here, so that
