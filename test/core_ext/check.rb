@@ -26,7 +26,7 @@ rescue => e
   say "FAIL #{name}: raised #{e.class}, want #{klass}"
 end
 
-# Array#count
+# Array#count (mruby-enum-ext)
 a = [1, 2, 2, 3, nil]
 check "count", a.count, 5
 check "count(obj)", a.count(2), 2
@@ -35,7 +35,7 @@ check "count {}", a.count { |v| v && v > 1 }, 3
 check "count empty", [].count, 0
 check "count(obj) is ==", [1, 1.0, 2].count(1), 2
 
-# Hash#key, merge!, to_h
+# Hash#key, merge!, to_h (mruby-hash-ext)
 h = { "a" => 1, "b" => 2, "c" => 2 }
 check "key", h.key(2), "b"
 check "key missing", h.key(9), nil
@@ -54,6 +54,8 @@ t.merge!(t)
 check "merge! self", t, { a: 1 }
 raises("merge! not a hash", TypeError) { {}.merge!(1) }
 check "to_h", h.to_h.equal?(h), true
+check "to_h block", { a: 1 }.to_h { |k, v| [v, k] }, { 1 => :a }
+raises("merge! no argument", ArgumentError) { {}.merge! }
 
 # Integer#[]
 check "5[0]", 5[0], 1
@@ -66,7 +68,7 @@ check "past the width -", -1[100], 1
 check "-2[0]", -2[0], 0
 check "-2[1]", -2[1], 1
 
-# nil
+# nil (mruby-object-ext)
 check "nil.to_i", nil.to_i, 0
 check "nil.to_f", nil.to_f, 0.0
 check "nil.to_h", nil.to_h, {}

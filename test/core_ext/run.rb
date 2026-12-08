@@ -1,9 +1,11 @@
 #!/usr/bin/env ruby
 # Host tests for the core methods the app VM got from the editor's type list
-# (doc/ai_app_dev D2c): lib/gems/picoruby-fmrb-core-ext (Array#count,
-# Hash#key / merge! / to_h, Integer#[], nil.to_i / to_f / to_h, Module#name,
-# Kernel#proc and relinquish), GC.reset_stat, and Integer#round to negative
-# digits (lib/upstream/patch/picoruby-mruby).
+# (doc/ai_app_dev D2c): lib/gems/picoruby-fmrb-core-ext (Integer#[],
+# Module#name, Kernel#proc and relinquish), GC.reset_stat, and Integer#round
+# to negative digits (lib/upstream/patch/picoruby-mruby). Array#count,
+# Hash#key / merge! / to_h and nil.to_i / to_f / to_h come from mruby's
+# enum-ext, hash-ext and object-ext now, as in the firmware
+# (doc/picoruby_sync/report/y5b.md); the same checks run against them.
 #
 # A small host mruby is built from the picoruby submodule's mruby with the
 # overlay of lib/upstream/patch/picoruby-mruby on top, as the firmware's setup
@@ -26,8 +28,10 @@ OVERLAY = File.join(ROOT, "lib/upstream/patch/picoruby-mruby/lib/mruby")
 WORK = File.join(ROOT, "tmp/core_ext")
 SRC = File.join(WORK, "src")
 BUILD = File.join(WORK, "build")
-TREE = %w[Rakefile lib include src mrblib tasks tools
-          mrbgems/mruby-compiler mrbgems/mruby-bin-mrbc mrbgems/mruby-bin-mruby].freeze
+EXT_GEMS = %w[mruby-array-ext mruby-enum-ext mruby-hash-ext mruby-object-ext].freeze
+TREE = (%w[Rakefile lib include src mrblib tasks tools
+           mrbgems/mruby-compiler mrbgems/mruby-bin-mrbc mrbgems/mruby-bin-mruby] +
+        EXT_GEMS.map { |g| "mrbgems/#{g}" }).freeze
 
 abort "core_ext: no mruby at #{MRUBY} (git submodule update --init --recursive)" unless File.directory?(MRUBY)
 
@@ -53,6 +57,7 @@ conf_text = <<~CONF
     conf.cc.defines << 'MRB_INT64' << 'MRB_UTF8_STRING' << 'MRB_NO_BOXING'
     conf.gem core: 'mruby-compiler'
     conf.gem core: 'mruby-bin-mruby'
+    #{EXT_GEMS.map { |g| "conf.gem core: '#{g}'" }.join("\n    ")}
     conf.gem gemdir: #{File.join(ROOT, "lib/gems/picoruby-fmrb-core-ext").dump}
   end
 CONF
