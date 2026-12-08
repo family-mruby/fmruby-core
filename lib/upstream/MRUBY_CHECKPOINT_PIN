@@ -10,5 +10,5 @@
 # - To update: commit and push its main, put the commit here, run
 #   `rake setup` (or any build).
 repo: https://github.com/family-mruby/mruby-checkpoint.git
-branch: main
-commit: b0ca8c0c6c16ecb9c57849da3a2ad6b2d9df31be
+branch: mruby-f601369
+commit: 92dfca073ada927aa5ccb7422703dc1f5d174c3f
