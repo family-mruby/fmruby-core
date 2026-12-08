@@ -1,6 +1,6 @@
 # 上流の picoruby・mruby に追従する
 
-> 状態: 進行中 | 更新: 2026-12-08 | Y2 済 (sim・ネイティブ版・ブラウザ版・ESP32 の 5 機種がビルドでき、regress・regress:checkpoint・regress:screens が通る)。次は Y3 (`$!` で増えた内蔵 RAM 約 7 KB を戻す ほか)
+> 状態: 進行中 | 更新: 2026-12-08 | Y2・Y3 済 (全端末がビルドでき、内蔵 RAM は develop より -464 B。flash は約 +200 KB)。次は Y4 (測定と実機)
 
 ## 目的
 

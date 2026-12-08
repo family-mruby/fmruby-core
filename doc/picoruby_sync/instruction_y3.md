@@ -1,6 +1,6 @@
 # Y3 の指示: 内蔵 RAM の増えを戻し、周辺の残りを片付ける
 
-> 状態: 進行中 | 更新: 2026-12-08 | `$!` で .data に落ちた記号の表 (約 7 KB) を const に戻す、CMake の src/machine.c、内蔵 RAM を develop と同じ条件で比べる
+> 状態: 完了 | 更新: 2026-12-08 | report/y3.md。 `$!` で .data に落ちた記号の表 (約 7 KB) を const に戻す、CMake の src/machine.c、内蔵 RAM を develop と同じ条件で比べる
 
 計画は plan.md、直前の段は report/y2c.md (5 章が `$!` の調べ、Y4 に回したもの)。Y1 の見立てでは Y3 は
 Spinel・picoruby-ti・HAL の合わせだったが、Y2 の中でほぼ済んだ。Y3 は Y2c で見つかった残りを扱う。
