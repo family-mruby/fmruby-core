@@ -334,3 +334,13 @@ mruby-fiber・mruby-enumerator を入れるかは Y5 の判断 (計画どおり)
 | 5 | flash の +200 KB と STICKS3・ATOMS3R の空き (2.6〜2.9%) | 今は受け入れ、Y5 の前に 2 機種の扱いを決める | 5.5 |
 | 6 | 自給の間隔 65536 | このまま | 超過は 50 ms の 1〜2 割 (5.6) |
 | 7 | regress:size に「storage の像を作らずにファームだけ測る」口を足すか | 足す (この PC の flash/app/usr があると mini の 2 機種が測れない) | 7 章 |
+
+## 親の検収 (2026-12-08)
+
+- コミットは report だけ。個人の値なし。本体の checkout は feature/picoruby-sync、pin は y4a.md の 8 章のとおり。
+- regress:full の checkpoint の 1 回の遅れ (move no answer 2,791 ms) は、ONLY=standard SIM=1 の流し直しで通っている (サブ)。
+  Y4c の確認でもう一度流す。
+- 判断のうち、利用者から見た動きを変えない 1 (構文木の arena を返す)・6 (自給の間隔はそのまま)・7 (regress:size の口) は
+  親の判断で進める (1 と 7 は Y4c)。2〜5 はユーザに聞く。
+- 残っている一時物: picoruby の submodule の git stash 1 つ (develop の setup の写し)、tmp/y4a_aside (794 MB、develop の
+  ビルドと Prism 1 の生成物)。追従を develop に取り込んだ後に片付ける。

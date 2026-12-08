@@ -1,6 +1,6 @@
 # Y4a の指示: 実機を使わない測定と、ユーザの判断の材料
 
-> 状態: 進行中 | 更新: 2026-12-08 | develop と feature/picoruby-sync を同じ条件で測り、判断の材料を表にする。regress:full を 1 回。実機は Y4b
+> 状態: 完了 | 更新: 2026-12-08 | report/y4a.md。 develop と feature/picoruby-sync を同じ条件で測り、判断の材料を表にする。regress:full を 1 回。実機は Y4b
 
 計画は plan.md (Y4・Y5 の節)、直前の段は report/y2a.md〜y3.md。**この段は測って表にするまで**。
 直しは、測るのに要る道具の直しと、明らかな不具合 (利用者から見た動きを変えないもの) だけ。判断の要るものは表にして返す。
