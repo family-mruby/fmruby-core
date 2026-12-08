@@ -158,19 +158,23 @@ token_type_to_category(pm_token_type_t type)
     }
 }
 
-/* Fill a region of the highlight map with a given category. */
+/* Fill a region of the highlight map with a given category. Prism 2
+   locations are byte offsets from the start of the source plus a length; an
+   absent (optional) location has length 0. */
 static void
-highlight_region(highlight_data_t *hd, const uint8_t *loc_start,
-                 const uint8_t *loc_end, uint8_t category)
+highlight_region(highlight_data_t *hd, size_t start, size_t end, uint8_t category)
 {
-    if (loc_start == NULL || loc_end == NULL || loc_start >= loc_end) return;
-
-    size_t start = (size_t)(loc_start - hd->source);
-    size_t end   = (size_t)(loc_end   - hd->source);
+    if (start >= end) return;
     if (end > hd->size) end = hd->size;
     for (size_t i = start; i < end; i++) {
         hd->map[i] = category;
     }
+}
+
+static void
+highlight_loc(highlight_data_t *hd, pm_location_t loc, uint8_t category)
+{
+    highlight_region(hd, loc.start, (size_t)loc.start + loc.length, category);
 }
 
 /*
@@ -179,9 +183,9 @@ highlight_region(highlight_data_t *hd, const uint8_t *loc_start,
  *
  * - PM_CALL_NODE:   highlight the method name (message_loc)
  * - PM_DEF_NODE:    highlight the method definition name (name_loc)
- * - PM_SYMBOL_NODE: highlight the entire symbol (opening + value + closing)
+ * - PM_SYMBOL_NODE: highlight the entire symbol (opening + content + closing)
  */
-static bool
+static pm_visit_result_t
 highlight_visit_node(const pm_node_t *node, void *data)
 {
     highlight_data_t *hd = (highlight_data_t *)data;
@@ -191,25 +195,24 @@ highlight_visit_node(const pm_node_t *node, void *data)
         const pm_call_node_t *call = (const pm_call_node_t *)node;
         /* Skip variable-style calls (bare identifier without receiver or parens) */
         if (call->base.flags & PM_CALL_NODE_FLAGS_VARIABLE_CALL) break;
-        highlight_region(hd, call->message_loc.start, call->message_loc.end,
-                         HIGHLIGHT_METHOD);
+        highlight_loc(hd, call->message_loc, HIGHLIGHT_METHOD);
         break;
     }
     case PM_DEF_NODE: {
         const pm_def_node_t *def = (const pm_def_node_t *)node;
-        highlight_region(hd, def->name_loc.start, def->name_loc.end,
-                         HIGHLIGHT_METHOD);
+        highlight_loc(hd, def->name_loc, HIGHLIGHT_METHOD);
         break;
     }
     case PM_SYMBOL_NODE: {
         const pm_symbol_node_t *sym = (const pm_symbol_node_t *)node;
-        /* Cover the entire symbol: opening (`:`) through value and closing */
-        const uint8_t *start = sym->opening_loc.start;
-        const uint8_t *end   = sym->value_loc.end;
-        if (sym->closing_loc.end != NULL && sym->closing_loc.end > end) {
-            end = sym->closing_loc.end;
+        /* Cover the entire symbol: opening (`:`) through content and closing */
+        size_t start = sym->content_loc.start;
+        size_t end   = (size_t)sym->content_loc.start + sym->content_loc.length;
+        if (sym->opening_loc.length > 0) start = sym->opening_loc.start;
+        if (sym->closing_loc.length > 0) {
+            size_t cend = (size_t)sym->closing_loc.start + sym->closing_loc.length;
+            if (cend > end) end = cend;
         }
-        if (start == NULL) start = sym->value_loc.start;
         highlight_region(hd, start, end, HIGHLIGHT_SYMBOL);
         break;
     }
@@ -217,18 +220,19 @@ highlight_visit_node(const pm_node_t *node, void *data)
         break;
     }
 
-    return true;
+    return PM_VISIT_DESCEND;
 }
 
 static void
-highlight_callback(void *data, pm_parser_t *parser, pm_token_t *token)
+highlight_callback(pm_parser_t *parser, pm_token_t *token, void *data)
 {
     highlight_data_t *hd = (highlight_data_t *)data;
     uint8_t category = token_type_to_category(token->type);
     if (category == HIGHLIGHT_DEFAULT) return;
 
-    size_t start = (size_t)(token->start - parser->start);
-    size_t end   = (size_t)(token->end   - parser->start);
+    const uint8_t *base = pm_parser_start(parser);
+    size_t start = (size_t)(token->start - base);
+    size_t end   = (size_t)(token->end   - base);
     if (start > hd->size) return;
     if (end > hd->size) end = hd->size;
 
@@ -269,19 +273,16 @@ fmrb_syntax_highlight_line(const char *src, size_t len, uint8_t *out_map)
         .source = (const uint8_t *)src,
     };
 
-    pm_parser_t parser;
-    pm_parser_init(&parser, (const uint8_t *)src, len, NULL);
+    /* Prism 2: the tree lives in an arena, freed in one piece with it, and
+       the parser is opaque (made and freed by Prism). */
+    pm_arena_t *arena = pm_arena_new();
+    pm_parser_t *parser = pm_parser_new(arena, (const uint8_t *)src, len, NULL);
+    pm_parser_lex_callback_set(parser, highlight_callback, &hd);
 
-    pm_lex_callback_t lex_cb = {
-        .data = &hd,
-        .callback = highlight_callback,
-    };
-    parser.lex_callback = &lex_cb;
-
-    pm_node_t *root = pm_parse(&parser);
+    pm_node_t *root = pm_parse(parser);
     pm_visit_node(root, highlight_visit_node, &hd);
-    pm_node_destroy(&parser, root);
-    pm_parser_free(&parser);
+    pm_parser_free(parser);
+    pm_arena_free(arena);
     return 0;
 }
 

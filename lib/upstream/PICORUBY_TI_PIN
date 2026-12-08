@@ -5,10 +5,11 @@
 #   the engine -- no external checkout required.
 # - The clone is NOT recursive on purpose: picoruby-ti carries its own
 #   lib/prism submodule, but the firmware parses with the prism bundled in
-#   mruby-compiler (both are prism 1.9.0).
+#   mruby-compiler (Prism 2 since picoruby 39c6c132984c; the fork's own
+#   lib/prism is not used).
 # - fmrb-dev is the integration branch of the fork (upstream-candidate work
 #   lives on fmrb-inheritance). To update: push the fork, bump the commit
 #   here, re-run `rake ti:setup`.
 repo: https://github.com/kishima/picoruby-ti.git
-branch: fmrb-dev
-commit: 5c5a04cf07daf9af8cc5327fb102c9e23f2eb1d3
+branch: prism2
+commit: 278f52529fc83f992ad6a507016705b776fb93f3
