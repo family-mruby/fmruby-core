@@ -151,6 +151,9 @@ else()
         ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-adc/ports/esp32/adc.c
         ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-spi/ports/esp32/spi.c
         ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-rng/ports/esp32/rng.c
+        # picorb_random_bytes() behind mrb_hal_urandom (Random.urandom), for
+        # picoruby-random, which mbedtls and net-websocket depend on
+        ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-random/ports/esp32/random.c
         ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-pwm/ports/esp32/pwm.c
         ${CMAKE_CURRENT_SOURCE_DIR}/../../lib/upstream/picoruby-rmt-proxy/rmt.c
         ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-watchdog/ports/esp32/watchdog.c
