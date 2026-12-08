@@ -116,8 +116,18 @@ typedef int8_t fmrb_mem_handle_t;
 // full -- the host died during require with no exception to show for it.
 #define FMRB_MEM_POOL_SIZE_USER_APP (1024*1024)
 #define FMRB_MEM_POOL_SIZE_USER_APP_LARGE (2048*1024)
-#else
+#elif defined(FMRB_HW_FAMILY_MINI)
 #define FMRB_MEM_POOL_SIZE_USER_APP (500*1024)
+#define FMRB_MEM_POOL_SIZE_USER_APP_LARGE (1024*1024)
+#else
+// Retro: 32 KB over the 500 KB the other S3 boards keep. mruby's own gems
+// (enum-ext, hash-ext, data, struct, fiber, enumerator ...) put a fresh VM
+// 7.7 KB higher, and the Board Tour then ran at 71% of 500 KB, past the 70%
+// where the collector starts to churn; 532 KB puts it back at 67%
+// (doc/picoruby_sync/report/y5.md 4, 8.1). Every S3 pool is static, so this
+// is 32 KB of the 1.2 MB of PSRAM heap left with three apps open, and the
+// number of apps and the large pools stay as they are (report/y5b.md).
+#define FMRB_MEM_POOL_SIZE_USER_APP (532*1024)
 #define FMRB_MEM_POOL_SIZE_USER_APP_LARGE (1024*1024)
 #endif
 // Editor document arena. 1MB holds a ~700KB source file with the line index and

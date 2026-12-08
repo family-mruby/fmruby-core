@@ -14,8 +14,8 @@ Spinel 側は [spinel_aot/spinel_gc_notes.md](spinel_aot/spinel_gc_notes.md)。
 - **GC は VM ごと**である。`GC.stat` は**それを呼んだ VM のもの**しか返さない。
   アプリ・desktop・kernel はそれぞれ別の mrb_state を持つ。
 - **ヒープはプール固定**である。アプリは `FMRB_MEM_POOL_SIZE_USER_APP`
-  (Retro 500 KB、Modern 1 MB、Linux sim とブラウザ版 1.5 MB)、
-  `large_memory = 1` を .toml に書いたアプリだけその 2 倍
+  (Retro 532 KB、Headless 500 KB、Modern 1 MB、Linux sim とブラウザ版 1.5 MB)、
+  `large_memory = 1` を .toml に書いたアプリだけ大きい方 (S3 は 1 MB、ほかは 2 倍)
   (`components/fmrb_common/include/fmrb_mem_config.h`、機種別の表と
   NoMemoryError の読み方は [app_memory.md](app_memory.md))。**足りなく
   なっても伸びない**。

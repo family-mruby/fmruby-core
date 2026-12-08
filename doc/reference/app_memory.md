@@ -1,6 +1,6 @@
 # アプリのメモリ (VM プール)
 
-> 状態: 完了 | 更新: 2026-11-26 | mruby アプリの VM プールの大きさ (機種別)、`.app.toml` の `large_memory`、何が尽きると NoMemoryError になるか (総量ではなく一続きの空き)、ログでの見方、コンパイルの山の実測 (麻雀の卓)
+> 状態: 完了 | 更新: 2026-12-09 | mruby アプリの VM プールの大きさ (機種別)、`.app.toml` の `large_memory`、何が尽きると NoMemoryError になるか (総量ではなく一続きの空き)、ログでの見方、コンパイルの山の実測 (麻雀の卓)
 
 この文書は mruby で動くユーザアプリの VM プールを扱う。GC の観測と調整は
 [gc_monitoring.md](gc_monitoring.md)、内蔵 RAM (タスクのスタックなど) は
@@ -15,16 +15,21 @@ mruby のヒープ、コンパイラ、`require` したファイルの中身は�
 
 | 構成 | 通常 | `large_memory = 1` | 置き場所 |
 |---|---|---|---|
-| Retro (S3) | 500 KB | 1 MB | PSRAM |
+| Retro (S3、NARYAv3) | 532 KB (544,768 B) | 1 MB | PSRAM |
+| Headless (S3、StickS3・AtomS3R) | 500 KB | 1 MB | PSRAM |
 | Modern (P4: Tab5, NARYAv4) | 1 MB | 2 MB | PSRAM |
 | Linux sim (64 ビット) | 1.5 MB | 3 MB | ホストのメモリ |
 | ブラウザ版 (wasm、32 ビット) | 1.5 MB | 3 MB | ホストのメモリ |
 
 - 定義は `components/fmrb_common/include/fmrb_mem_config.h`。
+- Retro の通常のプールは 2026-12-09 に 500 KB から 32 KB 広げた。mruby の gem (enum-ext・hash-ext・data・struct・
+  fiber・enumerator ほか) を入れて VM が開いた直後に 7.7 KB 増え、Board Tour の実行中が 7 割を超えたため
+  (doc/picoruby_sync/report/y5.md・y5b.md)。S3 のプールは全部静的なので、PSRAM のヒープの空きが 32 KB 減るだけで、
+  同時に動くアプリの数と大きい方は変わらない。
 - プールは起動のときに空いているものを渡し、アプリの枠が空くまで持たせる
   (枠の番号とは結び付けない。`main/app/fmrb_app.c` の `pick_user_pool`)。
 - **S3 の端末 (NARYAv3・StickS3・AtomS3R)**: 通常 1 つと `large_memory` 用
-  2 つ、すべて静的 (PSRAM 2.5 MB)。`large_memory = 1` のアプリは空いている
+  2 つ、すべて静的 (PSRAM 約 2.5 MB)。`large_memory = 1` のアプリは空いている
   大きい方を取る。それ以外は通常のプールを取り、ふさがっていれば空いている
   大きい方を取る。**同時に動くユーザアプリは 3 つまで**。3 つとも使われて
   いると「No free app slot」で断られる (ログは `No free app memory pool`)。
