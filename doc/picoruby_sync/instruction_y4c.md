@@ -1,6 +1,6 @@
 # Y4c の指示: コンパイルの後に構文木の領域を返す、regress:size にファームだけ測る口
 
-> 状態: 進行中 | 更新: 2026-12-08 | Prism 2 の構文木の arena がアプリの終わりまで VM プールに残る件 (report/y4a.md) を直し、VM プールの増えを develop 並みに戻す
+> 状態: 完了 | 更新: 2026-12-08 | report/y4c.md。 Prism 2 の構文木の arena がアプリの終わりまで VM プールに残る件 (report/y4a.md) を直し、VM プールの増えを develop 並みに戻す
 
 計画は plan.md、測定は report/y4a.md (VM プールの表、約 94 KB の内訳、ユーザに決めてもらうことの 1 と 7)。
 

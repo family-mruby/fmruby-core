@@ -158,3 +158,12 @@ Transfer 814,352)。Retro のカーネル・デスクトップ・エディタは
 - VM を開いた直後の +54 KB (y4a の (a)、ほぼ sim の GC のページの段差)。ESP32 (ページ 128 個) では小さい見込みで、Y4b で実機を測る。
 - 上流への提案 (2 章の末尾) を候補の台帳に足すか。
 - 基準 (size・run) は更新していない。run の基準を develop から branch に移すのはユーザに表を見せてから。
+
+## 親の検収 (2026-12-08)
+
+- fmrb_app.c の差分を読んだ。元の `mrc_create_task` は `mrc_resolve_intern`・`mrb_proc_new`・`proc->c = NULL`・`mrb_create_task` の 4 つだけで、
+  直しはそれを分けて、intern の直後に文脈を返す形。親が `rake regress` を流し直した: host 44/44、描画の記録 312/312。個人の値なし。
+- 注意 (今回増えた危険ではない): 新しい mruby には記号の GC がある (MRB_SYMBOL_MAX 4096、動的な記号がそれを超えた intern のときに走る)。
+  intern の途中や、intern から mrb_proc_new までの間に走ると、まだ proc に持たれていない irep の記号は印が付かない。元の
+  `mrc_create_task` と picoruby-eval も同じ順なので、上流でも同じ。アプリの起動の時点で 4096 に届くことはまず無い。
+  上流に知らせる価値があるかは追従の後に見る。
