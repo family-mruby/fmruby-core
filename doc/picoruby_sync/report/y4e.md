@@ -8,7 +8,7 @@
 
 | 項目 | 結果 |
 |---|---|
-| 文脈を持っていた理由 (1 章) | もう無い。前は記号の intern を Sandbox#execute まで遅らせていて、そのとき定数の表が要った。上流の 760917ba が intern をコンパイルの時に移したが、文脈を返す所は「次の compile」と「Sandbox の GC」のまま残った |
+| 文脈を持っていた理由 (1 章) | もう無い。前はシンボルの intern を Sandbox#execute まで遅らせていて、そのとき定数の表が要った。上流の 760917ba が intern をコンパイルの時に移したが、文脈を返す所は「次の compile」と「Sandbox の GC」のまま残った |
 | 直し方 (2 章) | `sandbox_compile_sub` の最後 (intern と options の受け渡しの後) と、`Sandbox.new` の `mrc_create_task` の後で文脈を返す。lib/upstream/patch/picoruby-sandbox/src/mruby/sandbox.c (whole-file copy、"fmrb: fix" 2 か所) |
 | picoruby-require | 文脈を別に持っていない。`require` は 1 回ごとに `Sandbox.new('require')` → `load_file(inline: true)` → `close` で、文脈は Sandbox の直しで返る |
 | VM プール (3 章) | Services (GC の前) 646,400 → 563,376 (-83,024)。PicoRuby demo (require 1 つ) 648,672 → 631,808 (-16,864)。Shell の irb は変わらない (5 行の後 585,880 → 585,960) |
@@ -26,8 +26,8 @@ picoruby-sandbox (src/mruby/sandbox.c) の `SandboxState` は `mrc_ccontext *cc`
 
 | 読みうるもの | 今の作り | 文脈が要るか |
 |---|---|---|
-| 記号 (irep の syms・lv・debug info のファイル名) | `sandbox_compile_sub` の中で `mrc_resolve_intern` 済み (VM の記号になり、名前は写される。y4c 1.2) | 要らない |
-| irb の局所変数を次の行に渡す options | compile の直後に `ss->options` へ戻し、`cc->options = NULL`。`Sandbox#result` は irep の lv (VM の記号) から作り直す | 要らない |
+| シンボル (irep の syms・lv・debug info のファイル名) | `sandbox_compile_sub` の中で `mrc_resolve_intern` 済み (VM のシンボルになり、名前は写される。y4c 1.2) | 要らない |
+| irb の局所変数を次の行に渡す options | compile の直後に `ss->options` へ戻し、`cc->options = NULL`。`Sandbox#result` は irep の lv (VM のシンボル) から作り直す | 要らない |
 | `remove_lv` | compile の中で済む | 要らない |
 | コンパイルのエラー (diagnostics) | 誰も読まない。失敗の時は前から文脈をその場で返していた。Shell は「Error: Compilation failed」、require は「<path>: compile failed」を自分で出す | 要らない |
 | execute・run_inline・result・error | irep と task だけを読む | 要らない |
@@ -56,7 +56,7 @@ mruby/c の版 (src/mrubyc/sandbox.c) は Family mruby では使わないので�
 
 rakelib/setup.rake の「(sandbox.c patch dropped: ...)」の行を、写しの行と理由・「上流が直したら外す」の注釈に置き換えた。
 
-記号の GC (y4c の検収の注意) について: intern から proc が irep を持つまでの順は変えていない
+シンボルの GC (y4c の検収の注意) について: intern から proc が irep を持つまでの順は変えていない
 (compile の後は `sandbox_hold_irep` が proc を作る。上流の 576b2f09)。文脈を返すのはその間の確保を増やさない。
 
 上流に出せる形: そのまま出せる (`sandbox_compile_sub` と `mrb_sandbox_initialize` に 1 行ずつ)。RAM の小さい

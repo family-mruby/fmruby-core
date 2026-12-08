@@ -1,14 +1,14 @@
 # Y3 の指示: 内蔵 RAM の増えを戻し、周辺の残りを片付ける
 
-> 状態: 完了 | 更新: 2026-12-08 | report/y3.md。 `$!` で .data に落ちた記号の表 (約 7 KB) を const に戻す、CMake の src/machine.c、内蔵 RAM を develop と同じ条件で比べる
+> 状態: 完了 | 更新: 2026-12-08 | report/y3.md。 `$!` で .data に落ちたシンボルのリスト (約 7 KB) を const に戻す、CMake の src/machine.c、内蔵 RAM を develop と同じ条件で比べる
 
 計画は plan.md、直前の段は report/y2c.md (5 章が `$!` の調べ、Y4 に回したもの)。Y1 の見立てでは Y3 は
 Spinel・picoruby-ti・HAL の合わせだったが、Y2 の中でほぼ済んだ。Y3 は Y2c で見つかった残りを扱う。
 
 ## やること
 
-1. **`$!` の記号の表を const に戻す (y2c.md 5 章の (a)+(b))**。新しい mruby-compiler は rescue と ensure のたびに
-   `$!` を読み書きし、`$!` に C で書ける presym の名前が無いので、それを含む irep の記号の表が const にならず
+1. **`$!` のシンボルのリストを const に戻す (y2c.md 5 章の (a)+(b))**。新しい mruby-compiler は rescue と ensure のたびに
+   `$!` を読み書きし、`$!` に C で書ける presym の名前が無いので、それを含む irep のシンボルのリストが const にならず
    .data (内蔵 RAM) に置かれる (NARYAv3 で 7032 B、使う箇所 123)。
    - presym.rb・scanning.h・cdump.c に `$!` の名前を足す (a)。cdump.c に識別子の gvar の枝を足す (b)。
      上書きは lib/upstream の patch (whole-file copy) で、setup.rake のコメントに理由と「上流が取り込んだら外す」を書く。

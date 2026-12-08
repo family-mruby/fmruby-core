@@ -262,7 +262,7 @@ Machine_sleep_gpio、04c3cfb4)、**Kernel#trap と POSIX の SIGINT** (869c3c2d)
 - 31 (src/machine.c): 上流の版を取るだけなら要らないが、**ESP32 では CMake
   (components/picoruby-esp32/CMakeLists.txt 147 行) が src/machine.c を別にコンパイルしている** (rake の libmruby にも
   入る)。新しい版は `PICORB_ALLOC_ESTALLOC` のとき mrb_basic_alloc_func などを同じ .o に持つので、
-  CMake 側の define 次第で、アロケータの記号を取りに libmruby の machine.o が引かれ、machine の記号が二重になる
+  CMake 側の define 次第で、アロケータのシンボルを取りに libmruby の machine.o が引かれ、machine のシンボルが二重になる
   おそれがある。リンクしてみないと決められない。CMake 側から外せるか、alloc を別ファイルに分けるかを Y2 で決める。
 - 32 (src/mruby/machine.c): 上流の変化は、`io_wait_for_input` で GC を一歩進める (`mrb_gc_scheduler_pending`・
   `mrb_gc_step`、新しい mruby の API)、sleep の新 API と `machine_sleep_raise_unless_ok`、board_millis と uptime_us を
@@ -300,7 +300,7 @@ Machine_sleep_gpio、04c3cfb4)、**Kernel#trap と POSIX の SIGINT** (869c3c2d)
    なく Prism 2 への移行も含む (fork 側の作業。範囲外なので数えていない)。
 5. **コンパイラの static な状態がタスクの間で共有される。** 新しい mruby-compiler には parse ごとの
    `presym_ids` (static な配列) が増え、global_mrb と合わせて、`MRC_USE_THREAD_LOCAL` を定義しないと
-   **2 つのタスクが同時に compile すると互いの記号の番号を読む**。Family はアプリごとにタスクがあり同時に
+   **2 つのタスクが同時に compile すると互いのシンボルの番号を読む**。Family はアプリごとにタスクがあり同時に
    compile しうるので、全部の build config で `MRC_USE_THREAD_LOCAL` を定義すべき (ESP-IDF と Linux の
    FreeRTOS は `__thread` が効く。Family の ccontext.c の写しがすでに `static __thread` を使っている)。
    定義しない場合は今より悪くなる。

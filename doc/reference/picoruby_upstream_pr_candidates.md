@@ -298,8 +298,9 @@ Handshake` と返すので `HandshakeError: Invalid handshake response` にな�
   `mrc_create_task` の後と `sandbox_compile_sub` の終わりに `free_ccontext` を 1 行ずつ。Services で GC までに約 83 KB
   (doc/picoruby_sync/report/y4e.md)。手元は lib/upstream/patch/picoruby-sandbox。
 - **r2p2 などの呼び手が `mrc_create_task` の後も文脈を持つ**: 同じ種類 (doc/picoruby_sync/report/y4c.md 2 章)。
+- **attr のメソッドが読みと書きで別々に Env を持つ** (mruby の class.c): 共有すれば VM ごとに約 2.4 KB (Retro、doc/picoruby_sync/report/y4f.md 5 章)。
 - **コンパイラの NULL の守り・cdump.c の const・build.rb の version.c**: y1_b.md の 8。
-- **`$!` に presym の名前が無く、rescue・ensure を含む irep の記号の表が const にならない** (mruby・mruby-compiler):
+- **`$!` に presym の名前が無く、rescue・ensure を含む irep のシンボルのリストが const にならない** (mruby・mruby-compiler):
   doc/picoruby_sync/report/y3.md。
 
 ## fmrb固有でPRに含めないもの

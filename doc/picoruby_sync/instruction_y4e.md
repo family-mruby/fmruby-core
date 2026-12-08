@@ -1,13 +1,13 @@
 # Y4e の指示: require と Shell の Sandbox もコンパイルの後に構文木を返す
 
-> 状態: 進行中 | 更新: 2026-12-08 | y4b.md 7 章の 2。Services の VM プールが +109 KB (GC で 441 KB に戻る) の元
+> 状態: 完了 | 更新: 2026-12-08 | report/y4e.md。 y4b.md 7 章の 2。Services の VM プールが +109 KB (GC で 441 KB に戻る) の元
 
 計画は plan.md、直前の段は report/y4b.md (7 章の 2) と report/y4c.md (アプリの本体で同じ種類を直した)。
 
 ## やること
 
 1. picoruby-sandbox (require・Shell が使う) が、コンパイルの文脈 (mrc_ccontext、Prism 2 の構文木の arena を持つ) を、
-   Sandbox のオブジェクトが GC で掃除されるまで持っている。y4c と同じく、コンパイルの後 (記号を VM に intern した後) に
+   Sandbox のオブジェクトが GC で掃除されるまで持っている。y4c と同じく、コンパイルの後 (シンボルを VM に intern した後) に
    文脈を返す形にする。
    - 先に確かめること: Sandbox が文脈を持ち続ける理由 (同じ文脈で次の compile をする、エラーの位置を読む など)。
      理由があれば、構文木の arena だけを先に返せる形にする。

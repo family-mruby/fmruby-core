@@ -1,6 +1,6 @@
 # Y4c の報告: コンパイルの後に構文木の領域を返す、regress:size にファームだけ測る口 (2026-12-08)
 
-> 状態: 完了 | 更新: 2026-12-08 | アプリの本体をコンパイルした文脈 (構文木の arena ごと) を、記号を VM に写した直後に返すようにした。mruby のアプリの VM プールは直す前より 9〜169 KB 減り、Kamon・MML・FlappyDemo は develop 並み (+0.3〜+0.5 KB、FlappyDemo は -9.6 KB) に戻った。regress:size に FIRMWARE_ONLY=1 を足し、全 5 機種を測れた (内蔵 RAM の増えなし)。regress・checkpoint WEB=0 通過
+> 状態: 完了 | 更新: 2026-12-08 | アプリの本体をコンパイルした文脈 (構文木の arena ごと) を、シンボルを VM に写した直後に返すようにした。mruby のアプリの VM プールは直す前より 9〜169 KB 減り、Kamon・MML・FlappyDemo は develop 並み (+0.3〜+0.5 KB、FlappyDemo は -9.6 KB) に戻った。regress:size に FIRMWARE_ONLY=1 を足し、全 5 機種を測れた (内蔵 RAM の増えなし)。regress・checkpoint WEB=0 通過
 
 指示は ../instruction_y4c.md。測定と原因は y4a.md (1.3)。
 
@@ -8,8 +8,8 @@
 
 | 項目 | 結果 |
 |---|---|
-| arena を指していたもの (1 章) | irep の記号の表 (syms)・局所変数の表 (lv)・debug info のファイル名。どれも prism の定数の番号 (pm_constant_id_t) のままで、名前のバイトは文脈の 2 つの arena (構文木の node_arena と、parser の metadata_arena) にある。iseq・pool の文字列・子の irep・行の表は別に確保されていて arena を指さない |
-| 直し方 (2 章) | `mrc_resolve_intern` (記号を VM に intern、名前は写される) をコンパイルの直後に呼び、その場で `mrc_ccontext_free`。タスクは `mrb_proc_new` と `mrb_create_task` で作る (`mrc_create_task` から intern を除いた形)。picoruby-eval が eval ごとにしている順と同じ。上流のファイルは変えていない (lib/upstream の上書きは増えない) |
+| arena を指していたもの (1 章) | irep のシンボルのリスト (syms)・局所変数の表 (lv)・debug info のファイル名。どれも prism の定数の番号 (pm_constant_id_t) のままで、名前のバイトは文脈の 2 つの arena (構文木の node_arena と、parser の metadata_arena) にある。iseq・pool の文字列・子の irep・行の表は別に確保されていて arena を指さない |
+| 直し方 (2 章) | `mrc_resolve_intern` (シンボルを VM に intern、名前は写される) をコンパイルの直後に呼び、その場で `mrc_ccontext_free`。タスクは `mrb_proc_new` と `mrb_create_task` で作る (`mrc_create_task` から intern を除いた形)。picoruby-eval が eval ごとにしている順と同じ。上流のファイルは変えていない (lib/upstream の上書きは増えない) |
 | VM プール (3 章) | Kamon 631,472 → 508,432 (develop 507,944)、MML 591,440 → 502,104 (develop 501,776)、FlappyDemo 696,240 → 527,104 (develop 536,752)。残りの差は y4a の (a) (VM を開いた直後の +54 KB) |
 | regress:size の口 (4 章) | `rake regress:size FIRMWARE_ONLY=1`。`rake build:esp32` に `FMRB_FIRMWARE_ONLY=1` を渡し、`idf.py app partition-table` だけ流す |
 | 確認 (5 章) | `rake regress` 通過、`regress:run` は基準 (develop) との比べで FAIL のまま (基準は更新していない)、`regress:checkpoint WEB=0` 通過、`regress:size ALL=1 FIRMWARE_ONLY=1` は 5 機種とも内蔵 RAM の増えなし |
@@ -30,7 +30,7 @@ picoruby の mruby-compiler (Prism 2) の文脈 `mrc_ccontext` は、返すま�
 codegen の irep の各部 (iseq、pool、文字列の pool の値、子の irep の表、catch の表、debug info と行の表) は
 mrc_malloc で 1 つずつ確保され、文字列の値は `new_lit_str` が写している。arena に置かれるのは木と定数の表だけ。
 
-### 1.2 番号を記号にする所
+### 1.2 番号をシンボルにする所
 
 `mrc_create_task` (picoruby-mruby の src/mrc_utils.c) の最初の `mrc_resolve_intern` が、irep の木を全部たどり、
 `syms`・`lv`・debug info のファイル名を定数の表から引いて `mrb_intern` する。mruby の `mrb_intern` は名前を写す
@@ -52,7 +52,7 @@ irep は文脈のどこも指さない。
 mruby の `mrb_load_string` の道 (mruby-compiler の src/mruby_compat.c) は、irep を一度バイト列に dump し、
 `mrb_read_irep_buf` で VM の irep に読み直してから (名前は intern で写る)、mrc の irep と文脈を返す
 (`mrb_generate_code`→`mrb_parser_free`)。文脈をコンパイルの後に返す点は同じ。fmrb_app は dump と読み直しをせず、
-picoruby-eval と同じく `mrc_resolve_intern` で記号だけ写す (読み直しは irep をもう 1 つ作るので、一時的に倍の量が要る)。
+picoruby-eval と同じく `mrc_resolve_intern` でシンボルだけ写す (読み直しは irep をもう 1 つ作るので、一時的に倍の量が要る)。
 
 ## 2. 直し方
 
@@ -65,7 +65,7 @@ picoruby-eval と同じく `mrc_resolve_intern` で記号だけ写す (読み直
    try の外で intern していて、そこで尽きると受け手が無く abort になりえた。
 3. 成功したら `mrc_ccontext_free(cc)`。その後に「VM pool after compile」の行を出す (develop と同じく、木を返した後の量)。
 4. タスクは `mrb_proc_new` → `proc->c = NULL` → `mrb_create_task` (`mrc_create_task` から intern を除いたもの)。
-   intern と proc の間に intern は無いので、記号の GC (intern のときだけ走る) が名前を取ることは無い。
+   intern と proc の間に intern は無いので、シンボルの GC (intern のときだけ走る) が名前を取ることは無い。
 5. `destroy_vm` の文脈の解放と、`fmrb_app_task_context_t` の `mrc_cc` を消した。
 
 上流のファイルは変えていないので、lib/upstream の上書きと setup.rake は変わらない。
@@ -163,7 +163,7 @@ Transfer 814,352)。Retro のカーネル・デスクトップ・エディタは
 
 - fmrb_app.c の差分を読んだ。元の `mrc_create_task` は `mrc_resolve_intern`・`mrb_proc_new`・`proc->c = NULL`・`mrb_create_task` の 4 つだけで、
   直しはそれを分けて、intern の直後に文脈を返す形。親が `rake regress` を流し直した: host 44/44、描画の記録 312/312。個人の値なし。
-- 注意 (今回増えた危険ではない): 新しい mruby には記号の GC がある (MRB_SYMBOL_MAX 4096、動的な記号がそれを超えた intern のときに走る)。
-  intern の途中や、intern から mrb_proc_new までの間に走ると、まだ proc に持たれていない irep の記号は印が付かない。元の
+- 注意 (今回増えた危険ではない): 新しい mruby にはシンボルの GC がある (MRB_SYMBOL_MAX 4096、動的なシンボルがそれを超えた intern のときに走る)。
+  intern の途中や、intern から mrb_proc_new までの間に走ると、まだ proc に持たれていない irep のシンボルは印が付かない。元の
   `mrc_create_task` と picoruby-eval も同じ順なので、上流でも同じ。アプリの起動の時点で 4096 に届くことはまず無い。
   上流に知らせる価値があるかは追従の後に見る。

@@ -34,7 +34,7 @@ mruby.h は `MRB_METHOD_CACHE_SIZE` があれば `MRB_NO_METHOD_CACHE` を外す
 ### 1.2 VM ごとの増え
 
 ESP32 と同じ define (`MRB_INT64`・`MRB_NO_BOXING`・`MRB_32BIT`・task・debug hook・safepoint hook) で `sizeof(mrb_state)` を
-32 ビットで測った: **9,048 → 10,328 B (+1,280 B)**。キャッシュの 1 件 (`struct mrb_cache_entry`: クラス 2 つ・記号・
+32 ビットで測った: **9,048 → 10,328 B (+1,280 B)**。キャッシュの 1 件 (`struct mrb_cache_entry`: クラス 2 つ・シンボル・
 `mrb_method_t`、どれも 4 バイト) は 20 B で、xtensa・riscv32 でも同じ。mrb_state は VM プールの中 (P4 は PSRAM、S3 も
 アプリのプール) にあり、内蔵 RAM の静的な領域は増えない (4 章)。
 

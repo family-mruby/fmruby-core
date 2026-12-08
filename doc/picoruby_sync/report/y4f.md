@@ -208,3 +208,12 @@ regress:run の sim の値 (used、B。y4e は y4e.md 3 章、develop は基準)
   内容に戻した (MD5 で確かめた)。/home の控えは ~/asterism_keys/devices/ の下に 2 つ (消していない)。capture を止め、lend して、
   ポートの電源を切った。ほかの板 (Tab5・P4-Nano)・WROVER には触れていない。
 - 道具: fmrb_app.c の行・gem_init の生成の口は消した (fmruby-core の作業の木に残っていない)。develop の写し (tmp/ の下) は消した。
+
+## 親の検収 (2026-12-08)
+
+- コミット 2 つ (+report)。個人の値なし。実機は USB ホスト PC に返り、電源が切れている。
+- メソッドの表を縮める直し: mruby f601369b9 の mrb_mt_tbl は `mrb_mt_entry` (値・シンボル・flags の組) の配列なので、
+  件数 (size) に縮めても欠けるものはない。後でメソッドを足すと MT_ALLOC から倍々に伸びる作りもそのまま。ROM の表は飛ばしている。
+- private def への書き換えは、全 302 モジュールで見える範囲が前と同じことをサブが確かめている。
+- 親が `rake regress` を流し直した: host 44/44、描画の記録 290/290。
+- 5 章の選択は全部「今のまま」が推奨で、Y5 で gem を足すときに一緒に決める。attr の Env の共有は上流の候補の台帳に足した。

@@ -20,7 +20,7 @@
 親に判断してほしいこと:
 
 1. **内蔵 RAM が libmruby で約 7 KB 増えた** (S3 で +7220 B、P4 で +7464〜7696 B)。新しい mruby-compiler が rescue と
-   ensure のたびに `$!` を読み書きし、`$!` は C の名前の付いた presym を持たないので、それを含む irep の記号の表が
+   ensure のたびに `$!` を読み書きし、`$!` は C の名前の付いた presym を持たないので、それを含む irep のシンボルのリストが
    const にならず .data (内蔵 RAM) に置かれる。直し方の案と、上書きが増えることは 5 章。止まる条件 (リンクが通らない)
    には当たらないので、手を入れずに記録だけした。
 2. ATOMS3R・STICKS3 の app の区画の空きが 3% (約 150 KB) まで減った (3.1)。
@@ -115,7 +115,7 @@ lib/upstream/family_mruby_ckpt_table.rb は手を入れずに通った。
 
 | 残件 | 結果 |
 |---|---|
-| CMake が src/machine.c を別にコンパイルしている件 | 記号は二重にならない。CMake の側は `PICORB_VM_MRUBY` も `PICORB_ALLOC_ESTALLOC` も持たないので、その object には `debug_printf` だけが入る。libmruby の machine.o (alloc.c と mruby/machine.c を含む) が先に `debug_printf` を出すので、CMake の object はリンクで引かれない (map で確認: `debug_printf` は libmruby.a(machine.o))。今は無害な重複。リンクの順が変わると二重定義になりうるので、Y4 で CMake の側から外すか決める (ソースはどちらにしても libmruby で組まれる) |
+| CMake が src/machine.c を別にコンパイルしている件 | シンボルは二重にならない。CMake の側は `PICORB_VM_MRUBY` も `PICORB_ALLOC_ESTALLOC` も持たないので、その object には `debug_printf` だけが入る。libmruby の machine.o (alloc.c と mruby/machine.c を含む) が先に `debug_printf` を出すので、CMake の object はリンクで引かれない (map で確認: `debug_printf` は libmruby.a(machine.o))。今は無害な重複。リンクの順が変わると二重定義になりうるので、Y4 で CMake の側から外すか決める (ソースはどちらにしても libmruby で組まれる) |
 | picoruby-random の esp32 の port | `components/picoruby-esp32/CMakeLists.txt` の PICORUBY_SRCS に `picoruby-random/ports/esp32/random.c` を足した。`mrb_hal_urandom` (libmruby の random.o) → `picorb_random_bytes` (libpicoruby-esp32.a の random.c.obj) がつながることを map で確認 |
 | 新しい sleep の API | Family の ports/esp32/machine.c の `Machine_sleep_timer`・`Machine_sleep_gpio` は上流の esp32 の版と同じ (違いは `delay_ms` の `pdMS_TO_TICKS` と `Machine_get_config_int` の Family の 2 つだけ)。include/machine.h の宣言と型が合い、5 機種でコンパイルとリンクが通る |
 | tick と新しい vm.c の確かめの場所 | 4 章 |
@@ -143,21 +143,21 @@ ESP32 の既定は自給でない (`FMRB_TASK_SELF_TICK` が空)。mruby-task �
   3. regress:checkpoint の turns (Task が `Task.pass` で 10 歩を進める) はネイティブ版の自給で通っている。上半分の
      タスクがいる ESP32 では Y4 の regress:boot と regress:checkpoint BOARD= で見る。
 
-## 5. 内蔵 RAM の増え: `$!` の記号の表 (見立てと違った点)
+## 5. 内蔵 RAM の増え: `$!` のシンボルのリスト (見立てと違った点)
 
 y1 は内蔵 RAM の変化を Y4 で測るとしていた。ESP32 のビルドの size-components で libmruby.a の DIRAM だけが
 約 7 KB 増えていたので、--files で中身を見た。
 
 - 増えたのは gem の gem_init.o (mrblib の irep を C にしたもの) の .data で、全部の gem で 7712 B (S3)。
-- 中身は irep の記号の表 (`*_syms_N`)。mruby-compiler の cdump.c は、記号を C の名前 (`MRB_SYM(...)`・`MRB_IVSYM(...)`・
-  `MRB_OPSYM(...)` など、presym の番号を引く macro) で書けるときは表を `const` (フラッシュ) にし、書けない記号が
+- 中身は irep のシンボルのリスト (`*_syms_N`)。mruby-compiler の cdump.c は、シンボルを C の名前 (`MRB_SYM(...)`・`MRB_IVSYM(...)`・
+  `MRB_OPSYM(...)` など、presym の番号を引く macro) で書けるときは表を `const` (フラッシュ) にし、書けないシンボルが
   1 つでもあると表を書き換えられる配列にして、起動のときに `mrb_intern_lit` で埋める。書き換えられる配列は .data に
   置かれ、ESP32 では内蔵 RAM に載る。
 - 新しい mruby-compiler (mruby 7ecfbf628c6a からの同期) の codegen.c は、**rescue と ensure のたびに `$!` を
   保存・設定・復元する** (例外の cause のため)。`$!` は presym には入っているが、C の名前の macro が無い
   (presym.rb は `$` + 識別子なら `MRB_GVSYM__名前`、演算子なら `MRB_OPSYM__名前` を作るが、`$!` はどちらにも当たらない)。
-  このため rescue・ensure を持つ irep の記号の表が全部 const でなくなった。
-- 数えた結果 (NARYAv3 の生成物): 書き換えられる記号の表は全部で 7732 B、そのうち `$!` を含むものが 7456 B、
+  このため rescue・ensure を持つ irep のシンボルのリストが全部 const でなくなった。
+- 数えた結果 (NARYAv3 の生成物): 書き換えられるシンボルのリストは全部で 7732 B、そのうち `$!` を含むものが 7456 B、
   **`$!` だけが理由で const でないものが 7032 B**。`mrb_intern_lit(mrb, "$!")` が 123 か所。ほかの理由
   (`$stdout`・`$LOAD_PATH` など識別子の gvar。cdump.c に gvar の枝が無い) は前からあり、約 300 B。
 - 実行のときの irep (アプリの .rb をその場でコンパイルするもの) は VM のヒープなので関係ない。
@@ -183,7 +183,7 @@ sim (Retro・Modern)・ブラウザ版・ネイティブ版が上がり、エデ
 
 - 「ESP32 で picoruby-random の port が無いとリンクで止まる」(y1_c) は確かめていない。リンクの前に足したので、
   足さなかった場合は見ていない。
-- 「src/machine.c を CMake と libmruby の両方で組むと記号が二重になる」(y1_b の心配) は起きなかった。3.4 の理由。
+- 「src/machine.c を CMake と libmruby の両方で組むとシンボルが二重になる」(y1_b の心配) は起きなかった。3.4 の理由。
 - regress:checkpoint を流している間に CMakeLists.txt を直すと、ネイティブ版の起動の道具が古いビルドとして断る。
   検証を流している間は木を変えない。
 - build:esp32 のログには idf.py の size の要約は出ない (出るのは bin の大きさと区画の空きだけ)。大きさは

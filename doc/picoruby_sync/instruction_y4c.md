@@ -10,7 +10,7 @@
    捨てるまで返さず、`main/app/fmrb_app.c` はその文脈をアプリの終わりまで持つ (y4a.md)。残る量はソースの 4〜10 倍
    (Kamon 約 69 KB、FlappyDemo 約 105 KB)。develop (Prism 1) はコンパイルの後に返していた。
    - 先に確かめること: コンパイルの結果 (irep) や、fmrb_app が文脈を持ち続ける理由 (y4a.md・fmrb_app.c の注釈:
-     mrb_close の後に文脈を捨てる順) が、arena のバイトを指していないか。定数の表 (文字列・記号) が arena を
+     mrb_close の後に文脈を捨てる順) が、arena のバイトを指していないか。定数の表 (文字列・シンボル) が arena を
      指していると y4a.md にある。指しているものは irep の側に写すか、arena だけを先に返せる形にする。
    - 直し方は上流の作りに沿う (上流の mruby 自身のコンパイラでは起きない、と y4a.md にある)。上書きは lib/upstream の
      patch で、setup.rake に理由と「上流が直したら外す」を書く。picoruby の上流に出せる形なら、その旨を report に書く。

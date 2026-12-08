@@ -27,7 +27,7 @@
 4. 全機種をビルドする: NARYAv3 (S3)・TAB5 (P4)・NARYAv4 (P4-Nano)・ATOMS3R・STICKS3。
    `rake clean_all` の後に `FMRB_HW_TARGET=<機種> rake build:esp32`。開発のビルドで足りる。
    y1・y2a の残件:
-   - picoruby-machine の `src/machine.c` を CMake が libmruby とは別にコンパイルしている件で、記号が二重に
+   - picoruby-machine の `src/machine.c` を CMake が libmruby とは別にコンパイルしている件で、シンボルが二重に
      ならないか (リンクで分かる)
    - picoruby-random の esp32 の port (`ports/esp32/random.c`) を `components/picoruby-esp32/CMakeLists.txt` の
      PICORUBY_SRCS に足す

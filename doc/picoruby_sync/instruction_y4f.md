@@ -1,6 +1,6 @@
 # Y4f の指示: Retro の VM の基礎の増えを調べて減らす
 
-> 状態: 進行中 | 更新: 2026-12-08 | ユーザ決定「VM の基礎を調べて減らす」。Retro の小さい区画 (512,000 B) で mruby の VM が開いた直後 62% → 67% (+24 KB)、実行中 73% (report/y4b.md 7 章の 1)
+> 状態: 完了 | 更新: 2026-12-08 | report/y4f.md。 ユーザ決定「VM の基礎を調べて減らす」。Retro の小さい区画 (512,000 B) で mruby の VM が開いた直後 62% → 67% (+24 KB)、実行中 73% (report/y4b.md 7 章の 1)
 
 計画は plan.md、測定は report/y4a.md (sim の内訳: オブジェクト +234 個 (Proc +159、Env +60 ほか)、picoruby-json +3.5 KB、
 picoruby-uri +2 KB、mrb_state +568 B)、report/y4b.md (Retro の実機の値)、report/y4d.md (メソッドキャッシュ +1,280 B)。
