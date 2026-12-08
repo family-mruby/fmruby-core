@@ -13,6 +13,14 @@
 # this board leaves out of its image is listed in
 # config/storage_exclude_atoms3r.txt (storage_exclude_sticks3.txt).
 #
+# 2026-12-08 (doc/picoruby_sync/report/y4d.md): the picoruby/mruby upstream
+# sync grew the firmware by about 200 KB and left 3% free (152 KB). These
+# Headless boards are not used as desktops, so storage gives room to factory:
+# factory 0x630000 (0x10000 to 0x640000, about 13% free), storage 0x1C0000
+# (1792K, 0x640000 to the end of the flash). The storage image of the
+# tracked tree uses 398 blocks (about 1.6 MB), leaving about 200 KB for /home
+# (it was about 0.9 MB).
+#
 # A partition-table change cannot ship as an app-only update: it needs a full
 # flash (bootloader + table + app + storage), which erases /home. `rake
 # flash:app` onto a board still carrying an older table writes an image that
@@ -21,5 +29,5 @@
 # Name,   Type, SubType,  Offset,  Size, Flags
 nvs,      data, nvs,      0x9000,  24K,
 phy_init, data, phy,             ,  4K,
-factory,  app,  factory,  0x10000, 0x580000,
-storage,  data, littlefs, 0x590000, 2496K,
+factory,  app,  factory,  0x10000, 0x630000,
+storage,  data, littlefs, 0x640000, 0x1C0000,
