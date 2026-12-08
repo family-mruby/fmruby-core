@@ -144,7 +144,9 @@ else()
         ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-mruby/lib/mruby/mrbgems/mruby-task/ports/freertos/task_hal.c
         ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-machine/ports/esp32/machine.c
         ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-machine/ports/common/machine.c
-        ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-machine/src/machine.c
+        # (picoruby-machine's src/machine.c is not listed: the rake build
+        # compiles it into libmruby.a with the estalloc allocator, and a second
+        # copy here defined debug_printf and the gem's init/final again)
         ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-io-console/ports/esp32/io-console.c
         ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-env/ports/esp32/env.c
         ${CMAKE_CURRENT_SOURCE_DIR}/../../lib/upstream/picoruby-gpio-proxy/gpio.c
