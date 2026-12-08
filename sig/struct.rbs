@@ -1,0 +1,101 @@
+# 名前つきの欄を持つクラスを作る <<en>> Build a class with named fields
+#
+# `Struct.new(:x, :y)` が新しいクラスを返す。欄は読み書きできる (読むだけなら `Data`)。
+# ブロックを渡すとメソッドを足せる。
+# ```ruby
+# Point = Struct.new(:x, :y)
+# pt = Point.new(1, 2)
+# pt.x += 1
+# pt.to_a  #=> [2, 2]
+# ```
+# <<en>>
+# `Struct.new(:x, :y)` returns a new class. The fields can be read and written
+# (`Data` for read-only ones). A block adds methods.
+# ```ruby
+# Point = Struct.new(:x, :y)
+# pt = Point.new(1, 2)
+# pt.x += 1
+# pt.to_a  #=> [2, 2]
+# ```
+class Struct
+  # 欄の名前からクラスを作る <<en>> Build a class from field names
+  #
+  # `keyword_init: true` で `new(x: 1, y: 2)` の形にする。
+  # ```ruby
+  # Point = Struct.new(:x, :y)
+  # Cfg = Struct.new(:w, :h,
+  #   keyword_init: true)
+  # ```
+  # <<en>>
+  # `keyword_init: true` makes it `new(x: 1, y: 2)`.
+  # ```ruby
+  # Point = Struct.new(:x, :y)
+  # Cfg = Struct.new(:w, :h,
+  #   keyword_init: true)
+  # ```
+  def self.new: (*Symbol fields, ?keyword_init: bool) ?{ () -> untyped } -> Class
+
+  # 欄の名前の配列 <<en>> The field names
+  #
+  # ```ruby
+  # pt.members  #=> [:x, :y]
+  # ```
+  def members: () -> Array[Symbol]
+
+  # 欄の値の配列 <<en>> The field values as an array
+  #
+  # ```ruby
+  # x, y = pt.to_a
+  # ```
+  def to_a: () -> Array[untyped]
+
+  # 欄の値の配列 (to_a と同じ) <<en>> The field values (same as to_a)
+  #
+  # ```ruby
+  # pt.values
+  # ```
+  def values: () -> Array[untyped]
+
+  # 欄の名前と値のハッシュ <<en>> A hash of field names and values
+  #
+  # ```ruby
+  # pt.to_h  #=> {x: 1, y: 2}
+  # ```
+  def to_h: () ?{ (Symbol name, untyped value) -> Array[untyped] } -> Hash[Symbol, untyped]
+
+  # 名前か位置で欄を読む <<en>> Read a field by name or position
+  #
+  # ```ruby
+  # pt[:x]
+  # pt[0]
+  # ```
+  def []: ((Symbol | String | Integer) field) -> untyped
+
+  # 名前か位置で欄に書く <<en>> Write a field by name or position
+  #
+  # ```ruby
+  # pt[:x] = 5
+  # ```
+  def []=: ((Symbol | String | Integer) field, untyped value) -> untyped
+
+  # 欄の値を順に渡す <<en>> Yield each field value
+  #
+  # ```ruby
+  # pt.each { |v| p v }
+  # ```
+  def each: () { (untyped value) -> untyped } -> self
+
+  # 欄の数 <<en>> The number of fields
+  #
+  # ```ruby
+  # pt.size  #=> 2
+  # ```
+  def size: () -> Integer
+
+  # 全部の欄が == か <<en>> Whether every field is ==
+  #
+  # ```ruby
+  # Point.new(1, 2) == Point.new(1, 2)
+  # ```
+  def ==: (untyped other) -> bool
+end

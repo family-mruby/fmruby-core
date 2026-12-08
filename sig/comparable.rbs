@@ -1,0 +1,30 @@
+# 比べられるものに混ぜる道具 <<en>> Helpers for anything that can be compared
+#
+# `<=>` を定義したクラスに `include Comparable` すると、`<`・`between?`・`clamp` などが使える。
+# 数 (`Integer`・`Float`) と `String` は最初から持っている。
+# <<en>>
+# `include Comparable` in a class that defines `<=>` gives it `<`, `between?`,
+# `clamp` and the rest. Numbers (`Integer`, `Float`) and `String` have them already.
+module Comparable
+  # 範囲の中に収める <<en>> Keep it inside a range
+  #
+  # 2 つの端か、範囲を渡す。
+  # ```ruby
+  # x = x.clamp(0, 319)
+  # v = v.clamp(0..100)
+  # ```
+  # <<en>>
+  # Takes the two ends, or a range.
+  # ```ruby
+  # x = x.clamp(0, 319)
+  # v = v.clamp(0..100)
+  # ```
+  def clamp: (untyped min, ?untyped max) -> untyped
+
+  # min 以上 max 以下か <<en>> Whether it is between min and max (inclusive)
+  #
+  # ```ruby
+  # ok = v.between?(1, 9)
+  # ```
+  def between?: (untyped min, untyped max) -> bool
+end

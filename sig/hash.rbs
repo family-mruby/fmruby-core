@@ -2,12 +2,12 @@
 
 # 印 (キー) で値を引く表 <<en>> A table that maps keys to values
 #
-# `Enumerable` を取り込む。無い印は nil で、例外にならず、既定値は渡せない。
-# String の印と Symbol の印は別物。`each_key` はブロックが要る (この版は Enumerator を持たない)。
+# `Enumerable` を取り込む。`[]` で無い印を読むと nil (例外にならない)。無いときの値を
+# 決めるなら `fetch(key, 既定値)` か `Hash.new(既定値)`。String の印と Symbol の印は別物。
 # <<en>>
-# Includes `Enumerable`. A missing key gives nil, not an exception, and a
-# default value cannot be given. A String key and a Symbol key are
-# different. `each_key` needs a block (this build has no Enumerator).
+# Includes `Enumerable`. Reading a missing key with `[]` gives nil, not an
+# exception. For a fallback, use `fetch(key, default)` or `Hash.new(default)`.
+# A String key and a Symbol key are different.
 class Hash
   include Enumerable
   # 等しいかどうか <<en>> Perform equality comparison
@@ -120,14 +120,13 @@ class Hash
 
   # キーを 1 つずつ渡す <<en>> Call the block with each key
   #
-  # **ブロックが要る** (無いと NotImplementedError。この版は Enumerator を持たない)。
+  # ブロックなしは `Enumerator` を返す。
   # 自分自身を返す。
   # ```ruby
   # h.each_key { |k| p k }
   # ```
   # <<en>>
-  # **A block is required** (without one it raises NotImplementedError; this build has
-  # no Enumerator). Returns the hash itself.
+  # Without a block, an `Enumerator`. Returns the hash itself.
   # ```ruby
   # h.each_key { |k| p k }
   # ```
@@ -256,16 +255,21 @@ class Hash
 
   # 自分に他のハッシュを取り込む <<en>> Merge hash destructively
   #
-  # **自分に混ぜる**。
+  # **自分に混ぜる**。いくつでも渡せる。ブロックがあれば、同じキーの値は
+  # `{ |key, old, new| ... }` の値になる。**引数なしは ArgumentError** (CRuby は自分を返す)。
   # ```ruby
   # conf.merge!(user)
+  # sum.merge!(add) { |k, a, b| a + b }
   # ```
   # <<en>>
-  # Merges into this hash.
+  # Merges into this hash; any number of hashes. With a block, a shared key gets
+  # the value of `{ |key, old, new| ... }`. **No argument raises ArgumentError**
+  # (CRuby returns the hash).
   # ```ruby
   # conf.merge!(user)
+  # sum.merge!(add) { |k, a, b| a + b }
   # ```
-  def merge!: (Hash other) -> self
+  def merge!: (Hash other, *Hash others) ?{ (untyped key, untyped old, untyped new) -> untyped } -> self
 
   # 値がそれの [キー, 値] を返す <<en>> Return [key, value] for a value
   #
@@ -349,18 +353,21 @@ class Hash
   # ```
   def store: (untyped key, untyped value) -> untyped
 
-  # 自分自身をハッシュとして返す <<en>> Return self as hash
+  # ハッシュとして返す <<en>> Return it as a hash
   #
-  # そのまま返る。
+  # ブロックなしは自分自身。ブロックは [キー, 値] の組を返し、それで作った新しいハッシュになる。
   # ```ruby
   # h.to_h
+  # inv = h.to_h { |k, v| [v, k] }
   # ```
   # <<en>>
-  # Returns itself.
+  # Without a block, the hash itself. The block returns a [key, value] pair, and a
+  # new hash is built from them.
   # ```ruby
   # h.to_h
+  # inv = h.to_h { |k, v| [v, k] }
   # ```
-  def to_h: () -> self
+  def to_h: () ?{ (untyped key, untyped value) -> Array[untyped] } -> Hash[untyped, untyped]
 
   # その値があるか <<en>> Whether it has a value
   #
@@ -399,4 +406,79 @@ class Hash
   # ```
   def self.new: (?untyped default) ?{ (Hash[untyped, untyped] hash, untyped key) -> untyped } -> Hash
 
+  # 入れ子のハッシュや配列をたどる <<en>> Dig through nested hashes and arrays
+  #
+  # 途中が nil なら nil を返す。
+  # ```ruby
+  # conf.dig(:screen, :width)
+  # ```
+  # <<en>>
+  # Gives nil when a step on the way is nil.
+  # ```ruby
+  # conf.dig(:screen, :width)
+  # ```
+  def dig: (untyped key, *untyped keys) -> untyped
+
+  # キーの値を返す (無いときを決められる) <<en>> The value of a key, with a fallback
+  #
+  # **無いキーは KeyError**。既定値かブロックを渡すと、無いときはそれが返る。
+  # ```ruby
+  # w = conf.fetch(:width, 320)
+  # ```
+  # <<en>>
+  # **A missing key raises KeyError**; with a default or a block, that is
+  # returned instead.
+  # ```ruby
+  # w = conf.fetch(:width, 320)
+  # ```
+  def fetch: (untyped key, ?untyped default) ?{ (untyped key) -> untyped } -> untyped
+
+  # 指定したキーだけのハッシュ <<en>> A hash of only the given keys
+  #
+  # ```ruby
+  # h.slice(:a, :b)
+  # ```
+  def slice: (*untyped keys) -> Hash[untyped, untyped]
+
+  # 指定したキーを除いたハッシュ <<en>> A hash without the given keys
+  #
+  # ```ruby
+  # h.except(:secret)
+  # ```
+  def except: (*untyped keys) -> Hash[untyped, untyped]
+
+  # 値をブロックで変えた新しいハッシュ <<en>> A new hash with each value mapped
+  #
+  # ```ruby
+  # h.transform_values { |v| v * 2 }
+  # ```
+  def transform_values: () { (untyped value) -> untyped } -> Hash[untyped, untyped]
+
+  # キーをブロックで変えた新しいハッシュ <<en>> A new hash with each key mapped
+  #
+  # ```ruby
+  # h.transform_keys { |k| k.to_s }
+  # ```
+  def transform_keys: () { (untyped key) -> untyped } -> Hash[untyped, untyped]
+
+  # 値が nil の組を除いたハッシュ <<en>> A hash without the nil values
+  #
+  # ```ruby
+  # h.compact
+  # ```
+  def compact: () -> Hash[untyped, untyped]
+
+  # キーと値を入れかえたハッシュ <<en>> A hash with keys and values swapped
+  #
+  # ```ruby
+  # {a: 1}.invert  #=> {1=>:a}
+  # ```
+  def invert: () -> Hash[untyped, untyped]
+
+  # 自分に他のハッシュを取り込む (merge! と同じ) <<en>> Merge in place (same as merge!)
+  #
+  # ```ruby
+  # conf.update(user)
+  # ```
+  def update: (Hash other, *Hash others) ?{ (untyped key, untyped old, untyped new) -> untyped } -> self
 end

@@ -333,12 +333,12 @@ class Integer
 
   # 上限まで刻みながらブロックを実行する <<en>> Run the block stepping up to a limit
   #
-  # **ブロックが要る** (ブロック無しは NotImplementedError)。
+  # ブロックなしは `Enumerator` を返す。
   # ```ruby
   # 1.step(10, 4) { |i| p i }  # 1, 5, 9
   # ```
   # <<en>>
-  # **Needs a block** (without one: NotImplementedError).
+  # Without a block, an `Enumerator`.
   # ```ruby
   # 1.step(10, 4) { |i| p i }  # 1, 5, 9
   # ```
@@ -450,4 +450,90 @@ class Integer
   # ```
   def ~: () -> Integer
 
+  # 偶数か <<en>> Whether it is even
+  #
+  # ```ruby
+  # 4.even?  #=> true
+  # ```
+  def even?: () -> bool
+
+  # 奇数か <<en>> Whether it is odd
+  #
+  # ```ruby
+  # 3.odd?  #=> true
+  # ```
+  def odd?: () -> bool
+
+  # 0 か <<en>> Whether it is zero
+  #
+  # ```ruby
+  # n.zero?
+  # ```
+  def zero?: () -> bool
+
+  # 0 より大きいか <<en>> Whether it is greater than zero
+  #
+  # ```ruby
+  # dx.positive?
+  # ```
+  def positive?: () -> bool
+
+  # 0 より小さいか <<en>> Whether it is less than zero
+  #
+  # ```ruby
+  # dx.negative?
+  # ```
+  def negative?: () -> bool
+
+  # 各桁を下の桁から並べた配列 <<en>> The digits, lowest first
+  #
+  # ```ruby
+  # 123.digits      #=> [3, 2, 1]
+  # 255.digits(16)  #=> [15, 15]
+  # ```
+  def digits: (?Integer base) -> Array[Integer]
+
+  # べき乗 (法を渡すとその余り) <<en>> Power, or power modulo m
+  #
+  # ```ruby
+  # 2.pow(10)     #=> 1024
+  # 2.pow(10, 5)  #=> 4
+  # ```
+  def pow: (Integer exponent, ?Integer modulo) -> Integer
+
+  # 最大公約数 <<en>> Greatest common divisor
+  #
+  # ```ruby
+  # 12.gcd(18)  #=> 6
+  # ```
+  def gcd: (Integer other) -> Integer
+
+  # 最小公倍数 <<en>> Least common multiple
+  #
+  # ```ruby
+  # 4.lcm(6)  #=> 12
+  # ```
+  def lcm: (Integer other) -> Integer
+
+  # 2 進数での桁数 <<en>> The number of bits it needs
+  #
+  # ```ruby
+  # 255.bit_length  #=> 8
+  # ```
+  def bit_length: () -> Integer
+
+  # 範囲の中に収める <<en>> Keep it inside a range
+  #
+  # 2 つの端か、範囲を渡す。
+  # ```ruby
+  # x = x.clamp(0, 319)
+  # v = v.clamp(0..100)
+  # ```
+  # <<en>>
+  # Takes the two ends, or a range.
+  # ```ruby
+  # x = x.clamp(0, 319)
+  # v = v.clamp(0..100)
+  # ```
+  def clamp: ((Integer | Float | Range) min, ?(Integer | Float) max) -> (Integer | Float)
 end

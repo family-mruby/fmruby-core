@@ -284,4 +284,30 @@ class Float
   # ```
   def truncate: (?Integer ndigits) -> (Integer | Float)
 
+  # 範囲の中に収める <<en>> Keep it inside a range
+  #
+  # 2 つの端か、範囲を渡す。
+  # ```ruby
+  # a = a.clamp(0.0, 1.0)
+  # ```
+  # <<en>>
+  # Takes the two ends, or a range.
+  # ```ruby
+  # a = a.clamp(0.0, 1.0)
+  # ```
+  def clamp: ((Integer | Float | Range) min, ?(Integer | Float) max) -> (Integer | Float)
+
+  # 0 より大きいか <<en>> Whether it is greater than zero
+  #
+  # ```ruby
+  # vx.positive?
+  # ```
+  def positive?: () -> bool
+
+  # 0 より小さいか <<en>> Whether it is less than zero
+  #
+  # ```ruby
+  # vx.negative?
+  # ```
+  def negative?: () -> bool
 end

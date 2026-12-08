@@ -1,0 +1,51 @@
+# その場の局所変数と self をまとめたもの <<en>> The local variables and self of a place
+#
+# `binding` で作り、`eval` に渡すとその場の変数が見える。
+# ```ruby
+# x = 5
+# b = binding
+# b.eval("x + 1")  #=> 6
+# ```
+# <<en>>
+# Made by `binding`; pass it to `eval` to see the variables of that place.
+# ```ruby
+# x = 5
+# b = binding
+# b.eval("x + 1")  #=> 6
+# ```
+class Binding
+  # その場で文字列を実行する <<en>> Run a string in that place
+  #
+  # ```ruby
+  # b.eval("x + 1")
+  # ```
+  def eval: (String code, ?String file, ?Integer line) -> untyped
+
+  # 局所変数を読む <<en>> Read a local variable
+  #
+  # ```ruby
+  # b.local_variable_get(:x)
+  # ```
+  def local_variable_get: (Symbol name) -> untyped
+
+  # 局所変数に書く <<en>> Write a local variable
+  #
+  # ```ruby
+  # b.local_variable_set(:x, 1)
+  # ```
+  def local_variable_set: (Symbol name, untyped value) -> untyped
+
+  # 局所変数の名前の配列 <<en>> The names of the local variables
+  #
+  # ```ruby
+  # b.local_variables
+  # ```
+  def local_variables: () -> Array[Symbol]
+
+  # その場の self <<en>> The self of that place
+  #
+  # ```ruby
+  # b.receiver
+  # ```
+  def receiver: () -> untyped
+end

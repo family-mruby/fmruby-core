@@ -142,12 +142,12 @@ class Array
 
   # n 個の組み合わせごとにブロックを実行する <<en>> Run the block for each combination of n
   #
-  # **ブロックが要る** (ブロック無しは NotImplementedError: Enumerator が無い)。
+  # ブロックなしは `Enumerator` を返す。
   # ```ruby
   # [1, 2, 3].combination(2) { |c| p c }
   # ```
   # <<en>>
-  # **Needs a block** (without one it raises NotImplementedError: there is no Enumerator).
+  # Without a block, an `Enumerator`.
   # ```ruby
   # [1, 2, 3].combination(2) { |c| p c }
   # ```
@@ -335,12 +335,12 @@ class Array
 
   # 順列ごとにブロックを実行する <<en>> Run the block for each permutation
   #
-  # **ブロックが要る** (ブロック無しは NotImplementedError)。
+  # ブロックなしは `Enumerator` を返す。
   # ```ruby
   # [1, 2].permutation { |q| p q }
   # ```
   # <<en>>
-  # **Needs a block** (without one: NotImplementedError).
+  # Without a block, an `Enumerator`.
   # ```ruby
   # [1, 2].permutation { |q| p q }
   # ```
@@ -675,12 +675,12 @@ class Array
 
   # 後ろから順にブロックを実行する <<en>> Run the block from the last element back
   #
-  # **ブロックが要る** (ブロック無しは NotImplementedError)。
+  # ブロックなしは `Enumerator` を返す。
   # ```ruby
   # a.reverse_each { |v| p v }
   # ```
   # <<en>>
-  # **Needs a block** (without one: NotImplementedError).
+  # Without a block, an `Enumerator`.
   # ```ruby
   # a.reverse_each { |v| p v }
   # ```
@@ -717,14 +717,13 @@ class Array
   # 当てはまる要素だけを新しい配列で返す <<en>> Return the elements the block accepts
   #
   # ブロックが真を返した要素を集めた**新しい配列**を返す (もとの配列は変わらない)。
-  # **ブロックが要る** (無いと NotImplementedError。この版は Enumerator を持たない)。
+  # ブロックなしは `Enumerator` を返す。
   # ```ruby
   # ids = ids.select { |i| ok?(i) }
   # ```
   # <<en>>
   # Returns a **new array** of the elements for which the block is true (the original is
-  # not changed). **A block is required** (without one it raises NotImplementedError;
-  # this build has no Enumerator).
+  # not changed). Without a block, an `Enumerator`.
   # ```ruby
   # ids = ids.select { |i| ok?(i) }
   # ```

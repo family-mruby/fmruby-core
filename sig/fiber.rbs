@@ -1,0 +1,93 @@
+# 途中で止めて後で続きから動かせる処理 <<en>> Code that can stop and go on later
+#
+# `resume` で動かし、中の `Fiber.yield` で止まる (値を外へ返す)。次の `resume` は止まった所から
+# 続く。アプリの本体は Task なので、これは **Task の中の Fiber** として動く。`Enumerator#next` も
+# 中で Fiber を使う (doc/reference/mruby_task_fiber.md)。
+# ```ruby
+# f = Fiber.new do
+#   Fiber.yield 1
+#   2
+# end
+# f.resume  #=> 1
+# f.resume  #=> 2
+# f.alive?  #=> false
+# ```
+# <<en>>
+# `resume` runs it, and a `Fiber.yield` inside stops it, handing a value out.
+# The next `resume` goes on from there. An app's body is a Task, so this is a
+# **Fiber inside a Task**. `Enumerator#next` uses a Fiber too.
+# ```ruby
+# f = Fiber.new do
+#   Fiber.yield 1
+#   2
+# end
+# f.resume  #=> 1
+# f.resume  #=> 2
+# f.alive?  #=> false
+# ```
+class Fiber
+  # ブロックを Fiber にする (まだ動かない) <<en>> Make the block a Fiber (it does not run yet)
+  #
+  # ```ruby
+  # f = Fiber.new { |x| Fiber.yield x * 2 }
+  # ```
+  def self.new: () { (*untyped arguments) -> untyped } -> Fiber
+
+  # 動かす (止まった所から続ける) <<en>> Run it, going on from where it stopped
+  #
+  # 最初の resume の引数はブロックの引数、2 回目からは `Fiber.yield` の値になる。
+  # 終わった Fiber を resume すると FiberError。
+  # ```ruby
+  # v = f.resume(3)
+  # ```
+  # <<en>>
+  # The first resume's arguments go to the block; later ones become the value of
+  # `Fiber.yield`. Resuming a finished Fiber raises FiberError.
+  # ```ruby
+  # v = f.resume(3)
+  # ```
+  def resume: (*untyped arguments) -> untyped
+
+  # 止まって resume した側へ値を返す <<en>> Stop and hand a value to the resumer
+  #
+  # ```ruby
+  # Fiber.yield frame
+  # ```
+  def self.yield: (*untyped values) -> untyped
+
+  # まだ終わっていないか <<en>> Whether it has not finished
+  #
+  # ```ruby
+  # f.resume while f.alive?
+  # ```
+  def alive?: () -> bool
+
+  # 今動いている Fiber <<en>> The Fiber running now
+  #
+  # ```ruby
+  # me = Fiber.current
+  # ```
+  def self.current: () -> Fiber
+
+  # この Fiber へ制御を移す (戻る先なし) <<en>> Switch to this Fiber, with no way back
+  #
+  # `resume` と違い、終わっても呼んだ側へは戻らない。戻るなら相手から `transfer` し直す。
+  # transfer で入った Fiber の中では `Task.pass`・`sleep` が使えない (RuntimeError、
+  # または VM 全体が止まる)。ふつうは `resume` を使う。
+  # ```ruby
+  # main = Fiber.current
+  # f = Fiber.new { main.transfer(:back) }
+  # f.transfer  #=> :back
+  # ```
+  # <<en>>
+  # Unlike `resume`, finishing does not return to the caller; switch back with
+  # `transfer` from the other side. Inside a Fiber entered by transfer,
+  # `Task.pass` and `sleep` do not work (RuntimeError, or the whole VM waits).
+  # Use `resume` normally.
+  # ```ruby
+  # main = Fiber.current
+  # f = Fiber.new { main.transfer(:back) }
+  # f.transfer  #=> :back
+  # ```
+  def transfer: (*untyped arguments) -> untyped
+end

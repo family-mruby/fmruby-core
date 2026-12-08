@@ -2,12 +2,13 @@
 
 # each を持つものに混ぜる繰り返しの道具 <<en>> Iteration helpers for anything with each
 #
-# `Array`・`Hash` が取り込み、`Range` が継承している。ここに載せているのは `each`・
-# `each_with_index`・`map`・`to_a`。`map` は新しい配列を作る (自分を書き換えるのは `collect!`)。
+# `Array`・`Hash` が取り込み、`Range` が継承している。`map` は新しい配列を作る (自分を
+# 書き換えるのは `collect!`)。ブロックを取るメソッドの多くは、ブロックなしで `Enumerator` を
+# 返す (`each_slice(2).to_a`、`each.with_index(1)`)。
 # <<en>>
-# Included by `Array` and `Hash`, and the parent of `Range`. Listed here are `each`,
-# `each_with_index`, `map` and `to_a`. `map` builds a new array (`collect!`
-# changes the receiver).
+# Included by `Array` and `Hash`, and the parent of `Range`. `map` builds a new
+# array (`collect!` changes the receiver). Most methods that take a block return
+# an `Enumerator` without one (`each_slice(2).to_a`, `each.with_index(1)`).
 module Enumerable
   # 全部がブロックで真か <<en>> Whether the block is true for every item
   #
@@ -99,13 +100,13 @@ module Enumerable
   def include?: (untyped object) -> bool
   # 要素を順にまとめた 1 つの値を返す <<en>> Fold the items into one value
   #
-  # 合計は `inject(:+)` (`sum` は無い)。
+  # 合計だけなら `sum` が短い。
   # ```ruby
   # [1, 2, 3].inject(:+)            #=> 6
   # a.inject(0) { |s, v| s + v }
   # ```
   # <<en>>
-  # For a total use `inject(:+)` (there is no `sum`).
+  # For a plain total, `sum` is shorter.
   # ```ruby
   # [1, 2, 3].inject(:+)            #=> 6
   # a.inject(0) { |s, v| s + v }
@@ -173,13 +174,13 @@ module Enumerable
   def select: () { (untyped item) -> untyped } -> Array[untyped]
   # 並べた配列を返す <<en>> Return the items sorted
   #
-  # `sort_by` は無いので、ブロックで `<=>` を返す。
+  # ブロックは `<=>` を返す。値 1 つで並べるなら `sort_by` が短い。
   # ```ruby
   # list.sort
   # h.sort { |a, b| a[1] <=> b[1] }
   # ```
   # <<en>>
-  # There is no `sort_by`; return `<=>` from the block.
+  # The block returns `<=>`. To sort by one value, `sort_by` is shorter.
   # ```ruby
   # list.sort
   # h.sort { |a, b| a[1] <=> b[1] }
@@ -191,4 +192,187 @@ module Enumerable
   # a = obj.to_a
   # ```
   def to_a: () -> Array
+  # 値で並べかえた配列を返す <<en>> Return the items sorted by the block's value
+  #
+  # ```ruby
+  # list.sort_by { |e| e.score }
+  # ```
+  def sort_by: () { (untyped item) -> untyped } -> Array[untyped]
+  # 合計を返す <<en>> Return the total
+  #
+  # 空なら init (省くと 0)。ブロックがあればその値を足す。
+  # ```ruby
+  # [1, 2, 3].sum                 #=> 6
+  # items.sum { |e| e.price }
+  # ```
+  # <<en>>
+  # Empty gives init (0 when left out). With a block, the block's values are added.
+  # ```ruby
+  # [1, 2, 3].sum                 #=> 6
+  # items.sum { |e| e.price }
+  # ```
+  def sum: (?untyped init) ?{ (untyped item) -> untyped } -> untyped
+  # ブロックの値ごとに分けたハッシュを返す <<en>> Group the items by the block's value
+  #
+  # ```ruby
+  # [1, 2, 3].group_by { |v| v % 2 }
+  # #=> {1=>[1, 3], 0=>[2]}
+  # ```
+  def group_by: () { (untyped item) -> untyped } -> Hash[untyped, Array[untyped]]
+  # n 個ずつに区切って渡す <<en>> Yield the items n at a time
+  #
+  # 最後は n 個に満たないことがある。ブロックなしは `Enumerator`。
+  # ```ruby
+  # [1, 2, 3].each_slice(2) { |s| p s }
+  # rows = list.each_slice(4).to_a
+  # ```
+  # <<en>>
+  # The last slice may be shorter than n. Without a block, an `Enumerator`.
+  # ```ruby
+  # [1, 2, 3].each_slice(2) { |s| p s }
+  # rows = list.each_slice(4).to_a
+  # ```
+  def each_slice: (Integer n) ?{ (Array[untyped] slice) -> untyped } -> (nil | Enumerator)
+  # 1 つずつずらして n 個ずつ渡す <<en>> Yield each run of n consecutive items
+  #
+  # ```ruby
+  # [1, 2, 3].each_cons(2) { |a, b| p b - a }
+  # ```
+  def each_cons: (Integer n) ?{ (Array[untyped] run) -> untyped } -> (nil | Enumerator)
+  # 値ごとの個数のハッシュを返す <<en>> Count each distinct item
+  #
+  # ```ruby
+  # %w[a b a].tally  #=> {"a"=>2, "b"=>1}
+  # ```
+  def tally: () -> Hash[untyped, Integer]
+  # ブロックの値が最小の要素 <<en>> The item with the smallest block value
+  #
+  # ```ruby
+  # near = enemies.min_by { |e| e.dist }
+  # ```
+  def min_by: () { (untyped item) -> untyped } -> untyped
+  # ブロックの値が最大の要素 <<en>> The item with the largest block value
+  #
+  # ```ruby
+  # best = scores.max_by { |s| s.points }
+  # ```
+  def max_by: () { (untyped item) -> untyped } -> untyped
+  # 最小と最大を [min, max] で返す <<en>> Return [min, max]
+  #
+  # ```ruby
+  # lo, hi = [3, 1, 2].minmax
+  # ```
+  def minmax: () ?{ (untyped a, untyped b) -> Integer } -> Array[untyped]
+  # 1 つのオブジェクトを持ち回って最後に返す <<en>> Carry one object through and return it
+  #
+  # ```ruby
+  # [1, 2].each_with_object([]) do |v, a|
+  #   a << v * 2
+  # end
+  # ```
+  def each_with_object: (untyped object) { (untyped item, untyped object) -> untyped } -> untyped
+  # 結果の配列をつなげて返す <<en>> Map, then flatten one level
+  #
+  # ```ruby
+  # [[1], [2, 3]].flat_map { |a| a }
+  # ```
+  def flat_map: () { (untyped item) -> untyped } -> Array[untyped]
+  # 偽でない結果だけを集める <<en>> Map, dropping nil and false results
+  #
+  # ```ruby
+  # ids = items.filter_map { |e| e.id if e.ok }
+  # ```
+  def filter_map: () { (untyped item) -> untyped } -> Array[untyped]
+  # 最初の要素、または先頭 n 個 <<en>> The first item, or the first n
+  #
+  # ```ruby
+  # (1..9).first(3)  #=> [1, 2, 3]
+  # ```
+  def first: (?Integer n) -> untyped
+  # 先頭の n 個の配列 <<en>> The first n items as an array
+  #
+  # ```ruby
+  # top = list.take(3)
+  # ```
+  def take: (Integer n) -> Array[untyped]
+  # 先頭の n 個を除いた配列 <<en>> All but the first n items
+  #
+  # ```ruby
+  # rest = list.drop(1)
+  # ```
+  def drop: (Integer n) -> Array[untyped]
+  # ブロックが真の間の先頭を返す <<en>> The leading items while the block is true
+  #
+  # ```ruby
+  # [1, 2, 5, 1].take_while { |v| v < 3 }
+  # ```
+  def take_while: () { (untyped item) -> untyped } -> Array[untyped]
+  # ブロックが真の間を除いた残り <<en>> The rest after the block turns false
+  #
+  # ```ruby
+  # [1, 2, 5, 1].drop_while { |v| v < 3 }
+  # ```
+  def drop_while: () { (untyped item) -> untyped } -> Array[untyped]
+  # 同じ位置の要素を組にする <<en>> Pair up items at the same position
+  #
+  # ```ruby
+  # [1, 2].zip([:a, :b])  #=> [[1, :a], [2, :b]]
+  # ```
+  def zip: (*untyped others) -> Array[Array[untyped]]
+  # ブロックが真の最初の位置 <<en>> The position of the first match
+  #
+  # ```ruby
+  # i = list.find_index { |e| e.done }
+  # ```
+  def find_index: (?untyped value) ?{ (untyped item) -> untyped } -> (Integer | nil)
+  # どれもブロックで真でないか <<en>> Whether the block is true for none
+  #
+  # ```ruby
+  # ok = list.none? { |v| v < 0 }
+  # ```
+  def none?: (?untyped pattern) ?{ (untyped item) -> untyped } -> bool
+  # ちょうど 1 つだけ真か <<en>> Whether the block is true for exactly one
+  #
+  # ```ruby
+  # list.one? { |v| v.zero? }
+  # ```
+  def one?: (?untyped pattern) ?{ (untyped item) -> untyped } -> bool
+  # 数える <<en>> Count the items
+  #
+  # 引数があればそれと == のもの、ブロックがあれば真のもの。
+  # ```ruby
+  # n = list.count { |v| v > 0 }
+  # ```
+  # <<en>>
+  # With an argument, the items == it; with a block, the ones it is true for.
+  # ```ruby
+  # n = list.count { |v| v > 0 }
+  # ```
+  def count: (?untyped value) ?{ (untyped item) -> untyped } -> Integer
+  # 重なりを除いた配列 <<en>> The items without duplicates
+  #
+  # ```ruby
+  # names = list.uniq { |e| e.name }
+  # ```
+  def uniq: () ?{ (untyped item) -> untyped } -> Array[untyped]
+  # 遅延で処理する Enumerator::Lazy を返す <<en>> Return an Enumerator::Lazy
+  #
+  # `map`・`select` などをつないでも、`first` などで取り出すまで計算しない。
+  # 終わりの無い範囲にも使える。
+  # ```ruby
+  # (1..Float::INFINITY).lazy
+  #   .map { |v| v * v }
+  #   .select { |v| v.even? }
+  #   .first(2)  #=> [4, 16]
+  # ```
+  # <<en>>
+  # Chained `map`, `select` and so on compute nothing until `first` or the like
+  # takes items out, so it works on endless ranges too.
+  # ```ruby
+  # (1..Float::INFINITY).lazy
+  #   .map { |v| v * v }
+  #   .select { |v| v.even? }
+  #   .first(2)  #=> [4, 16]
+  # ```
+  def lazy: () -> Enumerator
 end

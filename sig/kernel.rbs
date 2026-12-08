@@ -67,16 +67,25 @@ module Kernel
   def caller: (?Integer start, ?Integer length) -> Array[String]
   # 文字列を Ruby として実行する <<en>> Run a string as Ruby
   #
-  # その場でコンパイルするので重い。毎フレームは呼ばない。
+  # その場でコンパイルするので重い。毎フレームは呼ばない。`binding` を渡すと
+  # その場の局所変数が見える。file と line はエラーの位置に出る名前と行。
   # ```ruby
   # eval("1 + 2")  #=> 3
+  # x = 5
+  # eval("x + 1", binding)  #=> 6
+  # eval(src, nil, "level1.rb", 1)
   # ```
   # <<en>>
-  # It compiles on the spot, which is slow; do not call it every frame.
+  # It compiles on the spot, which is slow; do not call it every frame. With a
+  # `binding`, the local variables there are visible. file and line are what
+  # errors show as the place.
   # ```ruby
   # eval("1 + 2")  #=> 3
+  # x = 5
+  # eval("x + 1", binding)  #=> 6
+  # eval(src, nil, "level1.rb", 1)
   # ```
-  def eval: (String code) -> untyped
+  def eval: (String code, ?Binding? binding, ?String file, ?Integer line) -> untyped
   # 例外を起こす (raise と同じ) <<en>> Raise an exception (same as raise)
   #
   # ```ruby
@@ -368,4 +377,49 @@ module Kernel
   # ```
   def self.message_queue_exists?: (Integer task_id) -> bool
 
+  # throw されるまでブロックを実行する <<en>> Run the block until a matching throw
+  #
+  # 同じ tag の `throw` でブロックを抜け、`throw` の値を返す (投げられなければブロックの値)。
+  # 入れ子のループを一度に抜けるのに使う。tag を省くと新しいオブジェクトがブロックに渡る。
+  # ```ruby
+  # hit = catch(:found) do
+  #   rows.each do |r|
+  #     r.each { |c| throw :found, c if c.ok }
+  #   end
+  #   nil
+  # end
+  # ```
+  # <<en>>
+  # A `throw` with the same tag leaves the block, and its value is returned (the
+  # block's value when nothing is thrown). For leaving nested loops at once.
+  # Without tag, a new object is passed to the block.
+  # ```ruby
+  # hit = catch(:found) do
+  #   rows.each do |r|
+  #     r.each { |c| throw :found, c if c.ok }
+  #   end
+  #   nil
+  # end
+  # ```
+  def catch: (?untyped tag) { (untyped tag) -> untyped } -> untyped
+
+  # 同じ tag の catch まで抜ける <<en>> Leave to the catch with the same tag
+  #
+  # 合う `catch` が無いと UncaughtThrowError。
+  # ```ruby
+  # throw :found, cell
+  # ```
+  # <<en>>
+  # Without a matching `catch`, UncaughtThrowError.
+  # ```ruby
+  # throw :found, cell
+  # ```
+  def throw: (untyped tag, ?untyped value) -> bot
+
+  # その場の局所変数を持つ Binding を返す <<en>> A Binding with the local variables here
+  #
+  # ```ruby
+  # eval("x + 1", binding)
+  # ```
+  def binding: () -> Binding
 end

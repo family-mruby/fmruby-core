@@ -1,0 +1,55 @@
+# 読むだけの欄を持つ値のクラスを作る <<en>> Build a value class with read-only fields
+#
+# `Data.define(:x, :y)` が新しいクラスを返す。欄は書きかえられないので、変えるときは
+# `with` で新しい値を作る。`new` は位置でもキーワードでも渡せる。
+# ```ruby
+# Pt = Data.define(:x, :y)
+# a = Pt.new(x: 1, y: 2)
+# b = a.with(y: 3)
+# a == Pt.new(1, 2)  #=> true
+# ```
+# <<en>>
+# `Data.define(:x, :y)` returns a new class. The fields cannot be changed;
+# `with` makes a new value instead. `new` takes positions or keywords.
+# ```ruby
+# Pt = Data.define(:x, :y)
+# a = Pt.new(x: 1, y: 2)
+# b = a.with(y: 3)
+# a == Pt.new(1, 2)  #=> true
+# ```
+class Data
+  # 欄の名前からクラスを作る <<en>> Build a class from field names
+  #
+  # ```ruby
+  # Pt = Data.define(:x, :y)
+  # ```
+  def self.define: (*Symbol fields) ?{ () -> untyped } -> Class
+
+  # 一部の欄を変えた新しい値 <<en>> A new value with some fields changed
+  #
+  # ```ruby
+  # b = a.with(y: 3)
+  # ```
+  def with: (**untyped fields) -> self
+
+  # 欄の名前の配列 <<en>> The field names
+  #
+  # ```ruby
+  # a.members  #=> [:x, :y]
+  # ```
+  def members: () -> Array[Symbol]
+
+  # 欄の名前と値のハッシュ <<en>> A hash of field names and values
+  #
+  # ```ruby
+  # a.to_h  #=> {x: 1, y: 2}
+  # ```
+  def to_h: () ?{ (Symbol name, untyped value) -> Array[untyped] } -> Hash[Symbol, untyped]
+
+  # 全部の欄が == か <<en>> Whether every field is ==
+  #
+  # ```ruby
+  # a == Pt.new(x: 1, y: 2)
+  # ```
+  def ==: (untyped other) -> bool
+end

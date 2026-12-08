@@ -189,13 +189,12 @@ class Dir
 
   # 名前を 1 つずつ渡す <<en>> Yield each name
   #
-  # **ブロックが要る** (無いと NotImplementedError。Enumerator は入っていない)。
+  # ブロックなしは `Enumerator` を返す。
   # ```ruby
   # Dir.foreach("/home") { |n| p n }
   # ```
   # <<en>>
-  # **A block is required** (NotImplementedError without one; Enumerator is not built
-  # in).
+  # Without a block, an `Enumerator`.
   # ```ruby
   # Dir.foreach("/home") { |n| p n }
   # ```
@@ -293,14 +292,14 @@ class Dir
 
   # 全部の名前を 1 つずつ渡す <<en>> Yield every name
   #
-  # `read` を終わりまで回す (先頭に戻さないので、途中まで読んだ後はそこから)。ブロックが要る
-  # (無いと NotImplementedError)。
+  # `read` を終わりまで回す (先頭に戻さないので、途中まで読んだ後はそこから)。ブロックなしは
+  # `Enumerator` を返す。
   # ```ruby
   # d.each { |n| p n }
   # ```
   # <<en>>
   # Loops `read` to the end (it does not rewind first, so after reading part of it, it
-  # goes on from there). A block is required (NotImplementedError without one).
+  # goes on from there). Without a block, an `Enumerator`.
   # ```ruby
   # d.each { |n| p n }
   # ```
@@ -308,12 +307,12 @@ class Dir
 
   # "." と ".." 以外を 1 つずつ渡す <<en>> Yield every name except "." and ".."
   #
-  # ブロックが要る (無いと NotImplementedError)。
+  # ブロックなしは `Enumerator` を返す。
   # ```ruby
   # d.each_child { |n| p n }
   # ```
   # <<en>>
-  # A block is required (NotImplementedError without one).
+  # Without a block, an `Enumerator`.
   # ```ruby
   # d.each_child { |n| p n }
   # ```
