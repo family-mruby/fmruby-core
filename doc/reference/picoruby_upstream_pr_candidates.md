@@ -289,7 +289,7 @@ Handshake` と返すので `HandshakeError: Invalid handshake response` にな�
   lib/upstream/patch/picoruby-eval/src/mruby/eval.c ("fmrb: fix")
 - 確認: sim と P4-Nano で増え方 0、eval が定義したメソッド・クラス・proc は GC の後も動く
   (doc/eval_irep_leak/plan.md、flash/app/test/eval_free.app.rb)。上流 master は 2026-12-07 時点で未修正
-- **2026-12-08 PR #622 で出し、マージ済み**。追従 (doc/picoruby_sync) で手元の写しは外せる
+- **2026-12-08 PR #622 で出し、マージ済み**。2026-12-09 に eval を mruby-eval に替え、手元の写しは外した (doc/picoruby_sync/report/y5b.md)
 
 ## 2026-12-08 追加: 追従 (doc/picoruby_sync) で見つけたもの
 

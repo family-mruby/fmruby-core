@@ -65,6 +65,9 @@ P4-Nano (32 ビット、NARYAv4 の開発ビルド、ファームだけ焼いて
 eval が定義したメソッド・クラス・define_method・proc・閉包は、直す前も後も、sim でも P4-Nano でも
 GC の後に正しく動いた。`rake regress` (312 件) と `regress:screens` (35 件) が通った。
 
+2026-12-09 (doc/picoruby_sync Y5b): eval は picoruby-eval から mruby-eval に替わり、lib/upstream/patch/picoruby-eval の写しは外した。
+mruby-eval でも eval_free.app.rb が通る (doc/picoruby_sync/report/y5b.md)。
+
 ## 範囲外
 
 - 上流 picoruby への PR (台帳 doc/reference/picoruby_upstream_pr_candidates.md に載せた)

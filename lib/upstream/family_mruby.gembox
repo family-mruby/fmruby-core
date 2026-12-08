@@ -2,9 +2,8 @@ MRuby::GemBox.new do |conf|
   # Compiler must be included for runtime compilation (sandbox, eval)
   conf.gem core: 'mruby-compiler'
 
-  # Do not add mruby-fiber or mruby-enumerator (its external iteration,
-  # Enumerator#next, runs on a Fiber). Every app runs as a Task, and
-  # mruby-task does not support Tasks and Fibers in the same program
+  # mruby-fiber and mruby-enumerator are in (below): Fibers run inside an
+  # app's Task. Never share one context between a Task and a Fiber
   # (doc/reference/mruby_task_fiber.md).
 
   # loading order is important
@@ -12,8 +11,8 @@ MRuby::GemBox.new do |conf|
   conf.gem core: "picoruby-fmrb-filesystem"
 
   conf.gem core: 'picoruby-machine'
-  # Core methods the editor's type list has (Array#count, Hash#key, nil.to_i,
-  # Kernel#proc ...: doc/ai_app_dev D2c), in C.
+  # Core methods the editor's type list has (Integer#[], Module#name,
+  # Kernel#proc, relinquish: doc/ai_app_dev D2c), in C.
   conf.gem core: 'picoruby-fmrb-core-ext'
   conf.gem core: 'picoruby-require'
   conf.gem core: 'picoruby-sandbox'
@@ -32,10 +31,32 @@ MRuby::GemBox.new do |conf|
   conf.gem core: 'picoruby-random'
 
   # Optional
-  conf.gem core: "picoruby-eval"
   conf.gem core: "picoruby-yaml"
   conf.gem core: "picoruby-json"
   conf.gem core: 'picoruby-syntax-highlight'
+
+  # mruby's own gems, as in its stdlib.gembox, on every target
+  # (doc/picoruby_sync/report/y5.md, y5b.md). mruby-eval in place of
+  # picoruby-eval: the file and line of the eval'd code in errors, a String
+  # for instance_eval and class_eval, eval with a Binding. The enum-, hash-
+  # and object-ext gems define Array#count, Hash#key, #merge!, #to_h and
+  # nil.to_i, to_f, to_h, which picoruby-fmrb-core-ext no longer has.
+  # mruby-fiber, -enumerator and -enum-lazy: Fibers inside an app's Task
+  # (doc/reference/mruby_task_fiber.md).
+  mrbgems = "#{MRUBY_ROOT}/mrbgems/picoruby-mruby/lib/mruby/mrbgems"
+  conf.gem gemdir: "#{mrbgems}/mruby-binding"
+  conf.gem gemdir: "#{mrbgems}/mruby-eval"
+  conf.gem gemdir: "#{mrbgems}/mruby-enum-ext"
+  conf.gem gemdir: "#{mrbgems}/mruby-hash-ext"
+  conf.gem gemdir: "#{mrbgems}/mruby-object-ext"
+  conf.gem gemdir: "#{mrbgems}/mruby-numeric-ext"
+  conf.gem gemdir: "#{mrbgems}/mruby-compar-ext"
+  conf.gem gemdir: "#{mrbgems}/mruby-data"
+  conf.gem gemdir: "#{mrbgems}/mruby-struct"
+  conf.gem gemdir: "#{mrbgems}/mruby-catch"
+  conf.gem gemdir: "#{mrbgems}/mruby-fiber"
+  conf.gem gemdir: "#{mrbgems}/mruby-enumerator"
+  conf.gem gemdir: "#{mrbgems}/mruby-enum-lazy"
 
   # Family mruby specific
   conf.gem core: "picoruby-fmrb-const"

@@ -294,12 +294,6 @@ task :setup do
   # (codegen.c copy dropped: mruby-compiler 27a47f9 has the case/in fixes,
   # a2c72afb)
 
-  # picoruby-eval: eval gives the compiler's reference to the irep back once
-  # the proc holds it, so the GC frees eval'd code with its proc (marked
-  # "fmrb: fix"; doc/eval_irep_leak). Whole-file copy: refresh it when the
-  # picoruby submodule moves, drop it once upstream does the same.
-  setup_copy "lib/upstream/patch/picoruby-eval/src/mruby/eval.c", "#{mrbgem_path}/picoruby-eval/src/mruby/"
-
   # mrbgem.rake patches
   setup_copy "lib/upstream/patch/picoruby-require/mrbgem.rake", "#{mrbgem_path}/picoruby-require/"
   # The list of prebuilt gems as `const char *const` (the template and its
