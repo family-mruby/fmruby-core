@@ -156,6 +156,17 @@ mruby の VM で動いているアプリを、アプリの協力なしに途中�
 - `rake regress:checkpoint` の既定はネイティブ版の場面だけ (作り終えていれば 3 分ほど)。`SIM=1` で sim の
   場面も足し、`rake regress:full` は `SIM=1` で流す。
 
+## mruby の版の追従 (2026-12-08、doc/picoruby_sync の Y2b)
+
+- mruby f601369b9 (picoruby 39c6c132984c) に合わせ、イメージの形式の版を 2 にした (mruby-checkpoint の
+  `doc/format_v1.md` 17 章)。版 1 のイメージは読まない。運べるものは減っていない (iv の欄の無い型の ivar、
+  `$~`・`$_`、Task の中の Fiber で止まった Task、`Task#raise` の待ちが増えた)。
+- 安全点は Task の切り替えの確かめの場所 (飛び・メソッドとブロックの入口・C 関数の戻り) に減ったが、どこでも
+  `ci->pc` が続きの命令を指すので、設計の前提は変わらない。安全点の口は、上流の新しい C の境の判定
+  (root が resume した Fiber の中では切り替えない) でなく、前と同じ「今のコンテキストに C から入ったフレームが
+  無い」所で呼ぶ (lib/upstream/patch の vm.c と gem の patches/0001)。
+- 経緯と中身は doc/picoruby_sync/report/y2b.md。
+
 ## ほかの計画とのつながり
 
 - F5 の Asterism の受け口 (`begin` / `chunk` / `commit`、D13) は、wasm のアプリのインストールと共用にする
