@@ -1,0 +1,152 @@
+# 上流の picoruby・mruby に追従する
+
+> 状態: 計画済 | 更新: 2026-12-08 | picoruby 718・mruby 2574 コミット遅れ。先に json.rb だけ差し替え (Y0)、棚卸し (Y1) の後に版を上げ (Y2-Y4)、gem の構成を上流に寄せる (Y5)
+
+## 目的
+
+手元の picoruby (と、その中の mruby) を上流の master に追従させ、上流で入った直しと機能を
+Family mruby に取り込む。あわせて、アプリから使える gem の構成を上流の標準に寄せる。
+
+## 今の状態 (2026-12-08 に調べた)
+
+| もの | 手元 | 上流 | 差 |
+|---|---|---|---|
+| picoruby | `c932f70b` (2026-07-11) | master `5041715` | 718 コミット |
+| mruby (picoruby-mruby/lib/mruby) | `f56d44ecc` (2026-07-11) | `f601369` (2026-12-03、上流の picoruby が使う版) | 2574 コミット |
+| mruby-compiler | 手元の pin | `27a47f9` (2026-12-03) | case/in の直し `a2c72afb` を含む |
+
+- 上流のリリースのタグは 4.0.5 (2026-09-29) が最新。下に挙げる手当ての多くは 10-11 月なので、タグでは足りない。
+- 前回の追従は c14aa4400 → c932f70b (2026-07-12〜16、doc/archive/work_picoruby_merge)。
+
+### Family mruby が上流のファイルを上書きしている所
+
+`lib/upstream/patch` (50 ファイル) と `lib/upstream/replace/picoruby-machine` (21 ファイル)、計 71。
+`rakelib/setup.rake` の setup タスクが写す。
+
+| まとまり | ファイル | 中身 |
+|---|---|---|
+| mruby 本体 | src/vm.c・gc.c・numeric.c・string.c、include/mruby.h | checkpoint の安全点と GC の根 ("fmrb: checkpoint")、時間の区切りの自給 ("fmrb: self-supplied timeslice")、取り込んだ直し ("fmrb: backport") |
+| mruby-task | src/task.c・task_queue.c・gc.c、include/task.h、ports/freertos・posix の task_hal.c、hal-posix-task | checkpoint の切り替えの数・安全点、FreeRTOS の tick、直し (印つきの箇所が task.c だけで 12) |
+| picoruby-mruby | mrbgem.rake、include/hal.h、src/alloc.c・file_ext.c、lib/estalloc/estalloc.c、mruby-dir・mruby-io | 複数 VM の estalloc、ファイル |
+| コンパイラ | codegen.c・compile.c・ccontext.c・cdump.c・prism_xallocator.h | case/in の直し、NULL の確認、タスクごとの prism の確保、mrblib の表を flash へ |
+| picoruby の gem | eval・json・require・sandbox・yaml・env・gpio・i2c・socket (7)・net-http・net-websocket・mbedtls、lib/picoruby/build.rb | 直し・ESP32 向け・ビルドの速さ |
+| 丸ごと置き換え | picoruby-machine | Family mruby の HAL |
+
+### ほかの pin (mruby の中身に依存するもの)
+
+- `MRUBY_CHECKPOINT_PIN` (mruby-checkpoint): VM の構造体の並びと安全点に依存する。checkpoint の表 (`family_mruby_ckpt_table.rb`) も作り直しになる見込み。
+- `PICORUBY_TI_PIN` (型の情報)、`PICORUBY_ASTERISM_ZENOH_PIN`・`ASTERISM_PIN`。
+- Spinel (vendor/spinel): カーネル・エディタ・Spinel のアプリが mruby の C API を呼ぶ。API の変化を受ける。
+
+## 追従で得られるもの
+
+1. **JSON が速くなる**。上流の `json.rb` は、文字の番号でなくバイトの位置 (`getbyte`・`byteslice`) で読む形に
+   書き直された (2026-09〜11)。同じホストの VM で、日本語を含む 9792 バイトの registry.json の `JSON.parse` が
+   45.5 ms → 1.5 ms。手元の版は UTF-8 の文字の番号で読むので、長さの 2 乗で遅くなる
+   (P4 で 2858 バイトに 7.6 秒、doc/app-distribution/report/p5_perf.md)。上流はさらに picoruby-aot で
+   C にする指定 (`spec.aot = true`、pico2 で 4 倍)。
+2. **Task の中で Fiber が使える**。上流の mruby-task が Task の中の Fiber を手当てした
+   (`task_abandon_fibers`・`task_release_fiber`、README の「Relationship with Fiber」)。
+   doc/reference/mruby_task_fiber.md の 3 つの壊れ方の元。`mruby-enumerator`・`mruby-enum-lazy` も入れられる。
+3. **mruby 本体の 5 か月分の直し**。いま 1 つずつ写している "fmrb: backport" の多くが要らなくなる。
+   コンパイラの codegen.c の写し (case/in) は、上流の mruby-compiler が `a2c72afb` を含むので外せる。
+4. **上流の標準の gem** (11 月に足されたもの): `picoruby-regexp`、`mruby-encoding`、`picoruby-random`、Enumerator。
+5. **上流に PR を出しやすくなる**。手元が上流と近ければ、見つけた不具合を上流で再現する手間が減る。
+6. **picoruby-aot** (Spinel を型の判定に使い、gem の Ruby を mruby の C の関数にする)。Family mruby の Spinel の
+   使い方と比べる材料になる (取り入れるかは範囲外、Y5 で調べるだけ)。
+
+## 方針
+
+- 前回 (work_picoruby_merge) の進め方を使う。正は lib/upstream と setup タスクで、submodule の作業ツリーは
+  最後に新しい pin のきれいな状態に戻す。上書きは 1 ファイルずつ状態を付けて追う。
+- 上書きは**減らす方向**で作り直す。上流で直った "fmrb: backport" は捨て、残すのは
+  checkpoint・時間の区切りの自給・ESP32 と Family mruby の HAL だけを目指す。
+- 版を上げる作業 (Y2-Y4) の間は、ほかの本体の作業を止めるか、別のブランチで進める。
+  実装はサブに任せ、親が検収する (fmrb-dev-flow 4 章)。sim・実機は 1 組なので、検証を伴うサブは並べない。
+- gem の構成 (Y5) は、版を上げた後に 1 つずつ足して測る。足すたびに、アプリごとの VM プール
+  (`regress:run`) とファームの大きさ (`regress:size`) の増え方を表にし、入れるものはユーザが選ぶ。
+
+## 段
+
+### Y0: json.rb だけ先に差し替える (版を上げる前、小さい)
+
+- `lib/upstream/patch/picoruby-json/mrblib/json.rb` を上流の master の版にする。手元の写しにある
+  「ブラウザ版の Regexp」の扱い (doc/reference/picoruby_upstream_pr_candidates.md の 2026-09-02) が要るかを見る。
+- 今の mruby で動くかを確かめる (上流の新しい mruby にだけある前提を使っていないか)。
+  `rake regress` と、JSON を使う所 (店の道具・Asterism・チャット・AI のアプリ) の確認。
+- P4 で、日本語を含む registry.json (約 10 KB) の `JSON.parse` を測る (前と後)。
+- 3.4.x に入れられる大きさ。入れる版はユーザが決める。
+
+### Y1: 棚卸し (調べるだけ、コードは変えない)
+
+- 71 の上書きを、上流の新しい版と照らして 1 つずつ分ける: **要らない** (上流で直った・同じことをしている)、
+  **作り直す** (上流が変わったので当て直す)、**そのまま**。印つきの箇所 ("fmrb: checkpoint" など) ごとに、
+  上流の対応する箇所を読む。
+- mruby の 2574 コミットのうち、VM・GC・Task・構造体の並び・C API の変化を拾う。checkpoint・Spinel・
+  picoruby-ti・asterism が受ける影響を洗う。
+- 上流の gembox と mrbgem.rake の変化 (gem の名前・置き場・依存) を拾う。
+- 結果を report/y1.md に書き、Y2-Y4 の作業量の見積もりを出す。見積もりを見て、着手の時期をユーザが決める。
+
+### Y2: 版を上げて、上書きを当て直す
+
+- 作業ブランチで picoruby と mruby・mruby-compiler の pin を上げ、Y1 の表に従って上書きを作り直す。
+- 先に sim (Linux) が上がるところまで。次にブラウザ版・ネイティブ版、最後に ESP32 の 4 機種のビルド。
+- mruby-checkpoint の pin と checkpoint の表を新しい mruby に合わせる。
+
+### Y3: 周辺を合わせる
+
+- Spinel のカーネル・エディタ・アプリ (mruby の C API を呼ぶ所)、picoruby-ti、asterism・zenoh、
+  Family mruby の gem (lib/gems) の C を、新しい mruby の API に合わせる。
+
+### Y4: 確認
+
+- `rake regress:full` (sim・ブラウザ版・ネイティブ版・size・VM プール・相手のいる通し)。
+- 内蔵 RAM とファームの大きさが基準から増えていないか (doc/reference/internal_ram_budget.md)。増えたら手当て。
+- checkpoint の試験 (`regress:checkpoint`)、実機の起動 (`regress:boot`) を Retro と P4 で。
+- doc/reference/mruby_task_fiber.md の 3 つの再現を新しい mruby で流し直す (Y5 の Fiber の判断の材料)。
+
+### Y5: gem の構成を上流に寄せる
+
+1 つずつ足して測り、表にしてユーザが選ぶ。
+
+| 候補 | 価値 | 備考 |
+|---|---|---|
+| `mruby-eval` (picoruby-eval を替える) | 高い | エラーに元のファイル名と行、文字列の instance_eval・class_eval。picoruby-eval の写し (3.4.0 の直し) が要らなくなる |
+| `mruby-enum-ext` | 高い | sort_by・sum・group_by・each_slice ほか |
+| `mruby-hash-ext` | 高い | dig・fetch・slice・transform_values ほか |
+| `mruby-object-ext` | 高い | instance_exec・tap・then |
+| `mruby-numeric-ext` | 中 | even?・odd?・positive?・digits ほか |
+| `mruby-compar-ext` | 中 | clamp (上流の標準には無い) |
+| `mruby-data` / `mruby-struct` | 中 | Data.define / Struct (struct は上流の標準には無い) |
+| `mruby-catch` | 中 | catch / throw (上流の標準には無い) |
+| `mruby-fiber`・`mruby-enumerator`・`mruby-enum-lazy` | 中 | Y4 で 3 つの再現が通ったら。doc/reference/mruby_task_fiber.md の決まりを改める |
+| `picoruby-regexp` | 文字列のアプリには高い | 大きさを別に測る。Modern だけにするかも判断 |
+
+- `picoruby-fmrb-core-ext` (C で足したメソッド) のうち、上の gem と重なるものは外す。
+- picoruby-aot は、JSON の速さと Family mruby の Spinel との関係を調べるだけにする (取り入れは別のテーマ)。
+
+### Y6: リリース
+
+- 機能を足した版として出す。リリースノートの Highlights に、Fiber・Enumerator・足した gem・JSON の速さを書く。
+- family-mruby-apps の app-guide と skill の「無いもの」の一覧 (picoruby の地雷) を直す。
+
+## 受け入れ条件
+
+- picoruby・mruby・mruby-compiler の pin が、上流の master のある時点に揃っている。
+- 上書きの数が今 (71) より減っており、残るものはそれぞれ残す理由が report に書いてある。
+- `rake regress:full`・`regress:checkpoint`・`regress:boot` (Retro・P4) が通る。
+- 内蔵 RAM・ファームの大きさ・VM プールの変化が表になっていて、増えたものはユーザが認めている。
+- Y5 で選んだ gem が入り、アプリの手引きの「無いもの」の一覧が今の状態と合っている。
+
+## 範囲外
+
+- ESP-IDF 6 への移行 (別の構想、project_idf6_migration)。
+- picoruby-aot を取り入れること (Y5 で調べるだけ)。
+- 上流への PR (別に出す。picoruby-eval の直しは doc/reference/picoruby_upstream_pr_candidates.md)。
+
+## 未確定事項 (ユーザが決める)
+
+1. 追う先: 上流の master のある時点か、次のリリースのタグを待つか。手当ての多くが 4.0.5 より後なので、master を推す。
+2. Y0 (json.rb) を版を上げる前に出すか (3.4.x)。
+3. Y2 に着手する時期 (Y1 の見積もりを見て)。
+4. Y5 で入れる gem (測った表を見て)。Fiber の決まりを改めるか。Regexp を Retro にも入れるか。
