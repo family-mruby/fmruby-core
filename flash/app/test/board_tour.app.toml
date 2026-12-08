@@ -1,0 +1,8 @@
+app_handle_name = "board_tour"
+app_screen_name = "Board Tour"
+app_screen_name_ja = "実機の巡回"
+default_window_mode = "window"
+default_window_width = 120
+default_window_height = 30
+default_window_pos_x = 190
+default_window_pos_y = 200

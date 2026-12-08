@@ -1,0 +1,8 @@
+app_handle_name = "rand_check"
+app_screen_name = "Rand Check"
+app_screen_name_ja = "乱数の確認"
+default_window_mode = "window"
+default_window_width = 200
+default_window_height = 50
+default_window_pos_x = 80
+default_window_pos_y = 150
