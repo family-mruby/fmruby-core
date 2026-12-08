@@ -1,6 +1,6 @@
 # 上流の picoruby・mruby に追従する
 
-> 状態: 進行中 | 更新: 2026-12-08 | Y4 済 (Retro の VM の基礎も develop 並み: 開いた直後 +592 B)。残る選択 (キャッシュ・区画・gem) は Y5 で gem と一緒に決める。次は Y5 (gem の候補を測る)
+> 状態: 進行中 | 更新: 2026-12-09 | Y5 の測定済み。ユーザ決定: regexp 以外の候補を全部入れる・Fiber の決まりを改める・Retro の小さい区画を +32 KB・regexp は今は入れない。次は Y5b (入れる)
 
 ## 目的
 
@@ -147,6 +147,15 @@ Family mruby に取り込む。あわせて、アプリから使える gem の�
 ## 未確定事項 (ユーザが決める)
 
 1. Y5 で入れる gem (測った表を見て)。Fiber の決まりを改めるか。Regexp を Retro にも入れるか。
+
+決まったこと (2026-12-09 ユーザ、Y5 の測定の後、report/y5.md):
+- 入れる gem は regexp 以外の候補を全部、全端末に: mruby-eval (picoruby-eval と替える)・enum-ext・hash-ext・object-ext・
+  numeric-ext・compar-ext・data・struct・catch・fiber・enumerator・enum-lazy。ファーム +82〜86 KB、内蔵 RAM 0。
+- doc/reference/mruby_task_fiber.md の「mruby-fiber と mruby-enumerator を入れない」決まりを改める (新しい mruby で 3 つの
+  壊れ方が sim と Retro の実機で起きなかった)。
+- Retro (NARYA v3) の普通のアプリの VM プール (512,000 B) を +32 KB 広げる。
+- picoruby-regexp は今は入れない (内蔵 RAM +272〜336 B)。
+- 重なる picoruby-fmrb-core-ext のメソッド (7 つ) は外す (親の判断、二重の定義をやめるだけ)。
 
 決まったこと (2026-12-08 ユーザ、Y4a の後):
 - ESP32 のメソッドキャッシュは 64 件を入れる (Y4b で実機の前後を測って確定)。
