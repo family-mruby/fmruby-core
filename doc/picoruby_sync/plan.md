@@ -1,6 +1,6 @@
 # 上流の picoruby・mruby に追従する
 
-> 状態: 進行中 | 更新: 2026-12-08 | Y4a・Y4c 済 (構文木の arena を返し VM プールの増えは +54 KB に)。次は Y4d (メソッドキャッシュ 64・rand を小数に・Headless 2 機種の区画)、その後 Y4b (実機)
+> 状態: 進行中 | 更新: 2026-12-08 | Y4a・Y4c・Y4d 済 (ESP32 のキャッシュ 64・rand を CRuby と同じに・Headless 2 機種の区画)。次は Y4b (Retro・P4-Nano の実機)
 
 ## 目的
 

@@ -213,3 +213,14 @@ regress:size (develop の基準 4452d6c5 との差。Y4c の記録 (8c721fad) �
 - family-mruby-apps の app-guide と SKILL の表 (2.5)。
 - Headless の像から意味の無いアプリを外すか (3.1 の最後、ユーザの判断)。
 - `Rakefile` の ATOMS3R の注釈 (5.5M)。
+
+## 親の検収 (2026-12-08)
+
+- storage_exclude の 2 つの変更はコメントだけで、Headless の像に入る中身は変わらない。
+- 設定の切り替え (CONSTRAINED_BASELINE → BASELINE + KHASH_INITIAL_SIZE=16 + MRB_METHOD_CACHE_SIZE=64) で、mrbconf.h の
+  CONSTRAINED が決めていた残りの 1 つ (MRB_HEAP_PAGE_SIZE) は、上流の picoruby-mruby の mrbgem.rake が ESP32 で 128 を
+  指定しているので前と同じ。変わるのはキャッシュだけ。
+- 指示に無かった乱数の種の上書き (picoruby-random の random.c) は受け入れる。ESP32 で起動のたびに同じ並びになる退行を
+  防ぐもので、ユーザの決めた方向 (CRuby と同じ rand) に沿う。
+- 親が `rake regress` を流し直した: 通過。個人の値なし。
+- family-mruby-apps の文書 (app-guide の shuffle・sample、SKILL.md の random.rbs) は Y6 (リリース) で直す。
