@@ -146,8 +146,15 @@ Family mruby に取り込む。あわせて、アプリから使える gem の�
 
 ## 未確定事項 (ユーザが決める)
 
-1. Y2 に着手する時期 (Y1 の見積もりを見て)。
-2. Y5 で入れる gem (測った表を見て)。Fiber の決まりを改めるか。Regexp を Retro にも入れるか。
+1. Y5 で入れる gem (測った表を見て)。Fiber の決まりを改めるか。Regexp を Retro にも入れるか。
+
+決まったこと (2026-12-08 ユーザ、Y1 の後):
+- picoruby-gpio の gpio.c の不具合 (report/y1.md 5 章) は急がない。追従 (Y2) の中で上流の直しと一緒に直す。
+- mruby-dir は (a): mruby-dir の mrbgem.rake を上書きして mruby-io の依存を外す。Dir.glob は使えないまま。
+  File・IO を上流の mruby-io に寄せる話 (構造を簡単にする行き着く先) は、追従の後に別のテーマとして考える。
+- 作業途中のブランチ: global-ip は追従の後に新しい mruby の上で作り直す (ブランチは記録として残す)。
+  cardputer-zero は寝かせておく。tab5-gift は記録のためのブランチ。
+- Y2 は develop から切ったブランチ feature/picoruby-sync で行う。
 
 決まったこと (2026-12-08 ユーザ):
 - 追う先は上流の master (Y1 の時点の master を基準にする)。リリースのタグは待たない。
