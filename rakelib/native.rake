@@ -53,7 +53,7 @@ end
 # settings window): their bytecode next to them in native/apps/mrb/ (not
 # tracked), as the kernel's own programs get theirs, for every native build.
 def native_regen_apps_mrb!
-  mrbc = File.join(ROOT_DIR, "components/picoruby-esp32/picoruby/bin/mrbc")
+  mrbc = File.join(ROOT_DIR, "components/picoruby-esp32/picoruby/build/mrbc/default/bin/mrbc")
   return puts("native:mrb: no #{mrbc} yet -- the native apps skipped") unless File.exist?(mrbc)
   dir = File.join(NATIVE_DIR, "apps")
   gen = File.join(ROOT_DIR, "tools/debug/gen_combined_rb.py")

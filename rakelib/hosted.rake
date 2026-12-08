@@ -69,7 +69,7 @@ def hosted_regen_mrb!(label, mruby_build, mruby_task)
     puts "#{label}: lib/gems or lib/upstream is newer than libmruby -- rebuilding it first"
     Rake::Task[mruby_task].invoke
   end
-  mrbc = File.join(ROOT_DIR, "components/picoruby-esp32/picoruby/bin/mrbc")
+  mrbc = File.join(ROOT_DIR, "components/picoruby-esp32/picoruby/build/mrbc/default/bin/mrbc")
   unless File.exist?(mrbc)
     puts "#{label}: no #{mrbc} yet -- skipped (a full build makes it)"
     return

@@ -10,6 +10,10 @@
 #include <mruby/string.h>
 #include <mruby/array.h>
 #include "hal.h"
+/* mrb_open_with_custom_alloc: picoruby-machine's since picoruby c86fc07b
+   (picoruby.h names it only where PICORB_ALLOC_ESTALLOC is defined, which
+   the CMake side does not define) */
+#include "estalloc_mruby.h"
 #include "picoruby_fmrb_app.h"
 #include "fmrb_hal.h"
 #include "fmrb_rtos.h"

@@ -1,15 +1,21 @@
 # Family mruby patch of picoruby-socket/mrbgem.rake.
 #
-# Upstream only recognizes the ESP-IDF build as build.name == "esp32"; the
-# Family mruby Modern target builds libmruby.a under the name "esp32p4".
-# Without this patch the esp32p4 build would clone its own LwIP tree and
-# compile it (rp2040/cyw43 path), which conflicts with ESP-IDF's LwIP.
+# Upstream recognizes an ESP-IDF build by build.platform?(:esp32)
+# (PICORB_PLATFORM_ESP32), which the Family mruby ESP32 build configs do not
+# define (they define ESP32_PLATFORM), and the Modern target builds libmruby.a
+# under the name "esp32p4". Without this patch those builds would clone their
+# own LwIP tree and compile it (rp2040/cyw43 path), which conflicts with
+# ESP-IDF's LwIP.
 #
 # Changes from upstream:
 # - esp_idf_build covers esp32 / esp32-microruby / esp32p4
 # - ESP-IDF builds define PICORB_PLATFORM_POSIX for the gem's own sources so
 #   picorb_socket_t has the same (fd-based) layout as ports/esp32/*.c, which
 #   are compiled by the picoruby-esp32 IDF component against ESP-IDF LwIP.
+# - no picoruby-machine dependency (Family mruby replaces picoruby-machine)
+# - no IO build of the sockets (PICORB_SOCKET_IO, mruby-io and mruby-errno):
+#   Family mruby's IO is picoruby-fmrb-io, which conflicts with mruby-io, so
+#   the posix builds keep the plain socket objects.
 MRuby::Gem::Specification.new('picoruby-socket') do |spec|
   spec.license = 'MIT'
   spec.author  = 'HASUMI Hitoshi'
@@ -24,8 +30,10 @@ MRuby::Gem::Specification.new('picoruby-socket') do |spec|
   unless build.posix?
     spec.add_dependency 'picoruby-mbedtls'  # SSL/TLS support for non-POSIX platforms
   end
-  spec.add_conflict 'picoruby-net'
-
+  spec.add_dependency 'picoruby-metaprog' if build.femtoruby?
+  if build.picoruby? && !build.posix? && !build.platform?(:esp32) && !esp_idf_build
+    spec.add_dependency 'mruby-task'
+  end
   # Add include directory
   spec.cc.include_paths << "#{dir}/include"
 
@@ -42,6 +50,13 @@ MRuby::Gem::Specification.new('picoruby-socket') do |spec|
     mbedtls_dir = "#{MRUBY_ROOT}/mrbgems/picoruby-mbedtls/lib/mbedtls"
     if File.directory?(mbedtls_dir)
       spec.cc.include_paths << "#{mbedtls_dir}/include"
+      # Use the same config as picoruby-mbedtls. Without this, TUs in this
+      # gem see the default mbedtls_config.h and disagree with libmbedtls
+      # about struct layouts (e.g. mbedtls_ssl_config embedded by value in
+      # altcp_tls_mbedtls.c).
+      spec.cc.defines << "MBEDTLS_CONFIG_FILE='\"#{MRUBY_ROOT}/mrbgems/picoruby-mbedtls/include/mbedtls_config.h\"'"
+      # Same -Wundef suppression as picoruby-mbedtls (ssl.h upstream bug)
+      spec.cc.flags << '-Wno-undef'
     end
   end
 

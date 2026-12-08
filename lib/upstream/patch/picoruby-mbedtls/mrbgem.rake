@@ -1,26 +1,37 @@
 # Family mruby patch of picoruby-mbedtls/mrbgem.rake.
 #
-# Upstream skips compiling the bundled mbedtls library only for build names
-# "esp32" / "esp32-microruby" (mbedTLS comes from ESP-IDF there). The Family
-# mruby Modern target builds under the name "esp32p4" and must be skipped the
-# same way, otherwise the bundled mbedtls would clash with ESP-IDF's mbedtls
-# at firmware link time.
+# Upstream skips compiling the bundled mbedtls library only when
+# build.platform?(:esp32), which looks for PICORB_PLATFORM_ESP32. The Family
+# mruby ESP32 build configs define ESP32_PLATFORM instead (see
+# picoruby-mruby/include/hal.h), so the ESP-IDF builds are named here
+# ("esp32", "esp32-microruby" and the Modern target's "esp32p4"); otherwise
+# the bundled mbedtls would clash with ESP-IDF's at firmware link time.
 MRuby::Gem::Specification.new('picoruby-mbedtls') do |spec|
   spec.license = 'MIT'
   spec.authors = ['HASUMI Hitoshi', 'Ryo Kajiwara']
   spec.summary = 'Mbed-TLS porting for PicoRuby'
 
-  spec.add_dependency 'picoruby-rng'
+  spec.add_dependency 'picoruby-random'
   spec.add_dependency 'picoruby-base64'
 
   MBEDTLS_VERSION = "v3.6.2"
   MBEDTLS_REPO = "https://github.com/Mbed-TLS/mbedtls.git"
   mbedtls_dir = "#{dir}/lib/mbedtls"
+  mbedtls_header = "#{mbedtls_dir}/include/mbedtls/cipher.h"
 
   if File.symlink?(mbedtls_dir)
     # Symlink to pico-sdk's mbedtls (used in R2P2 builds)
-    unless File.directory?(mbedtls_dir)
-      raise "Symlink #{mbedtls_dir} exists but target is missing. Run: rake r2p2:setup"
+    unless File.file?(mbedtls_header)
+      pico_sdk_path = "mrbgems/picoruby-r2p2/lib/pico-sdk"
+      pico_sdk_dir = File.join(MRUBY_ROOT, pico_sdk_path)
+
+      puts "Mbed TLS submodule is not initialized. Initializing it..."
+      sh "git", "-C", MRUBY_ROOT, "submodule", "update", "--init", pico_sdk_path
+      sh "git", "-C", pico_sdk_dir, "submodule", "update", "--init", "lib/mbedtls"
+    end
+
+    unless File.file?(mbedtls_header)
+      raise "Mbed TLS header was not found: #{mbedtls_header}"
     end
   elsif File.directory?(mbedtls_dir)
     # Check if it's a git repository and has the correct version
@@ -85,8 +96,14 @@ MRuby::Gem::Specification.new('picoruby-mbedtls') do |spec|
   spec.cc.include_paths << "#{mbedtls_dir}/include"
   spec.cc.include_paths << "#{dir}/include"
 
+  # While DTLS is disabled, config_adjust_ssl.h #undefs
+  # MBEDTLS_SSL_DTLS_CONNECTION_ID_COMPAT, then ssl.h evaluates it with
+  # a bare #if, triggering -Wundef (upstream bug, present up to v3.6.7).
+  # It cannot be fixed from the config file, so suppress the warning.
+  spec.cc.flags << '-Wno-undef'
+
   # For ESP32, use Mbed TLS provided by ESP-IDF
-  # (Family mruby patch: esp32p4 added)
+  # (Family mruby patch: by build name, esp32p4 added)
   unless ['esp32', 'esp32-microruby', 'esp32p4'].include?(build.name)
     spec.objs += Dir.glob("#{mbedtls_dir}/library/*.{c,cpp,m,asm,S}").map do |f|
       f.relative_path_from(dir).pathmap("#{build_dir}/%X.o")

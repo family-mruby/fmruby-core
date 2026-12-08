@@ -26,6 +26,15 @@ MRuby::CrossBuild.new("esp32") do |conf|
   conf.cc.defines << "MRB_CONSTRAINED_BASELINE_PROFILE=1"
   conf.cc.defines << "PICORB_ALLOC_ESTALLOC"
   conf.cc.defines << "PICORB_ALLOC_ALIGN=8"
+  # The compiler (mruby-compiler 27a47f9, Prism 2). MRC_USE_THREAD_LOCAL makes
+  # its process-wide state per thread (global_mrb and the parse's presym ids):
+  # every app compiles on its own task, and two compiles at once would
+  # otherwise read each other's symbol numbers. The Prism arena's block size
+  # and the constant pool's first size are upstream's microcontroller values
+  # (the r2p2 build configs): Prism's 8KB default blocks waste the VM's heap.
+  conf.cc.defines << "MRC_USE_THREAD_LOCAL"
+  conf.cc.defines << "PM_ARENA_INITIAL_SIZE=2048"
+  conf.cc.defines << "PM_CONSTANT_POOL_MIN_CAPACITY=128"
   conf.cc.defines << "USE_FAT_FLASH_DISK"
   conf.cc.defines << "NDEBUG"
   conf.cc.defines << "ESP32_PLATFORM"
@@ -93,7 +102,16 @@ MRuby::CrossBuild.new("esp32") do |conf|
   conf.gem gemdir: "#{dir}/mruby-error"
   conf.gem gemdir: "#{dir}/mruby-sprintf"
   conf.gem gemdir: "#{dir}/mruby-math"
-  conf.gem gemdir: "#{dir}/mruby-dir"
+  # mruby-dir's include/dir_hal.h reads dir_hal_features.h, which a port
+  # exports (mruby 7a7311170); this build compiles no port, and its dir HAL
+  # is lib/upstream/hal-esp32-dir/dir_hal.c (CMake), whose header it is.
+  # This file is read from lib/upstream/ or from its copy in picoruby's
+  # build_config/, so the repository is found by walking up.
+  core = File.expand_path(__dir__)
+  core = File.dirname(core) until File.directory?("#{core}/lib/upstream/hal-esp32-dir") || core == "/"
+  conf.gem gemdir: "#{dir}/mruby-dir" do |spec|
+    spec.cc.include_paths << "#{core}/lib/upstream/hal-esp32-dir/include"
+  end
 
   # Hardware peripheral gems
   hw = "#{MRUBY_ROOT}/mrbgems"
@@ -118,6 +136,15 @@ MRuby::CrossBuild.new("esp32") do |conf|
     conf.gem core: "picoruby-socket"
     conf.gem core: "picoruby-net-http"
     conf.gem core: "picoruby-net-websocket"
+    # picoruby-net-websocket and picoruby-mbedtls take picoruby-random (upstream
+    # picoruby since 2026-11), which brings mruby-random and its Kernel#rand: an
+    # Integer from picoruby-rng's, a Float in [0, 1) from mruby-random's when
+    # called with no argument. Whichever gem is initialized last defines it, and
+    # that is mruby-random here unless picoruby-rng comes after it. Family
+    # mruby keeps picoruby-rng's meaning (doc/picoruby_sync/report/y2a.md; the
+    # choice between the two is the owner's, Y4).
+    rng = conf.gems.find { |g| g.name == 'picoruby-rng' }
+    rng.add_dependency 'picoruby-random' if rng
   end
   # Asterism (doc/ruby_asterism): the Zenoh binding over zenoh-pico (built
   # single-threaded, polled from Ruby, allocating from PSRAM only) and the

@@ -22,6 +22,20 @@
 #include <mruby/error.h>
 #include <mruby/throw.h>
 #include <mruby/internal.h>
+#include <mruby/khash.h>
+
+/* The objects mrb_gc_register() pins, each with the number of registrations
+   still standing. A count rather than one entry per registration, so that two
+   owners of the same object each hold it: the first to unregister leaves the
+   second's registration behind, and the object with it.
+
+   Keys are object pointers, which the hash never dereferences, so nothing
+   here calls back into the VM. */
+#define gcroot_hash_func(mrb,key) mrb_int_hash_func(mrb, (intptr_t)(key) >> 4)
+#define gcroot_hash_equal(mrb,a,b) ((a) == (b))
+KHASH_DECLARE(gcroot, struct RBasic*, size_t, TRUE)
+KHASH_DEFINE(gcroot, struct RBasic*, size_t, TRUE, gcroot_hash_func, gcroot_hash_equal)
+
 
 #ifdef MRB_GC_STRESS
 #include <stdlib.h>
@@ -264,8 +278,6 @@ mrb_static_assert(MRB_GC_RED <= GC_COLOR_MASK);
 #define other_white_part(s) ((s)->current_white_part ^ GC_WHITES)
 #define is_dead(s, o) (((o)->gc_color & other_white_part(s) & GC_WHITES) || (o)->tt == MRB_TT_FREE)
 
-mrb_noreturn void mrb_raise_nomemory(mrb_state *mrb);
-
 static size_t incremental_gc_finish(mrb_state *mrb, mrb_gc *gc);
 static size_t incremental_gc_run(mrb_state *mrb, mrb_gc *gc);
 
@@ -312,7 +324,7 @@ mrb_realloc_simple(mrb_state *mrb, void *p,  size_t len)
     if (p == NULL &&
         mrb->gc.malloc_threshold > 0 &&
         mrb->gc.malloc_increase >= mrb->gc.malloc_threshold &&
-        mrb->gc.state == MRB_GC_STATE_ROOT &&
+        !mrb->gc.collecting &&
         !mrb->gc.disabled && !mrb->gc.iterating && mrb->gc.auto_step) {
       /* Only a fresh allocation (p == NULL) may drive the collector here. A
          realloc (p != NULL) has just freed the caller's old block, but the
@@ -325,6 +337,21 @@ mrb_realloc_simple(mrb_state *mrb, void *p,  size_t len)
          references, so it is a safe point to step GC. Byte pressure from
          reallocs is not lost: malloc_increase keeps accumulating above and
          fires at the next fresh allocation.
+
+         The collector may be in any state here. A major cycle advances one
+         step per call, and those calls come from the object axis
+         (mrb_obj_alloc_core), so gating byte pressure on MRB_GC_STATE_ROOT
+         let it start a cycle it could never finish: a workload that allocates
+         bytes without allocating objects fired once, parked the cycle in
+         MARK, and locked the byte axis out for the rest of the run. Stepping
+         from MARK or SWEEP is what the object axis already does on every
+         allocation.
+
+         collecting takes the place of that state test: it is set exactly
+         while the mark/sweep engine is on the C stack, so an allocation made
+         from inside a collection (an RData dfree that allocates during sweep)
+         cannot re-enter the engine. The state test used to rule that case out
+         only as a side effect of sweeping never being at ROOT.
 
          auto_step is part of the condition (not just relied on inside
          mrb_incremental_gc) so malloc_increase is not cleared for a call
@@ -345,13 +372,7 @@ mrb_realloc(mrb_state *mrb, void *p, size_t len)
 
   p2 = mrb_realloc_simple(mrb, p, len);
   if (len == 0) return p2;
-  if (p2 == NULL) {
-    mrb->gc.out_of_memory = TRUE;
-    mrb_raise_nomemory(mrb);
-  }
-  else {
-    mrb->gc.out_of_memory = FALSE;
-  }
+  if (p2 == NULL) mrb_raise_nomemory(mrb);
 
   return p2;
 }
@@ -440,6 +461,50 @@ mrb_object_dead_p(mrb_state *mrb, struct RBasic *object)
   return is_dead(gc, object);
 }
 
+#ifdef MRB_USE_GC_WEAK
+void
+mrb_gc_weak_add(mrb_state *mrb, struct mrb_gc_weak *weak)
+{
+  mrb_gc *gc = &mrb->gc;
+
+  weak->prev = NULL;
+  weak->next = gc->weaks;
+  if (gc->weaks) gc->weaks->prev = weak;
+  gc->weaks = weak;
+}
+
+void
+mrb_gc_weak_remove(mrb_state *mrb, struct mrb_gc_weak *weak)
+{
+  mrb_gc *gc = &mrb->gc;
+
+  if (weak->prev) weak->prev->next = weak->next;
+  else if (gc->weaks == weak) gc->weaks = weak->next;
+  else return;                  /* not linked */
+  if (weak->next) weak->next->prev = weak->prev;
+  weak->prev = weak->next = NULL;
+}
+
+/* An object a weak table holds is one the heap holds, so the page walk of
+   mrb_object_dead_p() is not needed. */
+mrb_bool
+mrb_gc_weak_dead_p(mrb_state *mrb, mrb_value v)
+{
+  if (mrb_immediate_p(v)) return FALSE;
+  return is_dead(&mrb->gc, mrb_basic_ptr(v));
+}
+
+/* marking is complete: each weak table drops what nothing marked, before
+   the sweep frees it */
+static void
+gc_clear_weaks(mrb_state *mrb, mrb_gc *gc)
+{
+  for (struct mrb_gc_weak *w = gc->weaks; w; w = w->next) {
+    w->clear(mrb, w);
+  }
+}
+#endif
+
 static void
 link_heap_page(mrb_gc *gc, mrb_heap_page *page)
 {
@@ -483,7 +548,12 @@ mrb_gc_add_region(mrb_state *mrb, void *start, size_t size)
   /* align base to pointer size */
   uintptr_t align = sizeof(void*);
   uintptr_t offset = ((uintptr_t)base + align - 1) & ~(align - 1);
-  size -= (size_t)(offset - (uintptr_t)base);
+  size_t pad = (size_t)(offset - (uintptr_t)base);
+  /* A buffer smaller than the alignment padding leaves nothing behind: bail
+     out before the subtraction, which would otherwise wrap `size` and carve
+     pages out past the end of the region. */
+  if (size < pad) return 0;
+  size -= pad;
   base = (uint8_t*)offset;
 
   page_count = (uint16_t)(size / sizeof(mrb_heap_page));
@@ -509,8 +579,39 @@ mrb_gc_add_region(mrb_state *mrb, void *start, size_t size)
 
 #define DEFAULT_GC_INTERVAL_RATIO 200
 #define DEFAULT_GC_STEP_RATIO 200
+
 #define MAJOR_GC_INC_RATIO 120
 #define MAJOR_GC_TOOMANY 10000
+
+/* Bytes of malloc growth that schedule a collection, the byte counterpart of
+   the object count that gc_debt schedules on. A collection is worth running
+   when the process has churned this much through mrb_realloc(), however few
+   objects those bytes belong to. 16MiB is CRuby's malloc_limit. A port whose
+   memory budget is smaller than the figure it wants to react at overrides it;
+   a heap that never allocates this much simply never reaches the trigger and
+   is scheduled by object count alone, as before.
+
+   A target whose size_t cannot hold 16MiB gets a quarter of what it can hold
+   rather than a truncated constant; it should still name its own figure.
+
+   An override has to land in both types this value is seen through: size_t,
+   which holds it, and mrb_int, which GC.malloc_threshold and GC.stat report
+   it as. One too large for mrb_int would come back from those as a negative
+   number, so refuse it here rather than let it read back as something nobody
+   set. A negative one needs saying separately: it converts to size_t for the
+   SIZE_MAX comparison and passes it, then gets stored as the largest threshold
+   there is. Neither figure above can reach any of the three limits. */
+#ifndef MRB_GC_MALLOC_THRESHOLD
+# if SIZE_MAX < 16*1024*1024
+#  define MRB_GC_MALLOC_THRESHOLD (SIZE_MAX/4)
+# else
+#  define MRB_GC_MALLOC_THRESHOLD (16*1024*1024)
+# endif
+#endif
+mrb_static_assert((intmax_t)(MRB_GC_MALLOC_THRESHOLD) >= 0
+                  && MRB_GC_MALLOC_THRESHOLD <= SIZE_MAX
+                  && MRB_GC_MALLOC_THRESHOLD <= MRB_INT_MAX);
+
 #define is_generational(gc) ((gc)->generational)
 #define is_major_gc(gc) (is_generational(gc) && (gc)->full)
 #define is_minor_gc(gc) (is_generational(gc) && !(gc)->full)
@@ -527,9 +628,13 @@ mrb_gc_init(mrb_state *mrb, mrb_gc *gc)
   gc->heaps = NULL;
   gc->free_heaps = NULL;
   gc->regions = NULL;
+#ifdef MRB_USE_GC_WEAK
+  gc->weaks = NULL;
+#endif
   add_heap(mrb, gc);
   gc->interval_ratio = DEFAULT_GC_INTERVAL_RATIO;
   gc->step_ratio = DEFAULT_GC_STEP_RATIO;
+  gc->malloc_threshold = MRB_GC_MALLOC_THRESHOLD;
   gc->auto_step = TRUE;
   gc->sched_driven = FALSE;
 #ifndef MRB_GC_TURN_OFF_GENERATIONAL
@@ -563,6 +668,10 @@ free_heap(mrb_state *mrb, mrb_gc *gc)
 void
 mrb_gc_destroy(mrb_state *mrb, mrb_gc *gc)
 {
+  if (gc->root) {
+    kh_destroy(gcroot, mrb, gc->root);
+    gc->root = NULL;
+  }
   free_heap(mrb, gc);
   /* free region descriptors (buffer memory belongs to the caller) */
   {
@@ -619,7 +728,22 @@ mrb_gc_protect(mrb_state *mrb, mrb_value obj)
   gc_protect(mrb, &mrb->gc, p);
 }
 
-#define GC_ROOT_SYM MRB_SYM(_gc_root_)
+/* Mark every pinned object. Like the arena, this table takes no write
+   barrier, so the marking phase reads it twice: once at the start of a cycle
+   and once atomically at its end, which is what covers a registration made
+   while the cycle was running. */
+static void
+mark_gc_roots(mrb_state *mrb, mrb_gc *gc)
+{
+  kh_gcroot_t *h = gc->root;
+
+  if (!h) return;
+  for (khiter_t k = kh_begin(h); k != kh_end(h); k++) {
+    if (kh_exist(gcroot, h, k)) {
+      mrb_gc_mark(mrb, kh_key(gcroot, h, k));
+    }
+  }
+}
 
 /* mrb_gc_register() keeps the object from GC.
 
@@ -627,43 +751,75 @@ mrb_gc_protect(mrb_state *mrb, mrb_value obj)
    without reference from Ruby world, e.g. callback
    arguments.  Don't forget to remove the object using
    mrb_gc_unregister, otherwise your object will leak.
+
+   Registering the same object twice takes two calls to mrb_gc_unregister()
+   to undo.
 */
 
 MRB_API void
 mrb_gc_register(mrb_state *mrb, mrb_value obj)
 {
   if (mrb_immediate_p(obj)) return;
-  mrb_value table = mrb_gv_get(mrb, GC_ROOT_SYM);
+
+  mrb_gc *gc = &mrb->gc;
   int ai = mrb_gc_arena_save(mrb);
+  /* The table may grow, and growing may collect, so hold the object in the
+     arena until it is in the table. */
   mrb_gc_protect(mrb, obj);
-  if (!mrb_array_p(table)) {
-    table = mrb_ary_new(mrb);
-    mrb_obj_ptr(table)->c = NULL; /* hide from ObjectSpace.each_object */
-    mrb_gv_set(mrb, GC_ROOT_SYM, table);
+  if (!gc->root) {
+    gc->root = kh_init(gcroot, mrb);
   }
-  mrb_ary_push(mrb, table, obj);
+  int fresh;
+  khiter_t k = kh_put2(gcroot, mrb, gc->root, mrb_basic_ptr(obj), &fresh);
+  if (fresh) {
+    kh_value(gcroot, gc->root, k) = 1;
+  }
+  else {
+    kh_value(gcroot, gc->root, k)++;
+  }
   mrb_gc_arena_restore(mrb, ai);
 }
 
-/* mrb_gc_unregister() removes the object from GC root. */
+/* mrb_gc_unregister() removes the object from GC root.
+
+   One call undoes one mrb_gc_register(); the object leaves the root set when
+   the last of them is undone. */
 MRB_API void
 mrb_gc_unregister(mrb_state *mrb, mrb_value obj)
 {
   if (mrb_immediate_p(obj)) return;
-  mrb_value table = mrb_gv_get(mrb, GC_ROOT_SYM);
-  if (!mrb_array_p(table)) return;
-  struct RArray *a = mrb_ary_ptr(table);
-  mrb_ary_modify(mrb, a);
-  mrb_int len = ARY_LEN(a);
-  mrb_value *ptr = ARY_PTR(a);
-  mrb_int w = 0;
-  for (mrb_int r = 0; r < len; r++) {
-    if (mrb_ptr(ptr[r]) != mrb_ptr(obj)) {
-      ptr[w++] = ptr[r];
-    }
+
+  mrb_gc *gc = &mrb->gc;
+  if (!gc->root) return;
+  khiter_t k = kh_get(gcroot, mrb, gc->root, mrb_basic_ptr(obj));
+  if (k == kh_end(gc->root)) return;
+  if (--kh_value(gcroot, gc->root, k) == 0) {
+    kh_del(gcroot, mrb, gc->root, k);
   }
-  ARY_SET_LEN(a, w);
 }
+
+#ifdef MRB_USE_REDUCTION
+/* Leave the GC step an allocation owes to the VM, which takes it between two
+   instructions: zeroing the reductions makes the next send or jump stop, and
+   mrb_gc_reduction_step() runs there.  That is a few instructions away, so
+   the heap is not asked for room it was not going to give.  FALSE where the
+   step would not run there either, and once the debt has outrun the slack,
+   which is what code that allocates without passing a send or a jump does:
+   the allocation then pays as it always did. */
+static mrb_bool
+gc_defer_step(mrb_state *mrb, mrb_gc *gc)
+{
+  if (gc->gc_debt > MRB_GC_REDUCTION_SLACK) return FALSE;
+  if (gc->disabled || gc->iterating || gc->collecting || !gc->auto_step) return FALSE;
+  if (mrb->reduction > 0) {
+    mrb->reduction_rest = mrb->reduction;
+    mrb->reduction = 0;
+  }
+  return TRUE;
+}
+#else
+#define gc_defer_step(mrb, gc) FALSE
+#endif
 
 /* Core allocation without type validation.
    Used internally by mrb_proc_new, mrb_env_new, etc. */
@@ -678,7 +834,7 @@ mrb_obj_alloc_core(mrb_state *mrb, enum mrb_vtype ttype, struct RClass *cls)
 #endif
   gc->gc_debt++;
   if (gc->gc_debt > 0) {
-    mrb_incremental_gc(mrb);
+    if (!gc_defer_step(mrb, gc)) mrb_incremental_gc(mrb);
     /* Safety valve: when auto_step is off, mrb_incremental_gc no-ops and the
        GC task is expected to drive collection. If it falls behind and debt
        runs past debt_limit, force synchronous progress here so the worst
@@ -723,18 +879,46 @@ mrb_obj_alloc_core(mrb_state *mrb, enum mrb_vtype ttype, struct RClass *cls)
          cannot distinguish "full of garbage" (reclaim!) from "full of live
          data" (grow!). live_after_mark from the last completed cycle is the
          garbage-free estimate of the true live set: sweep decrements it as
-         objects are freed. Only reclaim when the accounting shows real slack
-         (live well below capacity); otherwise a working set that is genuinely
-         growing would collect before every page-add and just burn time, so
-         grow directly. Walking the page list here is fine: growth events are
-         rare and the walk is a few pointer hops per page. (mrb_full_gc() is
-         also a no-op while GC is disabled or iterating; we grow then, too.) */
+         objects are freed. Only reclaim when the accounting shows real slack;
+         otherwise a working set that is genuinely growing (or just sitting
+         near capacity) would collect before every page-add and just burn
+         time re-marking a heap that is still mostly live, so grow directly.
+         Walking the page list here is fine: growth events are rare and the
+         walk is a few pointer hops per page. (mrb_full_gc() is also a no-op
+         while GC is disabled or iterating; we grow then, too.)
+
+         How much slack is "real" is a tenth of the heap, which settles the
+         heap at about 1.11 times the live set however big that is, but never
+         less than the half page the absolute test asked for before. The two
+         cross at five pages: taking the tenth alone below that asks for LESS
+         slack than the old test did, and a small heap of mostly garbage --
+         the size mruby runs at, and the case the reclaim exists for -- then
+         collects where it used to grow. */
       size_t capacity = 0;
       for (mrb_heap_page *page = gc->heaps; page; page = page->next) {
         capacity += MRB_HEAP_PAGE_SIZE;
       }
-      if (gc->live_after_mark + MRB_HEAP_PAGE_SIZE/2 < capacity) {
+      size_t slack = capacity/10;
+      if (slack < MRB_HEAP_PAGE_SIZE/2) slack = MRB_HEAP_PAGE_SIZE/2;
+
+      /* live_after_mark is refreshed only when a cycle completes, so while
+         the live set grows between cycles it falls behind, and the test above
+         came true at every tenth of growth: a heap building a large structure
+         paid a full collection of nearly all live objects for each tenth it
+         grew, freeing a few percent each time (#7651). A reclaim that finds
+         less garbage than the slack it looked for is evidence the heap is
+         live, so the next one waits until the heap has grown by half again,
+         which keeps the cost to a constant number of collections per doubling.
+         A heap that shrank since has had its garbage collected, and the
+         verdict no longer applies. A heap mostly garbage frees enough each
+         time and is never held. */
+      if (capacity < gc->reclaim_hold) gc->reclaim_hold = 0;
+      if (gc->live_after_mark + slack < capacity &&
+          (gc->reclaim_hold == 0 || capacity >= gc->reclaim_hold + gc->reclaim_hold/2)) {
+        size_t before = gc->live;
         mrb_full_gc(mrb);
+        size_t freed = before > gc->live ? before - gc->live : 0;
+        gc->reclaim_hold = freed < slack ? capacity : 0;
       }
     }
     if (gc->free_heaps == NULL) {
@@ -852,6 +1036,13 @@ mark_context(mrb_state *mrb, struct mrb_context *c)
       mrb_gc_mark(mrb, (struct RBasic*)ci->proc);
       mrb_gc_mark(mrb, (struct RBasic*)ci->u.target_class);
     }
+    /* the frames' special variables, kept beside them (see mrb_ci_svar());
+       a context that never held one has no array to walk */
+    if (c->svars) {
+      for (ptrdiff_t i = 0; i <= c->ci - c->cibase; i++) {
+        mrb_gc_mark(mrb, c->svars[i]);
+      }
+    }
   }
   /* mark fibers */
   mrb_gc_mark(mrb, (struct RBasic*)c->fib);
@@ -869,6 +1060,9 @@ gc_mark_children(mrb_state *mrb, mrb_gc *gc, struct RBasic *obj)
   mrb_assert(is_gray(obj));
   paint_black(obj);
   mrb_gc_mark(mrb, (struct RBasic*)obj->c);
+  if (mrb_gc_giv_p(mrb, obj)) {
+    children += mrb_gc_mark_giv(mrb, obj);
+  }
   switch (obj->tt) {
   case MRB_TT_ICLASS:
     {
@@ -887,7 +1081,6 @@ gc_mark_children(mrb_state *mrb, mrb_gc *gc, struct RBasic *obj)
     {
       struct RClass *c = (struct RClass*)obj;
 
-      mrb_gc_mark_mt(mrb, c);
       mrb_gc_mark(mrb, (struct RBasic*)c->super);
       children += mrb_gc_mark_mt(mrb, c);
       children++;
@@ -906,6 +1099,15 @@ gc_mark_children(mrb_state *mrb, mrb_gc *gc, struct RBasic *obj)
       mrb_gc_mark(mrb, (struct RBasic*)p->upper);
       mrb_gc_mark(mrb, (struct RBasic*)p->e.env);
       children+=2;
+#ifdef MRB_USE_REFINEMENTS
+      {
+        uint32_t idx = MRB_PROC_REFSCOPE(p);
+        if (idx) {
+          mrb_gc_mark(mrb, (struct RBasic*)mrb_refscope_at(mrb, idx));
+          children++;
+        }
+      }
+#endif
     }
     break;
 
@@ -919,7 +1121,75 @@ gc_mark_children(mrb_state *mrb, mrb_gc *gc, struct RBasic *obj)
       for (mrb_int i=0; i<len; i++) {
         mrb_gc_mark_value(mrb, e->stack[i]);
       }
+      if (MRB_ENV_SVAR_P(e)) {
+        /* the escaped scope's special-variable container, one slot past the
+           locals (see mrb_env_detach() in vm.c). Only an env whose flag says
+           it carries the slot has one: a closed env sized without it, which
+           out-of-tree code builds by hand, ends its allocation at the
+           locals (see internal.h). */
+        mrb_assert(!MRB_ENV_ONSTACK_P(e));
+        mrb_assert(e->stack != NULL);
+        mrb_gc_mark_value(mrb, MRB_ENV_SVAR_SLOT(e->stack, len));
+      }
+      else if (MRB_ENV_ONSTACK_P(e) && e->cxt && e->cxt != mrb->root_c && e->cxt->cibase) {
+        /* The owning frame's special-variable container is kept alive
+           through the env, not only through the context: a suspended fiber
+           dead to the GC no longer marks its ci stack, while this env, held
+           by an escaped proc, still marks the locals; the container has to
+           survive the same way for the detach in the fiber's free to move
+           it into the heap copy (see mrb_env_detach() in vm.c). What is
+           marked is what that detach will carry: for a scopeless frame what
+           the scope further down has, resolved by
+           mrb_svar_frame_container() in vm.c and stashed in the frame's own
+           slot, because the free runs inside the sweep, where this
+           resolution's walk could chase objects already swept and recycled:
+           what it can trust is what this mark, running on intact memory,
+           left beside the frame. The root frame is left out of the stash: its
+           container dies with the context, so the detach never reads it,
+           and a slot resolution can end on is one no forward may occupy.
+           Envs on the root context skip all of it: that context is never
+           torn down and root_scan_phase() marks its frames' containers, and
+           the owner a scopeless resolution would find is reached through
+           the marked proc chain. */
+        struct mrb_context *c = e->cxt;
+        /* Stop AT cibase rather than decrementing past it: forming a
+           pointer one element before the start of an array is undefined
+           behavior. */
+        for (mrb_callinfo *ci = c->ci; ; ci--) {
+          if (ci->u.env == e) {
+            struct RBasic *sv = mrb_ci_svar(c, ci);
+            if (!sv && ci != c->cibase) {
+              sv = mrb_svar_frame_container(c, ci);
+              /* Stashed only where there is somewhere to stash it: making
+                 the array allocates, and an allocation here would collect
+                 from inside a collection.  A context with no array has had
+                 no frame of its own carry anything, which is what the sweep
+                 would read back. */
+              if (sv && c->svars) c->svars[ci - c->cibase] = sv;
+            }
+            mrb_gc_mark(mrb, sv);
+            children++;
+            break;
+          }
+          if (ci == c->cibase) break;
+        }
+      }
       children += len;
+    }
+    break;
+
+  case MRB_TT_SVAR:
+    {
+      struct RSvar *sv = (struct RSvar*)obj;
+
+      /* slots is NULL only in the window svar_new() (vm.c) leaves between
+         allocating the object and its slot array */
+      if (sv->slots) {
+        for (int i = 0; i < MRB_SVAR_MAX; i++) {
+          mrb_gc_mark_value(mrb, sv->slots[i]);
+        }
+        children += MRB_SVAR_MAX;
+      }
     }
     break;
 
@@ -1003,6 +1273,11 @@ gc_mark_children(mrb_state *mrb, mrb_gc *gc, struct RBasic *obj)
     children += mrb_rational_mark(mrb, obj);
     break;
 #endif
+#if defined(MRB_USE_COMPLEX) && !defined(MRB_COMPLEX_FLOAT_ONLY)
+  case MRB_TT_COMPLEX:
+    children += mrb_complex_mark(mrb, obj);
+    break;
+#endif
 #ifdef MRB_USE_SET
   case MRB_TT_SET:
     children += mrb_gc_mark_set(mrb, obj);
@@ -1024,6 +1299,9 @@ mrb_gc_mark(mrb_state *mrb, struct RBasic *obj)
   mrb_assert((obj)->tt != MRB_TT_FREE);
   switch (obj->tt) {
   case MRB_TT_STRING:
+    /* an instance variable can be a string with its own: not a depth to
+       recurse to, so this one goes by the gray list */
+    if (MRB_FLAG_TEST(obj, MRB_FL_HAS_GIV)) break;
     /* most strings have no children; handle fshared inline */
     paint_black(obj);
     mrb_gc_mark(mrb, (struct RBasic*)obj->c);
@@ -1037,7 +1315,8 @@ mrb_gc_mark(mrb_state *mrb, struct RBasic *obj)
 #ifdef MRB_USE_BIGINT
   case MRB_TT_BIGINT:
 #endif
-#ifdef MRB_USE_COMPLEX
+#if defined(MRB_USE_COMPLEX) && defined(MRB_COMPLEX_FLOAT_ONLY)
+  /* only a float-only complex is a leaf; otherwise a part may be an object */
   case MRB_TT_COMPLEX:
 #endif
     /* leaf types: no children besides class */
@@ -1054,6 +1333,9 @@ static void
 obj_free(mrb_state *mrb, struct RBasic *obj, mrb_bool end)
 {
   DEBUG(fprintf(stderr, "obj_free(%p,tt=%d)\n",obj,obj->tt));
+  if (mrb_gc_giv_p(mrb, obj)) {
+    mrb_gc_free_giv(mrb, obj);
+  }
   switch (obj->tt) {
   case MRB_TT_OBJECT:
     mrb_gc_free_iv(mrb, (struct RObject*)obj);
@@ -1087,23 +1369,29 @@ obj_free(mrb_state *mrb, struct RBasic *obj, mrb_bool end)
     }
     break;
 
+  case MRB_TT_SVAR:
+    mrb_free(mrb, ((struct RSvar*)obj)->slots);
+    break;
+
   case MRB_TT_FIBER:
     {
-      struct mrb_context *c = ((struct RFiber*)obj)->cxt;
+      struct RFiber *f = (struct RFiber*)obj;
+      struct mrb_context *c = f->cxt;
 
-      if (c && c != mrb->root_c) {
+      if (MRB_FLAG_TEST(f, MRB_FL_FIBER_BORROWED)) {
+        /* Tearing the heap down frees this object and a task's object in no
+           set order, so whichever goes first unlinks itself from the other. */
+        if (c->fib == f) c->fib = NULL;
+      }
+      else if (c) {
         if (!end && c->status != MRB_FIBER_TERMINATED) {
-          mrb_callinfo *ci = c->ci;
-          mrb_callinfo *ce = c->cibase;
-
-          while (ce <= ci) {
-            struct REnv *e = ci->u.env;
-            if (e && heap_p(&mrb->gc, (struct RBasic*)e) && !is_dead(&mrb->gc, (struct RBasic*)e) &&
-                e->tt == MRB_TT_ENV && MRB_ENV_ONSTACK_P(e)) {
-              mrb_env_unshare(mrb, e, TRUE);
-            }
-            ci--;
-          }
+          /* Every surviving env escapes with its frame's container (see
+             mrb_env_detach_all() in vm.c for the carrying policy); FALSE
+             because this runs inside the sweep, where resolving an owner
+             would chase objects already swept, so a scopeless frame's
+             carrier is what gc_mark_children() stashed beside it,
+             which is a container or a forward to the scope below's env. */
+          mrb_env_detach_all(mrb, c, FALSE);
         }
         mrb_free_context(mrb, c);
       }
@@ -1170,7 +1458,7 @@ obj_free(mrb_state *mrb, struct RBasic *obj, mrb_bool end)
     break;
 #endif
 
-#if defined(MRB_USE_COMPLEX) && defined(MRB_32BIT) && !defined(MRB_USE_FLOAT32)
+#if defined(MRB_USE_COMPLEX) && defined(MRB_COMPLEX_INDIRECT)
   case MRB_TT_COMPLEX:
     {
       struct RData *o = (struct RData*)obj;
@@ -1233,6 +1521,7 @@ root_scan_phase(mrb_state *mrb, mrb_gc *gc)
   }
 
   mrb_gc_mark_gv(mrb);
+  mark_gc_roots(mrb, gc);
   /* mark arena */
   for (i=0,e=gc->arena_idx; i<e; i++) {
     mrb_gc_mark(mrb, gc->arena[i]);
@@ -1266,6 +1555,9 @@ root_scan_phase(mrb_state *mrb, mrb_gc *gc)
   mrb_gc_mark(mrb, (struct RBasic*)mrb->top_self);
   /* mark exception */
   mrb_gc_mark(mrb, (struct RBasic*)mrb->exc);
+#ifdef MRB_USE_BIGINT
+  mrb_gc_mark(mrb, (struct RBasic*)mrb->bint_temps);
+#endif
 
   mark_context(mrb, mrb->c);
   if (mrb->root_c != mrb->c) {
@@ -1361,6 +1653,7 @@ final_marking_phase(mrb_state *mrb, mrb_gc *gc)
     mrb_gc_mark(mrb, gc->arena[i]);
   }
   mrb_gc_mark_gv(mrb);
+  mark_gc_roots(mrb, gc);
   mark_context(mrb, mrb->c);
   if (mrb->c != mrb->root_c) {
     mark_context(mrb, mrb->root_c);
@@ -1378,6 +1671,10 @@ final_marking_phase(mrb_state *mrb, mrb_gc *gc)
 #endif
 
   mrb_gc_mark(mrb, (struct RBasic*)mrb->exc);
+#ifdef MRB_USE_BIGINT
+  /* replaced without a write barrier, as mrb->exc is */
+  mrb_gc_mark(mrb, (struct RBasic*)mrb->bint_temps);
+#endif
 
   /* mark pre-allocated exception */
   clear_error_object(mrb, mrb->nomem_err);
@@ -1494,6 +1791,14 @@ incremental_gc(mrb_state *mrb, mrb_gc *gc, size_t limit)
       uint64_t fm0 = gc_prof_now_us();
 #endif
       final_marking_phase(mrb, gc);
+#ifdef MRB_USE_REFINEMENTS
+      /* marking is complete: a refinement scope no proc marked is dropped
+         from the weak table before the sweep frees it */
+      mrb_gc_clear_dead_refscopes(mrb);
+#endif
+#ifdef MRB_USE_GC_WEAK
+      gc_clear_weaks(mrb, gc);
+#endif
 #ifdef MRB_GC_PROFILE
       {
         uint64_t fmdt = gc_prof_now_us() - fm0;
@@ -1616,7 +1921,9 @@ incremental_gc_finish(mrb_state *mrb, mrb_gc *gc)
 static size_t
 incremental_gc_step(mrb_state *mrb, mrb_gc *gc)
 {
-  size_t limit = (GC_STEP_SIZE/100) * gc->step_ratio;
+  /* step_ratio may be anything up to INT_MAX: multiply as size_t, saturating */
+  size_t ratio = (size_t)gc->step_ratio;
+  size_t limit = ratio > SIZE_MAX / (GC_STEP_SIZE/100) ? SIZE_MAX : (GC_STEP_SIZE/100) * ratio;
   size_t result;
   if (gc->step_limit > 0 && limit > gc->step_limit) {
     limit = gc->step_limit;
@@ -1726,6 +2033,22 @@ mrb_incremental_gc(mrb_state *mrb)
 #endif
 }
 
+#ifdef MRB_USE_REDUCTION
+/* Take the GC step an allocation left to the VM, see gc_defer_step().  The
+   debt is the one the allocation path counts, so the two never pay for the
+   same object.  Does nothing where mrb_incremental_gc() would not, nor while
+   a mark or a sweep is on the C stack, which is where a dfree that calls
+   back into the VM would find itself. */
+void
+mrb_gc_reduction_step(mrb_state *mrb)
+{
+  mrb_gc *gc = &mrb->gc;
+
+  if (gc->gc_debt <= 0 || gc->collecting) return;
+  mrb_incremental_gc(mrb);
+}
+#endif
+
 /* Perform a full gc cycle */
 MRB_API void
 mrb_full_gc(mrb_state *mrb)
@@ -1754,6 +2077,13 @@ mrb_full_gc(mrb_state *mrb)
   }
 
   incremental_gc_finish(mrb, gc);
+  /* Both axes start over: this collection has accounted for everything either
+     of them was counting. incremental_gc_run() clears malloc_increase when a
+     cycle it drove reaches MRB_GC_STATE_ROOT; the cycles here do not go
+     through it, so without this a full collection would leave the bytes it
+     just reclaimed still charged, and the next fresh allocation could cross
+     the threshold on pressure that no longer exists. */
+  gc->malloc_increase = 0;
   {
     mrb_int credit = (mrb_int)((gc->live_after_mark/100) * gc->interval_ratio)
                    - (mrb_int)gc->live_after_mark;
@@ -1847,6 +2177,14 @@ static mrb_value
 gc_start(mrb_state *mrb, mrb_value obj)
 {
   mrb_full_gc(mrb);
+#ifdef MRB_USE_GC_WEAK
+  /* what a weak table does with what was collected may run Ruby code,
+     which may link or unlink tables: take the next one first */
+  for (struct mrb_gc_weak *w = mrb->gc.weaks, *next; w; w = next) {
+    next = w->next;
+    if (w->after) w->after(mrb, w);
+  }
+#endif
   return mrb_nil_value();
 }
 
@@ -1924,6 +2262,9 @@ gc_interval_ratio_set(mrb_state *mrb, mrb_value obj)
   mrb_int ratio;
 
   mrb_get_args(mrb, "i", &ratio);
+  if (ratio < 0 || ratio > INT_MAX) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "interval_ratio out of range");
+  }
   mrb->gc.interval_ratio = (int)ratio;
   return mrb_nil_value();
 }
@@ -1958,7 +2299,7 @@ gc_step_ratio_set(mrb_state *mrb, mrb_value obj)
   mrb_int ratio;
 
   mrb_get_args(mrb, "i", &ratio);
-  if (ratio <= 0) {
+  if (ratio <= 0 || ratio > INT_MAX) {
     mrb_raise(mrb, E_ARGUMENT_ERROR, "step_ratio must be positive");
   }
   mrb->gc.step_ratio = (int)ratio;
@@ -2005,13 +2346,15 @@ gc_step_limit_set(mrb_state *mrb, mrb_value obj)
  *     GC.malloc_threshold -> int
  *
  *  Returns the malloc-backed byte-growth threshold that triggers an
- *  incremental GC cycle (0 = disabled). Unlike GC.debt (which counts
- *  objects), this catches workloads that allocate few but large
- *  malloc-backed payloads (long String/Array buffers). It fires in two
- *  places: the ordinary allocation path triggers GC.start's incremental
- *  counterpart once malloc growth crosses this threshold even in stock
- *  auto_step mode, and mruby-task's GC.scheduler_driven also treats crossing
- *  it as a reason to step.
+ *  incremental GC cycle (0 = disabled, default MRB_GC_MALLOC_THRESHOLD).
+ *  Unlike GC.debt (which counts objects), this catches workloads that
+ *  allocate few but large malloc-backed payloads (long String/Array
+ *  buffers). The ordinary allocation path triggers GC.start's incremental
+ *  counterpart once malloc growth reaches this threshold, even in stock
+ *  auto_step mode. mruby-task's GC.scheduler_driven does not read the
+ *  threshold at all: any byte growth is reason enough to spend idle time
+ *  stepping, so 0 stops byte growth from driving collection here but not
+ *  there.
  */
 static mrb_value
 gc_malloc_threshold_get(mrb_state *mrb, mrb_value obj)
@@ -2109,20 +2452,19 @@ mrb_gc_scheduler_jitter(mrb_state *mrb, mrb_bool delayed_task)
 }
 
 /* Whether scheduler-driven GC has work worth doing right now: a cycle is in
-   progress, collection is overdue by object debt, or malloc-backed byte
-   pressure has crossed malloc_threshold. Always FALSE when scheduler-driven
-   mode is off, so the scheduler can gate on this alone. Keeps the "is a step
-   warranted" policy inside gc.c; the scheduler only wires idle points to it. */
+   progress, object-debt credit has run out, or malloc-backed byte pressure has
+   accumulated. Always FALSE when scheduler-driven mode is off, so the
+   scheduler can gate on this alone. Keeps the "is a step warranted" policy
+   inside gc.c; the scheduler only wires idle points to it. */
 MRB_API mrb_bool
 mrb_gc_scheduler_pending(mrb_state *mrb)
 {
   mrb_gc *gc = &mrb->gc;
 
   if (!gc->sched_driven || gc->disabled || gc->iterating) return FALSE;
-  if (gc->gc_debt > 0) return TRUE;
   if (gc->state != MRB_GC_STATE_ROOT) return TRUE;
-  if (gc->malloc_threshold > 0 && gc->malloc_increase >= gc->malloc_threshold)
-    return TRUE;
+  if (gc->gc_debt >= 0) return TRUE;
+  if (gc->malloc_increase > 0) return TRUE;
   return FALSE;
 }
 
@@ -2211,6 +2553,28 @@ gc_each_objects(mrb_state *mrb, mrb_gc *gc, mrb_each_object_callback *callback, 
   }
 }
 
+/* Walks the heap without collecting first and hands the callback the objects
+   the collector has not condemned. `mrb_objspace_each_objects()` runs a full
+   GC so that no dead object is handed out, which a caller that only reads
+   class headers and allocates nothing has no use for; a dead object the
+   sweep has not reached can hold a pointer into a page already freed, and
+   `is_dead()` is what tells it from a live one during the sweep. */
+void
+mrb_gc_each_live_object(mrb_state *mrb, mrb_each_object_callback *callback, void *data)
+{
+  mrb_gc *gc = &mrb->gc;
+
+  for (mrb_heap_page *page = gc->heaps; page != NULL; page = page->next) {
+    RVALUE *p = page->objects;
+    for (int i = 0; i < MRB_HEAP_PAGE_SIZE; i++) {
+      struct RBasic *obj = &p[i].as.basic;
+      if (is_dead(gc, obj)) continue;
+      if ((*callback)(mrb, obj, data) == MRB_EACH_OBJ_BREAK)
+        return;
+    }
+  }
+}
+
 void
 mrb_objspace_each_objects(mrb_state *mrb, mrb_each_object_callback *callback, void *data)
 {
@@ -2268,7 +2632,7 @@ gc_stat(mrb_state *mrb, mrb_value self)
   mrb_hash_set(mrb, hash, mrb_symbol_value(MRB_SYM(step_limit)), mrb_int_value(mrb, (mrb_int)gc->step_limit));
   mrb_hash_set(mrb, hash, mrb_symbol_value(MRB_SYM(malloc_increase)), mrb_int_value(mrb, (mrb_int)gc->malloc_increase));
   mrb_hash_set(mrb, hash, mrb_symbol_value(MRB_SYM(malloc_threshold)), mrb_int_value(mrb, (mrb_int)gc->malloc_threshold));
-  mrb_hash_set(mrb, hash, mrb_symbol_value(MRB_SYM(symbol_count)), mrb_int_value(mrb, (mrb_int)(MRB_PRESYM_MAX + mrb->symidx)));
+  mrb_hash_set(mrb, hash, mrb_symbol_value(MRB_SYM(symbol_count)), mrb_int_value(mrb, (mrb_int)(mrb_presym_max() + mrb->symidx)));
   mrb_hash_set(mrb, hash, mrb_symbol_value(MRB_SYM(dynamic_symbol_count)), mrb_int_value(mrb, (mrb_int)mrb->dynamic_sym_count));
 
 #ifdef MRB_GC_STATS

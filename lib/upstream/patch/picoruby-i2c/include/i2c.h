@@ -14,13 +14,25 @@ extern "C" {
 typedef enum {
  I2C_ERROR_NONE          =  0,
  I2C_ERROR_INVALID_UNIT  = -1,  /* no such unit */
- I2C_ERROR_BUSY          = -2,  /* another app has the unit */
- I2C_ERROR_FIXED_PINS    = -3,  /* the unit is wired to other pins here */
- I2C_ERROR_NOT_READY     = -4,  /* the driver that lends the unit is not up */
- I2C_ERROR_BUS_FAILED    = -5,  /* the bus did not start on these pins */
+ I2C_ERROR_UNIT_MISMATCH = -2,
+ I2C_ERROR_UNDETERMINED  = -3,
+ /* family-mruby: the I2C proxy's reasons (picoruby-i2c-proxy), after
+    upstream's own values */
+ I2C_ERROR_BUSY          = -4,  /* another app has the unit */
+ I2C_ERROR_FIXED_PINS    = -5,  /* the unit is wired to other pins here */
+ I2C_ERROR_NOT_READY     = -6,  /* the driver that lends the unit is not up */
+ I2C_ERROR_BUS_FAILED    = -7,  /* the bus did not start on these pins */
 } i2c_status_t;
 
 int I2C_unit_name_to_unit_num(const char *);
+/*
+ * Resolve the unit number from the unit name and the SDA/SCL pins.
+ * On RP2 the unit can be inferred from the pins when the name is empty, and a
+ * mismatch between name and pins (or between pins) yields a negative error code.
+ * On other platforms this falls back to I2C_unit_name_to_unit_num().
+ */
+int I2C_resolve_unit_num(const char *unit_name, int sda_pin, int scl_pin);
+int I2C_unit_num_from_pins(const char *unit_name, int sda_pin, int scl_pin);
 i2c_status_t I2C_gpio_init(int, uint32_t, int8_t, int8_t);
 void I2C_release(int);
 int I2C_read_timeout_us(int, uint8_t, uint8_t*, size_t, bool, uint32_t);

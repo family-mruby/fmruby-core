@@ -46,8 +46,11 @@ endfunction()
 #   OUTPUT_DIR - Directory where C files will be generated
 function(generate_ruby_bytecode_commands RUBY_FILES_VAR OUTPUT_DIR)
   # Upstream renamed the prism-based compiler binary picorbc -> mrbc
-  # (mruby-bin-mrbc). Same -B<sym> -o<out> <in> CLI.
-  set(PICORBC ${CMAKE_CURRENT_LIST_DIR}/../components/picoruby-esp32/picoruby/bin/mrbc)
+  # (mruby-bin-mrbc). Same -B<sym> -o<out> <in> CLI. Since picoruby
+  # 39c6c132984c (mruby's build system, 3f1f7716) a cross build makes its mrbc
+  # in a build of its own, build/mrbc/default (named for the MRB_INT32 /
+  # MRB_NO_FLOAT it carries: none here), and bin/mrbc is no longer made.
+  set(PICORBC ${CMAKE_CURRENT_LIST_DIR}/../components/picoruby-esp32/picoruby/build/mrbc/default/bin/mrbc)
 
   # Get the list of Ruby files from the variable
   set(RUBY_FILES ${${RUBY_FILES_VAR}})

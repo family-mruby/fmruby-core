@@ -45,6 +45,15 @@ MRuby::CrossBuild.new('family-mruby-wasm') do |conf|
   conf.cc.defines << 'PICORB_PLATFORM_POSIX'
   conf.cc.defines << 'PICORB_ALLOC_ESTALLOC'
   conf.cc.defines << 'PICORB_ALLOC_ALIGN=8'
+  # The compiler (mruby-compiler 27a47f9, Prism 2). MRC_USE_THREAD_LOCAL makes
+  # its process-wide state per thread (global_mrb and the parse's presym ids):
+  # every app compiles on its own task, and two compiles at once would
+  # otherwise read each other's symbol numbers. The Prism arena's block size
+  # and the constant pool's first size are upstream's microcontroller values
+  # (the r2p2 build configs): Prism's 8KB default blocks waste the VM's heap.
+  conf.cc.defines << 'MRC_USE_THREAD_LOCAL'
+  conf.cc.defines << 'PM_ARENA_INITIAL_SIZE=2048'
+  conf.cc.defines << 'PM_CONSTANT_POOL_MIN_CAPACITY=128'
   conf.cc.defines << 'FMRB_NO_IO_CONSOLE'
   # Which build this is, for the gem ports. The gfx port asks it before
   # sending a video command: those are answered by the display task, which

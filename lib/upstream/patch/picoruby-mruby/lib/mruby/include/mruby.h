@@ -33,9 +33,18 @@
 #define MRUBY_H
 
 #ifdef __cplusplus
+/* Guard against redefinition: the C++ ABI build also defines these on the
+   command line (see mruby-compiler/mrbgem.rake), and some toolchains predefine
+   them, so a bare redefine here trips -Wmacro-redefined. */
+#ifndef __STDC_LIMIT_MACROS
 #define __STDC_LIMIT_MACROS
+#endif
+#ifndef __STDC_CONSTANT_MACROS
 #define __STDC_CONSTANT_MACROS
+#endif
+#ifndef __STDC_FORMAT_MACROS
 #define __STDC_FORMAT_MACROS
+#endif
 #endif
 
 #include <stdarg.h>
@@ -163,11 +172,12 @@ typedef struct mrb_irep mrb_irep;
 #endif
 
 typedef struct {
-  uint8_t n:4;                  /* (15=*) c=n|nk<<4 */
-  uint8_t nk:4;                 /* (15=*) */
+  uint8_t n:4;                  /* number of positional arguments; 15 means packed arguments */
+  uint8_t kw:1;                 /* has keyword arguments (TRUE or FALSE) */
   uint8_t cci;                  /* called from C function */
-  uint8_t vis;                  /* 4(ZERO):1(module_function):1(separate module):2(method visibility) */
+  uint8_t vis;                  /* 3(ZERO):1(given class):1(module_function):1(separate module):2(method visibility) */
                                 /* under 3-bit flags are copied to env, and after that, env takes precedence */
+  uint8_t given;                /* 1 + positional arguments passed, kept when OP_ENTER rewrites `n` (saturates at 255); 0 until then */
   mrb_sym mid;
   const struct RProc *proc;
   struct RProc *blk;
@@ -176,7 +186,7 @@ typedef struct {
   union {
     struct REnv *env;
     struct RClass *target_class;
-    const void *keep_context;   /* if NULL, it means that the fiber has switched; for internal use */
+    const void *keep_context;   /* NULL, read where a C function returns, means it switched the context; for internal use */
   } u;
 } mrb_callinfo;
 
@@ -201,8 +211,29 @@ struct mrb_context {
   mrb_callinfo *ci;
   mrb_callinfo *cibase, *ciend;
 
+  /* One entry per call frame, indexed the way the frame is: `svars[ci -
+     cibase]`.  It holds what that frame's scope carries as special variables
+     (CRuby's svar): a keyed container (struct RSvar), or, for a frame with no
+     scope of its own, the env of the scope it resolves to -- the forward the
+     same slot of an escaped env carries (see mrb_svar_frame_container() in
+     vm.c), which is why the entries are typed by what both are rather than by
+     one.  The core stores and marks them; each key's meaning belongs to
+     whoever registers the matching virtual global (see mrb_vm_svar_get()).
+
+     Kept beside the frames rather than in them: a mrb_callinfo is 48 bytes
+     with nothing spare, and a frame that carries no special variable is the
+     overwhelming case.  NULL until a first write needs one, so a program that
+     never touches `$~` pays this pointer and nothing else, where a field
+     would have cost every frame of every call stack eight bytes.  Grown with
+     cibase and freed with it. */
+  struct RBasic **svars;
+
   enum mrb_fiber_state status : 4;
   mrb_bool vmexec : 1;
+  /* Call depth of the contexts this one was resumed from, so that the call
+     level limit counts every fiber nested on the one C stack, not only the
+     frames of this context.  Sits in the padding before `fib`. */
+  uint16_t base_level;
   struct RFiber *fib;
 };
 
@@ -283,6 +314,57 @@ struct mrb_jmpbuf;
 
 typedef void (*mrb_atexit_func)(mrb_state*);
 
+/**
+ * Slots of `mrb_state.idx_class`, one per builtin the inline index opcodes
+ * (`OP_GETIDX`, `OP_GETIDX0`, `OP_SETIDX`) reimplement in C, plus one for
+ * `String#+`, which `OP_ADD` guards the same way, and one for `String#==`,
+ * which `OP_EQ` and `mrb_equal()` guard the same way.
+ */
+enum mrb_idx_op_slot {
+  MRB_IDX_OP_ARY_AREF,          /* Array#[]  */
+  MRB_IDX_OP_HASH_AREF,         /* Hash#[]   */
+  MRB_IDX_OP_STR_AREF,          /* String#[] */
+  MRB_IDX_OP_ARY_ASET,          /* Array#[]= */
+  MRB_IDX_OP_HASH_ASET,         /* Hash#[]=  */
+  MRB_IDX_OP_STR_ASET,          /* String#[]= */
+  MRB_IDX_OP_STR_ADD,           /* String#+  */
+  MRB_IDX_OP_STR_EQ,            /* String#== */
+  MRB_IDX_OP_SLOT_COUNT
+};
+
+/**
+ * Operators the arithmetic and comparison opcodes (`OP_ADD`, `OP_LT`, `OP_EQ`
+ * and their kin) answer in C for an Integer, Float or Symbol receiver.  Each
+ * (receiver class, operator) pair owns a bit of `mrb_state.bop_redefined`,
+ * numbered by the macros below.
+ */
+enum mrb_bop {
+  MRB_BOP_ADD,                  /* +  */
+  MRB_BOP_SUB,                  /* -  */
+  MRB_BOP_MUL,                  /* *  */
+  MRB_BOP_DIV,                  /* /  */
+  MRB_BOP_EQ,                   /* == */
+  MRB_BOP_LT,                   /* <  */
+  MRB_BOP_LE,                   /* <= */
+  MRB_BOP_GT,                   /* >  */
+  MRB_BOP_GE,                   /* >= */
+  MRB_BOP_COUNT
+};
+
+#define MRB_BOP_INTEGER(op) (1u << (op))                  /* Integer#op */
+#define MRB_BOP_FLOAT(op)   (1u << (MRB_BOP_COUNT + (op))) /* Float#op   */
+#define MRB_BOP_NUMERIC(op) (MRB_BOP_INTEGER(op) | MRB_BOP_FLOAT(op))
+#define MRB_BOP_SYMBOL_EQ_SLOT (2 * MRB_BOP_COUNT)         /* Symbol#==  */
+#define MRB_BOP_SYMBOL_EQ   (1u << MRB_BOP_SYMBOL_EQ_SLOT)
+#define MRB_BOP_SLOT_COUNT  (MRB_BOP_SYMBOL_EQ_SLOT + 1)
+/* `nil`, `true` and `false` are immediate as well, so `OP_EQ` reads no class
+   of theirs, but their classes are ordinary heap ones whose own `==` is
+   recorded by `MRB_FL_CLASS_EQ_DEFINED`.  This bit carries that flag of the
+   three into the mask the opcode already tests.  It is not a slot: nothing
+   records a builtin for it and nothing rechecks it, since nothing clears the
+   flag it mirrors. */
+#define MRB_BOP_NIL_TRUE_FALSE_EQ (1u << MRB_BOP_SLOT_COUNT)
+
 #ifdef MRB_USE_TASK_SCHEDULER
 struct mrb_task;
 
@@ -296,6 +378,13 @@ typedef struct mrb_task_state {
   uint8_t irq_nesting;              /* Depth counter for scheduler-IRQ exclusion */
   mrb_bool loop_running;            /* Active mrb_task_run loop flag */
   mrb_bool exception_as_result;     /* Return unhandled task exceptions as values */
+  struct RObject *raise;            /* Exception the task being resumed is to raise */
+  void (*scheduler_hook)(struct mrb_state *mrb, void *ud); /* Pre-scheduling servicing hook */
+  void *scheduler_hook_ud;            /* Opaque argument for scheduler_hook */
+#ifdef MRB_USE_TASK_TRACE
+  void (*trace_hook)(struct mrb_state *mrb, const struct mrb_task *t, int event, void *ud); /* Task trace hook */
+  void *trace_hook_ud;                /* Opaque argument for trace_hook */
+#endif
   /* fmrb: checkpoint (mruby-checkpoint patches/0002-task-switch-requests.patch) */
   volatile uint32_t switch_requests; /* Count of the scheduler's switch requests
                                         made on the VM's own thread (it changes
@@ -315,6 +404,7 @@ struct mrb_state {
   struct mrb_context *c;
   struct mrb_context *root_c;
   struct iv_tbl *globals;                 /* global variable table */
+  struct kh_giv *giv;                     /* instance variables of objects without an iv slot (variable.c) */
 
   struct RObject *exc;                    /* exception */
 
@@ -338,9 +428,67 @@ struct mrb_state {
   struct RClass *symbol_class;
   struct RClass *kernel_module;
 
+  /* Whether any special variable has been written in this state.  While it
+     is false no frame can be carrying one, so the per-context arrays behind
+     mrb_ci_svar() are not made: a build with a gem that registers a virtual
+     global still pays nothing until a program actually writes through it. */
+  mrb_bool svar_used;
+
+  /* Whether Module#autoload has been called in this state.  Until it has,
+     no constant can be a pending autoload, so a constant lookup takes what
+     it finds without asking. */
+  mrb_bool autoload_used;
+
+#ifdef MRB_USE_REFINEMENTS
+  struct RClass *refinement_class;
+  /* Weak table of the refinement scopes procs carry by index (see
+     MRB_PROC_REFSCOPE in mruby/proc.h).  An entry is an Array of Refinement
+     modules; the GC clears an entry no proc marks any more. */
+  struct RArray **refscopes;
+  uint32_t refscopes_len;
+  uint32_t refscopes_capa;
+  /* Operator slots a refinement has redefined: the opcode may not answer
+     for them, whatever the core class resolves to. */
+  uint32_t bop_refined;
+  uint32_t idx_refined;
+  /* Bloom filter of the method names ever defined into a refinement; a send
+     whose name is not in it is dispatched without any refinement lookup. */
+  uint64_t refined_mids[4];
+#endif
+
   mrb_gc gc;
 
+#if !defined(MRB_NO_FLOAT) && !defined(MRB_WORD_BOXING)
+  /* Counts the NaNs made so far. A NaN is equal to nothing at all, its own
+     operand included, so a container searching for one has only the object to
+     go by; where a Float is a value and not an object, the count is what tells
+     two of them apart. See the comment above `MRB_NAN_SERIAL_MAX` in
+     `mruby/value.h`. */
+  uint64_t nan_serial;
+#endif
+
   mrb_bool bootstrapping;
+
+  /* Set from outside a running mrb_vm_exec() to ask it to stop: from a signal
+     handler, or from another thread.  The VM reads it where a program can
+     spend time without returning, which is a send and the four conditional
+     and unconditional jumps, so a loop or a recursion is interrupted while
+     straight-line code costs nothing.  mrb_vm_exec() raises the interrupt as
+     an exception in the running code and clears the flag; a caller sets it
+     with mrb_vm_interrupt() and reads what happened as an ordinary raise. */
+  volatile mrb_bool vm_interrupt;
+
+#ifdef MRB_USE_REDUCTION
+  /* Reductions left in the current slice.  The VM takes one at a send and at
+     a taken jump, the places a loop or a recursion has to pass, and the slice
+     ends when none is left.  Signed, and as wide as an int, so that it counts
+     down on a 16-bit target as cheaply as anywhere and may run below zero. */
+  int reduction;
+  /* What was left of the slice when an allocation zeroed `reduction` to have
+     the VM stop at its next send or jump and pay the GC debt there; zero
+     when nothing asked.  The slice goes on with it afterwards. */
+  int reduction_rest;
+#endif
 
 #ifndef MRB_NO_METHOD_CACHE
   struct mrb_cache_entry cache[MRB_METHOD_CACHE_SIZE];
@@ -408,8 +556,43 @@ struct mrb_state {
 #endif
   uint16_t atexit_stack_len;
 
+  /* The inline index opcodes answer `[]` and `[]=` from C for a receiver whose
+     class is exactly Array, Hash or String, and `OP_ADD` answers `+` for one
+     whose class is exactly String, which would bypass a redefinition
+     installed on those classes themselves.  Each slot holds the core class
+     while the name still resolves to the builtin recorded in `idx_builtin`,
+     and NULL once it does not, so the class-pointer test the opcodes already
+     perform rejects a redefined operator at no extra cost.  NULL is safe as
+     the disabled value because no live object has a NULL class pointer.
+     Armed by mrb_builtin_op_init(), rechecked by mrb_builtin_op_update().  Placed at
+     the end of the struct so that adding them moves no existing field. */
+  struct RClass *idx_class[MRB_IDX_OP_SLOT_COUNT];
+  mrb_method_t idx_builtin[MRB_IDX_OP_SLOT_COUNT];
+
+  /* The arithmetic and comparison opcodes answer `+`, `<`, `==` and their kin
+     from C for an Integer, Float or Symbol receiver.  Those are immediate
+     values whose type tag names the class, so there is no class pointer for a
+     slot to disarm; each (class, operator) pair owns a bit here instead, clear
+     while the operator still resolves to the builtin recorded in
+     `bop_builtin` and set once it does not.  Bit numbers are the `MRB_BOP_*`
+     macros, which also index `bop_builtin`; the one bit above them,
+     `MRB_BOP_NIL_TRUE_FALSE_EQ`, mirrors a class flag instead of a builtin
+     and indexes nothing. */
+  uint32_t bop_redefined;
+  mrb_method_t bop_builtin[MRB_BOP_SLOT_COUNT];
+
 #ifdef MRB_USE_TASK_SCHEDULER
   mrb_task_state task;                    /* Task scheduler state */
+#endif
+
+#ifdef MRB_USE_BIGINT
+  struct RData *bint_temps;               /* heap temporaries of bigint operations */
+#endif
+
+#ifdef MRB_USE_C_STACK_CHECK
+  /* The address the machine stack may not pass while the VM runs, or
+     NULL for no check. See mrb_c_stack_limit_set(). */
+  void *c_stack_limit;
 #endif
 };
 
@@ -883,7 +1066,7 @@ MRB_API struct RClass * mrb_module_get_under(mrb_state *mrb, struct RClass *oute
 MRB_API struct RClass * mrb_module_get_under_id(mrb_state *mrb, struct RClass *outer, mrb_sym name);
 
 /* a function to raise NotImplementedError with current method name */
-MRB_API void mrb_notimplement(mrb_state*);
+MRB_API mrb_noreturn void mrb_notimplement(mrb_state*);
 /* a function to be replacement of unimplemented method */
 MRB_API mrb_value mrb_notimplement_m(mrb_state*, mrb_value);
 /* just return it self */
@@ -902,7 +1085,12 @@ MRB_API mrb_value mrb_obj_dup(mrb_state *mrb, mrb_value obj);
 
 /**
  * Returns true if obj responds to the given method. If the method was defined for that
- * class it returns true, it returns false otherwise.
+ * class, and this build implements it, it returns true; it returns false otherwise.
+ *
+ * Visibility is not weighed: a private or protected method answers true here,
+ * where `Kernel#respond_to?` asked without `include_private` answers false. A
+ * method that stands for a feature this build does not have answers false, as
+ * it does there.
  *
  *      Example:
  *      # Ruby style
@@ -1142,6 +1330,18 @@ mrb_get_mid(mrb_state *mrb) /* get method symbol */
 MRB_API mrb_int mrb_get_argc(mrb_state *mrb);
 
 /**
+ * The number of positional arguments the frame `ci` was called with.
+ *
+ * `OP_ENTER` rewrites the count the frame was called with to the shape of
+ * its parameters, so that a block `|a, b|` yielded `x` and one yielded
+ * `x, nil` look the same afterwards; this answers the count before that,
+ * with packed arguments counted one by one and keyword arguments a block
+ * takes as a Hash counted as one.  It saturates at 254.  A C function finds
+ * the frame that called it at `mrb->c->ci - 1`.
+ */
+MRB_API mrb_int mrb_ci_given_argc(mrb_state *mrb, const mrb_callinfo *ci);
+
+/**
  * Retrieve an array of arguments from mrb_state.
  *
  * Correctly handles *splat arguments.
@@ -1326,6 +1526,15 @@ MRB_API mrb_value mrb_obj_freeze(mrb_state*, mrb_value);
 #define mrb_str_new_lit_frozen(mrb,lit) mrb_obj_freeze(mrb,mrb_str_new_lit(mrb,lit))
 
 #ifdef _WIN32
+/* Convert between a multibyte string and a wide-character one, allocating the
+   answer with malloc() and always terminating it. `len` is a length or -1 for
+   a NUL-terminated input; `flags` is the dwFlags of the Win32 call, where 0
+   replaces a byte the code page cannot read and MB_ERR_INVALID_CHARS /
+   WC_ERR_INVALID_CHARS refuse it instead. The return is the converted length
+   without the terminator, or -1 on failure. If out is non-NULL, *out is set to
+   NULL, and is left NULL unless the conversion succeeds. */
+MRB_API int mrb_mbs_to_wcs(const char *mbsp, int len, wchar_t **out, uint32_t from_cp, uint32_t flags);
+MRB_API int mrb_wcs_to_mbs(const wchar_t *wcsp, int len, char **out, uint32_t to_cp, uint32_t flags);
 MRB_API char* mrb_utf8_from_locale(const char *p, int len);
 MRB_API char* mrb_locale_from_utf8(const char *p, int len);
 #define mrb_locale_free(p) free(p)
@@ -1442,6 +1651,20 @@ MRB_API mrb_value mrb_top_run(mrb_state *mrb, const struct RProc *proc, mrb_valu
 
 MRB_API mrb_value mrb_vm_run(mrb_state *mrb, const struct RProc *proc, mrb_value self, mrb_int stack_keep);
 MRB_API mrb_value mrb_vm_exec(mrb_state *mrb, const struct RProc *proc, const mrb_code *iseq);
+
+/**
+ * Ask a running mrb_vm_exec() to stop.
+ *
+ * Safe to call from a signal handler or from another thread: it writes one
+ * flag and reads nothing.  The VM notices at its next send or jump, raises
+ * RuntimeError in the code that was running, and clears the flag, so a caller
+ * handles it as it would any other exception.  A VM that is not running when
+ * this is called stops at the start of the next one.
+ *
+ * Nothing is interrupted between the flag being set and the VM reaching a
+ * send or a jump, so a C function that does not return is not stopped by this.
+ */
+MRB_API void mrb_vm_interrupt(mrb_state *mrb);
 /* compatibility macros */
 #define mrb_toplevel_run_keep(m,p,k) mrb_top_run((m),(p),mrb_top_self(m),(k))
 #define mrb_toplevel_run(m,p) mrb_toplevel_run_keep((m),(p),0)
@@ -1673,6 +1896,47 @@ MRB_API mrb_value mrb_fiber_alive_p(mrb_state *mrb, mrb_value fib);
  */
 #define E_FIBER_ERROR mrb_exc_get_id(mrb, MRB_ERROR_SYM(FiberError))
 MRB_API void mrb_stack_extend(mrb_state*, mrb_int);
+
+#ifdef MRB_USE_C_STACK_CHECK
+/**
+ * Sets the address the machine (C) stack may not pass while the VM runs.
+ * The VM checks it where C enters it (mrb_funcall, mrb_yield and their
+ * kin, and mrb_vm_run): an entry that finds the stack past the limit
+ * raises SystemStackError ("stack level too deep"), as a call past
+ * MRB_CALL_LEVEL_MAX does, instead of running off the stack. A send from
+ * Ruby to Ruby runs in the same VM loop and is not checked: it grows no
+ * machine stack. What reaches the limit is nesting through C, such as a
+ * block called from a C method that calls a block from a C method again,
+ * or a C method that recurses itself. Those are the paths that overrun a
+ * small fixed stack on an MCU.
+ *
+ * Built only with MRB_USE_C_STACK_CHECK; without it the check and this
+ * function compile to nothing. NULL, the default, turns the check off.
+ * The stack is taken to grow downward, so the limit is a floor; with
+ * MRB_C_STACK_GROWS_UP it grows upward and the limit is a ceiling. Leave
+ * headroom past the limit: the raise itself, and any interrupt handler
+ * that shares the stack, run past the point the check saw. A host whose
+ * stack region is known from the linker sets, for example,
+ * `mrb_c_stack_limit_set(mrb, &__StackLimit + 2048)`.
+ *
+ * @param mrb The mruby state.
+ * @param limit The address the stack may not pass, or NULL.
+ */
+MRB_API void mrb_c_stack_limit_set(mrb_state *mrb, void *limit);
+
+/**
+ * The check the VM makes before a call, for a C function that recurses
+ * without calling back into the VM. Raises SystemStackError when the
+ * machine stack is below the limit set by mrb_c_stack_limit_set(); does
+ * nothing when no limit is set.
+ *
+ * @param mrb The mruby state.
+ */
+MRB_API void mrb_c_stack_check(mrb_state *mrb);
+#else
+#define mrb_c_stack_limit_set(mrb, limit) ((void)(mrb), (void)(limit))
+#define mrb_c_stack_check(mrb) ((void)(mrb))
+#endif
 
 /* temporary memory allocation, only effective while GC arena is kept */
 MRB_API void* mrb_temp_alloc(mrb_state *mrb, size_t);

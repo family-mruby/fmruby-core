@@ -242,6 +242,9 @@ idf_component_register(
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-debug/include
     ${COMPONENT_DIR}/picoruby/mrbgems/mruby-compiler/include
     ${COMPONENT_DIR}/picoruby/mrbgems/mruby-compiler/lib/prism/include
+    # (Prism 2's generated headers, picoruby/build/prism/include, are added
+    # with target_include_directories below: they do not exist until
+    # libmruby is built, and INCLUDE_DIRS wants directories that do)
     # picoruby-ti: only the public API headers. The engine's own sources are
     # compiled by the rake mruby build (it is an ordinary mrbgem, see
     # lib/upstream/family_mruby.gembox), NOT here -- listing them in PICORUBY_SRCS
@@ -251,6 +254,9 @@ idf_component_register(
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-mruby/include
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-mruby/lib/mruby/mrbgems/mruby-task/include
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-mruby/lib/mruby/mrbgems/mruby-dir/include
+    # dir_hal_features.h for mruby-dir's dir_hal.h: what hal-esp32-dir/dir_hal.c
+    # (compiled above on the devices) implements
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../lib/upstream/hal-esp32-dir/include
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-gpio/include
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-i2c/include
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-rmt/include
@@ -355,6 +361,9 @@ target_include_directories(
   PUBLIC
     ${COMPONENT_DIR}/picoruby/mrbgems/mruby-compiler/include
     ${COMPONENT_DIR}/picoruby/mrbgems/mruby-compiler/lib/prism/include
+    # Prism 2 generates ast.h and the like under picoruby's build/, not in its
+    # source tree (lib/picoruby/build.rb, common)
+    ${COMPONENT_DIR}/picoruby/build/prism/include
     ${PICORUBY_BUILD_INCLUDE}
     ${MRBGEMS_DIR}
 )
