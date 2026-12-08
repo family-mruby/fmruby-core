@@ -134,6 +134,7 @@ rake regress:size ALL=1          # firmware のある全端末 (10 分ほど)。
 rake regress:size ONLY=sticks3   # 1 端末だけ (名前か FMRB_HW_TARGET、カンマで複数)
 rake regress:size TABLE=1        # 作らずに、前回の結果から表だけ出す
 rake regress:size NO_RESTORE=1   # 最後の端末のビルドを build/ に残す (元の build/ は退避されたまま)
+rake regress:size FIRMWARE_ONLY=1   # storage の像を作らずにファームだけ作って測る (7.1)
 rake regress:size:update         # 前回の結果を基準にする (5 章の決まりを守る)
 rake regress:run                 # sim (Retro・Modern) で決まった台本を流し、VM プールを基準と比べる (5.5 分ほどの見込み)
 rake regress:run ONLY=modern     # 片方だけ
@@ -161,6 +162,7 @@ ruby tools/regress/size.rb --restore   # 途中で殺したときに、退避し
 - **内蔵 RAM の種類のどれか 1 つでも増えたら落ちる** (`FAIL internal RAM grew: DIRAM +64`)。減ったときは差が出るだけ (基準を更新すれば次から減った値が基準になる)。flash (イメージ・区画の空き) は増えても落とさない。
 - その下に Spinel のプログラムごとの静的な内蔵 RAM (生成された TU の .data/.bss のうち内蔵に置かれた分。[ ] は PSRAM に置かれた分) と、差のあった部品 (size-components のアーカイブ) の上位 6 行。部品ごとの全部は結果の json にある。
 - 基準は `test/regress/size_baseline.json` (git に入れる)。基準と違う端末の組み合わせ・設定で作った結果を比べないように、結果には作った設定 (env) とコミットが入る。
+- **ファームだけ測る (`FIRMWARE_ONLY=1`、2026-12-08 から)**: `rake build:esp32` に `FMRB_FIRMWARE_ONLY=1` を渡し、`idf.py build` の代わりに `idf.py app partition-table` を流す (storage の像とブートローダを作らない)。表の数 (内蔵 RAM・アプリのイメージ・区画の空き) は map とアプリの .bin と区画表から取るので、ふつうのビルドと同じになる。git に入らないファイル (flash/app/usr・flash_local/) が storage の区画に入りきらない PC で、STICKS3・ATOMS3R (5.5 MB の小さい区画) を測るときに使う (`rake regress:size ALL=1 FIRMWARE_ONLY=1`)。焼けるものは出ない。結果の json に `"firmware_only": true` が付き、要約の時間の行に `firmware only` と出る。基準に書くとき (`:update`) はこの印を落とす。
 
 ### 7.2 動かした時点の表 (rake regress:run)
 

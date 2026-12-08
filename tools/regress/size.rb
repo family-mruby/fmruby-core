@@ -10,11 +10,15 @@
 #   ruby tools/regress/size.rb --update       # the saved results become the baseline
 #   ruby tools/regress/size.rb --restore      # put back a build tree a killed run left aside
 #   ruby tools/regress/size.rb --no-restore   # leave the last board's build in build/
+#   ruby tools/regress/size.rb --firmware-only # no storage image (FMRB_FIRMWARE_ONLY=1)
 #
 # For each selected board in targets.rb (`size_default`, or every board
 # with `firmware` under --all): clean_all, `rake
 # build:esp32` with FMRB_HW_TARGET and the pinned build options
-# (Target#firmware_env, so .env does not move the numbers), then esp_idf_size
+# (Target#firmware_env, so .env does not move the numbers; --firmware-only
+# adds FMRB_FIRMWARE_ONLY=1, which builds the app and the partition table
+# but not the storage image, for a checkout whose files outside git overflow
+# a small board's storage partition), then esp_idf_size
 # (the tool behind `idf.py size` / `size-components` / `size-files`, json2)
 # on the map file. The developer's build tree is moved aside first and put
 # back at the end (build_tree.rb).
@@ -105,11 +109,12 @@ module Regress
 
     # --- one board --------------------------------------------------------
 
-    def build(t, tree)
+    def build(t, tree, firmware_only = false)
       FileUtils.mkdir_p(OUT)
       log = File.join(OUT, "#{t.name}.build.log")
       tree.clean_all!
       env = t.firmware_env
+      env = env.merge("FMRB_FIRMWARE_ONLY" => "1") if firmware_only
       ok, secs = run_logged(env, [ENV["RAKE"] || "rake", "build:esp32"], log)
       [ok, secs, log]
     end
@@ -286,13 +291,15 @@ module Regress
     # --- main -----------------------------------------------------------------
 
     def main(argv)
-      opts = { only: ENV["ONLY"], all: ENV["ALL"] == "1", table: false, update: false, restore: true }
+      opts = { only: ENV["ONLY"], all: ENV["ALL"] == "1", table: false, update: false, restore: true,
+               firmware_only: ENV["FIRMWARE_ONLY"] == "1" }
       OptionParser.new do |o|
         o.on("--only LIST") { |v| opts[:only] = v }
         o.on("--all") { opts[:all] = true }
         o.on("--table") { opts[:table] = true }
         o.on("--update") { opts[:update] = true }
         o.on("--no-restore") { opts[:restore] = false }
+        o.on("--firmware-only") { opts[:firmware_only] = true }
         o.on("--restore") { opts[:restore_only] = true }
       end.parse!(argv)
       tree = BuildTree.new(CORE)
@@ -316,11 +323,12 @@ module Regress
         before = tree.stash!
         begin
           sel.each do |t|
-            ok, secs, log = build(t, tree)
+            ok, secs, log = build(t, tree, opts[:firmware_only])
             timings << "#{t.firmware} #{secs.round}s"
             if ok
               res = measure(t)
               res["build_seconds"] = secs.round
+              res["firmware_only"] = true if opts[:firmware_only]
               File.write(File.join(OUT, "#{t.name}.json"), JSON.pretty_generate(res))
             else
               FileUtils.rm_f(File.join(OUT, "#{t.name}.json"))
@@ -345,6 +353,7 @@ module Regress
       base_commit = File.exist?(BASELINE) ? JSON.parse(File.read(BASELINE))["commit"] : "none"
       verdict = failed.empty? && build_failed.empty? && missing.empty? ? "ok" : "FAILED"
       timing = opts[:table] ? "table only" : "#{(took / 60).round(1)} min: #{timings.join(', ')}"
+      timing += ", firmware only" if opts[:firmware_only] && !opts[:table]
       puts "size: #{results.size} boards vs baseline #{base_commit}, #{verdict} (#{timing})"
       verdict == "ok" ? 0 : 1
     end
@@ -354,7 +363,7 @@ module Regress
       raise "no saved results to write (run rake regress:size first)" if results.empty?
       doc = File.exist?(BASELINE) ? JSON.parse(File.read(BASELINE)) : { "boards" => {} }
       results.each do |name, r|
-        doc["boards"][name] = r.reject { |k, _| k == "build_seconds" }
+        doc["boards"][name] = r.reject { |k, _| %w[build_seconds firmware_only].include?(k) }
         puts "baseline: #{r['firmware']} from #{r['commit']}"
       end
       doc["commit"] = results.values.map { |r| r["commit"] }.uniq.join(",")

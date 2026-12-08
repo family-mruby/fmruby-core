@@ -216,7 +216,7 @@ def regress_check_board_defaults
 end
 
 namespace :regress do
-  desc "Firmware size table, one board per chip (ALL=1 every board, ONLY=<board>, TABLE=1 no build, NO_RESTORE=1)"
+  desc "Firmware size table, one board per chip (ALL=1 every board, ONLY=<board>, TABLE=1 no build, NO_RESTORE=1, FIRMWARE_ONLY=1 no storage image)"
   task :size do
     regress_check_board_defaults
     args = []
@@ -224,6 +224,7 @@ namespace :regress do
     args << "--all" if ENV["ALL"] == "1"
     args << "--table" if ENV["TABLE"] == "1"
     args << "--no-restore" if ENV["NO_RESTORE"] == "1"
+    args << "--firmware-only" if ENV["FIRMWARE_ONLY"] == "1"
     ok = system({ "REGRESS_IDF_IMAGE" => IMAGE }, Gem.ruby, REGRESS_SIZE, *args)
     abort "regress:size: failed" unless ok
   end

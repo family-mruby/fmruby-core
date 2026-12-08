@@ -357,7 +357,13 @@ namespace :build do
     # The options this build is made with (the guard above compares the next
     # run's with them). Written once the configure is certain to use them.
     FmrbBuildOptions.write('build', esp32_build_options)
-    sh "#{DOCKER_CMD} idf.py #{cmake_opts.strip} build"
+    # FMRB_FIRMWARE_ONLY=1: the app and the partition table only, no storage
+    # image (nor bootloader). For measuring the firmware (rake regress:size
+    # FIRMWARE_ONLY=1) where the storage image cannot be made here: files
+    # outside git (flash/app/usr, flash_local/) overflow the small boards'
+    # storage partition. Nothing to flash comes out of it.
+    targets = ENV['FMRB_FIRMWARE_ONLY'] == '1' ? 'app partition-table' : 'build'
+    sh "#{DOCKER_CMD} idf.py #{cmake_opts.strip} #{targets}"
     esp32_libmruby_record!(hw_target)
   end
 end
