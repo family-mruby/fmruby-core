@@ -23,7 +23,15 @@ MRuby::CrossBuild.new("esp32") do |conf|
   # Keep in sync with components/picoruby-esp32/mruby_abi_defines.cmake.
   conf.cc.defines << "MRB_NO_BOXING"
   conf.cc.defines << "MRB_UTF8_STRING"
-  conf.cc.defines << "MRB_CONSTRAINED_BASELINE_PROFILE=1"
+  # The profile as upstream's picoruby-mruby gives a microcontroller build
+  # (2026-11, bcce62cb): the baseline profile with the constrained profile's
+  # hash size and a 64-entry method cache (20 bytes an entry in every
+  # mrb_state, so in the VM's pool). The constrained profile has no method
+  # cache, and the new mruby is slower than the old one without it
+  # (doc/picoruby_sync/report/y4a.md 5.2, y4d.md).
+  conf.cc.defines << "MRB_BASELINE_PROFILE=1"
+  conf.cc.defines << "KHASH_INITIAL_SIZE=16"
+  conf.cc.defines << "MRB_METHOD_CACHE_SIZE=64"
   conf.cc.defines << "PICORB_ALLOC_ESTALLOC"
   conf.cc.defines << "PICORB_ALLOC_ALIGN=8"
   # The compiler (mruby-compiler 27a47f9, Prism 2). MRC_USE_THREAD_LOCAL makes

@@ -49,12 +49,17 @@ macro(fmrb_add_mruby_abi_defines)
   if(IDF_TARGET STREQUAL "linux" OR IDF_TARGET STREQUAL "esp32p4" OR IDF_TARGET STREQUAL "esp32s3")
     add_compile_definitions(MRB_VM_SAFEPOINT_HOOK FMRB_HAVE_CHECKPOINT)
   endif()
-  if(IDF_TARGET STREQUAL "linux")
-    add_compile_definitions(MRB_BASELINE_PROFILE=1)
-  else()
+  # The profile: the baseline everywhere. The devices add the constrained
+  # profile's hash size and a 64-entry method cache (upstream's
+  # microcontroller values, lib/upstream/family_mruby_esp32{,p4}.rb); the
+  # cache's size changes sizeof(mrb_state). The Linux simulation keeps
+  # mruby's default cache (256 entries).
+  add_compile_definitions(MRB_BASELINE_PROFILE=1)
+  if(NOT IDF_TARGET STREQUAL "linux")
     add_compile_definitions(
       MRB_32BIT
-      MRB_CONSTRAINED_BASELINE_PROFILE=1
+      KHASH_INITIAL_SIZE=16
+      MRB_METHOD_CACHE_SIZE=64
     )
   endif()
 endmacro()

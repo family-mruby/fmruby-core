@@ -27,19 +27,20 @@ MRuby::Gem::Specification.new('picoruby-mruby') do |spec|
   # The profile and the method cache size change sizeof(mrb_state), so
   # they are build-wide defines.
   #
-  # family-mruby: the profiles as they were before upstream bcce62cb. Upstream
-  # now gives a microcontroller build MRB_BASELINE_PROFILE with a 64-entry
-  # method cache (64 x 20 bytes more in every mrb_state); Family mruby keeps
-  # its own choice until it is measured (doc/picoruby_sync, Y4/Y5): the
-  # posix and wasm builds take the baseline profile, the others the
-  # constrained baseline profile (no method cache). The ESP32 build configs
-  # also name MRB_CONSTRAINED_BASELINE_PROFILE themselves, and
-  # components/picoruby-esp32/mruby_abi_defines.cmake mirrors it.
-  if spec.build.wasm? || spec.build.posix?
-    spec.build.defines << "MRB_BASELINE_PROFILE=1"
-  else
+  # family-mruby: upstream's profiles (bcce62cb): the baseline profile
+  # everywhere, and on a microcontroller build the constrained profile's
+  # heap page and hash sizes with a 64-entry method cache. The ESP32 build
+  # configs name the same three ABI defines themselves (a define added here
+  # does not reach this gem's own sources), and
+  # components/picoruby-esp32/mruby_abi_defines.cmake mirrors them. The
+  # posix and wasm builds keep mruby's default cache of 256 entries.
+  spec.build.defines << "MRB_BASELINE_PROFILE=1"
+  unless spec.build.wasm? || spec.build.posix?
     spec.cc.defines << "MRB_HEAP_PAGE_SIZE=128"
-    spec.build.defines << "MRB_CONSTRAINED_BASELINE_PROFILE=1"
+    spec.build.defines << "KHASH_INITIAL_SIZE=16"
+    unless build.cc.defines.any? { |d| d =~ /\AMRB_METHOD_CACHE_SIZE=/ }
+      spec.build.defines << "MRB_METHOD_CACHE_SIZE=64"
+    end
   end
 
   dir_for_enhanced_rule = "lib/mruby/src"

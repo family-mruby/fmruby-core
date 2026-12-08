@@ -35,15 +35,16 @@ if(FMRB_EDITOR STREQUAL "0")
   list(FILTER FMRB_HOSTED_GEM_PORT_SRCS EXCLUDE REGEX "/picoruby-fmrb-(debug|editor-core)/ports/")
 endif()
 
-# The hosted program's definitions, less the sizes and the profile only the
-# one-process program has, plus the device's. FMRB_PLATFORM_HOSTED stays: it
+# The hosted program's definitions, less the sizes only the one-process
+# program has, plus the device's (its hash size and method cache, which
+# change sizeof(mrb_state); the profile itself is the same baseline). FMRB_PLATFORM_HOSTED stays: it
 # is what lets the shared headers compile without ESP-IDF (the ports define
 # the same classes and methods with it or without it).
 set(defines ${FMRB_HOSTED_CORE_DEFINES})
 list(REMOVE_ITEM defines FMRB_HW_FAMILY_MODERN
      FMRB_MAX_APPS=32 DISPLAY_LOCAL_MAX_CANVAS=34 DISPLAY_LOCAL_VM_MAX_PROGS=64
-     MRB_BASELINE_PROFILE=1 MRB_TASK_TICK_SELF_SUPPLY)
-list(APPEND defines MRB_CONSTRAINED_BASELINE_PROFILE=1 MRB_VM_SAFEPOINT_HOOK FMRB_HAVE_CHECKPOINT)
+     MRB_TASK_TICK_SELF_SUPPLY)
+list(APPEND defines KHASH_INITIAL_SIZE=16 MRB_METHOD_CACHE_SIZE=64 MRB_VM_SAFEPOINT_HOOK FMRB_HAVE_CHECKPOINT)
 
 add_library(ckpt_table_objs OBJECT
   ${FMRB_HOSTED_GEM_PORT_SRCS}
