@@ -1,6 +1,6 @@
 # 上流の picoruby・mruby に追従する
 
-> 状態: 進行中 | 更新: 2026-12-08 | Y2a 済 (feature/picoruby-sync、sim と rake regress が通る、上書き 70→48)。次は Y2b (checkpoint)。picoruby-ti・mruby-checkpoint の手元のコミットの push 待ち
+> 状態: 進行中 | 更新: 2026-12-08 | Y2a・Y2b 済 (feature/picoruby-sync。sim・ネイティブ版・regress:checkpoint SIM=1 が通る、checkpoint の image は版 2)。次は Y2c (ブラウザ版・ESP32)。mruby-checkpoint の 6 コミットが push 待ち
 
 ## 目的
 

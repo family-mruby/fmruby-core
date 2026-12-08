@@ -273,3 +273,13 @@ Y4:
 - SabiRuby の読み手は版 1 のまま。版 2 のイメージを読ませる試験 (`SABIRUBY_DIR`) は流していない (gem の試験はその
   checkout が無ければ飛ばす)。SabiRuby の側を版 2 に合わせるのは別の作業。
 - gem の doc/plan.md・survey は f56d44ecc の時点の記録として残した (README・format の文書は直した)。
+
+## 親の検収 (2026-12-08)
+
+- 差分: fmruby-core の 4 コミットと mruby-checkpoint の 6 コミット (92dfca0 から 577c389) を読んだ。範囲の外の変更なし、個人の値なし。
+- 親が流し直した (サブは最後の小さな直しの後に mruby-checkpoint の `rake test` を通しで流していなかった):
+  - `rake regress`: host 44/44、描画の記録 312/312
+  - `rake regress:checkpoint WEB=0`: standard・mruby とも ok (4.3 分)。turns は 10 歩 1200 ms
+  - mruby-checkpoint の `rake test` 全部: 終了コード 0。fuzz の違うファイル 0 (除外の一覧に理由つきのもののみ)、
+    targeted 全部通過、inspect 3528/3528
+- サブの報告の「picoruby-ti の push が残っている」は誤り (2026-12-08 に push 済み)。

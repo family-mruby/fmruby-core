@@ -1,6 +1,6 @@
 # Y2b の指示: checkpoint を新しい mruby に合わせる
 
-> 状態: 進行中 | 更新: 2026-12-08 | mruby-checkpoint の中身を f601369b9 に合わせ、`rake regress:checkpoint` (ネイティブ版、SIM=1 も) が通るまで
+> 状態: 完了 | 更新: 2026-12-08 | report/y2b.md。 mruby-checkpoint の中身を f601369b9 に合わせ、`rake regress:checkpoint` (ネイティブ版、SIM=1 も) が通るまで
 
 計画は plan.md、棚卸しは report/y1.md と y1_a.md (3 章・mruby-checkpoint の節)、直前の段は report/y2a.md。
 **まず y1_a.md の checkpoint の節と y2a.md の残件を読む**。checkpoint の設計は doc/checkpoint/ (plan.md と report)。
