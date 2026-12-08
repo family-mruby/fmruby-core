@@ -79,10 +79,6 @@ typedef struct fmrb_app_task_context_s {
     };
 
     void*                 est;               // Estalloc Pointer
-    // mruby only: the compile context (mrc_ccontext*) the script was started
-    // with. Kept until destroy_vm, which frees it after mrb_close -- the order
-    // upstream (r2p2) uses. NULL when there is nothing left to free.
-    void*                 mrc_cc;
     // Spinel only: the program this app runs (its init function), while its
     // instance is up. A generated Spinel program keeps part of its state in
     // file-scope statics -- the exception stack among them -- so two instances

@@ -996,28 +996,12 @@ static int execute_mruby_script(fmrb_app_task_context_t* ctx,
     char* script_buffer = NULL;
     bool need_free_script = false;
 
-    mrc_ccontext *cc = mrc_ccontext_new(ctx->mrb);
-    if (!cc) {
-        FMRB_LOGE(TAG, "[%s] Failed to create compile context", ctx->app_name);
-        return -1;
-    }
-
-    // Set the source filename so the prism codegen emits debug_info (filename
-    // and line numbers). Without a filename, codegen skips debug_info and the
-    // remote debugger cannot map pc -> file:line for on-device compiled apps.
-    // ctx->filepath is empty for BYTECODE mode (which does not compile here),
-    // or a built-in app's builtin_path.
-    if (ctx->filepath[0] != '\0') {
-        mrc_ccontext_filename(cc, ctx->filepath);
-    }
-
     if (load_mode == FMRB_LOAD_MODE_BYTECODE) {
         // Load from bytecode (IREP)
         irep_ptr = (const unsigned char*)load_data;
         irep_obj = mrb_read_irep(ctx->mrb, irep_ptr);
         if (irep_obj == NULL) {
             FMRB_LOGE(TAG, "[%s] Failed to read IREP bytecode", ctx->app_name);
-            mrc_ccontext_free(cc);
             return -1;
         }
 
@@ -1033,10 +1017,25 @@ static int execute_mruby_script(fmrb_app_task_context_t* ctx,
         script_buffer = load_script_file(filepath, &script_size);
         if (!script_buffer) {
             FMRB_LOGE(TAG, "[%s] Failed to load script file: %s", ctx->app_name, filepath);
-            mrc_ccontext_free(cc);
             return -1;
         }
         need_free_script = true;
+
+        mrc_ccontext *cc = mrc_ccontext_new(ctx->mrb);
+        if (!cc) {
+            FMRB_LOGE(TAG, "[%s] Failed to create compile context", ctx->app_name);
+            fmrb_sys_free(script_buffer);
+            return -1;
+        }
+
+        // Set the source filename so the prism codegen emits debug_info
+        // (filename and line numbers). Without a filename, codegen skips
+        // debug_info and the remote debugger cannot map pc -> file:line for
+        // on-device compiled apps. ctx->filepath is the script's path, or a
+        // built-in app's builtin_path.
+        if (ctx->filepath[0] != '\0') {
+            mrc_ccontext_filename(cc, ctx->filepath);
+        }
 #ifdef FMRB_HAVE_CHECKPOINT
         fmrb_app_checkpoint_add_source(ctx, script_buffer, script_size);
 #endif
@@ -1062,6 +1061,15 @@ static int execute_mruby_script(fmrb_app_task_context_t* ctx,
             MRB_TRY(&compile_jmp) {
                 ctx->mrb->jmp = &compile_jmp;
                 irep_obj = mrc_load_string_cxt(cc, &script_ptr, script_size);
+                // The irep's symbol tables still hold prism constant ids,
+                // whose name bytes live in cc's two arenas (the parse tree's
+                // and the parser's own). Interning them into the VM
+                // (mrb_intern copies each name, the debug info's file names
+                // included) is what lets cc go below; it allocates, so it
+                // runs under the same catch.
+                if (irep_obj) {
+                    mrc_resolve_intern(cc, irep_obj);
+                }
                 ctx->mrb->jmp = prev_jmp;
             } MRB_CATCH(&compile_jmp) {
                 ctx->mrb->jmp = prev_jmp;
@@ -1105,6 +1113,15 @@ static int execute_mruby_script(fmrb_app_task_context_t* ctx,
         }
 
         FMRB_LOGI(TAG, "[%s] Ruby script compiled successfully", ctx->app_name);
+
+        // With its symbols interned, the irep no longer points into cc: its
+        // iseq, pool strings, child ireps and debug info were allocated on
+        // their own (mrc_malloc). So cc, parse tree included (Prism 2 keeps
+        // the tree until the context goes, 4-10 times the source), is given
+        // back before the app runs, as picoruby-eval does for every eval.
+        // Nothing interns between here and mrb_proc_new below, so the symbol
+        // GC cannot take the names before the proc holds them.
+        mrc_ccontext_free(cc);
         log_pool_usage(ctx, "after compile", false);
 
         // Inspect IREP structure (with script buffer range for analysis)
@@ -1115,18 +1132,20 @@ static int execute_mruby_script(fmrb_app_task_context_t* ctx,
         // TODO: investigate how the buffer is used.
     } else {
         FMRB_LOGE(TAG, "[%s] Invalid load mode: %d", ctx->app_name, load_mode);
-        mrc_ccontext_free(cc);
         return -1;
     }
 
     // Execute irep
     FMRB_LOGD(TAG, "[%s] Execute irep", ctx->app_name);
 
+    // mrc_create_task without its mrc_resolve_intern: done above for a
+    // compiled script, and an irep from mrb_read_irep has VM symbols already.
     mrb_value name = mrb_str_new_cstr(ctx->mrb, ctx->app_name);
-    mrb_value task = mrc_create_task(cc, irep_obj, name, mrb_nil_value(), mrb_obj_value(ctx->mrb->top_self));
+    struct RProc *proc = mrb_proc_new(ctx->mrb, (const mrb_irep *)irep_obj);
+    proc->c = NULL;
+    mrb_value task = mrb_create_task(ctx->mrb, proc, name, mrb_nil_value(), mrb_obj_value(ctx->mrb->top_self));
     if (mrb_nil_p(task)) {
-        FMRB_LOGE(TAG, "[%s] mrc_create_task failed, mrb->exc=%p", ctx->app_name, ctx->mrb->exc);
-        mrc_ccontext_free(cc);
+        FMRB_LOGE(TAG, "[%s] mrb_create_task failed, mrb->exc=%p", ctx->app_name, ctx->mrb->exc);
         if (need_free_script) {
             fmrb_sys_free(script_buffer);
         }
@@ -1147,17 +1166,13 @@ static int execute_mruby_script(fmrb_app_task_context_t* ctx,
     }
 
     mrb_vm_ci_env_clear(ctx->mrb, ctx->mrb->c->cibase);
-    // irep_obj is not freed here. mrc_create_task handed it to the VM
-    // (mrb_proc_new takes a reference), and the upstream callers of the same
+    // irep_obj is not freed here. The proc above holds it (mrb_proc_new
+    // takes a reference), and the upstream callers of the same
     // path (r2p2, picoruby) leave it to the VM as well. mrc_irep_free also
     // only understands the compiler's own layout: an irep from mrb_read_irep
     // (built-in apps) keeps pool, syms and reps inside one block, so freeing
     // them released addresses that were never allocations. mrb_close in
     // destroy_vm frees it with the rest of the VM.
-    //
-    // cc is not freed here either: destroy_vm frees it after mrb_close, the
-    // order the upstream callers of this path use.
-    ctx->mrc_cc = cc;
 
     // Return script buffer to caller for later cleanup
     *script_buffer_out = script_buffer;
@@ -1434,22 +1449,13 @@ static void destroy_vm(fmrb_app_task_context_t* ctx, bool forced) {
                     // killer's own pool.
                     FMRB_LOGI(TAG, "[%s] Dropping mruby VM (forced kill)", ctx->app_name);
                 } else {
-                    // Same order as upstream (r2p2): the VM first, then the
-                    // compile context. mrc_ccontext_free does not touch the
-                    // closed mrb_state (mrb_free only goes through the
-                    // allocator). ctx->mrb is cleared before the context is
-                    // freed so prism's allocator hook (fmrb_current_compile_mrb)
-                    // falls back to the task heap instead of the closed VM.
+                    // The compile context is not here: execute_mruby_script
+                    // gives it back as soon as the script is compiled.
                     uint32_t t0 = fmrb_hal_time_get_ms();
                     mrb_close(ctx->mrb);
-                    ctx->mrb = NULL;
-                    if (ctx->mrc_cc) {
-                        mrc_ccontext_free((mrc_ccontext *)ctx->mrc_cc);
-                    }
                     FMRB_LOGI(TAG, "[%s] mruby VM closed in %u ms", ctx->app_name,
                               (unsigned)(fmrb_hal_time_get_ms() - t0));
                 }
-                ctx->mrc_cc = NULL;
                 ctx->mrb = NULL;
             }
             break;
