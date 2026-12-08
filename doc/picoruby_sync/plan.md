@@ -1,6 +1,6 @@
 # 上流の picoruby・mruby に追従する
 
-> 状態: 進行中 | 更新: 2026-12-08 | Y4a (測定) 済。Y4c (構文木の arena を返す) 作業中、ユーザの判断待ち 4 つ (メソッドキャッシュ・rand・REDUCTION・flash と mini 2 機種)。次に Y4b (実機)
+> 状態: 進行中 | 更新: 2026-12-08 | Y4a (測定) 済。Y4c (構文木の arena を返す) 済 (report/y4c.md、検収待ち)、ユーザの判断待ち 4 つ (メソッドキャッシュ・rand・REDUCTION・flash と mini 2 機種)。次に Y4b (実機)
 
 ## 目的
 
