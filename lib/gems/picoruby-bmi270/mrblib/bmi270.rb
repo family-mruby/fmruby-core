@@ -270,9 +270,7 @@ class BMI270
     TEMP_OFFSET_C + s16(data, 0) / TEMP_STEP_C
   end
 
-  private
-
-  def load_config(path)
+  private def load_config(path)
     data = nil
     begin
       ::File.open(path, "r") { |f| data = f.read }
@@ -285,7 +283,7 @@ class BMI270
 
   # Write the image in chunks. Before each chunk the load address is set in
   # 16-bit words: low nibble in 0x5B, the rest in 0x5C.
-  def upload(config)
+  private def upload(config)
     index = 0
     while index < CONFIG_SIZE
       words = index >> 1
@@ -302,7 +300,7 @@ class BMI270
 
   # Byte-wise slicing: the strings are UTF-8 aware, so String#[] would count
   # characters instead of bytes on this data.
-  def chunk_at(config, index)
+  private def chunk_at(config, index)
     bytes = []
     i = 0
     while i < CHUNK_SIZE && (index + i) < CONFIG_SIZE
@@ -312,11 +310,11 @@ class BMI270
     bytes
   end
 
-  def write8(reg, value)
+  private def write8(reg, value)
     @i2c.write(@address, reg, value)
   end
 
-  def read8(reg)
+  private def read8(reg)
     data = begin
       @i2c.read(@address, 1, reg)
     rescue
@@ -325,7 +323,7 @@ class BMI270
     data && data.bytesize >= 1 ? data.getbyte(0) : nil
   end
 
-  def s16(data, offset)
+  private def s16(data, offset)
     value = data.getbyte(offset) | (data.getbyte(offset + 1) << 8)
     value >= 0x8000 ? value - 0x10000 : value
   end

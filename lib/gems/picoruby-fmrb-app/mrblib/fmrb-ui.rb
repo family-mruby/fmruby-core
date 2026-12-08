@@ -242,14 +242,12 @@ class FmrbUI
     def focus(on); nil; end
     def type_key(code, keycode); false; end
 
-    private
-
     # Width of str at this widget's own text size, whatever size the app is
     # in at the moment. FmrbGfx#text_width multiplies by the current size, so
     # divide that back out first; the division is exact, the raw value being
     # base * size. Measuring with :default (not the current family) is on
     # purpose - FmrbUI always draws with the mixed renderer.
-    def measure(gfx, str)
+    private def measure(gfx, str)
       gfx.text_width(str, :default) / gfx.current_text_size * @ts
     end
 
@@ -259,13 +257,13 @@ class FmrbUI
     # exactly as before. ".." is two Font0 cells, which the mixed renderer
     # has on every machine. Like #measure, the width goes to fit_text at the
     # app's current size (the division by @ts is exact, see #measure).
-    def fit_shown(gfx, str, tw, box, room)
+    private def fit_shown(gfx, str, tw, box, room)
       return str if tw <= box
       gfx.fit_text(str, room / @ts * gfx.current_text_size, "..", nil, :default)
     end
 
     # Text position for a horizontally centered single line.
-    def center_text(tw)
+    private def center_text(tw)
       @tx = @x + (@w - tw) / 2
       @ty = @y + (@h - text_h) / 2
       nil
@@ -604,9 +602,7 @@ class FmrbUI
       nil
     end
 
-    private
-
-    def draw_arrow(gfx, ax, glyph, pressed)
+    private def draw_arrow(gfx, ax, glyph, pressed)
       if pressed
         bg = C_TEXT_LIGHT
         fg = C_BUTTON
@@ -621,13 +617,13 @@ class FmrbUI
       nil
     end
 
-    def clamp(v)
+    private def clamp(v)
       return @min if v < @min
       return @max if v > @max
       v
     end
 
-    def build_text
+    private def build_text
       # The only allocation on an operated path, and only when the value moved.
       @suffix ? "#{@value}#{@suffix}" : "#{@value}"
     end
@@ -653,10 +649,8 @@ class FmrbUI
       @options[@value]
     end
 
-    private
-
     # Called by Stepper#initialize and by every set_value that moved.
-    def build_text
+    private def build_text
       t = @options[@value]
       t.nil? ? "" : t
     end
@@ -755,35 +749,33 @@ class FmrbUI
       nil
     end
 
-    private
-
-    def max_scroll
+    private def max_scroll
       m = @total - @visible_count
       m < 0 ? 0 : m
     end
 
-    def clamp(v)
+    private def clamp(v)
       return 0 if v < 0
       m = max_scroll
       v > m ? m : v
     end
 
-    def track_y; @y + BTN_H; end
-    def track_h; @h - BTN_H * 2; end
+    private def track_y; @y + BTN_H; end
+    private def track_h; @h - BTN_H * 2; end
 
-    def thumb_h
+    private def thumb_h
       t = track_h * @visible_count / @total
       t < MIN_THUMB ? MIN_THUMB : t
     end
 
-    def thumb_y
+    private def thumb_y
       m = max_scroll
       return track_y if m == 0
       track_y + (track_h - thumb_h) * @value / m
     end
 
     # Above the thumb scrolls up, below it scrolls down, same as the arrows.
-    def press_dir(py)
+    private def press_dir(py)
       return -1 if py < track_y
       return 1 if py >= @y + @h - BTN_H
       ty = thumb_y
@@ -796,7 +788,7 @@ class FmrbUI
     # background is usually the theme's window colour, which IS C_TEXT_LIGHT,
     # and an arrow that goes from white to white says nothing. The highlight
     # reads against a light background and a dark one both.
-    def draw_arrow(gfx, ay, up, pressed)
+    private def draw_arrow(gfx, ay, up, pressed)
       bg = pressed ? C_HIGHLIGHT : @bg
       gfx.fill_rect(@x, ay, @w, BTN_H, bg)
       gfx.draw_rect(@x, ay, @w, BTN_H, C_BORDER)
@@ -913,10 +905,8 @@ class FmrbUI
       nil
     end
 
-    private
-
     # Put one finished character on the end when it still fits in max.
-    def append(s)
+    private def append(s)
       return nil if cells(@text) + cells(s) > @max
       @text = @text + s
       @dirty = true
@@ -926,7 +916,7 @@ class FmrbUI
     # Feed one byte of a multi-byte character; returns the finished
     # character or nil while more bytes are needed. Same shape as the
     # shell's and the editor's.
-    def utf8_feed(byte)
+    private def utf8_feed(byte)
       if @u8_need == 0
         if byte >= 0xF0
           need = 3
@@ -954,14 +944,14 @@ class FmrbUI
       s
     end
 
-    def one_byte(byte)
+    private def one_byte(byte)
       s = " ".dup
       s.setbyte(0, byte)
       s
     end
 
     # Half-width cells str takes: what max is counted in.
-    def cells(str)
+    private def cells(str)
       c = 0
       i = 0
       n = str.bytesize
@@ -1438,10 +1428,8 @@ class FmrbUI
     nil
   end
 
-  private
-
   # Escape gives the focus back to nobody; Enter reports the field.
-  def type_into_focus(ev)
+  private def type_into_focus(ev)
     code = ev[:character].to_i
     if code == TextField::ESCAPE
       set_focus(nil)
@@ -1453,7 +1441,7 @@ class FmrbUI
   end
 
   # A widget that cannot hold the focus takes it away from whoever had it.
-  def set_focus(w)
+  private def set_focus(w)
     nw = (w && w.field_text) ? w : nil
     return nil if nw == @focus
     @focus.focus(false) if @focus
@@ -1462,7 +1450,7 @@ class FmrbUI
     nil
   end
 
-  def add(w)
+  private def add(w)
     w.take_ground(@bg, @bg_theme)
     # Creation only, and creation happens in on_create, so the interpolated
     # string here is not in anybody's steady state. #move deliberately does
@@ -1476,7 +1464,7 @@ class FmrbUI
   end
 
   # Switch every other member of the group off.
-  def apply_group(widget, g)
+  private def apply_group(widget, g)
     n = @widgets.size
     i = 0
     while i < n

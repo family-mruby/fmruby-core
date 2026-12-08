@@ -341,13 +341,11 @@ module FmrbMidi
       wait < default_ms ? wait : default_ms
     end
 
-    private
-
     # Tell the device what should play this channel. The voice is the
     # transport's business (only the APU has voices to hand out); the rest are
     # ordinary MIDI messages, which a transport with no use for them ignores,
     # as a MIDI receiver is supposed to.
-    def apply_sound(channel, voice, duty, volume, program)
+    private def apply_sound(channel, voice, duty, volume, program)
       return unless @device
 
       transport = @device.transport
@@ -364,14 +362,14 @@ module FmrbMidi
     # "bpm 120" -> ["bpm", "120"], and a part line -> its first word, which is
     # no setting and so falls through to being played. Written out rather than
     # with a regexp split to keep it to what picoruby has.
-    def split_setting(line)
+    private def split_setting(line)
       space = line.index(" ")
       return [line.downcase, ""] if space.nil?
 
       [line[0, space].downcase, line[(space + 1)..-1].to_s.strip.downcase]
     end
 
-    def reset_state
+    private def reset_state
       @events = []
       @total_clocks = 0
       @loaded = false
@@ -397,7 +395,7 @@ module FmrbMidi
 
     # Turn the parser's Hashes into packed Integers, once. From here on the
     # tune is Integers and playing it allocates nothing.
-    def pack_events(sequence)
+    private def pack_events(sequence)
       list = sequence.events
       i = 0
       while i < list.size
@@ -429,19 +427,19 @@ module FmrbMidi
     # multiply before the divide keeps it exact. The tempo base moves only
     # when the tempo changes, so each stretch of one tempo is exact in
     # itself.
-    def song_us_for(clock)
+    private def song_us_for(clock)
       @tempo_base_us +
         (((clock - @tempo_base_clock) * 60_000_000) / (@bpm * CLOCKS_PER_QUARTER))
     end
 
-    def due_us_for(clock)
+    private def due_us_for(clock)
       wall_us = ((song_us_for(clock) - @song_base_us) * 1000) / @scale_permille
       @wall_base_us + wall_us
     end
 
     # Freeze the mapping here, so a change of tempo from now on does not move
     # what has already been handed over.
-    def rebase_clock
+    private def rebase_clock
       song_us = song_us_for(@cur_clock)
       wall_us = ((song_us - @song_base_us) * 1000) / @scale_permille
       @wall_base_us += wall_us
@@ -452,13 +450,13 @@ module FmrbMidi
       @tempo_base_clock = @cur_clock
     end
 
-    def advance_to(clock)
+    private def advance_to(clock)
       @cur_clock = clock
     end
 
     # --- filling ---------------------------------------------------------
 
-    def run_due(now)
+    private def run_due(now)
       horizon = now + @lookahead_us
       guard = 0
       while true
@@ -513,7 +511,7 @@ module FmrbMidi
 
     # Only this player's commands count: another player (of this app or
     # another) still playing must not keep this one "playing".
-    def drain_or_finish
+    private def drain_or_finish
       close_instant
       if @sched && @sched._depth(@owner) > 0
         return DRAIN_POLL_MS
@@ -523,14 +521,14 @@ module FmrbMidi
       nil
     end
 
-    def ms_until(target_us, now)
+    private def ms_until(target_us, now)
       return 0 if target_us <= now
 
       ms = (target_us - now) / 1000
       ms < 1 ? 1 : ms
     end
 
-    def open_instant(due_us)
+    private def open_instant(due_us)
       return 0 if @instant_us == due_us
 
       close_instant
@@ -539,7 +537,7 @@ module FmrbMidi
       0
     end
 
-    def close_instant
+    private def close_instant
       return 0 if @instant_us.nil?
 
       @instant_us = nil
@@ -547,7 +545,7 @@ module FmrbMidi
       0
     end
 
-    def drop_queued
+    private def drop_queued
       return 0 unless @sched
 
       close_instant
@@ -557,7 +555,7 @@ module FmrbMidi
 
     # --- sending ---------------------------------------------------------
 
-    def send_event(event)
+    private def send_event(event)
       note = event & EV_NOTE_MASK
       channel = (event >> EV_CHANNEL_SHIFT) & 0x0F
       if (event & EV_ON_BIT) != 0
@@ -569,7 +567,7 @@ module FmrbMidi
       end
     end
 
-    def remove_sounding(packed)
+    private def remove_sounding(packed)
       i = 0
       while i < @sounding.size
         if @sounding[i] == packed
@@ -582,7 +580,7 @@ module FmrbMidi
 
     # Release everything this player started. A tune that loops relies on
     # this too: stopping it mid-round must not leave the round's notes on.
-    def silence
+    private def silence
       return if @sounding.nil? || @sounding.empty?
 
       list = @sounding
@@ -595,7 +593,7 @@ module FmrbMidi
       end
     end
 
-    def finish
+    private def finish
       silence
       @playing = false
     end

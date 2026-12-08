@@ -461,12 +461,10 @@ class FmrbApp
     end
   end
 
-  private
-
   # Build the window-frame GfxBlock once. The block captures @_name as a closure
   # so the title text is interned into the bytecode's strtable at new time
   # (strings are immutable after that).
-  def _build_frame_block
+  private def _build_frame_block
     title = @_name
     wg = window_gfx
     @_frame_block = GfxBlock.new(wg, w: @window_width, h: @window_height) do |r, w:, h:|
@@ -504,7 +502,7 @@ class FmrbApp
   #
   # Cached on (w, h) so re-running on every draw_window_frame call is a
   # no-op unless the window was just resized.
-  def _apply_rounded_corner_regions
+  private def _apply_rounded_corner_regions
     return if @_fullscreen
     return unless @gfx
     return unless @_rounded_corners || @_frameless
@@ -547,7 +545,7 @@ class FmrbApp
   # 不透明色に書き換わると compositing で透けなくなるための保険。
   # 別 GfxBlock に分離しているのは _build_frame_block と合体させると
   # DEFINE_PROG_MAX_PAYLOAD (220B) を超えるリスクがあるため。
-  def _build_corner_clear_block
+  private def _build_corner_clear_block
     t = TRANSPARENT_COLOR
     wg = window_gfx
     @_corner_clear_block = GfxBlock.new(wg, w: @window_width, h: @window_height) do |r, w:, h:|

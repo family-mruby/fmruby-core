@@ -618,16 +618,14 @@ module PicoRabbit
       end
     end
 
-    private
-
     # Compile one fmrb_code block into a Proc. The code addresses the canvas
     # through the $fmrb_* globals, so wrapping it in a Proc changes nothing
     # about how it runs -- only when it is compiled.
-    def compile_fmrb_code(elem)
+    private def compile_fmrb_code(elem)
       eval("::Proc.new do\n" + elem.text.join("\n") + "\nend")
     end
 
-    def render_title_slide(slide)
+    private def render_title_slide(slide)
       lines = slide.title ? slide.title.split("\n") : [""]
       subs = []
       slide.elements.each do |e|
@@ -685,7 +683,7 @@ module PicoRabbit
       use_size(nil)
     end
 
-    def render_content_slide(slide, step)
+    private def render_content_slide(slide, step)
       # The heading, dressed the slide's way or the deck's. Every style
       # takes the same height (title_bar_h), so the body starts at the same
       # line whichever is used and a deck can mix them.
@@ -830,7 +828,7 @@ module PicoRabbit
     # little in from the left margin and running to the right one, two
     # pixels thick (three under a doubled heading). It sits in the two rows
     # under the glyphs, inside title_bar_h.
-    def draw_heading_rule(y)
+    private def draw_heading_rule(y)
       th = @head_h >= 24 ? 3 : 2
       x0 = MARGIN_X + 2
       @gfx.fill_rect(x0, y, @w - MARGIN_X - x0, th, @theme.title_bg)
@@ -842,7 +840,7 @@ module PicoRabbit
     # with: the same wait steps, the same sizes, the same overflow cut. An
     # fmrb block draws itself and only then knows its height, so it counts
     # as nothing; a page built around one is better left at the top.
-    def measure_content(slide, step, content_w, room)
+    private def measure_content(slide, step, content_w, room)
       y = 0
       wait_seen = 0
       elems = slide.elements
@@ -887,7 +885,7 @@ module PicoRabbit
 
     # Height of a run of rich text at the current size, ruby headroom
     # included -- what draw_rich_lines will advance by.
-    def rich_height(text, max_w)
+    private def rich_height(text, max_w)
       return @line_h unless text
       lines = layout_rich_text(parse_inline(text), max_w)
       return @line_h if lines.length == 0
@@ -903,7 +901,7 @@ module PicoRabbit
     # Height an :image element will take: the picture (created now and
     # held for the draw) or the video (opened to read its size, then
     # closed), or the one line its fallback text takes.
-    def media_height(elem, content_w, room)
+    private def media_height(elem, content_w, room)
       if video_path?(elem.text)
         src = image_source(elem.text)
         return @line_h unless src
@@ -925,7 +923,7 @@ module PicoRabbit
     # Fetch and create a slide picture ahead of its draw, and remember it
     # under its source path so draw_image_element takes it instead of
     # creating it again. nil when it cannot be had (the draw falls back).
-    def hold_image(elem)
+    private def hold_image(elem)
       src = image_source(elem.text)
       return nil unless src && src.end_with?(".png")
       held = @img_hold[src]
@@ -958,7 +956,7 @@ module PicoRabbit
     #
     # Only PNG. The display decodes those (drawPng); BMP belongs to sprites
     # and JPEG is not decoded anywhere.
-    def draw_image_element(elem, content_x, content_w, y, max_y)
+    private def draw_image_element(elem, content_x, content_w, y, max_y)
       src = image_source(elem.text)
       return image_fallback(elem, content_x, y) unless src && src.end_with?(".png")
 
@@ -1004,7 +1002,7 @@ module PicoRabbit
     # picture. Left alone it comes out at its own size, or the body width if
     # it is wider than that -- never blown up. Either way it is cut down again
     # if it would not fit in the room left on the slide.
-    def image_scale(elem, w, h, content_w, room)
+    private def image_scale(elem, w, h, content_w, room)
       target = w < content_w ? w : content_w
       if elem.img_w
         target = elem.img_w
@@ -1021,14 +1019,14 @@ module PicoRabbit
 
     # A path in a deck is relative to the deck, the way a reader would expect;
     # one that starts at the root is taken as written (a card, say).
-    def image_source(path)
+    private def image_source(path)
       return nil unless path && path.length > 0
       return path if path[0] == "/"
       return path unless @deck_dir
       "#{@deck_dir}/#{path}"
     end
 
-    def image_basename(path)
+    private def image_basename(path)
       i = path.length - 1
       while i >= 0 && path[i] != "/"
         i -= 1
@@ -1038,7 +1036,7 @@ module PicoRabbit
 
     # Nothing to draw: say which file, in the quiet colour, and take one line.
     # A deck with a missing picture still presents.
-    def image_fallback(elem, content_x, y)
+    private def image_fallback(elem, content_x, y)
       use_body
       draw_str(content_x, y, "[img: #{elem.text}]", @theme.footer_text, @theme.bg)
       y + @line_h
@@ -1054,7 +1052,7 @@ module PicoRabbit
     # per deck and kept: it is drawn on every page turn and every wait step.
     BG_CACHE_MAX = 3
 
-    def draw_background(slide)
+    private def draw_background(slide)
       path = slide.background || @deck_bg
       return false if path.nil? || path == "none" || path.length == 0
       src = image_source(path)
@@ -1070,7 +1068,7 @@ module PicoRabbit
 
     # [id, w, h] for the picture, fetched and created on first use. The
     # table holds a few, and the oldest goes when it is full.
-    def background_image(src)
+    private def background_image(src)
       cached = @images[src]
       return cached if cached
       img = nil
@@ -1111,11 +1109,11 @@ module PicoRabbit
     VIDEO_DEFAULT_FPS = 15
     VIDEO_MAX_FPS = 30
 
-    def video_path?(path)
+    private def video_path?(path)
       path && path.end_with?(".mjpg")
     end
 
-    def draw_video_element(elem, content_x, content_w, y, max_y)
+    private def draw_video_element(elem, content_x, content_w, y, max_y)
       src = image_source(elem.text)
       return video_fallback(elem, content_x, y, nil) unless src
       # One player: a second file would close the first.
@@ -1149,7 +1147,7 @@ module PicoRabbit
       y + h + @line_h / 2
     end
 
-    def open_video(src, x, y, fps, loop)
+    private def open_video(src, x, y, fps, loop)
       begin
         @gfx.video_open(src, x: x, y: y, fps: fps, loop: loop)
       rescue => e
@@ -1159,18 +1157,18 @@ module PicoRabbit
     end
 
     # Opened during the draw, started after the present (render_slide).
-    def start_video
+    private def start_video
       @video.play if @video
     end
 
-    def video_fallback(elem, content_x, y, why)
+    private def video_fallback(elem, content_x, y, why)
       use_body
       note = why ? "[video: #{elem.text} - #{why}]" : "[video: #{elem.text}]"
       draw_str(content_x, y, note, @theme.footer_text, @theme.bg)
       y + @line_h
     end
 
-    def draw_list_item(indent, y, marker, text, right_x)
+    private def draw_list_item(indent, y, marker, text, right_x)
       # The marker is drawn at the text's size, so its width is measured
       # rather than counted in body cells.
       tx = indent + wb(marker)
@@ -1193,7 +1191,7 @@ module PicoRabbit
     # between glyphs; no kinsoku (see plan.md P2).
     #
     # Returns the y of the line after the last one drawn.
-    def draw_rich_text(x, y, text, max_w, align, color = nil)
+    private def draw_rich_text(x, y, text, max_w, align, color = nil)
       return y + @line_h unless text
       draw_rich_lines(x, y, layout_rich_text(parse_inline(text), max_w),
                       max_w, align, color)
@@ -1203,7 +1201,7 @@ module PicoRabbit
     # callers that have to know about the first line before they draw beside
     # it -- a list marker sits on the base line, and ruby on that line pushes
     # the base down -- so they can lay the text out once and still draw here.
-    def draw_rich_lines(x, y, lines, max_w, align, color = nil)
+    private def draw_rich_lines(x, y, lines, max_w, align, color = nil)
       color = @theme.text unless color
       n = lines.length
       return y + @line_h if n == 0
@@ -1228,14 +1226,14 @@ module PicoRabbit
     # Where the base of the first line sits. A line carrying ruby draws its
     # body one size 1 cell lower to leave room for the reading, and anything
     # drawn alongside it (a bullet, a list number) has to drop with it.
-    def base_line_y(y, lines)
+    private def base_line_y(y, lines)
       first = lines[0]
       (first && first[2]) ? y + RUBY_H : y
     end
 
     # Flow inline segments into lines that fit max_w.
     # A line is [pieces, width]; a piece is [type, str, width].
-    def layout_rich_text(segments, max_w)
+    private def layout_rich_text(segments, max_w)
       lines = []
       pieces = []
       line_w = 0
@@ -1313,7 +1311,7 @@ module PicoRabbit
     # Push one finished line, dropping the trailing spaces so a centred or
     # right-aligned line measures the same width as it draws. A line is
     # [pieces, width, has_ruby]; the flag decides the line's headroom.
-    def push_line(lines, pieces, line_w)
+    private def push_line(lines, pieces, line_w)
       last = pieces[pieces.length - 1]
       if last[0] != :ruby
         str = last[1]
@@ -1339,7 +1337,7 @@ module PicoRabbit
 
     # End index of the wrap token that starts at i: a run of spaces, a single
     # multi-byte glyph, or an ASCII word.
-    def token_end(str, i)
+    private def token_end(str, i)
       len = str.length
       c = str[i]
       return i + 1 if c.bytesize > 1
@@ -1361,7 +1359,7 @@ module PicoRabbit
     # Two passes over the line: the base at the body size, then the readings
     # at size 1 in the headroom above. Two passes rather than two size
     # switches per piece.
-    def draw_rich_line(x, y, pieces, color, has_ruby)
+    private def draw_rich_line(x, y, pieces, color, has_ruby)
       base_y = has_ruby ? y + RUBY_H : y
       use_body
       bx = x
@@ -1416,12 +1414,12 @@ module PicoRabbit
     # Pixel width of str in a size 1 cell. text_width multiplies by whatever
     # the canvas is scaled to, so the canvas is held at 1 while measuring and
     # the caller scales by hand -- a line can carry two sizes at once.
-    def w1(str)
+    private def w1(str)
       set_ts(1)
       @gfx.text_width(str, :default)
     end
 
-    def set_ts(size)
+    private def set_ts(size)
       return if @cur_ts == size
       @gfx.set_text_size(size)
       @cur_ts = size
@@ -1435,7 +1433,7 @@ module PicoRabbit
     # Retro's display carries fewer cuts than Modern's, and set_font answers
     # with the one it actually selected.
 
-    def use_font(family, size = nil)
+    private def use_font(family, size = nil)
       key = size ? [family, size] : [family]
       return @cur_font_got if @cur_font == key
       @cur_font = key
@@ -1452,7 +1450,7 @@ module PicoRabbit
     # ends of the ladder. Sets the current font size and multiplier and the
     # line and glyph heights that go with them; use_body / wb / use_bold read
     # these, so everything drawn until the next use_size follows.
-    def use_size(size, shadow = false)
+    private def use_size(size, shadow = false)
       @size = size
       @shadow_on = @deck_shadow || shadow
       steps = size == :small ? -1 : size == :large ? 1 : size == :xlarge ? 2 : 0
@@ -1482,7 +1480,7 @@ module PicoRabbit
       end
     end
 
-    def use_body
+    private def use_body
       if @font_kind == :efont
         use_font(:ja, @cur_px)
         set_ts(@cur_mul)
@@ -1492,7 +1490,7 @@ module PicoRabbit
       end
     end
 
-    def use_head
+    private def use_head
       if @font_kind == :efont
         use_font(:ja, @head_px)
       else
@@ -1503,7 +1501,7 @@ module PicoRabbit
 
     # Ruby readings are misaki 8 whichever body font is in use: they have to
     # be small, and efont's smallest cut is 10.
-    def use_ruby
+    private def use_ruby
       if @font_kind == :efont
         use_font(:ja, 8)
       else
@@ -1514,7 +1512,7 @@ module PicoRabbit
 
     # Bold for the run that follows. False means this machine has no bold cut
     # and the caller draws its own -- twice, a pixel apart -- as P2 did.
-    def use_bold
+    private def use_bold
       # The bold cut exists at 12 only; 24 is that cut doubled.
       if @font_kind == :efont && @has_bold && @cur_px == 12
         use_font(:ja_bold, 12)
@@ -1528,13 +1526,13 @@ module PicoRabbit
     # The 6x8 pair. The strip, the clock and the index are drawn with it, and
     # a finished slide leaves it selected so the app's own screens (the menu,
     # the export count) are not drawn in the deck's font.
-    def use_ui
+    private def use_ui
       use_font(:default)
       set_ts(1)
     end
 
     # Widths in the pixels the string will really take, by role.
-    def wb(str)
+    private def wb(str)
       if @font_kind == :efont
         set_ts(1)
         @gfx.text_width(str, :ja, @cur_px) * @cur_mul
@@ -1543,7 +1541,7 @@ module PicoRabbit
       end
     end
 
-    def wh(str)
+    private def wh(str)
       if @font_kind == :efont
         set_ts(1)
         @gfx.text_width(str, :ja, @head_px)
@@ -1552,7 +1550,7 @@ module PicoRabbit
       end
     end
 
-    def wr(str)
+    private def wr(str)
       if @font_kind == :efont
         set_ts(1)
         @gfx.text_width(str, :ja, 8)
@@ -1561,7 +1559,7 @@ module PicoRabbit
       end
     end
 
-    def text_w(str, role)
+    private def text_w(str, role)
       return wh(str) if role == :head
       return wb(str) if role == :body
       w1(str)
@@ -1569,7 +1567,7 @@ module PicoRabbit
 
     # Draw one run with the selected font. The hybrid draw (Font0 and misaki
     # per glyph) belongs to the misaki path alone: efont has ASCII of its own.
-    def draw_str(x, y, str, color, bg = nil)
+    private def draw_str(x, y, str, color, bg = nil)
       # Over a background picture the page colour is not painted behind the
       # text, or every run would sit in its own box. Bands and code frames
       # ask for their own colours and keep them. A shadowed line is drawn the
@@ -1585,7 +1583,7 @@ module PicoRabbit
       draw_run(x, y, str, color, bg)
     end
 
-    def draw_run(x, y, str, color, bg)
+    private def draw_run(x, y, str, color, bg)
       if @font_kind == :efont
         if bg
           @gfx.draw_text(x, y, str, color, bg)
@@ -1605,14 +1603,14 @@ module PicoRabbit
     # size. Titles are short, so the repeated measuring costs nothing.
     # "N. heading", cut to fit. A title slide's heading can carry a <br>, so
     # only its first line goes in the list.
-    def index_label(i, slide, max_w)
+    private def index_label(i, slide, max_w)
       title = slide.title || ""
       nl = title.index("\n")
       title = title[0, nl] if nl
       truncate_to_width("#{i + 1}. #{title}", max_w, :ui)
     end
 
-    def truncate_to_width(str, w, role = :ui)
+    private def truncate_to_width(str, w, role = :ui)
       return str if text_w(str, role) <= w
       n = str.length
       while n > 0
@@ -1624,7 +1622,7 @@ module PicoRabbit
     end
 
     # Parse inline formatting: **bold**, `code` and {base|reading} ruby.
-    def parse_inline(text)
+    private def parse_inline(text)
       result = []
       buf = ""
       i = 0
@@ -1704,7 +1702,7 @@ module PicoRabbit
     end
 
     # Draw syntax-highlighted code line
-    def draw_highlighted_line(x, y, text, hl_map, offset)
+    private def draw_highlighted_line(x, y, text, hl_map, offset)
       max_c = (@w - MARGIN_X * 2 - 4) / @ascii_w
       visible_len = text.length > max_c ? max_c : text.length
       i = 0
@@ -1727,7 +1725,7 @@ module PicoRabbit
 
     # The strip carries no slide title: the heading is already at the top of
     # the same slide, and upstream's footer shows the number alone.
-    def render_footer(slide, slide_idx, total_slides)
+    private def render_footer(slide, slide_idx, total_slides)
       fy = @h - FOOTER_H
       @gfx.fill_rect(0, fy, @w, FOOTER_H, @theme.footer_bg)
 
@@ -1748,20 +1746,20 @@ module PicoRabbit
 
     # The start and goal flags, one at each end of the track. A runner at
     # progress 0 or 1 stands on the pole.
-    def render_track
+    private def render_track
       return unless @allotted_ms
       draw_flag(@track_left, FLAG_START)
       draw_flag(@track_left + @track_w, FLAG_GOAL)
     end
 
     # A pole with the cloth to its right, feet on the same row as the runners.
-    def draw_flag(x, colour)
+    private def draw_flag(x, colour)
       top = @h - 2 - FLAG_H
       @gfx.fill_rect(x, top, 1, FLAG_H, @theme.footer_text)
       @gfx.fill_rect(x + 1, top, FLAG_W, 4, colour)
     end
 
-    def load_sprite_images(files)
+    private def load_sprite_images(files)
       list = []
       i = 0
       while i < files.length
@@ -1776,7 +1774,7 @@ module PicoRabbit
       list
     end
 
-    def destroy_sprite_images(list)
+    private def destroy_sprite_images(list)
       return unless list
       i = 0
       while i < list.length
@@ -1788,7 +1786,7 @@ module PicoRabbit
 
     # Left edge of a 16px sprite whose middle sits at the given point on the
     # track, kept inside the canvas at both ends.
-    def sprite_x(progress)
+    private def sprite_x(progress)
       x = @track_left + (progress * @track_w).to_i - SPRITE_SIZE / 2
       return 0 if x < 0
       limit = @w - SPRITE_SIZE
@@ -1798,7 +1796,7 @@ module PicoRabbit
     # The turtle walks while there is time left and cheers when there is not.
     # Its stride is counted off the clock it carries, not off the wall, so a
     # paused clock stops its legs as well as its position.
-    def turtle_frame(turtle_p)
+    private def turtle_frame(turtle_p)
       return K_BANZAI if turtle_p >= 1.0
       ((elapsed_ms / 1000) % 2) == 0 ? K_WALK1 : K_WALK2
     end
@@ -1806,7 +1804,7 @@ module PicoRabbit
     # The rabbit runs for a few seconds after a page turn. After that its pose
     # says how the talk is doing against the clock: dozing when it is well
     # ahead, hurrying when it is well behind.
-    def rabbit_frame(now, rabbit_p, turtle_p)
+    private def rabbit_frame(now, rabbit_p, turtle_p)
       return U_JUMP if rabbit_jumping?
       since = now - @last_turn_ms
       if since < RUN_MS
@@ -1823,7 +1821,7 @@ module PicoRabbit
     # the last slide unless a {::goal/} named an earlier one -- anything past
     # it (questions, an appendix) leaves the rabbit sitting at the goal.
     # A deck with fewer than three slides is always at the goal.
-    def rabbit_progress(slide_idx, total_slides)
+    private def rabbit_progress(slide_idx, total_slides)
       goal = @goal_idx ? @goal_idx : total_slides - 1
       return 1.0 if goal < 2
       p = (slide_idx - 1).to_f / (goal - 1)
@@ -1834,18 +1832,18 @@ module PicoRabbit
 
     # How much of the allotted time is gone, 0..1. Upstream keeps walking
     # past the goal; we stop there, because P1 has the turtle cheer instead.
-    def turtle_progress
+    private def turtle_progress
       p = elapsed_ms.to_f / @allotted_ms
       p > 1.0 ? 1.0 : p
     end
 
     # Time the talk has taken. A paused clock reads the moment it stopped.
-    def elapsed_ms
+    private def elapsed_ms
       (@paused_ms || Machine.board_millis) - @start_ms
     end
 
     # "MM:SS" left, "-MM:SS" once it is over, "||" in front while stopped.
-    def clock_text
+    private def clock_text
       return "" unless @allotted_ms
       left = @allotted_ms - elapsed_ms
       @clock_negative = left < 0
@@ -1869,7 +1867,7 @@ module PicoRabbit
     # A bare integer is minutes (the Harucom form, as in demo.md). A value
     # with units follows Rabbit upstream: "90s", "5m", "1h30m". Anything that
     # does not add up to a time at all means "no timer".
-    def parse_allotted_ms(str)
+    private def parse_allotted_ms(str)
       return nil unless str
       s = str.strip
       total = 0
@@ -1903,7 +1901,7 @@ module PicoRabbit
       total > 0 ? total * 1000 : nil
     end
 
-    def calc_align_x_px(elem, px_w, content_x, content_w)
+    private def calc_align_x_px(elem, px_w, content_x, content_w)
       return content_x unless elem.align
       case elem.align
       when :center then content_x + (content_w - px_w) / 2

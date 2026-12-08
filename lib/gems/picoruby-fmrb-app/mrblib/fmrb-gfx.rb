@@ -454,11 +454,9 @@ class FmrbGfx
     FmrbVideo.new(self, info[:width], info[:height])
   end
 
-  private
-
   # Normalize a (family, size) pair against the current selection so the
   # metrics lookup matches the FONT_METRICS key used at set_font time.
-  def font_key(family, size)
+  private def font_key(family, size)
     return @current_font if family.nil?
     family == :default ? [:default] : [family, (size || 8)]
   end

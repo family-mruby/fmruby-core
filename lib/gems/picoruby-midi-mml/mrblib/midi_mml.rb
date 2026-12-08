@@ -40,10 +40,8 @@ module MIDI
         @events.select { |e| e[:clock] == clock }
       end
 
-      private
-
       # Remove all whitespace characters (space, tab, newline, etc.)
-      def remove_whitespace(str)
+      private def remove_whitespace(str)
         result = ""
         str.each_char do |c|
           ord = c.ord
@@ -54,7 +52,7 @@ module MIDI
         result
       end
 
-      def parse
+      private def parse
         @pos = 0
         @octave = 4
         @default_length = 4  # Quarter note
@@ -97,7 +95,7 @@ module MIDI
         @total_length = @clock
       end
 
-      def parse_note(note_char)
+      private def parse_note(note_char)
         semitone = NOTE_MAP[note_char]
 
         # Check for sharp/flat
@@ -226,13 +224,13 @@ module MIDI
         @clock += clocks
       end
 
-      def parse_rest
+      private def parse_rest
         length, dots = parse_length
         clocks = length_to_clocks(length, dots)
         @clock += clocks
       end
 
-      def parse_length
+      private def parse_length
         if is_digit?(peek)
           length = parse_number(@default_length)
         else
@@ -248,7 +246,7 @@ module MIDI
         [length, dots]
       end
 
-      def parse_number(default)
+      private def parse_number(default)
         return default unless is_digit?(peek)
 
         num = 0
@@ -259,13 +257,13 @@ module MIDI
         num
       end
 
-      def is_digit?(char)
+      private def is_digit?(char)
         return false if char.nil?
         c = char.ord
         c >= 48 && c <= 57  # '0' = 48, '9' = 57
       end
 
-      def parse_loop
+      private def parse_loop
         # Find matching ]
         start_pos = @pos
         depth = 1
@@ -318,7 +316,7 @@ module MIDI
         @pos = original_pos
       end
 
-      def length_to_clocks(length, dots)
+      private def length_to_clocks(length, dots)
         return CLOCKS_PER_WHOLE if length == 0
         base = CLOCKS_PER_WHOLE / length
         total = base
@@ -337,7 +335,7 @@ module MIDI
         total
       end
 
-      def peek
+      private def peek
         @pos < @mml.length ? @mml[@pos] : nil
       end
     end

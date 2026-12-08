@@ -286,14 +286,12 @@ class UART
     @closed || GENERATIONS[@unit_num] != @generation
   end
 
-  private
-
-  def check_open
+  private def check_open
     raise IOError.new("UART: closed") if closed?
   end
 
   # n bytes the ring is known to hold, in as many calls as the glue needs.
-  def take(n)
+  private def take(n)
     s = FmrbUart.read(@unit_num, n)
     while s.bytesize < n
       t = FmrbUart.read(@unit_num, n - s.bytesize)

@@ -102,34 +102,32 @@ class RX8130
     (flag & FLAG_VLF) != 0
   end
 
-  private
-
-  def valid_time?(t)
+  private def valid_time?(t)
     t[:year] >= 2000 && t[:year] <= 2099 &&
       t[:month] >= 1 && t[:month] <= 12 &&
       t[:day] >= 1 && t[:day] <= 31 &&
       t[:hour] <= 23 && t[:minute] <= 59 && t[:second] <= 59
   end
 
-  def byte_write(reg, value)
+  private def byte_write(reg, value)
     @i2c.write(I2C_ADDR, reg, value)
   end
 
-  def byte_read(reg)
+  private def byte_read(reg)
     data = @i2c.read(I2C_ADDR, 1, reg)
     data.getbyte(0)
   end
 
-  def dec2bcd(n)
+  private def dec2bcd(n)
     n + 6 * (n / 10)
   end
 
-  def bcd2dec(n)
+  private def bcd2dec(n)
     n - 6 * (n >> 4)
   end
 
   # Convert date/time to Unix epoch (UTC)
-  def time_to_epoch(year, month, day, hour, minute, second)
+  private def time_to_epoch(year, month, day, hour, minute, second)
     y = year
     m = month
     mdays = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
@@ -147,12 +145,12 @@ class RX8130
     days * 86400 + hour * 3600 + minute * 60 + second
   end
 
-  def leap_year?(y)
+  private def leap_year?(y)
     (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0)
   end
 
   # Zeller's congruence: returns 0=Sunday .. 6=Saturday
-  def zeller(y, m, d)
+  private def zeller(y, m, d)
     if m < 3
       y -= 1
       m += 12

@@ -521,9 +521,7 @@ class P5
     FmrbGfx.rgb_to_332(r, g, b)
   end
 
-  private
-
-  def font_height
+  private def font_height
     if @font_size
       @gfx.font_height(@font_family, @font_size)
     else
@@ -531,24 +529,24 @@ class P5
     end
   end
 
-  def transform(x, y)
+  private def transform(x, y)
     m = @matrix
     [(m[0] * x + m[1] * y + m[4]).round,
      (m[2] * x + m[3] * y + m[5]).round]
   end
 
-  def translate_only?
+  private def translate_only?
     m = @matrix
     m[0] == 1.0 && m[1] == 0.0 && m[2] == 0.0 && m[3] == 1.0
   end
 
-  def matrix_multiply(a, b)
+  private def matrix_multiply(a, b)
     [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3],
      a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3],
      a[0] * b[4] + a[1] * b[5] + a[4], a[2] * b[4] + a[3] * b[5] + a[5]]
   end
 
-  def draw_edge(x0, y0, x1, y1)
+  private def draw_edge(x0, y0, x1, y1)
     if @stroke_weight > 1
       @gfx.draw_thick_line(x0, y0, x1, y1, @stroke_weight, @stroke_color)
     else
@@ -558,7 +556,7 @@ class P5
 
   # Honor @blend_mode for fill_rect when set to ADD/XOR; otherwise use
   # the plain fill_rect path.
-  def fill_rect_blended(x, y, w, h, color)
+  private def fill_rect_blended(x, y, w, h, color)
     case @blend_mode
     when ADD
       @gfx.blend_rect(x, y, w, h, color, FmrbGfx::BLEND_ADD)

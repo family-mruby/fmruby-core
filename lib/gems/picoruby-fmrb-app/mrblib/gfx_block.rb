@@ -70,9 +70,7 @@ class GfxBlock
     end
     alias text draw_text
 
-    private
-
-    def to_i(v)
+    private def to_i(v)
       case v
       when Integer then v
       when Float   then v.to_i
@@ -83,7 +81,7 @@ class GfxBlock
       end
     end
 
-    def intern_string(s)
+    private def intern_string(s)
       unless s.is_a?(String)
         raise GfxBlock::Error, "draw_text expects a String"
       end
@@ -292,15 +290,13 @@ class GfxBlock
     @destroyed = true
   end
 
-  private
-
   # The recorded coordinates put on the canvas: the FmrbGfx's origin added,
   # as its own draw calls add it (the program on the display side draws on
   # the canvas). Done on the recorded list after the block has run, not in
   # the Recorder: the block's calls are the deepest part of every app's
   # start (the window frame is built in FmrbApp#initialize), and more there
   # grows the VM stack. Both passes get it, so a constant stays a constant.
-  def _at_origin(cmds)
+  private def _at_origin(cmds)
     ox = @ox
     oy = @oy
     return if ox == 0 && oy == 0
@@ -321,7 +317,7 @@ class GfxBlock
     end
   end
 
-  def extract_regs(cmds)
+  private def extract_regs(cmds)
     regs = Array.new(@reg_count, 0)
     reg = 0
     while reg < @var_positions.length
@@ -332,7 +328,7 @@ class GfxBlock
     regs
   end
 
-  def exec_updates(pairs)
+  private def exec_updates(pairs)
     # Pairs: Array of [reg_id, value]. Clips value to int16 range on C side.
     @canvas_gfx._gfx_exec_prog(@prog_id, pairs)
   end

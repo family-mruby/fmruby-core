@@ -269,22 +269,20 @@ class TileMap
     nil
   end
 
-  private
-
-  def packed?(data)
+  private def packed?(data)
     data.bytesize >= 20 &&
       data.getbyte(0) == 70 && data.getbyte(1) == 77 &&   # "FM"
       data.getbyte(2) == 65 && data.getbyte(3) == 80      # "AP"
   end
 
-  def u16(data, off)
+  private def u16(data, off)
     data.getbyte(off) | (data.getbyte(off + 1) << 8)
   end
 
   # Pull `len` bytes out as a String. Built byte by byte on purpose: String#[]
   # counts characters, and this buffer is binary, so a byte >= 0x80 anywhere
   # earlier would shift every character index after it.
-  def sub_bytes(data, off, len)
+  private def sub_bytes(data, off, len)
     s = " " * len
     i = 0
     while i < len
@@ -294,7 +292,7 @@ class TileMap
     s
   end
 
-  def load_packed(data)
+  private def load_packed(data)
     version = data.getbyte(4)
     raise "TileMap: unsupported packed version: #{version}" if version != VERSION
 
@@ -352,7 +350,7 @@ class TileMap
     @layers = nil
   end
 
-  def load_json(text)
+  private def load_json(text)
     # NOTE: bare `JSON` is looked up as TileMap::JSON first under picoruby's
     # constant resolution (same trap as feedback_picoruby_mixin_const_lookup).
     obj = ::JSON.parse(text)
@@ -378,7 +376,7 @@ class TileMap
 
   # One bit per walkable tile id, so walkable? is a shift and a mask. Ids that
   # do not fit leave the mask unset and walkable? falls back to a scan.
-  def build_walkable_mask
+  private def build_walkable_mask
     mask = 0
     i = 0
     while i < @walkable_tiles.size

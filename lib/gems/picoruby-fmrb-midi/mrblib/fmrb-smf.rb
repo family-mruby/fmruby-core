@@ -484,9 +484,7 @@ module FmrbMidi
       wait < default_ms ? wait : default_ms
     end
 
-    private
-
-    def reset_state
+    private def reset_state
       @late_max_ms = 0
       @late_sum_ms = 0
       @late_count = 0
@@ -520,7 +518,7 @@ module FmrbMidi
 
     # --- file structure --------------------------------------------------
 
-    def parse_header
+    private def parse_header
       if @data.nil? || @data.length < 14
         @error = "file is too short to be an SMF"
         return false
@@ -545,7 +543,7 @@ module FmrbMidi
     end
 
     # Walk the chunk list once and remember where each track starts.
-    def collect_tracks
+    private def collect_tracks
       @tracks = []
       pos = 8 + u32(4)
       size = @data.length
@@ -568,7 +566,7 @@ module FmrbMidi
     # call per event is the difference between a fifth of a second and
     # several seconds. Everything it touches is an Integer, so a whole song
     # can be scanned without allocating one object.
-    def scan_track_usage(pos, finish_pos, counts, pitches)
+    private def scan_track_usage(pos, finish_pos, counts, pitches)
       data = @data
       status = 0
       while pos < finish_pos
@@ -626,7 +624,7 @@ module FmrbMidi
       end
     end
 
-    def rewind
+    private def rewind
       # Rebuilding the cursors from the chunk list is the cheapest way to get
       # back to the beginning, and it makes start callable more than once.
       collect_tracks
@@ -642,15 +640,15 @@ module FmrbMidi
       end
     end
 
-    def byte(i)
+    private def byte(i)
       @data.getbyte(i) || 0
     end
 
-    def u16(i)
+    private def u16(i)
       (byte(i) << 8) | byte(i + 1)
     end
 
-    def u32(i)
+    private def u32(i)
       (byte(i) << 24) | (byte(i + 1) << 16) | (byte(i + 2) << 8) | byte(i + 3)
     end
 
@@ -661,7 +659,7 @@ module FmrbMidi
     # object per event, and every event in a song passes through here: it is
     # the single largest source of garbage in playback, and the collector is
     # what makes a song stall on the device (doc/midi/report/p6.md).
-    def varlen(pos)
+    private def varlen(pos)
       value = 0
       while true
         b = byte(pos)
@@ -677,7 +675,7 @@ module FmrbMidi
 
     # Read the delta time in front of a track's next event and turn it into
     # an absolute tick.
-    def read_next_delta(track)
+    private def read_next_delta(track)
       if track[T_POS] >= track[T_END]
         track[T_DONE] = true
         return
@@ -690,7 +688,7 @@ module FmrbMidi
 
     # Track holding the earliest event; ties go to the lower track number so
     # playback is reproducible.
-    def next_track
+    private def next_track
       best = nil
       i = 0
       while i < @tracks.size
@@ -707,14 +705,14 @@ module FmrbMidi
 
     # Microseconds for a span of ticks at the current tempo, in a way that
     # keeps every intermediate value small enough for a 32-bit integer.
-    def ticks_to_us(ticks)
+    private def ticks_to_us(ticks)
       whole = @us_per_quarter / @division
       rest = @us_per_quarter % @division
       (ticks * whole) + ((ticks * rest) / @division)
     end
 
     # Wall clock time at which a tick should sound.
-    def due_us_for(tick)
+    private def due_us_for(tick)
       song_us = @song_us + ticks_to_us(tick - @cur_tick)
       wall_us = ((song_us - @song_base_us) * 1000) / @scale_permille
       @wall_base_us + wall_us
@@ -722,7 +720,7 @@ module FmrbMidi
 
     # Freeze the mapping at the current position, so a tempo change from here
     # on does not move notes that already played.
-    def rebase_clock
+    private def rebase_clock
       now_song_us = @song_us
       wall_us = ((now_song_us - @song_base_us) * 1000) / @scale_permille
       @wall_base_us += wall_us
@@ -731,7 +729,7 @@ module FmrbMidi
 
     # --- event dispatch --------------------------------------------------
 
-    def step(index)
+    private def step(index)
       track = @tracks[index]
       # Advance musical time to this event.
       @song_us += ticks_to_us(track[T_TICK] - @cur_tick)
@@ -791,7 +789,7 @@ module FmrbMidi
       read_next_delta(track)
     end
 
-    def handle_channel_event(status, d1, d2)
+    private def handle_channel_event(status, d1, d2)
       channel = status & 0x0F
       return if @channel_mask && ((@channel_mask >> channel) & 1) == 0
 
@@ -812,7 +810,7 @@ module FmrbMidi
       # Aftertouch and pitch bend are dropped: the APU has neither.
     end
 
-    def handle_meta(type, pos, len)
+    private def handle_meta(type, pos, len)
       return unless type == 0x51 && len == 3
 
       value = (byte(pos) << 16) | (byte(pos + 1) << 8) | byte(pos + 2)
@@ -823,7 +821,7 @@ module FmrbMidi
       @us_per_quarter = value
     end
 
-    def shift(channel, note)
+    private def shift(channel, note)
       return note if channel == 9 || @transpose == 0
 
       n = note + @transpose
@@ -838,13 +836,13 @@ module FmrbMidi
     # alone (see varlen). The note as written is kept beside the one that was
     # played, so a note off finds the pitch its note on went out at even when
     # transpose changed in between.
-    def send_note_on(channel, note, velocity)
+    private def send_note_on(channel, note, velocity)
       played = shift(channel, note)
       @device.send_note_on(channel, played, velocity)
       @sounding << ((channel << 14) | (note << 7) | played)
     end
 
-    def send_note_off(channel, note)
+    private def send_note_off(channel, note)
       key = (channel << 7) | note
       i = 0
       while i < @sounding.size
@@ -864,7 +862,7 @@ module FmrbMidi
     # Release everything this player started. Called on stop, pause and at
     # the end of the song, so a stuck note can only outlive the player if the
     # app dies outright.
-    def silence
+    private def silence
       return if @sounding.nil? || @sounding.empty?
 
       list = @sounding
@@ -877,7 +875,7 @@ module FmrbMidi
       end
     end
 
-    def finish
+    private def finish
       silence
       @playing = false
     end

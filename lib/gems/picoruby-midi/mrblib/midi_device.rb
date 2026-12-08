@@ -277,8 +277,6 @@ module MIDI
       end
     end
 
-    private
-
     # Transport mask constants (must match midi.h's MIDI_TRANSPORT_*).
     # The bit values intentionally coincide with the Transport interface's
     # MIDI_TRANSPORT_ID_USB (1) and MIDI_TRANSPORT_ID_SERIAL (2) so a
@@ -291,7 +289,7 @@ module MIDI
     # Determine transport mask using the transport's declared id, falling
     # back to the legacy class-name match for transports that haven't yet
     # exposed a transport_id (e.g. user-defined transports).
-    def _get_transport_mask
+    private def _get_transport_mask
       if @transport.respond_to?(:transport_id)
         @transport.transport_id
       else
@@ -305,7 +303,7 @@ module MIDI
     end
 
     # Helper to send a 3-byte channel message
-    def send_channel_message(msg_type, channel, data1, data2)
+    private def send_channel_message(msg_type, channel, data1, data2)
       status = msg_type | (channel & 0x0F)
       cin = (msg_type >> 4) & 0x0F
       @transport.send_packet(@cable, cin, status, data1, data2)

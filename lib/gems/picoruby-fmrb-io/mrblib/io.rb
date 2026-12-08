@@ -33,16 +33,14 @@ class IO
     nil
   end
 
-  private
-
-  def _puts_str(obj)
+  private def _puts_str(obj)
     str = obj.to_s
     write(str)
     write("\n") unless str.end_with?("\n")
     nil
   end
 
-  def _puts_ary(ary, depth)
+  private def _puts_ary(ary, depth)
     if depth >= 16
       write("[...]\n")
       return nil

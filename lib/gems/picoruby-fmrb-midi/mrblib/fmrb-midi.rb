@@ -541,12 +541,10 @@ module FmrbMidi
       0
     end
 
-    private
-
     # Insertion sort on one column, descending. Written out because
     # sort_by with a block is heavier than it looks on this VM and the
     # lists here are at most sixteen entries.
-    def sort_by_desc(rows, column)
+    private def sort_by_desc(rows, column)
       i = 1
       while i < rows.size
         row = rows[i]
@@ -570,7 +568,7 @@ module FmrbMidi
     # legato hand-off). A note that came and went inside the group over a
     # longer one leaves that longer one alone, where sending each message as
     # it arrived would have re-struck it.
-    def resolve_voice(voice)
+    private def resolve_voice(voice)
       held = @held[voice]
       if held.empty?
         silence(voice) unless @current[voice].nil?
@@ -584,7 +582,7 @@ module FmrbMidi
       sound(voice, note, (last >> 7) & 0x7F, last >> 14)
     end
 
-    def remove_note(held, note)
+    private def remove_note(held, note)
       i = 0
       while i < held.size
         if (held[i] & 0x7F) == note
@@ -596,7 +594,7 @@ module FmrbMidi
       false
     end
 
-    def silence_channel(channel)
+    private def silence_channel(channel)
       voice = @map[channel]
       return if voice.nil?
 
@@ -606,7 +604,7 @@ module FmrbMidi
 
     # The one place a voice is given a note. Everything above decides what
     # should sound; this decides whether it goes out now or at a time.
-    def sound(voice, note, velocity, channel)
+    private def sound(voice, note, velocity, channel)
       @current[voice] = note
       case voice
       when FmrbMidi::CH_TRIANGLE
@@ -625,7 +623,7 @@ module FmrbMidi
       0
     end
 
-    def emit(voice, freq, volume, duty, sweep)
+    private def emit(voice, freq, volume, duty, sweep)
       if @instant_us
         @sched._push_apu_note(@instant_us, voice, freq, volume, duty, sweep, @instant_owner)
       else
@@ -634,7 +632,7 @@ module FmrbMidi
       0
     end
 
-    def silence(voice)
+    private def silence(voice)
       @current[voice] = nil
       if @instant_us
         @sched._push_apu_off(@instant_us, voice, @instant_owner)
@@ -647,7 +645,7 @@ module FmrbMidi
     # MIDI velocity (0-127) scaled by channel volume -> APU volume (1-15).
     # Linear, like smf2fmsq.rb: the ratio of the velocity carries over to
     # the amplitude, which keeps accents intact.
-    def volume_for(channel, velocity)
+    private def volume_for(channel, velocity)
       return 0 if velocity <= 0
 
       scaled = (velocity * @cc_volume[channel]) / 127
