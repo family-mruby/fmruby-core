@@ -276,3 +276,12 @@ Retro は流していない: 板の場面は開発の遠隔操作 (HTTP) で動�
   `/etc/system_conf.toml` は書き換える前の内容に戻した。capture を止め、lend して、ポートの電源を切った。
 - WROVER (graphics-audio) は焼いていない。Tab5 には触れていない。
 - 本体の build/ は NARYAv3 の branch のビルド。develop の写し (tmp/ の下) は消した。
+
+## 親の検収 (2026-12-08)
+
+- コミット 2 つ (試験のアプリ 3 つと report)。実在の値なし。2 台とも USB ホスト PC に返り、ポートの電源が切れていることを確かめた。
+- 7 章の判断: 2 (require・Shell の Sandbox がコンパイルの文脈を GC まで持つ) は利用者から見た動きを変えない直しなので親の判断で
+  進める (Y4e)。1 (Retro の小さい区画 512 KB が 73%) はユーザに聞く。3 (regress:boot の基準) は develop に取り込んだ後に
+  2 台とも取り直す。
+- Headless の 2 機種の /home の空き (y4d で約 200 KB) は、ユーザの決定で窓を開くアプリを像から外し、約 680 KB に戻した
+  (c5ef01bf、doc/reference/flash_layout.md 6 章)。

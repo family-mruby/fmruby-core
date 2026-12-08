@@ -1,6 +1,6 @@
 # Y4b の指示: Retro と P4-Nano の実機で確かめる
 
-> 状態: 進行中 | 更新: 2026-12-08 | NARYAv3 (Retro、S3) と NARYAv4 (P4-Nano) に feature/picoruby-sync の開発のビルドを焼き、起動・checkpoint・速さ・メモリを develop の版と比べる
+> 状態: 完了 | 更新: 2026-12-08 | report/y4b.md。 NARYAv3 (Retro、S3) と NARYAv4 (P4-Nano) に feature/picoruby-sync の開発のビルドを焼き、起動・checkpoint・速さ・メモリを develop の版と比べる
 
 計画は plan.md、直前の段は report/y4a.md・y4c.md・y4d.md (Y4b に回したもの)。実機の扱いはルートの CLAUDE.md
 「実機の検証」と fmruby-core/tools/remote_usb/README.md。

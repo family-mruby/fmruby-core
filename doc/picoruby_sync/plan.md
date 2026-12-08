@@ -1,6 +1,6 @@
 # 上流の picoruby・mruby に追従する
 
-> 状態: 進行中 | 更新: 2026-12-08 | Y4a・Y4c・Y4d 済 (ESP32 のキャッシュ 64・rand を CRuby と同じに・Headless 2 機種の区画)。次は Y4b (Retro・P4-Nano の実機)
+> 状態: 進行中 | 更新: 2026-12-08 | Y4a〜Y4d 済。実機 (Retro・P4-Nano) で起動・checkpoint・速さ (so_lists -44〜59%、JSON.parse 10 KB が 28〜34 秒 → 0.2〜0.3 秒) を確認。次は Y4e (Sandbox のコンパイルの文脈)、Retro の小さい区画はユーザの判断待ち
 
 ## 目的
 
