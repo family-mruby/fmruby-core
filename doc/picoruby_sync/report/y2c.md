@@ -213,3 +213,9 @@ fmruby-core (feature/picoruby-sync):
 3. `docs(picoruby_sync): report on the browser build and every ESP32 board` (この文書)
 
 mruby-checkpoint にはコミットしていない (表の作り方も gem も変えずに通った)。
+
+## 親の検収 (2026-12-08)
+
+- 差分: CMake の 1 行 (picoruby-random の esp32 の port) と wasm.rake の allocf.o の削除をやめたことだけ。範囲の外の変更なし、個人の値なし。
+- 親が `rake regress` を流し直した: 通過。
+- 内蔵 RAM の約 7 KB 増 (`$!`) は、ユーザの決まり (内蔵 RAM は増やさない) に従い Y3 で (a)+(b) の形で戻す。利用者から見た動きは変わらない。上流に出すか (c) は戻した後にユーザに聞く。

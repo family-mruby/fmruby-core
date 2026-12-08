@@ -1,6 +1,6 @@
 # Y2c の指示: ブラウザ版と ESP32 のビルドを通す
 
-> 状態: 進行中 | 更新: 2026-12-08 | ブラウザ版が上がり regress:checkpoint (ブラウザ版の場面込み) が通る、ESP32 の全機種がビルドでき checkpoint の表が作れる、regress:screens が通るまで
+> 状態: 完了 | 更新: 2026-12-08 | report/y2c.md。 ブラウザ版が上がり regress:checkpoint (ブラウザ版の場面込み) が通る、ESP32 の全機種がビルドでき checkpoint の表が作れる、regress:screens が通るまで
 
 計画は plan.md、棚卸しは report/y1.md・y1_b.md・y1_c.md、直前の段は report/y2a.md・y2b.md。
 **まず y2a.md と y2b.md の残件 (Y2c に回したもの) を読む**。

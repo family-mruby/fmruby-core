@@ -1,6 +1,6 @@
 # 上流の picoruby・mruby に追従する
 
-> 状態: 進行中 | 更新: 2026-12-08 | Y2a・Y2b 済 (feature/picoruby-sync。sim・ネイティブ版・regress:checkpoint SIM=1 が通る、checkpoint の image は版 2)。次は Y2c (ブラウザ版・ESP32)。mruby-checkpoint の 6 コミットが push 待ち
+> 状態: 進行中 | 更新: 2026-12-08 | Y2 済 (sim・ネイティブ版・ブラウザ版・ESP32 の 5 機種がビルドでき、regress・regress:checkpoint・regress:screens が通る)。次は Y3 (`$!` で増えた内蔵 RAM 約 7 KB を戻す ほか)
 
 ## 目的
 
