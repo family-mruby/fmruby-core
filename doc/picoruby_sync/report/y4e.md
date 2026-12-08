@@ -133,3 +133,11 @@ require のコンパイルの失敗は `load_file` が自分で RuntimeError に
 
 - sim は落とした (compose down)。native は起動していない。build-linux/ は Modern (TAB5) の後のビルドのまま
   (regress:run の後に作り直されている)。graphics-audio・実機・上流の写しには触れていない。
+
+## 親の検収 (2026-12-08)
+
+- コミット 2 つ。範囲の外の変更なし、個人の値なし。
+- rake regress の 22 件の失敗は Y4e と関係なく、親の c5ef01bf (Headless の像から窓のアプリを外した) の結果だった:
+  nsf_player・smf_player・picorabbit の mini の 2 つの大きさの場面が作られなくなり、基準だけが残っていた。ユーザの決定の
+  そのままの結果なので `rake regress:update` で消した (8df03c36)。その後 rake regress は host 44/44、描画の記録 290/290。
+- 上流に出せる直しとして doc/reference/picoruby_upstream_pr_candidates.md に足した。

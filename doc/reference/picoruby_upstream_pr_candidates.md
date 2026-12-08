@@ -289,6 +289,18 @@ Handshake` と返すので `HandshakeError: Invalid handshake response` にな�
   lib/upstream/patch/picoruby-eval/src/mruby/eval.c ("fmrb: fix")
 - 確認: sim と P4-Nano で増え方 0、eval が定義したメソッド・クラス・proc は GC の後も動く
   (doc/eval_irep_leak/plan.md、flash/app/test/eval_free.app.rb)。上流 master は 2026-12-07 時点で未修正
+- **2026-12-08 PR #622 で出し、マージ済み**。追従 (doc/picoruby_sync) で手元の写しは外せる
+
+## 2026-12-08 追加: 追従 (doc/picoruby_sync) で見つけたもの
+
+- **picoruby-sandbox がコンパイルの文脈を GC まで持つ** [src/mruby/sandbox.c]: 760917ba (#452) で intern をコンパイルの
+  時点に移した後も、文脈 (Prism 2 の構文木の arena を含む) は次の compile か Sandbox の GC まで残る。`mrb_sandbox_initialize` の
+  `mrc_create_task` の後と `sandbox_compile_sub` の終わりに `free_ccontext` を 1 行ずつ。Services で GC までに約 83 KB
+  (doc/picoruby_sync/report/y4e.md)。手元は lib/upstream/patch/picoruby-sandbox。
+- **r2p2 などの呼び手が `mrc_create_task` の後も文脈を持つ**: 同じ種類 (doc/picoruby_sync/report/y4c.md 2 章)。
+- **コンパイラの NULL の守り・cdump.c の const・build.rb の version.c**: y1_b.md の 8。
+- **`$!` に presym の名前が無く、rescue・ensure を含む irep の記号の表が const にならない** (mruby・mruby-compiler):
+  doc/picoruby_sync/report/y3.md。
 
 ## fmrb固有でPRに含めないもの
 

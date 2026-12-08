@@ -1,6 +1,6 @@
 # 上流の picoruby・mruby に追従する
 
-> 状態: 進行中 | 更新: 2026-12-08 | Y4a〜Y4d 済。実機 (Retro・P4-Nano) で起動・checkpoint・速さ (so_lists -44〜59%、JSON.parse 10 KB が 28〜34 秒 → 0.2〜0.3 秒) を確認。次は Y4e (Sandbox のコンパイルの文脈)、Retro の小さい区画はユーザの判断待ち
+> 状態: 進行中 | 更新: 2026-12-08 | Y4a〜Y4e 済 (実機で確認、Sandbox の構文木も返す)。次は Y4f (Retro の VM の基礎の +24 KB を減らす、ユーザ決定)
 
 ## 目的
 
