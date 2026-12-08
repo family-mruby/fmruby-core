@@ -487,11 +487,17 @@ set(FMRB_HOSTED_CORE_INCLUDES
   ${MRBGEMS}/picoruby-fmrb-debug/include
   ${MRBGEMS}/mruby-compiler/include
   ${MRBGEMS}/mruby-compiler/lib/prism/include
+  # Prism 2 generates ast.h and the like under picoruby's build/, not in its
+  # source tree (lib/picoruby/build.rb; components/picoruby-esp32 does the same)
+  ${PICORUBY_DIR}/build/prism/include
   ${MRBGEMS}/picoruby-ti/include
   ${MRBGEMS}/picoruby-mruby/lib/mruby/include
   ${MRBGEMS}/picoruby-mruby/include
   ${MRBGEMS}/picoruby-mruby/lib/mruby/mrbgems/mruby-task/include
   ${MRBGEMS}/picoruby-mruby/lib/mruby/mrbgems/mruby-dir/include
+  # dir_hal_features.h for mruby-dir's dir_hal.h: what hal-esp32-dir/dir_hal.c
+  # (compiled here too) implements (components/picoruby-esp32 does the same)
+  ${FMRB_ROOT}/lib/upstream/hal-esp32-dir/include
   ${MRBGEMS}/picoruby-gpio/include
   ${MRBGEMS}/picoruby-i2c/include
   ${MRBGEMS}/picoruby-rmt/include
