@@ -9,7 +9,8 @@
 #   - Ruby: the class UART (lib/gems/picoruby-fmrb-app/mrblib/fmrb-uart.rb)
 #     over a stand-in for FmrbUart (a loopback with the C side's rules: the
 #     ring and its drops, gets' line end, the answers of open), and upstream
-#     picoruby-uart's test/uart_test.rb with its unit name replaced.
+#     picoruby-uart's test/uart_test.rb (the six tests of picoruby c932f70b,
+#     test/app_uart/upstream_uart_test.rb) with its unit name replaced.
 #
 #   ruby test/app_uart/run.rb        (or: rake app_uart:test)
 
@@ -315,7 +316,9 @@ module Picotest
   end
 end
 
-src = File.read(File.join(ROOT, "components/picoruby-esp32/picoruby/mrbgems/picoruby-uart/test/uart_test.rb"))
+# The six tests of picoruby c932f70b (test/app_uart/upstream_uart_test.rb):
+# upstream's file has since grown tests of what this UART does not have.
+src = File.read(File.join(__dir__, "upstream_uart_test.rb"))
 # The RP2040's UART0 there; unit 2 is the one an app has on every board here.
 src = src.sub(":PICORB_UART_RP2040_UART0", ":ESP32_UART2, txd_pin: 47, rxd_pin: 48")
          .sub("assert_equal 0, @uart.instance_variable_get(:@unit_num)",

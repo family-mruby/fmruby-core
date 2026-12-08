@@ -119,8 +119,10 @@ check("u00e9", ubytes("\"#{esc("00e9")}\""), [0xC3, 0xA9])
 check("u3042", ubytes("\"#{esc("3042")}\""), [0xE3, 0x81, 0x82])
 check("u3042 in text", ubytes("\"x#{esc("3042")}y\""), [0x78, 0xE3, 0x81, 0x82, 0x79])
 check("surrogate pair", ubytes("\"#{esc("d83d", "de00")}\""), [0xF0, 0x9F, 0x98, 0x80])
+# Upstream's json.rb (picoruby 39c6c132984c) reads the escape a byte at a
+# time and names the first byte that is not a hex digit: here the quote.
 check("u cut short", raised { JSON.parse("\"#{BS}u30\"") },
-      ["JSON::ParserError", "Incomplete unicode escape sequence"])
+      ["JSON::ParserError", "Invalid hex in unicode escape: \""])
 
 # JSON.generate refuses NaN and the infinities, nested too (doc/api_fixes F4)
 nan = 0.0 / 0.0
