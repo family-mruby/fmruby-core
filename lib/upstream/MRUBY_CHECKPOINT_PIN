@@ -11,4 +11,4 @@
 #   `rake setup` (or any build).
 repo: https://github.com/family-mruby/mruby-checkpoint.git
 branch: mruby-f601369
-commit: 92dfca073ada927aa5ccb7422703dc1f5d174c3f
+commit: 577c389a56cab7d885bf77b3ac8e49a03f2882fb
