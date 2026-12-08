@@ -1,0 +1,132 @@
+# 乱数 (Random)。
+# 実装は mruby の gem mruby-random (mrbgems/mruby-random/src/random.c、PCG) と
+# mruby-random-urandom (Random.urandom)。全端末に入っている (2026-12 から。ブラウザ版も)。
+# 既定の並び (`Random.rand`) は `Kernel#rand`・`srand`・`Array#shuffle`・`sample` と同じもの。
+# VM を開くときに端末の乱数 (ESP32 は esp_random()、ほかは /dev/urandom) で種を与える。
+
+# 種を与えられる乱数の並び <<en>> A sequence of random numbers that can be seeded
+#
+# `Random.new(seed)` で種を固定すると、同じ並びを作り直せる (ゲームの面の再現・試験)。
+# 並びは端末の語の幅で違う (ESP32・ブラウザ版の 32 ビットと sim・ネイティブ版の 64 ビット)。
+# `Random.new_seed` と `Random::DEFAULT` は無い。
+# ```ruby
+# r = Random.new(42)
+# x = r.rand(10)
+# ```
+# <<en>>
+# Fixing the seed with `Random.new(seed)` makes the sequence repeatable (replaying
+# a level, tests). The sequence differs with the word size (32 bits on an ESP32 and
+# in the browser build, 64 in the simulation and the native program). There is no
+# `Random.new_seed` and no `Random::DEFAULT`.
+# ```ruby
+# r = Random.new(42)
+# x = r.rand(10)
+# ```
+class Random
+  # 乱数の並びを作る <<en>> Create a random number generator
+  #
+  # seed を省くと、時刻などから選んだ種で始まる。
+  # ```ruby
+  # r = Random.new(7)
+  # ```
+  # <<en>>
+  # Without seed it starts from a seed picked from the time and the state.
+  # ```ruby
+  # r = Random.new(7)
+  # ```
+  def self.new: (?Integer seed) -> Random
+
+  # 既定の並びから乱数を引く <<en>> A random number from the default sequence
+  #
+  # `Kernel#rand` と同じ並び。引数なしは 0 以上 1 未満の Float、整数なら 0 以上 max 未満の
+  # 整数、範囲ならその中の数。**負の max は ArgumentError** (`Kernel#rand` は絶対値)。
+  # ```ruby
+  # f = Random.rand
+  # ```
+  # <<en>>
+  # The sequence `Kernel#rand` draws from. No argument gives a Float from 0 up to,
+  # but not including, 1; an Integer max an integer from 0 up to max - 1; a Range a
+  # number in it. **A negative max raises ArgumentError** (`Kernel#rand` takes its
+  # absolute value).
+  # ```ruby
+  # f = Random.rand
+  # ```
+  def self.rand: (?(Integer | Float | Range) max) -> (Integer | Float)
+
+  # 既定の並びに種を与える <<en>> Seed the default sequence
+  #
+  # `Kernel#srand` と同じ。前の種を返す。
+  # ```ruby
+  # Random.srand(42)
+  # ```
+  # <<en>>
+  # What `Kernel#srand` does. Returns the previous seed.
+  # ```ruby
+  # Random.srand(42)
+  # ```
+  def self.srand: (?Integer seed) -> Integer
+
+  # 既定の並びからバイト列を作る <<en>> Random bytes from the default sequence
+  #
+  # size バイトのバイナリ文字列。種で決まる並びなので、鍵などには `Random.urandom` を使う。
+  # ```ruby
+  # b = Random.bytes(4)
+  # ```
+  # <<en>>
+  # A binary string of size bytes. It comes from the seeded sequence; use
+  # `Random.urandom` for keys and the like.
+  # ```ruby
+  # b = Random.bytes(4)
+  # ```
+  def self.bytes: (Integer size) -> String
+
+  # 端末の乱数のバイト列 <<en>> Random bytes from the platform
+  #
+  # ESP32 は esp_random() (ハードウェアの乱数)、ほかは /dev/urandom (ブラウザ版は
+  # crypto.getRandomValues)。種に左右されない。
+  # ```ruby
+  # key = Random.urandom(16)
+  # ```
+  # <<en>>
+  # esp_random() (the hardware RNG) on an ESP32, /dev/urandom elsewhere (in the
+  # browser, crypto.getRandomValues). Not affected by any seed.
+  # ```ruby
+  # key = Random.urandom(16)
+  # ```
+  def self.urandom: (Integer size) -> String
+
+  # この並びから乱数を引く <<en>> A random number from this sequence
+  #
+  # 引数の意味は `Random.rand` と同じ。
+  # ```ruby
+  # r = Random.new(1)
+  # d = r.rand(1..6)
+  # ```
+  # <<en>>
+  # The argument means what it does for `Random.rand`.
+  # ```ruby
+  # r = Random.new(1)
+  # d = r.rand(1..6)
+  # ```
+  def rand: (?(Integer | Float | Range) max) -> (Integer | Float)
+
+  # この並びに種を与え直す <<en>> Seed this sequence again
+  #
+  # 前の種を返す。seed を省くと時刻などから選ぶ。
+  # ```ruby
+  # r.srand(3)
+  # ```
+  # <<en>>
+  # Returns the previous seed. Without seed it picks one from the time and the state.
+  # ```ruby
+  # r.srand(3)
+  # ```
+  def srand: (?Integer seed) -> Integer
+
+  # この並びからバイト列を作る <<en>> Random bytes from this sequence
+  #
+  # ```ruby
+  # b = r.bytes(8)
+  # ```
+  def bytes: (Integer size) -> String
+end

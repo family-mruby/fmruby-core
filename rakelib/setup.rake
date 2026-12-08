@@ -334,6 +334,10 @@ task :setup do
   setup_copy "lib/upstream/patch/picoruby-socket/ports/posix/tcp_socket.c", "#{mrbgem_path}/picoruby-socket/ports/posix/"
   setup_copy "lib/upstream/patch/picoruby-socket/ports/posix/ssl_socket.c", "#{mrbgem_path}/picoruby-socket/ports/posix/"
 
+  # picoruby-random: seeds the default Random from the platform's random bytes
+  # (a board's clock counts from boot, so time(NULL) repeats; y4d.md)
+  setup_copy "lib/upstream/patch/picoruby-random/src/mruby/random.c", "#{mrbgem_path}/picoruby-random/src/mruby/"
+
   # picoruby-mbedtls: skip bundled-library objects on esp32p4 (ESP-IDF provides mbedTLS)
   setup_copy "lib/upstream/patch/picoruby-mbedtls/mrbgem.rake", "#{mrbgem_path}/picoruby-mbedtls/"
 

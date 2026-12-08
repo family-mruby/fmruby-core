@@ -130,15 +130,6 @@ MRuby::CrossBuild.new('family-mruby-linux') do |conf|
   conf.gem core: "picoruby-socket"
   conf.gem core: "picoruby-net-http"
   conf.gem core: "picoruby-net-websocket"
-  # picoruby-net-websocket and picoruby-mbedtls take picoruby-random (upstream
-  # picoruby since 2026-11), which brings mruby-random and its Kernel#rand: an
-  # Integer from picoruby-rng's, a Float in [0, 1) from mruby-random's when
-  # called with no argument. Whichever gem is initialized last defines it, and
-  # that is mruby-random here unless picoruby-rng comes after it. Family
-  # mruby keeps picoruby-rng's meaning (doc/picoruby_sync/report/y2a.md; the
-  # choice between the two is the owner's, Y4).
-  rng = conf.gems.find { |g| g.name == 'picoruby-rng' }
-  rng.add_dependency 'picoruby-random' if rng
 
   # Zenoh client (Asterism::Zenoh, doc/ruby_asterism): zenoh-pico built single-threaded and
   # polled from Ruby. Linux (sim) and P4 -- the esp32s3 / wasm build

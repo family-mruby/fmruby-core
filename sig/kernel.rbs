@@ -2,14 +2,12 @@
 
 # どこからでも呼べる出力・乱数・Proc の道具 <<en>> Output, random numbers, Proc helpers
 #
-# `puts` の行は**ログに出る** (画面ではない)。`print` は改行しない。`rand` は max を省くか 0 で
-# 0 以上 4294967295 以下の整数を返す (CRuby のような小数ではない)。`proc`・`lambda`・
-# `->` でブロックを Proc にする。
+# `puts` の行は**ログに出る** (画面ではない)。`print` は改行しない。`rand` は CRuby と同じで、
+# max を省くと 0 以上 1 未満の小数を返す。`proc`・`lambda`・`->` でブロックを Proc にする。
 # <<en>>
 # The line `puts` writes goes to the log, not the screen. `print` adds no newline.
-# `rand` with max left out or 0 returns an integer from 0 to 4294967295
-# (not a Float as in CRuby). `proc`, `lambda` and `->` turn a block into a
-# Proc.
+# `rand` is CRuby's: with max left out it returns a Float from 0 up to, but not
+# including, 1. `proc`, `lambda` and `->` turn a block into a Proc.
 module Kernel
   # 配列にする (nil は [nil]) <<en>> Convert to an array
   #
@@ -147,25 +145,50 @@ module Kernel
   # ```
   def puts: (*untyped objects) -> nil
 
-  # 乱数を返す <<en>> Return a random integer
+  # 乱数を返す <<en>> Return a random number
   #
-  # **max を省くか 0 を渡すと、0 以上 4294967295 以下の整数** (CRuby のような 0 以上 1 未満の
-  # Float ではない)。max があれば、**0 以上 max 未満**の整数 (`RNG.random_int % max`)。
-  # 整数だけを受ける (Range・Float は使えない)。**種は与えられない** (`srand` は無い)。
+  # CRuby と同じ (`Random.rand` と同じ並びから引く)。**max を省くか 0 なら 0 以上 1 未満の
+  # Float**。整数の max なら **0 以上 max 未満**の整数 (負の max は絶対値、Float の max は
+  # 整数に切り捨てる)。範囲なら範囲の中の数 (`rand(1..6)`)。`srand` で種を与えると、同じ並びを
+  # 作り直せる。並びは端末の語の幅 (ESP32・ブラウザ版の 32 ビットと sim・ネイティブ版の 64
+  # ビット) で違う。
   # ```ruby
   # x = rand(10)    #=> 0..9
-  # t = 2000 + rand(4000)
+  # d = rand(1..6)
+  # f = rand        #=> 0.0...1.0
   # ```
   # <<en>>
-  # **With max left out or 0 it returns an integer from 0 to 4294967295** (not a Float in
-  # 0...1 as in CRuby). With max it returns an integer **from 0 up to, but not
-  # including, max** (`RNG.random_int % max`). Integers only (no Range or Float). **There
-  # is no way to seed it** (no `srand`).
+  # As in CRuby (it draws from the same sequence as `Random.rand`). **With max left
+  # out or 0 it returns a Float from 0 up to, but not including, 1.** With an Integer
+  # max it returns an integer **from 0 up to, but not including, max** (a negative
+  # max counts as its absolute value; a Float max is truncated to an Integer). With
+  # a Range, a number in it (`rand(1..6)`). Seeding with `srand` makes the sequence
+  # repeatable. The sequence differs with the word size (32 bits on an ESP32 and in
+  # the browser build, 64 in the simulation and the native program).
   # ```ruby
   # x = rand(10)    #=> 0..9
-  # t = 2000 + rand(4000)
+  # d = rand(1..6)
+  # f = rand        #=> 0.0...1.0
   # ```
-  def rand: (?Integer max) -> Integer
+  def rand: (?(Integer | Float | Range) max) -> (Integer | Float)
+
+  # 乱数の種を与える <<en>> Seed the random numbers
+  #
+  # `rand`・`Random.rand`・`shuffle`・`sample` の並びの種を与え、前の種を返す。同じ種なら
+  # 同じ並びになる (ゲームの面の再現・試験)。seed を省くと時刻などから選び直す。
+  # ```ruby
+  # srand(42)
+  # a = rand(100)
+  # ```
+  # <<en>>
+  # Seeds the sequence `rand`, `Random.rand`, `shuffle` and `sample` draw from, and
+  # returns the previous seed. The same seed gives the same sequence (replaying a
+  # level, tests). Without seed it picks a new one from the time and the state.
+  # ```ruby
+  # srand(42)
+  # a = rand(100)
+  # ```
+  def srand: (?Integer seed) -> Integer
 
   # Ruby のファイルを読み込む <<en>> Load a Ruby file
   #

@@ -20,6 +20,16 @@ MRuby::GemBox.new do |conf|
   conf.gem core: 'picoruby-env'
   conf.gem core: 'picoruby-crc'
   conf.gem core: 'picoruby-rng'
+  # Random, Kernel#rand and #srand, Array#shuffle and #sample (mruby-random,
+  # CRuby's meaning: rand with no argument is a Float in [0, 1)) on every
+  # target, the browser build too, with Random.urandom (picoruby-random gives
+  # the boards' bytes, a POSIX build reads /dev/urandom). picoruby-rng stays
+  # for RNG (apps call it), but its Kernel#rand (an Integer) is replaced:
+  # whichever gem is initialized last defines rand, so mruby-random is made
+  # to come after picoruby-rng (doc/picoruby_sync/report/y4d.md).
+  random = conf.gem gemdir: "#{MRUBY_ROOT}/mrbgems/picoruby-mruby/lib/mruby/mrbgems/mruby-random"
+  random.add_dependency 'picoruby-rng'
+  conf.gem core: 'picoruby-random'
 
   # Optional
   conf.gem core: "picoruby-eval"

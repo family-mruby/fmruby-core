@@ -770,6 +770,52 @@ class Array
   # ```
   def slice!: (untyped index_or_range, ?Integer length) -> untyped
 
+  # 混ぜた配列を返す <<en>> Return a shuffled copy
+  #
+  # 要素の順を乱数で混ぜた新しい配列。`random:` に `Random` を渡すとその並びで混ぜる
+  # (種を固定すれば同じ混ぜ方になる)。省くと `rand` と同じ既定の並び。
+  # ```ruby
+  # deck = cards.shuffle
+  # ```
+  # <<en>>
+  # A new array with the elements in a random order. Pass a `Random` as `random:`
+  # to shuffle with its sequence (a fixed seed gives the same order); without it the
+  # default sequence `rand` uses.
+  # ```ruby
+  # deck = cards.shuffle
+  # ```
+  def shuffle: (?random: Random) -> Array[untyped]
+
+  # 自分を混ぜる <<en>> Shuffle in place
+  #
+  # `shuffle` と同じ混ぜ方で、自分の順を変える。
+  # ```ruby
+  # deck.shuffle!
+  # ```
+  # <<en>>
+  # Shuffles like `shuffle`, in place.
+  # ```ruby
+  # deck.shuffle!
+  # ```
+  def shuffle!: (?random: Random) -> self
+
+  # 乱数で要素を選ぶ <<en>> Pick elements at random
+  #
+  # n を省くと 1 つ (空なら nil)。n を渡すと、違う位置から n 個を選んだ配列 (要素の数まで)。
+  # `random:` は `shuffle` と同じ。
+  # ```ruby
+  # c = colors.sample
+  # two = colors.sample(2)
+  # ```
+  # <<en>>
+  # Without n, one element (nil when empty). With n, an array of n elements from
+  # different positions (at most the size). `random:` as for `shuffle`.
+  # ```ruby
+  # c = colors.sample
+  # two = colors.sample(2)
+  # ```
+  def sample: (?Integer n, ?random: Random) -> untyped
+
   # 並べ替えた配列を返す <<en>> Return sorted array
   #
   # **比べられないものが混ざると落ちる** (数と文字列など)。

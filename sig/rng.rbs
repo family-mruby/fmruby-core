@@ -1,8 +1,9 @@
 # 乱数 (RNG)。
 # 実装は picoruby の gem picoruby-rng (components/picoruby-esp32/picoruby/mrbgems/picoruby-rng/:
-# src/mruby/rng.c、mrblib/rng.rb、ports/esp32 と ports/posix)。`Kernel#rand` は kernel.rbs。
-# **種 (seed) を与える手段は無い** (`srand` も `Random` も入っていない) ので、並びは毎回違い、
-# 同じ並びを作り直すことはできない。
+# src/mruby/rng.c、mrblib/rng.rb、ports/esp32 と ports/posix)。ハードウェアの乱数をそのまま
+# 返し、**種 (seed) は与えられない**。種を与えて同じ並びを作り直すなら `Random` と
+# `Kernel#rand`・`srand` (random.rbs・kernel.rbs、mruby-random)。picoruby-rng の
+# `Kernel#rand` (整数を返した) は mruby-random のものに置き換わっている (2026-12)。
 
 # 乱数の元 <<en>> The source of random numbers
 #
@@ -21,14 +22,15 @@
 module RNG
   # 32 ビットの乱数 (整数) <<en>> A random 32-bit integer
   #
-  # **0 以上 4294967295 以下**の整数 (負にならない)。範囲を絞るときは `% n` で 0 から n-1 にする
-  # (`Kernel#rand(n)` と同じ)。**種は与えられない**。
+  # **0 以上 4294967295 以下**の整数 (負にならない)。範囲を絞るときは `% n` で 0 から n-1 にする。
+  # **種は与えられない** (`rand(n)` は種を与えられる別の並び)。
   # ```ruby
   # RNG.random_int % 10   #=> 0..9
   # ```
   # <<en>>
   # An integer from **0 to 4294967295** (never negative). Narrow it with `% n` to get 0
-  # to n-1 (what `Kernel#rand(n)` does). **There is no way to seed it.**
+  # to n-1. **There is no way to seed it** (`rand(n)` is another sequence, which can
+  # be seeded).
   # ```ruby
   # RNG.random_int % 10   #=> 0..9
   # ```
