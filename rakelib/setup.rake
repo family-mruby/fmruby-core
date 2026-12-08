@@ -309,7 +309,15 @@ task :setup do
   setup_copy "lib/upstream/patch/picoruby-require/templates/mruby/picogem_init.c.erb", "#{mrbgem_path}/picoruby-require/templates/mruby/"
   setup_copy "lib/upstream/patch/picoruby-require/src/mruby/require.c", "#{mrbgem_path}/picoruby-require/src/mruby/"
   setup_copy "lib/upstream/patch/picoruby-yaml/mrbgem.rake", "#{mrbgem_path}/picoruby-yaml/"
-  # (sandbox.c patch dropped: upstream fixed the uninitialized name in Sandbox.new)
+  # picoruby-sandbox: give the compile context (the Prism 2 parse arena and
+  # constant pool) back right after a compile has interned the irep's
+  # symbols, instead of when the GC sweeps the Sandbox. Every `require`
+  # makes a Sandbox, so each one left its whole parse in the app's VM pool
+  # until a collection: Services carried about 100 KB of it
+  # (doc/picoruby_sync/report/y4e.md). Marked "fmrb: fix". Whole-file copy:
+  # refresh it when the picoruby submodule moves, drop it once upstream
+  # frees the context after compiling.
+  setup_copy "lib/upstream/patch/picoruby-sandbox/src/mruby/sandbox.c", "#{mrbgem_path}/picoruby-sandbox/src/mruby/"
 
   # picoruby-i2c: add I2C#close method and I2C_release declaration, and a
   # message per cause when I2C.new fails
