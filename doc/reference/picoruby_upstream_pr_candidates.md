@@ -301,7 +301,7 @@ Handshake` と返すので `HandshakeError: Invalid handshake response` にな�
 - **attr のメソッドが読みと書きで別々に Env を持つ** (mruby の class.c): 共有すれば VM ごとに約 2.4 KB (Retro、doc/picoruby_sync/report/y4f.md 5 章)。
 - **コンパイラの NULL の守り・cdump.c の const・build.rb の version.c**: y1_b.md の 8。
 - **`$!` に presym の名前が無く、rescue・ensure を含む irep のシンボルのリストが const にならない** (mruby・mruby-compiler):
-  doc/picoruby_sync/report/y3.md。**2026-12-09 mruby/mruby #7968 で出した** (`$!` と `$~` に名前。RP2350 のファームで .data -5,408 B、書き換えられるリスト 108 → 2)。
+  doc/picoruby_sync/report/y3.md。**2026-12-09 mruby/mruby #7968 で出し、同日マージ済み** (2 つ目のコミットで、名前の対応表が変わったら id.h を作り直す直しも入った。上流 picoruby がこの mruby を取り込んだら、lib/upstream の presym.rb・scanning.h・cdump.c の `$!` の写しを外す) (`$!` と `$~` に名前。RP2350 のファームで .data -5,408 B、書き換えられるリスト 108 → 2)。
 
 ## fmrb固有でPRに含めないもの
 
