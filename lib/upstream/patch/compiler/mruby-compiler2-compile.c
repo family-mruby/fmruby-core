@@ -489,16 +489,44 @@ mrc_parse_string_cxt(mrc_ccontext *c, const uint8_t **source, size_t length)
   return mrc_pm_parse(c);
 }
 
+/* fmrb: the parse and code generation can run on a stack of the host's.
+ * Prism recurses once per nesting level of an expression, and a compile
+ * reached from running Ruby (require, eval) starts below the VM's own
+ * frames, so a 16 KB app task overflowed on a 17 KB app (3.5.0). The
+ * firmware gives this a strong definition that switches to a larger stack
+ * (main/app/fmrb_compile_stack.c); everywhere else this weak one just calls. */
+__attribute__((weak)) void
+mrc_run_on_compile_stack(void (*fn)(void *), void *arg)
+{
+  fn(arg);
+}
+
+struct mrc_load_string_job {
+  mrc_ccontext *c;
+  const uint8_t **source;
+  size_t length;
+  mrc_irep *irep;
+};
+
+static void
+mrc_load_string_job_run(void *arg)
+{
+  struct mrc_load_string_job *job = (struct mrc_load_string_job *)arg;
+  mrc_node *root = mrc_parse_string_cxt(job->c, job->source, job->length);
+  if (root == NULL) {
+    job->irep = NULL;
+    return;
+  }
+  job->irep = mrc_load_exec(job->c, root);
+  mrc_prism_release_tree(job->c, root);
+}
+
 MRC_API mrc_irep *
 mrc_load_string_cxt(mrc_ccontext *c, const uint8_t **source, size_t length)
 {
-  mrc_node *root = mrc_parse_string_cxt(c, source, length);
-  if (root == NULL) {
-    return NULL;
-  }
-  mrc_irep *irep = mrc_load_exec(c, root);
-  mrc_prism_release_tree(c, root);
-  return irep;
+  struct mrc_load_string_job job = { c, source, length, NULL };
+  mrc_run_on_compile_stack(mrc_load_string_job_run, &job);
+  return job.irep;
 }
 
 #if defined(MRC_TARGET_MRUBY)
