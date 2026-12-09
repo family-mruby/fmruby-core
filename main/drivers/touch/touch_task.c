@@ -155,7 +155,8 @@ static bool touch_int_setup(void) {
 // many were started by INT, and per stroke how far the reported point moves
 // from one read to the next. A bounded number of lines, then quiet. PSRAM:
 // no new internal RAM statics.
-#define TSTAT_WINDOWS   6    // read-cost summaries (300 reads each)
+#define TSTAT_WINDOWS   8    // read-cost summaries (300 reads each)
+#define TSTAT_IDLE_WINDOWS 2 // of which with no INT edge (the rest wait for touches)
 #define TSTAT_STROKES   24   // stroke summaries
 #define TSTAT_STEPS     96   // per-read step sizes kept for one stroke
 typedef struct {
@@ -167,6 +168,7 @@ typedef struct {
     int      windows;
     // the stroke being made
     uint32_t s_reads, s_moves, s_start_ms;
+    uint32_t s_int, s_drained;  // reads started by INT, extra reads drained
     int16_t  s_px, s_py;
     uint16_t s_steps[TSTAT_STEPS];
     uint32_t s_nsteps, s_path;
@@ -184,9 +186,20 @@ static void tstat_read(int64_t t0, int64_t t1) {
         if (g > g_ts.gap_max_us) g_ts.gap_max_us = g;
     }
     g_ts.last_us = t0;
-    if (++g_ts.n >= 300 && g_ts.windows < TSTAT_WINDOWS) {
-        g_ts.windows++;
+    if (++g_ts.n >= 300) {
         uint32_t edges = s_int_edges;
+        // Windows without an INT edge (nobody touching) are only worth a
+        // couple of lines; the rest of the budget waits for real strokes.
+        bool quiet = (edges == g_ts.edges0);
+        if (g_ts.windows >= TSTAT_WINDOWS || (quiet && g_ts.windows >= TSTAT_IDLE_WINDOWS)) {
+            g_ts.n = 0;
+            g_ts.read_sum_us = g_ts.read_max_us = g_ts.gap_sum_us = g_ts.gap_max_us = 0;
+            g_ts.by_int = g_ts.drained = 0;
+            g_ts.edges0 = edges;
+            g_ts.last_us = 0;
+            return;
+        }
+        g_ts.windows++;
         FMRB_LOGI(TAG, "touch reads: %u (%u on INT, %u drained), INT edges %u, "
                   "read avg %u us max %u us, interval avg %u us max %u us",
                   (unsigned)g_ts.n, (unsigned)g_ts.by_int, (unsigned)g_ts.drained,
@@ -230,11 +243,14 @@ static void tstat_release(uint32_t now) {
             o += snprintf(buf + o, sizeof(buf) - (size_t)o, "%u ", (unsigned)g_ts.s_steps[i]);
         }
         buf[o] = '\0';
-        FMRB_LOGI(TAG, "stroke #%d: %u ms, %u reads, %u moved, path %u px, steps: %s",
+        FMRB_LOGI(TAG, "stroke #%d: %u ms, %u reads (%u on INT, %u drained), %u moved, "
+                  "path %u px, steps: %s",
                   g_ts.strokes, (unsigned)(now - g_ts.s_start_ms), (unsigned)g_ts.s_reads,
+                  (unsigned)g_ts.s_int, (unsigned)g_ts.s_drained,
                   (unsigned)g_ts.s_moves, (unsigned)g_ts.s_path, buf);
     }
     g_ts.s_reads = 0;
+    g_ts.s_int = g_ts.s_drained = 0;
 }
 #endif
 
@@ -317,8 +333,12 @@ static void touch_task(void *arg) {
                 ty = ny;
             }
         }
-        if (on_int) g_ts.by_int++;
+        if (on_int) {
+            g_ts.by_int++;
+            g_ts.s_int++;
+        }
         g_ts.drained += (uint32_t)drained;
+        g_ts.s_drained += (uint32_t)drained;
         tstat_read(t_read, esp_timer_get_time());
 #else
         int count = display_local_get_touch(&tx, &ty);
