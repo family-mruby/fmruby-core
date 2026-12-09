@@ -34,6 +34,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - [音の出力: ミュートと音量 (使い方と仕組み)](reference/audio_output.md) — **完了** (2026-10-19) 本体の音を一括で消すミュートと 0-10 の音量。音源は動かしたまま、出力の最後の段で無音・倍率をかける。全機種・sim・ブラウザ版で同じ。経緯は archive/audio_mute/。APU の MAIN 側 (BGM) だけの音量も一節 (MJ12)
 - [Tab5 (ESP32-P4) BLE有効化 — Web コンソールの Modern 対応](reference/ble_c6_web_console.md)
 - [ブート時間の実測とコストモデル](reference/boot_performance.md)
+- [Ruby のコンパイルを動かすスタック](reference/compile_stack.md) — **完了** (2026-12-10) ESP32 (P4・S3) では、mruby のコンパイル (アプリの読み込み・require・eval) を、システムのプールに取った PSRAM の 32 KB のスタックの上で動かす (3.5.1 から)。仕組み・守ること・測った値。経緯は doc/picoruby_sync/report/y7.md
 - [fmruby-core のビルド構造とコンパイル定義のスコープ](reference/core_build_structure.md)
 - [CPU の使用率 (P4、タスクごと・場面ごと)](reference/cpu_usage.md) — **計測済** (2026-10-03) P4-Nano (NARYAv4) の実測。どの場面でも core 1 は最大 55%、core 0 は配信中を除き 17% 以下で、両方とも余っている。表示の描画の長さの大半は PPA の完了待ち (眠っている時間)。core の割り振りは変えない (2026-10-03 決定)。経緯は archive/core_alloc/report/c1.md
 - [表示の 1 フレームの時間 (P4、場面ごと・区間ごと)](reference/display_frame_time.md) — **計測済** (2026-11-18) P4-Nano (NARYAv4) の実測。表示の合成に 3 つの手当てを入れ、426x240 のデスクトップは 1 フレーム 27.4 → 約 20 ms、640x360 は 41.5 → 約 25.5 ms になった (640x360 が、手当ての前の 426x240 より速い)。残りの 2/3 は拡大して出す処理 (SRM、約 17 ms)。区間ごとの時間は 5 秒周期のログ `display_local: frame:` で読める
@@ -130,7 +131,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - `p4_transfer_crash/` [P4 でファイル転送の直後に core 0 が落ちる件](p4_transfer_crash/plan.md) — **完了** (2026-10-07) 原因は P4 での CONFIG_SPI_FLASH_AUTO_SUSPEND の既定の方式 (中断の完了を固定の時間で待つ)。消去・書き込み中のキャッシュの取り込みがときどきバスのエラーになり、どちらのコアでも access fault になる。**CONFIG_SPI_FLASH_AUTO_CHECK_SUSPEND_STATUS=y を NARYAv4 の defaults に採用 (ユーザ承認、6fe8f050)**。計装なしで 64 KB の put 15 回・352 KB 3 回とも 0 回。保存のちらつきが戻っていないことをユーザが目視で確認 (2026-10-07) 〔3 files〕
 - `p5/` [P5 — Processing/p5.js 互換描画 API](p5/README.md) — - 〔2 files〕
 - `picorabbit/` [PicoRabbit (Tab5) の拡張計画](picorabbit/plan.md) — **完了** (2026-09-26) P0-P4・P6-P9 完了 (P8 = 動画 .mjpg、Tab5/wasm/sim 検収済。P9 = 背景 PNG + 行サイズ、Tab5 実機も確認済)。P5 (見せ場) は任意として残す 〔19 files〕
-- `picoruby_sync/` [上流の picoruby・mruby に追従する](picoruby_sync/plan.md) — **進行中** (2026-12-09) Y1〜Y5 済、develop に取り込み済み (56975e39)。次は Y6 リリース。リリースの後の残件 (低優先度) は末尾 〔32 files〕
+- `picoruby_sync/` [上流の picoruby・mruby に追従する](picoruby_sync/plan.md) — **進行中** (2026-12-10) Y1〜Y6 済、3.5.0 で公開 (2026-12-09)。Y7 (3.5.1): Prism 2 でアプリのコンパイルがスタックを溢れさせた件を直して公開。一連で得た知見は「追従で得た知見」の章。残件 (低優先度) は末尾 〔33 files〕
 - `pictures/` [絵の扱いの汎用化 (読む・書き直す・拡大して描く・置き場の管理)](pictures/plan.md) — **進行中** (2026-11-21) アプリごとに書かれている絵の処理を、描画側・絵の gem・FmrbGfx の 3 つの層の汎用の部品に移した。P0〜P4 済 (透明を 0x01 に、拡大と縮小の命令、画素からスプライトの絵、`BMP332.info`・`to_png`、`draw_picture` の置き場、チャット・ビューワー・スプライトエディタ・App Store を移した。link 7・GA 3.2.0)。develop に取り込み。残りは実機 (Retro は S3 と WROVER の焼き直しが要る) と、アプリの書き方の skill への追記 〔10 files〕
 - `raycast_spinel/` [Raycaster の計算を Spinel gem 化する実装計画](raycast_spinel/plan.md) — - 〔2 files〕
 - `rbs_types/` [RBS で型情報を言語と端末の間で共有する 構想](rbs_types/plan.md) — **構想** (2026-11-14) RBS の型定義を、端末の中の言語の間 (境界のバイト列)、端末の間 (Asterism の型の宣言)、ROS 2 の型に共通の元にする。整数と小数の幅の別名は決定済み。最初の試作 (RBS の記録型から Asterism の宣言、C の解析器) が通った。次の段は未定 〔1 files〕

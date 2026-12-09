@@ -1,6 +1,6 @@
 # 上流の picoruby・mruby に追従する
 
-> 状態: 進行中 | 更新: 2026-12-09 | Y1〜Y5 済、develop に取り込み済み (56975e39)。次は Y6 リリース。リリースの後の残件 (低優先度) は末尾
+> 状態: 進行中 | 更新: 2026-12-10 | Y1〜Y6 済、3.5.0 で公開 (2026-12-09)。Y7 (3.5.1): Prism 2 でアプリのコンパイルがスタックを溢れさせた件を直して公開。一連で得た知見は「追従で得た知見」の章。残件 (低優先度) は末尾
 
 ## 目的
 
@@ -130,6 +130,66 @@ Family mruby に取り込む。あわせて、アプリから使える gem の�
 - 機能を足した版として出す。リリースノートの Highlights に、Fiber・Enumerator・足した gem・JSON の速さを書く。
 - family-mruby-apps の app-guide と skill の「無いもの」の一覧 (picoruby の地雷) を直す。
 
+結果 (2026-12-09): 3.5.0 として公開。リリースの CI で `.deb` だけがリンクに失敗した (ネイティブ版は PSA を
+有効にしていて、新しい picoruby-mbedtls の設定が `mbedtls_ms_time` を移植先に求める)。
+`native/net/mbedtls_ms_time.c` を足し、fmruby-core の 3.5.0 のタグを打ち直して、落ちたジョブだけ流し直した。
+手元のネイティブ版のビルドでは出ず、`rake native:deb` でしか出ない。
+
+### Y7: 3.5.1 (コンパイルのスタック)
+
+3.5.0 の後、P4-Nano で 17 KB のアプリ (Chat) を開くと再起動した。Prism 2 で式の 1 段の入れ子が約 1 KB の
+スタックを使うようになり、16 KB のアプリのタスクが、本体の読み込みと `require` のコンパイルで溢れていた。
+
+- `parse_expression_infix` をインライン展開させない差分 (lib/upstream/patch/compiler/prism-infix-noinline.patch)
+  を、新しい `setup_patch` (rakelib/setup.rake、git apply) で当てる。
+- ESP32 (P4・S3) では、コンパイルの間だけ同じタスクのスタックを PSRAM の 32 KB (システムのプール) へ移す
+  (main/app/fmrb_compile_stack.c、仕組みは doc/reference/compile_stack.md)。内蔵 RAM はスタックに使わない。
+- 経過・測った値・撤回した案は report/y7.md。
+
+## 追従で得た知見 (Y1〜Y7)
+
+次の追従や、上流の大きな版の取り込みで同じ所を踏まないための要点。詳しくは各 report。
+
+**進め方**
+- 正は lib/upstream と setup タスク。submodule の作業ツリーは毎回きれいな pin から写し直す。上書きは 1 ファイルずつ
+  「要らない・作り直す・そのまま」の状態を付けて追い (y1)、70 → 48 に減らした (y2a)。上流で直った backport は捨てる。
+- 上流のファイルを少しだけ変えたいときは、丸ごとの写し (setup_copy) でなく差分のファイル (setup_patch) にする (y7)。
+  差分が当たらなくなったら止まるので、上流が変わったことに気づける。丸ごとの写しは上流の直しを黙って捨てる。
+- 版を上げる作業は develop から切ったブランチで行い、実装はサブ、検収は親 (y2〜y5)。
+- 比べるのは同じ条件同士 (develop と branch を同じ道具で、y4a)。別のコミットの値の差を結論にしない (y7 7 章)。
+
+**生成物と作り直し**
+- 古い生成物が残る所が多い: Prism の submodule の中の Prism 1 時代の生成物、vendor/ti_prism の libprism.a、
+  tmp/core_ext (y2a)。lib/ の写しを変えたら `rake clean` (libmruby) (y7)。
+- 弱いシンボルを強い定義で置き換えるときは、強い定義のファイルがリンクに入っているかを `nm` で確かめる
+  (どこからも参照されない .o は静的ライブラリから拾われない、y7)。
+
+**メモリとスタック (いちばん効いた所)**
+- 新しい mruby + Prism 2 は、VM の基礎が増え (GC の頁の段差)、アプリごとに Prism 2 の構文木がソースの 4〜10 倍残った
+  (y4a)。コンパイルの文脈 (構文木の arena) をシンボルを写した直後に返すと、アプリの VM プールが 9〜169 KB 減った
+  (y4c、sandbox も y4e)。
+- 新しいコンパイラは rescue・ensure のたびに `$!` のシンボルのリストを書き換えられる場所に置き、内蔵 RAM を
+  食った。const に戻した (y2c・y3)。gem の mrblib の表も同じ形で内蔵 RAM に載りうる (y5 の regexp)。
+- Prism 2 は 1 段の入れ子あたりのスタックが大きい (GCC のインライン展開で約 1 KB)。スタックの溢れは、
+  端末で大きなアプリを開くまで出ない (sim・ホストの試験はスタックが大きい)。**コンパイラ・パーサの版を
+  上げたら、P4・S3 の実機で大きなアプリ (require を含む) を開いて、タスクの余りを見る** (y7)。
+- 実行中の Ruby から呼ばれるコンパイル (require・eval) は、VM のフレームの下から始まる。本体の読み込みが通っても
+  require で溢れる (y7)。
+- IDF の `esp_execute_shared_stack_function` を PSRAM のスタックで使わない (y7、reference/compile_stack.md)。
+
+**速さ**
+- 新しい mruby はメソッドキャッシュなしだとメソッドの探しが古い版より遅い。ESP32 だけキャッシュなしだったので
+  sim では見えなかった。64 件のキャッシュを入れた (y4a・y4d)。Retro は gem を足した後 1〜2 割遅い所が残る (末尾)。
+- JSON はバイトの位置で読む上流の json.rb で、10 KB の parse が P4 で 28.4 秒 → 0.2 秒 (y4b)。
+
+**動きの違い (アプリに見えるもの)**
+- 引数なしの `rand` が Float に、`rand(2.5)` などの意味も変わった (y4d)。core-ext と上流の違いは上流に合わせた
+  (y5b)。Task の中の Fiber は新しい mruby で壊れなくなった (y5c)。
+
+**リリース**
+- 手元のネイティブ版のビルドが通っても、`rake native:deb` (配布の構成) だけが落ちることがある (Y6)。
+- 機能の版のすぐ後に、直しの版 (3.5.1) を出せるよう、直しは前の版のタグからブランチを切る (y7)。
+
 ## 受け入れ条件
 
 - picoruby・mruby・mruby-compiler の pin が、上流の master のある時点に揃っている。
@@ -184,7 +244,9 @@ Family mruby に取り込む。あわせて、アプリから使える gem の�
 - Retro (NARYAv3) だけ、バイトを読む台本と JSON.parse が gem を入れる前より 1〜2 割遅い (747 → 861 ms、335 → 400 ms。
   元の版よりは速いか同じ。P4-Nano には出ない、report/y5c.md)。見立てはメソッドキャッシュ 64 件の取り合い (未確認)。
   実機で当たり外れを数えてから、Retro だけ 128 件にするか、キャッシュの場所の決め方を見直すかを決める。
-- regress:boot と checkpoint の板の場面に、USB ホスト PC のローカルの板を読む口を足す (report/y5c.md)。
+- ~~regress:boot と checkpoint の板の場面に、USB ホスト PC のローカルの板を読む口を足す (report/y5c.md)。~~ 済 (doc/regress_remote_board、2026-12-09)。
+- (Y7 の残り、report/y7.md 9 章) `task_stack_kb` を上げているアプリを洗って下げる。丸ごとの写し (setup_copy) のうち
+  差分のファイルにしたほうがきれいなものを移す (2026-12-09 ユーザ)。上流の Prism・ESP-IDF に伝えるか。鍵の内蔵 RAM。
 
 ## 追従の後に決めたこと (2026-12-09 ユーザ)
 
