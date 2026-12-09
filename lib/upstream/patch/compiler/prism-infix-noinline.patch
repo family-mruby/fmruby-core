@@ -1,0 +1,22 @@
+prism (v2.1.0, the mruby-compiler submodule's lib/prism): keep
+parse_expression_infix out of line.
+
+It has one caller, parse_expression, so GCC inlines it and parse_expression's
+frame grows from ~80 to ~550-650 bytes on the ESP32-P4. parse_expression
+recurses once per nesting level of an expression, so a 17 KB app (Chat)
+overflowed its 16 KB task stack while being compiled (3.5.0: Stack protection
+fault in parse_expression_prefix). Out of line, parse_expression is ~96 bytes
+again. Applied by rakelib/setup.rake (setup_patch) in lib/prism.
+
+diff --git a/src/prism.c b/src/prism.c
+--- a/src/prism.c
++++ b/src/prism.c
+@@ -22606,7 +22606,7 @@ parse_aref(pm_parser_t *parser, pm_node_t *node, pm_binding_power_t previous_bin
+     return UP(pm_call_node_aref_create(parser, node, &arguments));
+ }
+ 
+-static PRISM_INLINE pm_node_t *
++static __attribute__((noinline)) pm_node_t *
+ parse_expression_infix(pm_parser_t *parser, pm_node_t *node, pm_binding_power_t previous_binding_power, pm_binding_power_t binding_power, uint8_t flags, uint16_t depth) {
+     pm_token_t token = parser->current;
+ 

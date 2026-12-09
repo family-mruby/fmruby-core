@@ -5,6 +5,9 @@
 #include "fmrb.h"
 #include "fmrb_hal.h"
 #include "fmrb_rtos.h"
+#if !defined(CONFIG_IDF_TARGET_LINUX) && !defined(FMRB_PLATFORM_HOSTED)
+void fmrb_compile_stack_init(void);
+#endif
 #include "fmrb_log.h"
 #include "fmrb_mem.h"
 #include "fmrb_gfx.h"
@@ -496,6 +499,12 @@ static bool init_hardware(void)
 static void init_mem(void)
 {
     fmrb_mem_init();
+#if !defined(CONFIG_IDF_TARGET_LINUX) && !defined(FMRB_PLATFORM_HOSTED)
+    // The shared stack Ruby compiles on (app/fmrb_compile_stack.c), taken
+    // now from the system pool. Calling it also links the file, whose
+    // mrc_run_on_compile_stack replaces the compiler's weak default.
+    fmrb_compile_stack_init();
+#endif
 
     // Initialize log ring buffer (must be before any FMRB_LOG calls that need buffering)
     void *log_buf = fmrb_get_mempool_ptr(POOL_ID_LOG_BUFFER);

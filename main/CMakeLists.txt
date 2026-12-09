@@ -236,6 +236,11 @@ include(${CMAKE_CURRENT_LIST_DIR}/ruby/compile_ruby_to_spinel.cmake)
 # Shared FFI helpers (millis, logging) -- referenced by whichever shim(s) below
 # compile. Built here (not in a per-engine shim) so a mixed
 # mruby-kernel + Spinel-desktop build still resolves them.
+# Ruby compiles on a shared stack from the system pool (app/fmrb_compile_stack.c);
+# the sim's tasks have big stacks and keep the compiler's weak default.
+if(NOT IDF_TARGET STREQUAL "linux")
+    list(APPEND COMPONENT_SRCS "app/fmrb_compile_stack.c")
+endif()
 list(APPEND COMPONENT_SRCS "kernel/fmrb_spx_common.c")
 
 if(FMRB_KERNEL_ENGINE STREQUAL "spinel")
