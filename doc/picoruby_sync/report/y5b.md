@@ -212,3 +212,9 @@ resume、`Fiber#transfer` で戻る) を足して 42 項目。**42/42 ok**。reg
 - sig の型 db が Retro・Modern で +45 KB。flash の空きは TAB5 で 8.9%。減らすなら db の持ち方 (要約の文字列の重なりなど) を見る。
 - Retro の実機で 532 KB の区画を確かめる (Board Tour の実行中が 67% 前後になるか)。ユーザが求めたら。
 - regexp は内蔵 RAM の増え (シンボルのリストが書き換えられる配列になる分) を直してから改めて (y5 2.3)。
+
+## 親の検収 (2026-12-09)
+
+- コミット 6 つ。範囲の外の変更なし、個人の値なし。区画の変更は fmrb_mem_config.h の Retro の枝だけで、Headless (FMRB_HW_FAMILY_MINI) は 500 KB のまま。
+- 親が `rake regress` を流し直した: host 44/44、描画の記録 290/290。
+- 型 db の +45 KB (エディタのある 3 機種、TAB5 の区画の空き 8.9%) はユーザに伝えて判断を聞く。
