@@ -1,6 +1,6 @@
 # M5Stack CoreP4X を Modern の仲間に足す
 
-> 状態: 進行中 | 更新: 2026-12-09 | CoreP4X (ESP32-P4、2.64 インチ 480x480 の正方形) を Modern の 1 機種として足す。C0 は実機でデスクトップが出るまで (report/c0.md)、タッチの確認が残る。C6 の拡張は esp_hosted 2.12.1 で版が合わない (C2 の前に決める)
+> 状態: 進行中 | 更新: 2026-12-09 | CoreP4X (ESP32-P4、2.64 インチ 480x480 の正方形) を Modern の 1 機種として足す。C0 で実機にデスクトップ (report/c0.md)。C2 で CoreP4X だけ esp-hosted 2.12.1 にし、WiFi・BLE・遠隔操作が動いた (report/c2.md)。タッチの遅れはチップの側かをユーザが指で確かめる段、Asterism は端末の証明書待ち
 
 ## 目的
 
@@ -38,7 +38,10 @@ M5Stack CoreP4X を Family mruby の Modern の機種に加える。画面は 48
 ## C0 の後に決めたこと (2026-12-09 ユーザ)
 
 - **C6 の esp-hosted**: CoreP4X のときだけ esp-hosted を 2.x に上げ (C6 の拡張は 2.12.1 で届く)、既存の機種 (Tab5・NARYAv4 の 1.4.0) の構成はそのままにする。
-  C6 は焼かない。機種ごとに esp-hosted の版を分ける作りは C2 で。
+  C6 は焼かない。
+  - C2 で入れた作り: main/idf_component.yml の `matches` を環境変数 `FMRB_ESP_HOSTED_LINE` で分け (1: esp_hosted 1.4.0 + esp_wifi_remote 0.8.5、
+    2: 2.12.1 + 1.4.0)、最上位の CMakeLists.txt が `FMRB_HW_TARGET` から線を決めて、線 2 はロックを dependencies.hosted2.lock に分ける
+    (理由は report/c2.md 2 章)。
 - **fullscreen_hires**: CoreP4X では切り替えず、どのアプリにも 480x480 を渡す (今の動き)。
 - **CPU の周波数**: v3 系のチップは IDF v5.5.4 で 360 MHz を選べず 400 MHz で動く。NARYAv4 の設定の 360 の表記を実際に合わせて 400 に直した (起動ログで 400 MHz を確認)。
 
@@ -49,7 +52,8 @@ M5Stack CoreP4X を Family mruby の Modern の機種に加える。画面は 48
 ## 未確定事項
 
 - 480x480 で「高解像度の全画面アプリ」(fullscreen_hires) をどう扱うか (案は report/c0.md 6 章。推奨は切り替えずに 480x480 を渡す今の動き)。
-- C6 の拡張の esp_hosted の版 (C6 は 2.12.1、ホストは 1.4.0): C6 を 1.4.0 のスレーブに書き換えるか、ホストを 2.x に上げるか (report/c0.md 7 章)。
+- タッチの「遅れて滑らかについてくる」の元: P4 の側 (読み出し 0.6 ms・間隔 34 ms・経路) ではないと測れた。CST3530 のならしか報告の溜めかを、指でなでた記録で見分ける (report/c2.md 8 章)。
+- Asterism: CoreP4X の端末の証明書を出すか (ユーザ)。
 - NARYA v4 の sdkconfig.defaults も 360 MHz と書くが、v3.x のチップでは 400 MHz で動いているはず (report/c0.md 3 章)。
 - 実機の P4 のチップのリビジョンと、今の IDF の設定がそのまま使えるか (C0 で確かめる)。
   - M5Stack の見本 (M5CoreP4X-UserDemo) は **ESP-IDF 6.1.0** で作り、`CONFIG_ESP32P4_REV_MIN_300=y` (v3.0 以上)。
