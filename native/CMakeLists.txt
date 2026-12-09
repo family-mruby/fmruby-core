@@ -143,6 +143,7 @@ set(NATIVE_BACKEND_SRCS
   # wrappers that route the waiting network calls through it.
   ${FMRB_ROOT}/hosted/gate/fmrb_gate.c
   ${N}/net/net_wrap.c
+  ${N}/net/mbedtls_ms_time.c
   # The user's /etc brought up to the distribution's (L3a)
   ${N}/etc/etc_update.c
   # The OS services on Linux (L6): battery, network, mixer, power; the PC's
