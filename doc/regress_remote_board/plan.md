@@ -1,6 +1,6 @@
 # 実機の回帰の道具を USB ホスト PC の板でも動かす
 
-> 状態: 進行中 | 更新: 2026-12-09 | regress:boot と regress:checkpoint の板の場面が、この PC に挿した板 (と usbip で借りた板) しか読めない。USB ホスト PC の上で動く local モードの板でも、道具どおりに流せるようにする
+> 状態: 進行中 (R1 済、焼く形の確認が残り: report/r1.md) | 更新: 2026-12-09 | regress:boot と regress:checkpoint の板の場面が、この PC に挿した板 (と usbip で借りた板) しか読めない。USB ホスト PC の上で動く local モードの板でも、道具どおりに流せるようにする
 
 ## 目的
 
@@ -32,3 +32,9 @@
 
 - WSL 側の usbip-client が無い件 (setup_wsl.sh、sudo が要る)。
 - Tab5 (USB-Serial-JTAG で、ポートを開くとリセットされる) は、手が回れば。
+
+## 段
+
+| 段 | 内容 | 状態 |
+|---|---|---|
+| R1 | 板の在りか (board_link.rb)、regress:boot の stream、checkpoint の follow、文書 | 済 (report/r1.md)。焼く形はリリースの後に流す |

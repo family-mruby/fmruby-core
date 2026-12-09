@@ -89,6 +89,7 @@ ruby tools/fmrb_remote_usb.rb lend <busid>       # 貸し出しに戻す
 | シリアルのログ | MCP の `serial_start`・`serial_log`・`serial_stop`、または `ruby tools/fmrb_remote_usb.rb log [busid] [--tail N]` |
 | 電源 | `ruby tools/fmrb_remote_usb.rb power off\|on\|cycle [busid]`、MCP の `board_power` |
 | `/home` を残して全部焼く | `rake flash:keep_home_serial` (5 章) |
+| 実機の回帰の道具 | `rake regress:boot BOARD=`・`regress:boot:calibrate`・`regress:checkpoint BOARD=` (doc/regression/usage.md 8 章・12 章)。`BUSID=` で選べる |
 
 - 書き込みは、要る物 (flasher_args.json と、全部なら bootloader・パーティション表・app・storage、
   app だけなら app) を USB ホスト PC に rsync し、921600 → 460800 → 115200 の順に試す。始めの速さは
@@ -96,6 +97,10 @@ ruby tools/fmrb_remote_usb.rb lend <busid>       # 貸し出しに戻す
   必ず WSL の口を使う。graphics-audio の `rake flash` (WROVER) も同じ経路を通る。
 - シリアルのログは、USB ホスト PC で開きっぱなしにする (`--reset` で RTS のリセットから、無しは
   `--no-reset`)。書き込みの間は止め、終わったら `--no-reset` で開き直す。
+- 実機の回帰の道具は、この PC に VID:PID の合う口が無いとき、ローカルのボードから VID:PID とチップの合うものを
+  使う。`regress:boot` は USB ホスト PC の上でリセット付きの capture を別に動かし (立っている capture は
+  その間だけ止まり、終わるとリセットなしで続く)、`regress:checkpoint` の板の場面は立っている capture の
+  ログを追いかける (止まっていればリセットなしで起こし、終わったら止める)。
 - **シリアルが答えない・化けるなど、不可解なときは、まず `power cycle` を試す**。esptool のリセット
   (RTS) は ESP32 だけを戻し、USB とシリアルの変換チップは戻らない。
 - 電源を切っている間も、USB ホスト PC のカーネルはデバイスを一覧に残すことがある。lsusb や sysfs を、
@@ -177,6 +182,12 @@ ruby tools/fmrb_remote_usb.rb power off|on|cycle [busid] [--wait 秒]
   unbind し直す。
 - ログは USB ホスト PC の `~/.cache/fmrb-usbhost/boards/<busid>/` の `current.log` (今の区切り) と
   `capture.log` (前までの区切り)。MCP の serial_log は rsync で写して読む。
+- 回帰の道具 (fmruby-core の `tools/regress/board_link.rb`) は、USB ホスト PC で動く側の 3 つを使う:
+  `stream` (capture を別に動かし、バイト列を標準出力へ。立っている capture は止めて、後でリセットなしで
+  起こし直す。口を開いているほかのプロセスがいれば断る)、`follow` (立っている capture の `current.log` を
+  今の終わりから標準出力へ。capture が起こし直されたら新しい `current.log` を頭から)、`last-line`
+  (`capture.log`・`current.log` で型に合う最後の行。実機の IP を探す)。`stream` と `follow` は、開発の PC が
+  ssh の標準入力を閉じると終わる。
 - `run` は、USB ホスト PC の上で、そのボードの口を使う道具を動かす。`{port}`・`{python}` (venv の
   python、pyserial 入り)・`{esptool}` を置き換え、環境変数 `FMRB_PORT`・`FMRB_PYTHON` も渡す。
   `--push` のファイルは `~/.cache/fmrb-usbhost/work/` へ送ってそこで動かし、結果は `pull` で取ってくる。
