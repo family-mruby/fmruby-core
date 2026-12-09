@@ -121,11 +121,11 @@ module Regress
     ].map { |pt, apps| [pt, apps.freeze].freeze }.freeze
     # The screen each family's sim comes up at. Modern's is the resolution
     # its system_conf asks for (doc/modern_resolution: 426x240, or 640x360
-    # chosen in Config), read from the file the sim boots from
+    # chosen in Config; doc/corep4x: 480x480), read from the file the sim boots from
     # (flash/etc/system_conf.toml, made by build:linux from config/); the
     # kernel boots any other value as 426x240, and so does this.
     RETRO_SIZE = [320, 240].freeze
-    MODERN_SIZES = [[426, 240], [640, 360]].freeze
+    MODERN_SIZES = [[426, 240], [640, 360], [480, 480]].freeze
     SIM_CONF = File.join(CORE, "flash", "etc", "system_conf.toml")
     # [relative, absolute bytes]: a value may move by the larger of the two.
     # Measured spread over 3 runs x 2 families (report rg3b.md): the apps the

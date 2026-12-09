@@ -100,13 +100,14 @@ class AppStoreApp < FmrbApp
   end
 
   # Modern's screen is the resolution chosen in Config (426x240 or 640x360,
-  # doc/modern_resolution), which is display_width / display_height in
-  # system_conf; the kernel boots anything else as 426x240, and so does this.
+  # doc/modern_resolution) or the CoreP4X's 480x480 (doc/corep4x), which is
+  # display_width / display_height in system_conf; the kernel boots anything
+  # else as 426x240, and so does this.
   def modern_info
     info = ENV_INFO["modern"]
     w = conf_int("display_width")
     h = conf_int("display_height")
-    return info unless w == 640 && h == 360
+    return info unless (w == 640 && h == 360) || (w == 480 && h == 480)
     { w: w, h: h, pool: info[:pool], large: info[:large] }
   end
 

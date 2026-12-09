@@ -131,6 +131,7 @@ namespace :wire do
       ["tools/fmrb_screenshot.py", "LAYOUT_VERSION", "shm_display.h", "FMRB_SHM_LAYOUT_VERSION"],
       ["tools/fmrb_screenshot.py", "FB_MAX_W", "shm_display.h", "FMRB_SHM_HIRES_WIDTH"],
       ["tools/fmrb_screenshot.py", "FB_MAX_H", "shm_display.h", "FMRB_SHM_HIRES_HEIGHT"],
+      ["tools/fmrb_screenshot.py", "FB_MAX_HEIGHT", "shm_display.h", "FMRB_SHM_MAX_HEIGHT"],
       ["tools/fmrb_audio_probe.rb", "SAMPLE_RATE", "shm_display.h", "FMRB_SHM_AUDIO_SAMPLE_RATE"],
     ]
     skipped_tools = []

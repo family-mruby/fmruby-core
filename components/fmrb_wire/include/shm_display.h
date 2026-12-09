@@ -16,9 +16,12 @@ extern "C" {
 // publishes: the base screen (INIT_DISPLAY) or the 640x360 high-resolution
 // screen a fullscreen app takes (SET_SCREEN_MODE). The base screen goes up to
 // 640x360 too, Modern's high resolution chosen in Config
-// (doc/modern_resolution); the slot size is the same, so the layout is not.
+// (doc/modern_resolution), or 480x480, the CoreP4X's square screen
+// (doc/corep4x): the same number of pixels, so the slot size -- and the
+// layout -- stay as they are. The base screen is bounded by both the maxima
+// below and the slot size.
 #define FMRB_SHM_MAX_WIDTH     640
-#define FMRB_SHM_MAX_HEIGHT    360
+#define FMRB_SHM_MAX_HEIGHT    480
 #define FMRB_SHM_HIRES_WIDTH   640
 #define FMRB_SHM_HIRES_HEIGHT  360
 #define FMRB_SHM_FRAMEBUF_SIZE (FMRB_SHM_HIRES_WIDTH * FMRB_SHM_HIRES_HEIGHT)
