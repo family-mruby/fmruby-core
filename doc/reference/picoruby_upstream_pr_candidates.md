@@ -296,12 +296,12 @@ Handshake` と返すので `HandshakeError: Invalid handshake response` にな�
 - **picoruby-sandbox がコンパイルの文脈を GC まで持つ** [src/mruby/sandbox.c]: 760917ba (#452) で intern をコンパイルの
   時点に移した後も、文脈 (Prism 2 の構文木の arena を含む) は次の compile か Sandbox の GC まで残る。`mrb_sandbox_initialize` の
   `mrc_create_task` の後と `sandbox_compile_sub` の終わりに `free_ccontext` を 1 行ずつ。Services で GC までに約 83 KB
-  (doc/picoruby_sync/report/y4e.md)。手元は lib/upstream/patch/picoruby-sandbox。
+  (doc/picoruby_sync/report/y4e.md)。手元は lib/upstream/patch/picoruby-sandbox。**2026-12-09 picoruby/picoruby #633 で出した** (上流の 32 ビットで 2.2 KB のスクリプトが -41 KB、10 KB が -86.5 KB、Sandbox が生きている間ずっと)。
 - **r2p2 などの呼び手が `mrc_create_task` の後も文脈を持つ**: 同じ種類 (doc/picoruby_sync/report/y4c.md 2 章)。
 - **attr のメソッドが読みと書きで別々に Env を持つ** (mruby の class.c): 共有すれば VM ごとに約 2.4 KB (Retro、doc/picoruby_sync/report/y4f.md 5 章)。
 - **コンパイラの NULL の守り・cdump.c の const・build.rb の version.c**: y1_b.md の 8。
 - **`$!` に presym の名前が無く、rescue・ensure を含む irep のシンボルのリストが const にならない** (mruby・mruby-compiler):
-  doc/picoruby_sync/report/y3.md。
+  doc/picoruby_sync/report/y3.md。**2026-12-09 mruby/mruby #7968 で出した** (`$!` と `$~` に名前。RP2350 のファームで .data -5,408 B、書き換えられるリスト 108 → 2)。
 
 ## fmrb固有でPRに含めないもの
 
