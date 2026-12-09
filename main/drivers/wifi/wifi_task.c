@@ -68,8 +68,8 @@
 #include <string.h>
 
 #ifdef CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED
-// esp_hosted 1.4.0 transport state probes (host/drivers/transport/
-// transport_drv.h; declared here to avoid the deep include path)
+// esp_hosted transport state probes, in 1.4.0 and 2.x alike (host/drivers/
+// transport/transport_drv.h; declared here to avoid the deep include path)
 extern uint8_t is_transport_rx_ready(void);
 extern uint8_t is_transport_tx_ready(void);
 #endif
@@ -977,6 +977,13 @@ fmrb_err_t wifi_task_init(void)
         s_off_reason = OFF_FAILED;
         return FMRB_ERR_FAILED;
     }
+#if defined(ESP_HOSTED_VERSION_MAJOR_1) && ESP_HOSTED_VERSION_MAJOR_1 >= 2
+    // esp_hosted 2.x (the CoreP4X's line, main/idf_component.yml) brings the
+    // link up when asked, safely, and returns once the C6 answers or its
+    // retries run out; the poll below then only confirms. A no-op when BLE
+    // already brought it up.
+    esp_hosted_connect_to_slave();
+#endif
     bool transport_up = false;
     for (int i = 0; i < 300; i++) {  // up to 15 s
         if (is_transport_rx_ready() && is_transport_tx_ready()) {
