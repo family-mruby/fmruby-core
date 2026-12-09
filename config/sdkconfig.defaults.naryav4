@@ -29,9 +29,12 @@ CONFIG_LOG_MAXIMUM_LEVEL_DEBUG=y
 # minimum v3.1 (the ceiling that choice implies is v3.99).
 CONFIG_ESP32P4_REV_MIN_301=y
 
-# ESP32-P4 HP core frequency
-CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_360=y
-CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=360
+# ESP32-P4 HP core frequency: 400 MHz. IDF v5.5.4 offers 360 MHz only below
+# v3.0 (ESP32P4_SELECTS_REV_LESS_V3); the P4-Nano is v3.1, so the 360 this file
+# used to ask for was dropped and the board always ran at 400 MHz
+# (boot log: "cpu freq: 400000000 Hz", 2026-12-09). Written as it runs.
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_400=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=400
 
 # Partition
 CONFIG_PARTITION_TABLE_CUSTOM=y

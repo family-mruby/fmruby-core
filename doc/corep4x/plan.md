@@ -35,6 +35,13 @@ M5Stack CoreP4X を Family mruby の Modern の機種に加える。画面は 48
 | C2 | C6 の WiFi と Bluetooth (BLE)、遠隔操作 (tab5_* の道具が使えるか)、Asterism | WiFi につながり、遠隔操作で画面を撮りアプリを起動できる。Tab5 と同じく C6 越しの BLE (NimBLE、esp_hosted) が動き、BLE の経路 (debugd など) が使える |
 | C3 | 回帰の道具 (regress:boot の基準、480x480 の描画の場面)、インストーラ・リリース・サイト | 道具が通り、インストーラから焼ける |
 
+## C0 の後に決めたこと (2026-12-09 ユーザ)
+
+- **C6 の esp-hosted**: CoreP4X のときだけ esp-hosted を 2.x に上げ (C6 の拡張は 2.12.1 で届く)、既存の機種 (Tab5・NARYAv4 の 1.4.0) の構成はそのままにする。
+  C6 は焼かない。機種ごとに esp-hosted の版を分ける作りは C2 で。
+- **fullscreen_hires**: CoreP4X では切り替えず、どのアプリにも 480x480 を渡す (今の動き)。
+- **CPU の周波数**: v3 系のチップは IDF v5.5.4 で 360 MHz を選べず 400 MHz で動く。NARYAv4 の設定の 360 の表記を実際に合わせて 400 に直した (起動ログで 400 MHz を確認)。
+
 ## 範囲外
 
 - 有線 LAN、カメラ (MIPI-CSI)、赤外線、6 軸センサのアプリ向けの API (必要になったら)。
