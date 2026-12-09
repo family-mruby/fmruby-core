@@ -18,17 +18,23 @@
 #      capture (its flock on ~/.fmrb_mcp/<port>.lock, which this tool then
 #      holds itself for the run, so the MCP tools are refused meanwhile) or
 #      any other process with the port open (a monitor). It never takes the
-#      port from them
+#      port from them. With no such port here and USB_HOST set, the board is
+#      the USB host PC's local board with that VID:PID and chip (BUSID=
+#      names one; board_link.rb): the MCP server's lock for it is taken the
+#      same way, the capture there is paused for the run and goes on after
+#      it without a reset, and a process there with the port open stops it
 #   2. (unless --no-flash) moves the developer's build tree aside
 #      (build_tree.rb), builds the board with the pinned options
 #      (Target#firmware_env, the same as rake regress:size), writes the app
 #      partition only (rake flash:app: storage and /home are left alone; a
-#      full flash would wipe /home) and puts the build tree back
+#      full flash would wipe /home; a board on the USB host is flashed there,
+#      BUSID=, at the host's speeds) and puts the build tree back
 #   3. resets the board (RTS pulse, or just opening the port on a native
 #      USB-Serial-JTAG board) and captures the boot with
 #      tools/fmrb_serial_capture.py until the periodic dump has come DUMPS
 #      times (default 3, about 35 s after the reset), each line stamped with
-#      its arrival time
+#      its arrival time (a board on the USB host: the same script runs there
+#      and its bytes come over ssh, stamped here)
 #   4. reads the log (boot_log.rb), writes tmp/regress/boot/<board>.json and
 #      the stamped log <board>.log (device names and addresses masked), and
 #      compares with test/regress/boot_baseline.json
@@ -51,6 +57,7 @@ require_relative "targets"
 require_relative "build_tree"
 require_relative "boot_log"
 require_relative "calibrate"
+require_relative "board_link"
 
 module Regress
   CORE = File.expand_path("../..", __dir__) unless const_defined?(:CORE)
@@ -58,7 +65,9 @@ module Regress
   module Boot
     OUT = File.join(CORE, "tmp", "regress", "boot")
     BASELINE = File.join(CORE, "test", "regress", "boot_baseline.json")
-    CAPTURE = File.expand_path("../tools/fmrb_serial_capture.py", CORE)
+    # the root repository's tools/, or FMRB_ROOT='s (a worktree: usage.md 13)
+    CAPTURE = File.join(ENV["FMRB_ROOT"].to_s.empty? ? File.expand_path("..", CORE) : File.expand_path(ENV["FMRB_ROOT"]),
+                        "tools", "fmrb_serial_capture.py")
     MAX_CAPTURE_SECS = 90
 
     class Busy < RuntimeError; end
@@ -83,30 +92,12 @@ module Regress
 
     # --- the port -----------------------------------------------------------
 
-    # Serial ports whose USB device has this VID:PID.
-    def ports_for(vidpid)
-      vid, pid = vidpid.downcase.split(":")
-      Dir["/sys/class/tty/{ttyACM,ttyUSB}*"].sort.filter_map do |tty|
-        dir = File.realpath(File.join(tty, "device")) rescue next
-        dir = File.dirname(dir) until dir == "/" || File.exist?(File.join(dir, "idVendor"))
-        next if dir == "/"
-        v = File.read(File.join(dir, "idVendor")).strip
-        p = File.read(File.join(dir, "idProduct")).strip
-        "/dev/#{File.basename(tty)}" if v == vid && p == pid
-      end
-    end
+    # Serial ports of this PC whose USB device has this VID:PID.
+    def ports_for(vidpid) = BoardLink.ports_for(vidpid)
 
-    def resolve_port(t)
-      return ENV["PORT"] if ENV["PORT"] && !ENV["PORT"].empty?
-      found = ports_for(t.serial[:usb])
-      if found.empty?
-        raise "#{t.firmware}: no serial port with USB #{t.serial[:usb]} (attached to WSL? `rake attach`)"
-      end
-      if found.size > 1
-        raise "#{t.firmware}: #{found.join(', ')} all have USB #{t.serial[:usb]}; say which with PORT="
-      end
-      found.first
-    end
+    # Where the board's line is: a port here or a board on the USB host
+    # (BoardLink::Where).
+    def resolve_port(t) = BoardLink.locate(t)
 
     def mcp_lock_path(port)
       dir = File.expand_path(ENV["FMRB_MCP_STATE_DIR"] || "~/.fmrb_mcp")
@@ -115,8 +106,11 @@ module Regress
 
     # Take the MCP server's lock for the port (so its serial tools are
     # refused while we run) and check no other process has the port open.
-    # Returns the open lock file; raises Busy without touching the port.
-    def claim_port(port)
+    # Returns the open lock file; raises Busy without touching the port. A
+    # board on the USB host: the lock the MCP server takes to flash it
+    # ("usbhost-<busid>"); its capture there is paused by the stream itself.
+    def claim_port(where)
+      port = where.remote? ? "usbhost-#{where.busid}" : where.port
       path = mcp_lock_path(port)
       FileUtils.mkdir_p(File.dirname(path))
       f = File.open(path, File::RDWR | File::CREAT, 0o644)
@@ -126,7 +120,7 @@ module Regress
         raise Busy, "#{port} is held by the fmrb MCP server (its serial capture or flash) or another regress:boot#{holder.empty? ? '' : " (#{holder})"}. " \
                     "Stop it there first (serial_stop), then run again"
       end
-      holders = port_holders(port)
+      holders = where.remote? ? [] : port_holders(port)
       unless holders.empty?
         f.close
         raise Busy, "#{port} is open in another process: #{holders.join('; ')}. Close it (a serial monitor?) and run again"
@@ -173,7 +167,7 @@ module Regress
 
     # Build with the pinned options and write the app partition. Returns
     # timings; raises on a failure (the build tree is put back either way).
-    def build_and_flash(t, port, timings)
+    def build_and_flash(t, where, timings)
       tree = BuildTree.new(CORE)
       tree.stash!
       begin
@@ -183,6 +177,14 @@ module Regress
         timings["build"] = secs.round
         raise "build failed (tmp/regress/boot/#{t.name}.build.log)" unless ok
         flash_log = File.join(OUT, "#{t.name}.flash.log")
+        if where.remote?
+          # the USB host tries 921600, 460800 and 115200 by itself
+          ok, secs = run_logged(env.merge("BUSID" => where.busid, "PORT" => ""), [rake, "flash:app"], flash_log)
+          timings["flash"] = secs.round
+          raise "app-only flash on the USB host failed (tmp/regress/boot/#{t.name}.flash.log)" unless ok
+          return
+        end
+        port = where.port
         bauds = [t.serial[:flash_baud], 115_200].uniq
         ok = false
         bauds.each_with_index do |baud, i|
@@ -205,61 +207,93 @@ module Regress
     # the VM pool table after the last one) have come, a crash has had a few
     # seconds to print, or MAX_CAPTURE_SECS passed. Writes the stamped,
     # masked log; returns its text.
-    def capture(t, port, dumps, log)
-      raw = log.sub(/\.log\z/, ".raw")
-      FileUtils.rm_f(raw)
-      cmd = ["python3", CAPTURE, "-p", port, "-b", t.serial[:baud].to_s, "-t", MAX_CAPTURE_SECS.to_s]
-      cmd << "--no-reset" if t.serial[:reset] == "open" # opening reboots it already
-      cmd << raw
-      t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    def capture(t, where, dumps, log)
       err = File.join(OUT, "#{t.name}.capture.err")
-      pid = Process.spawn(*cmd, in: File::NULL, out: err, err: err)
+      src = where.remote? ? RemoteSource.new(t, where.busid, err) : PortSource.new(t, where.port, log, err)
+      t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       stamped = +""
       pending = +""
-      pos = 0
       seen_dumps = 0
       stop_at = nil
       crash_at = nil
-      loop do
-        now = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0
-        if File.exist?(raw) && File.size(raw) > pos
-          chunk = File.open(raw, "rb") { |f| f.seek(pos); f.read }
-          pos += chunk.bytesize
-          pending << chunk.force_encoding(Encoding::UTF_8).scrub("?")
-          while (i = pending.index("\n"))
-            line = pending.slice!(0..i).chomp.delete("\r")
-            stamped << format("[%7.3f] %s\n", now, line)
-            seen_dumps += 1 if line.include?("IRAM free:")
-            crash_at ||= now if BootLog::CRASH.match?(line)
-            # the VM pool table closes a dump
-            stop_at ||= now + 0.5 if seen_dumps >= dumps && line =~ /fmrb_app: -{8,}/
-          end
-        end
-        stop_at ||= crash_at + 5 if crash_at
-        break if stop_at && now >= stop_at
-        break unless (Process.waitpid(pid, Process::WNOHANG).nil? rescue false)
-        sleep 0.1
-      end
-      if (Process.kill(0, pid) rescue false)
-        Process.kill("TERM", pid) rescue nil
-        Process.wait(pid) rescue nil
-      end
-      if File.exist?(raw) && File.size(raw) > pos
-        pending << File.open(raw, "rb") { |f| f.seek(pos); f.read }.force_encoding(Encoding::UTF_8).scrub("?")
+      take = lambda do |chunk, now|
+        pending << chunk.force_encoding(Encoding::UTF_8).scrub("?")
         while (i = pending.index("\n"))
-          stamped << format("[%7.3f] %s\n", Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0,
-                            pending.slice!(0..i).chomp.delete("\r"))
+          line = pending.slice!(0..i).chomp.delete("\r")
+          stamped << format("[%7.3f] %s\n", now, line)
+          seen_dumps += 1 if line.include?("IRAM free:")
+          crash_at ||= now if BootLog::CRASH.match?(line)
+          # the VM pool table closes a dump
+          stop_at ||= now + 0.5 if seen_dumps >= dumps && line =~ /fmrb_app: -{8,}/
         end
+      end
+      begin
+        loop do
+          now = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0
+          chunk = src.read
+          take.call(chunk, now) if chunk && !chunk.empty?
+          stop_at ||= crash_at + 5 if crash_at
+          break if stop_at && now >= stop_at
+          break if chunk.nil? || !src.alive?
+          sleep 0.1
+        end
+      ensure
+        rest = src.stop
+        take.call(rest, Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0) if rest && !rest.empty?
       end
       stamped << format("[%7.3f] %s\n", Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0, pending) unless pending.empty?
       text = BootLog.mask(stamped.scrub("?"))
       File.write(log, text)
-      FileUtils.rm_f(raw)
       if text.empty?
         msg = File.exist?(err) ? File.read(err).strip : ""
-        raise "nothing came from #{port}#{msg.empty? ? '' : ": #{msg.lines.last(2).join(' ').strip}"}"
+        raise "nothing came from #{where}#{msg.empty? ? '' : ": #{msg.lines.last(2).join(' ').strip}"}"
       end
       [text, Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0]
+    end
+
+    # The capture script on a port of this PC, writing a raw file read here.
+    class PortSource
+      def initialize(t, port, log, err)
+        @raw = log.sub(/\.log\z/, ".raw")
+        FileUtils.rm_f(@raw)
+        cmd = ["python3", CAPTURE, "-p", port, "-b", t.serial[:baud].to_s, "-t", MAX_CAPTURE_SECS.to_s]
+        cmd << "--no-reset" if t.serial[:reset] == "open" # opening reboots it already
+        cmd << @raw
+        @pid = Process.spawn(*cmd, in: File::NULL, out: err, err: err)
+        @pos = 0
+      end
+
+      def read
+        return "" unless File.exist?(@raw) && File.size(@raw) > @pos
+        chunk = File.open(@raw, "rb") { |f| f.seek(@pos); f.read }
+        @pos += chunk.bytesize
+        chunk
+      end
+
+      def alive? = (Process.waitpid(@pid, Process::WNOHANG).nil? rescue false)
+
+      def stop
+        if (Process.kill(0, @pid) rescue false)
+          Process.kill("TERM", @pid) rescue nil
+          Process.wait(@pid) rescue nil
+        end
+        rest = read
+        FileUtils.rm_f(@raw)
+        rest
+      end
+    end
+
+    # The same script on the USB host PC (BoardLink.stream): its bytes come
+    # over ssh, the capture standing there is paused meanwhile.
+    class RemoteSource
+      def initialize(t, busid, err)
+        @pipe = BoardLink.stream(busid, reset: t.serial[:reset], baud: t.serial[:baud], secs: MAX_CAPTURE_SECS,
+                                        err: [err, "w"])
+      end
+
+      def read = @pipe.read
+      def alive? = true # read gives nil at its end
+      def stop = @pipe.drain
     end
 
     # --- results -------------------------------------------------------------
@@ -312,12 +346,12 @@ module Regress
 
       timings = {}
       t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      port = resolve_port(t)
-      lock = claim_port(port)
+      where = resolve_port(t)
+      lock = claim_port(where)
       begin
-        build_and_flash(t, port, timings) if opts[:flash]
+        build_and_flash(t, where, timings) if opts[:flash]
         log = File.join(OUT, "#{t.name}.log")
-        text, secs = capture(t, port, opts[:dumps], log)
+        text, secs = capture(t, where, opts[:dumps], log)
         timings["capture"] = secs.round
       ensure
         lock.truncate(0) rescue nil
@@ -328,11 +362,13 @@ module Regress
       res = { "board" => t.name, "firmware" => t.firmware, "flashed" => opts[:flash],
               "commit" => opts[:flash] ? commit : nil, "env" => opts[:flash] ? t.firmware_env : nil,
               "captured_at" => Time.now.iso8601, "timings" => timings,
+              "via" => where.remote? ? "usb_host" : "port",
               "log_lines" => text.count("\n") }.merge(res)
       File.write(json, JSON.pretty_generate(res))
       took = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0
       parts = timings.reject { |k, _| k == "flash_baud" }.map { |k, v| "#{k} #{v}s" }.join(", ")
-      timing = "#{(took / 60).round(1)} min: #{parts}; #{opts[:flash] ? 'app-only flash' : 'not flashed'}; " \
+      timing = "#{(took / 60).round(1)} min: #{parts}; #{opts[:flash] ? 'app-only flash' : 'not flashed'}" \
+               "#{where.remote? ? ', on the USB host PC' : ''}; " \
                "log #{log.sub("#{CORE}/", '')}"
       show({ t.name => res }, doc, timing) ? 0 : 1
     end
@@ -371,14 +407,14 @@ module Regress
       raise "--calibrate needs at least 2 runs" if runs < 2
       timings = {}
       t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      port = resolve_port(t)
-      lock = claim_port(port)
+      where = resolve_port(t)
+      lock = claim_port(where)
       results = []
       begin
-        build_and_flash(t, port, timings) if opts[:flash]
+        build_and_flash(t, where, timings) if opts[:flash]
         runs.times do |i|
           log = File.join(OUT, "#{t.name}.calibrate.#{i + 1}.log")
-          text, secs = capture(t, port, opts[:dumps], log)
+          text, secs = capture(t, where, opts[:dumps], log)
           (timings["capture"] ||= []) << secs.round
           results << BootLog.parse(text)
         end
@@ -397,7 +433,8 @@ module Regress
       timing = "#{(took / 60).round(1)} min: #{timings['build'] ? "build #{timings['build']}s, flash #{timings['flash']}s, " : ''}" \
                "capture #{caps.min}-#{caps.max}s x#{caps.size}"
       puts calibration_summary(cal, doc)
-      puts "calibrate: #{t.name} #{runs} boots (#{timing}); #{json.sub("#{CORE}/", '')}"
+      puts "calibrate: #{t.name} #{runs} boots (#{timing}#{where.remote? ? ', on the USB host PC' : ''}); " \
+           "#{json.sub("#{CORE}/", '')}"
       if cal["clean"]
         puts "  to make it the baseline, after reading the above: rake regress:boot:calibrate:apply BOARD=#{t.name}"
         0

@@ -441,7 +441,7 @@ def regress_boot_args
 end
 
 namespace :regress do
-  desc "Boot log of a connected board vs baseline: build, app-only flash, capture (BOARD=<name>, FLASH=0, TABLE=1, DUMPS=n, PORT=)"
+  desc "Boot log of a connected board vs baseline: build, app-only flash, capture (BOARD=<name>, FLASH=0, TABLE=1, DUMPS=n, PORT=; a board kept on the USB host PC is used there, BUSID= picks it)"
   task :boot do
     regress_check_board_defaults
     ok = system({ "RAKE" => ENV["RAKE"] || "rake" }, Gem.ruby, REGRESS_BOOT, *regress_boot_args)
@@ -455,11 +455,12 @@ namespace :regress do
       abort "regress:boot:update: failed" unless system(Gem.ruby, REGRESS_BOOT, "--update", *args)
     end
 
-    desc "Boot log reader and calibration tests: made-up logs, no device (host Ruby)"
+    desc "Boot log reader, calibration and board-picking tests: made-up logs and USB host lists, no device (host Ruby)"
     task :test do
       sh "#{Gem.ruby} test/regress/boot_log_test.rb"
       sh "#{Gem.ruby} test/regress/calibrate_test.rb"
       sh "#{Gem.ruby} test/regress/soak_test.rb"
+      sh "#{Gem.ruby} test/regress/board_link_test.rb"
     end
 
     desc "Boot BOARD= RUNS times (default 5) on the firmware it has (FLASH=1: build and flash once first), propose tolerances; APPLY=1 writes the last calibration as the baseline"
