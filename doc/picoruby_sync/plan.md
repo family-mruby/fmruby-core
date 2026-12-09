@@ -1,6 +1,6 @@
 # 上流の picoruby・mruby に追従する
 
-> 状態: 進行中 | 更新: 2026-12-09 | Y5b 済み: regexp 以外の候補の gem を全端末に入れ、Fiber の決まりを改め、Retro の小さい区画を 532 KB にした (report/y5b.md)。次は Y6 (リリース)
+> 状態: 進行中 | 更新: 2026-12-09 | Y5b・Y5c 済 (gem を全端末に入れ、Retro と P4-Nano の実機で起動・gem・Fiber・checkpoint を確認)。上流 PR 2 つ (picoruby #633、mruby #7968)。次は develop への取り込み (ユーザに聞く) と Y6
 
 ## 目的
 

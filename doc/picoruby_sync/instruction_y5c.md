@@ -1,6 +1,6 @@
 # Y5c の指示: gem を入れた版を Retro と P4-Nano の実機で確かめる
 
-> 状態: 進行中 | 更新: 2026-12-09 | Y5b の版 (feature/picoruby-sync の先頭) を NARYAv3・NARYAv4 に焼き、起動・checkpoint・gem・Fiber・Retro の 532 KB の区画を確かめる
+> 状態: 完了 | 更新: 2026-12-09 | report/y5c.md。 Y5b の版 (feature/picoruby-sync の先頭) を NARYAv3・NARYAv4 に焼き、起動・checkpoint・gem・Fiber・Retro の 532 KB の区画を確かめる
 
 計画は plan.md、直前の段は report/y5b.md (7 章の残件)、実機の手順は instruction_y4b.md・y4f.md の「実機」と report/y4b.md・y5.md。
 
