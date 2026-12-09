@@ -32,6 +32,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include "fmrb_task_config.h"
 #include "fmrb_attr.h"
 
@@ -95,6 +96,89 @@ static uint32_t g_down_ms = 0;
 FMRB_EXT_RAM_BSS_ATTR static int g_virt_w;
 FMRB_EXT_RAM_BSS_ATTR static int g_virt_h;
 
+#if defined(FMRB_HW_COREP4X)
+// Touch timing evidence for the CoreP4X (doc/corep4x/report/c2.md): how long
+// one CST3530 read takes, how far apart the reads really are, and per stroke
+// how far the reported point moves from one read to the next. A bounded
+// number of lines, then quiet. PSRAM: no new internal RAM statics.
+#include "esp_timer.h"
+#define TSTAT_WINDOWS   6    // read-cost summaries (about 10 s each)
+#define TSTAT_STROKES   24   // stroke summaries
+#define TSTAT_STEPS     48   // per-read step sizes kept for one stroke
+typedef struct {
+    int64_t  last_us;        // start of the previous read
+    uint32_t n;              // reads in this window
+    uint32_t read_sum_us, read_max_us;
+    uint32_t gap_sum_us, gap_max_us;
+    int      windows;
+    // the stroke being made
+    uint32_t s_reads, s_moves, s_start_ms;
+    int16_t  s_px, s_py;
+    uint16_t s_steps[TSTAT_STEPS];
+    uint32_t s_nsteps, s_path;
+    int      strokes;
+} touch_stat_t;
+FMRB_EXT_RAM_BSS_ATTR static touch_stat_t g_ts;
+
+static void tstat_read(int64_t t0, int64_t t1) {
+    uint32_t r = (uint32_t)(t1 - t0);
+    g_ts.read_sum_us += r;
+    if (r > g_ts.read_max_us) g_ts.read_max_us = r;
+    if (g_ts.last_us) {
+        uint32_t g = (uint32_t)(t0 - g_ts.last_us);
+        g_ts.gap_sum_us += g;
+        if (g > g_ts.gap_max_us) g_ts.gap_max_us = g;
+    }
+    g_ts.last_us = t0;
+    if (++g_ts.n >= 300 && g_ts.windows < TSTAT_WINDOWS) {
+        g_ts.windows++;
+        FMRB_LOGI(TAG, "touch reads: %u, read avg %u us max %u us, interval avg %u us max %u us",
+                  (unsigned)g_ts.n, (unsigned)(g_ts.read_sum_us / g_ts.n),
+                  (unsigned)g_ts.read_max_us, (unsigned)(g_ts.gap_sum_us / (g_ts.n - 1)),
+                  (unsigned)g_ts.gap_max_us);
+        g_ts.n = 0;
+        g_ts.read_sum_us = g_ts.read_max_us = g_ts.gap_sum_us = g_ts.gap_max_us = 0;
+        g_ts.last_us = 0;
+    }
+}
+
+static void tstat_point(int16_t x, int16_t y, uint32_t now) {
+    if (g_ts.s_reads == 0) {
+        g_ts.s_start_ms = now;
+        g_ts.s_moves = g_ts.s_nsteps = g_ts.s_path = 0;
+    } else {
+        int dx = x - g_ts.s_px, dy = y - g_ts.s_py;
+        int d = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+        if (d) g_ts.s_moves++;
+        g_ts.s_path += (uint32_t)d;
+        if (g_ts.s_nsteps < TSTAT_STEPS) g_ts.s_steps[g_ts.s_nsteps++] = (uint16_t)d;
+    }
+    g_ts.s_reads++;
+    g_ts.s_px = x;
+    g_ts.s_py = y;
+}
+
+static void tstat_release(uint32_t now) {
+    if (g_ts.s_reads == 0) return;
+    if (g_ts.strokes < TSTAT_STROKES) {
+        g_ts.strokes++;
+        // The step sizes (|dx|+|dy| panel pixels between reads) in order: a
+        // chip that smooths shows a long tail of shrinking steps after the
+        // finger stops; one that queues reports shows steady steps.
+        char buf[TSTAT_STEPS * 4 + 1];
+        int o = 0;
+        for (uint32_t i = 0; i < g_ts.s_nsteps && o < (int)sizeof(buf) - 5; i++) {
+            o += snprintf(buf + o, sizeof(buf) - (size_t)o, "%u ", (unsigned)g_ts.s_steps[i]);
+        }
+        buf[o] = '\0';
+        FMRB_LOGI(TAG, "stroke #%d: %u ms, %u reads, %u moved, path %u px, steps: %s",
+                  g_ts.strokes, (unsigned)(now - g_ts.s_start_ms), (unsigned)g_ts.s_reads,
+                  (unsigned)g_ts.s_moves, (unsigned)g_ts.s_path, buf);
+    }
+    g_ts.s_reads = 0;
+}
+#endif
+
 static uint32_t now_ms(void) {
     return (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS);
 }
@@ -150,9 +234,22 @@ static void touch_task(void *arg) {
         }
 
         int16_t tx, ty;
+#if defined(FMRB_HW_COREP4X)
+        int64_t t_read = esp_timer_get_time();
         int count = display_local_get_touch(&tx, &ty);
+        tstat_read(t_read, esp_timer_get_time());
+#else
+        int count = display_local_get_touch(&tx, &ty);
+#endif
         uint32_t now = now_ms();
         sync_screen_size();
+#if defined(FMRB_HW_COREP4X)
+        if (count > 0) {
+            tstat_point(tx, ty, now);
+        } else {
+            tstat_release(now);
+        }
+#endif
 
         if (count > 0) {
             // Second finger before any button action promotes to a
