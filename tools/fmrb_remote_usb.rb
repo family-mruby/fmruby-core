@@ -326,7 +326,10 @@ module FmrbRemoteUsb
   HOST_DIR = ".cache/fmrb-usbhost"            # under the host user's home
   HOST_TOOL = "#{HOST_DIR}/bin/fmrb_usbhost.rb"
   HOST_HALF = File.join(__dir__, "remote_usb", "fmrb_usbhost.rb")
-  CAPTURE_SCRIPT = File.expand_path("../../tools/fmrb_serial_capture.py", __dir__)
+  # The root repository's tools/ (FMRB_ROOT= from a worktree of fmruby-core,
+  # which has none above it: doc/regression/usage.md chapter 13).
+  CAPTURE_SCRIPT = File.join(ENV["FMRB_ROOT"].to_s.empty? ? File.expand_path("../..", __dir__) : File.expand_path(ENV["FMRB_ROOT"]),
+                             "tools", "fmrb_serial_capture.py")
   # The same esptool line as the ESP-IDF image the build uses (v5.5.4: 4.x).
   ESPTOOL_REQ = "esptool>=4.8,<5"
 
@@ -355,6 +358,14 @@ module FmrbRemoteUsb
       raise Error, out.strip.sub(/\Afmrb_usbhost: /, "") unless $?.success?
       out
     end
+  end
+
+  # Runs the host half with its stdout as a pipe to read and its stdin as one
+  # to close: the "stream" and "follow" commands end when it is closed
+  # (close_write). err: where its notes go (a path or an IO).
+  def hx_pipe(*args, err:)
+    ship!
+    IO.popen(ssh_base + [Shellwords.join(["ruby", HOST_TOOL, *args.map(&:to_s)])], "r+", binmode: true, err: err)
   end
 
   def hx!(*args)

@@ -22,6 +22,9 @@
 #   fmrb_usbhost.rb capture-status BUSID         JSON
 #   fmrb_usbhost.rb log BUSID [--tail N]
 #   fmrb_usbhost.rb run BUSID [--cwd DIR] -- CMD...   {port} {python} {esptool} in CMD are replaced
+#   fmrb_usbhost.rb stream BUSID [--reset] [--baud B] [--secs N]   a capture of its own to stdout
+#   fmrb_usbhost.rb follow BUSID                 the standing capture's log to stdout as it grows
+#   fmrb_usbhost.rb last-line BUSID PATTERN      the last line of the logs matching PATTERN
 #
 # DIR of flash holds flasher_args.json and the files it names (a copy of an
 # ESP-IDF build/). The board's capture is stopped for flash and run and
@@ -351,6 +354,119 @@ module FmrbUsbHost
     exit(ok ? 0 : 1)
   end
 
+  # --- streams for the regression tools ------------------------------------
+  #
+  # rake regress:boot and regress:checkpoint BOARD= (fmruby-core
+  # tools/regress/board_link.rb) read a local board's serial line here over
+  # ssh: the bytes go to stdout as they come, the notes to stderr, and the
+  # stream ends when the other end closes our stdin (or ssh goes away).
+
+  # True once stdin is at its end (the development PC closed the stream).
+  def stdin_closed?
+    return false unless IO.select([$stdin], nil, nil, 0)
+    $stdin.read_nonblock(4096)
+    false
+  rescue IO::WaitReadable
+    false
+  rescue EOFError, IOError, Errno::EPIPE
+    true
+  end
+
+  # Processes other than ours with the tty open (a monitor on this PC).
+  def tty_holders(tty)
+    Dir["/proc/[0-9]*"].filter_map do |d|
+      next if File.basename(d).to_i == Process.pid
+      hit = (Dir["#{d}/fd/*"] rescue []).any? { |fd| (File.readlink(fd) rescue nil) == tty }
+      next unless hit
+      "pid #{File.basename(d)} (#{(File.read("#{d}/cmdline").tr("\0", ' ').strip[0, 80] rescue '?')})"
+    end
+  end
+
+  # A capture of its own, from a reset (--reset: RTS; without it only opened,
+  # which reboots a USB-Serial-JTAG board by itself), to stdout until stdin
+  # closes or secs pass. The standing capture is paused around it and goes on
+  # afterwards without a reset, so its log misses the stretch in between.
+  def stream(busid, reset: false, baud: 115_200, secs: 90)
+    $stdout = $stderr # the notes; the bytes go to STDOUT
+    STDOUT.binmode
+    STDOUT.sync = true
+    with_capture_paused(busid) do
+      tty = tty!(busid)
+      holders = tty_holders(tty)
+      raise Error, "#{tty} is open in another process here: #{holders.join('; ')}" unless holders.empty?
+      d = bdir(busid)
+      out = File.join(d, "stream.log")
+      File.write(out, "")
+      cmd = [VENV_PY, CAPTURE_PY, "-p", tty, "-b", baud.to_s, "-t", secs.to_s]
+      cmd << "--no-reset" unless reset
+      cmd << out
+      pid = Process.spawn(*cmd, in: File::NULL, out: $stderr, err: $stderr)
+      pos = 0
+      begin
+        loop do
+          done = !Process.waitpid(pid, Process::WNOHANG).nil?
+          pos = copy_new(out, pos)
+          break if done || stdin_closed?
+          sleep 0.05
+        end
+      ensure
+        if (Process.kill(0, pid) rescue false)
+          Process.kill("TERM", pid) rescue nil
+          Process.wait(pid) rescue nil
+        end
+        copy_new(out, pos) rescue nil
+        File.unlink(out) rescue nil
+      end
+    end
+  end
+
+  # Writes what the file has past pos to stdout; returns the new end. A file
+  # that got shorter (a capture started again) is read from its start.
+  def copy_new(path, pos)
+    size = File.size?(path).to_i
+    pos = 0 if size < pos
+    return pos if size == pos
+    data = File.open(path, "rb") { |f| f.seek(pos); f.read(size - pos) }
+    STDOUT.write(data)
+    pos + data.bytesize
+  end
+
+  # The standing capture's log as it grows, from its end now, to stdout until
+  # stdin closes. Its start again (a flash, a run) begins a new current.log:
+  # that is read from its start.
+  def follow(busid)
+    $stdout = $stderr
+    STDOUT.binmode
+    STDOUT.sync = true
+    cur = File.join(bdir(busid), "current.log")
+    pos = File.size?(cur).to_i
+    ino = (File.stat(cur).ino rescue nil)
+    loop do
+      now_ino = (File.stat(cur).ino rescue nil)
+      if now_ino != ino
+        ino = now_ino
+        pos = 0
+      end
+      pos = copy_new(cur, pos) if now_ino
+      break if stdin_closed?
+      sleep 0.1
+    end
+  end
+
+  # The last line of the board's logs (capture.log, then current.log) that
+  # matches pattern (a Ruby regexp), or nothing.
+  def last_line(busid, pattern)
+    re = Regexp.new(pattern)
+    d = bdir(busid)
+    hit = nil
+    %w[capture.log current.log].each do |f|
+      p = File.join(d, f)
+      next unless File.exist?(p)
+      File.foreach(p, mode: "rb") { |l| l = l.scrub.chomp.delete("\r"); hit = l if re.match?(l) }
+    end
+    puts hit if hit
+  end
+
   # --- main ------------------------------------------------------------------
 
   def opt(argv, name, default = nil)
@@ -387,6 +503,14 @@ module FmrbUsbHost
     when "capture-stop" then capture_stop(argv[0])
     when "capture-status" then puts JSON.generate(capture_status(argv[0]))
     when "log" then log(argv[0], tail: (opt(argv, "--tail") || 100).to_i)
+    when "stream"
+      reset = flag(argv, "--reset")
+      baud = (opt(argv, "--baud") || 115_200).to_i
+      secs = (opt(argv, "--secs") || 90).to_i
+      stream(argv[0] || raise(Error, "stream BUSID"), reset: reset, baud: baud, secs: secs)
+    when "follow" then follow(argv[0] || raise(Error, "follow BUSID"))
+    when "last-line"
+      last_line(argv[0] || raise(Error, "last-line BUSID PATTERN"), argv[1] || raise(Error, "last-line BUSID PATTERN"))
     when "run"
       cwd = opt(argv, "--cwd")
       raise Error, "run BUSID [--cwd DIR] -- CMD..." if rest.empty?
