@@ -182,6 +182,7 @@ class << File
   alias_method :__regress_size, :size
   alias_method :__regress_read, :read
   alias_method :__regress_binread, :binread
+  alias_method :__regress_write, :write
   alias_method :__regress_rename, :rename
   alias_method :__regress_stat, :stat
   alias_method :__regress_mtime, :mtime
@@ -223,6 +224,13 @@ class << File
   def binread(p, *rest)
     return __regress_binread(p, *rest) unless Regress::FakeFS.device?(p)
     __regress_binread(Regress::FakeFS.read_path(p) || raise(Errno::ENOENT, p), *rest)
+  end
+
+  # The app VM's File.write (doc/file_helpers) is CRuby's IO.write here,
+  # which opens in C and would miss the open above.
+  def write(p, *rest, **kw)
+    return __regress_write(p, *rest, **kw) unless Regress::FakeFS.device?(p)
+    __regress_write(Regress::FakeFS.write_path(p), *rest, **kw)
   end
 
   def delete(*ps)

@@ -279,8 +279,8 @@ class File
   #
   # **ブロックを渡した形が安全** (抜けるときに閉じ、ブロックの値を返す)。
   # mode は `"r"` `"w"` `"a"` (省略すると `"r"`。細かい形は `File.new`)。
-  # 無いファイルを読もうとすると RuntimeError。**File.binread は無い**
-  # ので、読むのは `read`。
+  # 無いファイルを読もうとすると RuntimeError。全体を読む・書くだけなら
+  # `File.read`・`File.write` が短い。
   # ```ruby
   # File.open("/home/a.txt", "r") do |f|
   #   body = f.read
@@ -290,7 +290,7 @@ class File
   # **Pass a block**: it closes on the way out and returns the block's
   # value. The mode is `"r"`, `"w"` or `"a"` (`"r"` when left out; see
   # `File.new` for the rest). Reading a missing file raises RuntimeError.
-  # There is no `File.binread`; use `read`.
+  # To read or write a whole file, `File.read` and `File.write` are shorter.
   # ```ruby
   # File.open("/home/a.txt", "r") do |f|
   #   body = f.read
@@ -319,28 +319,20 @@ class File
   # **大きいファイルは丸ごとメモリに載る**ので、少しずつ処理するなら長さ (バイト) を渡して回す。終わりまで
   # 読んだ後は **nil でなく ""** が返る。
   #
-  # **`gets` (1 行読む) は無い** (呼ぶと NoMethodError)。行で分けるなら、
-  # 読んだ文字列を `split("\n")` する。
+  # 1 行ずつ読むなら `gets`・`each_line` (`File.foreach` もある)。
   # ```ruby
   # body = f.read
   # head = f.read(16)
-  # body.split("\n").each do |line|
-  #   handle(line)
-  # end
   # ```
   # <<en>>
   # Without an argument it returns all that is left, in memory at once; for
   # a big file pass a length (bytes) and loop. At the end it returns
   # **"" and not nil**.
   #
-  # **There is no `gets`** (calling it raises NoMethodError). To work line
-  # by line, `split("\n")` what you read.
+  # To read line by line use `gets` or `each_line` (or `File.foreach`).
   # ```ruby
   # body = f.read
   # head = f.read(16)
-  # body.split("\n").each do |line|
-  #   handle(line)
-  # end
   # ```
   def read: (?Integer length) -> String
 

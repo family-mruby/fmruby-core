@@ -237,6 +237,169 @@ class File < IO
     end
   end
 
+  # ---- Reading and writing by path, and by line (doc/file_helpers) ----------
+  #
+  # CRuby's File.read, File.write, File.readlines, File.foreach and the
+  # line readers of an open File, written over File.new / read / write /
+  # close. Each opens and closes without a block (a block call is slow on
+  # the boards). A missing file raises what File.new raises (RuntimeError
+  # "failed to open file: path"; there is no Errno). The line readers read
+  # what is left of the file in one go and cut it by "\n": they are meant
+  # for small settings and save files, not for big ones. Lines are cut by
+  # bytes (byteindex / byteslice), so binary data and UTF-8 come out as
+  # they are in the file.
+
+  # The whole file as a String ("" for an empty file).
+  def self.read(path)
+    f = new(path, "r")
+    begin
+      f.read
+    ensure
+      f.close
+    end
+  end
+
+  # Same as File.read: a String here is bytes as they are in the file.
+  def self.binread(path)
+    read(path)
+  end
+
+  # Write data (to_s unless a String) in place of what was there, creating
+  # the file when missing. Returns the number of bytes written.
+  def self.write(path, data)
+    data = data.to_s unless data.is_a?(String)
+    f = new(path, "w")
+    begin
+      f.write(data)
+    ensure
+      f.close
+    end
+  end
+
+  # The lines of the file, each with its "\n" (without it on chomp: true).
+  def self.readlines(path, chomp: false)
+    str = read(path)
+    lines = []
+    pos = 0
+    n = str.bytesize
+    while pos < n
+      e = _line_end(str, pos, n)
+      lines << _line_cut(str, pos, e, chomp)
+      pos = e
+    end
+    lines
+  end
+
+  # Give each line to the block and return nil; an Enumerator without one.
+  def self.foreach(path, chomp: false, &block)
+    return to_enum(:foreach, path, chomp: chomp) unless block
+
+    str = read(path)
+    pos = 0
+    n = str.bytesize
+    while pos < n
+      e = _line_end(str, pos, n)
+      block.call(_line_cut(str, pos, e, chomp))
+      pos = e
+    end
+    nil
+  end
+
+  # The byte offset just past the line that starts at pos. byteindex
+  # refuses an offset inside a UTF-8 character (read(length) after gets can
+  # stop there), so continuation bytes are stepped over first; none is "\n".
+  def self._line_end(str, pos, n)
+    while pos < n
+      b = str.getbyte(pos)
+      break if b < 0x80 || b >= 0xc0
+
+      pos += 1
+    end
+    nl = str.byteindex("\n", pos)
+    nl ? nl + 1 : n
+  end
+
+  # The line from pos to e; on chomp its "\n" or "\r\n" is dropped (a lone
+  # "\r" stays, as in CRuby).
+  def self._line_cut(str, pos, e, chomp)
+    len = e - pos
+    if chomp && len > 0 && str.getbyte(e - 1) == 10
+      len -= 1
+      len -= 1 if len > 0 && str.getbyte(e - 2) == 13
+    end
+    str.byteslice(pos, len)
+  end
+
+  # File#read in C; the Ruby read below gives out the lines gets has taken
+  # in and not given yet first.
+  alias _read_c read
+
+  # Read what is left of the file, or length bytes of it. After gets this
+  # carries on from the next line, as in CRuby. At the end it gives "" (not
+  # nil), as File#read in C does.
+  def read(length = nil)
+    buf = @_lbuf
+    unless buf
+      return length ? _read_c(length) : _read_c
+    end
+    raise RuntimeError, "closed stream" if closed?
+
+    pos = @_lpos
+    rest = buf.bytesize - pos
+    if length.nil? || length >= rest
+      @_lbuf = nil
+      out = buf.byteslice(pos, rest)
+      return out
+    end
+    return "" if length <= 0
+
+    @_lpos = pos + length
+    buf.byteslice(pos, length)
+  end
+
+  # The next line with its "\n" (without it on chomp: true), nil at the end.
+  def gets(chomp: false)
+    buf = @_lbuf
+    if buf
+      raise RuntimeError, "closed stream" if closed?
+    else
+      buf = _read_c
+      return nil if buf.bytesize == 0
+
+      @_lbuf = buf
+      @_lpos = 0
+    end
+    pos = @_lpos
+    n = buf.bytesize
+    e = File._line_end(buf, pos, n)
+    if e >= n
+      @_lbuf = nil
+    else
+      @_lpos = e
+    end
+    File._line_cut(buf, pos, e, chomp)
+  end
+
+  # Give each line left to the block and return self; an Enumerator
+  # without one.
+  def each_line(chomp: false, &block)
+    return to_enum(:each_line, chomp: chomp) unless block
+
+    while (line = gets(chomp: chomp))
+      block.call(line)
+    end
+    self
+  end
+
+  # The lines left, as an Array.
+  def readlines(chomp: false)
+    lines = []
+    while (line = gets(chomp: chomp))
+      lines << line
+    end
+    lines
+  end
+
   # Following methods are implemented in C (ports/esp32/fmrb_filesystem.c):
   # - File._getwd (the working directory, for expand_path)
   # - File.file?(path)

@@ -2,7 +2,8 @@
 # 実装は Family mruby の gem picoruby-fmrb-io (lib/gems/picoruby-fmrb-io/: mrblib/io.rb、
 # ports/esp32/fmrb_io.c。ファイル HAL の fmrb_hal_file_* を呼ぶ)。mruby 本体の mruby-io は
 # 入っていない (picoruby-fmrb-io と同居できない)。
-# **CRuby の IO にあるメソッドの多く (gets・each_line・seek・eof? ほか) は無い**。ここに書いたものだけがある。
+# **CRuby の IO にあるメソッドの多く (gets・each_line・seek・eof? ほか) は無い**。ここに書いたものだけがある
+# (File には gets・each_line・readlines がある。sig/fmrb_file.rbs)。
 # `IO.new`・`IO.open`・`IO.sysopen` は番号 (ファイルのハンドル) を直接扱う内側のもので、
 # アプリは `File.open` を使う (ここには書かない)。
 

@@ -200,9 +200,9 @@ end
 # IO の子クラスで、write・puts・print・flush・close・closed? は IO のもの。
 # 実装は Family mruby の gem picoruby-fmrb-filesystem (lib/gems/picoruby-fmrb-filesystem/:
 # mrblib/file.rb、ports/esp32/fmrb_filesystem.c) と picoruby-fmrb-io。
-# **CRuby の File にあって無いもの**:
-# gets・each_line・readlines・seek・eof?・File.read・File.write・File.binread・
-# File.foreach・File.stat・File.mtime ほか。読むのは `read`、全体を一度に書く・読むなら FmrbFile。
+# パスで丸ごと読み書きする `File.read`・`File.write`・`File.readlines`・`File.foreach` と、
+# 開いた File から行で読む `gets`・`each_line`・`readlines` がある (3.5.0 の次から)。
+# **CRuby の File にあって無いもの**: seek・eof?・File.stat・File.mtime ほか。
 # **失敗は RuntimeError** (Errno::ENOENT などは無く、ファイルが無い・書けない・数が多すぎる、は
 # メッセージだけで区別する)。書いてよい場所は /home と /tmp (/tmp は RAM の上の小さな一時置き場)。
 # <<en>>
@@ -210,10 +210,11 @@ end
 # Implemented in the Family mruby gems picoruby-fmrb-filesystem
 # (lib/gems/picoruby-fmrb-filesystem/: mrblib/file.rb,
 # ports/esp32/fmrb_filesystem.c) and picoruby-fmrb-io.
-# **What CRuby's File has and this one lacks**: gets, each_line, readlines,
-# seek, eof?, File.read, File.write, File.binread, File.foreach, File.stat,
-# File.mtime and more. Read with `read`; to write or read a whole file at
-# once use FmrbFile.
+# `File.read`, `File.write`, `File.readlines` and `File.foreach` work by
+# path, and an open File reads by line with `gets`, `each_line` and
+# `readlines` (from the release after 3.5.0).
+# **What CRuby's File has and this one lacks**: seek, eof?, File.stat,
+# File.mtime and more.
 # **A failure is a RuntimeError** (no Errno::ENOENT and the like; a missing
 # file, a file that cannot be written and too many open files are told apart
 # by the message only). Writable places are /home and /tmp (/tmp is a small
@@ -425,6 +426,151 @@ class File < IO
   # File.rename("/home/a.tmp", "/home/a.txt")
   # ```
   def self.rename: (String old_path, String new_path) -> Integer
+
+  # ファイル全体を文字列で読む <<en>> Read a whole file into a String
+  #
+  # 開いて全部読み、閉じる。空のファイルは ""。
+  # **無いと nil でなく RuntimeError ("failed to open file: パス")** (CRuby の Errno::ENOENT は無い)。
+  # 無いときに nil がよければ `FmrbFile.read`。CRuby と違い、長さ・位置の引数は取らない。
+  # ```ruby
+  # text = File.read("/home/memo.txt")
+  # ```
+  # <<en>>
+  # Opens, reads everything and closes. "" for an empty file.
+  # **A missing file raises RuntimeError ("failed to open file: path")**,
+  # not nil (there is no Errno::ENOENT). `FmrbFile.read` gives nil instead.
+  # Unlike CRuby it takes no length or offset.
+  # ```ruby
+  # text = File.read("/home/memo.txt")
+  # ```
+  def self.read: (String path) -> String
+
+  # ファイル全体を読む (File.read と同じ) <<en>> Read a whole file (same as File.read)
+  #
+  # 文字列はファイルのバイトのままなので、`File.read` と同じ物が返る。
+  # 長さは `bytesize`、切り出しは `byteslice` で (`length` は UTF-8 の文字数を数える)。
+  # ```ruby
+  # data = File.binread("/home/a.bin")
+  # n = data.bytesize
+  # ```
+  # <<en>>
+  # A String holds the file's bytes as they are, so this is `File.read`.
+  # Use `bytesize` and `byteslice` on it (`length` counts UTF-8 characters).
+  # ```ruby
+  # data = File.binread("/home/a.bin")
+  # n = data.bytesize
+  # ```
+  def self.binread: (String path) -> String
+
+  # ファイルを書き直し、バイト数を返す <<en>> Write a file in place of what was there
+  #
+  # data で中身を置き換え (無ければ作る)、**書いたバイト数**を返す。String でない data は
+  # `to_s` して書く (`File.write(p, 12)` は "12")。足すなら `File.open(p, "a")`。
+  # 書けない場所 (/home・/tmp の外) や開けないときは RuntimeError。
+  # ```ruby
+  # File.write("/home/memo.txt",
+  #            "hello\n")   #=> 6
+  # ```
+  # <<en>>
+  # Replaces the content with data (creating the file when missing) and
+  # returns **the number of bytes written**. data that is not a String is
+  # written with `to_s` (`File.write(p, 12)` writes "12"). To add to the
+  # end use `File.open(p, "a")`. RuntimeError where it cannot write
+  # (outside /home and /tmp) or open.
+  # ```ruby
+  # File.write("/home/memo.txt",
+  #            "hello\n")   #=> 6
+  # ```
+  def self.write: (String path, untyped data) -> Integer
+
+  # ファイルを行の配列で読む <<en>> Read a file as an Array of lines
+  #
+  # 各行は**改行 "\n" を含む** (最後の行に改行が無ければそのまま)。`chomp: true` で
+  # "\n" と "\r\n" を落とす。空のファイルは []。無いと RuntimeError (`File.read` と同じ)。
+  # 中で全体を一度読むので、小さな設定・セーブのファイル向け。
+  # ```ruby
+  # File.readlines("/home/a.txt",
+  #                chomp: true)
+  # ```
+  # <<en>>
+  # Each line **keeps its "\n"** (a last line without one stays as it is);
+  # `chomp: true` drops "\n" and "\r\n". [] for an empty file; RuntimeError
+  # when missing (as `File.read`). It reads the whole file at once, so it
+  # is for small settings and save files.
+  # ```ruby
+  # File.readlines("/home/a.txt",
+  #                chomp: true)
+  # ```
+  def self.readlines: (String path, ?chomp: bool) -> Array[String]
+
+  # ファイルの行を 1 行ずつブロックに渡す <<en>> Give a file's lines to the block one by one
+  #
+  # 行は `File.readlines` と同じ形 (改行を含む。`chomp: true` で落とす)。ブロックがあれば nil を返し、
+  # **無ければ Enumerator** を返す。中で全体を一度読む。無いと RuntimeError。
+  # ```ruby
+  # File.foreach("/home/a.txt") do |l|
+  #   puts l
+  # end
+  # ```
+  # <<en>>
+  # Lines are as `File.readlines` gives them (with "\n"; `chomp: true` drops
+  # it). Returns nil with a block and **an Enumerator without one**. It
+  # reads the whole file at once. RuntimeError when missing.
+  # ```ruby
+  # File.foreach("/home/a.txt") do |l|
+  #   puts l
+  # end
+  # ```
+  def self.foreach: (String path, ?chomp: bool) { (String line) -> untyped } -> nil
+                  | (String path, ?chomp: bool) -> Enumerator
+
+  # 次の 1 行を読む (終わりは nil) <<en>> Read the next line (nil at the end)
+  #
+  # 改行 "\n" を含んだ 1 行を返し、**終わりでは nil**。`chomp: true` で "\n" と "\r\n" を落とす。
+  # 初めて呼んだときに残り全部を読んで持つ (大きなファイル向きでない)。その後の `read` は
+  # 次の行から続きを返す。`"w"`・`"a"` で開いたものは IOError。
+  # ```ruby
+  # File.open("/home/a.txt") do |f|
+  #   while (l = f.gets)
+  #     puts l
+  #   end
+  # end
+  # ```
+  # <<en>>
+  # Returns one line with its "\n", and **nil at the end**; `chomp: true`
+  # drops "\n" and "\r\n". The first call reads all that is left and keeps
+  # it (not for big files); a later `read` carries on from the next line.
+  # IOError on a file opened with `"w"` or `"a"`.
+  # ```ruby
+  # File.open("/home/a.txt") do |f|
+  #   while (l = f.gets)
+  #     puts l
+  #   end
+  # end
+  # ```
+  def gets: (?chomp: bool) -> String?
+
+  # 残りの行を 1 行ずつブロックに渡す <<en>> Give the lines left to the block one by one
+  #
+  # 行は `gets` と同じ形。ブロックがあれば self を、**無ければ Enumerator** を返す。
+  # ```ruby
+  # f.each_line { |l| puts l }
+  # ```
+  # <<en>>
+  # Lines are as `gets` gives them. Returns self with a block and **an
+  # Enumerator without one**.
+  # ```ruby
+  # f.each_line { |l| puts l }
+  # ```
+  def each_line: (?chomp: bool) { (String line) -> untyped } -> self
+               | (?chomp: bool) -> Enumerator
+
+  # 残りの行を配列で返す <<en>> The lines left, as an Array
+  #
+  # ```ruby
+  # lines = f.readlines(chomp: true)
+  # ```
+  def readlines: (?chomp: bool) -> Array[String]
 
   # 開いたファイルのパス <<en>> The path the file was opened with
   #
