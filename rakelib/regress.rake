@@ -491,7 +491,7 @@ end
 REGRESS_CHECKPOINT = File.join(ROOT_DIR, "tools", "regress", "checkpoint.rb")
 
 namespace :regress do
-  desc "Move an app (doc/checkpoint): inside one native program and between two, standard and all-mruby; SIM=1 adds the Linux simulation and the native program; the browser build and the native program over Asterism too (own server and headless Chromium; WEB=0 leaves them out), BOARD=<name> a connected board (opt-in: the fmrb MCP serial capture running, BOARD_IP=/HOST_IP= when they cannot be found, BOARD_ONLY=1 its rounds alone) (ONLY=standard|mruby, NO_BUILD=1: the builds there are, SIM=1|retro|modern|noja: noja is a Modern sim built with FMRB_FONT_JA=0, one round)"
+  desc "Move an app (doc/checkpoint): inside one native program and between two, standard and all-mruby; SIM=1 adds the Linux simulation and the native program; the browser build and the native program over Asterism too (own server and headless Chromium; WEB=0 leaves them out), BOARD=<name> a connected board (opt-in: the fmrb MCP serial capture running, or the board kept on the USB host PC, whose capture there is followed; BOARD_IP=/HOST_IP= when they cannot be found, BOARD_ONLY=1 its rounds alone) (ONLY=standard|mruby, NO_BUILD=1: the builds there are, SIM=1|retro|modern|noja: noja is a Modern sim built with FMRB_FONT_JA=0, one round)"
   task :checkpoint do
     args = []
     args += ["--only", ENV["ONLY"]] if ENV["ONLY"]

@@ -16,8 +16,14 @@
 #     (/app/checkpoint, /app/move: the debug server of a board is BLE only)
 #   - the fmrb MCP server's serial capture running (serial_start): the board's
 #     log is read from its file (~/.fmrb_mcp/current.log, BOARD_LOG= another),
-#     never from the port, so nothing here resets the board
-#   - WiFi: the board's address from the log ("Connected, ip=") or BOARD_IP=,
+#     never from the port, so nothing here resets the board. A board kept on
+#     the USB host PC in local mode (no port here has its VID:PID, USB_HOST
+#     set; BUSID= names one: board_link.rb) needs nothing: the capture
+#     standing there is followed over ssh into tmp/regress/checkpoint/
+#     board_live.log for the rounds (started without a reset when it is not
+#     running, and stopped again after them)
+#   - WiFi: the board's address from the log ("Connected, ip="; on the USB
+#     host, the last one of its capture's logs there) or BOARD_IP=,
 #     and this machine's address on that network (HOST_IP=, else the source
 #     address of the route to the board) for the router
 #
@@ -58,6 +64,7 @@ require "socket"
 require "uri"
 require_relative "targets"
 require_relative "tree"
+require_relative "board_link"
 
 module Regress
   module Checkpoint
@@ -94,9 +101,18 @@ module Regress
         name = @opts[:board]
         @board = TARGETS.find { |t| t.firmware && (t.name.casecmp?(name) || t.firmware.casecmp?(name)) } or
           raise Failure, "board: BOARD=#{name}: no such board in tools/regress/targets.rb"
-        @board_log = ENV["BOARD_LOG"].to_s.empty? ? MCP_LOG : ENV["BOARD_LOG"]
-        raise Failure, "board: no serial capture log (#{@board_log}); start one (serial_start)" unless File.exist?(@board_log)
-        @board_ip = ENV["BOARD_IP"].to_s.empty? ? board_ip_from_log : ENV["BOARD_IP"]
+        @board_busid = board_on_usb_host
+        @board_log = if !ENV["BOARD_LOG"].to_s.empty? then ENV["BOARD_LOG"]
+                     elsif @board_busid then File.join(OUT, "board_live.log")
+                     else MCP_LOG
+                     end
+        unless @board_busid || File.exist?(@board_log)
+          raise Failure, "board: no serial capture log (#{@board_log}); start one (serial_start)"
+        end
+        @board_ip = if !ENV["BOARD_IP"].to_s.empty? then ENV["BOARD_IP"]
+                    elsif @board_busid then board_ip_from_host
+                    else board_ip_from_log
+                    end
         raise Failure, "board: no 'Connected, ip=' in the board's log; give BOARD_IP=" unless @board_ip
         board_http(:get, "/app/list")
         @host_ip = ENV["HOST_IP"].to_s.empty? ? route_source(@board_ip) : ENV["HOST_IP"]
@@ -113,6 +129,7 @@ module Regress
         asterism_home(File.join(home, "user"), NODE_A, NODE_BOARD, router: "tcp/127.0.0.1:#{ROUTER_PORT_BOARD}")
         native("up", "--engine", config, "--machine", "sdl", "--user-dir", File.join(home, "user"),
                "--cache-dir", File.join(home, "cache"), "--timeout", "90", timeout: 120)
+        board_follow_start
         put = board_files_setup
         board_asterism_setup
         wait_line(/Transfer app connected as #{NODE_A}/, 0, "the native program's transfer app connected", timeout: 30)
@@ -127,6 +144,7 @@ module Regress
         board_save_log
         board_asterism_teardown
         board_files_teardown
+        board_follow_stop
         down_if_running
         board_router_down
       end
@@ -156,6 +174,34 @@ module Regress
         File.write(File.join(OUT, "board.log"), board_lines[@board_mark0..].to_a.join("\n") + "\n")
       rescue StandardError
         nil
+      end
+
+      # The bus id of the board when it is kept on the USB host PC and its
+      # log is not given (BOARD_LOG=); nil: a port of this PC, as before.
+      def board_on_usb_host
+        return nil unless ENV["BOARD_LOG"].to_s.empty? && @board.serial
+        BoardLink.locate(@board, required: false)&.busid
+      rescue RuntimeError => e
+        raise Failure, "board: #{e.message}"
+      end
+
+      def board_ip_from_host
+        l = BoardLink.host_last_line(@board_busid, 'Connected, ip=\d+\.\d+\.\d+\.\d+')
+        l && l[/Connected, ip=(\d+\.\d+\.\d+\.\d+)/, 1]
+      rescue StandardError
+        nil
+      end
+
+      # The capture on the USB host copied here as it grows, for the rounds.
+      def board_follow_start
+        return unless @board_busid && ENV["BOARD_LOG"].to_s.empty?
+        @board_follow = BoardLink::Follow.new(@board_busid, @board_log, [File.join(OUT, "board_follow.err"), "w"])
+        at_exit { board_follow_stop }
+      end
+
+      def board_follow_stop
+        @board_follow&.stop
+        @board_follow = nil
       end
 
       def board_ip_from_log
