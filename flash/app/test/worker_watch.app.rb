@@ -27,7 +27,7 @@ class WorkerWatchApp < FmrbApp
     return unless data
     path = data["path"]
     begin
-      body = File.open(path, "r") { |f| f.read }
+      body = File.read(path)
       @count += 1
       @line = body.split("\n")[0].to_s
       Log.info("WATCH: #{path} -> #{@line}")

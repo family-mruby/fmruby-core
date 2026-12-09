@@ -136,10 +136,9 @@ module FmrbMidi
       @data = nil
       @tracks = []
       @loaded = false
-      # picoruby has no File.binread.
       data = nil
       begin
-        File.open(path, "r") { |f| data = f.read }
+        data = File.binread(path)
       rescue => e
         @error = "cannot read #{path}: #{e.message}"
         return false

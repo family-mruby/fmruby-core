@@ -27,7 +27,7 @@ class TmpReaderApp < FmrbApp
     return unless data
     path = data["path"]
     begin
-      body = File.open(path, "r") { |f| f.read }
+      body = File.read(path)
       @count += 1
       first = body.split("\n")[0]
       @info = "#{body.bytesize}B"

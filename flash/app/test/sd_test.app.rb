@@ -46,16 +46,10 @@ class SdTestApp < FmrbApp
               "line2: hello hw_proxy SD card\n"
 
     begin
-      written = 0
-      File.open(TEST_PATH, "w") do |f|
-        written = f.write(payload)
-      end
+      written = File.write(TEST_PATH, payload)
       @details << "WRITE: #{written} bytes"
 
-      read_back = nil
-      File.open(TEST_PATH, "r") do |f|
-        read_back = f.read
-      end
+      read_back = File.read(TEST_PATH)
       got = read_back ? read_back.size : 0
       @details << "READ : #{got} bytes"
 

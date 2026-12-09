@@ -146,7 +146,7 @@ class MidiBenchApp < FmrbApp
 
     data = nil
     t0 = Machine.uptime_us
-    File.open(SONG, "r") { |f| data = f.read }
+    data = File.read(SONG)
     say("read #{data.length} B in #{(Machine.uptime_us - t0) / 1000}ms")
 
     gc_report("idle")

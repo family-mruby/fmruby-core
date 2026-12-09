@@ -177,7 +177,7 @@ class XferProbeApp < FmrbApp
       i += 1
       next unless File.exist?(path)
       begin
-        h = JSON.parse(File.open(path, "r") { |f| f.read }.to_s)
+        h = JSON.parse(File.read(path))
         return h if h.is_a?(Hash)
       rescue => e
         Log.warn("xfer_probe: #{path}: #{e.message}")

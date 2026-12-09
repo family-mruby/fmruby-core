@@ -11,7 +11,7 @@ class NetProbeApp < FmrbApp
   DEFAULT_URL = "https://raw.githubusercontent.com/family-mruby/family-mruby-apps/main/registry.json"
 
   def probe_url
-    File.open("/home/net_probe_url.txt", "r") { |f| f.read.strip }
+    File.read("/home/net_probe_url.txt").strip
   rescue
     DEFAULT_URL
   end

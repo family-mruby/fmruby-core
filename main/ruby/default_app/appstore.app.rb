@@ -44,7 +44,7 @@ class AppStoreApp < FmrbApp
   def base
     return @base if @base
     b = begin
-      line = File.open(BASE_FILE, "r") { |f| f.read.strip }
+      line = File.read(BASE_FILE).strip
       (line && !line.empty?) ? line : DEFAULT_BASE
     rescue
       DEFAULT_BASE
@@ -114,7 +114,7 @@ class AppStoreApp < FmrbApp
   # the lines are walked.
   def conf_int(key)
     text = begin
-      File.open("/etc/system_conf.toml", "r") { |f| f.read }
+      File.read("/etc/system_conf.toml")
     rescue
       nil
     end
@@ -603,7 +603,7 @@ class AppStoreApp < FmrbApp
   def requires_installed?(other, id)
     path = "#{app_dir(other)}/#{other}.app.toml"
     return false unless File.exist?(path)
-    text = File.open(path, "r") { |f| f.read }
+    text = File.read(path)
     conf = text ? FmrbToml.parse(text) : nil
     reqs = conf ? conf["app_requires"] : nil
     return true if reqs.is_a?(Array) && reqs.include?(id)
@@ -684,7 +684,7 @@ class AppStoreApp < FmrbApp
   def installed_version(id)
     path = "#{app_dir(id)}/#{id}.app.toml"
     return nil unless File.exist?(path)
-    text = File.open(path, "r") { |f| f.read }
+    text = File.read(path)
     return "?" unless text
     value_of(text, "app_version") || "?"
   end
@@ -804,7 +804,7 @@ class AppStoreApp < FmrbApp
       i += 1
     end
     data = with_large_memory(data) if job[:large] && name.end_with?(".app.toml")
-    File.open("#{path}/#{parts[parts.size - 1]}", "w") { |f| f.write(data) }
+    File.write("#{path}/#{parts[parts.size - 1]}", data)
   end
 
   # The complete staging directory takes the installed app's place. The

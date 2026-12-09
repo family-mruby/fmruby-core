@@ -31,7 +31,7 @@ class TmpWriterApp < FmrbApp
   def write_and_notify
     @count += 1
     body = "payload ##{@count} from the writer\n" + ("data line\n" * 40)
-    File.open(PATH, "w") { |f| f.write(body) }
+    File.write(PATH, body)
     @bytes = File.size(PATH)
     publish(TOPIC, { "path" => PATH, "n" => @count })
     Log.info("TMPW: wrote #{@bytes} bytes to #{PATH}, published path")

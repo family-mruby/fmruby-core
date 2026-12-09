@@ -35,7 +35,7 @@ class MyApp < FmrbApp
   end
 
   def finish
-    File.open(OUT, "w") { |f| f.write("total=#{@total}\nslices=#{SLICES}\n") }
+    File.write(OUT, "total=#{@total}\nslices=#{SLICES}\n")
     publish(TOPIC, { "path" => OUT, "ok" => true })
     Log.info("worker: wrote #{OUT} (total=#{@total})")
   rescue => e

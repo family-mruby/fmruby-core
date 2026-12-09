@@ -339,7 +339,7 @@ class TransferInbox < ::Asterism::Transfer::Inbox
       text << "#{lines[i][0]}\t#{v}\n"
       i += 1
     end
-    File.open(ASK_TICKET, "w") { |f| f.write(text) }
+    File.write(ASK_TICKET, text)
     a["state"] = "asking"
     a["asked_at"] = now_ms
     a["ask_pid"] = nil
@@ -491,7 +491,7 @@ class TransferInbox < ::Asterism::Transfer::Inbox
   def place_image(t)
     path = "#{TMP}#{t['name']}.ckpt"
     toml = "#{TMP}#{t['name']}.toml"
-    File.open(toml, "w") { |f| f.write(t["meta"]["toml"].to_s) }
+    File.write(toml, t["meta"]["toml"].to_s)
     File.delete(path) if File.exist?(path)
     File.rename(t["part"], path)
     why = FmrbApp._checkpoint_restore(path)

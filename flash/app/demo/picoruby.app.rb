@@ -604,10 +604,9 @@ class PicoRubyDemoApp < FmrbApp
     end
   end
 
-  # File.binread does not exist here, so the file is read and its size taken
-  # in bytes (String#length would count characters).
+  # The size is taken in bytes (String#length would count characters).
   def read_own_toml
-    File.open(MY_TOML, "r") { |f| f.read.bytesize }
+    File.binread(MY_TOML).bytesize
   rescue => e
     Log.warn("PicoRuby demo: #{e.message}")
     0

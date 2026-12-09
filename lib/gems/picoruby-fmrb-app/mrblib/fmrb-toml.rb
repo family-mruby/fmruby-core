@@ -95,7 +95,7 @@ module FmrbToml
       lines = set_line(lines, name.to_s, value)
     end
     begin
-      File.open(path, "w") { |f| f.write(lines.join("\n") + "\n") }
+      File.write(path, lines.join("\n") + "\n")
     rescue => e
       @error = "#{path}: #{e.message}"
       return nil
@@ -193,7 +193,7 @@ module FmrbToml
   # ---- inside ---------------------------------------------------------------
 
   def self.read(path)
-    File.open(path, "r") { |f| f.read.to_s }
+    File.read(path)
   rescue
     nil
   end

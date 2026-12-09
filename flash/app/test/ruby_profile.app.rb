@@ -10,8 +10,7 @@
 # ruby_profile/runner.rb and ruby_profile/probes.txt are copies of the
 # asterism files (profile.rb sync writes them). The runner is loaded with eval
 # at the top level, so RubyProfile is a top-level module here as on CRuby.
-# The block parameter below is the block's own local, not the file's.
-eval(File.open("/app/test/ruby_profile/runner.rb", "r") { |f| f.read })
+eval(File.read("/app/test/ruby_profile/runner.rb"))
 
 class RubyProfileApp < FmrbApp
   PROBES = "/app/test/ruby_profile/probes.txt"
@@ -19,7 +18,7 @@ class RubyProfileApp < FmrbApp
   PER_TICK = 8
 
   def on_create
-    text = File.open(PROBES, "r") { |f| f.read }
+    text = File.read(PROBES)
     @runner = ::RubyProfile::Runner.new(::RubyProfile.parse(text))
     @next = 0
     @done = false

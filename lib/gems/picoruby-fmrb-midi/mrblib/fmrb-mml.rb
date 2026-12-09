@@ -142,7 +142,7 @@ module FmrbMidi
     def load_file(path)
       text = nil
       begin
-        File.open(path, "r") { |f| text = f.read }
+        text = File.read(path)
       rescue => e
         stop
         reset_state

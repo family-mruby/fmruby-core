@@ -144,7 +144,7 @@ class AiHelperApp < FmrbApp
     @up_then = then_
     size = File.exist?(DOC) ? File.size(DOC) : 0
     if size <= @piece
-      text = File.open(DOC, "r") { |f| f.read }.to_s
+      text = File.read(DOC)
       return after_upload(nil, text)
     end
     @up_left = size

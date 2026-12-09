@@ -122,9 +122,7 @@ module FmrbAsterism
   # Writes config.toml from c (a Hash; the keys of CONFIG_KEYS that it has).
   def self.write_config(c)
     Dir.mkdir(DIR) unless Dir.exist?(DIR)
-    File.open(CONFIG_FILE, "w") do |f|
-      f.write(config_text(c))
-    end
+    File.write(CONFIG_FILE, config_text(c))
     nil
   end
 
@@ -178,7 +176,7 @@ module FmrbAsterism
 
   # The file's text, or nil.
   def self.read_file(path)
-    File.open(path, "r") { |f| f.read }
+    File.read(path)
   rescue
     nil
   end

@@ -467,7 +467,7 @@ class MahjongApp < FmrbApp
   # (tools/mahjong_voice.rb writes "VOICEVOX:<character>").
   def snd_credit_file(dir)
     l = nil
-    File.open("#{dir}/CREDITS.txt", "r") { |f| l = f.read.to_s.split("\n")[0].to_s.strip }
+    l = File.read("#{dir}/CREDITS.txt").split("\n")[0].to_s.strip
     l && l.size > 9 && l[0, 9] == "VOICEVOX:" ? l : nil
   rescue
     nil

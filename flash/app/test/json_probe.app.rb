@@ -80,7 +80,7 @@ class JsonProbeApp < FmrbApp
 
   def run_probe
     t = Machine.board_millis
-    text = File.open(PATH, "r") { |f| f.read }
+    text = File.read(PATH)
     read_ms = stamp("file read (#{text.length} chars, #{text.bytesize} bytes)", t)
 
     micro_table(text)

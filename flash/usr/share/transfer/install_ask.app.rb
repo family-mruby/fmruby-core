@@ -49,7 +49,7 @@ class InstallAskApp < FmrbApp
   end
 
   def read_ticket(path)
-    text = File.open(path, "r") { |f| f.read }.to_s
+    text = File.read(path)
     out = {}
     lines = text.split("\n")
     i = 0

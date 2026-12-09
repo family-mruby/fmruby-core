@@ -59,7 +59,7 @@ class TileSheet
 
   # The height of a PNG or BMP from its header, or 0 when it is neither.
   def self.picture_height(path)
-    d = File.open(path, "r") { |f| f.read }
+    d = File.binread(path)
     return 0 if d.nil? || d.bytesize < 26
     if d.getbyte(0) == 0x89 && d.getbyte(1) == 80 && d.getbyte(2) == 78 && d.getbyte(3) == 71
       return ((d.getbyte(20) * 256 + d.getbyte(21)) * 256 + d.getbyte(22)) * 256 + d.getbyte(23)
@@ -154,7 +154,7 @@ class TileMap
   # @param path [String] core-side path readable by File.open, either the
   #                      packed .map.bin or the .map.json it came from
   def initialize(path)
-    data = File.open(path, "r") { |f| f.read }
+    data = File.read(path)
     if packed?(data)
       load_packed(data)
     else

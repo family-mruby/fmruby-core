@@ -547,7 +547,7 @@ class ChatApp < FmrbApp
       out << "#{FmrbToml.dump_key(keys[i].to_s)} = #{int(@seen[keys[i]])}\n"
       i += 1
     end
-    File.open(SETTINGS, "w") { |f| f.write(out) }
+    File.write(SETTINGS, out)
   rescue => e
     Log.info("chat: save: #{e.message}")
   end

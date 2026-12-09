@@ -183,9 +183,7 @@ class TtsService
 
   def read_text(path)
     return nil unless ::File.exist?(path)
-    text = nil
-    ::File.open(path, "r") { |f| text = f.read }
-    text
+    ::File.read(path)
   rescue
     nil
   end

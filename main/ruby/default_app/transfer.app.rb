@@ -336,7 +336,7 @@ class TransferApp < FmrbApp
 
   def door_checked?
     return false unless ::File.exist?(DOOR_FILE)
-    ::File.open(DOOR_FILE, "r") { |io| io.read }.to_s.strip == @link.node.to_s
+    ::File.read(DOOR_FILE).strip == @link.node.to_s
   rescue StandardError
     false
   end
@@ -1155,7 +1155,7 @@ class TransferApp < FmrbApp
 
   def read_file(path)
     return nil unless File.exist?(path)
-    File.open(path, "r") { |f| f.read }
+    File.read(path)
   rescue
     nil
   end

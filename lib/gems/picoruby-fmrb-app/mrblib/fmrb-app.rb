@@ -338,7 +338,7 @@ class FmrbApp
     text = "# remembered by #{who}; delete this file to forget\n".dup
     cur.each { |k, v| text << FmrbToml.dump_key(k) << " = " << FmrbToml.dump_value(v) << "\n" }
     begin
-      File.open(app_state_path(who), "w") { |f| f.write(text) }
+      File.write(app_state_path(who), text)
     rescue => e
       Log.warn("app_state: #{app_state_path(who)}: #{e.message}")
       return false

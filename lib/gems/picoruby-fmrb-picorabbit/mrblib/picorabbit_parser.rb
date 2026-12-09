@@ -5,7 +5,7 @@
 module PicoRabbit
   class Parser
     def self.parse_file(path)
-      content = File.open(path, "r") { |f| f.read }
+      content = File.read(path)
       parse(content)
     end
 

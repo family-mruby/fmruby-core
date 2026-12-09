@@ -595,11 +595,9 @@ class MahjongApp < FmrbApp
     path = app_settings_path
     unless File.exist?(path)
       begin
-        File.open(path, "w") do |f|
-          f.write("# The mahjong table: assist (help, 0 none, 1 riichi, 2 tenpai, 3 shanten),\n" \
-                  "# name (shown at the table; none: the machine's), bgm (0 off, 1 low, 2 mid,\n" \
-                  "# 3 high), se and voice (true / false)\n")
-        end
+        File.write(path, "# The mahjong table: assist (help, 0 none, 1 riichi, 2 tenpai, 3 shanten),\n" \
+                         "# name (shown at the table; none: the machine's), bgm (0 off, 1 low, 2 mid,\n" \
+                         "# 3 high), se and voice (true / false)\n")
       rescue => e
         Log.info("mahjong: #{path}: #{e.message}")
         return

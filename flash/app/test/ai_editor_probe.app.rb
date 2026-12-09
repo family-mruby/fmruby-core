@@ -70,8 +70,8 @@ class AiEditorProbeApp < FmrbApp
     pid = editor_pid
     return say("no editor running") if pid < 0
     return say("read first (no version yet)") if @ver < 0
-    body = File.open(DOC, "r") { |f| f.read } || ""
-    File.open(NEW, "w") { |f| f.write("# AI: test\n" + body) }
+    body = File.read(DOC)
+    File.write(NEW, "# AI: test\n" + body)
     @id += 1
     send_message(pid, FmrbConst::MSG_TYPE_APP_CONTROL,
                  { "cmd" => "ai_replace", "re" => FmrbApp.pid, "id" => @id,
@@ -91,7 +91,7 @@ class AiEditorProbeApp < FmrbApp
     if cmd == "ai_doc"
       @ver = msg["ver"]
       on_disk = File.exist?(DOC) ? File.size(DOC) : -1
-      body = File.open(DOC, "r") { |f| f.read } || ""
+      body = File.read(DOC)
       nl = body.index("\n")
       first = nl ? body[0, nl] : body
       say("ai_doc id=#{msg["id"]} ver=#{@ver} n=#{msg["n"]} b=#{msg["b"]} disk=#{on_disk} " \

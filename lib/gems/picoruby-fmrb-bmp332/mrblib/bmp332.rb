@@ -8,7 +8,7 @@ module BMP332
   # Load and parse a BMP or PNG file (told apart by its first bytes).
   # Returns { width:, height:, pixels: String(RGB332 bytes, top-down) }
   def self.load(path)
-    data = File.open(path, "r") { |f| f.read }
+    data = File.binread(path)
     parse(data)
   end
 
@@ -21,7 +21,7 @@ module BMP332
   def self.save(path, width, height, pixels)
     if png_path?(path)
       data = encode_png(width, height, pixels)
-      File.open(path, "w") { |f| f.write(data) }
+      File.write(path, data)
     else
       save_bmp(path, width, height, pixels)
     end
@@ -82,7 +82,7 @@ module BMP332
       bmp << pad if pad.size > 0
     end
 
-    File.open(path, "w") { |f| f.write(bmp) }
+    File.write(path, bmp)
   end
 
   # Little-endian pack helpers

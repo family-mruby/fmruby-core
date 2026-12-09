@@ -273,7 +273,7 @@ class BMI270
   private def load_config(path)
     data = nil
     begin
-      ::File.open(path, "r") { |f| data = f.read }
+      data = ::File.binread(path)
     rescue
       return nil
     end

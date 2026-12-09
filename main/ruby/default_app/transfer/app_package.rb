@@ -270,7 +270,7 @@ module FmrbAppPackage
     toml = nil
     tpath = "#{dir}/#{name}.app.toml"
     if File.exist?(tpath)
-      text = File.open(tpath, "r") { |f| f.read }.to_s
+      text = File.read(tpath)
       toml = FmrbToml.parse(text)
       raise ArgumentError, "#{name}.app.toml is not TOML (#{FmrbToml.error})" if toml.nil?
     elsif ext != "rb"
@@ -378,7 +378,7 @@ module FmrbAppPackage
     end
     return unless ok
     path = "#{stage}/#{info['name']}.app.toml"
-    text = File.open(path, "r") { |f| f.read }.to_s
+    text = File.read(path)
     line = "icon = \"app/usr/#{info['name']}/#{icon}\""
     lines = text.split("\n")
     i = 0
@@ -395,7 +395,7 @@ module FmrbAppPackage
       i += 1
     end
     lines.insert(0, line) unless done
-    File.open(path, "w") { |f| f.write(lines.join("\n") + "\n") }
+    File.write(path, lines.join("\n") + "\n")
   end
 
   def self.move_tree(from, to)

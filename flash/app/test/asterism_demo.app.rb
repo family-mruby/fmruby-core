@@ -207,7 +207,7 @@ class AsterismDemoApp < FmrbApp
   end
 
   def read_file(path)
-    File.open(path, "r") { |f| f.read }
+    File.read(path)
   rescue
     nil
   end

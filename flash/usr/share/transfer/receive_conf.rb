@@ -117,7 +117,7 @@ module FmrbReceiveConf
   def self.parts
     f = path
     return nil if f.nil?
-    text = ::File.open(f, "r") { |io| io.read }.to_s
+    text = ::File.read(f)
     i = mark_at(text)
     return [text, ""] if i.nil?
     [text.byteslice(0, i).to_s, text.byteslice(i, text.bytesize - i).to_s]
@@ -632,7 +632,7 @@ module FmrbReceiveConf
 
   def self.write_file(text)
     Dir.mkdir(DIR) unless Dir.exist?(DIR)
-    ::File.open(TMP_PATH, "w") { |f| f.write(text) }
+    ::File.write(TMP_PATH, text)
     ::File.delete(PATH) if ::File.exist?(PATH)
     ::File.rename(TMP_PATH, PATH)
     nil
