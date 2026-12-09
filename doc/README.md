@@ -101,7 +101,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - `editor_serious_mode/` [エディタ本気モード計画: 全画面・高解像度・高速化](editor_serious_mode/plan.md) — **完了** (2026-09-28) 段階 1-4・6 完了。段階 5 (640x360 全体切替) は、全画面のアプリだけを 640x360 にする doc/fullscreen_hires で置き換えて閉じた 〔11 files〕
 - `editor_ti/` [エディタ型推論統合 (picoruby-ti) 計画](editor_ti/plan.md) — - 〔21 files〕
 - `eval_irep_leak/` [eval がコンパイルしたコードを GC で返す](eval_irep_leak/plan.md) — **進行中** (2026-12-07) 直しを入れ sim・P4-Nano で増え方 0 を確認 (lib/upstream/patch/picoruby-eval)。3.4.0 に入れる。残りは dungeon_tale 側 〔1 files〕
-- `file_helpers/` [File.read・File.write・File.foreach などを足す](file_helpers/plan.md) — **進行中** (2026-12-09) 自前の File に CRuby のよく使うメソッドを足し、本体の読み書きの決まり文句を置き換える 〔1 files〕
+- `file_helpers/` [File.read・File.write・File.foreach などを足す](file_helpers/plan.md) — **進行中** (2026-12-09) 自前の File に CRuby のよく使うメソッドを足し、本体の読み書きの決まり文句を置き換える 〔2 files〕
 - `flash_layout/` [storage を減らし、日本語フォントを専用の区画へ移す計画](flash_layout/plan.md) — **実装中** (2026-11-16) F0〜F4・F2b 済、P4-Nano での確認待ち (F4 でファームの区画の空き 8% → 21%)。P4 の 16 MB はファームの区画 (7.94 MB、空き 8%) と storage (8 MB、使用 6.3 MB) で埋まっていた。試験用のアプリを storage に入れず WiFi で送る形にし (F1)、画像と音を小さくし (F2・F3)、空いた分で storage を縮めて日本語フォントの専用の区画を作る (F4)。ファームから約 1.2 MB が抜け、焼く時間とファームの区画の空きが良くなる 〔9 files〕
 - `flash_write_flicker/` [フラッシュへの書き込みで画面が青くちらつく件 (P4)](flash_write_flicker/plan.md) — **完了 (NARYAv4)** (2026-10-02) 原因はアンダーランではなく、4 KB の消去の間 (33-49 ms) キャッシュと割り込みが止まり、DPI の送り出しを 1 フレームごとに再開する割り込みが動けないこと。CONFIG_SPI_FLASH_AUTO_SUSPEND で抜けたフレーム 0、静的な D/IRAM +76 B。ユーザの目視で解消を確認し採用。Tab5 はチップの確認待ち 〔3 files〕
 - `fmrb_basic/` [FMRuby BASIC 実装プロジェクト 共通指示書](fmrb_basic/00_common.md) — - 〔27 files〕
