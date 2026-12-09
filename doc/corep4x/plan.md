@@ -43,3 +43,7 @@ M5Stack CoreP4X を Family mruby の Modern の機種に加える。画面は 48
 
 - 480x480 で「高解像度の全画面アプリ」(fullscreen_hires) をどう扱うか (C0 で見て決める)。
 - 実機の P4 のチップのリビジョンと、今の IDF の設定がそのまま使えるか (C0 で確かめる)。
+  - M5Stack の見本 (M5CoreP4X-UserDemo) は **ESP-IDF 6.1.0** で作り、`CONFIG_ESP32P4_REV_MIN_300=y` (v3.0 以上)。
+    よってチップは v3.x の見込みで、NARYAv4 (P4-Nano、v3.1、IDF v5.5.4 で動いている) と同じ側。Tab5 (v1.0) とは焼いたものを共用できない。
+  - Family mruby は IDF v5.5.4 のまま進める (IDF6 への移行は別の計画で未着手)。CoreP4X に要るもの (ST7102・CST3530 の駆動、400 MHz) が
+    IDF6 にしか無い場合は、C0 の report に書いて判断を仰ぐ。CPU の周波数は今の 360 MHz (見本は 400 MHz)。
