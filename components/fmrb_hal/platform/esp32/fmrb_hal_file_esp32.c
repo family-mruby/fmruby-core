@@ -115,6 +115,11 @@ static SemaphoreHandle_t s_file_mutex = NULL;
 #ifndef FMRB_SD_HOST_SDMMC
 #define FMRB_SD_HOST_SDMMC 0
 #endif
+// A board whose slot gets its power after the filesystem is up mounts the card
+// later, through fmrb_hal_file_mount_sd_late().
+#ifndef FMRB_SD_MOUNT_LATE
+#define FMRB_SD_MOUNT_LATE 0
+#endif
 
 // SD card state
 static sdmmc_card_t *s_sd_card = NULL;
@@ -446,10 +451,22 @@ fmrb_err_t fmrb_hal_file_init(void) {
     // RAM filesystem at /tmp (non-fatal if it fails: only /tmp users notice)
     fmrb_tmpfs_init();
 
+#if !FMRB_SD_MOUNT_LATE
     // Try to mount SD card (non-fatal if it fails)
     mount_sd_card();
+#endif
 
     return FMRB_OK;
+}
+
+fmrb_err_t fmrb_hal_file_mount_sd_late(void) {
+    if (s_file_mutex == NULL) {
+        return FMRB_ERR_INVALID_STATE;
+    }
+    LOCK();
+    esp_err_t ret = mount_sd_card();
+    UNLOCK();
+    return ret == ESP_OK ? FMRB_OK : FMRB_ERR_FAILED;
 }
 
 // Deinitialize file system

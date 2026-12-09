@@ -299,14 +299,18 @@
 #define FMRB_PIN_RESTRICTED_STRAP1  GPIO_NUM_NC
 #define FMRB_PIN_RESTRICTED_STRAP2  GPIO_NUM_NC
 
-// microSD is on a SPI bus here (CS G50, MOSI G7, MISO G8, SCK G10), with its
-// power and card detect on the M5IOE1. It is brought up in doc/corep4x C1;
-// until then the pins stay NC, which the file HAL reads as "no slot".
-#define FMRB_PIN_SD_CS         GPIO_NUM_NC
-#define FMRB_PIN_SD_MOSI       GPIO_NUM_NC
-#define FMRB_PIN_SD_SCLK       GPIO_NUM_NC
-#define FMRB_PIN_SD_MISO       GPIO_NUM_NC
+// microSD is on a SPI bus here (CS G50, MOSI G7, MISO G8, SCK G10): the SoC's
+// SDMMC host is the C6 add-on's. Its power (the L3B rail, M5IOE1 pin 12) and
+// its card detect (M5IOE1 pin 13) are on the expander, which the display task
+// brings up after the filesystem: so the card is mounted late, once the
+// display is up (fmrb_hal_file_mount_sd_late, from the kernel's start), and
+// the detect line is not a GPIO (the mount itself decides).
+#define FMRB_PIN_SD_CS         GPIO_NUM_50
+#define FMRB_PIN_SD_MOSI       GPIO_NUM_7
+#define FMRB_PIN_SD_SCLK       GPIO_NUM_10
+#define FMRB_PIN_SD_MISO       GPIO_NUM_8
 #define FMRB_PIN_SD_DETECT     GPIO_NUM_NC
+#define FMRB_SD_MOUNT_LATE     1
 
 // Audio: ES8311 (playback) + ES7210 (two microphones) on one I2S bus, the
 // AW8737A amplifier powered through the M5IOE1. Brought up in doc/corep4x

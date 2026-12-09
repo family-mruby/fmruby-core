@@ -161,6 +161,15 @@ fmrb_err_t fmrb_hal_file_init(void);
 void fmrb_hal_file_deinit(void);
 
 /**
+ * @brief Mount the SD card now, on a board whose slot is powered later than
+ *        fmrb_hal_file_init() (FMRB_SD_MOUNT_LATE in fmrb_pin_assign.h: the
+ *        CoreP4X's slot is fed through an IO expander the display brings up).
+ *        ESP32 only. A missing card is not an error worth more than a line.
+ * @return FMRB_OK when a card is mounted (or already was)
+ */
+fmrb_err_t fmrb_hal_file_mount_sd_late(void);
+
+/**
  * @brief Open a file
  * @param path File path
  * @param flags Open flags (can be OR'd together)

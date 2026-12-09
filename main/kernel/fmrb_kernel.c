@@ -1238,6 +1238,15 @@ fmrb_err_t fmrb_kernel_start(void)
     }
     fmrb_mem_log_boot_snapshot("host_ready");
 
+#if defined(FMRB_SD_MOUNT_LATE) && FMRB_SD_MOUNT_LATE
+    // The SD slot's power comes from the display's IO expander (CoreP4X), so
+    // the card could not be mounted with the filesystem. The display is up
+    // now. Before the kanji dictionary, which lives on the card.
+    if (fmrb_hal_file_mount_sd_late() == FMRB_OK) {
+        fmrb_mem_log_boot_snapshot("sd_mount");
+    }
+#endif
+
     // The kanji dictionary's task, when there is a dictionary (it logs its
     // own snapshot then).
     fmrb_kanji_lookup_start();
