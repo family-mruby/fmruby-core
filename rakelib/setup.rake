@@ -34,6 +34,20 @@ def setup_copy(src, dst)
   setup_report(dst, FmrbTreeSync.file(src, dst))
 end
 
+# A diff from lib/upstream/patch applied inside an upstream checkout (git
+# apply), for a small change to a file too large to carry a whole copy of.
+# Does nothing when the tree already has it; stops the build when it neither
+# applies nor is applied, so a submodule move that reshapes the code is
+# noticed rather than built without the change.
+def setup_patch(patch, dir)
+  patch = File.expand_path(patch)
+  q = ->(*a) { system("git", "-C", dir, "apply", *a, patch, out: File::NULL, err: File::NULL) }
+  return if q.call("--reverse", "--check")
+  q.call("--check") or abort "setup: #{patch} does not apply in #{dir}; refresh it against the submodule"
+  q.call or abort "setup: git apply #{patch} failed in #{dir}"
+  setup_report(dir, 1)
+end
+
 desc "Regenerate the icon PNGs from their .icon sources (shared and in the app folders)"
 task :icons do
   # The .icon text files are the editable source; the PNGs beside them are what
@@ -291,6 +305,10 @@ task :setup do
   # drop those two branches once upstream has them. Whole-file copy: refresh it
   # when the mruby-compiler submodule moves.
   setup_copy "lib/upstream/patch/compiler/mruby-compiler-cdump.c", "#{mrbgem_path}/mruby-compiler/src/cdump.c"
+  # prism.c: parse_expression_infix kept out of line, or a 17 KB app overflows
+  # its 16 KB task stack while being compiled (3.5.0; the patch file says why).
+  setup_patch "lib/upstream/patch/compiler/prism-infix-noinline.patch", "#{mrbgem_path}/mruby-compiler/lib/prism"
+             "static __attribute__((noinline)) pm_node_t *\nparse_expression_infix("
   # (codegen.c copy dropped: mruby-compiler 27a47f9 has the case/in fixes,
   # a2c72afb)
 
