@@ -33,7 +33,7 @@
 ## 確認
 
 - (a): `rake regress`・`rake regress:screens` (426x240・640x360 の見た目が変わらない)。480x480 の sim の画面を撮って report に載せる
-  (scratchpad、または gmktec の共有。リポジトリに画像を入れない)。
+  (scratchpad、または USB ホスト PC の共有。リポジトリに画像を入れない)。
 - (b): 実機のブートログに `Guru|abort` が無い、M1| の内蔵 RAM の値、デスクトップが出る (画面はユーザに目視を頼む形で、
   report に「何が見えるはずか」を書く)、タッチの座標がログで取れる。
 - `rake regress:size FIRMWARE_ONLY=1 ONLY=naryav3,tab5` で、既存の機種の内蔵 RAM が増えていない。
