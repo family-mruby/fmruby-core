@@ -10,9 +10,13 @@
 //   Internal I2C bus  SDA G11 / SCL G9, I2C_NUM_1 (LovyanGFX's own driver).
 //   M5PM1 (0x6E)      power manager: I2C idle sleep and watchdog off (both
 //                     survive a reset of the P4 on battery), PWR_CFG bit 3 on.
-//   M5IOE1 (0x4F)     IO expander: pin 8 touch reset, pin 9 backlight (its
-//                     PWM), pin 10 LCD power, pin 11 LCD reset, pin 12 the
-//                     L3B rail (M-Bus, microSD, IMU, IR, Ethernet).
+//   M5IOE1 (0x4F)     IO expander: pin 1 the codecs' supply, pin 2 the
+//                     USB-A host's 5V, pin 3 the speaker amplifier, pin 4
+//                     the USB-C host's 5V, pin 6 the charger's status
+//                     (input, low = charging), pin 8 touch reset, pin 9
+//                     backlight (its PWM), pin 10 LCD power, pin 11 LCD
+//                     reset, pin 12 the L3B rail (M-Bus, microSD, IMU, IR,
+//                     Ethernet), pin 13 the microSD card detect (input).
 //   DSI               2 lanes at 600 Mbps, LDO channel 3 at 2500 mV, DPI
 //                     24 MHz, hsync 40/2/40, vsync 8/4/200.
 //   Panel             480x480, mounted upside down: offset_rotation 2. The
@@ -38,9 +42,12 @@
 
 // M5PM1 registers (M5Unified's M5PM1_Class, as in lgfx_sticks3.hpp).
 #define COREP4X_PM1_REG_DEVICE_ID 0x00
+#define COREP4X_PM1_REG_PWR_SRC   0x04   // bits 2:0, which supply is present
 #define COREP4X_PM1_REG_PWR_CFG   0x06
 #define COREP4X_PM1_REG_I2C_CFG   0x09
 #define COREP4X_PM1_REG_WDT_CNT   0x0A
+#define COREP4X_PM1_REG_VBAT_L    0x22   // mV, little endian
+#define COREP4X_PM1_REG_VIN_L     0x24   // mV, little endian
 
 // M5IOE1 registers, as M5GFX writes them: a register pair per function, the
 // first for pins 1-8, the second for pins 9-16.
@@ -48,16 +55,36 @@
 #define COREP4X_IOE1_REG_MODE_H   0x04
 #define COREP4X_IOE1_REG_OUT_L    0x05
 #define COREP4X_IOE1_REG_OUT_H    0x06
+#define COREP4X_IOE1_REG_IN_L     0x07
+#define COREP4X_IOE1_REG_IN_H     0x08
 #define COREP4X_IOE1_REG_DRV_L    0x13   // 1 = open drain
 #define COREP4X_IOE1_REG_DRV_H    0x14
 #define COREP4X_IOE1_REG_PWM_DUTY 0x1B   // the backlight's channel: duty lo, 0x80 | duty hi
 #define COREP4X_IOE1_REG_I2C_CFG  0x23
 #define COREP4X_IOE1_REG_PWM_FREQ 0x25   // Hz, little endian
 
+#define COREP4X_IOE1_AUDIO_PWR_L  (1u << 0)  // pin 1
+#define COREP4X_IOE1_USBA_5V_L    (1u << 1)  // pin 2
+#define COREP4X_IOE1_SPK_AMP_L    (1u << 2)  // pin 3
+#define COREP4X_IOE1_USBC_5V_L    (1u << 3)  // pin 4
+#define COREP4X_IOE1_CHARGING_L   (1u << 5)  // pin 6, low = charging
 #define COREP4X_IOE1_TOUCH_RST_L  (1u << 7)  // pin 8
 #define COREP4X_IOE1_DISPLAY_H    0x07u      // pins 9 (backlight), 10 (LCD power), 11 (LCD reset)
 #define COREP4X_IOE1_BACKLIGHT_H  (1u << 0)  // pin 9
 #define COREP4X_IOE1_L3B_H        (1u << 3)  // pin 12
+#define COREP4X_IOE1_SD_DETECT_H  (1u << 4)  // pin 13
+// The outputs power_up() drives on the low register: the touch reset, the
+// codecs' supply and the USB-A host's 5V high; the amplifier low (it is turned
+// on once the codec is configured, board_display_corep4x.cpp); the USB-C
+// host's 5V low. The USB-C host port is the P4's full-speed controller
+// (GPIO24/25), and the IDF v5.5 USB host stack drives one root port only: the
+// high-speed one behind the USB-A socket, as on the Tab5. So the USB-C host
+// port gets no power and nothing would answer a device on it.
+#define COREP4X_IOE1_OUTS_L       (COREP4X_IOE1_TOUCH_RST_L | COREP4X_IOE1_AUDIO_PWR_L | \
+                                   COREP4X_IOE1_USBA_5V_L | COREP4X_IOE1_SPK_AMP_L | \
+                                   COREP4X_IOE1_USBC_5V_L)
+#define COREP4X_IOE1_HIGH_L       (COREP4X_IOE1_TOUCH_RST_L | COREP4X_IOE1_AUDIO_PWR_L | \
+                                   COREP4X_IOE1_USBA_5V_L)
 
 // The panel's frame buffer, placed on a page boundary as on the other P4
 // boards (dpi_fb_align.hpp). Panel_DSI is RGB565: 2 bytes a pixel.
@@ -181,6 +208,20 @@ public:
         return true;
     }
 
+    // The speaker amplifier (AW8737A) on or off: the M5IOE1's pin 3. Called
+    // once the codec is configured, so the codec's own power-on transient is
+    // not amplified. Caller holds the I2C lock or is in the init window.
+    static void speaker_amp(bool on)
+    {
+        if (on) {
+            lgfx::i2c::bitOn(COREP4X_I2C_PORT, COREP4X_IOE1, COREP4X_IOE1_REG_OUT_L,
+                             COREP4X_IOE1_SPK_AMP_L, COREP4X_I2C_FREQ);
+        } else {
+            lgfx::i2c::bitOff(COREP4X_I2C_PORT, COREP4X_IOE1, COREP4X_IOE1_REG_OUT_L,
+                              COREP4X_IOE1_SPK_AMP_L, COREP4X_I2C_FREQ);
+        }
+    }
+
     // Direct pointer to the esp_lcd DPI frame buffer (RGB565, 480x480, row
     // stride 960 bytes). Valid after init(). The PPA writes the finished
     // frame straight into it (display_backend_ppa.cpp).
@@ -191,6 +232,24 @@ private:
     CoreP4XPanel        _panel;
     lgfx::Touch_CST3530 _touch;
     CoreP4XLight        _light;
+
+    // One line on the power state, so a boot log tells whether the board runs
+    // from USB or the battery, and whether a microSD card is in the slot.
+    static void log_power(const char *TAG)
+    {
+        uint8_t src = 0, cfg = 0, vb[2] = {0, 0}, vi[2] = {0, 0}, in_l = 0, in_h = 0;
+        lgfx::i2c::readRegister(COREP4X_I2C_PORT, COREP4X_PM1, COREP4X_PM1_REG_PWR_SRC, &src, 1, COREP4X_I2C_FREQ);
+        lgfx::i2c::readRegister(COREP4X_I2C_PORT, COREP4X_PM1, COREP4X_PM1_REG_PWR_CFG, &cfg, 1, COREP4X_I2C_FREQ);
+        lgfx::i2c::readRegister(COREP4X_I2C_PORT, COREP4X_PM1, COREP4X_PM1_REG_VBAT_L, vb, 2, COREP4X_I2C_FREQ);
+        lgfx::i2c::readRegister(COREP4X_I2C_PORT, COREP4X_PM1, COREP4X_PM1_REG_VIN_L, vi, 2, COREP4X_I2C_FREQ);
+        lgfx::i2c::readRegister(COREP4X_I2C_PORT, COREP4X_IOE1, COREP4X_IOE1_REG_IN_L, &in_l, 1, COREP4X_I2C_FREQ);
+        lgfx::i2c::readRegister(COREP4X_I2C_PORT, COREP4X_IOE1, COREP4X_IOE1_REG_IN_H, &in_h, 1, COREP4X_I2C_FREQ);
+        FMRB_LOGI(TAG, "M5PM1 power: src=0x%02x cfg=0x%02x vbat=%u mV vin=%u mV, "
+                  "M5IOE1 in=0x%02x%02x (charging=%d, sd detect=%d)",
+                  src, cfg, (unsigned)(vb[0] | (vb[1] << 8)), (unsigned)(vi[0] | (vi[1] << 8)),
+                  in_h, in_l, (in_l & COREP4X_IOE1_CHARGING_L) ? 0 : 1,
+                  (in_h & COREP4X_IOE1_SD_DETECT_H) ? 1 : 0);
+    }
 
     static bool power_up(const char *TAG)
     {
@@ -226,18 +285,26 @@ private:
         const uint8_t port = COREP4X_I2C_PORT;
         const uint8_t a = COREP4X_IOE1;
         const uint32_t f = COREP4X_I2C_FREQ;
-        // The expander's I2C idle sleep off, then the touch reset, the
-        // display's three pins and the L3B rail as push-pull outputs, high.
+        // The expander's I2C idle sleep off, then as push-pull outputs: on
+        // the low register the touch reset, the codecs' supply and the USB-A
+        // 5V high, the amplifier and the USB-C host's 5V low; on the high one
+        // the display's three pins and the L3B rail (microSD, IMU) high.
+        // The amplifier goes on after the codec (speaker_amp). The USB host
+        // stack is already installed by now (boot.c); a device on the USB-A
+        // port is seen when its 5V comes up here.
         lgfx::i2c::writeRegister8(port, a, COREP4X_IOE1_REG_I2C_CFG, 0x00, 0, f);
-        lgfx::i2c::bitOff(port, a, COREP4X_IOE1_REG_DRV_L, COREP4X_IOE1_TOUCH_RST_L, f);
+        lgfx::i2c::bitOff(port, a, COREP4X_IOE1_REG_OUT_L,
+                          COREP4X_IOE1_SPK_AMP_L | COREP4X_IOE1_USBC_5V_L, f);
+        lgfx::i2c::bitOff(port, a, COREP4X_IOE1_REG_DRV_L, COREP4X_IOE1_OUTS_L, f);
         lgfx::i2c::bitOff(port, a, COREP4X_IOE1_REG_DRV_H, COREP4X_IOE1_DISPLAY_H, f);
         lgfx::i2c::bitOff(port, a, COREP4X_IOE1_REG_DRV_H, COREP4X_IOE1_L3B_H, f);
-        lgfx::i2c::bitOn(port, a, COREP4X_IOE1_REG_MODE_L, COREP4X_IOE1_TOUCH_RST_L, f);
+        lgfx::i2c::bitOn(port, a, COREP4X_IOE1_REG_MODE_L, COREP4X_IOE1_OUTS_L, f);
         lgfx::i2c::bitOn(port, a, COREP4X_IOE1_REG_MODE_H, COREP4X_IOE1_DISPLAY_H, f);
         lgfx::i2c::bitOn(port, a, COREP4X_IOE1_REG_MODE_H, COREP4X_IOE1_L3B_H, f);
-        lgfx::i2c::bitOn(port, a, COREP4X_IOE1_REG_OUT_L, COREP4X_IOE1_TOUCH_RST_L, f);
+        lgfx::i2c::bitOn(port, a, COREP4X_IOE1_REG_OUT_L, COREP4X_IOE1_HIGH_L, f);
         lgfx::i2c::bitOn(port, a, COREP4X_IOE1_REG_OUT_H, COREP4X_IOE1_DISPLAY_H, f);
         lgfx::i2c::bitOn(port, a, COREP4X_IOE1_REG_OUT_H, COREP4X_IOE1_L3B_H, f);
+        log_power(TAG);
 
         // Backlight dark until the panel is up (CoreP4XLight sets it then).
         static constexpr uint16_t freq = 1000;

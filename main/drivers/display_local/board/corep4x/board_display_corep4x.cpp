@@ -5,7 +5,7 @@
 // M5IOE1 and attaches the ST7102 480x480 DSI panel with its CST3530 touch
 // (lgfx_corep4x.hpp). The panel is square and shown 1:1, so the screen is
 // 480x480 (doc/corep4x). The internal I2C bus is LovyanGFX's (touch and
-// expander), so every other transaction -- the codec in C1, mruby apps --
+// expander), so every other transaction -- the codec, the RTC, mruby apps --
 // goes through lgfx's I2C helpers under the display's I2C lock, as on the
 // Tab5.
 
@@ -31,8 +31,13 @@ void board_display_after_init(void) {
     FMRB_LOGI(TAG, "CoreP4X panel %dx%d", (int)g_lcd.width(), (int)g_lcd.height());
 }
 
-// The codec is brought up in doc/corep4x C1; nothing to read before then.
-void board_display_after_audio(void) {}
+// The codec is configured (audio_p4_hw.c): the speaker amplifier can go on
+// without amplifying the codec's own power-on transient. Still in the init
+// window (the touch task has not started polling).
+void board_display_after_audio(void) {
+    LGFX_CoreP4X::speaker_amp(true);
+    FMRB_LOGI(TAG, "CoreP4X speaker amplifier on (M5IOE1 pin 3)");
+}
 
 void *board_display_panel_framebuffer(void) { return g_lcd.getFrameBuffer(); }
 

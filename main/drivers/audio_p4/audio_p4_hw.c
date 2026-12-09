@@ -55,6 +55,18 @@ static const char *TAG = "audio_p4";
 // Microphone data in. Same chip as the speaker, so the RX channel is the other
 // half of this port and samples at the speaker's rate.
 #define AUDIO_P4_PIN_DIN       FMRB_PIN_I2S_DIN
+#elif defined(FMRB_HW_COREP4X)
+// CoreP4X: an ES8311 for playback (and an ES7210 for the microphones) on the
+// internal I2C bus the display owns (G11/G9, port 1), the AW8737A amplifier
+// and the codecs' supply on the M5IOE1 expander (its pins 3 and 1,
+// board_display_corep4x.cpp). The I2S pins are the board's own: the Tab5's
+// GPIO26/27 are this board's USB console. Pins from fmrb_pin_assign.h.
+#define AUDIO_P4_I2C_PORT      1        // the display owns this bus (GPIO11/9)
+#define AUDIO_P4_PIN_MCLK      FMRB_PIN_I2S_MCLK
+#define AUDIO_P4_PIN_BCLK      FMRB_PIN_I2S_SCLK
+#define AUDIO_P4_PIN_WS        FMRB_PIN_I2S_LRCK
+#define AUDIO_P4_PIN_DOUT      FMRB_PIN_I2S_DOUT
+#define AUDIO_P4_PIN_DIN       FMRB_PIN_I2S_DIN
 #else
 #define AUDIO_P4_I2C_PORT      1        // shared bus (GPIO31/32)
 #define AUDIO_P4_PIN_MCLK      GPIO_NUM_30
@@ -141,6 +153,28 @@ static const audio_codec_if_t *board_codec_new(const audio_codec_ctrl_if_t *ctrl
     };
     return es8311_codec_new(&cfg);
 }
+#elif defined(FMRB_HW_COREP4X)
+// CoreP4X: the ES8311 plays only; the microphones are a separate ES7210 (as
+// on the Tab5, woken by hand below). Opened at 48000 Hz and then put back on
+// the link's real rate, for the reason given at NARYA v4's
+// AUDIO_P4_CODEC_OPEN_RATE above (the same chip and the same driver table).
+#define AUDIO_P4_CODEC_ADDR     ES8311_CODEC_DEFAULT_ADDR
+#define AUDIO_P4_CODEC_DEV_TYPE ESP_CODEC_DEV_TYPE_OUT
+#define AUDIO_P4_CODEC_NAME     "ES8311"
+#define AUDIO_P4_MIC_NAME       "ES7210"
+#define AUDIO_P4_CODEC_OPEN_RATE 48000
+
+static const audio_codec_if_t *board_codec_new(const audio_codec_ctrl_if_t *ctrl_if)
+{
+    es8311_codec_cfg_t cfg = {
+        .ctrl_if     = ctrl_if,
+        .codec_mode  = ESP_CODEC_DEV_WORK_MODE_DAC,
+        .pa_pin      = -1,  // the amplifier is the M5IOE1's pin 3 (board_display_after_audio)
+        .master_mode = false,
+        .use_mclk    = true,
+    };
+    return es8311_codec_new(&cfg);
+}
 #else
 #define AUDIO_P4_CODEC_ADDR     ES8388_CODEC_DEFAULT_ADDR
 #define AUDIO_P4_CODEC_DEV_TYPE ESP_CODEC_DEV_TYPE_OUT
@@ -162,15 +196,6 @@ static const audio_codec_if_t *board_codec_new(const audio_codec_ctrl_if_t *ctrl
 
 static fmrb_err_t audio_p4_hw_init(void) {
     if (s_hw_ready) return FMRB_OK;
-
-#if defined(FMRB_HW_COREP4X)
-    // The CoreP4X's codecs (ES8311 + ES7210) come in doc/corep4x C1. Until
-    // then nothing is opened: the Tab5 path below would take GPIO26/27 for
-    // I2S, and those are this board's USB console. The board boots silent;
-    // the APU task waits for a ready() that does not come.
-    FMRB_LOGW(TAG, "CoreP4X: codec not driven yet (doc/corep4x C1), no sound");
-    return FMRB_ERR_NOT_SUPPORTED;
-#endif
 
     // I2S TX + RX channels (master), standard Philips mode. Full duplex is not
     // a preference here but the wiring: both codecs sit on the one set of
@@ -243,7 +268,7 @@ static fmrb_err_t audio_p4_hw_init(void) {
     i2c_master_bus_handle_t bus = NULL;
     err = i2c_master_get_bus_handle(AUDIO_P4_I2C_PORT, &bus);
     if (err != ESP_OK || !bus) {
-#if defined(FMRB_HW_NARYAV4)
+#if defined(FMRB_HW_NARYAV4) || defined(FMRB_HW_COREP4X)
         // The display created this bus and owns it. If it is not there, the
         // display failed, and making a second one on the same pins would only
         // turn that into a harder fault.
@@ -679,6 +704,40 @@ void audio_p4_hw_set_out_db(float db) {
 void audio_p4_hw_set_out_mute(bool mute) {
     if (!s_hw_ready || !s_codec) return;
     esp_codec_dev_set_out_mute(s_codec, mute);
+}
+#elif defined(FMRB_HW_COREP4X)
+// As on the Tab5, LovyanGFX drives this controller at register level once the
+// touch task polls the CST3530, so esp_codec_dev (i2c_master) is used only in
+// the init window. The level and the mute are written to the ES8311 through
+// the display driver's serialized lgfx I2C service.
+#define ES8311_I2C_ADDR_7BIT  (ES8311_CODEC_DEFAULT_ADDR >> 1)
+#define ES8311_REG_DAC_MUTE   0x31  // bits 6:5 mute the DAC (what the driver's mute sets)
+#define ES8311_REG_DAC_VOL    0x32  // 0x00 = -95.5 dB, 0xBF = 0 dB, 0xFF = +32 dB, 0.5 dB steps
+#define ES8311_I2C_FREQ       400000
+
+static fmrb_err_t es8311_write(uint8_t reg, uint8_t val) {
+    return display_local_i2c_write_reg8(ES8311_I2C_ADDR_7BIT, reg, val, ES8311_I2C_FREQ);
+}
+
+void audio_p4_hw_set_out_db(float db) {
+    if (!s_hw_ready) return;
+    int reg = (int)lroundf((db + 95.5f) * 2.0f);
+    if (reg < 0) reg = 0;
+    if (reg > 0xFF) reg = 0xFF;
+    if (es8311_write(ES8311_REG_DAC_VOL, (uint8_t)reg) != FMRB_OK) {
+        FMRB_LOGW(TAG, "level set failed");
+        return;
+    }
+    FMRB_LOGI(TAG, "level %.1f dB (dacvol=0x%02X)", db, reg);
+}
+
+// The driver leaves the register's other bits 0, so the whole register is
+// written: 0x60 muted, 0x00 playing.
+void audio_p4_hw_set_out_mute(bool mute) {
+    if (!s_hw_ready) return;
+    if (es8311_write(ES8311_REG_DAC_MUTE, mute ? 0x60 : 0x00) != FMRB_OK) {
+        FMRB_LOGW(TAG, "mute set failed");
+    }
 }
 #else
 // esp_codec_dev talks through i2c_master, which is broken on this controller
