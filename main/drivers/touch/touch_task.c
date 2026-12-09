@@ -97,19 +97,73 @@ FMRB_EXT_RAM_BSS_ATTR static int g_virt_w;
 FMRB_EXT_RAM_BSS_ATTR static int g_virt_h;
 
 #if defined(FMRB_HW_COREP4X)
-// Touch timing evidence for the CoreP4X (doc/corep4x/report/c2.md): how long
-// one CST3530 read takes, how far apart the reads really are, and per stroke
-// how far the reported point moves from one read to the next. A bounded
-// number of lines, then quiet. PSRAM: no new internal RAM statics.
+// The CST3530 is read the way M5Stack's own firmware reads it
+// (doc/corep4x/report/c1.md): on the falling edge of its INT line (GPIO1)
+// rather than on a fixed 33 ms timer, so a report is picked up as soon as the
+// chip has one. Every read ends with the chip's "done with this report"
+// command (D00002AB, inside LovyanGFX's Touch_CST3530::getTouchRaw). If INT is
+// still low after a read, another report is waiting: it is read too, up to
+// TOUCH_DRAIN_MAX, and the newest one is used. The 33 ms timer stays as the
+// fallback, so a missed edge or a quiet chip still gets a read (and a
+// release is still seen). Nothing is written to the chip beyond what every
+// read already sends.
+#include "driver/gpio.h"
 #include "esp_timer.h"
-#define TSTAT_WINDOWS   6    // read-cost summaries (about 10 s each)
+#include "fmrb_pin_assign.h"
+#define TOUCH_INT_GPIO    FMRB_PIN_TOUCH_INT
+#define TOUCH_DRAIN_MAX   4
+static TaskHandle_t s_touch_task_handle;
+static volatile uint32_t s_int_edges;
+static bool s_int_ok;
+
+static void touch_int_isr(void *arg) {
+    (void)arg;
+    s_int_edges++;
+    BaseType_t woken = pdFALSE;
+    if (s_touch_task_handle) vTaskNotifyGiveFromISR(s_touch_task_handle, &woken);
+    portYIELD_FROM_ISR(woken);
+}
+
+// Arm the falling-edge interrupt on INT. false: stay on the 33 ms timer.
+static bool touch_int_setup(void) {
+    s_touch_task_handle = xTaskGetCurrentTaskHandle();
+    gpio_config_t io = {
+        .pin_bit_mask = 1ULL << TOUCH_INT_GPIO,
+        .mode = GPIO_MODE_INPUT,
+        .pull_up_en = GPIO_PULLUP_DISABLE,
+        .pull_down_en = GPIO_PULLDOWN_DISABLE,
+        .intr_type = GPIO_INTR_NEGEDGE,
+    };
+    esp_err_t err = gpio_config(&io);
+    if (err == ESP_OK) {
+        err = gpio_install_isr_service(0);
+        if (err == ESP_ERR_INVALID_STATE) err = ESP_OK;  // already installed
+    }
+    if (err == ESP_OK) err = gpio_isr_handler_add(TOUCH_INT_GPIO, touch_int_isr, NULL);
+    if (err != ESP_OK) {
+        FMRB_LOGW(TAG, "touch INT (GPIO%d) not armed (%d); reading every %d ms",
+                  (int)TOUCH_INT_GPIO, (int)err, TOUCH_POLL_MS);
+        return false;
+    }
+    FMRB_LOGI(TAG, "touch INT armed on GPIO%d (falling edge), level now %d",
+              (int)TOUCH_INT_GPIO, gpio_get_level(TOUCH_INT_GPIO));
+    return true;
+}
+
+// Touch timing evidence for the CoreP4X (doc/corep4x/report/c2.md, c1.md):
+// how long one CST3530 read takes, how far apart the reads really are, how
+// many were started by INT, and per stroke how far the reported point moves
+// from one read to the next. A bounded number of lines, then quiet. PSRAM:
+// no new internal RAM statics.
+#define TSTAT_WINDOWS   6    // read-cost summaries (300 reads each)
 #define TSTAT_STROKES   24   // stroke summaries
-#define TSTAT_STEPS     48   // per-read step sizes kept for one stroke
+#define TSTAT_STEPS     96   // per-read step sizes kept for one stroke
 typedef struct {
     int64_t  last_us;        // start of the previous read
     uint32_t n;              // reads in this window
     uint32_t read_sum_us, read_max_us;
     uint32_t gap_sum_us, gap_max_us;
+    uint32_t by_int, drained, edges0;
     int      windows;
     // the stroke being made
     uint32_t s_reads, s_moves, s_start_ms;
@@ -132,12 +186,17 @@ static void tstat_read(int64_t t0, int64_t t1) {
     g_ts.last_us = t0;
     if (++g_ts.n >= 300 && g_ts.windows < TSTAT_WINDOWS) {
         g_ts.windows++;
-        FMRB_LOGI(TAG, "touch reads: %u, read avg %u us max %u us, interval avg %u us max %u us",
-                  (unsigned)g_ts.n, (unsigned)(g_ts.read_sum_us / g_ts.n),
+        uint32_t edges = s_int_edges;
+        FMRB_LOGI(TAG, "touch reads: %u (%u on INT, %u drained), INT edges %u, "
+                  "read avg %u us max %u us, interval avg %u us max %u us",
+                  (unsigned)g_ts.n, (unsigned)g_ts.by_int, (unsigned)g_ts.drained,
+                  (unsigned)(edges - g_ts.edges0), (unsigned)(g_ts.read_sum_us / g_ts.n),
                   (unsigned)g_ts.read_max_us, (unsigned)(g_ts.gap_sum_us / (g_ts.n - 1)),
                   (unsigned)g_ts.gap_max_us);
         g_ts.n = 0;
         g_ts.read_sum_us = g_ts.read_max_us = g_ts.gap_sum_us = g_ts.gap_max_us = 0;
+        g_ts.by_int = g_ts.drained = 0;
+        g_ts.edges0 = edges;
         g_ts.last_us = 0;
     }
 }
@@ -165,7 +224,7 @@ static void tstat_release(uint32_t now) {
         // The step sizes (|dx|+|dy| panel pixels between reads) in order: a
         // chip that smooths shows a long tail of shrinking steps after the
         // finger stops; one that queues reports shows steady steps.
-        char buf[TSTAT_STEPS * 4 + 1];
+        static FMRB_EXT_RAM_BSS_ATTR char buf[TSTAT_STEPS * 4 + 1];
         int o = 0;
         for (uint32_t i = 0; i < g_ts.s_nsteps && o < (int)sizeof(buf) - 5; i++) {
             o += snprintf(buf + o, sizeof(buf) - (size_t)o, "%u ", (unsigned)g_ts.s_steps[i]);
@@ -221,11 +280,19 @@ static void touch_task(void *arg) {
         vTaskDelay(pdMS_TO_TICKS(TOUCH_READY_POLL_MS));
     }
     FMRB_LOGI(TAG, "Touch task started (trackpad mode, poll=%dms)", TOUCH_POLL_MS);
+#if defined(FMRB_HW_COREP4X)
+    s_int_ok = touch_int_setup();
+#endif
 
     uint32_t poll_count = 0;
 
     while (1) {
+#if defined(FMRB_HW_COREP4X)
+        // Woken by INT (a report is ready), or by the timer as a fallback.
+        bool on_int = ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(TOUCH_POLL_MS)) > 0;
+#else
         vTaskDelay(pdMS_TO_TICKS(TOUCH_POLL_MS));
+#endif
 
         // Headphone jack polling shares this task so its lgfx-level I2C
         // access stays serialized with the GT911 reads (every ~165 ms)
@@ -237,6 +304,21 @@ static void touch_task(void *arg) {
 #if defined(FMRB_HW_COREP4X)
         int64_t t_read = esp_timer_get_time();
         int count = display_local_get_touch(&tx, &ty);
+        // INT still low after the read: the chip holds another report. Read
+        // on and keep the newest.
+        int drained = 0;
+        while (s_int_ok && drained < TOUCH_DRAIN_MAX && gpio_get_level(TOUCH_INT_GPIO) == 0) {
+            int16_t nx, ny;
+            int n = display_local_get_touch(&nx, &ny);
+            drained++;
+            count = n;
+            if (n > 0) {
+                tx = nx;
+                ty = ny;
+            }
+        }
+        if (on_int) g_ts.by_int++;
+        g_ts.drained += (uint32_t)drained;
         tstat_read(t_read, esp_timer_get_time());
 #else
         int count = display_local_get_touch(&tx, &ty);
