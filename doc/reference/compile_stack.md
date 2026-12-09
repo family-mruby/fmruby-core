@@ -45,14 +45,16 @@ FreeRTOS はタスクに切り替えるたびに、ここからハードウェ�
 範囲を「PSRAM の領域の底 〜 タスクの元のスタックの上端」にする。P4 では PSRAM (0x48..) が内蔵 RAM
 (0x4ff..) より下にあるので、この範囲は両方のスタックを含み、sp を移す前後のどの時点で割り込みが
 入っても監視に掛からない。PSRAM の領域の底より下へ溢れたときは、今までどおり監視が止める。
-範囲を書き換える一瞬だけ臨界区間に入る。
+範囲を書き換える一瞬だけ、自分のコアの割り込みを止める (切り替えの途中でタスクが外されるのを防ぐだけなので、
+コアをまたぐスピンロックは要らない。スピンロックは内蔵 RAM に置くことになる)。
 
 ### S3 (Xtensa)
 
-窓のあるレジスタ (window ABI) で sp を自前で移すのは難しいので、ESP-IDF のアセンブラの部品
-`esp_shared_stack_invoke_function` を借りる (グローバルの `xtensa_shared_stack`・
-`xtensa_shared_stack_callback` を読んで `callx4` で呼び、`xtensa_shared_stack_env` へ `longjmp` で戻る)。
-`esp_execute_shared_stack_function` と同じ手順で setjmp から呼び、塗りつぶしだけを起動時に移した。
+窓のあるレジスタ (window ABI) で sp を移す所は、ESP-IDF のアセンブラ `esp_shared_stack_invoke_function`
+(expression_with_stack_asm.S、15 行) を写した `fmrb_cs_xt_invoke` (変数から sp を読み、`callx4` で呼び、
+setjmp した所へ `longjmp` で戻る)。IDF のものを借りないのは、それが IDF 自身の変数 (内蔵 RAM に約 80 B) を
+読むため。写しは PSRAM に置いた自分の変数を読む。`esp_execute_shared_stack_function` と同じ手順で setjmp から
+呼び、塗りつぶしだけを起動時に移した。
 Xtensa の FreeRTOS が見るのは `pxStack` (下端) だけなので、コンパイルの間はそこを PSRAM の領域の底にする
 (S3 でも PSRAM 0x3c.. は内蔵 RAM 0x3fc.. より下)。longjmp の後に読む局所変数は volatile にしてある。
 
@@ -81,7 +83,10 @@ Xtensa の FreeRTOS が見るのは `pxStack` (下端) だけなので、コン�
 | NARYAv3 (S3) | PicoRuby demo (31,448 B、require 1 つ) | 0.22 秒で通る | 5,204 B |
 
 - 余りは、もうコンパイルの分を含まない (実行中の最深の値)。
-- 内蔵 RAM は、スタックには使わない。鍵 (mutex) の分だけ増える (100 B 弱)。
+- 静的な内蔵 RAM の増えは 0 (regress:size、S3・Tab5)。変数はすべて PSRAM (`FMRB_EXT_RAM_BSS_ATTR`)。
+  内蔵 RAM は鍵 (mutex) のヒープの分 (100 B 弱) だけ。
+- **静的な内蔵 RAM を増やさないために**: このファイルに変数を足すときは PSRAM に置く。IDF の部品を借りると、
+  その部品の変数がリンクされて内蔵 RAM が増えることがある (最初の版で S3 +120 B、regress:size が止めた)。
 - PSRAM はシステムのプールから 32 KB + 16 B。
 
 ## 関係するもの

@@ -144,7 +144,7 @@ Family mruby に取り込む。あわせて、アプリから使える gem の�
   を、新しい `setup_patch` (rakelib/setup.rake、git apply) で当てる。
 - ESP32 (P4・S3) では、コンパイルの間だけ同じタスクのスタックを PSRAM の 32 KB (システムのプール) へ移す
   (main/app/fmrb_compile_stack.c、仕組みは doc/reference/compile_stack.md)。内蔵 RAM はスタックに使わない。
-- 経過・測った値・撤回した案は report/y7.md。
+- 経過・測った値・撤回した案は report/y7.md。regress:full・リリースの構成のビルドを通し、2026-12-10 に 3.5.1 として公開した。
 
 ## 追従で得た知見 (Y1〜Y7)
 
@@ -176,6 +176,7 @@ Family mruby に取り込む。あわせて、アプリから使える gem の�
 - 実行中の Ruby から呼ばれるコンパイル (require・eval) は、VM のフレームの下から始まる。本体の読み込みが通っても
   require で溢れる (y7)。
 - IDF の `esp_execute_shared_stack_function` を PSRAM のスタックで使わない (y7、reference/compile_stack.md)。
+- IDF の部品を借りると、その部品の変数が内蔵 RAM に入ることがある。regress:size (同じ条件の比較) が見つけた (y7)。
 
 **速さ**
 - 新しい mruby はメソッドキャッシュなしだとメソッドの探しが古い版より遅い。ESP32 だけキャッシュなしだったので
