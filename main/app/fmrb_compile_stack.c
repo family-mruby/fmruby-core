@@ -18,8 +18,8 @@
 // pattern inside a critical section, and on the P4 a fill of PSRAM there
 // meeting a flash access from the other core hung both cores until the
 // hardware watchdog reset the board (seen at the third compile of a boot).
-// Here the fill is done once at boot, and the critical sections only move
-// the stack bounds. While on the shared stack the task's bounds span from
+// Here the fill is done once at boot, and interrupts are held off only while
+// the stack bounds move. While on the shared stack the task's bounds span from
 // the bottom of the shared stack to the top of its own (PSRAM is below
 // internal RAM on the P4), so an interrupt at any point of the switch finds
 // the stack pointer inside them.
@@ -34,6 +34,7 @@
 #include "sdkconfig.h"
 #include "fmrb_log.h"
 #include "fmrb_mem.h"
+#include "fmrb_attr.h"
 
 void fmrb_compile_stack_init(void);
 void mrc_run_on_compile_stack(void (*fn)(void *), void *arg);
@@ -49,17 +50,19 @@ void esp_hw_stack_guard_set_bounds(uint32_t sp_min, uint32_t sp_max);
 
 static const char *TAG = "compile_stack";
 
-static SemaphoreHandle_t s_owner; // one compile at a time on the shared stack
-static uint8_t *s_stack;          // 16-byte aligned bottom
-static uint8_t *s_top;            // 16-byte aligned top
-static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
+// In PSRAM, like everything of this file: no internal RAM but the mutex's.
+FMRB_EXT_RAM_BSS_ATTR static SemaphoreHandle_t s_owner; // one compile at a time on the shared stack
+FMRB_EXT_RAM_BSS_ATTR static uint8_t *s_stack;          // 16-byte aligned bottom
+FMRB_EXT_RAM_BSS_ATTR static uint8_t *s_top;            // 16-byte aligned top
 
 // Move the task's bounds: FreeRTOS reloads the stack guard and the
 // end-of-stack watchpoint from pxStack / pxEndOfStack at every switch-in,
 // and this sets them for the running moment too.
 static void set_task_bounds(StaticTask_t *tcb, void *lo, void *hi)
 {
-    portENTER_CRITICAL(&s_mux);
+    // Only this core's interrupts matter (they are what could switch the
+    // task out half-way); no spinlock, so nothing of this in internal RAM.
+    UBaseType_t mask = portSET_INTERRUPT_MASK_FROM_ISR();
 #if CONFIG_ESP_SYSTEM_HW_STACK_GUARD
     esp_hw_stack_guard_monitor_stop();
 #endif
@@ -72,7 +75,7 @@ static void set_task_bounds(StaticTask_t *tcb, void *lo, void *hi)
     esp_hw_stack_guard_set_bounds((uint32_t)lo, (uint32_t)hi);
     esp_hw_stack_guard_monitor_start();
 #endif
-    portEXIT_CRITICAL(&s_mux);
+    portCLEAR_INTERRUPT_MASK_FROM_ISR(mask);
 }
 
 // Call fn(arg) with sp at top; the old sp is kept in the first slot below top.
@@ -136,32 +139,56 @@ void mrc_run_on_compile_stack(void (*fn)(void *), void *arg)
 
 #elif defined(__XTENSA__)
 
-// The ESP32-S3. The switch itself is IDF's esp_shared_stack_invoke_function
-// (assembly: loads sp from xtensa_shared_stack, calls the callback with
-// callx4, then longjmps back to xtensa_shared_stack_env), driven here the way
-// esp_execute_shared_stack_function drives it, less the fill inside the
-// critical section. Window overflows during the compile spill the caller's
-// registers to the caller's own frames, which stay where they were. FreeRTOS
-// on Xtensa checks only pxStack (the low end), which moves to the bottom of
-// the shared stack for the compile; PSRAM is below internal RAM here too.
+// The ESP32-S3. The switch is a copy of ESP-IDF's esp_shared_stack_invoke_function
+// (components/esp_system/port/arch/xtensa/expression_with_stack_asm.S, Apache-2.0,
+// Espressif): load sp from a variable, call the callback with callx4, then
+// longjmp back to where the caller did setjmp. A copy, not IDF's, because IDF's
+// reads its own variables, which would put about 80 B in internal RAM; these
+// are in PSRAM. The window ABI is why it is assembly: no window rotation at
+// the switch. Window overflows during the compile spill the caller's registers
+// to the caller's own frames, which stay where they were. FreeRTOS on Xtensa
+// checks only pxStack (the low end), which moves to the bottom of the shared
+// stack for the compile; PSRAM is below internal RAM here too.
 #include <setjmp.h>
-
-extern StackType_t *xtensa_shared_stack;
-extern void (*xtensa_shared_stack_callback)(void);
-extern jmp_buf xtensa_shared_stack_env;
-extern bool xtensa_shared_stack_function_done;
-extern void esp_shared_stack_invoke_function(void);
 
 #define COMPILE_STACK_BYTES (32 * 1024)
 
 static const char *TAG = "compile_stack";
 
-static SemaphoreHandle_t s_owner; // one compile at a time on the shared stack
-static uint8_t *s_stack;          // 16-byte aligned bottom
-static uint8_t *s_top;            // 16-byte aligned top
-static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
-static void (*s_fn)(void *);
-static void *s_arg;
+// In PSRAM, like everything of this file: no internal RAM but the mutex's.
+FMRB_EXT_RAM_BSS_ATTR static SemaphoreHandle_t s_owner; // one compile at a time on the shared stack
+FMRB_EXT_RAM_BSS_ATTR static uint8_t *s_stack;          // 16-byte aligned bottom
+FMRB_EXT_RAM_BSS_ATTR static uint8_t *s_top;            // 16-byte aligned top
+FMRB_EXT_RAM_BSS_ATTR static void (*s_fn)(void *);
+FMRB_EXT_RAM_BSS_ATTR static void *s_arg;
+// Read by the assembly below.
+FMRB_EXT_RAM_BSS_ATTR __attribute__((used)) void *fmrb_cs_xt_sp;
+FMRB_EXT_RAM_BSS_ATTR __attribute__((used)) void (*fmrb_cs_xt_cb)(void);
+FMRB_EXT_RAM_BSS_ATTR __attribute__((used)) jmp_buf fmrb_cs_xt_env;
+FMRB_EXT_RAM_BSS_ATTR __attribute__((used)) volatile int fmrb_cs_xt_done;
+
+void fmrb_cs_xt_invoke(void);
+__asm__(
+    "    .text\n"
+    "    .literal_position\n"
+    "    .global fmrb_cs_xt_invoke\n"
+    "    .type   fmrb_cs_xt_invoke,@function\n"
+    "    .align  4\n"
+    "fmrb_cs_xt_invoke:\n"
+    "    movi    a0, 0\n"               // no window rotation here (see IDF)
+    "    movi    a6, fmrb_cs_xt_sp\n"
+    "    l32i    sp, a6, 0\n"           // the shared stack
+    "    movi    a12, fmrb_cs_xt_cb\n"
+    "    l32i    a12, a12, 0\n"
+    "    callx4  a12\n"                 // the compile
+    "    movi    a6, fmrb_cs_xt_done\n"
+    "    movi    a7, 1\n"
+    "    s32i    a7, a6, 0\n"
+    "    movi    a6, fmrb_cs_xt_env\n"
+    "    movi    a7, 0\n"
+    "    movi    a12, longjmp\n"
+    "    callx4  a12\n"                 // back to the setjmp, on the task's stack
+    "    ret\n");
 
 static void compile_stack_trampoline(void)
 {
@@ -170,12 +197,13 @@ static void compile_stack_trampoline(void)
 
 static void set_task_low_bound(StaticTask_t *tcb, void *lo)
 {
-    portENTER_CRITICAL(&s_mux);
+    // Only this core's interrupts matter; no spinlock in internal RAM.
+    UBaseType_t mask = portSET_INTERRUPT_MASK_FROM_ISR();
     tcb->pxDummy6 = lo;
 #if CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK
     vPortSetStackWatchpoint(lo);
 #endif
-    portEXIT_CRITICAL(&s_mux);
+    portCLEAR_INTERRUPT_MASK_FROM_ISR(mask);
 }
 
 void fmrb_compile_stack_init(void)
@@ -208,13 +236,13 @@ void mrc_run_on_compile_stack(void (*fn)(void *), void *arg)
     if ((uintptr_t)s_top <= (uintptr_t)lo) {
         s_fn = fn;
         s_arg = arg;
-        xtensa_shared_stack = (StackType_t *)(s_top - 16);
-        xtensa_shared_stack_callback = compile_stack_trampoline;
-        xtensa_shared_stack_function_done = false;
+        fmrb_cs_xt_sp = s_top - 16;
+        fmrb_cs_xt_cb = compile_stack_trampoline;
+        fmrb_cs_xt_done = 0;
         set_task_low_bound(tcb, s_stack);
-        setjmp(xtensa_shared_stack_env);
-        if (!xtensa_shared_stack_function_done) {
-            esp_shared_stack_invoke_function();
+        setjmp(fmrb_cs_xt_env);
+        if (!fmrb_cs_xt_done) {
+            fmrb_cs_xt_invoke();
         }
         set_task_low_bound(tcb, lo);
         s_fn = NULL;
