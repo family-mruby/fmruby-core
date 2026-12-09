@@ -1,6 +1,6 @@
 # M5Stack CoreP4X を Modern の仲間に足す
 
-> 状態: 進行中 | 更新: 2026-12-09 | CoreP4X (ESP32-P4、2.64 インチ 480x480 の正方形) を Modern の 1 機種として足す。C0 で実機にデスクトップ (report/c0.md)。C2 で CoreP4X だけ esp-hosted 2.12.1 にし、WiFi・BLE・遠隔操作が動いた (report/c2.md)。C1 で音・RTC が動き、タッチを INT で読む形にし、microSD・USB-A ホストを組んだ (report/c1.md)。なでる試し・USB 機器・SD カードはユーザの確認待ち、Asterism は端末の証明書待ち
+> 状態: 進行中 | 更新: 2026-12-09 | C0・C2・C1 済 (起動・480x480・WiFi/BLE (esp-hosted 2.x は CoreP4X だけ)・音・USB-A・時計・タッチは INT で読む、ユーザ確認済み)。残り: microSD の確認、電池の表示、C3 (回帰の道具・リリース)
 
 ## 目的
 
