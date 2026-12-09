@@ -1,6 +1,6 @@
 # M5Stack CoreP4X を Modern の仲間に足す
 
-> 状態: 進行中 | 更新: 2026-12-09 | CoreP4X (ESP32-P4、2.64 インチ 480x480 の正方形) を Modern の 1 機種として足す。C0 (sim の 480x480 と実機の起動・画面・タッチ) に着手
+> 状態: 進行中 | 更新: 2026-12-09 | CoreP4X (ESP32-P4、2.64 インチ 480x480 の正方形) を Modern の 1 機種として足す。C0 は実機でデスクトップが出るまで (report/c0.md)、タッチの確認が残る。C6 の拡張は esp_hosted 2.12.1 で版が合わない (C2 の前に決める)
 
 ## 目的
 
@@ -41,7 +41,9 @@ M5Stack CoreP4X を Family mruby の Modern の機種に加える。画面は 48
 
 ## 未確定事項
 
-- 480x480 で「高解像度の全画面アプリ」(fullscreen_hires) をどう扱うか (C0 で見て決める)。
+- 480x480 で「高解像度の全画面アプリ」(fullscreen_hires) をどう扱うか (案は report/c0.md 6 章。推奨は切り替えずに 480x480 を渡す今の動き)。
+- C6 の拡張の esp_hosted の版 (C6 は 2.12.1、ホストは 1.4.0): C6 を 1.4.0 のスレーブに書き換えるか、ホストを 2.x に上げるか (report/c0.md 7 章)。
+- NARYA v4 の sdkconfig.defaults も 360 MHz と書くが、v3.x のチップでは 400 MHz で動いているはず (report/c0.md 3 章)。
 - 実機の P4 のチップのリビジョンと、今の IDF の設定がそのまま使えるか (C0 で確かめる)。
   - M5Stack の見本 (M5CoreP4X-UserDemo) は **ESP-IDF 6.1.0** で作り、`CONFIG_ESP32P4_REV_MIN_300=y` (v3.0 以上)。
     よってチップは v3.x の見込みで、NARYAv4 (P4-Nano、v3.1、IDF v5.5.4 で動いている) と同じ側。Tab5 (v1.0) とは焼いたものを共用できない。
