@@ -17,6 +17,7 @@ typedef enum {
     FMRB_DISPLAY_MODE_HEADLESS,      // No display output
     FMRB_DISPLAY_MODE_TAB5_DSI,      // Tab5 MIPI-DSI panel, driven locally (Modern)
     FMRB_DISPLAY_MODE_NARYAV4_HDMI,  // NARYA v4 MIPI-DSI -> LT8912B -> HDMI (Modern)
+    FMRB_DISPLAY_MODE_COREP4X_DSI,   // CoreP4X 480x480 MIPI-DSI panel, driven locally (Modern)
     FMRB_DISPLAY_MODE_SDL2,          // SDL2 window (Linux simulation)
     FMRB_DISPLAY_MODE_ATOM_DISPLAY,  // M5Stack ATOM Display (HDMI)
     FMRB_DISPLAY_MODE_MAX
@@ -83,6 +84,27 @@ const fmrb_system_config_t* fmrb_kernel_get_config(void);
 #define FMRB_MODERN_STD_H   240
 #define FMRB_MODERN_HIGH_W  640
 #define FMRB_MODERN_HIGH_H  360
+/*
+ * The square screen of the M5Stack CoreP4X's 480x480 panel, shown 1:1
+ * (doc/corep4x). It is that board's only resolution, and one the Modern
+ * simulator can be set to; the 16:9 boards do not take it. No screen switches
+ * from or to it: a fullscreen app gets this screen as it is.
+ */
+#define FMRB_MODERN_SQUARE_W 480
+#define FMRB_MODERN_SQUARE_H 480
+
+/*
+ * The resolution a Modern machine starts at when system_conf names none of
+ * its own, and the one Shift held at boot brings back: the standard one,
+ * except on the CoreP4X, whose panel has only the square one.
+ */
+#if defined(FMRB_HW_COREP4X)
+#define FMRB_MODERN_DEFAULT_W FMRB_MODERN_SQUARE_W
+#define FMRB_MODERN_DEFAULT_H FMRB_MODERN_SQUARE_H
+#else
+#define FMRB_MODERN_DEFAULT_W FMRB_MODERN_STD_W
+#define FMRB_MODERN_DEFAULT_H FMRB_MODERN_STD_H
+#endif
 
 /*
  * Whether this build takes its screen from the two Modern resolutions: the
@@ -94,12 +116,14 @@ const fmrb_system_config_t* fmrb_kernel_get_config(void);
 #endif
 
 /**
- * @brief Whether width x height is one of the Modern resolutions.
+ * @brief Whether width x height is one of this machine's Modern resolutions:
+ *        426x240 and 640x360 on the 16:9 boards, 480x480 on the CoreP4X,
+ *        all three in the Modern simulator.
  */
 bool fmrb_kernel_modern_resolution(uint16_t width, uint16_t height);
 
 /**
- * @brief Boot this once at the standard Modern resolution, whatever
+ * @brief Boot this once at the default Modern resolution (FMRB_MODERN_DEFAULT_W/H), whatever
  *        system_conf says (the recovery key held at boot). The file is not
  *        changed. Only before the display is initialized; a no-op on builds
  *        without FMRB_MODERN_RESOLUTIONS.

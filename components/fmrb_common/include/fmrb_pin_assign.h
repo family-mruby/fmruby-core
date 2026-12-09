@@ -4,11 +4,11 @@
 #include "driver/gpio.h"
 
 // ============================================================
-// Pin assignments for Modern boards (ESP32-P4): TAB5 / NARYAv4
-// The two P4 boards share no pin but the microSD slot's, so they get a block
-// each. Both blocks must define the same macro names -- a board section that
-// leaves one out does not fail here, it fails in the pin manager (which is
-// how the ATOM section came to be unbuildable).
+// Pin assignments for Modern boards (ESP32-P4): TAB5 / NARYAv4 / COREP4X
+// The P4 boards share few pins, so they get a block each. Every block must
+// define the same macro names -- a board section that leaves one out does not
+// fail here, it fails in the pin manager (which is how the ATOM section came
+// to be unbuildable).
 // NOTE: in the Tab5 block, only the Keyboard / touch / backlight pins are
 // confirmed. Pins marked TODO are GPIO_NUM_NC placeholders until verified
 // against the Tab5 schematic; register_system_pin / HAL gpio calls skip NC
@@ -223,6 +223,125 @@
 #define FMRB_PIN_SD_SCLK       GPIO_NUM_NC
 #define FMRB_PIN_SD_MISO       GPIO_NUM_NC
 #define FMRB_PIN_SD_DETECT     GPIO_NUM_NC
+#define FMRB_PIN_GFX_SPI_MOSI  GPIO_NUM_NC
+#define FMRB_PIN_GFX_SPI_MISO  GPIO_NUM_NC
+#define FMRB_PIN_GFX_SPI_SCLK  GPIO_NUM_NC
+#define FMRB_PIN_GFX_SPI_CS    GPIO_NUM_NC
+#define FMRB_PIN_GFX_SPI_INTR  GPIO_NUM_NC
+#define FMRB_PIN_GFX_UART_TX   GPIO_NUM_NC
+#define FMRB_PIN_GFX_UART_RX   GPIO_NUM_NC
+#define FMRB_PIN_GFX_UART_RTS  GPIO_NUM_NC
+#define FMRB_PIN_GFX_UART_CTS  GPIO_NUM_NC
+#define FMRB_PIN_USB_POWER     GPIO_NUM_NC
+#define FMRB_PIN_STATUS_LED    GPIO_NUM_NC
+#define FMRB_PIN_ERROR_LED     GPIO_NUM_NC
+#define FMRB_PIN_WROVER_RESET  GPIO_NUM_NC
+#define FMRB_PIN_BUTTON_UP     GPIO_NUM_NC
+#define FMRB_PIN_BUTTON_DOWN   GPIO_NUM_NC
+#define FMRB_PIN_BUTTON_ENTER  GPIO_NUM_NC
+
+// ============================================================
+// Pin assignments for M5Stack CoreP4X (Stamp-P4X, ESP32-P4NRW32X)
+//
+// From M5Stack's CoreP4X documentation page (pin tables), the board bring-up
+// in M5GFX (managed_components/m5stack__m5gfx, board_M5CoreP4X) and
+// M5Unified, and the pin map of M5Stack's M5CoreP4X-UserDemo
+// (doc/corep4x/report/c0.md). The panel's power, reset and backlight, the
+// touch reset, the audio and speaker power, the USB host 5V and the microSD
+// power and detect are not GPIOs: they are pins of the M5IOE1 expander
+// (I2C 0x4F) on the internal bus.
+//
+// Pins occupied on the board but never driven by us:
+//   GPIO28-33, 35, 36, 41, 52  100M Ethernet PHY (IP101GRI, RMII + reset).
+//                             GPIO35 doubles as the BOOT strap.
+//   GPIO13 / GPIO49           infrared receiver / transmitter.
+//   GPIO24 / GPIO25           the USB-C host port (USB_PHY_SEL is burned so
+//                             that the debug port moved to GPIO26/27).
+//   MIPI-DSI, USB-A host      dedicated pads.
+// ============================================================
+#elif defined(FMRB_HW_COREP4X)
+
+// No keyboard accessory. The touch panel (CST3530, I2C 0x58) is on the
+// internal bus below, driven by LovyanGFX like the Tab5's; its reset is
+// M5IOE1 pin 8.
+#define FMRB_PIN_KBD_I2C_SDA   GPIO_NUM_NC
+#define FMRB_PIN_KBD_I2C_SCL   GPIO_NUM_NC
+#define FMRB_PIN_KBD_INT       GPIO_NUM_NC
+#define FMRB_PIN_TOUCH_I2C_SDA GPIO_NUM_11
+#define FMRB_PIN_TOUCH_I2C_SCL GPIO_NUM_9
+#define FMRB_PIN_TOUCH_INT     GPIO_NUM_1
+// The backlight is the M5IOE1's PWM (its pin 9), not a GPIO.
+#define FMRB_PIN_LCD_BACKLIGHT GPIO_NUM_NC
+
+// The internal I2C bus: M5IOE1 (0x4F), M5PM1 (0x6E), touch (0x58), ES8311
+// (0x18), ES7210 (0x40), RX8130CE (0x32), LSM6DS3TR-C (0x6A) -- and the C6
+// add-on's I2C lines. The display owns the bus and lends it out, as on the
+// other P4 boards.
+#define FMRB_PIN_I2C1_SDA      GPIO_NUM_11
+#define FMRB_PIN_I2C1_SCL      GPIO_NUM_9
+// I2C2 = PORT.A (Grove, yellow G18 / white G16). Its 5V is M5IOE1 pin 5
+// (doc/corep4x C1).
+#define FMRB_PIN_I2C2_SDA      GPIO_NUM_18
+#define FMRB_PIN_I2C2_SCL      GPIO_NUM_16
+
+// Restricted pins
+#define FMRB_PIN_RESTRICTED_BOOT    GPIO_NUM_35
+#define FMRB_PIN_RESTRICTED_JTAG    GPIO_NUM_NC
+// The USB-C debug port: the P4's USB-Serial-JTAG, moved to GPIO26/27 by the
+// USB_PHY_SEL eFuse M5Stack burns at the factory. Reserving them keeps a user
+// app from acquiring the pins and killing the serial console.
+#define FMRB_PIN_RESTRICTED_USB_DN  GPIO_NUM_26
+#define FMRB_PIN_RESTRICTED_USB_DP  GPIO_NUM_27
+// PSRAM is in package on the P4; no GPIO to reserve.
+#define FMRB_PIN_RESTRICTED_PSRAM0  GPIO_NUM_NC
+#define FMRB_PIN_RESTRICTED_PSRAM1  GPIO_NUM_NC
+#define FMRB_PIN_RESTRICTED_PSRAM2  GPIO_NUM_NC
+#define FMRB_PIN_RESTRICTED_STRAP1  GPIO_NUM_NC
+#define FMRB_PIN_RESTRICTED_STRAP2  GPIO_NUM_NC
+
+// microSD is on a SPI bus here (CS G50, MOSI G7, MISO G8, SCK G10), with its
+// power and card detect on the M5IOE1. It is brought up in doc/corep4x C1;
+// until then the pins stay NC, which the file HAL reads as "no slot".
+#define FMRB_PIN_SD_CS         GPIO_NUM_NC
+#define FMRB_PIN_SD_MOSI       GPIO_NUM_NC
+#define FMRB_PIN_SD_SCLK       GPIO_NUM_NC
+#define FMRB_PIN_SD_MISO       GPIO_NUM_NC
+#define FMRB_PIN_SD_DETECT     GPIO_NUM_NC
+
+// Audio: ES8311 (playback) + ES7210 (two microphones) on one I2S bus, the
+// AW8737A amplifier powered through the M5IOE1. Brought up in doc/corep4x
+// C1; the pins are named now so the pin manager keeps apps off them.
+#define FMRB_PIN_I2S_MCLK      GPIO_NUM_2
+#define FMRB_PIN_I2S_SCLK      GPIO_NUM_6
+#define FMRB_PIN_I2S_LRCK      GPIO_NUM_4
+#define FMRB_PIN_I2S_DOUT      GPIO_NUM_3   // P4 -> ES8311 (DSDIN)
+#define FMRB_PIN_I2S_DIN       GPIO_NUM_5   // ES7210 (SDOUT1) -> P4
+
+// Radio: the Stamp-AddOn C6 over SDIO (slot 1). esp_hosted takes the lines
+// from config/sdkconfig.defaults.corep4x; these name the same numbers for the
+// pin manager, which checks them against sdkconfig when it is built.
+#define FMRB_PIN_SDIO_CLK      GPIO_NUM_43
+#define FMRB_PIN_SDIO_CMD      GPIO_NUM_44
+#define FMRB_PIN_SDIO_D0       GPIO_NUM_45
+#define FMRB_PIN_SDIO_D1       GPIO_NUM_46
+#define FMRB_PIN_SDIO_D2       GPIO_NUM_47
+#define FMRB_PIN_SDIO_D3       GPIO_NUM_48
+#define FMRB_PIN_RADIO_EN      GPIO_NUM_42  // esp_hosted's reset line to the C6
+
+// The Ethernet PHY's lines (RMII and its reset). Never driven by us, but
+// wired on the board.
+#define FMRB_PIN_ETH_RMII_0    GPIO_NUM_28
+#define FMRB_PIN_ETH_RMII_1    GPIO_NUM_29
+#define FMRB_PIN_ETH_RMII_2    GPIO_NUM_30
+#define FMRB_PIN_ETH_RMII_3    GPIO_NUM_31
+#define FMRB_PIN_ETH_RMII_4    GPIO_NUM_32
+#define FMRB_PIN_ETH_RMII_5    GPIO_NUM_33
+#define FMRB_PIN_ETH_RMII_6    GPIO_NUM_36
+#define FMRB_PIN_ETH_RMII_7    GPIO_NUM_41
+#define FMRB_PIN_ETH_RMII_8    GPIO_NUM_52
+
+// Not applicable on this board (no WROVER child chip, no LEDs, no buttons --
+// the power button belongs to the M5PM1).
 #define FMRB_PIN_GFX_SPI_MOSI  GPIO_NUM_NC
 #define FMRB_PIN_GFX_SPI_MISO  GPIO_NUM_NC
 #define FMRB_PIN_GFX_SPI_SCLK  GPIO_NUM_NC

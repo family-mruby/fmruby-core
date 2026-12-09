@@ -373,6 +373,8 @@ void mrb_picoruby_fmrb_const_init_impl(mrb_state *mrb)
     mrb_define_const(mrb, const_module, "BOARD", mrb_str_new_cstr(mrb, "tab5"));
 #elif defined(FMRB_HW_NARYAV4)
     mrb_define_const(mrb, const_module, "BOARD", mrb_str_new_cstr(mrb, "naryav4"));
+#elif defined(FMRB_HW_COREP4X)
+    mrb_define_const(mrb, const_module, "BOARD", mrb_str_new_cstr(mrb, "corep4x"));
 #elif defined(FMRB_HW_ATOM_DISPLAY)
     mrb_define_const(mrb, const_module, "BOARD", mrb_str_new_cstr(mrb, "atom_display"));
 #elif defined(FMRB_HW_ATOMS3R)

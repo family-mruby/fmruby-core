@@ -923,6 +923,8 @@ size_t devctl_status_ident(char *out, size_t cap)
     const char *board = "tab5";
 #elif defined(FMRB_HW_NARYAV4)
     const char *board = "naryav4";
+#elif defined(FMRB_HW_COREP4X)
+    const char *board = "corep4x";
 #elif defined(FMRB_HW_ATOM_DISPLAY)
     const char *board = "atom_display";
 #elif defined(FMRB_HW_ATOMS3R)

@@ -36,8 +36,10 @@ static const char *TAG = "display_ppa";
  *   NARYA v4  1280x720 RGB888 landscape over HDMI (the LT8912B bridge takes
  *             nothing but RGB888). No rotation: the monitor is already
  *             landscape.
+ *   CoreP4X   480x480 RGB565, square, mounted upside down: the frame goes on
+ *             turned 180 degrees, 1:1 (the 480x480 screen fills it).
  *
- * Both are 1280x720 seen in landscape. The scale is not fixed: it is the
+ * The first two are 1280x720 seen in landscape. The scale is not fixed: it is the
  * largest whole number that fits the framebuffer handed to present() onto
  * that (display_scale_for) -- 3x for the 426x240 frame, which leaves a
  * one-pixel border at the ends of the long side, and 2x for the fullscreen
@@ -46,6 +48,9 @@ static const char *TAG = "display_ppa";
 #define DSI_FB_W   BOARD_DISPLAY_FB_W
 #define DSI_FB_H   BOARD_DISPLAY_FB_H
 #define DSI_FB_BPP BOARD_DISPLAY_FB_BPP
+#ifndef BOARD_DISPLAY_FB_ROTATED_180
+#define BOARD_DISPLAY_FB_ROTATED_180 0
+#endif
 #if BOARD_DISPLAY_FB_ROTATED
 #define LAND_W DSI_FB_H
 #define LAND_H DSI_FB_W
@@ -55,10 +60,11 @@ static const char *TAG = "display_ppa";
 #endif
 
 /* The two ways onto the panel this backend has: an unrotated RGB888 buffer
- * (NARYA v4) and a rotated RGB565 one (Tab5). A board with another
- * combination needs a third present path first. */
-#if !((BOARD_DISPLAY_FB_BPP == 3 && !BOARD_DISPLAY_FB_ROTATED) || \
-      (BOARD_DISPLAY_FB_BPP == 2 && BOARD_DISPLAY_FB_ROTATED))
+ * (NARYA v4) and an RGB565 one, turned 90 degrees (Tab5), 180 degrees
+ * (CoreP4X) or not at all. A board with another combination needs another
+ * present path first. */
+#if !((BOARD_DISPLAY_FB_BPP == 3 && !BOARD_DISPLAY_FB_ROTATED && !BOARD_DISPLAY_FB_ROTATED_180) || \
+      (BOARD_DISPLAY_FB_BPP == 2 && !(BOARD_DISPLAY_FB_ROTATED && BOARD_DISPLAY_FB_ROTATED_180)))
 #error "display_backend_ppa: unsupported panel frame buffer (board_display_conf.h)"
 #endif
 
@@ -476,7 +482,16 @@ static void ppa_present_patch(const uint16_t *block, int x0, int y0, int w, int 
                     ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
 }
 
-#else /* BOARD_DISPLAY_FB_BPP == 2: RGB565, rotated (Tab5) */
+#else /* BOARD_DISPLAY_FB_BPP == 2: RGB565, rotated (Tab5) or not (CoreP4X) */
+
+/* The SRM's turn from the logical picture to the panel's native buffer. */
+#if BOARD_DISPLAY_FB_ROTATED
+#define DSI_SRM_ROTATION PPA_SRM_ROTATION_ANGLE_90   /* landscape -> native portrait (Tab5) */
+#elif BOARD_DISPLAY_FB_ROTATED_180
+#define DSI_SRM_ROTATION PPA_SRM_ROTATION_ANGLE_180  /* a panel mounted upside down (CoreP4X) */
+#else
+#define DSI_SRM_ROTATION PPA_SRM_ROTATION_ANGLE_0
+#endif
 
 static void ppa_present(LGFX_Sprite *fb, size_t fb_size)
 {
@@ -492,11 +507,12 @@ static void ppa_present(LGFX_Sprite *fb, size_t fb_size)
 
     present_flush(fb_ptr, fb_size);
 
-    /* Scale and rotate to native portrait in one hardware pass, writing
+    /* Scale and rotate to the native buffer in one hardware pass, writing
      * directly into the DSI framebuffer (no CPU copy, and no M2C invalidate:
-     * the CPU never reads the SRM output). The rotated output is fb_h*scale
-     * (=720) wide and fb_w*scale high (1278 at 3x, 1280 at 2x), centred
-     * vertically in the 1280-high native framebuffer. */
+     * the CPU never reads the SRM output). On the Tab5 the rotated output is
+     * fb_h*scale (=720) wide and fb_w*scale high (1278 at 3x, 1280 at 2x),
+     * centred vertically in the 1280-high native framebuffer; on the CoreP4X
+     * the 480x480 frame covers the buffer 1:1. */
     const float scale = (float)display_scale_for(LAND_W, LAND_H, fb_w, fb_h);
     int out_x, out_y, out_w, out_h;
     dsi_image_rect(fb_w, fb_h, &out_x, &out_y, &out_w, &out_h);
@@ -519,8 +535,8 @@ static void ppa_present(LGFX_Sprite *fb, size_t fb_size)
     srm.out.block_offset_y = (uint32_t)out_y;
     srm.out.srm_cm         = PPA_SRM_COLOR_MODE_RGB565;
 
-    /* Logical landscape -> native portrait (confirmed on device) */
-    srm.rotation_angle = PPA_SRM_ROTATION_ANGLE_90;
+    /* Tab5: logical landscape -> native portrait (confirmed on device). */
+    srm.rotation_angle = DSI_SRM_ROTATION;
     srm.scale_x        = scale;
     srm.scale_y        = scale;
     srm.mirror_x       = false;
@@ -539,7 +555,8 @@ static void ppa_present(LGFX_Sprite *fb, size_t fb_size)
 }
 
 /* Cursor fast path: the same logical->native mapping the SRM rotation applies
- * (ANGLE_90): nx = off_x + iy, ny = off_y + imgH - 1 - ix. Writing the patch
+ * (ANGLE_90: nx = off_x + iy, ny = off_y + imgH - 1 - ix; ANGLE_180:
+ * nx = off_x + imgW - 1 - ix, ny = off_y + imgH - 1 - iy). Writing the patch
  * straight into the DSI buffer is what makes a cursor move cost a few KB
  * instead of a full frame, and it has to match the rotation exactly or the
  * cursor lands elsewhere than the frame it sits on. */
@@ -580,10 +597,19 @@ static void ppa_present_patch(const uint16_t *block, int x0, int y0, int w, int 
         for (int x = 0; x < w; x++) {
             uint16_t px = row[x];
             for (int dy = 0; dy < scale; dy++) {
-                int nx = off_x + (y0 + y) * scale + dy;
+                int iy = (y0 + y) * scale + dy;
                 for (int dx = 0; dx < scale; dx++) {
                     int ix = (x0 + x) * scale + dx;
+#if BOARD_DISPLAY_FB_ROTATED
+                    int nx = off_x + iy;
                     int ny = off_y + img_h_native - 1 - ix;
+#elif BOARD_DISPLAY_FB_ROTATED_180
+                    int nx = off_x + img_w_native - 1 - ix;
+                    int ny = off_y + img_h_native - 1 - iy;
+#else
+                    int nx = off_x + ix;
+                    int ny = off_y + iy;
+#endif
                     s_dsi_fb[(size_t)ny * DSI_FB_W + nx] = px;
                 }
             }
@@ -591,12 +617,23 @@ static void ppa_present_patch(const uint16_t *block, int x0, int y0, int w, int 
     }
 
     /* Write back the affected native rows so dirty cache lines cannot evict
-     * later over PPA-written frame data. Rows ny span
-     * [off_y + imgH - (x0+w)*S, off_y + imgH - x0*S). C2M writeback tolerates
-     * unaligned spans with the UNALIGNED flag. */
+     * later over PPA-written frame data. C2M writeback tolerates unaligned
+     * spans with the UNALIGNED flag. Rotated 90: rows ny span
+     * [off_y + imgH - (x0+w)*S, off_y + imgH - x0*S); 180:
+     * [off_y + imgH - (y0+h)*S, off_y + imgH - y0*S); unrotated:
+     * [off_y + y0*S, off_y + (y0+h)*S). */
+#if BOARD_DISPLAY_FB_ROTATED
     int span_row = off_y + img_h_native - (x0 + w) * scale;
+    int span_rows = w * scale;
+#elif BOARD_DISPLAY_FB_ROTATED_180
+    int span_row = off_y + img_h_native - (y0 + h) * scale;
+    int span_rows = h * scale;
+#else
+    int span_row = off_y + y0 * scale;
+    int span_rows = h * scale;
+#endif
     uint8_t *span = (uint8_t *)&s_dsi_fb[(size_t)span_row * DSI_FB_W];
-    size_t span_len = (size_t)(w * scale) * DSI_FB_W * 2;
+    size_t span_len = (size_t)span_rows * DSI_FB_W * 2;
     esp_cache_msync(span, span_len,
                     ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
 }

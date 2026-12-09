@@ -22,7 +22,7 @@
 #   ETC_DIR         where rake build:esp32 staged the generated /etc
 #                   (<build>/fmrb_etc)
 #   IDF_TARGET      esp32s3 / esp32p4
-#   FMRB_HW_TARGET  NARYAv3 / TAB5 / NARYAv4 / ATOM_DISPLAY / ATOMS3R / STICKS3
+#   FMRB_HW_TARGET  NARYAv3 / TAB5 / NARYAv4 / COREP4X / ATOM_DISPLAY / ATOMS3R / STICKS3
 
 if(NOT ETC_DIR)
     message(FATAL_ERROR "check_storage_inputs: ETC_DIR is not given")
@@ -36,6 +36,8 @@ set(FACTORY "${ETC_DIR}/system_conf.factory.toml")
 if(IDF_TARGET STREQUAL "esp32p4")
     if(FMRB_HW_TARGET STREQUAL "NARYAv4")
         set(EXPECTED "${SRC_DIR}/config/system_conf_naryav4.toml")
+    elseif(FMRB_HW_TARGET STREQUAL "COREP4X")
+        set(EXPECTED "${SRC_DIR}/config/system_conf_corep4x.toml")
     else()
         set(EXPECTED "${SRC_DIR}/config/system_conf_tab5.toml")
     endif()

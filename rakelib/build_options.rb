@@ -28,7 +28,7 @@ module FmrbBuildOptions
   # removed once FILE is written.
   LEGACY_EDITOR_FILE = "fmrb_editor_option"
   OVERRIDE = "BUILD_OPTS_OK"
-  MODERN_HW_TARGETS = %w[TAB5 NARYAv4].freeze
+  MODERN_HW_TARGETS = %w[TAB5 NARYAv4 COREP4X].freeze
 
   # Every option that changes what goes into the firmware, in the order the
   # messages list them. The values are what the build does with the

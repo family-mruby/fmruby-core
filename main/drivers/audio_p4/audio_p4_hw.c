@@ -163,6 +163,15 @@ static const audio_codec_if_t *board_codec_new(const audio_codec_ctrl_if_t *ctrl
 static fmrb_err_t audio_p4_hw_init(void) {
     if (s_hw_ready) return FMRB_OK;
 
+#if defined(FMRB_HW_COREP4X)
+    // The CoreP4X's codecs (ES8311 + ES7210) come in doc/corep4x C1. Until
+    // then nothing is opened: the Tab5 path below would take GPIO26/27 for
+    // I2S, and those are this board's USB console. The board boots silent;
+    // the APU task waits for a ready() that does not come.
+    FMRB_LOGW(TAG, "CoreP4X: codec not driven yet (doc/corep4x C1), no sound");
+    return FMRB_ERR_NOT_SUPPORTED;
+#endif
+
     // I2S TX + RX channels (master), standard Philips mode. Full duplex is not
     // a preference here but the wiring: both codecs sit on the one set of
     // clocks, and the two directions of a port can only be allocated together.

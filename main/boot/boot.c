@@ -49,8 +49,10 @@ void fmrb_compile_stack_init(void);
 #include "display_local_task.h"
 #endif
 #ifdef FMRB_HW_MODERN
-#if !defined(FMRB_HW_NARYAV4)
+#if !defined(FMRB_HW_NARYAV4) && !defined(FMRB_HW_COREP4X)
 #include "tab5_keyboard.h"
+#endif
+#if !defined(FMRB_HW_NARYAV4)
 #include "touch_task.h"
 #endif
 #include "audio_p4.h"
@@ -316,8 +318,9 @@ static void modern_radio_init_task(void *arg)
 {
     (void)arg;
 #if !defined(FMRB_HW_NARYAV4)
-    // Tab5 only: the C6's power rail hangs off PI4IO #2, which the display
-    // task switches, so the radio cannot come up before the display has. On
+    // Tab5: the C6's power rail hangs off PI4IO #2, which the display task
+    // switches, so the radio cannot come up before the display has (the
+    // CoreP4X waits too: its I2C expander is the display task's). On
     // NARYA v4 the C6's enable is a plain GPIO that esp_hosted drives itself
     // (CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE), so waiting here would only
     // couple the radio to a failure it has nothing to do with.
@@ -454,14 +457,16 @@ static bool init_hardware(void)
         FMRB_LOGW(TAG, "Failed to init P4 display, continuing without it");
     }
 
-#if !defined(FMRB_HW_NARYAV4)
-    // Tab5 only: the keyboard accessory and the body touch panel. NARYA v4
-    // has neither, and their drivers are not in that build at all.
+#if !defined(FMRB_HW_NARYAV4) && !defined(FMRB_HW_COREP4X)
+    // Tab5 only: the keyboard accessory. Neither NARYA v4 nor the CoreP4X
+    // has it, and its driver is not in their builds.
     ret = tab5_keyboard_init();
     if (ret != FMRB_OK) {
         FMRB_LOGW(TAG, "Failed to init Tab5 keyboard, continuing without it");
     }
-
+#endif
+#if !defined(FMRB_HW_NARYAV4)
+    // The body touch panel (Tab5, CoreP4X). NARYA v4 has none.
     ret = touch_task_init();
     if (ret != FMRB_OK) {
         FMRB_LOGW(TAG, "Failed to init touch, continuing without it");
@@ -542,6 +547,8 @@ void fmrb_os_init(void)
     FMRB_LOGI(TAG, "Running as a native Linux program - Development mode");
 #elif defined(CONFIG_IDF_TARGET_LINUX)
     FMRB_LOGI(TAG, "Running on Linux target - Development mode");
+#elif defined(FMRB_HW_COREP4X)
+    FMRB_LOGI(TAG, "Running on ESP32-P4 (M5Stack CoreP4X) - Production mode");
 #elif defined(CONFIG_IDF_TARGET_ESP32P4)
     FMRB_LOGI(TAG, "Running on ESP32-P4 (M5Stack Tab5) - Production mode");
 #elif defined(FMRB_HW_ATOMS3R)

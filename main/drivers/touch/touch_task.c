@@ -1,4 +1,5 @@
-// Tab5 GT911 touch input driver (trackpad mode).
+// Touch input driver (trackpad mode): the Tab5's GT911 / ST7123 and the
+// CoreP4X's CST3530, both read through display_local_get_touch().
 // Touch movement is relative: finger displacement is added to the current
 // cursor position, like a laptop trackpad or remote desktop touchpad.
 //
@@ -42,15 +43,20 @@ static const char *TAG = "touch";
 // Virtual display bounds before the screen size is known. The screen size
 // itself (sync_screen_size) is whichever resolution Config chose, or the
 // fullscreen high-resolution mode; this is only the start.
-#define TOUCH_VIRTUAL_W   FMRB_MODERN_STD_W
-#define TOUCH_VIRTUAL_H   FMRB_MODERN_STD_H
+#define TOUCH_VIRTUAL_W   FMRB_MODERN_DEFAULT_W
+#define TOUCH_VIRTUAL_H   FMRB_MODERN_DEFAULT_H
 
 // The panel's short side, which the virtual screen is scaled up to: panel
 // pixels per virtual pixel = TOUCH_PANEL_SHORT / virtual height (3 on the
-// 426x240 base screen, 2 on the 640x360 high-resolution one). Dividing the
+// 426x240 base screen, 2 on the 640x360 high-resolution one; 1 on the
+// CoreP4X, whose 480x480 panel shows its 480x480 screen 1:1). Dividing the
 // finger's movement by that keeps the cursor under the same physical distance
 // in both modes.
+#if defined(FMRB_HW_COREP4X)
+#define TOUCH_PANEL_SHORT 480
+#else
 #define TOUCH_PANEL_SHORT 720
+#endif
 
 // Hold this long without moving to press the button (drag start).
 // Taps must release within this window; 150 ms keeps drags snappy
@@ -160,6 +166,17 @@ static void touch_task(void *arg) {
             }
 
             if (g_state == TOUCH_STATE_IDLE) {
+#if defined(FMRB_HW_COREP4X)
+                // Bring-up evidence (doc/corep4x C0): where the first touches
+                // land on the panel, so a boot log shows the CST3530 answers
+                // and which way its axes run. A few lines, then quiet.
+                static int s_down_logged = 0;
+                if (s_down_logged < 16) {
+                    s_down_logged++;
+                    FMRB_LOGI(TAG, "touch down #%d at panel (%d, %d), %d point(s), cursor (%d, %d)",
+                              s_down_logged, (int)tx, (int)ty, count, g_cursor_x, g_cursor_y);
+                }
+#endif
                 // Touch down: record anchor and tap origin, decide later
                 g_anchor_tx = tx;
                 g_anchor_ty = ty;

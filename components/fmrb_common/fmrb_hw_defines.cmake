@@ -18,6 +18,8 @@
 #                          designed. Its pins are those of the bring-up
 #                          hardware it is modelled on, an ESP32-P4-Nano
 #                          (doc/naryav4/).
+#     FMRB_HW_COREP4X      M5Stack CoreP4X: a 480x480 square touch panel
+#                          (doc/corep4x/).
 #     FMRB_HW_ATOM_DISPLAY AtomS3 + Atom Display (Retro)
 #     FMRB_HW_ATOMS3R      M5Stack AtomS3R, an ESP32-S3 with a 128x128 LCD of
 #                          its own and no child chip (doc/headless_s3/)
@@ -85,6 +87,8 @@ function(fmrb_add_hw_defines)
         target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_HW_FAMILY_MODERN)
         if(FMRB_HW_TARGET STREQUAL "NARYAv4")
             target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_HW_NARYAV4)
+        elseif(FMRB_HW_TARGET STREQUAL "COREP4X")
+            target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_HW_COREP4X)
         else()
             target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_HW_TAB5)
         endif()
@@ -127,13 +131,15 @@ endfunction()
 
 # The board display interface implementation (main/drivers/display_local/
 # board/<name>/, see board_display.h there) for a firmware that composites
-# its own screen: tab5, naryav4, atoms3r or sticks3. Empty when the screen belongs to
+# its own screen: tab5, naryav4, corep4x, atoms3r or sticks3. Empty when the screen belongs to
 # a child chip (Retro) or there is no local display. The browser build uses
 # board/none and says so in wasm/CMakeLists.txt.
 function(fmrb_hw_board_display out_var)
     if(IDF_TARGET STREQUAL "esp32p4")
         if(FMRB_HW_TARGET STREQUAL "NARYAv4")
             set(${out_var} "naryav4" PARENT_SCOPE)
+        elseif(FMRB_HW_TARGET STREQUAL "COREP4X")
+            set(${out_var} "corep4x" PARENT_SCOPE)
         else()
             set(${out_var} "tab5" PARENT_SCOPE)
         endif()

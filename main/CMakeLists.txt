@@ -366,12 +366,14 @@ if(NOT IDF_TARGET STREQUAL "linux")
         # Touch panel and the Tab5 Keyboard accessory are Tab5 hardware.
         # NARYA v4 has neither -- its input comes over USB -- and leaving them
         # in would do more than log failures: tab5_keyboard claims I2C_NUM_0,
-        # which on that board is the display's bus.
+        # which on that board is the display's bus. The CoreP4X has a touch
+        # panel (same entry, display_local_get_touch) but no keyboard
+        # accessory.
         if(NOT FMRB_HW_TARGET STREQUAL "NARYAv4")
-            list(APPEND COMPONENT_SRCS
-                "drivers/touch/touch_task.c"
-                "drivers/tab5_keyboard/tab5_keyboard.c"
-            )
+            list(APPEND COMPONENT_SRCS "drivers/touch/touch_task.c")
+        endif()
+        if(NOT FMRB_HW_TARGET STREQUAL "NARYAv4" AND NOT FMRB_HW_TARGET STREQUAL "COREP4X")
+            list(APPEND COMPONENT_SRCS "drivers/tab5_keyboard/tab5_keyboard.c")
         endif()
         # Local audio: APU emulator + ES8388 codec (esp_codec_dev) over I2S
         # esp_app_format: esp_app_get_description() for the boot screen
@@ -553,7 +555,8 @@ elseif(IDF_TARGET STREQUAL "esp32p4")
     # The first configure (idf.py set-target) is given no board (the default
     # stands in for it); the build's own configure is (-DFMRB_HW_TARGET), and
     # there the table must be.
-    if(FMRB_HW_TARGET STREQUAL "TAB5" OR FMRB_HW_TARGET STREQUAL "NARYAv4")
+    if(FMRB_HW_TARGET STREQUAL "TAB5" OR FMRB_HW_TARGET STREQUAL "NARYAv4" OR
+       FMRB_HW_TARGET STREQUAL "COREP4X")
         set(FMRB_CKPT_TABLE_SRC
             ${CMAKE_CURRENT_LIST_DIR}/../tmp/ckpt_table/${FMRB_HW_TARGET}/fmrb_checkpoint_table.c)
         if(NOT EXISTS ${FMRB_CKPT_TABLE_SRC})
@@ -663,7 +666,7 @@ else()
 endif()
 
 # FMRB_HW_* board / chip-generation macros (FMRB_HW_MODERN + FMRB_HW_TAB5 /
-# FMRB_HW_NARYAV4 / FMRB_HW_ATOM_DISPLAY). Defined via the shared helper so
+# FMRB_HW_NARYAV4 / FMRB_HW_COREP4X / FMRB_HW_ATOM_DISPLAY). Defined via the shared helper so
 # every fmrb_pin_assign.h consumer (main, fmrb_hal, picoruby-esp32) selects
 # the same board section.
 include(${CMAKE_CURRENT_LIST_DIR}/../components/fmrb_common/fmrb_hw_defines.cmake)
@@ -671,6 +674,8 @@ fmrb_add_hw_defines()
 if(IDF_TARGET STREQUAL "esp32p4")
     if(FMRB_HW_TARGET STREQUAL "NARYAv4")
         message(STATUS "HW target: NARYAv4 (Modern, ESP32-P4 / HDMI, brought up on ESP32-P4-Nano)")
+    elseif(FMRB_HW_TARGET STREQUAL "COREP4X")
+        message(STATUS "HW target: COREP4X (Modern, ESP32-P4 / M5Stack CoreP4X, 480x480)")
     else()
         message(STATUS "HW target: TAB5 (Modern, ESP32-P4 / M5Stack Tab5)")
     endif()

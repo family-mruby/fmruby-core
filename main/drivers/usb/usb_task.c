@@ -734,8 +734,18 @@ static bool ensure_screen_size(void)
             return false;
         }
 #if defined(FMRB_HW_FAMILY_MODERN)
-        g_base_width = FMRB_MODERN_STD_W;
-        g_base_height = FMRB_MODERN_STD_H;
+        // The 16:9 screens scale from 426x240, so the pointer covers the same
+        // distance on the monitor at either. The square one (480x480) is its
+        // own base: measured against 426x240 its two axes would get two
+        // different scales.
+        if (conf->display_width == FMRB_MODERN_SQUARE_W &&
+            conf->display_height == FMRB_MODERN_SQUARE_H) {
+            g_base_width = conf->display_width;
+            g_base_height = conf->display_height;
+        } else {
+            g_base_width = FMRB_MODERN_STD_W;
+            g_base_height = FMRB_MODERN_STD_H;
+        }
 #else
         g_base_width = conf->display_width;
         g_base_height = conf->display_height;

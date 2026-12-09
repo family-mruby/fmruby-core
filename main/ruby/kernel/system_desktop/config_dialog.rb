@@ -121,7 +121,10 @@ module ConfigDialogMixin
   # size, the native program's machine definition has it (CFG_KBD_AUTO is
   # what tells the native program apart here), and Retro has one screen. The
   # kernel boots any other value as 426x240, so the row shows that for one.
-  CFG_RES_ROW = (FmrbConst::HW_FAMILY == "modern" && FmrbConst::BOARD != "wasm" && !CFG_KBD_AUTO)
+  # Not the CoreP4X either: its square panel has the one screen, 480x480
+  # (doc/corep4x), and the kernel boots it at that whatever the file says.
+  CFG_RES_ROW = (FmrbConst::HW_FAMILY == "modern" && FmrbConst::BOARD != "wasm" &&
+                 FmrbConst::BOARD != "corep4x" && !CFG_KBD_AUTO)
   CFG_RES_OPTIONS = ["426x240", "640x360"]
 
   # The tabs, in order: the label's string key. A page with no row left (the

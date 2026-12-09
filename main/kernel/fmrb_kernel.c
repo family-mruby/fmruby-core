@@ -102,6 +102,8 @@ static fmrb_display_mode_t parse_display_mode(const char* mode_str)
         return FMRB_DISPLAY_MODE_TAB5_DSI;
     } else if (strcmp(mode_str, "naryav4_hdmi") == 0) {
         return FMRB_DISPLAY_MODE_NARYAV4_HDMI;
+    } else if (strcmp(mode_str, "corep4x_dsi") == 0) {
+        return FMRB_DISPLAY_MODE_COREP4X_DSI;
     } else if (strcmp(mode_str, "sdl2") == 0) {
         return FMRB_DISPLAY_MODE_SDL2;
     } else if (strcmp(mode_str, "atom_display") == 0) {
@@ -121,6 +123,7 @@ static const char *display_mode_name(fmrb_display_mode_t mode)
     case FMRB_DISPLAY_MODE_HEADLESS:   return "headless";
     case FMRB_DISPLAY_MODE_TAB5_DSI:   return "tab5_dsi";
     case FMRB_DISPLAY_MODE_NARYAV4_HDMI: return "naryav4_hdmi";
+    case FMRB_DISPLAY_MODE_COREP4X_DSI: return "corep4x_dsi";
     case FMRB_DISPLAY_MODE_SDL2:       return "sdl2";
     case FMRB_DISPLAY_MODE_ATOM_DISPLAY: return "atom_display";
     default:                           return "unknown";
@@ -450,18 +453,18 @@ static bool read_system_config(void)
     g_system_config.display_margin_y = (uint8_t)fmrb_toml_get_int(conf, "display_margin_y",
                                                                     g_system_config.display_margin_y);
 #if defined(FMRB_MODERN_RESOLUTIONS)
-    // Modern is one of two resolutions (Config's Resolution row writes the
-    // two keys). Anything else -- a hand-edited file, a size from another
-    // machine -- would come up at a size nothing was made for: the standard
-    // one instead, and the file as it is.
+    // Modern is one of a few resolutions (Config's Resolution row writes the
+    // two keys; fmrb_kernel_modern_resolution says which this machine has).
+    // Anything else -- a hand-edited file, a size from another machine --
+    // would come up at a size nothing was made for: the default one instead,
+    // and the file as it is.
     if (!fmrb_kernel_modern_resolution(g_system_config.display_width,
                                        g_system_config.display_height)) {
-        FMRB_LOGW(TAG, "display %ux%u is not a Modern resolution (%dx%d or %dx%d); using %dx%d",
+        FMRB_LOGW(TAG, "display %ux%u is not a Modern resolution of this machine; using %dx%d",
                   (unsigned)g_system_config.display_width, (unsigned)g_system_config.display_height,
-                  FMRB_MODERN_STD_W, FMRB_MODERN_STD_H, FMRB_MODERN_HIGH_W, FMRB_MODERN_HIGH_H,
-                  FMRB_MODERN_STD_W, FMRB_MODERN_STD_H);
-        g_system_config.display_width = FMRB_MODERN_STD_W;
-        g_system_config.display_height = FMRB_MODERN_STD_H;
+                  FMRB_MODERN_DEFAULT_W, FMRB_MODERN_DEFAULT_H);
+        g_system_config.display_width = FMRB_MODERN_DEFAULT_W;
+        g_system_config.display_height = FMRB_MODERN_DEFAULT_H;
     }
 #endif
 
@@ -1327,24 +1330,37 @@ const fmrb_system_config_t* fmrb_kernel_get_config(void)
 
 bool fmrb_kernel_modern_resolution(uint16_t width, uint16_t height)
 {
-    return (width == FMRB_MODERN_STD_W && height == FMRB_MODERN_STD_H) ||
-           (width == FMRB_MODERN_HIGH_W && height == FMRB_MODERN_HIGH_H);
+    const bool square = width == FMRB_MODERN_SQUARE_W && height == FMRB_MODERN_SQUARE_H;
+#if defined(FMRB_HW_COREP4X)
+    // The 480x480 panel shown 1:1 is the only picture this board has.
+    return square;
+#else
+    const bool wide = (width == FMRB_MODERN_STD_W && height == FMRB_MODERN_STD_H) ||
+                      (width == FMRB_MODERN_HIGH_W && height == FMRB_MODERN_HIGH_H);
+#if defined(CONFIG_IDF_TARGET_LINUX)
+    // The Modern simulator stands in for every Modern board, the CoreP4X too.
+    return wide || square;
+#else
+    (void)square;
+    return wide;
+#endif
+#endif
 }
 
 void fmrb_kernel_force_standard_display(const char *why)
 {
 #if defined(FMRB_MODERN_RESOLUTIONS)
-    if (g_system_config.display_width == FMRB_MODERN_STD_W &&
-        g_system_config.display_height == FMRB_MODERN_STD_H) {
+    if (g_system_config.display_width == FMRB_MODERN_DEFAULT_W &&
+        g_system_config.display_height == FMRB_MODERN_DEFAULT_H) {
         FMRB_LOGI(TAG, "%s at boot: the screen is %dx%d already", why,
-                  FMRB_MODERN_STD_W, FMRB_MODERN_STD_H);
+                  FMRB_MODERN_DEFAULT_W, FMRB_MODERN_DEFAULT_H);
         return;
     }
     FMRB_LOGW(TAG, "%s at boot: starting at %dx%d this time (system_conf says %ux%u, "
-              "and is left as it is)", why, FMRB_MODERN_STD_W, FMRB_MODERN_STD_H,
+              "and is left as it is)", why, FMRB_MODERN_DEFAULT_W, FMRB_MODERN_DEFAULT_H,
               (unsigned)g_system_config.display_width, (unsigned)g_system_config.display_height);
-    g_system_config.display_width = FMRB_MODERN_STD_W;
-    g_system_config.display_height = FMRB_MODERN_STD_H;
+    g_system_config.display_width = FMRB_MODERN_DEFAULT_W;
+    g_system_config.display_height = FMRB_MODERN_DEFAULT_H;
 #else
     (void)why;
 #endif

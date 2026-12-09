@@ -26,7 +26,7 @@ if(IDF_TARGET STREQUAL "linux")
     set(PLATFORM_REQUIRES pthread log fmrb_msg fmrb_log fmrb_mem fmrb_cobs fmrb_common)
     set(PLATFORM_PRIV_REQUIRES )
 else()
-    set(FMRB_HW_TARGET "WROVER" CACHE STRING "Hardware target variant: WROVER, ATOM_DISPLAY, ATOMS3R, STICKS3, TAB5, NARYAv4")
+    set(FMRB_HW_TARGET "WROVER" CACHE STRING "Hardware target variant: WROVER, ATOM_DISPLAY, ATOMS3R, STICKS3, TAB5, NARYAv4, COREP4X")
     list(APPEND COMMON_SRCS
         "platform/esp32/fmrb_hal_time_esp32.c"
         "platform/esp32/fmrb_hal_gpio_esp32.c"
@@ -44,7 +44,7 @@ else()
         list(APPEND COMMON_SRCS "platform/esp32/fmrb_hal_link_local.c")
         message(STATUS "HW target: ATOM_DISPLAY (local Message Buffer link)")
     elseif(IDF_TARGET STREQUAL "esp32p4" OR FMRB_HW_TARGET IN_LIST FMRB_HW_MINI_TARGETS)
-        # Modern (TAB5 / NARYAv4) and the mini boards (AtomS3R, StickS3):
+        # Modern (TAB5 / NARYAv4 / COREP4X) and the mini boards (AtomS3R, StickS3):
         # monolithic, no WROVER. gfx
         # commands are consumed in-process by the local display task, so use
         # the local link (fmrb_hw_has_local_display).

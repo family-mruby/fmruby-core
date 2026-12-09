@@ -11,6 +11,8 @@
 //   board/tab5/     M5Stack Tab5: MIPI-DSI panel (three variants, probed over
 //                   I2C after a PI4IO power sequence), touch, headphone detect
 //   board/naryav4/  NARYA v4: LT8912B DSI-to-HDMI bridge, the board's I2C bus
+//   board/corep4x/  M5Stack CoreP4X: 480x480 MIPI-DSI panel (ST7102) and
+//                   CST3530 touch, powered through the M5IOE1 expander
 //   board/atoms3r/  M5Stack AtomS3R: 128x128 SPI panel (ST7735S or GC9107),
 //                   LP5562 backlight on the system I2C bus
 //   board/sticks3/  M5Stack StickS3: 135x240 SPI panel (ST7789P3) used
@@ -35,6 +37,8 @@
 //                            3: RGB888), and 1 when the picture goes on
 //                            rotated 90 degrees (a portrait panel shown
 //                            landscape)
+//   BOARD_DISPLAY_FB_ROTATED_180  1: the picture goes on turned 180 degrees
+//                            (a panel mounted upside down); 0 when absent
 //
 // The backlight has no function here: each board attaches its light (PWM,
 // LP5562, ...) to its LovyanGFX device in board_display_configure(), so the

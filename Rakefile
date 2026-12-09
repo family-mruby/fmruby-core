@@ -403,9 +403,10 @@ DEVICE_ARGS     = ENV["DEVICE_ARGS"].to_s
 
 # All targets (Retro esp32s3, Modern esp32p4, Linux) build in the single IDF
 # v5.5.4 container above. The HW target only selects the ESP32 chip:
-#   Modern (TAB5 = M5Stack Tab5, NARYAv4 = future board) -> esp32p4
+#   Modern (TAB5 = M5Stack Tab5, NARYAv4 = future board,
+#           COREP4X = M5Stack CoreP4X)                  -> esp32p4
 #   everything else (Retro)                              -> esp32s3
-MODERN_HW_TARGETS = %w[TAB5 NARYAv4]
+MODERN_HW_TARGETS = %w[TAB5 NARYAv4 COREP4X]
 HW_TARGET = ENV.fetch("FMRB_HW_TARGET", "").strip
 ESP_CHIP  = MODERN_HW_TARGETS.include?(HW_TARGET) ? "esp32p4" : "esp32s3"
 # Chip name as reported by esptool (used by check-port to match the device).
