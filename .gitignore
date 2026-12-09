@@ -6,6 +6,8 @@ sdkconfig
 sdkconfig.old
 sdkconfig.1
 dependencies.lock
+# The esp-hosted 2 boards' lock (CoreP4X; the top-level CMakeLists.txt)
+dependencies.hosted2.lock
 .vscode/*
 .claude/*
 main/ruby/kernel/mrb/*

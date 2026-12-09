@@ -30,6 +30,20 @@ include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 if(IDF_TARGET STREQUAL "linux")
     idf_build_set_property(IDF_COMPONENT_MANAGER 0)
 endif()
+# The esp-hosted line a board talks to its ESP32-C6 with (doc/corep4x/report/
+# c2.md). The C6 firmware is the board maker's and is not reflashed, so the
+# host follows it: the CoreP4X's C6 add-on runs esp-hosted 2.12, the Tab5's
+# and the P4-Nano's run 1.4. main/idf_component.yml picks esp_hosted and
+# esp_wifi_remote by FMRB_ESP_HOSTED_LINE (the component manager reads the
+# environment of this configure), and each line keeps a lock of its own, so
+# building one board never re-solves or rewrites the other's: the 1.4 boards
+# keep dependencies.lock as it was.
+if(FMRB_HW_TARGET STREQUAL "COREP4X")
+    set(ENV{FMRB_ESP_HOSTED_LINE} 2)
+    idf_build_set_property(DEPENDENCIES_LOCK dependencies.hosted2.lock)
+else()
+    set(ENV{FMRB_ESP_HOSTED_LINE} 1)
+endif()
 project(fmruby-core)
 
 # Generate storage image data directory (ESP32 only).

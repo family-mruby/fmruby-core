@@ -307,9 +307,12 @@ namespace :build do
     end
 
     # set-target must also receive SDKCONFIG_DEFAULTS so sdkconfig is generated
-    # correctly (it runs the first cmake configure).
+    # correctly (it runs the first cmake configure), and the board, which
+    # decides the esp-hosted line and so the components (and Kconfig) that
+    # configure sees (the top-level CMakeLists.txt).
     unless File.exist?('build/CMakeCache.txt')
-      sh "#{DOCKER_CMD} idf.py -DSDKCONFIG_DEFAULTS=\"#{sdkconfig_path}\" set-target #{ESP_CHIP}"
+      target_opt = hw_target.empty? ? '' : " -DFMRB_HW_TARGET=#{hw_target}"
+      sh "#{DOCKER_CMD} idf.py -DSDKCONFIG_DEFAULTS=\"#{sdkconfig_path}\"#{target_opt} set-target #{ESP_CHIP}"
     end
 
     # The storage image's generated /etc, into the build (ESP32_ETC_DIR):

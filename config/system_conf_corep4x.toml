@@ -15,17 +15,19 @@ debug_mode = true
 # the radio is on the C6 rather than on this chip:
 #   Modern (here) false = no BLE service. Nothing is advertised and nothing can
 #                        connect, but the C6 SDIO link is still raised when
-#                        wifi_auto_start is on -- only NimBLE's transport init
-#                        can raise it, and WiFi aborts without it (measured).
-#                        Frees ~16KB of internal RAM, not the ~75KB Retro frees.
-#                        To take the radio down as well, set wifi_auto_start
-#                        false too: then the C6 is left down entirely.
+#                        wifi_auto_start is on. On this board (esp-hosted 2.x)
+#                        the link comes up without NimBLE, and the C6's BT
+#                        controller stays off. To take the radio down as well,
+#                        set wifi_auto_start false too: then the C6 is left
+#                        down entirely.
 #   Retro          false = BLE never starts at all (one radio on the S3), and it
 #                        can be started later from the desktop menu.
 # Either way the change needs a reboot.
-# Off on this board until the C6 add-on's link is brought up (doc/corep4x C2).
-ble_auto_start = false
-wifi_auto_start = false  # P4: C6 runs BLE + WiFi together; needs ssid/password in wifi.toml
+# The C6 is an add-on: without it the link attempts time out (esp-hosted
+# retries for about 20 s) and the firmware runs on without the radios
+# (doc/corep4x/report/c2.md).
+ble_auto_start = true
+wifi_auto_start = true  # P4: C6 runs BLE + WiFi together; needs ssid/password in wifi.toml
 mouse_scale_x = 0.5
 mouse_scale_y = 0.5
 # Rows one notch of the mouse wheel scrolls (1-20).

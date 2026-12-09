@@ -4,8 +4,9 @@
 # (ST7102), CST3530 touch, and the ESP32-C6 radio on a separate add-on
 # (Stamp-AddOn C6, SDIO) -- doc/corep4x/. This file is a copy of
 # sdkconfig.defaults.naryav4 (the P4 board on the same side of the chip
-# revision split) that differs only where the boards do: the SDIO wiring to
-# the C6 and the flash suspend settings (see the end of the file).
+# revision split) that differs only where the boards do: the esp-hosted line
+# and the SDIO wiring to the C6, and the flash suspend settings (see the end
+# of the file).
 #
 # ESP32-P4 has NO built-in radio. Wireless is provided by an ESP32-C6
 # coprocessor over SDIO (like Tab5). BLE runs as host-only NimBLE on the P4
@@ -58,26 +59,36 @@ CONFIG_BT_NIMBLE_ROLE_OBSERVER=n
 CONFIG_BT_NIMBLE_NVS_PERSIST=y
 CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=512
 
-# --- esp_hosted: SDIO transport to ESP32-C6 (the Stamp-AddOn C6 wiring, from
-# M5Stack's M5CoreP4X-UserDemo pin map and its StampP4X esp_hosted config:
-# slot 1 on GPIO43-48, the C6's reset on GPIO42; none of these pins is used
-# by anything else on the board). Not brought up yet: doc/corep4x C2. ---
+# --- esp_hosted 2.x: SDIO transport to ESP32-C6. This board alone builds
+# with esp-hosted 2.12 (its C6 add-on ships with that firmware, and it is not
+# reflashed): main/idf_component.yml and the top-level CMakeLists.txt pick
+# the version, doc/corep4x/report/c2.md says why. The option names below are
+# 2.x's (the pins are per SDIO slot there).
+# The Stamp-AddOn C6 wiring, from M5Stack's M5CoreP4X-UserDemo pin map and
+# its StampP4X esp_hosted config: slot 1 on GPIO43-48, the C6's reset on
+# GPIO42, active high (measured in C0: the link came up with these); none of
+# these pins is used by anything else on the board. ---
 CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=y
+CONFIG_ESP_HOSTED_SDIO_SLOT_1=y
 CONFIG_ESP_HOSTED_SDIO_4_BIT_BUS=y
 CONFIG_ESP_HOSTED_SDIO_CLOCK_FREQ_KHZ=40000
-CONFIG_ESP_HOSTED_SDIO_PIN_CMD=44
-CONFIG_ESP_HOSTED_SDIO_PIN_CLK=43
-CONFIG_ESP_HOSTED_SDIO_PIN_D0=45
-# D1 is a derived symbol; the user-configurable one is the PRIV_ variant
-CONFIG_ESP_HOSTED_SDIO_PRIV_PIN_D1_4BIT_BUS=46
-CONFIG_ESP_HOSTED_SDIO_PIN_D2=47
-CONFIG_ESP_HOSTED_SDIO_PIN_D3=48
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CMD_SLOT_1=44
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CLK_SLOT_1=43
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D0_SLOT_1=45
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D1_4BIT_BUS_SLOT_1=46
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D2_4BIT_BUS_SLOT_1=47
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D3_4BIT_BUS_SLOT_1=48
 CONFIG_ESP_HOSTED_SDIO_OPTIMIZATION_RX_STREAMING_MODE=y
 CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE=42
-# Active high in M5Stack's own StampP4X configuration (unverified here: C2).
 CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_HIGH=y
+# The C6 is an add-on the board may be without: a link that fails must not
+# restart the P4 (2.x's default does), the firmware just goes on without the
+# radios, as it does on 1.4.
+CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE=n
 
-# --- esp_hosted: Bluetooth over hosted transport (vHCI) ---
+# --- esp_hosted: Bluetooth over hosted transport (vHCI). On 2.x the host
+# also starts the C6's BT controller (esp_hosted_bt_controller_init/enable,
+# main/drivers/ble/ble_task.c). ---
 CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE=y
 CONFIG_ESP_HOSTED_NIMBLE_HCI_VHCI=y
 
@@ -86,7 +97,7 @@ CONFIG_ESP_HOSTED_NIMBLE_HCI_VHCI=y
 # free list and internal RAM never comes back after a burst of traffic.
 CONFIG_ESP_HOSTED_USE_MEMPOOL=n
 
-# --- esp_wifi_remote: slave target selection (read by esp_hosted 1.4.0) ---
+# --- esp_wifi_remote: slave target and the hosted library ---
 CONFIG_SLAVE_IDF_TARGET_ESP32C6=y
 CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED=y
 

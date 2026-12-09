@@ -22,15 +22,31 @@ dependencies:
     version: "^1.3.0"
     rules:
       - if: "target == esp32p4"
-  # BLE via the ESP32-C6 coprocessor over SDIO (Modern/P4 only).
-  # Versions pinned to match the stock Tab5 C6 slave firmware (V1.4.1)
-  # and the M5Tab5-UserDemo reference configuration.
+  # WiFi and BLE via the ESP32-C6 coprocessor over SDIO (Modern/P4 only).
+  # The host must speak the C6 firmware's esp-hosted line, and the C6s are
+  # left with the firmware they ship with, so the version follows the board
+  # (FMRB_ESP_HOSTED_LINE, set by the top-level CMakeLists.txt from
+  # FMRB_HW_TARGET, which also gives each line its own lock file):
+  #   1  Tab5 and NARYA v4 (P4-Nano): 1.4.0 with esp_wifi_remote 0.8.5, to
+  #      match the stock Tab5 C6 slave firmware (V1.4.1) and the
+  #      M5Tab5-UserDemo reference configuration.
+  #   2  CoreP4X: its C6 add-on runs esp-hosted 2.12.1; the same version
+  #      here, and the esp_wifi_remote of M5Stack's CoreP4X demo (1.4.0,
+  #      the line that requires esp_hosted >= 2.11).
   espressif/esp_hosted:
-    version: "1.4.0"
+    matches:
+      - if: "$FMRB_ESP_HOSTED_LINE == 2"
+        version: "2.12.1"
+      - if: "$FMRB_ESP_HOSTED_LINE == 1"
+        version: "1.4.0"
     rules:
       - if: "target == esp32p4"
   espressif/esp_wifi_remote:
-    version: "0.8.5"
+    matches:
+      - if: "$FMRB_ESP_HOSTED_LINE == 2"
+        version: "1.4.0"
+      - if: "$FMRB_ESP_HOSTED_LINE == 1"
+        version: "0.8.5"
     rules:
       - if: "target == esp32p4"
   # mDNS so other machines can reach the device as <hostname>.local without
