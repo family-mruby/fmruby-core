@@ -152,8 +152,9 @@ class ServicesApp < FmrbApp
       return nil
     end
     entry.wake_in(Machine.board_millis, ms)
-    # Most wakes are asked for from on_event, which runs inside _spin -- and
-    # _spin does not return early on its own, so without this the callback
+    # Most wakes are asked for from on_event, which runs in the middle of a
+    # wait (_spin_wait resumes the same deadline after each callback), and the
+    # wait does not end early on its own, so without this the callback
     # would not be looked at until the current sleep ran out. With the idle
     # sleep at 30 s that turned a 200 ms chime into a 30 second one.
     request_early_update
@@ -600,7 +601,8 @@ class ServicesApp < FmrbApp
     Log.warn("services: #{entry.name} died unexpectedly (#{entry.death_count}); " \
              "restarting in #{RESTART_DELAY_MS} ms")
     entry.arm_restart(now, RESTART_DELAY_MS)
-    # The deadline was set from inside on_control, which runs inside _spin.
+    # The deadline was set from inside on_control, which runs in the middle of
+    # a wait (_spin_wait).
     request_early_update
     nil
   end
@@ -707,9 +709,10 @@ class ServicesApp < FmrbApp
   #
   # The load does NOT happen here. Loading a service means `require`, and
   # require compiles on a Sandbox task -- which needs the scheduler to run it,
-  # and cannot get it while this task sits inside _spin. on_control IS inside
-  # _spin (that is how control messages are delivered), so requiring from here
-  # hangs the host outright: Sandbox#load_file joins with no timeout, and the
+  # and could not get it while this task sat inside _spin. on_control used to
+  # run inside the C _spin (it now runs from _spin_wait in main_loop, see
+  # doc/launcher_curation/report/s1.md, and the deferred load is kept), and
+  # requiring from there hung the host outright: Sandbox#load_file joins with no timeout, and the
   # task it is waiting for never gets a turn. It works during on_create only
   # because that runs before the loop starts.
   #
