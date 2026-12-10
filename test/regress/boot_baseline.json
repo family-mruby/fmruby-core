@@ -182,6 +182,258 @@
         }
       }
     },
+    "corep4x": {
+      "board": "corep4x",
+      "firmware": "COREP4X",
+      "flashed": false,
+      "commit": null,
+      "version": "1",
+      "running_on": "ESP32-P4 (M5Stack CoreP4X)",
+      "reset": "CHIP_USB_UART_RESET",
+      "m1": {
+        "boot_start": {
+          "internal": 489916,
+          "largest": 434176,
+          "psram": 15271316
+        },
+        "mem_init": {
+          "internal": 489564,
+          "largest": 434176,
+          "psram": 15271316
+        },
+        "hw_init_start": {
+          "internal": 489564,
+          "largest": 434176,
+          "psram": 15271316
+        },
+        "gpio_led_proxy": {
+          "internal": 479452,
+          "largest": 434176,
+          "psram": 15271316
+        },
+        "littlefs_mount": {
+          "internal": 477000,
+          "largest": 434176,
+          "psram": 15271124
+        },
+        "fs_bench": {
+          "internal": 477000,
+          "largest": 434176,
+          "psram": 15271124
+        },
+        "usb_host": {
+          "internal": 465032,
+          "largest": 417792,
+          "psram": 15270652
+        },
+        "system_config": {
+          "internal": 426968,
+          "largest": 385024,
+          "psram": 15265840
+        },
+        "hal": {
+          "internal": 415784,
+          "largest": 376832,
+          "psram": 15265840
+        },
+        "file_sync": {
+          "internal": 415608,
+          "largest": 376832,
+          "psram": 15265840
+        },
+        "app_init": {
+          "internal": 415520,
+          "largest": 376832,
+          "psram": 15265840
+        },
+        "mp_init": {
+          "internal": 415432,
+          "largest": 376832,
+          "psram": 15265840
+        },
+        "host_task_entry": {
+          "internal": 390232,
+          "largest": 352256,
+          "psram": 15241772
+        },
+        "gfx_audio_init": {
+          "internal": 378396,
+          "largest": 335872,
+          "psram": 13856588
+        },
+        "host_ready": {
+          "internal": 378348,
+          "largest": 335872,
+          "psram": 13856144
+        },
+        "sd_mount": {
+          "internal": 375872,
+          "largest": 335872,
+          "psram": 13826392
+        },
+        "spawn:fmrb_kernel": {
+          "internal": 359040,
+          "largest": 319488,
+          "psram": 13826392
+        },
+        "spawn:system_desktop": {
+          "internal": 341148,
+          "largest": 303104,
+          "psram": 13814356
+        },
+        "spawn:Services": {
+          "internal": 312752,
+          "largest": 270336,
+          "psram": 13814356
+        },
+        "debugd": {
+          "internal": 333680,
+          "largest": 294912,
+          "psram": 13814356
+        },
+        "ble_nimble_port": {
+          "internal": 274044,
+          "largest": 233472,
+          "psram": 11927516
+        },
+        "ble_ready": {
+          "internal": 259280,
+          "largest": 221184,
+          "psram": 11927516
+        },
+        "ble": {
+          "internal": 259296,
+          "largest": 221184,
+          "psram": 11927516
+        },
+        "wifi_ready": {
+          "internal": 242916,
+          "largest": 204800,
+          "psram": 11917784
+        },
+        "wifi_rd": {
+          "internal": 239012,
+          "largest": 200704,
+          "psram": 11917784
+        }
+      },
+      "iram_free": 188392,
+      "psram_free": 11216480,
+      "tasks": {
+        "hw_proxy": {
+          "stack": 6144,
+          "free": 2708,
+          "active": true
+        },
+        "status_led": {
+          "stack": 3072,
+          "free": 868,
+          "active": true
+        },
+        "usb_host_lib": {
+          "stack": 4096,
+          "free": 2996,
+          "active": true
+        },
+        "hid_host": {
+          "stack": 5120,
+          "free": 2728,
+          "active": true
+        },
+        "audio_p4": {
+          "stack": 8192,
+          "free": 4240,
+          "active": true
+        },
+        "fmrb_host": {
+          "stack": 24576,
+          "free": 9852,
+          "active": true
+        },
+        "fmrb_kernel": {
+          "stack": 16384,
+          "free": 3528,
+          "active": true
+        },
+        "system_desktop": {
+          "stack": 16384,
+          "free": 3976,
+          "active": true
+        },
+        "debugd": {
+          "stack": 6144,
+          "free": 3632,
+          "active": true
+        },
+        "Services": {
+          "stack": 20480,
+          "free": 9060,
+          "active": true
+        },
+        "ble_fs": {
+          "stack": 8192,
+          "free": 7056,
+          "active": true
+        },
+        "wifi_mgr": {
+          "stack": 6144,
+          "free": 3812,
+          "active": true
+        }
+      },
+      "pools": {
+        "fmrb_kernel": {
+          "vm": "spx",
+          "used": 130352,
+          "free": 381256,
+          "total": 512000,
+          "peak": 130344,
+          "largest": 381256,
+          "frag": 1,
+          "exchw": "3/0"
+        },
+        "system_desktop": {
+          "vm": "mrb",
+          "used": 869776,
+          "free": 702696,
+          "total": 1572864,
+          "peak": 1084080,
+          "largest": 492536,
+          "frag": 693,
+          "exchw": "-"
+        },
+        "Services": {
+          "vm": "mrb",
+          "used": 460408,
+          "free": 587776,
+          "total": 1048576,
+          "peak": 526200,
+          "largest": 502432,
+          "frag": 37,
+          "exchw": "-"
+        }
+      },
+      "boot_seconds": 9.8,
+      "dumps": 3,
+      "tolerance": {
+        "m1_internal": 3584,
+        "m1_largest": 8192,
+        "m1_psram": 16384,
+        "iram_free": 512,
+        "stack_free": 256
+      },
+      "calibration": {
+        "runs": 5,
+        "at": "2026-12-10T10:29:40+09:00",
+        "spread": {
+          "m1_internal": 1680,
+          "m1_largest": 4096,
+          "m1_psram": 4,
+          "iram_free": 72,
+          "stack_free": 72
+        }
+      }
+    },
     "narya_v3": {
       "board": "narya_v3",
       "firmware": "NARYAv3",
@@ -1058,5 +1310,5 @@
     "iram_free": 1024,
     "stack_free": 384
   },
-  "commit": "2.1.0-1144-g0857213d-dirty,2.1.0-1133-gcf96814d-dirty,2.1.0-1096-g805113de-dirty,2.1.0-1158-gb6df7f28-dirty,2.1.0-1150-gad20bb6e-dirty"
+  "commit": "2.1.0-1144-g0857213d-dirty,1,2.1.0-1133-gcf96814d-dirty,2.1.0-1096-g805113de-dirty,2.1.0-1158-gb6df7f28-dirty,2.1.0-1150-gad20bb6e-dirty"
 }
