@@ -133,6 +133,14 @@ module Regress
                font_ja: true, conf: "system_conf_naryav4.toml", exclude: "storage_exclude_naryav4.txt",
                firmware: "NARYAv4",
                serial: { usb: "1a86:55d3", chip: "esp32p4", reset: "rts", baud: 115_200, flash_baud: 460_800 }),
+    # The CoreP4X's square 480x480 LCD, used at 1x (doc/corep4x). No
+    # high-resolution switch: every fullscreen app gets 480x480. Its serial
+    # is the P4's own USB-Serial-JTAG (USB-C, GPIO26/27) like the Tab5's;
+    # the values are not yet checked by regress:boot on the board.
+    Target.new(name: "corep4x", family: "modern", screen: [480, 480], hires: nil, margin: [0, 0], app: [386, 180],
+               font_ja: true, conf: "system_conf_corep4x.toml", exclude: "storage_exclude_corep4x.txt",
+               firmware: "COREP4X",
+               serial: { usb: "303a:1001", chip: "esp32p4", reset: "open", baud: 115_200, flash_baud: 115_200 }),
     Target.new(name: "wasm", family: "modern", screen: [426, 240], hires: [640, 360], margin: [0, 0], app: [386, 180],
                font_ja: true, conf: "system_conf_wasm.toml"),
     Target.new(name: "sticks3", family: "mini", screen: [240, 135], hires: nil, margin: [0, 0], app: [240, 135],
