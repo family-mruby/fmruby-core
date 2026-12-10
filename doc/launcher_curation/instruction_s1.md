@@ -14,7 +14,7 @@ components/fmrb_common/include/fmrb_task_config.h の FMRB_SYSTEM_APP_TASK_STACK
    要るなら、その区切りの中を細かく分ける (C の側で、深い所で backtrace を一度だけ出すなども可)。計測の行はコミットしない。
 2. 原因の見立て: C から Ruby を呼び返す入れ子 (ブロック付きの sort・each・C の gem からの yield、TOML/JSON の解析、
    文字列の整形 vsnprintf、ログ) の段数、大きい局所の配列を持つ C の関数 (-fstack-usage で数える) など。
-3. 直す: 利用者から見た動きを変えずに浅くする (例: 呼び返しの入れ子を外す書き方、C の大きい局所を static かプールへ)。
+3. 直す: 利用者から見た動きを変えずに浅くする (例: コールバックの入れ子を外す書き方、C の大きい局所を static かプールへ)。
    直したら同じ操作で最小の空きが 9 月の水準 (約 4.7 KB) かそれ以上に戻ることを示す。
 4. Spinel のデスクトップは対象外 (24 KB)。Retro (S3) の mruby のデスクトップを使っていないなら、同じ経路が S3 に効くかは読みで書く。
 

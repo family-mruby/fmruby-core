@@ -3,14 +3,14 @@
 > 対象: サブ (Opus) | 作業場所: fmruby-core の本体 checkout、ブランチ y8/patchify | 2026-12-11
 
 S1 (report/s1.md、d8d4f042、y8/patchify に取り込み済み) は、mruby のアプリの土台 (lib/gems/picoruby-fmrb-app の app.c と
-fmrb-app.rb) の `_spin` が呼び返しを C から呼ばず、`_spin_wait` で Ruby から呼ぶ形に変えた。すべての mruby のアプリのメッセージの
+fmrb-app.rb) の `_spin` がコールバックを C から呼ばず、`_spin_wait` で Ruby から呼ぶ形に変えた。すべての mruby のアプリのメッセージの
 受け方が変わる。ユーザ (2026-12-11): 差し戻しは不要だが、影響をもっと確認したい。範囲の狭い直しと比べてから残すかを決める。
 親の確認では rake regress・regress:screens は全部通り、regress:run の失敗は S1 より前からのデスクトップの +13.4 KB (L2/L2b) だけ。
 
 ## 1. 影響の確認 (sim。実機は別のサブが使っている)
 
 - `rake regress:live` (ゲームホスト・歩数・MIDI・音)。
-- 呼び返しの途中に別の Task が走るようになった点: シェル (shell_task) で打鍵・長い出力・Ctrl-C、services の通知音 (wake_in と
+- コールバックの途中に別の Task が走るようになった点: シェル (shell_task) で打鍵・長い出力・Ctrl-C、services の通知音 (wake_in と
   request_early_update)、サンドボックスの require を使うアプリ。前のビルド (S1 の前、`git stash` か worktree) と同じ操作で比べ、
   動きの違いを探す。
 - 入力の多いとき: sim でマウスの移動を大量に注入し (sim_input の move を数百)、デスクトップと mruby のアプリの CPU・`hid_lat`
