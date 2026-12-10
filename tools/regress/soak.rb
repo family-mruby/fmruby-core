@@ -399,7 +399,7 @@ module Regress
       def run
         t0 = Soak.now
         apps
-        groups = SR.scenario_for(@t)
+        groups = SR.scenario_for(@t, board: true)
         if @opts[:group]
           picked = @opts[:group].split(",").map(&:strip)
           named = groups.select { |pt, _| picked.include?(pt) }

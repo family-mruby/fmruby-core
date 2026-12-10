@@ -416,10 +416,15 @@ module Regress
       FileUtils.rm_f(LAUNCHER_CACHE) if @ours
     end
 
-    # The scenario's groups for a target: the apps its storage carries.
-    def scenario_for(t)
+    # The scenario's groups for a target: the apps its storage carries (on a
+    # flashed board, board: true, what its image carries: targets.rb
+    # image_carries?).
+    def scenario_for(t, board: false)
       SCENARIO.map do |pt, apps|
-        [pt, apps.select { |a| !a.start_with?("/app/") || t.carries?("flash#{a}", CORE) }]
+        [pt, apps.select do |a|
+          next true unless a.start_with?("/app/")
+          board ? t.image_carries?("flash#{a}", CORE) : t.carries?("flash#{a}", CORE)
+        end]
       end.reject { |_pt, apps| apps.empty? }
     end
 

@@ -25,7 +25,10 @@
 #           (theme, language), with the screen lines checked against `screen`
 #   exclude config/<exclude>: the board's storage_exclude list (nil: none).
 #           An app whose file the board leaves out is not drawn for it, so a
-#           new board's list says by itself which apps it runs.
+#           new board's list says by itself which apps it runs. The lists
+#           only the board's image reads (config/image_exclude_common.txt,
+#           image_exclude_<board>.txt) are not part of that: the sim has
+#           those apps. image_carries? reads them, for a flashed board.
 #   firmware FMRB_HW_TARGET of its ESP32 firmware (nil: no firmware, the
 #           browser build). rake regress:size builds every board that has one
 #   build   build options of that firmware beyond FIRMWARE_ENV (a board's
@@ -114,6 +117,30 @@ module Regress
       @excluded ||= File.readlines(File.join(core, "config", exclude)).map { |l| l.sub(/#.*/, "").strip }.reject(&:empty?)
       rel = file.sub(%r{\Aflash/}, "")
       @excluded.none? { |e| rel == e || rel.start_with?(e.chomp("/") + "/") }
+    end
+
+    # Whether the board's own storage image carries the file: carries? and
+    # the lists only the image reads (config/image_exclude_common.txt and
+    # image_exclude_<board>.txt, doc/launcher_curation: apps from the App
+    # Store, development tools sent over WiFi). For a tool that drives a
+    # flashed board; the sim and the scenes keep using carries?, since the
+    # simulator has those files. A target without firmware is carries?.
+    def image_carries?(file, core)
+      return false unless carries?(file, core)
+      return true if firmware.nil? || !file.start_with?("flash/")
+      @image_excluded ||= image_exclude_files(core).flat_map do |f|
+        File.readlines(f).map { |l| l.sub(/#.*/, "").strip }.reject(&:empty?)
+      end
+      rel = file.sub(%r{\Aflash/}, "")
+      @image_excluded.none? { |e| rel == e || rel.start_with?(e.chomp("/") + "/") }
+    end
+
+    # config/image_exclude_common.txt and this board's, those that exist (the
+    # board's is named like its storage_exclude list).
+    def image_exclude_files(core)
+      names = ["image_exclude_common.txt"]
+      names << exclude.sub(/\Astorage_exclude_/, "image_exclude_") if exclude
+      names.map { |n| File.join(core, "config", n) }.select { |f| File.file?(f) }
     end
   end
 
