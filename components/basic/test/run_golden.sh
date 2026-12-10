@@ -5,7 +5,8 @@
 # output (stdout) must match .expected byte for byte. Optional companions:
 #   NNN_name.input  lines handed to INPUT / LINPUT
 #   NNN_name.keys   characters queued for INKEY$
-#   NNN_name.rerun  name of a program the case SAVEs; it is listed and run again
+#   NNN_name.rerun  name of a program the case SAVEs; it is listed, run again
+#                   (saving itself once more) and listed again
 #
 # Usage: run_golden.sh [runner-binary] [case-filter]
 #   runner-binary  default: $BASIC_RUNNER or test/build/basic_runner
@@ -79,6 +80,10 @@ for bas in "$here"/golden/*.bas; do
       cat "$saved" 2>/dev/null
       echo "RERUN|"
       "$runner" "$saved" 2>/dev/null </dev/null
+      # The rerun saved it again under the same name: SAVE and reload has
+      # to be a fixed point, so this is the same text as SAVED.
+      echo "RESAVED|"
+      cat "$saved" 2>/dev/null
     } >>"$actual"
   fi
 

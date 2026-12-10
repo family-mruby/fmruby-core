@@ -414,7 +414,13 @@ size_t interpreter::decrunch_line(uint16_t index, char* out, size_t out_size) co
                         for (const char* p = kw->name; *p != '\0'; ++p) {
                             put(*p);
                         }
-                        put(' ');
+                        // REM and DATA keep everything after the keyword as
+                        // typed, spaces included (the raw payload that
+                        // follows), so a space added here would grow by one
+                        // on every SAVE and reload.
+                        if (tk != token::rem && tk != token::data) {
+                            put(' ');
+                        }
                     }
                 } else {
                     put(static_cast<char>(code[at]));
