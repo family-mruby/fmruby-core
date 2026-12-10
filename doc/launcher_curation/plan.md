@@ -1,6 +1,6 @@
 # 初めから入れるアプリを絞り、ほかはストアから入れる
 
-> 状態: 進行中 | 更新: 2026-12-10 | L0 済 (候補の表、report/l0.md)・ユーザが選んだ。L1 (像だけの除外とストアへの登録) に着手
+> 状態: 進行中 | 更新: 2026-12-10 | L0・L1 済。実機の像だけの除外 (config/image_exclude_common.txt) と、ストアの 24 本 (family-mruby-apps の feature/bundled-apps、未 push)。公開は次のリリースで
 
 ## 目的
 
