@@ -1,6 +1,6 @@
 # 初めから入れるアプリを絞り、ほかはストアから入れる
 
-> 状態: 進行中 | 更新: 2026-12-10 | L0〜L3 済 (L2b はランチャーの入口を「＋ストア」だけにし、削除で依存を聞く)。実機の像だけの除外 (config/image_exclude_common.txt) と、ストアの 24 本 (family-mruby-apps の feature/bundled-apps、未 push)。公開は次のリリースで
+> 状態: 進行中 | 更新: 2026-12-10 | L0〜L3 済 (L2b はランチャーの入口を「＋ストア」だけにし、削除で依存を聞く)。実機の像だけの除外 (config/image_exclude_common.txt) と、ストアの 25 本 (family-mruby-apps の feature/bundled-apps、未 push)。公開は次のリリースで
 
 ## 目的
 
@@ -39,6 +39,8 @@
   名指しの直し (instruction_l1.md、report/l1.md)
 - L1b: 本体からストアへ写す道具、RoboExplorer の手引きを端末へ (instruction_l1b.md)
 - L2: ランチャーの分類のタブ、ストアの入口と削除 (instruction_l2.md)
+- (2026-12-10) StackChan と StackChan Remote は組で、未完成なのでどこにも出さない (像・公開のブラウザ版・ストアのどれにも
+  無し。storage_exclude_common に入れた。sim と回帰の道具は使い続ける)。
 - L2b (済): ストアの入口は「＋ストア」だけ、ランチャーの削除でも依存を聞く (2026-12-10 ユーザ。タブとキーは L2 のまま。
   判定は FmrbAppDeps でストアと共有。Modern のデスクトップは L2 の後から +6.1 KB、うち 3.9 KB はシンボル表の段。report/l2b.md)
 - L5: Modern のデスクトップを Spinel にする (L2 で Modern の VM プールが +7.2 KB。問題が無ければ Spinel に、2026-12-10 ユーザ)
