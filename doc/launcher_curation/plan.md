@@ -39,7 +39,9 @@
   名指しの直し (instruction_l1.md、report/l1.md)
 - L1b: 本体からストアへ写す道具、RoboExplorer の手引きを端末へ (instruction_l1b.md)
 - L2: ランチャーの分類のタブ、ストアの入口と削除 (instruction_l2.md)
-- L3: wasm の hello 4 本を消す (回帰の道具・SDK の案内の付け替え)。L2 の後
+- L2b: ストアの入口は「＋ストア」だけ、ランチャーの削除でも依存を聞く (2026-12-10 ユーザ。タブとキーは L2 のまま)
+- L5: Modern のデスクトップを Spinel にする (L2 で Modern の VM プールが +7.2 KB。問題が無ければ Spinel に、2026-12-10 ユーザ)
+- L3 (済): wasm の hello 4 本を消す (回帰の道具・SDK の案内の付け替え)。L2 の後
 - L4: BASIC app demo の作り直し
 - 公開: 次のリリースで、ストアの登録とファームの像を一緒に出す
 
