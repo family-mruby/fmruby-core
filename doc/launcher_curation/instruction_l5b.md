@@ -15,6 +15,12 @@ L5 (report/l5.md) で、Spinel のデスクトップは Modern で機能がそ�
 3. **Modern (TAB5・NARYAv4・COREP4X、と sim の Modern) の既定を Spinel のデスクトップに** (L5 の
    scratchpad/l5_switch.patch か report 6 章の差分)。
 
+4. **デスクトップの VM プール** (components/fmrb_common/include/fmrb_mem_config.h の FMRB_MEM_POOL_SIZE_SYSTEM_APP):
+   ESP32 の Modern で、デスクトップが Spinel のとき (`FMRB_APP_ENGINE_DESKTOP_SPINEL`) だけ 1,536 KB → 1,024 KB。
+   mruby のデスクトップで組めば自動で 1,536 KB に戻ること (2026-12-10 ユーザ)。注釈に理由と数 (sim の使用量・Retro は
+   800 KB で動く・7 割の決まり) を書く。sim (Linux) の大きさは変えない。ランチャーの読み直しの直後の最大の使用量を sim で測って
+   report に書き、実機では起動ログの `pools` の行で後で確かめると書く。
+
 ## 速さの確かめ (受け入れ条件)
 
 sim の Modern で、mruby のデスクトップ・Spinel -O2・Spinel -Os の 3 つを、同じ操作で比べる: ランチャーを開いて描き終わるまで、
