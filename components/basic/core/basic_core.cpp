@@ -345,9 +345,76 @@ int32_t interpreter::find_line(uint16_t number) const noexcept {
     return -1;
 }
 
+// The program storage starts at the basic_config sizes and grows here, so a
+// long program is limited by the app's pool rather than by a fixed number.
+// Doubling keeps the copies rare; when the pool cannot give twice the size,
+// just what is needed is tried before giving up with OM. Only load() stores
+// lines, and nothing holds a pointer into the old blocks across it.
+namespace {
+
+void* grow_block(const basic_host_t& host, void* old_block, size_t old_bytes,
+                 size_t wanted_bytes, size_t needed_bytes, size_t* out_bytes) noexcept {
+    size_t bytes = wanted_bytes;
+    void* block = host.alloc(host.user, bytes);
+    if (!block && needed_bytes < wanted_bytes) {
+        bytes = needed_bytes;
+        block = host.alloc(host.user, bytes);
+    }
+    if (!block) {
+        return nullptr;
+    }
+    const uint8_t* from = static_cast<const uint8_t*>(old_block);
+    uint8_t* to = static_cast<uint8_t*>(block);
+    for (size_t i = 0; i < old_bytes; ++i) {
+        to[i] = from[i];
+    }
+    host.dealloc(host.user, old_block);
+    *out_bytes = bytes;
+    return block;
+}
+
+}  // namespace
+
+bool interpreter::grow_lines() noexcept {
+    constexpr uint32_t max_lines = 0xFFFF;  // line_count_ is 16 bit
+    if (line_capacity_ >= max_lines) {
+        return false;
+    }
+    uint32_t wanted = (line_capacity_ == 0) ? 64u : static_cast<uint32_t>(line_capacity_) * 2u;
+    if (wanted > max_lines) {
+        wanted = max_lines;
+    }
+    const uint32_t needed = static_cast<uint32_t>(line_capacity_) + 1u;
+    size_t bytes = 0;
+    void* block = grow_block(host_, lines_, sizeof(program_line) * line_count_,
+                             sizeof(program_line) * wanted, sizeof(program_line) * needed,
+                             &bytes);
+    if (!block) {
+        return false;
+    }
+    lines_ = static_cast<program_line*>(block);
+    line_capacity_ = static_cast<uint16_t>(bytes / sizeof(program_line));
+    return true;
+}
+
+bool interpreter::grow_code(uint32_t needed) noexcept {
+    uint32_t wanted = (code_capacity_ == 0) ? 1024u : code_capacity_ * 2u;
+    if (wanted < needed) {
+        wanted = needed;
+    }
+    size_t bytes = 0;
+    void* block = grow_block(host_, code_, code_used_, wanted, needed, &bytes);
+    if (!block) {
+        return false;
+    }
+    code_ = static_cast<uint8_t*>(block);
+    code_capacity_ = static_cast<uint32_t>(bytes);
+    return true;
+}
+
 bool interpreter::code_append(const uint8_t* code, uint16_t length,
                               uint32_t* out_offset) noexcept {
-    if (code_used_ + length > code_capacity_) {
+    if (code_used_ + length > code_capacity_ && !grow_code(code_used_ + length)) {
         return false;
     }
     *out_offset = code_used_;
@@ -391,7 +458,7 @@ bool interpreter::store_line(uint16_t number, const uint8_t* code, uint16_t leng
         lines_[index].length = length;
         return true;
     }
-    if (line_count_ >= line_capacity_) {
+    if (line_count_ >= line_capacity_ && !grow_lines()) {
         return raise(error_code::out_of_memory, -1);
     }
     for (uint16_t i = line_count_; i > index; --i) {

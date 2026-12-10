@@ -942,8 +942,11 @@ bool interpreter::listing(char* buf, size_t buf_size, size_t* out_len) noexcept 
         if (used + 8 >= buf_size) {
             return false;
         }
-        const size_t n = decrunch_line(i, buf + used, buf_size - used - 2);
-        if (n == 0) {
+        // decrunch_line cuts a line that does not fit, so a line that filled
+        // the room it was given counts as not fitting.
+        const size_t room = buf_size - used - 2;
+        const size_t n = decrunch_line(i, buf + used, room);
+        if (n == 0 || n + 1 >= room) {
             return false;
         }
         used += n;
@@ -966,15 +969,24 @@ bool interpreter::st_save() noexcept {
     if (!host_.program_write) {
         return raise_here(error_code::illegal_function_call);
     }
-    // The listing goes through the work buffer, which is already sized for a
-    // program line; a whole program needs its own block from the pool.
-    const size_t cap = code_capacity_ + line_count_ * 8u + 16u;
-    char* text = static_cast<char*>(host_.alloc(host_.user, cap));
-    if (!text) {
-        return raise_here(error_code::out_of_memory);
-    }
+    // A whole program needs its own block from the pool. Keywords spell out
+    // longer than their tokens, so the first guess is twice the tokens plus
+    // the line numbers, doubled until the listing fits.
+    size_t cap = static_cast<size_t>(code_used_) * 2u + line_count_ * 8u + 64u;
+    char* text = nullptr;
     size_t len = 0;
-    bool ok = listing(text, cap, &len);
+    bool ok = false;
+    for (uint8_t attempt = 0; attempt < 4 && !ok; ++attempt) {
+        if (text) {
+            host_.dealloc(host_.user, text);
+            cap *= 2u;
+        }
+        text = static_cast<char*>(host_.alloc(host_.user, cap));
+        if (!text) {
+            return raise_here(error_code::out_of_memory);
+        }
+        ok = listing(text, cap, &len);
+    }
     if (ok) {
         ok = host_.program_write(host_.user, present ? name : "", text);
     }
