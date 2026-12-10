@@ -132,6 +132,18 @@ uint16_t interpreter::mml_to_fmsq(const uint8_t* mml, uint8_t mml_len, uint8_t* 
         }
     };
 
+    // A new PLAY replaces the one still playing (known_differences #23), but
+    // the player only touches the channels the new sequence names, and
+    // loading it switches every channel back on. A voice the new string does
+    // not use would keep the note the old sequence left on it -- a held
+    // pulse or triangle note never ends by itself -- so switch those voices
+    // off first. This also is the whole of PLAY "": every voice goes quiet.
+    for (uint8_t ch = 0; ch < 3; ++ch) {
+        if (ch >= voices || voice[ch].len == 0) {
+            emit(fmsq_note_off(ch));
+        }
+    }
+
     // Parse one element of a voice; returns false when the voice is done.
     auto step_voice = [&](mml_voice& v, uint8_t ch) noexcept -> bool {
         while (v.pos < v.len) {
@@ -317,6 +329,18 @@ bool interpreter::st_play() noexcept {
     }
     host_.audio_play(host_.user, audio_buffer_, size);
     return true;
+}
+
+void interpreter::stop_sound() noexcept {
+    // audio_buffer_ is allocated by the first PLAY, so it doubles as "this
+    // program has played something". PLAY "" converts to note offs only.
+    if (!audio_buffer_ || !host_.audio_play) {
+        return;
+    }
+    const uint16_t size = mml_to_fmsq(nullptr, 0, audio_buffer_, audio_buffer_size);
+    if (size != 0) {
+        host_.audio_play(host_.user, audio_buffer_, size);
+    }
 }
 
 bool interpreter::st_beep() noexcept {

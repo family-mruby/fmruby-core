@@ -276,6 +276,9 @@ int main(int argc, char** argv) {
             } else {
                 std::printf("OK\n");
             }
+            // What the firmware does when the program is over (fmrb_basic_run):
+            // a program that played anything ends with every voice switched off.
+            basic.stop_sound();
             if (std::getenv("BASIC_ROUNDTRIP")) {
                 roundtrip(basic);
             }

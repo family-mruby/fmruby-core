@@ -426,15 +426,27 @@ void host_audio_beep(void* user) {
     }
 }
 
+static void beep_off() {
+    fmrb_audio_note_off_cmd_t off = {};
+    off.cmd_type = FMRB_AUDIO_CMD_NOTE_OFF;
+    off.channel = FMRB_APU_CH_PULSE1;
+    send_audio(&off, sizeof(off));
+}
+
 static void service_beep(basic_state* state) {
     if (state->beep_frames == 0) {
         return;
     }
     if (--state->beep_frames == 0) {
-        fmrb_audio_note_off_cmd_t off = {};
-        off.cmd_type = FMRB_AUDIO_CMD_NOTE_OFF;
-        off.channel = FMRB_APU_CH_PULSE1;
-        send_audio(&off, sizeof(off));
+        beep_off();
+    }
+}
+
+// A BEEP still sounding when the program ends is cut here rather than left on.
+static void stop_beep(basic_state* state) {
+    if (state->beep_frames != 0) {
+        state->beep_frames = 0;
+        beep_off();
     }
 }
 
@@ -685,6 +697,12 @@ fmrb_err_t fmrb_basic_run(basic_state_t* handle) {
         fmrb_task_delay_ms(16);
     }
     flush_output(state, false);
+
+    // The program is over and the app closes after this: what it played must
+    // not outlive it. PLAY runs on the audio side by itself, so a tune (or a
+    // held voice) would otherwise go on sounding into the next app.
+    state->core->stop_sound();
+    stop_beep(state);
 
     // 00_common memory design rule 4: every phase records what the interpreter
     // actually costs, so the task stack is sized from measurements.

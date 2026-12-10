@@ -373,6 +373,14 @@ public:
     uint32_t free_bytes() const noexcept;
 
     /**
+     * @brief Silence what PLAY started (the app is closing).
+     *
+     * Sends a sequence that only switches the three voices off. Does nothing
+     * when the program never played anything.
+     */
+    void stop_sound() noexcept;
+
+    /**
      * @brief Raise a BASIC error: print it, notify the host, remember it.
      * @param line_number line the error happened on, negative when unknown
      *        (load time), which suppresses the "IN nnn" part.
