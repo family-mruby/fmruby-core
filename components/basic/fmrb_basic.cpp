@@ -143,6 +143,12 @@ void host_sleep_ms(void* user, uint32_t ms) {
 #define SCAN_X      27
 #define SCAN_ENTER  40
 #define SCAN_SPACE  44
+// Esc has no character in the key table (main/drivers/usb/fmrb_keymap.c), so
+// the event arrives with character 0. Family BASIC's ESC key reads as
+// CHR$(27) from INKEY$; only the BASIC app gives it that character, which
+// leaves every other app's Esc as it was.
+#define SCAN_ESC    41
+#define FB_CODE_ESC 27
 
 // Bit layout of STICK / STRIG (core_spec sec 11).
 #define PAD_RIGHT   0x01
@@ -244,6 +250,8 @@ bool host_on_tick(void* user) {
                 if (subtype == HID_MSG_KEY_DOWN && key->character != 0) {
                     state->core_for_keys->push_key(fmrb_basic::unicode_to_fbcode(
                         static_cast<uint8_t>(key->character)));
+                } else if (subtype == HID_MSG_KEY_DOWN && key->scancode == SCAN_ESC) {
+                    state->core_for_keys->push_key(FB_CODE_ESC);
                 }
             } else if (subtype == HID_MSG_GAMEPAD_BUTTON_DOWN ||
                        subtype == HID_MSG_GAMEPAD_BUTTON_UP) {
@@ -426,15 +434,27 @@ void host_audio_beep(void* user) {
     }
 }
 
+static void beep_off() {
+    fmrb_audio_note_off_cmd_t off = {};
+    off.cmd_type = FMRB_AUDIO_CMD_NOTE_OFF;
+    off.channel = FMRB_APU_CH_PULSE1;
+    send_audio(&off, sizeof(off));
+}
+
 static void service_beep(basic_state* state) {
     if (state->beep_frames == 0) {
         return;
     }
     if (--state->beep_frames == 0) {
-        fmrb_audio_note_off_cmd_t off = {};
-        off.cmd_type = FMRB_AUDIO_CMD_NOTE_OFF;
-        off.channel = FMRB_APU_CH_PULSE1;
-        send_audio(&off, sizeof(off));
+        beep_off();
+    }
+}
+
+// A BEEP still sounding when the program ends is cut here rather than left on.
+static void stop_beep(basic_state* state) {
+    if (state->beep_frames != 0) {
+        state->beep_frames = 0;
+        beep_off();
     }
 }
 
@@ -685,6 +705,12 @@ fmrb_err_t fmrb_basic_run(basic_state_t* handle) {
         fmrb_task_delay_ms(16);
     }
     flush_output(state, false);
+
+    // The program is over and the app closes after this: what it played must
+    // not outlive it. PLAY runs on the audio side by itself, so a tune (or a
+    // held voice) would otherwise go on sounding into the next app.
+    state->core->stop_sound();
+    stop_beep(state);
 
     // 00_common memory design rule 4: every phase records what the interpreter
     // actually costs, so the task stack is sized from measurements.

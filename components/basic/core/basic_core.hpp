@@ -262,10 +262,15 @@ struct program_line {
     uint16_t length;  ///< token byte count, including the trailing eol token
 };
 
-/// Storage limits, all taken from the host pool by interpreter::init().
+/// Storage sizes, all taken from the host pool by interpreter::init().
 struct basic_config {
-    uint16_t line_capacity = 512;      ///< program lines
-    uint32_t code_capacity = 8192;     ///< crunched token bytes
+    /**
+     * Program lines and crunched token bytes to start with. They are not
+     * limits: load() grows both from the host pool as a program needs them,
+     * up to 65535 lines and what the pool can give.
+     */
+    uint16_t line_capacity = 512;
+    uint32_t code_capacity = 8192;     ///< see line_capacity
     uint16_t var_capacity = 96;        ///< distinct variable names
     uint32_t var_data_capacity = 8192; ///< variable and array storage bytes
     uint8_t for_depth = 16;            ///< nested FOR loops
@@ -373,6 +378,14 @@ public:
     uint32_t free_bytes() const noexcept;
 
     /**
+     * @brief Silence what PLAY started (the app is closing).
+     *
+     * Sends a sequence that only switches the three voices off. Does nothing
+     * when the program never played anything.
+     */
+    void stop_sound() noexcept;
+
+    /**
      * @brief Raise a BASIC error: print it, notify the host, remember it.
      * @param line_number line the error happened on, negative when unknown
      *        (load time), which suppresses the "IN nnn" part.
@@ -450,6 +463,9 @@ private:
     void delete_line(uint16_t number) noexcept;
     uint16_t lower_bound(uint16_t number) const noexcept;
     bool code_append(const uint8_t* code, uint16_t length, uint32_t* out_offset) noexcept;
+    // Grow the line table / token arena from the pool, keeping their contents.
+    bool grow_lines() noexcept;
+    bool grow_code(uint32_t needed) noexcept;
     /// Line table index for @p number, or -1 when there is no such line.
     int32_t find_line(uint16_t number) const noexcept;
 
