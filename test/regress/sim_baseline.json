@@ -62,7 +62,7 @@
             "total": 1566256,
             "stack_free": 14689
           },
-          "TinyGo hello": {
+          "TinyGo tour": {
             "used": 0,
             "total": 0,
             "stack_free": 15013
@@ -252,7 +252,7 @@
             "total": 1566256,
             "stack_free": 14695
           },
-          "TinyGo hello": {
+          "TinyGo tour": {
             "used": 0,
             "total": 0,
             "stack_free": 15011
