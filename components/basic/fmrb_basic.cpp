@@ -60,6 +60,13 @@ struct basic_state {
     uint8_t pad_trigger[2];
     uint8_t beep_frames;
 
+    // The app the sound commands are sent for. Kept here rather than read
+    // from fmrb_current(): a forced kill closes the state from the killer's
+    // task (see fmrb_basic_close).
+    fmrb_proc_id_t app_id;
+    // Set once fmrb_basic_run has switched the sound off at the end.
+    bool sound_stopped;
+
     char out_line[FMRB_BASIC_OUT_LINE_MAX];
     size_t out_len;
 };
@@ -370,21 +377,20 @@ void host_screen_palette(void* user, uint8_t attr, uint8_t backdrop, uint8_t c1,
 #define FMRB_BASIC_MUSIC_SLOT 15
 #define FMRB_BASIC_BEEP_FRAMES 6
 
-static fmrb_err_t send_audio(const void* payload, size_t size) {
-    fmrb_app_task_context_t* ctx = fmrb_current();
-    if (!ctx || size > FMRB_MAX_MSG_PAYLOAD_SIZE) {
+static fmrb_err_t send_audio(const basic_state* state, const void* payload, size_t size) {
+    if (size > FMRB_MAX_MSG_PAYLOAD_SIZE) {
         return FMRB_ERR_INVALID_PARAM;
     }
     fmrb_msg_t msg = {};
     msg.type = FMRB_MSG_TYPE_APP_AUDIO;
-    msg.src_pid = static_cast<fmrb_proc_id_t>(ctx->app_id);
+    msg.src_pid = state->app_id;
     msg.size = static_cast<uint32_t>(size);
     memcpy(msg.data, payload, size);
     return fmrb_msg_send(PROC_ID_HOST, &msg, 1000);
 }
 
 bool host_audio_play(void* user, const uint8_t* data, uint16_t len) {
-    (void)user;
+    const basic_state* state = static_cast<const basic_state*>(user);
     if (len == 0 || len > FMRB_AUDIO_CHUNK_MAX_TOTAL) {
         return false;
     }
@@ -405,7 +411,7 @@ bool host_audio_play(void* user, const uint8_t* data, uint16_t len) {
         header.chunk_len = static_cast<uint8_t>(chunk);
         memcpy(packet, &header, sizeof(header));
         memcpy(packet + sizeof(header), data + offset, chunk);
-        if (send_audio(packet, sizeof(header) + chunk) != FMRB_OK) {
+        if (send_audio(state, packet, sizeof(header) + chunk) != FMRB_OK) {
             FMRB_LOGE(TAG, "PLAY: audio chunk at %u dropped", (unsigned)offset);
             return false;
         }
@@ -416,7 +422,7 @@ bool host_audio_play(void* user, const uint8_t* data, uint16_t len) {
     play.cmd_type = FMRB_AUDIO_CMD_PLAY_SLOT;
     play.music_id = FMRB_BASIC_MUSIC_SLOT;
     play.instance = 0;  // MAIN: BGM. Sound effects use note_on (BEEP).
-    return send_audio(&play, sizeof(play)) == FMRB_OK;
+    return send_audio(state, &play, sizeof(play)) == FMRB_OK;
 }
 
 void host_audio_beep(void* user) {
@@ -428,17 +434,17 @@ void host_audio_beep(void* user) {
     note.volume = 10;
     note.duty = 2;
     note.sweep = 0;
-    if (send_audio(&note, sizeof(note)) == FMRB_OK) {
+    if (send_audio(state, &note, sizeof(note)) == FMRB_OK) {
         // The note is switched off a few frames later from the tick.
         state->beep_frames = FMRB_BASIC_BEEP_FRAMES;
     }
 }
 
-static void beep_off() {
+static void beep_off(const basic_state* state) {
     fmrb_audio_note_off_cmd_t off = {};
     off.cmd_type = FMRB_AUDIO_CMD_NOTE_OFF;
     off.channel = FMRB_APU_CH_PULSE1;
-    send_audio(&off, sizeof(off));
+    send_audio(state, &off, sizeof(off));
 }
 
 static void service_beep(basic_state* state) {
@@ -446,7 +452,7 @@ static void service_beep(basic_state* state) {
         return;
     }
     if (--state->beep_frames == 0) {
-        beep_off();
+        beep_off(state);
     }
 }
 
@@ -454,7 +460,7 @@ static void service_beep(basic_state* state) {
 static void stop_beep(basic_state* state) {
     if (state->beep_frames != 0) {
         state->beep_frames = 0;
-        beep_off();
+        beep_off(state);
     }
 }
 
@@ -638,6 +644,7 @@ basic_state_t* fmrb_basic_newstate(fmrb_app_task_context_t* ctx) {
     }
     memset(state, 0, sizeof(basic_state));
     state->mem_handle = ctx->mem_handle;
+    state->app_id = static_cast<fmrb_proc_id_t>(ctx->app_id);
 
     // The core is placement new'd into pool memory: no global operator new.
     state->core_storage = fmrb_malloc(ctx->mem_handle, sizeof(fmrb_basic::interpreter));
@@ -669,6 +676,14 @@ void fmrb_basic_close(basic_state_t* handle) {
         return;
     }
     if (state->core) {
+        // fmrb_basic_run switches the sound off when the program ends. An app
+        // killed by force never gets there (its task was deleted and this runs
+        // in the killer's task), and PLAY goes on by itself on the audio side,
+        // so do it here: the same PLAY "" sequence, sent for this app.
+        if (!state->sound_stopped) {
+            state->core->stop_sound();
+            stop_beep(state);
+        }
         state->core->~interpreter();
     }
     if (state->core_storage) {
@@ -711,6 +726,7 @@ fmrb_err_t fmrb_basic_run(basic_state_t* handle) {
     // held voice) would otherwise go on sounding into the next app.
     state->core->stop_sound();
     stop_beep(state);
+    state->sound_stopped = true;
 
     // 00_common memory design rule 4: every phase records what the interpreter
     // actually costs, so the task stack is sized from measurements.

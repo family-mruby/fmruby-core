@@ -136,6 +136,7 @@ bool interpreter::exec_statement() noexcept {
             return true;
 
         case token::rem:
+        case token::rem_quote:
             read_byte();
             skip_to_eol();
             return true;
