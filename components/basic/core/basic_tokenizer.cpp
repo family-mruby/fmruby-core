@@ -53,6 +53,13 @@ bool match_keyword(const uint8_t* src, size_t len, size_t pos, token* out_tk,
     return true;
 }
 
+/** Keywords whose operand is a line number (core_spec sec 6, v3_spec). */
+bool is_line_ref_keyword(token tk) noexcept {
+    return tk == token::goto_ || tk == token::gosub || tk == token::then ||
+           tk == token::return_ || tk == token::restore || tk == token::resume ||
+           tk == token::run;
+}
+
 }  // namespace
 
 int32_t interpreter::crunch_line(const uint8_t* src, size_t len, uint8_t* out,
@@ -292,11 +299,19 @@ size_t interpreter::decrunch_line(uint16_t index, char* out, size_t out_size) co
     const uint8_t* code = code_ + lines_[index].offset;
     const uint16_t length = lines_[index].length;
     uint16_t at = 0;
+    // A number right after GOTO, GOSUB, THEN, RETURN, RESTORE, RESUME or RUN
+    // (and each one after a ',' in an ON ... GOTO list) is a line number:
+    // 0..65535, written unsigned. Everywhere else a decimal literal is a
+    // 16-bit signed value and is written that way (core_spec sec 1).
+    enum class ref_state : uint8_t { none, expect, after };
+    ref_state line_ref = ref_state::none;
     while (at < length) {
         const token tk = static_cast<token>(code[at]);
         if (tk == token::eol) {
             break;
         }
+        const ref_state in_line_ref = line_ref;
+        line_ref = ref_state::none;
         switch (tk) {
             case token::number_hex: {
                 const uint16_t raw =
@@ -304,6 +319,9 @@ size_t interpreter::decrunch_line(uint16_t index, char* out, size_t out_size) co
                 put('&');
                 put('H');
                 put_hex(raw);
+                if (in_line_ref == ref_state::expect) {
+                    line_ref = ref_state::after;
+                }
                 at += 3;
                 break;
             }
@@ -311,7 +329,10 @@ size_t interpreter::decrunch_line(uint16_t index, char* out, size_t out_size) co
                 const uint16_t raw =
                     static_cast<uint16_t>(code[at + 1] | (code[at + 2] << 8));
                 const int16_t value = static_cast<int16_t>(raw);
-                if (value < 0) {
+                if (in_line_ref == ref_state::expect) {
+                    put_num(raw);
+                    line_ref = ref_state::after;  // a ',' may bring the next one
+                } else if (value < 0) {
                     put('-');
                     put_num(static_cast<uint32_t>(-static_cast<int32_t>(value)));
                 } else {
@@ -366,6 +387,13 @@ size_t interpreter::decrunch_line(uint16_t index, char* out, size_t out_size) co
                 ++at;
                 break;
             default: {
+                if (tk == token::comma) {
+                    if (in_line_ref == ref_state::after) {
+                        line_ref = ref_state::expect;
+                    }
+                } else if (is_line_ref_keyword(tk)) {
+                    line_ref = ref_state::expect;
+                }
                 if (is_keyword(tk)) {
                     // LOAD? is LOAD followed by PRINT: '?' is PRINT's shorthand
                     // and crunches to that token. Printing "LOAD PRINT" back

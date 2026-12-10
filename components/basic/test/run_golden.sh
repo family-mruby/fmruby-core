@@ -5,6 +5,7 @@
 # output (stdout) must match .expected byte for byte. Optional companions:
 #   NNN_name.input  lines handed to INPUT / LINPUT
 #   NNN_name.keys   characters queued for INKEY$
+#   NNN_name.rerun  name of a program the case SAVEs; it is listed and run again
 #
 # Usage: run_golden.sh [runner-binary] [case-filter]
 #   runner-binary  default: $BASIC_RUNNER or test/build/basic_runner
@@ -65,6 +66,20 @@ for bas in "$here"/golden/*.bas; do
     "$runner" "$bas" "$input" >"$actual" 2>/dev/null
   else
     "$runner" "$bas" >"$actual" 2>/dev/null </dev/null
+  fi
+
+  # A case with NNN_name.rerun saved a program under the name in that file:
+  # the saved text and the output of running it again are part of the
+  # expectation, so SAVE -> load -> run has to behave the same.
+  rerun="$here/golden/$name.rerun"
+  if [ -f "$rerun" ]; then
+    saved="$progdir/$(head -n 1 "$rerun").bas"
+    {
+      echo "SAVED|"
+      cat "$saved" 2>/dev/null
+      echo "RERUN|"
+      "$runner" "$saved" 2>/dev/null </dev/null
+    } >>"$actual"
   fi
 
   # Byte for byte comparison: trailing newlines are part of the expectation.
