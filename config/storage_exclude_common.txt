@@ -34,3 +34,11 @@ usr/share/sprites/walk_scroller
 # stays: Asterism::Transfer reads it only on a build with neither
 # Digest::SHA256 nor MbedTLS::Digest.
 usr/share/asterism/transfer/transfer.rb
+
+# StackChan and StackChan Remote, one unfinished pair: shown nowhere (no
+# board image, no published browser bundle, not in the App Store) until they
+# are done. The regression tools keep using them in the simulator.
+app/demo/stackchan.app.rb
+app/demo/stackchan.app.toml
+app/demo/stackchan_remote.app.rb
+app/demo/stackchan_remote.app.toml

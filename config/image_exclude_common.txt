@@ -28,10 +28,6 @@ app/demo/piano.app.rb
 app/demo/piano.app.toml
 app/demo/weather.app.rb
 app/demo/weather.app.toml
-app/demo/stackchan.app.rb
-app/demo/stackchan.app.toml
-app/demo/stackchan_remote.app.rb
-app/demo/stackchan_remote.app.toml
 app/demo/i2c_kbd.app.rb
 app/demo/i2c_kbd.app.toml
 app/demo/led_matrix.app.rb
