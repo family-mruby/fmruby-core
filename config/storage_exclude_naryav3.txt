@@ -51,7 +51,7 @@ app/demo/body_sound.app.toml
 app/demo/body_sound.toml
 app/demo/imu_graph.app.rb
 app/demo/imu_graph.app.toml
-app/python/pybench.app.py    # measurement and test apps (not in the launcher)
+app/python/pybench.app.py    # a measurement app (not in the launcher)
 app/python/pybench.app.toml
-app/tool/gpio_viewer.app.rb
-app/tool/gpio_viewer.app.toml
+# The GPIO viewer is in every board's image since doc/launcher_curation L1:
+# it reads the S3's pins as it does the P4's (FmrbHw.pin_count).

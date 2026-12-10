@@ -1,0 +1,107 @@
+# What no board's storage image carries, beyond config/storage_exclude_*.txt.
+#
+# Read by: the top-level CMakeLists.txt only, for every board (then
+# config/image_exclude_<target>.txt for the board, when there is one). That
+# makes build/storage.bin and build/storage_root, which rake flash:app_sync
+# compares with the board. tools/regress/targets.rb (image_carries?) reads it
+# for a tool that drives a board. Not read by: the simulator, the native
+# program, the browser bundle (rakelib/wasm.rake) or the regression scenes,
+# which all keep these files.
+#
+# Paths are relative to the storage root, one per line, # starts a comment.
+# The files stay in git (doc/launcher_curation). The apps below are installed
+# from the App Store (family-mruby-apps) on a board that wants them; the
+# development tools are sent over WiFi when they are wanted
+# (ruby tools/fmrb_rd_fs.rb <IP> extra app/debug).
+#
+# An app that only Modern ships is listed here too: Retro's image does not
+# have it to begin with (storage_exclude_naryav3.txt).
+
+# Tools
+app/tool/smf_player.app.rb
+app/tool/smf_player.app.toml
+
+# Demos
+app/demo/midi_apu.app.rb
+app/demo/midi_apu.app.toml
+app/demo/piano.app.rb
+app/demo/piano.app.toml
+app/demo/weather.app.rb
+app/demo/weather.app.toml
+app/demo/stackchan.app.rb
+app/demo/stackchan.app.toml
+app/demo/stackchan_remote.app.rb
+app/demo/stackchan_remote.app.toml
+app/demo/i2c_kbd.app.rb
+app/demo/i2c_kbd.app.toml
+app/demo/led_matrix.app.rb
+app/demo/led_matrix.app.toml
+app/demo/body_sound.app.rb
+app/demo/body_sound.app.toml
+app/demo/body_sound.toml
+app/demo/imu_graph.app.rb
+app/demo/imu_graph.app.toml
+
+# Games
+app/game/shooter.app.rb
+app/game/shooter.app.toml
+usr/share/sprites/shooter     # shooter's pictures (no other app reads them)
+app/game/raycaster.app.rb
+app/game/raycaster.app.toml
+app/game/robo_explorer
+app/game/othello
+app/game/board
+app/game/mahjong
+usr/share/sounds/voice/mahjong/default   # the mahjong table's bundled voices
+
+# The RPG demo, but for the three pictures the PicoRuby demo and the Python
+# demo borrow from its folder (RPG_DIR in demo/picoruby.app.rb and
+# python/python.app.py). Without its .app.toml the folder is no app, so the
+# launcher does not list it.
+app/game/rpg_demo/rpg_demo.app.rb
+app/game/rpg_demo/rpg_demo.app.toml
+app/game/rpg_demo/bgm.fmsq
+app/game/rpg_demo/generate_bgm.rb
+app/game/rpg_demo/generate_player_sheet.rb
+app/game/rpg_demo/generate_tiles.rb
+app/game/rpg_demo/generate_world.rb
+app/game/rpg_demo/player_left_0.png
+app/game/rpg_demo/player_left_1.png
+app/game/rpg_demo/player_right_0.png
+app/game/rpg_demo/player_right_1.png
+app/game/rpg_demo/player_up_0.png
+app/game/rpg_demo/player_up_1.png
+app/game/rpg_demo/world.map.bin
+app/game/rpg_demo/world.map.json
+
+# BASIC samples (Maze, sample_12, stays)
+app/basic/sample_11_shoot.app.bas
+app/basic/sample_11_shoot.app.toml
+app/basic/sample_13_music.app.bas
+app/basic/sample_13_music.app.toml
+
+# Modern's apps (their guides in usr/share/doc stay and say where to get them)
+app/modern/ai_helper.app.rb
+app/modern/ai_helper.app.toml
+app/modern/ai_helper
+app/modern/chat.app.rb
+app/modern/chat.app.toml
+app/modern/chat.icon
+app/modern/chat.png
+app/modern/chat
+app/modern/imu.app.rb
+app/modern/imu.app.toml
+app/modern/mic_spectrum.app.rb
+app/modern/mic_spectrum.app.toml
+app/modern/video_play.app.rb
+app/modern/video_play.app.toml
+
+# The sample MIDI files: smf_player, midi_apu and the debug tools read them,
+# and all of them are out of the image.
+usr/share/sounds/midi
+
+# Development and measurement tools, not in the store: sent over WiFi when
+# wanted (fmrb_rd_fs.rb extra app/debug, extra app/python/pybench.app.py ...).
+app/debug
+app/python/pybench.app.py
+app/python/pybench.app.toml

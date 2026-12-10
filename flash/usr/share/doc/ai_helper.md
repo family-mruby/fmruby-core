@@ -1,7 +1,8 @@
 # AI Helper: making apps with an AI to ask
 
-The AI Helper (/app/modern/ai_helper.app.rb) asks an AI about programs. The
-answers come from an AI, not a person. The AI runs on a PC your family set
+The AI Helper asks an AI about programs. A board does not come with it:
+install it from the App Store (AI Helper; the browser build has it already).
+The answers come from an AI, not a person. The AI runs on a PC your family set
 up (the tutor); this machine talks only to that tutor and holds no key for
 any AI service. The window is in Japanese; the names below are its
 buttons in English.

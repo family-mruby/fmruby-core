@@ -1,7 +1,8 @@
 # Chat: talking in rooms with your family and friends
 
-Chat (/app/modern/chat.app.rb) lets a set group of people talk in rooms, in
-text. The messages are kept by a chat host your family set up, so you can
+Chat lets a set group of people talk in rooms, in text. A board does not
+come with it: install it from the App Store (Chat; the browser build has it
+already). The messages are kept by a chat host your family set up, so you can
 read on from where you were when you open it later. The window is in
 Japanese; the names below are its words in English.
 
