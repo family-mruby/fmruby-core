@@ -240,24 +240,36 @@ static mrb_value mrb_fmrb_app_init(mrb_state *mrb, mrb_value self)
     return self;
 }
 
-// Dispatch HID event to Ruby on_event() method
-bool dispatch_hid_event_to_ruby(mrb_state *mrb, mrb_value self, const fmrb_msg_t *msg)
+// What _spin does with one message. The Ruby callback a message asks for is
+// not called from here: _spin hands it back (the method's name, its argument
+// in @_spin_arg) and FmrbApp#_spin_wait calls it. Called from C, a callback
+// would run in a VM of its own on the C stack -- a second mrb_vm_exec frame
+// (3.7 KB on the P4 since the mruby of 2026-12) under _spin and the message
+// it holds -- and the deepest event handler of the 16 KB desktop task left
+// 780 bytes of its stack (doc/launcher_curation/report/s1.md).
+typedef enum {
+    SPIN_NEXT,  // handled here, or nothing to do: keep waiting
+    SPIN_CALL,  // hand a callback back to Ruby
+    SPIN_END,   // end the wait
+} spin_step_t;
+
+// The event Hash of a HID message, for FmrbApp#_dispatch_event. Not inlined
+// (nor app_control_call): _spin's own frame stays small, and only one of the
+// two is on the stack at a time.
+static __attribute__((noinline)) spin_step_t
+hid_event_hash(mrb_state *mrb, mrb_value self, const fmrb_msg_t *msg, mrb_value *out)
 {
-    //FMRB_LOGI(TAG, "=== dispatch_hid_event_to_ruby START ===");
     if (msg->size < 1) {
         FMRB_LOGW(TAG, "HID event message too small: size=%d", msg->size);
-        return false;
+        return SPIN_END;
     }
 
     fmrb_hid_event_t ev;
     if (!fmrb_hid_event_decode(msg->data, msg->size, &ev)) {
         FMRB_LOGW(TAG, "Undecodable HID event: subtype=%d size=%d",
                   msg->data[0], msg->size);
-        return false;
+        return SPIN_END;
     }
-
-    //Save GC arena before creating objects
-    int ai = mrb_gc_arena_save(mrb);
 
     // A pointer's place comes from the kernel in window coordinates. The app
     // draws in the area it owns (the origin of its @gfx, doc/codebase_tidy
@@ -353,87 +365,15 @@ bool dispatch_hid_event_to_ruby(mrb_state *mrb, mrb_value self, const fmrb_msg_t
             break;
 
         default:
-            goto cleanup;
+            return SPIN_NEXT;
     }
 
 #undef HID_SET_TYPE
 #undef HID_SET_INT
 #undef HID_SET
 
-    #if 0
-    // Call Ruby on_event(event_hash) - picoruby standard pattern
-    FMRB_LOGI(TAG, "=== BEFORE mrb_funcall ===");
-    if (mrb->c && mrb->c->ci) {
-        // Dump previous frame (ci-1) if exists
-        size_t ci_offset = (char*)mrb->c->ci - (char*)mrb->c->cibase;
-        if (ci_offset >= 48) {
-            mrb_callinfo *prev_ci = (mrb_callinfo*)((char*)mrb->c->ci - 48);
-            FMRB_LOGI(TAG, "Previous frame (ci-1):");
-            app_debug_log_proc_details(mrb, prev_ci->proc, TAG);
-        }
-
-        // Dump current frame (ci)
-        FMRB_LOGI(TAG, "Current frame (ci):");
-        app_debug_log_proc_details(mrb, mrb->c->ci->proc, TAG);
-
-        // Dump call stack
-        app_debug_dump_callstack(mrb, TAG);
-    } else {
-        FMRB_LOGE(TAG, "mrb->c or mrb->c->ci is NULL");
-    }
-    check_mrb_ci_valid(mrb, "before_funcall");
-    #endif
-
-    // Guard: skip if VM context is invalid
-    if (!mrb->c || !mrb->c->ci) {
-        FMRB_LOGE(TAG, "mrb->c or mrb->c->ci is NULL, skip on_event");
-        goto cleanup;
-    }
-
-    // Execute on_event directly.
-    // Note: Object#method is not available in mruby (CRuby-only).
-    // _dispatch_event runs the frame's handling (close button, reload) and
-    // then the app's on_event hook.
-    mrb_funcall(mrb, self, "_dispatch_event", 1, event_hash);
-
-    #if 0
-    FMRB_LOGI(TAG, "=== AFTER mrb_funcall ===");
-
-    // Log ci->proc detailed information using debug helper
-    if (mrb->c && mrb->c->ci) {
-        // Dump previous frame (ci-1) if exists
-        size_t ci_offset = (char*)mrb->c->ci - (char*)mrb->c->cibase;
-        if (ci_offset >= 48) {
-            mrb_callinfo *prev_ci = (mrb_callinfo*)((char*)mrb->c->ci - 48);
-            FMRB_LOGI(TAG, "Previous frame (ci-1):");
-            app_debug_log_proc_details(mrb, prev_ci->proc, TAG);
-        }
-
-        // Dump current frame (ci)
-        FMRB_LOGI(TAG, "Current frame (ci):");
-        app_debug_log_proc_details(mrb, mrb->c->ci->proc, TAG);
-
-        // Dump call stack
-        app_debug_dump_callstack(mrb, TAG);
-    } else {
-        FMRB_LOGE(TAG, "mrb->c or mrb->c->ci is NULL");
-    }
-
-    check_mrb_ci_valid(mrb, "after_funcall");
-    #endif
-
-    // Check for exception - picoruby standard pattern
-    if (mrb->exc) {
-        FMRB_LOGE(TAG, "Exception in on_event()");
-        mrb_print_error(mrb);
-        mrb->exc = NULL;
-        return false;
-    }
-
-cleanup:
-    //FMRB_LOGI(TAG, "=== dispatch_hid_event_to_ruby END ===");
-    mrb_gc_arena_restore(mrb, ai);
-    return true;
+    *out = event_hash;
+    return SPIN_CALL;
 }
 
 // Is something already queued for this app? Read without consuming it, so a
@@ -515,41 +455,169 @@ extern void fmrb_app_checkpoint_calls(mrb_state *mrb);
 extern void fmrb_app_checkpoint_untaken(mrb_state *mrb, const char *reason);
 #endif
 
+// The callback an APP_CONTROL message asks for (*mid, *arg), or what was
+// done with it here.
+static __attribute__((noinline)) spin_step_t
+app_control_call(mrb_state *mrb, mrb_value self, fmrb_app_task_context_t *ctx,
+                 const fmrb_msg_t *msg, mrb_sym *mid, mrb_value *arg)
+{
+    mrb_value data_str = mrb_str_new(mrb, (const char*)msg->data, msg->size);
+    struct RClass *msgpack_mod = mrb_module_get(mrb, "MessagePack");
+    mrb_value data_hash = mrb_funcall(mrb, mrb_obj_value(msgpack_mod),
+                                      "unpack", 1, data_str);
+    if (!mrb_hash_p(data_hash)) {
+        return SPIN_NEXT;
+    }
+    mrb_value cmd_val = mrb_hash_get(mrb, data_hash, mrb_str_new_cstr(mrb, "cmd"));
+    if (!mrb_string_p(cmd_val)) {
+        return SPIN_NEXT;
+    }
+    const char* cmd = mrb_str_to_cstr(mrb, cmd_val);
+
+    if (strcmp(cmd, "resize") == 0) {
+        // Update the instance variables here; FmrbApp#_spin_resize lays out
+        // the user area and calls on_resize.
+        mrb_value width_val = mrb_hash_get(mrb, data_hash, mrb_str_new_cstr(mrb, "width"));
+        mrb_value height_val = mrb_hash_get(mrb, data_hash, mrb_str_new_cstr(mrb, "height"));
+        if (!mrb_fixnum_p(width_val) || !mrb_fixnum_p(height_val)) {
+            return SPIN_NEXT;
+        }
+        // A runtime window <-> fullscreen switch carries the new mode
+        // (fmrb_app_set_fullscreen). A plain resize (corner drag) omits it
+        // and is windowed.
+        mrb_value fs_val = mrb_hash_get(mrb, data_hash, mrb_str_new_cstr(mrb, "fullscreen"));
+        if (!mrb_nil_p(fs_val)) {
+            mrb_iv_set(mrb, self, mrb_intern_lit(mrb, "@_fullscreen"),
+                       mrb_bool_value(mrb_test(fs_val)));
+        }
+        mrb_iv_set(mrb, self, mrb_intern_lit(mrb, "@window_width"), width_val);
+        mrb_iv_set(mrb, self, mrb_intern_lit(mrb, "@window_height"), height_val);
+        *mid = mrb_intern_lit(mrb, "_spin_resize");
+        *arg = mrb_assoc_new(mrb, width_val, height_val);
+        return SPIN_CALL;
+    }
+#ifdef FMRB_HAVE_CHECKPOINT
+    if (strcmp(cmd, "checkpoint") == 0) {
+        // The kernel asks for this app's image (doc/checkpoint, D5). No image
+        // can be taken here, inside _spin; the request is raised and the wait
+        // ends, and the image is written at the first safe point after _spin
+        // has returned to main_loop. A refusal is told to the kernel and the
+        // app goes on. "hold" (ms): a move, the app stops once written until
+        // the kernel tells it to close or to go on.
+        mrb_value hold_val = mrb_hash_get(mrb, data_hash, mrb_str_new_cstr(mrb, "hold"));
+        int32_t hold_ms = mrb_fixnum_p(hold_val) ? (int32_t)mrb_fixnum(hold_val) : 0;
+        if (fmrb_app_checkpoint_request(mrb, self, hold_ms)) {
+            mrb_iv_set(mrb, self, mrb_intern_lit(mrb, "@_spin_break"), mrb_true_value());
+        }
+        return SPIN_NEXT;
+    }
+    if (strcmp(cmd, "checkpoint_calls") == 0) {
+        // A move over Asterism asks the destination first (F5): the method
+        // names the program calls, for the kernel to send there before
+        // anything is stopped.
+        fmrb_app_checkpoint_calls(mrb);
+        return SPIN_NEXT;
+    }
+    if (strcmp(cmd, "checkpoint_untaken") == 0) {
+        // That move was given up before the app was stopped: the reason, for
+        // whoever asked.
+        mrb_value r = mrb_hash_get(mrb, data_hash, mrb_str_new_cstr(mrb, "reason"));
+        fmrb_app_checkpoint_untaken(mrb, mrb_string_p(r) ? mrb_str_to_cstr(mrb, r) : "");
+        return SPIN_NEXT;
+    }
+    if (strcmp(cmd, "checkpoint_result") == 0) {
+        // The kernel's answer to FmrbApp.checkpoint. An app that asked for
+        // its own image only hears of a refusal (once written, it closes): it
+        // goes on and is told why. An answer about another app goes to
+        // on_control like any other.
+        mrb_value about = mrb_hash_get(mrb, data_hash, mrb_str_new_cstr(mrb, "pid"));
+        bool own = mrb_fixnum_p(about) && mrb_fixnum(about) == ctx->app_id;
+        *mid = mrb_intern_cstr(mrb, own ? "on_checkpoint_refused" : "on_control");
+        *arg = data_hash;
+        if (own) {
+            *arg = mrb_hash_get(mrb, data_hash, mrb_str_new_cstr(mrb, "reason"));
+            if (!mrb_string_p(*arg)) *arg = mrb_str_new_lit(mrb, "");
+        }
+        return mrb_respond_to(mrb, self, *mid) ? SPIN_CALL : SPIN_NEXT;
+    }
+#endif
+    if (strcmp(cmd, "moved") == 0) {
+        // The kernel dragged the window: the place it ended at is in the
+        // context. No hook; the readers (pos_x / pos_y) say it from here on.
+        mrb_iv_set(mrb, self, mrb_intern_lit(mrb, "@pos_x"),
+                   mrb_fixnum_value(ctx->window_pos_x));
+        mrb_iv_set(mrb, self, mrb_intern_lit(mrb, "@pos_y"),
+                   mrb_fixnum_value(ctx->window_pos_y));
+        return SPIN_NEXT;
+    }
+    if (strcmp(cmd, "suspend") == 0 || strcmp(cmd, "resume") == 0 ||
+        strcmp(cmd, "stop") == 0 || strcmp(cmd, "clear_and_stop") == 0 ||
+        strcmp(cmd, "quit_request") == 0 ||
+        strcmp(cmd, "long_press") == 0) {
+        *mid = mrb_intern_lit(mrb, "_handle_system_control");
+    } else {
+        *mid = mrb_intern_lit(mrb, "on_control");
+    }
+    *arg = data_hash;
+    return mrb_respond_to(mrb, self, *mid) ? SPIN_CALL : SPIN_NEXT;
+}
+
+// FmrbApp#_spin(timeout_ms) -> Symbol or nil. Waits for messages for up to
+// timeout_ms, handling what needs no Ruby here. A message whose callback is
+// Ruby ends the call early: the method's name comes back and its argument is
+// in @_spin_arg; after running it, the caller goes on with the same wait by
+// passing a negative timeout. nil: the wait is over (its time is up, or a
+// callback asked for it with request_early_update). FmrbApp#_spin_wait is
+// the loop.
 static mrb_value mrb_fmrb_app_spin(mrb_state *mrb, mrb_value self)
 {
-
     fmrb_app_task_context_t* ctx = fmrb_current();
     if (!ctx) {
         mrb_raise(mrb, E_RUNTIME_ERROR, "No app context available");
     }
-    FMRB_LOGD(TAG, ">>>>>>>>> _spin(%s) START >>>>>>>>>>>>>",ctx->app_name);
 
     mrb_int timeout_ms;
     mrb_get_args(mrb, "i", &timeout_ms);
 
-    // A callback dispatched below may ask to leave the wait early
-    // (FmrbApp#request_early_update). Cleared here so only a request made
-    // from inside THIS wait counts: one made from on_update is about to be
-    // answered by the timeout this call was given.
     mrb_sym spin_break_sym = mrb_intern_lit(mrb, "@_spin_break");
-    mrb_iv_set(mrb, self, spin_break_sym, mrb_false_value());
+    mrb_sym spin_arg_sym = mrb_intern_lit(mrb, "@_spin_arg");
+    mrb_sym until_tick_sym = mrb_intern_lit(mrb, "@_spin_until_tick");
+    mrb_sym until_us_sym = mrb_intern_lit(mrb, "@_spin_until_us");
 
-    // Record start time to ensure we wait for the full timeout period
-    fmrb_tick_t start_tick = fmrb_task_get_tick_count();
-    fmrb_tick_t target_tick = start_tick + FMRB_MS_TO_TICKS(timeout_ms);
+    fmrb_tick_t target_tick;
     // The same deadline in microseconds, for the GC budget below: a tick is
     // too coarse to decide whether a step fits in what is left.
-    fmrb_time_t deadline_us = fmrb_hal_time_get_us() + (fmrb_time_t)timeout_ms * 1000;
+    fmrb_time_t deadline_us;
+    if (timeout_ms >= 0) {
+        // A new wait. A callback dispatched in it may ask to leave early
+        // (FmrbApp#request_early_update). Cleared here so only a request made
+        // from inside THIS wait counts: one made from on_update is about to
+        // be answered by the timeout this call was given.
+        mrb_iv_set(mrb, self, spin_break_sym, mrb_false_value());
+        target_tick = fmrb_task_get_tick_count() + FMRB_MS_TO_TICKS(timeout_ms);
+        deadline_us = fmrb_hal_time_get_us() + (fmrb_time_t)timeout_ms * 1000;
+        mrb_iv_set(mrb, self, until_tick_sym, mrb_int_value(mrb, (mrb_int)target_tick));
+        mrb_iv_set(mrb, self, until_us_sym, mrb_int_value(mrb, (mrb_int)deadline_us));
+    } else {
+        // Back from a callback handed out by this wait. It learned the app has
+        // to act sooner than the timeout it asked for: stop waiting and let
+        // main_loop reach on_update. Without it a deadline set from
+        // on_control (the service host's wake_in) is not looked at until the
+        // current sleep runs out.
+        mrb_iv_set(mrb, self, spin_arg_sym, mrb_nil_value());
+        if (mrb_test(mrb_iv_get(mrb, self, spin_break_sym))) {
+            mrb_iv_set(mrb, self, spin_break_sym, mrb_false_value());
+            return mrb_nil_value();
+        }
+        target_tick = (fmrb_tick_t)mrb_integer(mrb_iv_get(mrb, self, until_tick_sym));
+        deadline_us = (fmrb_time_t)mrb_integer(mrb_iv_get(mrb, self, until_us_sym));
+    }
 
-    // Spin Loop - process messages until timeout expires
-    while(true){
-        // Calculate remaining time
+    while (true) {
         fmrb_tick_t current_tick = fmrb_task_get_tick_count();
         if (current_tick >= target_tick) {
-            // Timeout expired, exit spin loop
             break;
         }
-
         fmrb_tick_t remaining_ticks = target_tick - current_tick;
 
         // A full collection asked for from outside (the debug server's "gc").
@@ -568,161 +636,43 @@ static mrb_value mrb_fmrb_app_spin(mrb_state *mrb, mrb_value self)
             continue;
         }
 
-        // Try to receive message with remaining timeout.
         // fmrb_msg_receive takes milliseconds (it applies FMRB_MS_TO_TICKS
         // internally), so the tick deadline has to be converted back.
         fmrb_msg_t msg;
         fmrb_err_t ret = fmrb_msg_receive(ctx->app_id, &msg,
                                           FMRB_TICKS_TO_MS(remaining_ticks));
-
-        if (ret == FMRB_OK) {
-            // Dispatch message based on type
-            if (msg.type == FMRB_MSG_TYPE_HID_EVENT) {
-                bool bret = dispatch_hid_event_to_ruby(mrb, self, &msg);
-                if(bret == false){
-                    return mrb_nil_value();
-                }
-            } else if (msg.type == FMRB_MSG_TYPE_APP_CONTROL) {
-                // Handle APP_CONTROL messages (like resize events)
-                // Unpack msgpack data
-                mrb_value data_str = mrb_str_new(mrb, (const char*)msg.data, msg.size);
-
-                // Get MessagePack module and call unpack as module function
-                struct RClass *msgpack_mod = mrb_module_get(mrb, "MessagePack");
-                mrb_value data_hash = mrb_funcall(mrb, mrb_obj_value(msgpack_mod),
-                                                  "unpack", 1, data_str);
-
-                if (mrb_hash_p(data_hash)) {
-                    // Check command type
-                    mrb_value cmd_val = mrb_hash_get(mrb, data_hash, mrb_str_new_cstr(mrb, "cmd"));
-                    if (mrb_string_p(cmd_val)) {
-                        const char* cmd = mrb_str_to_cstr(mrb, cmd_val);
-
-                        if (strcmp(cmd, "resize") == 0) {
-                            // Handle resize: update instance variables first, then call callback
-                            mrb_value width_val = mrb_hash_get(mrb, data_hash, mrb_str_new_cstr(mrb, "width"));
-                            mrb_value height_val = mrb_hash_get(mrb, data_hash, mrb_str_new_cstr(mrb, "height"));
-
-                            if (mrb_fixnum_p(width_val) && mrb_fixnum_p(height_val)) {
-                                mrb_int new_width = mrb_fixnum(width_val);
-                                mrb_int new_height = mrb_fixnum(height_val);
-
-                                // A runtime window <-> fullscreen switch carries
-                                // the new mode (fmrb_app_set_fullscreen). A plain
-                                // resize (corner drag) omits it and is windowed.
-                                mrb_value fs_val = mrb_hash_get(mrb, data_hash,
-                                                                mrb_str_new_cstr(mrb, "fullscreen"));
-                                int is_fullscreen = mrb_test(fs_val) ? 1 : 0;
-                                if (!mrb_nil_p(fs_val)) {
-                                    mrb_iv_set(mrb, self, mrb_intern_lit(mrb, "@_fullscreen"),
-                                               mrb_bool_value(is_fullscreen));
-                                }
-
-                                // Update Ruby instance variables
-                                mrb_iv_set(mrb, self, mrb_intern_lit(mrb, "@window_width"), mrb_fixnum_value(new_width));
-                                mrb_iv_set(mrb, self, mrb_intern_lit(mrb, "@window_height"), mrb_fixnum_value(new_height));
-
-                                // The area the app owns and its drawing origin
-                                // follow the new shape (FmrbApp#_layout_user_area,
-                                // the one place they are worked out), which also
-                                // puts back the sprite clip the backend dropped.
-                                mrb_funcall(mrb, self, "_layout_user_area", 0);
-
-                                // Call on_resize callback if it exists
-                                mrb_sym on_resize_sym = mrb_intern_lit(mrb, "on_resize");
-                                if (mrb_respond_to(mrb, self, on_resize_sym)) {
-                                    mrb_funcall(mrb, self, "on_resize", 2, width_val, height_val);
-                                }
-                            }
-#ifdef FMRB_HAVE_CHECKPOINT
-                        } else if (strcmp(cmd, "checkpoint") == 0) {
-                            // The kernel asks for this app's image (doc/checkpoint,
-                            // D5). No image can be taken here, inside _spin; the
-                            // request is raised and the wait ends, and the image
-                            // is written at the first safe point after _spin has
-                            // returned to main_loop. A refusal is told to the
-                            // kernel and the app goes on. "hold" (ms): a move,
-                            // the app stops once written until the kernel tells
-                            // it to close or to go on.
-                            mrb_value hold_val = mrb_hash_get(mrb, data_hash, mrb_str_new_cstr(mrb, "hold"));
-                            int32_t hold_ms = mrb_fixnum_p(hold_val) ? (int32_t)mrb_fixnum(hold_val) : 0;
-                            if (fmrb_app_checkpoint_request(mrb, self, hold_ms)) {
-                                mrb_iv_set(mrb, self, spin_break_sym, mrb_true_value());
-                            }
-                        } else if (strcmp(cmd, "checkpoint_calls") == 0) {
-                            // A move over Asterism asks the destination first
-                            // (F5): the method names the program calls, for the
-                            // kernel to send there before anything is stopped.
-                            fmrb_app_checkpoint_calls(mrb);
-                        } else if (strcmp(cmd, "checkpoint_untaken") == 0) {
-                            // That move was given up before the app was
-                            // stopped: the reason, for whoever asked.
-                            mrb_value r = mrb_hash_get(mrb, data_hash, mrb_str_new_cstr(mrb, "reason"));
-                            fmrb_app_checkpoint_untaken(mrb, mrb_string_p(r) ? mrb_str_to_cstr(mrb, r) : "");
-                        } else if (strcmp(cmd, "checkpoint_result") == 0) {
-                            // The kernel's answer to FmrbApp.checkpoint. An
-                            // app that asked for its own image only hears of a
-                            // refusal (once written, it closes): it goes on and is
-                            // told why. An answer about another app goes to
-                            // on_control like any other.
-                            mrb_value about = mrb_hash_get(mrb, data_hash, mrb_str_new_cstr(mrb, "pid"));
-                            bool own = mrb_fixnum_p(about) && mrb_fixnum(about) == ctx->app_id;
-                            const char *hook = own ? "on_checkpoint_refused" : "on_control";
-                            mrb_value arg = data_hash;
-                            if (own) {
-                                arg = mrb_hash_get(mrb, data_hash, mrb_str_new_cstr(mrb, "reason"));
-                                if (!mrb_string_p(arg)) arg = mrb_str_new_lit(mrb, "");
-                            }
-                            if (mrb_respond_to(mrb, self, mrb_intern_cstr(mrb, hook))) {
-                                mrb_funcall(mrb, self, hook, 1, arg);
-                            }
-#endif
-                        } else if (strcmp(cmd, "moved") == 0) {
-                            // The kernel dragged the window: the place it
-                            // ended at is in the context. No hook; the
-                            // readers (pos_x / pos_y) say it from here on.
-                            mrb_iv_set(mrb, self, mrb_intern_lit(mrb, "@pos_x"),
-                                       mrb_fixnum_value(ctx->window_pos_x));
-                            mrb_iv_set(mrb, self, mrb_intern_lit(mrb, "@pos_y"),
-                                       mrb_fixnum_value(ctx->window_pos_y));
-                        } else if (strcmp(cmd, "suspend") == 0 || strcmp(cmd, "resume") == 0 ||
-                                   strcmp(cmd, "stop") == 0 || strcmp(cmd, "clear_and_stop") == 0 ||
-                                   strcmp(cmd, "quit_request") == 0 ||
-                                   strcmp(cmd, "long_press") == 0) {
-                            // System suspend/resume: call _handle_system_control
-                            mrb_sym sys_ctrl_sym = mrb_intern_lit(mrb, "_handle_system_control");
-                            if (mrb_respond_to(mrb, self, sys_ctrl_sym)) {
-                                mrb_funcall(mrb, self, "_handle_system_control", 1, data_hash);
-                            }
-                        } else {
-                            // Other control commands: call on_control if exists
-                            mrb_sym on_control_sym = mrb_intern_lit(mrb, "on_control");
-                            if (mrb_respond_to(mrb, self, on_control_sym)) {
-                                mrb_funcall(mrb, self, "on_control", 1, data_hash);
-                            }
-                        }
-                    }
-                }
-            } else {
-                FMRB_LOGI(TAG, "App %s message type %d not handled", ctx->app_name, msg.type);
-            }
-
-            // The callback learned the app has to act sooner than the timeout
-            // it asked for, so stop waiting and let main_loop reach on_update.
-            // Without it a deadline set from on_control (the service host's
-            // wake_in) is not looked at until the current sleep runs out.
-            if (mrb_test(mrb_iv_get(mrb, self, spin_break_sym))) {
-                mrb_iv_set(mrb, self, spin_break_sym, mrb_false_value());
-                break;
-            }
-
-            // Continue loop to process more messages or wait for remaining time
-        } else if (ret == FMRB_ERR_TIMEOUT) {
-            // Timeout - normal case when no messages
-            // Exit spin loop (full timeout period has elapsed)
+        if (ret == FMRB_ERR_TIMEOUT) {
             break;
-        } else {
+        }
+        if (ret != FMRB_OK) {
             FMRB_LOGW(TAG, "App %s message receive error: %d", ctx->app_name, ret);
+            break;
+        }
+
+        int ai = mrb_gc_arena_save(mrb);
+        mrb_sym mid = 0;
+        mrb_value arg = mrb_nil_value();
+        spin_step_t step = SPIN_NEXT;
+        if (msg.type == FMRB_MSG_TYPE_HID_EVENT) {
+            step = hid_event_hash(mrb, self, &msg, &arg);
+            mid = mrb_intern_lit(mrb, "_dispatch_event");
+        } else if (msg.type == FMRB_MSG_TYPE_APP_CONTROL) {
+            step = app_control_call(mrb, self, ctx, &msg, &mid, &arg);
+        } else {
+            FMRB_LOGI(TAG, "App %s message type %d not handled", ctx->app_name, msg.type);
+        }
+        if (step == SPIN_END) {
+            return mrb_nil_value();
+        }
+        if (step == SPIN_CALL) {
+            mrb_iv_set(mrb, self, spin_arg_sym, arg);
+            return mrb_symbol_value(mid);
+        }
+        mrb_gc_arena_restore(mrb, ai);
+
+        // A message handled here may end the wait too (a checkpoint request).
+        if (mrb_test(mrb_iv_get(mrb, self, spin_break_sym))) {
+            mrb_iv_set(mrb, self, spin_break_sym, mrb_false_value());
             break;
         }
     }
@@ -731,8 +681,6 @@ static mrb_value mrb_fmrb_app_spin(mrb_state *mrb, mrb_value self)
     // during this C funcall are drained and applied by the scheduler loop
     // (mrb_task_run) -- the single, universal tick-application point for every
     // VM. Applying them here too would double-count tick_.
-
-    FMRB_LOGD(TAG, "<<<<<<<<< _spin(%s) END <<<<<<<<<<<<<",ctx->app_name);
     return mrb_nil_value();
 }
 
@@ -1239,6 +1187,7 @@ static mrb_value mrb_fmrb_app_s_pool_usage(mrb_state *mrb, mrb_value klass)
     }
     return mrb_fixnum_value((mrb_int)((used * 100) / total));
 }
+
 
 // FmrbApp.pool_used -> Integer, bytes of this VM's estalloc pool in use, or
 // -1 when unavailable. pool_usage's percent is too coarse to see where a

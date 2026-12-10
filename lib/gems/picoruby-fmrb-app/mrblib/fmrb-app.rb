@@ -1027,18 +1027,42 @@ class FmrbApp
     loop do
       return if !@_running
       if @_suspended
-        _spin(500)  # Sleep longer while suspended, still process messages
+        _spin_wait(500)  # Sleep longer while suspended, still process messages
         _run_timers # Spinel runs timers inside _spin; keep the engines equal
         next
       end
       timeout_ms = on_update
       Task.pass  # Yield control to other tasks
-      _spin(timeout_ms)
+      _spin_wait(timeout_ms)
       _run_timers
     end
   end
 
-  # Called by C _spin via on_control for system commands
+  # Wait for up to timeout_ms, running the callbacks the messages ask for
+  # (on_event through _dispatch_event, on_control, _handle_system_control,
+  # on_resize). The C _spin hands each one back rather than calling it: a
+  # callback called from C runs in a VM of its own on the C stack, and on the
+  # P4 that second VM frame (3.7 KB) is what took the 16 KB desktop task to
+  # 780 bytes free (doc/launcher_curation/report/s1.md). From here the
+  # callbacks run in main_loop's VM, as on_update does.
+  def _spin_wait(timeout_ms)
+    m = _spin(timeout_ms)
+    while m
+      __send__(m, @_spin_arg)
+      m = _spin(-1)
+    end
+  end
+
+  # A resize message: _spin has set @window_width / @window_height (and
+  # @_fullscreen when the mode changed). The area the app owns and its drawing
+  # origin follow the new shape (_layout_user_area, the one place they are
+  # worked out), which also puts back the sprite clip the backend dropped.
+  def _spin_resize(size)
+    _layout_user_area
+    on_resize(size[0], size[1])
+  end
+
+  # Called from _spin_wait for system commands
   def _handle_system_control(msg)
     case msg["cmd"]
     when "suspend"
