@@ -100,6 +100,13 @@ app/modern/video_play.app.toml
 # and all of them are out of the image.
 usr/share/sounds/midi
 
+# Moved to the store on 2026-12-10, after L1: Kamon, and the two Asterism
+# talk samples (they need a second board).
+app/demo/kamon.app.rb
+app/demo/kamon.app.toml
+app/demo/talk_board.app.rb
+app/demo/talk_client.app.rb
+
 # Development and measurement tools, not in the store: sent over WiFi when
 # wanted (fmrb_rd_fs.rb extra app/debug, extra app/python/pybench.app.py ...).
 app/debug

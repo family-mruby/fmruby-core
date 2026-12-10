@@ -131,9 +131,11 @@ namespace :wasm do
     if ENV["FMRB_RELEASE"] == "1"
       common = File.readlines(File.join(ROOT_DIR, "config/storage_exclude_common.txt"))
                    .map { |l| l.sub(/#.*/, "").strip }.reject(&:empty?)
-      # The GPIO viewer reads a board's pins; the browser has none
-      # (doc/launcher_curation: in the boards' images only).
-      common += %w[app/tool/gpio_viewer.app.rb app/tool/gpio_viewer.app.toml]
+      # The GPIO viewer reads a board's pins and the serial terminal its UART;
+      # the browser has neither (doc/launcher_curation: in the boards' images
+      # only).
+      common += %w[app/tool/gpio_viewer.app.rb app/tool/gpio_viewer.app.toml
+                   app/tool/serial_terminal.app.rb app/tool/serial_terminal.app.toml]
       files = files.reject do |f|
         rel = f.sub(%r{\Aflash/}, "")
         common.any? { |e| rel == e || rel.start_with?("#{e}/") }
