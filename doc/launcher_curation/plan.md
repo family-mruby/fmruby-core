@@ -43,7 +43,9 @@
   無し。storage_exclude_common に入れた。sim と回帰の道具は使い続ける)。
 - L2b (済): ストアの入口は「＋ストア」だけ、ランチャーの削除でも依存を聞く (2026-12-10 ユーザ。タブとキーは L2 のまま。
   判定は FmrbAppDeps でストアと共有。Modern のデスクトップは L2 の後から +6.1 KB、うち 3.9 KB はシンボル表の段。report/l2b.md)
-- L5: Modern のデスクトップを Spinel にする (L2 で Modern の VM プールが +7.2 KB。問題が無ければ Spinel に、2026-12-10 ユーザ)
+- L5b: P4 共通の区画を app +1 MB・storage −1 MB、デスクトップの TU だけ -Os、Modern の既定を Spinel のデスクトップに
+  (2026-12-10 ユーザ。共通の部品の共有はしない。-Os でも mruby より十分速ければよい。inspect の 40 KB は Spinel の PR の候補)
+- L5 (済、止まった): Modern のデスクトップを Spinel にする (L2 で Modern の VM プールが +7.2 KB。問題が無ければ Spinel に、2026-12-10 ユーザ)
 - L3 (済): wasm の hello 4 本を消す (回帰の道具・SDK の案内の付け替え)。L2 の後
 - L4: BASIC app demo の作り直し
 - 公開: 次のリリースで、ストアの登録とファームの像を一緒に出す
