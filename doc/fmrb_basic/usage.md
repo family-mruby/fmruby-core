@@ -66,6 +66,8 @@ USB ゲームパッドがあればそれを使う。無くてもキーボード�
   `INKEY$` には流れてこない。方向入力は `STICK(0)` で読む。
 - **Enter は `INKEY$` に `CHR$(10)` で届く** (`CHR$(13)` ではない)。
   入力終了の判定は `IF A$=CHR$(10) OR A$=CHR$(13)` と両方見ておく。
+- **Esc は `INKEY$` に `CHR$(27)` で届く** (Family BASIC の ESC キーと同じ)。
+  「戻る」「終わる」に使える: `IF A$=CHR$(27) THEN ...`。
 - **`INKEY$(0)` (キー待ち) の直前に PRINT した文字は、キーが来るまで
   画面に出ない**。待っている間フレームが進まないため。プロンプトを
   見せてから待つときは `PAUSE 1` と引数なしの `INKEY$` を回す。
@@ -80,7 +82,7 @@ USB ゲームパッドがあればそれを使う。無くてもキーボード�
 | シュート (`sample_11_shoot`) | スプライト一式 (DEF MOVE 8 方向、CRASH、CUT/ERA/CAN、PALET) と PLAY / BEEP | ヤジルシ=移動、Z=ショット |
 | メイロ (`sample_12_maze`) | テキスト画面 (LOCATE / COLOR / SCR$)、穴掘り法の迷路生成、カナ入力 | ヤジルシ=移動、TAB=カナ、Enter=決定 |
 | オンガク (`sample_13_music`) | PLAY 3 声の非同期再生、CLICK / BEEP、拡張の CIRCLE / PRESENT | 1-4=曲、Z=全部、0=終了 |
-| BASICツアー (`basic.app.bas`) | 6 項目のメニュー: 文字と色 (LOCATE / COLOR / PALET / CGSET)、絵 (CHR$ の模様 / CIRCLE / PRESENT)、スプライト (DEF SPRITE / DEF MOVE / MOVE)、音 (PLAY / BEEP)、キー入力 (INKEY$ / STICK / STRIG)、計算と文字列。各項目が使った命令を画面に出す | 1-6 か ヤジルシ+Enter=選ぶ、0=戻る・終わる |
+| BASICツアー (`basic.app.bas`) | 6 項目のメニュー: 文字と色 (LOCATE / COLOR / PALET / CGSET)、絵 (CHR$ の模様 / CIRCLE / PRESENT)、スプライト (DEF SPRITE / DEF MOVE / MOVE)、音 (PLAY / BEEP)、キー入力 (INKEY$ / STICK / STRIG)、計算と文字列。各項目が使った命令を画面に出す | 1-6 か ヤジルシ+Enter=選ぶ、0=戻る・終わる、Esc=(メニューで) 終わる |
 
 ### カナ入力
 
