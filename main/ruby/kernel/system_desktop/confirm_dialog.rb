@@ -96,9 +96,21 @@ module ConfirmDialogMixin
 
     # Message. Uses mixed:true so localized strings (e.g. JA "再起動しますか?")
     # render via misaki_8 for multi-byte and Font0 for ASCII in the same line.
+    # A message of several lines (the launcher's question about the apps that
+    # need the one it deletes) starts higher, 10 px a line, above the buttons.
     msg = @cdlg_message || ""
-    msg = FmrbI18n.truncate_to(msg, CDLG_W - 16)
-    @gfx.draw_text(x + 8, y + 24, msg, CDLG_TEXT, CDLG_BG, mixed: true)
+    if msg.include?("\n")
+      lines = msg.split("\n")
+      i = 0
+      while i < lines.size
+        line = FmrbI18n.truncate_to(lines[i], CDLG_W - 16)
+        @gfx.draw_text(x + 8, y + 18 + i * 10, line, CDLG_TEXT, CDLG_BG, mixed: true)
+        i += 1
+      end
+    else
+      msg = FmrbI18n.truncate_to(msg, CDLG_W - 16)
+      @gfx.draw_text(x + 8, y + 24, msg, CDLG_TEXT, CDLG_BG, mixed: true)
+    end
 
     # The two buttons are FmrbUI's; they are repainted by the flush at the
     # end of draw_foreground, on top of the panel this just drew.

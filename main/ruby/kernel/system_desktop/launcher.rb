@@ -11,8 +11,10 @@
 #
 # Under the title bar a row of tabs picks what the grid shows: All, Games,
 # Tools, Demos, Languages, and Store (the apps the App Store installed in
-# /app/usr). Each list ends with "+ Store", which opens the App Store. An app
-# from the store has Delete in its menu (see "Tabs" and "Deleting" below).
+# /app/usr). Each list ends with "+ Store", which opens the App Store; that is
+# the store's one entry in the list (the built-in "App Store" item is not
+# listed, doc/launcher_curation L2b). An app from the store has Delete in its
+# menu (see "Tabs" and "Deleting" below).
 #
 # Keys: arrows move the selection, Enter launches, Tab opens the menu on the
 # selection, D adds or removes the selected app on the desktop (the launcher's
@@ -61,9 +63,12 @@ module LauncherMixin
   # Built-in app entries, from the catalog both desktops share
   # (desktop_common.rb). Labels are resolved through FmrbI18n at scan time so
   # they pick up the active language ("ja" / "en") from system_conf.toml.
+  # The App Store is left out: "+ Store" at the end of every list opens it
+  # (a desktop icon of it still finds its entry, desktop_icon_entry).
   def builtin_apps
     out = []
     builtin_app_catalog.each do |b|
+      next if b[:app] == LNC_STORE_APP
       out << { label: b[:label], app: b[:app], icon_file: b[:icon_file] }
     end
     lnx = linux_group_entry
@@ -921,7 +926,7 @@ module LauncherMixin
   #
   # A row under the title bar: All, then the kinds of app, then what came
   # from the App Store. A tab stands for category directories under /app; the
-  # built-ins (anything not under /app: Shell, Editor, App Store, Linux) are
+  # built-ins (anything not under /app: Shell, Editor, Linux) are
   # under All and Tools. The list the scan made (@launcher_apps) is left as
   # it is: a tab only picks from it into @lnc_view, the list on screen, so a
   # switch reads nothing from the filesystem and makes no new icon pictures
@@ -944,8 +949,8 @@ module LauncherMixin
   # 320 px screen. A directory not named there (one a user made) is under
   # All only.
   S_APP_ROOT = "/app/"
-  # The entry at the end of the list. The App Store is a built-in
-  # (desktop_common.rb), so this opens the same thing its icon does.
+  # The entry at the end of the list, and the list's only way to the App
+  # Store, a built-in (desktop_common.rb) that builtin_apps leaves out.
   LNC_STORE_APP = "default/appstore"
   LNC_STORE_ICON = "usr/share/icon/appstore.icon"
 
@@ -1262,9 +1267,10 @@ module LauncherMixin
   # once, on the desktop's confirm dialog, then does what the App Store's own
   # remove does (appstore.app.rb, remove_files_of): the app's directory goes,
   # every level of it, and so does the launcher's index, so a boot cannot
-  # bring the app back. The rescan after it writes the index anew. The
-  # store's extra question about installed apps that need this one is not
-  # asked here; deleting from the store's Installed list still asks it.
+  # bring the app back. The rescan after it writes the index anew. When
+  # installed apps need it (their .app.toml's app_requires), the question is
+  # the store's own, on the same condition (FmrbAppDeps, app_deps.rb, which
+  # the store shares); otherwise it is the File Manager's "Delete <name>?".
   def launcher_delete_ask(target)
     return nil if @lnc_linux || @rescanning || @rescan_pending
     return nil if target < 0 || target >= lnc_count
@@ -1272,9 +1278,39 @@ module LauncherMixin
     dir = lnc_store_app_dir(a[:app].to_s)
     return nil unless dir
     @lnc_delete_dir = dir
-    # The File Manager's question, "Delete <name>?", in the user's language.
-    open_local_confirm_dialog(fmgr_delete_question(a[:label].to_s), :lnc_delete)
+    root = LNC_USR_ROOT[0, LNC_USR_ROOT.length - 1].to_s
+    id = dir[LNC_USR_ROOT.length, dir.length - LNC_USR_ROOT.length].to_s
+    users = FmrbAppDeps.users(root, id)
+    if users.empty?
+      open_local_confirm_dialog(fmgr_delete_question(a[:label].to_s), :lnc_delete)
+    else
+      lines = FmrbAppDeps.question_lines(a[:label].to_s, lnc_store_labels(users), FmrbI18n.lang == "ja")
+      open_local_confirm_dialog(lines.join("\n"), :lnc_delete)
+    end
     nil
+  end
+
+  # The launcher's names of the store apps ids, an id itself when the list
+  # does not have it.
+  def lnc_store_labels(ids)
+    out = []
+    apps = @launcher_apps
+    i = 0
+    while i < ids.size
+      dir = "#{LNC_USR_ROOT}#{ids[i]}"
+      label = ids[i]
+      j = 0
+      while j < apps.size
+        if lnc_store_app_dir(apps[j][:app].to_s) == dir
+          label = apps[j][:label].to_s
+          break
+        end
+        j += 1
+      end
+      out << label
+      i += 1
+    end
+    out
   end
 
   def launcher_delete_cancelled

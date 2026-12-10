@@ -15,6 +15,12 @@
 #
 # Two faces, because a 320x240 window cannot hold two lists side by side:
 # "find" is the published list, "installed" is what is on this machine.
+#
+# combine: ../kernel/system_desktop/app_deps.rb
+#
+# The line above puts FmrbAppDeps in front of this file: which installed
+# apps need another, and the question before removing it. The desktop's
+# launcher asks the same through the same file.
 
 class AppStoreApp < FmrbApp
   DEFAULT_BASE = "https://raw.githubusercontent.com/family-mruby/family-mruby-apps/main/"
@@ -579,40 +585,28 @@ class AppStoreApp < FmrbApp
     names.join(", ")
   end
 
-  # The names of the installed apps that need id. Their own .app.toml is the
-  # record (app_requires), as it is for the version; an app installed from
-  # a list that said more than its file counts too.
+  # The names of the installed apps that need id: their own .app.toml says so
+  # (FmrbAppDeps, the launcher's condition too), or the list this store read
+  # says so for an app installed from a list that said more than its file.
   def dependents(id)
     names = []
-    dirs = begin
-      Dir.exist?(INSTALL_ROOT) ? Dir.children(INSTALL_ROOT) : []
-    rescue
-      []
-    end
+    ids = FmrbAppDeps.installed_ids(INSTALL_ROOT)
     i = 0
-    while i < dirs.size
-      other = dirs[i]
+    while i < ids.size
+      other = ids[i]
       i += 1
-      next if other == id || other.start_with?(".")
-      next unless requires_installed?(other, id)
+      next if other == id
+      next unless FmrbAppDeps.requires?(INSTALL_ROOT, other, id) || listed_requires?(other, id)
       entry = app_by_id(other)
       names << (entry ? entry["name"].to_s : other)
     end
     names
   end
 
-  def requires_installed?(other, id)
-    path = "#{app_dir(other)}/#{other}.app.toml"
-    return false unless File.exist?(path)
-    text = File.read(path)
-    conf = text ? FmrbToml.parse(text) : nil
-    reqs = conf ? conf["app_requires"] : nil
-    return true if reqs.is_a?(Array) && reqs.include?(id)
+  def listed_requires?(other, id)
     entry = app_by_id(other)
     listed = entry ? entry["requires"] : nil
     listed.is_a?(Array) && listed.include?(id)
-  rescue
-    false
   end
 
   # ---- the confirm --------------------------------------------------------
@@ -661,11 +655,12 @@ class AppStoreApp < FmrbApp
     @gfx.fill_rect(x + 1, y + 1, w - 2, 12, FmrbConst::THEME_MENU_BG)
     @gfx.draw_text(x + 4, y + 3, "Confirm", theme_fg_light, FmrbConst::THEME_MENU_BG)
     c = @confirm
-    users = c[:users]
-    @gfx.draw_text(x + 4, y + 17, "Remove #{c[:app]['name']}?"[0, cols].to_s, theme_fg, theme_bg)
-    used = users.size == 1 ? "Installed app using it:" : "#{users.size} installed apps use it:"
-    @gfx.draw_text(x + 4, y + 27, used[0, cols].to_s, theme_fg, theme_bg)
-    @gfx.draw_text(x + 4, y + 37, users.join(", ")[0, cols].to_s, theme_fg, theme_bg)
+    lines = FmrbAppDeps.question_lines(c[:app]["name"].to_s, c[:users], false)
+    i = 0
+    while i < lines.size
+      @gfx.draw_text(x + 4, y + 17 + i * 10, lines[i][0, cols].to_s, theme_fg, theme_bg)
+      i += 1
+    end
   end
 
   # The number for this machine's object model: boards are 32-bit, the

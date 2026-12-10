@@ -330,7 +330,9 @@ module DesktopIconsMixin
       return a if a[:app] == path
       i += 1
     end
-    return nil unless path.start_with?(DI_SLASH)
+    # A built-in the launcher does not list (the App Store: its list offers
+    # it as "+ Store").
+    return desktop_builtin_entry(path) unless path.start_with?(DI_SLASH)
     slash = path.rindex(DI_SLASH)
     dot = path.rindex(DI_DOT)
     return nil unless slash && dot && dot > slash
@@ -338,6 +340,17 @@ module DesktopIconsMixin
     dir = path[0, slash]
     name = path[slash + 1, path.length - slash - 1].to_s
     parse_app_entry(name, dir, [name])
+  end
+
+  def desktop_builtin_entry(path)
+    cat = builtin_app_catalog
+    i = 0
+    while i < cat.size
+      b = cat[i]
+      return { label: b[:label], app: b[:app], icon_file: b[:icon_file] } if b[:app] == path
+      i += 1
+    end
+    nil
   end
 
   # The PC's application a "linux:" entry names (the first of its
