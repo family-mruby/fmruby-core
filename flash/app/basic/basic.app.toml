@@ -1,7 +1,7 @@
 # script name must be "app_handle_name.app.bas"
-app_handle_name = "sample_basic_app"
-app_screen_name = "BASIC app demo"
-app_screen_name_ja = "BASICデモ"
+app_handle_name = "basic_tour"
+app_screen_name = "BASIC Tour"
+app_screen_name_ja = "BASICツアー"
 # A .bas app defaults to fullscreen: the Family BASIC screen is a fixed
 # 28x24 character plane (224x192 px). Set "window" here to run it inside a
 # desktop window instead.

@@ -30,9 +30,10 @@ FMRuby BASIC で動かしたプログラムの互換状況。区分は 3 つ:
 | Hit (`sample_14_hit`) | RND、PAUSE によるタイムアウト、INKEY$、スコア | 動く (同上) |
 
 ベンチマーク (`bench_01`-`bench_05`) は速度計測用で、作品ではない。
-言語そのものの見本 (`flash/app/basic/basic.app.bas`、ランチャー名
-「BASICデモ」) は PRINT / FOR / IF / GOSUB だけの入力なしプログラムで、
-テンプレートを兼ねている。
+機能のツアー (`flash/app/basic/basic.app.bas`、ランチャー名
+「BASIC Tour」/「BASICツアー」) は、文字と色・絵・スプライト・音・キー入力・
+計算と文字列の 6 項目をメニューから選んで見る見本で、各項目は使った命令を
+画面に出す (2026-12-10 に入力なしの見本から作り直した。doc/launcher_curation/report/l4.md)。
 
 ## ターゲット作品
 

@@ -72,15 +72,15 @@ USB ゲームパッドがあればそれを使う。無くてもキーボード�
 
 ### 付属のデモ
 
-ランチャーの BASIC には、機能を一通り見せる 3 本と、言語そのものの見本を
-置いている。**3 本ともキーボードだけで遊べる**。
+ランチャーの BASIC には、機能を一通り見せる 3 本と、機能のツアーを
+置いている。**どれもキーボードだけで動かせる**。
 
 | デモ | 見せるもの | キー |
 |---|---|---|
 | シュート (`sample_11_shoot`) | スプライト一式 (DEF MOVE 8 方向、CRASH、CUT/ERA/CAN、PALET) と PLAY / BEEP | ヤジルシ=移動、Z=ショット |
 | メイロ (`sample_12_maze`) | テキスト画面 (LOCATE / COLOR / SCR$)、穴掘り法の迷路生成、カナ入力 | ヤジルシ=移動、TAB=カナ、Enter=決定 |
 | オンガク (`sample_13_music`) | PLAY 3 声の非同期再生、CLICK / BEEP、拡張の CIRCLE / PRESENT | 1-4=曲、Z=全部、0=終了 |
-| BASICデモ (`basic.app.bas`) | PRINT / FOR / IF / GOSUB。入力なしで流れる見本兼テンプレート | なし |
+| BASICツアー (`basic.app.bas`) | 6 項目のメニュー: 文字と色 (LOCATE / COLOR / PALET / CGSET)、絵 (CHR$ の模様 / CIRCLE / PRESENT)、スプライト (DEF SPRITE / DEF MOVE / MOVE)、音 (PLAY / BEEP)、キー入力 (INKEY$ / STICK / STRIG)、計算と文字列。各項目が使った命令を画面に出す | 1-6 か ヤジルシ+Enter=選ぶ、0=戻る・終わる |
 
 ### カナ入力
 
