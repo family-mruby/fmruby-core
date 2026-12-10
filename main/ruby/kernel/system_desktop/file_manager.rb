@@ -1183,10 +1183,14 @@ module FileManagerMixin
   # rectangle for its hit testing, and opening the dialog replaced the File
   # Manager's with the dialog's: give it back while the File Manager is still
   # open, or clicks on its list would fall through to the window beneath.
+  # The launcher's question before a delete is the same case (launcher.rb).
   # With nothing left open this is the old "no overlay".
   def notify_overlay_after_dialog
     if @file_manager_open
       notify_overlay_state(true, @fmgr_x, @fmgr_y, fmgr_w, fmgr_h)
+    elsif @launcher_open
+      notify_overlay_state(true, @launcher_x, @launcher_y, LauncherMixin::LAUNCHER_W,
+                           LauncherMixin::LAUNCHER_H)
     else
       notify_overlay_state(false, 0, 0, 0, 0)
     end

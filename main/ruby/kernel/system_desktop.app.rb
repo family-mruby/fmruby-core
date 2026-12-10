@@ -235,6 +235,13 @@ class SystemDesktopApp < FmrbApp
     @last_click_time = 0
     @last_click_idx = -1
     @launcher_apps = []
+    # The list on screen: the tab's pick from @launcher_apps (launcher.rb, Tabs)
+    @lnc_view = []
+    @lnc_tab = 0
+    @lnc_tab_edges = nil
+    @lnc_store_entry = nil
+    # /app/usr/<id> asked about before a delete
+    @lnc_delete_dir = nil
     # an app was installed while the launcher was shut: rescan when it opens
     @launcher_stale = false
     # The Linux list in the launcher (launcher.rb, L9b)
@@ -2155,11 +2162,13 @@ class SystemDesktopApp < FmrbApp
 
   def confirm_local_yes(action)
     fmgr_delete_confirmed if action == :fmgr_delete
+    launcher_delete_confirmed if action == :lnc_delete
     nil
   end
 
   def confirm_local_no(action)
     fmgr_delete_cancelled if action == :fmgr_delete
+    launcher_delete_cancelled if action == :lnc_delete
     nil
   end
 
@@ -2298,9 +2307,11 @@ class SystemDesktopApp < FmrbApp
         # The confirm dialog and the error dialog the File Manager raises
         # close on this alone; the press that caused it follows and goes to
         # the desktop when it landed on nothing else.
-        over_fmgr = @file_manager_open && (@cdlg_open || @error_dlg_open)
+        # The launcher's question before a delete likewise.
+        under = @file_manager_open || @launcher_open
+        over_fmgr = under && (@cdlg_open || @error_dlg_open)
         handle_click(0, 0)
-        if over_fmgr && @file_manager_open
+        if over_fmgr && (@file_manager_open || @launcher_open)
           @swallow_click_until = Machine.board_millis + SWALLOW_CLICK_MS
         end
         return

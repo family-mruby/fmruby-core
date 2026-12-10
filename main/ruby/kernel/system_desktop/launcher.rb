@@ -9,10 +9,16 @@
 # it prints the key beside each item. On a Tab5 the right click is the
 # two-finger tap.
 #
+# Under the title bar a row of tabs picks what the grid shows: All, Games,
+# Tools, Demos, Languages, and Store (the apps the App Store installed in
+# /app/usr). Each list ends with "+ Store", which opens the App Store. An app
+# from the store has Delete in its menu (see "Tabs" and "Deleting" below).
+#
 # Keys: arrows move the selection, Enter launches, Tab opens the menu on the
 # selection, D adds or removes the selected app on the desktop (the launcher's
 # own icon when nothing is selected), F5 reloads, Esc closes the menu or else
-# the launcher.
+# the launcher. PageUp / PageDown and 1 to 6 change the tab, Delete deletes a
+# store app (after asking).
 #
 # Linux apps (doc/linux_native L9b): where the program is the Wayland
 # compositor of a Linux PC, one more entry follows the built-ins, "Linux".
@@ -27,8 +33,14 @@
 module LauncherMixin
   # Launcher window layout
   LAUNCHER_W = 300
-  LAUNCHER_H = 190
+  # 190 before the tab row came (doc/launcher_curation L2): the row adds its
+  # own height so the grid keeps its three rows of icons. On a Retro screen
+  # the window still ends at y 223 of 240.
+  LAUNCHER_TAB_H = 12
+  LAUNCHER_H = 190 + LAUNCHER_TAB_H
   LAUNCHER_TITLE_H = 14
+  # Where the icon area starts: the title bar and the tab row above it.
+  LAUNCHER_TOP_H = LAUNCHER_TITLE_H + LAUNCHER_TAB_H
   LAUNCHER_ICON_W = 56
   LAUNCHER_ICON_H = 48
   LAUNCHER_ICON_COLS = 4
@@ -122,6 +134,7 @@ module LauncherMixin
       @launcher_apps = [linux_back_entry]
       @lnc_linux_wait = true
     end
+    lnc_rebuild_view
     destroy_icon_instances_only
     @launcher_selected = 0
     @launcher_scroll = 0
@@ -147,7 +160,7 @@ module LauncherMixin
     @lnc_fm_apps = nil
     destroy_icon_instances_only
     ensure_icon_sprites
-    @launcher_selected = @launcher_apps.empty? ? -1 : 0
+    @launcher_selected = lnc_count == 0 ? -1 : 0
     @launcher_scroll = 0
     nil
   end
@@ -157,6 +170,7 @@ module LauncherMixin
     return false unless @lnc_linux_wait
     if linux_take_list(FmrbSystem.linux_apps(LNX_MODE_LIST, FmrbI18n.lang))
       @lnc_linux_wait = false
+      lnc_rebuild_view
       destroy_icon_instances_only
       @launcher_selected = 0
       @launcher_scroll = 0
@@ -285,8 +299,14 @@ module LauncherMixin
   # Build SpriteImage + SpriteInstance for every app with an icon file.
   # Idempotent: instances already created are skipped. SpriteImages are shared
   # across apps that reference the same icon file.
+  # Also where the list on screen is made again from the list the scan keeps
+  # (lnc_rebuild_view): every caller has just changed one or the other.
   def ensure_icon_sprites
-    ensure_icon_sprites_range(0, @launcher_apps.size)
+    lnc_rebuild_view
+    # The entries of the list only: "+ Store" gets its sprite when it comes
+    # into view (draw_launcher_cells), so a desktop that never opens the
+    # launcher does not keep one for it.
+    ensure_icon_sprites_range(0, @lnc_view.size)
   end
 
   # Only the entries from first up to (not including) last: the Linux list
@@ -296,10 +316,10 @@ module LauncherMixin
     @icon_sprite_instances ||= []
     @icon_sprite_metrics   ||= []
 
-    last = @launcher_apps.size if last > @launcher_apps.size
+    last = lnc_count if last > lnc_count
     idx = first
     while idx < last
-      app = @launcher_apps[idx]
+      app = lnc_at(idx)
       idx += 1
       next if @icon_sprite_instances[idx - 1]
       icon_file = app[:icon_file]
@@ -760,7 +780,7 @@ module LauncherMixin
   # ---- Launcher metrics ----
 
   def launcher_content_h
-    LAUNCHER_H - LAUNCHER_TITLE_H - LAUNCHER_ICON_PAD_Y
+    LAUNCHER_H - LAUNCHER_TOP_H - LAUNCHER_ICON_PAD_Y
   end
 
   def launcher_row_h
@@ -772,7 +792,7 @@ module LauncherMixin
   end
 
   def launcher_total_rows
-    (@launcher_apps.size + LAUNCHER_ICON_COLS - 1) / LAUNCHER_ICON_COLS
+    (lnc_count + LAUNCHER_ICON_COLS - 1) / LAUNCHER_ICON_COLS
   end
 
   # ---- Launcher drawing ----
@@ -781,6 +801,15 @@ module LauncherMixin
     draw_launcher_frame
     draw_launcher_cells
     draw_launcher_menu if @lnc_ctx_open
+    # The question before a delete (and a failure after it) is drawn on the
+    # canvas over the launcher, and the icon pictures are sprites above the
+    # canvas: hide the ones it covers. The repaint that takes it down shows
+    # them again.
+    lnc_hide_sprites_under(@cdlg_x, @cdlg_y, ConfirmDialogMixin::CDLG_W,
+                           ConfirmDialogMixin::CDLG_H) if @cdlg_open
+    lnc_hide_sprites_under(@error_dlg_x, @error_dlg_y, ErrorDialogMixin::EDLG_W,
+                           @error_dlg_h) if @error_dlg_open
+    nil
   end
 
   # Scroll-path repaint: everything a scroll does NOT change (window frame,
@@ -794,11 +823,11 @@ module LauncherMixin
   def redraw_launcher_only
     x = @launcher_x
     sb_w = FmrbApp::SCROLLBAR_W
-    content_y = @launcher_y + LAUNCHER_TITLE_H
+    content_y = @launcher_y + LAUNCHER_TOP_H
     # Clear the content area: cell labels draw transparently, so stale
     # glyphs must be wiped before repainting over them.
     @gfx.fill_rect(x + 1, content_y, LAUNCHER_W - sb_w - 2,
-                   LAUNCHER_H - LAUNCHER_TITLE_H - 1, LAUNCHER_BG)
+                   LAUNCHER_H - LAUNCHER_TOP_H - 1, LAUNCHER_BG)
     draw_launcher_cells
     update_scrollbar_thumb
     @gfx.present
@@ -812,8 +841,8 @@ module LauncherMixin
     total = launcher_total_rows
     vis = launcher_visible_rows
     return if total <= vis
-    bar_y = @launcher_y + LAUNCHER_TITLE_H
-    bar_h = LAUNCHER_H - LAUNCHER_TITLE_H
+    bar_y = @launcher_y + LAUNCHER_TOP_H
+    bar_h = LAUNCHER_H - LAUNCHER_TOP_H
     w = LAUNCHER_W - 1
     sb_w = FmrbApp::SCROLLBAR_W
     btn_h = FmrbApp::SCROLLBAR_BTN_H
@@ -839,8 +868,9 @@ module LauncherMixin
     @gfx.fill_rect(x + 1, y + 1, LAUNCHER_W - 2, LAUNCHER_TITLE_H - 1, LAUNCHER_TITLE_BG)
     title = @lnc_linux ? "#{FmrbI18n.t(:launcher)} / Linux" : FmrbI18n.t(:launcher)
     @gfx.draw_text(x + 4, y + 3, title, FmrbConst::THEME_TEXT_LIGHT, LAUNCHER_TITLE_BG, mixed: true)
-    bar_y = y + LAUNCHER_TITLE_H
-    bar_h = LAUNCHER_H - LAUNCHER_TITLE_H
+    draw_launcher_tabs
+    bar_y = y + LAUNCHER_TOP_H
+    bar_h = LAUNCHER_H - LAUNCHER_TOP_H
     # The launcher is a grid, but it scrolls by row, so the bar sees the same
     # three integers everything else does.
     @ui.move(:lnc_sb, x + LAUNCHER_W - 1 - LNC_SB_W, bar_y, LNC_SB_W, bar_h)
@@ -887,6 +917,185 @@ module LauncherMixin
     nil
   end
 
+  # ---- Tabs (doc/launcher_curation L2) ----
+  #
+  # A row under the title bar: All, then the kinds of app, then what came
+  # from the App Store. A tab stands for category directories under /app; the
+  # built-ins (anything not under /app: Shell, Editor, App Store, Linux) are
+  # under All and Tools. The list the scan made (@launcher_apps) is left as
+  # it is: a tab only picks from it into @lnc_view, the list on screen, so a
+  # switch reads nothing from the filesystem and makes no new icon pictures
+  # (they are cached by file). Every view but the Linux one ends with
+  # "+ Store", which opens the App Store.
+  #
+  # Keys: PageUp / PageDown go to the tab before / after (round), 1 to 6
+  # straight to one. The arrows, Tab and the rest keep what they did.
+  LNC_TAB_ALL = 0
+  LNC_TAB_GAMES = 1
+  LNC_TAB_TOOLS = 2
+  LNC_TAB_DEMOS = 3
+  LNC_TAB_LANGS = 4
+  LNC_TAB_STORE = 5
+  LNC_TAB_COUNT = 6
+  LNC_TAB_PAD = 8
+  LNC_TAB_KEY_1 = 49   # "1"
+  # The category directories and the tab each is under (lnc_tab_of). The
+  # language directories share one tab, so the row stays one line on a
+  # 320 px screen. A directory not named there (one a user made) is under
+  # All only.
+  S_APP_ROOT = "/app/"
+  # The entry at the end of the list. The App Store is a built-in
+  # (desktop_common.rb), so this opens the same thing its icon does.
+  LNC_STORE_APP = "default/appstore"
+  LNC_STORE_ICON = "usr/share/icon/appstore.icon"
+
+  def lnc_tab_label(i)
+    case i
+    when LNC_TAB_GAMES then FmrbI18n.t(:lnc_tab_games)
+    when LNC_TAB_TOOLS then FmrbI18n.t(:lnc_tab_tools)
+    when LNC_TAB_DEMOS then FmrbI18n.t(:lnc_tab_demos)
+    when LNC_TAB_LANGS then FmrbI18n.t(:lnc_tab_langs)
+    when LNC_TAB_STORE then FmrbI18n.t(:lnc_tab_store)
+    else FmrbI18n.t(:lnc_tab_all)
+    end
+  end
+
+  # The tab an entry is under (besides All). Literals rather than a table
+  # of prefixes: a constant Array is kept in the desktop's pool, a literal
+  # is not.
+  def lnc_tab_of(path)
+    return LNC_TAB_TOOLS unless path.start_with?(S_APP_ROOT)
+    return LNC_TAB_GAMES if path.start_with?("/app/game/")
+    return LNC_TAB_TOOLS if path.start_with?("/app/tool/")
+    return LNC_TAB_STORE if path.start_with?(LNC_USR_ROOT)
+    return LNC_TAB_DEMOS if path.start_with?("/app/demo/") ||
+                            path.start_with?("/app/modern/") ||
+                            path.start_with?("/app/retro/")
+    return LNC_TAB_LANGS if path.start_with?("/app/basic/") ||
+                            path.start_with?("/app/lua/") ||
+                            path.start_with?("/app/python/") ||
+                            path.start_with?("/app/c/") ||
+                            path.start_with?("/app/rust/") ||
+                            path.start_with?("/app/tinygo/") ||
+                            path.start_with?("/app/zig/")
+    LNC_TAB_ALL
+  end
+
+  def lnc_store_entry
+    @lnc_store_entry ||= { label: FmrbI18n.t(:lnc_store_entry), app: LNC_STORE_APP,
+                           icon_char: "S", icon_file: LNC_STORE_ICON }
+  end
+
+  # The list on screen, from the list the scan keeps and the tab. All is
+  # that list itself (no copy: a copy of 60 entries is 2 KB of the desktop's
+  # pool for as long as it runs); the other tabs are the few entries they
+  # pick. The Linux list is shown as it is. "+ Store" is not in the array:
+  # lnc_count and lnc_at add it after the last entry.
+  def lnc_rebuild_view
+    if @lnc_linux || @lnc_tab == LNC_TAB_ALL
+      @lnc_view = @launcher_apps
+      return nil
+    end
+    tab = @lnc_tab
+    apps = @launcher_apps
+    view = []
+    i = 0
+    n = apps.size
+    while i < n
+      a = apps[i]
+      i += 1
+      view << a if lnc_tab_of(a[:app].to_s) == tab
+    end
+    @lnc_view = view
+    nil
+  end
+
+  # The number of entries on screen, "+ Store" included.
+  def lnc_count
+    @lnc_linux ? @lnc_view.size : @lnc_view.size + 1
+  end
+
+  # Entry i on screen; the one after the list is "+ Store".
+  def lnc_at(i)
+    i < @lnc_view.size ? @lnc_view[i] : lnc_store_entry
+  end
+
+  # The left edge of each tab and, last, the right edge of the last one,
+  # from the launcher's left. The labels do not change while the desktop
+  # runs (the language is read at boot), so this is worked out once.
+  def lnc_tab_edges
+    e = @lnc_tab_edges
+    return e if e
+    e = []
+    x = 4
+    i = 0
+    while i < LNC_TAB_COUNT
+      e << x
+      x += FmrbI18n.text_width(lnc_tab_label(i)) + LNC_TAB_PAD
+      i += 1
+    end
+    e << x
+    @lnc_tab_edges = e
+    e
+  end
+
+  def draw_launcher_tabs
+    lx = @launcher_x
+    y = @launcher_y + LAUNCHER_TITLE_H
+    @gfx.fill_rect(lx + 1, y, LAUNCHER_W - 2, LAUNCHER_TAB_H, LAUNCHER_BG)
+    @gfx.fill_rect(lx + 1, y + LAUNCHER_TAB_H - 1, LAUNCHER_W - 2, 1, FmrbConst::THEME_BORDER)
+    edges = lnc_tab_edges
+    i = 0
+    while i < LNC_TAB_COUNT
+      tx = lx + edges[i]
+      tw = edges[i + 1] - edges[i] - 2
+      if i == @lnc_tab && !@lnc_linux
+        @gfx.fill_rect(tx, y + 1, tw, LAUNCHER_TAB_H - 1, LAUNCHER_ICON_SEL)
+      end
+      @gfx.draw_rect(tx, y + 1, tw, LAUNCHER_TAB_H - 1, FmrbConst::THEME_BORDER)
+      @gfx.draw_text_mixed(tx + LNC_TAB_PAD / 2 - 1, y + 3, lnc_tab_label(i), LAUNCHER_TEXT)
+      i += 1
+    end
+    nil
+  end
+
+  # The tab under (x, y), or -1.
+  def lnc_tab_at(x, y)
+    ty = @launcher_y + LAUNCHER_TITLE_H
+    return -1 if y < ty || y >= ty + LAUNCHER_TAB_H
+    edges = lnc_tab_edges
+    rx = x - @launcher_x
+    i = 0
+    while i < LNC_TAB_COUNT
+      return i if rx >= edges[i] && rx < edges[i + 1]
+      i += 1
+    end
+    -1
+  end
+
+  # Show tab t (taken round at either end). From the Linux list it goes back
+  # to the Family mruby apps first. Not while a rescan is filling the list:
+  # the view made from half a list would outlive it.
+  def lnc_select_tab(t)
+    return nil if @rescanning || @rescan_pending
+    t = 0 if t >= LNC_TAB_COUNT
+    t = LNC_TAB_COUNT - 1 if t < 0
+    return nil if t == @lnc_tab && !@lnc_linux
+    @lnc_tab = t
+    @lnc_ctx_open = false
+    if @lnc_linux
+      linux_leave
+    else
+      destroy_icon_instances_only
+      lnc_rebuild_view
+    end
+    @launcher_selected = lnc_count == 0 ? -1 : 0
+    @launcher_scroll = 0
+    @last_click_idx = -1
+    draw_foreground
+    nil
+  end
+
   # ---- Icon menu (right click / Tab) ----
   #
   # One item for an app: put it on the desktop or take it off. Opened on
@@ -900,19 +1109,36 @@ module LauncherMixin
   LNC_CTX_KEY_COLOR = 0x49
   LNC_KEY_DESK = "D"
   LNC_KEY_RELOAD = "F5"
+  LNC_KEY_DELETE = "Del"
   LNC_ITEM_DESK = 0
   LNC_ITEM_RELOAD = 1
+  LNC_ITEM_DELETE = 2
+  LNC_USR_ROOT = "/app/usr/"
 
   def lnc_ctx_items
     # The Linux list has no desktop icons to add: Reload only.
     return [LNC_ITEM_RELOAD] if @lnc_linux
-    @lnc_ctx_target < 0 ? [LNC_ITEM_DESK, LNC_ITEM_RELOAD] : [LNC_ITEM_DESK]
+    return [LNC_ITEM_DESK, LNC_ITEM_RELOAD] if @lnc_ctx_target < 0
+    # An app the App Store put in /app/usr/<id>/ can be deleted from here;
+    # the apps that came with the firmware cannot.
+    return [LNC_ITEM_DESK, LNC_ITEM_DELETE] if lnc_store_app_dir(lnc_target_path(@lnc_ctx_target).to_s)
+    [LNC_ITEM_DESK]
+  end
+
+  # The directory of an app the App Store installed (/app/usr/<id>), or nil
+  # for any other entry.
+  def lnc_store_app_dir(path)
+    return nil unless path.start_with?(LNC_USR_ROOT)
+    from = LNC_USR_ROOT.length
+    slash = path.index(S_SLASH, from)
+    return nil unless slash && slash > from
+    path[0, slash].to_s
   end
 
   # The desktop entry the menu (or the D key) acts on.
   def lnc_target_path(target)
-    if target >= 0 && target < @launcher_apps.size
-      @launcher_apps[target][:app]
+    if target >= 0 && target < lnc_count
+      lnc_at(target)[:app]
     else
       DesktopIconsMixin::DICON_LAUNCHER
     end
@@ -920,6 +1146,7 @@ module LauncherMixin
 
   def lnc_ctx_label(item)
     return FmrbI18n.t(:lnc_reload) if item == LNC_ITEM_RELOAD
+    return FmrbI18n.t(:lnc_delete) if item == LNC_ITEM_DELETE
     on = desktop_icon_listed?(lnc_target_path(@lnc_ctx_target))
     if @lnc_ctx_target < 0
       FmrbI18n.t(on ? :lnc_self_remove : :lnc_self_add)
@@ -935,7 +1162,7 @@ module LauncherMixin
     h = LNC_CTX_ITEM_H * lnc_ctx_items.size + 2
     min_x = @launcher_x + 1
     max_x = @launcher_x + LAUNCHER_W - LNC_SB_W - 1 - LNC_CTX_W
-    min_y = @launcher_y + LAUNCHER_TITLE_H
+    min_y = @launcher_y + LAUNCHER_TOP_H
     max_y = @launcher_y + LAUNCHER_H - 1 - h
     x = max_x if x > max_x
     x = min_x if x < min_x
@@ -971,7 +1198,9 @@ module LauncherMixin
       item = items[i]
       iy = cy + 1 + i * LNC_CTX_ITEM_H
       @gfx.draw_text_mixed(cx + 6, iy + 3, lnc_ctx_label(item), LAUNCHER_TEXT)
-      key = item == LNC_ITEM_RELOAD ? LNC_KEY_RELOAD : LNC_KEY_DESK
+      key = LNC_KEY_DESK
+      key = LNC_KEY_RELOAD if item == LNC_ITEM_RELOAD
+      key = LNC_KEY_DELETE if item == LNC_ITEM_DELETE
       # Right-aligned, at 6 pixels per character (the system font's advance).
       @gfx.draw_text(cx + LNC_CTX_W - 4 - key.length * 6, iy + 3, key,
                      LNC_CTX_KEY_COLOR, LAUNCHER_BG)
@@ -985,7 +1214,7 @@ module LauncherMixin
     return nil unless @icon_sprite_instances
     start_idx = @launcher_scroll * LAUNCHER_ICON_COLS
     vis_end = start_idx + launcher_visible_rows * LAUNCHER_ICON_COLS
-    content_y = @launcher_y + LAUNCHER_TITLE_H + LAUNCHER_ICON_PAD_Y
+    content_y = @launcher_y + LAUNCHER_TOP_H + LAUNCHER_ICON_PAD_Y
     i = start_idx
     while i < vis_end && i < @icon_sprite_instances.length
       inst = @icon_sprite_instances[i]
@@ -1019,9 +1248,85 @@ module LauncherMixin
     return nil if idx < 0 || idx >= items.size
     if items[idx] == LNC_ITEM_RELOAD
       launcher_request_rescan
+    elsif items[idx] == LNC_ITEM_DELETE
+      launcher_delete_ask(target)
     else
       launcher_toggle_desktop(target)
     end
+    nil
+  end
+
+  # ---- Deleting an app from the App Store ----
+  #
+  # The menu's Delete (and the Delete key) on an app in /app/usr/<id>/ asks
+  # once, on the desktop's confirm dialog, then does what the App Store's own
+  # remove does (appstore.app.rb, remove_files_of): the app's directory goes,
+  # every level of it, and so does the launcher's index, so a boot cannot
+  # bring the app back. The rescan after it writes the index anew. The
+  # store's extra question about installed apps that need this one is not
+  # asked here; deleting from the store's Installed list still asks it.
+  def launcher_delete_ask(target)
+    return nil if @lnc_linux || @rescanning || @rescan_pending
+    return nil if target < 0 || target >= lnc_count
+    a = lnc_at(target)
+    dir = lnc_store_app_dir(a[:app].to_s)
+    return nil unless dir
+    @lnc_delete_dir = dir
+    # The File Manager's question, "Delete <name>?", in the user's language.
+    open_local_confirm_dialog(fmgr_delete_question(a[:label].to_s), :lnc_delete)
+    nil
+  end
+
+  def launcher_delete_cancelled
+    @lnc_delete_dir = nil
+    nil
+  end
+
+  def launcher_delete_confirmed
+    dir = @lnc_delete_dir
+    @lnc_delete_dir = nil
+    return nil unless dir
+    ok = lnc_remove_tree(dir)
+    lnc_drop_cache
+    if ok
+      Log.info("Launcher: deleted #{dir}")
+    else
+      Log.warn("Launcher: could not delete all of #{dir}")
+      open_error_dialog(FmrbI18n.t(:launcher), "Could not delete all of\n#{dir}.")
+    end
+    launcher_request_rescan
+    nil
+  end
+
+  # A directory and everything in it, every level. false when something
+  # could not be removed.
+  def lnc_remove_tree(dir)
+    names = read_dir_entries(dir)
+    return false unless names
+    ok = true
+    i = 0
+    n = names.size
+    while i < n
+      path = "#{dir}/#{names[i]}"
+      i += 1
+      if File.directory?(path)
+        ok = false unless lnc_remove_tree(path)
+      else
+        File.delete(path)
+      end
+    end
+    Dir.rmdir(dir)
+    ok
+  rescue => e
+    Log.warn("Launcher: delete #{dir}: #{e.message}")
+    false
+  end
+
+  def lnc_drop_cache
+    File.delete(CACHE_PATH) if File.exist?(CACHE_PATH)
+    nil
+  rescue => e
+    Log.warn("Launcher: could not drop the index: #{e.message}")
     nil
   end
 
@@ -1039,10 +1344,12 @@ module LauncherMixin
     x = @launcher_x
     y = @launcher_y
     vis_rows = launcher_visible_rows
-    content_y = y + LAUNCHER_TITLE_H + LAUNCHER_ICON_PAD_Y
+    content_y = y + LAUNCHER_TOP_H + LAUNCHER_ICON_PAD_Y
     start_idx = @launcher_scroll * LAUNCHER_ICON_COLS
     vis_end = start_idx + vis_rows * LAUNCHER_ICON_COLS
-    ensure_icon_sprites_range(start_idx, vis_end) if @lnc_linux
+    # The sprites of the cells in view, made as they come into view: the
+    # Linux list, and a tab, which starts with none (lnc_select_tab).
+    ensure_icon_sprites_range(start_idx, vis_end)
 
     # Hide sprites that are not in the visible range
     if @icon_sprite_instances
@@ -1062,9 +1369,9 @@ module LauncherMixin
       col = -1
       while (col += 1) < LAUNCHER_ICON_COLS
         i = start_idx + vrow * LAUNCHER_ICON_COLS + col
-        break if i >= @launcher_apps.size
+        break if i >= lnc_count
 
-        app = @launcher_apps[i]
+        app = lnc_at(i)
         icon_x = x + LAUNCHER_ICON_PAD_X + col * (LAUNCHER_ICON_W + LAUNCHER_ICON_PAD_X)
         icon_y = content_y + vrow * (LAUNCHER_ICON_H + LAUNCHER_ICON_PAD_Y)
 
@@ -1154,14 +1461,14 @@ module LauncherMixin
   # in place and is composited by WROVER, so we only repaint the bg rect. For
   # fallback-character apps (no sprite) we redraw the character.
   def redraw_launcher_icon(idx, bg)
-    return if idx < 0 || idx >= @launcher_apps.size
+    return if idx < 0 || idx >= lnc_count
     start_idx = @launcher_scroll * LAUNCHER_ICON_COLS
     vis_end = start_idx + launcher_visible_rows * LAUNCHER_ICON_COLS
     return if idx < start_idx || idx >= vis_end
 
     vrow = (idx - start_idx) / LAUNCHER_ICON_COLS
     col  = (idx - start_idx) % LAUNCHER_ICON_COLS
-    content_y = @launcher_y + LAUNCHER_TITLE_H + LAUNCHER_ICON_PAD_Y
+    content_y = @launcher_y + LAUNCHER_TOP_H + LAUNCHER_ICON_PAD_Y
     icon_x = @launcher_x + LAUNCHER_ICON_PAD_X + col * (LAUNCHER_ICON_W + LAUNCHER_ICON_PAD_X)
     icon_y = content_y + vrow * (LAUNCHER_ICON_H + LAUNCHER_ICON_PAD_Y)
 
@@ -1169,7 +1476,7 @@ module LauncherMixin
 
     inst = @icon_sprite_instances ? @icon_sprite_instances[idx] : nil
     unless inst
-      app = @launcher_apps[idx]
+      app = lnc_at(idx)
       char_x = icon_x + (LAUNCHER_ICON_W - 6) / 2
       char_y = icon_y + (LAUNCHER_ICON_H - 18 - 8) / 2
       @gfx.draw_text(char_x, char_y, app[:icon_char] || "?", 0x00, bg)
@@ -1180,9 +1487,15 @@ module LauncherMixin
 
   def open_launcher
     @launcher_open = true
+    # Every opening starts on All; the last tab is not remembered.
+    if @lnc_tab != LNC_TAB_ALL
+      @lnc_tab = LNC_TAB_ALL
+      destroy_icon_instances_only
+      lnc_rebuild_view
+    end
     # Start with the first icon selected so arrow keys + Enter work
     # immediately; mouse clicks still toggle selection as before.
-    @launcher_selected = @launcher_apps.empty? ? -1 : 0
+    @launcher_selected = lnc_count == 0 ? -1 : 0
     @launcher_scroll = 0
     @last_click_time = 0
     @last_click_idx = -1
@@ -1199,13 +1512,14 @@ module LauncherMixin
   end
 
   # Right click: the icon menu for the icon under the pointer (selecting it),
-  # or for the launcher itself on empty space. Not on the title bar.
+  # or for the launcher itself on empty space. Not on the title bar or the
+  # tab row.
   def handle_launcher_right_click(x, y)
-    return nil if y < @launcher_y + LAUNCHER_TITLE_H
+    return nil if y < @launcher_y + LAUNCHER_TOP_H
     # A second right click moves the menu: take the old one down first, which
     # repaints its area and brings back the sprites it hid.
     lnc_close_menu if @lnc_ctx_open
-    content_y = @launcher_y + LAUNCHER_TITLE_H + LAUNCHER_ICON_PAD_Y
+    content_y = @launcher_y + LAUNCHER_TOP_H + LAUNCHER_ICON_PAD_Y
     idx = find_icon_at(x, y, content_y)
     prev = @launcher_selected
     if idx != prev
@@ -1227,7 +1541,7 @@ module LauncherMixin
     start_idx = @launcher_scroll * LAUNCHER_ICON_COLS
     return y if idx < start_idx
     vrow = (idx - start_idx) / LAUNCHER_ICON_COLS
-    icon_y = @launcher_y + LAUNCHER_TITLE_H + LAUNCHER_ICON_PAD_Y +
+    icon_y = @launcher_y + LAUNCHER_TOP_H + LAUNCHER_ICON_PAD_Y +
              vrow * (LAUNCHER_ICON_H + LAUNCHER_ICON_PAD_Y)
     bottom = icon_y + (LAUNCHER_ICON_H - 18 - ICON_SPRITE_H) / 2 + ICON_SPRITE_H
     y < bottom ? bottom : y
@@ -1416,16 +1730,22 @@ module LauncherMixin
       return nil
     end
 
+    tab = lnc_tab_at(x, y)
+    if tab >= 0
+      lnc_select_tab(tab)
+      return nil
+    end
+
     # Icon hit test
-    content_y = @launcher_y + LAUNCHER_TITLE_H + LAUNCHER_ICON_PAD_Y
+    content_y = @launcher_y + LAUNCHER_TOP_H + LAUNCHER_ICON_PAD_Y
     icon_idx = find_icon_at(x, y, content_y)
 
-    if icon_idx >= 0 && icon_idx < @launcher_apps.size
+    if icon_idx >= 0 && icon_idx < lnc_count
       # Double-click detection
       now = @counter
       if icon_idx == @last_click_idx && (now - @last_click_time) < 5
         # Double click - launch app
-        launcher_activate(@launcher_apps[icon_idx][:app])
+        launcher_activate(lnc_at(icon_idx)[:app])
       else
         # Single click - partial redraw for selection change
         prev = @launcher_selected
@@ -1459,7 +1779,7 @@ module LauncherMixin
       col = 0
       while col < LAUNCHER_ICON_COLS
         i = start_idx + vrow * LAUNCHER_ICON_COLS + col
-        return -1 if i >= @launcher_apps.size
+        return -1 if i >= lnc_count
 
         icon_x = @launcher_x + LAUNCHER_ICON_PAD_X + col * (LAUNCHER_ICON_W + LAUNCHER_ICON_PAD_X)
         icon_y = content_y + vrow * (LAUNCHER_ICON_H + LAUNCHER_ICON_PAD_Y)
@@ -1508,6 +1828,19 @@ module LauncherMixin
       launcher_toggle_desktop(@launcher_selected)
       return true
     end
+    if scancode == FmrbConst::KEY_DELETE
+      launcher_delete_ask(@launcher_selected)
+      return true
+    end
+    # The tabs: PageUp / PageDown step through them, 1 to 6 pick one.
+    if scancode == FmrbConst::KEY_PGUP || scancode == FmrbConst::KEY_PGDN
+      lnc_select_tab(@lnc_tab + (scancode == FmrbConst::KEY_PGUP ? -1 : 1))
+      return true
+    end
+    if character >= LNC_TAB_KEY_1 && character < LNC_TAB_KEY_1 + LNC_TAB_COUNT
+      lnc_select_tab(character - LNC_TAB_KEY_1)
+      return true
+    end
     case keycode
     when FmrbConst::KEY_UP    then launcher_move_selection(-LAUNCHER_ICON_COLS)
     when FmrbConst::KEY_DOWN  then launcher_move_selection(LAUNCHER_ICON_COLS)
@@ -1524,7 +1857,7 @@ module LauncherMixin
   end
 
   def launcher_move_selection(delta)
-    size = @launcher_apps.size
+    size = lnc_count
     return if size == 0
     idx = @launcher_selected < 0 ? 0 : @launcher_selected + delta
     idx = 0 if idx < 0
@@ -1552,9 +1885,9 @@ module LauncherMixin
   # at the pointer, which is wherever the mouse was last left.
   def launcher_open_menu_for_selection
     sel = @launcher_selected
-    sel = -1 if sel >= @launcher_apps.size
+    sel = -1 if sel >= lnc_count
     x = @launcher_x + LAUNCHER_ICON_PAD_X
-    y = @launcher_y + LAUNCHER_TITLE_H + LAUNCHER_ICON_PAD_Y
+    y = @launcher_y + LAUNCHER_TOP_H + LAUNCHER_ICON_PAD_Y
     start_idx = @launcher_scroll * LAUNCHER_ICON_COLS
     if sel >= start_idx
       col = (sel - start_idx) % LAUNCHER_ICON_COLS
@@ -1566,8 +1899,8 @@ module LauncherMixin
   end
 
   def launcher_launch_selected
-    return if @launcher_selected < 0 || @launcher_selected >= @launcher_apps.size
-    launcher_activate(@launcher_apps[@launcher_selected][:app])
+    return if @launcher_selected < 0 || @launcher_selected >= lnc_count
+    launcher_activate(lnc_at(@launcher_selected)[:app])
   end
 
   # Scrolling takes the menu down (its target may scroll away); the repaint
