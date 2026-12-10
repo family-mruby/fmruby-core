@@ -882,6 +882,18 @@ fmrb_err_t fmrb_hal_file_rename(const char *old_path, const char *new_path) {
     return (ret == 0) ? FMRB_OK : FMRB_ERR_FAILED;
 }
 
+// The name into a fixed buffer, cut to fit. Not snprintf: its formatter
+// takes about 1.3 KB of stack, and a stat can run on the main task, whose
+// stack is small (the kanji dictionary's lookup at boot overflowed it when the
+// dictionary was on the SD card).
+static void copy_name(char *dst, size_t size, const char *src)
+{
+    size_t n = strlen(src);
+    if (n >= size) n = size - 1;
+    memcpy(dst, src, n);
+    dst[n] = '\0';
+}
+
 // Get file information
 fmrb_err_t fmrb_hal_file_stat(const char *path, fmrb_file_info_t *info) {
     if (path == NULL || info == NULL) {
@@ -899,7 +911,7 @@ fmrb_err_t fmrb_hal_file_stat(const char *path, fmrb_file_info_t *info) {
         memset(info, 0, sizeof(fmrb_file_info_t));
         const char *basename = strrchr(path, '/');
         basename = (basename && basename[1]) ? basename + 1 : path;
-        fmrb_snprintf(info->name, sizeof(info->name), "%s", basename);
+        copy_name(info->name, sizeof(info->name), basename);
         info->mode = FMRB_S_IFDIR;
         info->is_dir = true;
         return FMRB_OK;
@@ -932,7 +944,7 @@ fmrb_err_t fmrb_hal_file_stat(const char *path, fmrb_file_info_t *info) {
     } else {
         basename = path;
     }
-    fmrb_snprintf(info->name, sizeof(info->name), "%s", basename);
+    copy_name(info->name, sizeof(info->name), basename);
 
     info->mode = st.st_mode;
     info->size = st.st_size;

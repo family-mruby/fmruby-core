@@ -219,23 +219,35 @@ fail:
     return err;
 }
 
+// dir + "/" + name into path. Not snprintf: its formatter takes about 1.3 KB
+// of stack, and the pick runs on the main task at boot, whose stack is small
+// (it overflowed when the dictionary was on the SD card).
+static bool join_path(char *path, size_t path_size, const char *dir, const char *name)
+{
+    size_t d = strlen(dir), n = strlen(name);
+    if (d + 1 + n >= path_size) {
+        path[0] = '\0';
+        return false;
+    }
+    memcpy(path, dir, d);
+    path[d] = '/';
+    memcpy(path + d + 1, name, n + 1);
+    return true;
+}
+
 fmrb_err_t fmrb_kanji_pick_default(const char *dir, char *path, size_t path_size)
 {
     if (dir == NULL || path == NULL || path_size == 0) {
         return FMRB_ERR_INVALID_PARAM;
     }
-    int n = snprintf(path, path_size, "%s/%s", dir, FMRB_KANJI_LARGE_NAME);
-    if (n < 0 || (size_t)n >= path_size) {
-        path[0] = '\0';
+    if (!join_path(path, path_size, dir, FMRB_KANJI_LARGE_NAME)) {
         return FMRB_ERR_INVALID_PARAM;
     }
     fmrb_file_info_t st;
     if (fmrb_hal_file_stat(path, &st) == FMRB_OK && FMRB_S_ISREG(st.mode)) {
         return FMRB_OK;
     }
-    n = snprintf(path, path_size, "%s/%s", dir, FMRB_KANJI_DEFAULT_NAME);
-    if (n < 0 || (size_t)n >= path_size) {
-        path[0] = '\0';
+    if (!join_path(path, path_size, dir, FMRB_KANJI_DEFAULT_NAME)) {
         return FMRB_ERR_INVALID_PARAM;
     }
     return FMRB_OK;

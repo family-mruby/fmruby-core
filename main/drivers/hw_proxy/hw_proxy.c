@@ -1,3 +1,4 @@
+#include <string.h>
 #include "hw_proxy.h"
 #include "hw_proxy_internal.h"
 #include "fmrb_hal_pin_manager.h"
@@ -140,7 +141,14 @@ bool hw_proxy_needs_proxy(void)
     // Is the current stack in PSRAM? esp_ptr_external_ram knows each chip's
     // range (S3 0x3C000000-0x3DFFFFFF, P4 0x48000000-...); the S3 range alone
     // let a PSRAM-stack task on the P4 reach the SD card directly.
-    return esp_ptr_external_ram(__builtin_frame_address(0));
+    if (esp_ptr_external_ram(__builtin_frame_address(0))) return true;
+    // The main task too: its stack is small (CONFIG_ESP_MAIN_TASK_STACK_SIZE)
+    // and it stays for the console's file transfer, while a file call on the
+    // SD card goes deep (FAT's stat formats the path with snprintf, about
+    // 1.3 KB). The kanji dictionary's check at boot overflowed it when the
+    // dictionary was on the card. Known by name, so nothing is stored.
+    const char *name = pcTaskGetName(NULL);
+    return name && strcmp(name, "main") == 0;
 #else
     return false;
 #endif
