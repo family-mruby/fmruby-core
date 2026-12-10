@@ -139,8 +139,8 @@ class MahjongApp < FmrbApp
   ASSIST_MAX = 3
 
   # The words on the screen are Japanese whatever the machine's language
-  # (mj_layout.md 8): a riichi table speaks the game's own words (リーチ,
-  # ポン, 九種九牌), and the app keeps its table to itself (FmrbI18n and the
+  # (mj_layout.md 8): a riichi table speaks the game's own words (riichi,
+  # pon, kyuushu kyuuhai), and the app keeps its table to itself (FmrbI18n and the
   # other apps are left as they are).
   def setup_strings
     @str = {
@@ -1171,7 +1171,7 @@ class MahjongApp < FmrbApp
   # Text with 2 px between a half-width character and a full-width one
   # after it. The 12 px font draws some digits up to the right edge of their
   # cell ("2" fills columns 1-5 of 6) and kanji from the left edge of theirs,
-  # so "2翻" has no blank column between them and the 2 reads as covered.
+  # so "2 han" has no blank column between them and the 2 reads as covered.
   def text_spaced(x, y, s, color = C_TEXT)
     run = ""
     wide = false
@@ -1741,7 +1741,7 @@ class MahjongApp < FmrbApp
     @gfx.present
   end
 
-  # "待ち 1s:3 4s:3 計6枚" for the chosen tile (nil: no help).
+  # "waits 1s:3 4s:3, 6 tiles" for the chosen tile (nil: no help).
   def waits_text
     w = sel_waits
     return uk_text unless w
@@ -1756,7 +1756,7 @@ class MahjongApp < FmrbApp
     "#{s} #{t(:mj_total)}#{sum}#{t(:mj_mai)}"
   end
 
-  # "1向聴 受け入れ 2m 5p 8s 3種10枚" for the chosen tile (level 3; the
+  # "1-shanten, takes 2m 5p 8s, 3 kinds 10 tiles" for the chosen tile (level 3; the
   # tiles only while the line stays short).
   def uk_text
     u = sel_uk

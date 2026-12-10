@@ -950,7 +950,7 @@ class MahjongApp < FmrbApp
     xl_draw_clock
   end
 
-  # A label without its key hint at the end ("ポン[P]" -> "ポン"; a call's
+  # A label without its key hint at the end ("Pon[P]" -> "Pon"; a call's
   # [head, tiles, key] without the key). nil stays nil (the clock).
   def key_less(l)
     return [l[0], l[1], nil] if l.is_a?(Array)

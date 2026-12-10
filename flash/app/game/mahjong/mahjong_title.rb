@@ -1,4 +1,4 @@
-# Mahjong table: the title "ヒデ雀" (MJ8, doc/ruby_asterism/report/mj8.md).
+# Mahjong table: the title "Hide Jong" (MJ8, doc/ruby_asterism/report/mj8.md).
 # Part of MahjongApp, read when the app opens (title_draw in
 # mahjong_panels.rb); title_unload takes these methods out of the class
 # again when the title goes, so a game's VM does not hold them.

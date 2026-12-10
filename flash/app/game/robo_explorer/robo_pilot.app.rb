@@ -282,7 +282,7 @@ class RoboPilotApp < FmrbApp
     end
 
     # Cleared: the view has nothing left to say, so it becomes the banner --
-    # drawing the goal face's letter under クリア! just overlapped the two.
+    # drawing the goal face's letter under the "clear!" text just overlapped the two.
     if st["done"]
       f = VB_FRAMES[0]
       @gfx.draw_rect(bx + f[0], by + f[1], f[2] - f[0] + 1, f[3] - f[1] + 1,

@@ -11,7 +11,7 @@ class MahjongApp < FmrbApp
   # value per item, in this order (items 0-10 in "ru", 11-14 in "rx"; a
   # host without "rx" has the first eleven only). The owner changes them in
   # the lobby (the host takes rule(token, item, value) before the game
-  # only); everybody sees them. Item 9 is the extra round ("延長"): the
+  # only); everybody sees them. Item 9 is the extra round ("enchou"): the
   # west round of a hanchan and the south round of a tonpuu game (a host
   # before MJ-E2 has the west round only). Item 10 is the time (MJ-E3,
   # README "Time"): its value is a code, the seconds for a move plus 1000
@@ -123,8 +123,8 @@ class MahjongApp < FmrbApp
   end
 
   # The time left on the player's own move, in whole seconds rounded up:
-  # "3+20秒" (what is left of the move's own time and the bank; "dl" has
-  # the bank's ms as its third number, README "Time") or "12秒".
+  # "3+20 s" (what is left of the move's own time and the bank; "dl" has
+  # the bank's ms as its third number, README "Time") or "12 s".
   def time_left_text
     ms = @deadline - Machine.board_millis
     ms = 0 if ms < 0
@@ -477,7 +477,7 @@ class MahjongApp < FmrbApp
     "#{head}  流し満貫: #{names.join(' ')}"
   end
 
-  # Pao after the points: "包: <name> (大三元)", "" when none.
+  # Pao after the points: "Pao: <name> (Daisangen)", "" when none.
   def pao_text(w)
     pa = w["pa"]
     return "" unless pa.is_a?(Array) && pa.size > 0
@@ -486,7 +486,7 @@ class MahjongApp < FmrbApp
     "  包: #{out.join(' ')}"
   end
 
-  # "終局" and why the game ended, when the host says (the view's "fr").
+  # "Shuukyoku" (game over) and why the game ended, when the host says (the view's "fr").
   def over_head
     r = @view["fr"].to_s
     why = if r == "tobi" then "トビ"
@@ -501,15 +501,15 @@ class MahjongApp < FmrbApp
     why.empty? ? t(:mj_over) : "#{t(:mj_over)} (#{why})"
   end
 
-  # "東1局 0本場" of the round a result is about.
+  # "East 1, 0 honba" of the round a result is about.
   def round_head(res)
     rd = res["rd"]
     return "" unless rd.is_a?(Array) && rd.size > 2
     "#{WIND[rd[0].to_i % 4]}#{rd[1]}#{t(:mj_kyoku)} #{rd[2]}#{t(:mj_honba)}"
   end
 
-  # One yaku with its han: "断么九 1翻", "ドラ 2翻", "大三元 役満" (the
-  # engine's dora names carry their count, "ドラ 2": the han says it).
+  # One yaku with its han: "Tanyao 1 han", "Dora 2 han", "Daisangen yakuman" (the
+  # engine's dora names carry their count, "Dora 2": the han says it).
   def yaku_label(w, i)
     ys = w["y"]
     yh = w["yh"]
@@ -840,8 +840,8 @@ class MahjongApp < FmrbApp
     c
   end
 
-  # The bottom line of the result box: "OK を待っています (n/m) あと N 秒"
-  # and the own OK (the button, "待っています" once given, none while the
+  # The bottom line of the result box: "waiting for OK (n/m), N s left"
+  # and the own OK (the button, "waiting" once given, none while the
   # steps run: a press shows the rest).
   def ok_footer(bx, by, bw, bh)
     ok = @view["ok"]
@@ -956,13 +956,13 @@ class MahjongApp < FmrbApp
   def layout640(key)
     LAYOUT640[key] || WATCH[key]
   end
-  # "<winner> ツモ" / "<winner> ロン (<who dealt in> から)".
+  # "<winner> Tsumo" / "<winner> Ron (from <who dealt in>)".
   def win_head(w, k, from)
     return "#{seat_name(w['w'])} #{t(:mj_tsumo)}" if k == "tsumo_agari"
     "#{seat_name(w['w'])} #{t(:mj_ron)} (#{seat_name(from)} #{t(:mj_from)})"
   end
 
-  # A line of the final ranking: "1位 <name> 31200 (+21.2)".
+  # A line of the final ranking: "1st <name> 31200 (+21.2)".
   def fin_line(f)
     pt = f[3].to_i
     sign = pt < 0 ? "-" : "+"
@@ -1139,7 +1139,7 @@ class MahjongApp < FmrbApp
   # ------------------------------------------------------------ the guide (MJ8)
   #
   # The status line says what the table waits for now: whose turn it is
-  # ("南家 (Claude) の番です"), or that the others are answering a discard
+  # ("South (Claude) to move"), or that the others are answering a discard
   # (who may call is not told), and only on the player's own move what to
   # do. A reply of the host to the player's action goes before it until the
   # state moves on (took_view).
@@ -1271,7 +1271,7 @@ class MahjongApp < FmrbApp
 
   # ------------------------------------------------------------ the title (MJ8)
   #
-  # "ヒデ雀" when the app opens, while the network comes up (on_update goes
+  # "Hide Jong" when the app opens, while the network comes up (on_update goes
   # on): at least TITLE_MIN_MS, then until the list of tables is ready, at
   # most TITLE_MS (a key or a click skips it at once). Its drawing is
   # in mahjong_title.rb, read when the app opens and taken out of the class

@@ -579,7 +579,7 @@ class OthelloTableApp < FmrbApp
   end
 
   # The panel right of the board. Every line stays inside @pw: a seat's name
-  # gives way (to "…") before its marks and its count, and a long line of
+  # gives way (to an ellipsis) before its marks and its count, and a long line of
   # the three slots under the seats or the note wraps to a second line,
   # pushing the rest down.
   def draw_panel
