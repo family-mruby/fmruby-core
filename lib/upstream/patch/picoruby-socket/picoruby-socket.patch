@@ -1,0 +1,258 @@
+picoruby-socket: mrbgem.rake (ESP-IDF builds, no IO build of the sockets,
+no picoruby-machine dependency), src/mruby/socket.c (the ESP-IDF build and
+default socket timeouts) and ports/posix/ssl_socket.c (retry TLS calls
+interrupted by the FreeRTOS Linux port's tick signal). The esp32 ports and
+ports/posix/tcp_socket.c are whole-file copies beside this patch.
+Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule.
+Made with git diff against the pinned submodule.
+
+diff --git a/mrbgems/picoruby-socket/mrbgem.rake b/mrbgems/picoruby-socket/mrbgem.rake
+index 51fc7528..926eddda 100644
+--- a/mrbgems/picoruby-socket/mrbgem.rake
++++ b/mrbgems/picoruby-socket/mrbgem.rake
+@@ -1,3 +1,21 @@
++# Family mruby patch of picoruby-socket/mrbgem.rake.
++#
++# Upstream recognizes an ESP-IDF build by build.platform?(:esp32)
++# (PICORB_PLATFORM_ESP32), which the Family mruby ESP32 build configs do not
++# define (they define ESP32_PLATFORM), and the Modern target builds libmruby.a
++# under the name "esp32p4". Without this patch those builds would clone their
++# own LwIP tree and compile it (rp2040/cyw43 path), which conflicts with
++# ESP-IDF's LwIP.
++#
++# Changes from upstream:
++# - esp_idf_build covers esp32 / esp32-microruby / esp32p4
++# - ESP-IDF builds define PICORB_PLATFORM_POSIX for the gem's own sources so
++#   picorb_socket_t has the same (fd-based) layout as ports/esp32/*.c, which
++#   are compiled by the picoruby-esp32 IDF component against ESP-IDF LwIP.
++# - no picoruby-machine dependency (Family mruby replaces picoruby-machine)
++# - no IO build of the sockets (PICORB_SOCKET_IO, mruby-io and mruby-errno):
++#   Family mruby's IO is picoruby-fmrb-io, which conflicts with mruby-io, so
++#   the posix builds keep the plain socket objects.
+ MRuby::Gem::Specification.new('picoruby-socket') do |spec|
+   spec.license = 'MIT'
+   spec.author  = 'HASUMI Hitoshi'
+@@ -6,37 +24,29 @@ MRuby::Gem::Specification.new('picoruby-socket') do |spec|
+ 
+   spec.require_name = 'socket'
+ 
++  esp_idf_build = %w[esp32 esp32-microruby esp32p4].include?(build.name)
++
+   # Dependencies
+   unless build.posix?
+     spec.add_dependency 'picoruby-mbedtls'  # SSL/TLS support for non-POSIX platforms
+   end
+-  spec.add_dependency 'picoruby-machine'
+   spec.add_dependency 'picoruby-metaprog' if build.femtoruby?
+-  if build.picoruby? && !build.posix? && !build.platform?(:esp32)
++  if build.picoruby? && !build.posix? && !build.platform?(:esp32) && !esp_idf_build
+     spec.add_dependency 'mruby-task'
+   end
+-  # With mruby-io in the build the sockets are IO objects: BasicSocket sits
+-  # under IO and a socket is a stream made from its descriptor (src/mruby/
+-  # socket_io.c). mruby-errno gives shutdown and the non-blocking reads
+-  # their Errno classes.
+-  if build.posix? && build.picoruby?
+-    spec.cc.defines << "PICORB_SOCKET_IO"
+-    mruby_gems = "#{MRUBY_ROOT}/mrbgems/picoruby-mruby/lib/mruby/mrbgems"
+-    spec.add_dependency 'mruby-io', gemdir: "#{mruby_gems}/mruby-io"
+-    spec.add_dependency 'mruby-errno', gemdir: "#{mruby_gems}/mruby-errno"
+-    # The Ruby side of the IO build. It is kept out of mrblib/ so that the
+-    # other builds leave it out: the device builds would carry it in flash,
+-    # and mruby/c would allocate its ireps in RAM at require.
+-    spec.rbfiles += Dir.glob("#{dir}/mrblib_io/*.rb").sort
+-    # mrblib_io gives what CRuby's io/wait and io/nonblock add to IO
+-    spec.require_features = ["io/wait", "io/nonblock"]
+-  end
+-
+   # Add include directory
+   spec.cc.include_paths << "#{dir}/include"
+ 
++  if esp_idf_build
++    # Match the struct layout used by ports/esp32/*.c (BSD sockets on LwIP).
++    # The bare-metal toolchain has no <sys/socket.h>; src/mruby/socket.c is
++    # patched (lib/upstream/patch) to use its fallback constants when ESP32_PLATFORM
++    # is defined.
++    spec.cc.defines << 'PICORB_PLATFORM_POSIX=1'
++  end
++
+   # Add mbedtls include path for SSL support (non-POSIX only)
+-  unless build.posix? || build.platform?(:esp32)
++  unless build.posix? || esp_idf_build
+     mbedtls_dir = "#{MRUBY_ROOT}/mrbgems/picoruby-mbedtls/lib/mbedtls"
+     if File.directory?(mbedtls_dir)
+       spec.cc.include_paths << "#{mbedtls_dir}/include"
+@@ -50,7 +60,7 @@ MRuby::Gem::Specification.new('picoruby-socket') do |spec|
+     end
+   end
+ 
+-  unless build.posix? || build.platform?(:esp32)
++  unless build.posix? || esp_idf_build
+     # LwIP configuration
+     LWIP_VERSION = "STABLE-2_2_1_RELEASE"
+     LWIP_REPO = "https://github.com/lwip-tcpip/lwip"
+diff --git a/mrbgems/picoruby-socket/ports/posix/ssl_socket.c b/mrbgems/picoruby-socket/ports/posix/ssl_socket.c
+index bf0e95f0..4bb439f7 100644
+--- a/mrbgems/picoruby-socket/ports/posix/ssl_socket.c
++++ b/mrbgems/picoruby-socket/ports/posix/ssl_socket.c
+@@ -1,6 +1,12 @@
+ /*
+  * SSLSocket implementation for PicoRuby (POSIX)
+  * Uses OpenSSL for TLS/SSL support over TCP sockets
++ *
++ * Family mruby patch: SSL_connect/SSL_read/SSL_write retry when the
++ * underlying blocking recv/send is interrupted by a signal. The FreeRTOS
++ * Linux port drives the scheduler with a 1 ms SIGALRM (ITIMER_REAL), so
++ * without the retry every TLS operation fails almost immediately with
++ * SSL_ERROR_WANT_READ (EINTR surfaced through the blocking BIO).
+  */
+ 
+ #include "picoruby.h"
+@@ -20,6 +26,20 @@
+ 
+ /* SSL Context and SSL Socket structures are now defined in socket.h */
+ 
++/* On a blocking fd, WANT_READ/WANT_WRITE can only come from the transport
++ * recv/send returning early: EINTR (the 1 ms tick signal - retry) or
++ * EAGAIN (SO_RCVTIMEO expiry - a genuine timeout, do not retry). */
++static bool
++ssl_retryable(SSL *ssl, int ret)
++{
++  int err = SSL_get_error(ssl, ret);
++  if (err == SSL_ERROR_WANT_READ || err == SSL_ERROR_WANT_WRITE ||
++      err == SSL_ERROR_SYSCALL) {
++    return errno == EINTR;
++  }
++  return false;
++}
++
+ /*
+  * Initialize OpenSSL library (call once)
+  */
+@@ -440,8 +460,12 @@ SSLSocket_connect(picorb_state *vm, picorb_ssl_socket_t *ssl_sock)
+     return false;
+   }
+ 
+-  /* Perform SSL handshake */
+-  int ret = SSL_connect(ssl_sock->ssl);
++  /* Perform SSL handshake (retrying when interrupted by the tick signal) */
++  int ret;
++  do {
++    errno = 0;
++    ret = SSL_connect(ssl_sock->ssl);
++  } while (ret != 1 && ssl_retryable(ssl_sock->ssl, ret));
+   if (ret != 1) {
+     int err = SSL_get_error(ssl_sock->ssl, ret);
+     fprintf(stderr, "SSL: SSL_connect failed with error %d\n", err);
+@@ -472,26 +496,6 @@ SSLSocket_connect(picorb_state *vm, picorb_ssl_socket_t *ssl_sock)
+   return true;
+ }
+ 
+-int
+-SSLSocket_connection_state(picorb_state *vm, picorb_ssl_socket_t *ssl_sock)
+-{
+-  (void)vm;
+-  return ssl_sock && ssl_sock->connected ? SOCKET_STATE_CONNECTED : SOCKET_STATE_ERROR;
+-}
+-
+-bool
+-SSLSocket_finish_connect(picorb_state *vm, picorb_ssl_socket_t *ssl_sock)
+-{
+-  (void)vm;
+-  return ssl_sock && ssl_sock->connected;
+-}
+-
+-picorb_socket_t*
+-SSLSocket_event_socket(picorb_ssl_socket_t *ssl_sock)
+-{
+-  return ssl_sock ? ssl_sock->base_socket : NULL;
+-}
+-
+ /*
+  * Send data over SSL socket
+  */
+@@ -502,7 +506,11 @@ SSLSocket_send(picorb_state *vm, picorb_ssl_socket_t *ssl_sock, const void *data
+     return -1;
+   }
+ 
+-  int ret = SSL_write(ssl_sock->ssl, data, (int)len);
++  int ret;
++  do {
++    errno = 0;
++    ret = SSL_write(ssl_sock->ssl, data, (int)len);
++  } while (ret <= 0 && ssl_retryable(ssl_sock->ssl, ret));
+   if (ret <= 0) {
+     int err = SSL_get_error(ssl_sock->ssl, ret);
+     fprintf(stderr, "SSL: SSL_write failed with error %d\n", err);
+diff --git a/mrbgems/picoruby-socket/src/mruby/socket.c b/mrbgems/picoruby-socket/src/mruby/socket.c
+index 7d1ceb8f..39e1db69 100644
+--- a/mrbgems/picoruby-socket/src/mruby/socket.c
++++ b/mrbgems/picoruby-socket/src/mruby/socket.c
+@@ -8,7 +8,10 @@
+ #endif
+ 
+ /* Socket type constants (matching socket.h) */
+-#if defined(PICORB_PLATFORM_POSIX)
++/* Family mruby patch: the ESP-IDF cross toolchain (bare-metal newlib) has no
++ * <sys/socket.h>; the socket constants come from LwIP at runtime and match
++ * the fallback values below, so use them when ESP32_PLATFORM is defined. */
++#if defined(PICORB_PLATFORM_POSIX) && !defined(ESP32_PLATFORM)
+ #include <sys/socket.h>
+ #include <netinet/in.h>
+ #else
+@@ -280,6 +283,40 @@ mrb_init_socket_constants(mrb_state *mrb, struct RClass *basic_socket_class)
+   mrb_include_module(mrb, socket_class, constants);
+ }
+ 
++/* Family mruby patch: TCP connect/recv/send timeouts, settable from Ruby.
++ *
++ * The port sets both from one value (each port's tcp_socket.c). It is a default
++ * for sockets opened afterwards rather than a property of one socket, because
++ * connect() is the call that most needs bounding and it happens inside
++ * TCPSocket.new, before there is an object to configure. A caller with a
++ * deadline sets it, does its work, and puts it back:
++ *
++ *   old = TCPSocket.timeout_ms
++ *   TCPSocket.timeout_ms = 3000
++ *   ...
++ *   TCPSocket.timeout_ms = old
++ *
++ * Without this the only bound is the port's 10 s backstop, which is a long
++ * time to hold a cooperative VM that runs other people's work (the service
++ * host runs every service in turn). UDP is untouched. */
++extern void TCPSocket_set_timeout_ms(int ms);
++extern int TCPSocket_get_timeout_ms(void);
++
++static mrb_value
++mrb_tcp_socket_s_timeout_ms_set(mrb_state *mrb, mrb_value self)
++{
++  mrb_int ms;
++  mrb_get_args(mrb, "i", &ms);
++  TCPSocket_set_timeout_ms((int)ms);
++  return mrb_fixnum_value(TCPSocket_get_timeout_ms());
++}
++
++static mrb_value
++mrb_tcp_socket_s_timeout_ms_get(mrb_state *mrb, mrb_value self)
++{
++  return mrb_fixnum_value(TCPSocket_get_timeout_ms());
++}
++
+ /* Initialize gem */
+ void
+ mrb_picoruby_socket_gem_init(mrb_state *mrb)
+@@ -308,6 +345,14 @@ mrb_picoruby_socket_gem_init(mrb_state *mrb)
+   tcp_server_init(mrb, basic_socket_class);
+ #endif
+   ssl_socket_init(mrb, basic_socket_class);
++
++  /* Registered here rather than in tcp_socket.c so the upstream file stays
++     unpatched; the class exists by now. */
++  struct RClass *tcp_socket_class = mrb_class_get_id(mrb, MRB_SYM(TCPSocket));
++  mrb_define_class_method_id(mrb, tcp_socket_class, MRB_SYM_E(timeout_ms),
++                             mrb_tcp_socket_s_timeout_ms_set, MRB_ARGS_REQ(1));
++  mrb_define_class_method_id(mrb, tcp_socket_class, MRB_SYM(timeout_ms),
++                             mrb_tcp_socket_s_timeout_ms_get, MRB_ARGS_NONE());
+ }
+ 
+ void

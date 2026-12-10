@@ -1,0 +1,61 @@
+picoruby's build helper (lib/picoruby/build.rb): src/version.c is written
+only when it changes (upstream writes it on every rake run, which put the
+presym scan, mrbc and every gem_init.c of every libmruby out of date).
+Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule.
+Made with git diff against the pinned submodule.
+
+diff --git a/lib/picoruby/build.rb b/lib/picoruby/build.rb
+index c56c8411..b18e762c 100644
+--- a/lib/picoruby/build.rb
++++ b/lib/picoruby/build.rb
+@@ -183,18 +183,26 @@ module MRuby
+       commit_hash = `git log -1 --format=%h`.strip
+       build_date = Time.now.utc.strftime("%Y-%m-%d")
+ 
+-      File.write(
+-        "#{MRUBY_ROOT}/src/version.c",
+-        File.read("#{MRUBY_ROOT}/src/version.c.in")
+-            .gsub('@PICORUBY_COMMIT_TIMESTAMP@', timestamp)
+-            .gsub('@PICORUBY_COMMIT_HASH@', commit_hash)
+-            .gsub('@PICORUBY_BUILD_DATE@', build_date)
+-            .gsub('@RITE_VERSION@', rite_version)
+-      )
++      write_version_c(timestamp, commit_hash, build_date)
+ 
+       debug_flag
+     end
+ 
++    # fmrb: src/version.c is written only when its content changes. Written
++    # on every rake run, it made the presym scan, mrbc and every gem_init.c
++    # of every build out of date each time (Family mruby rebuilt its host
++    # libmruby on every firmware build because of it).
++    def write_version_c(timestamp, commit_hash, build_date)
++      path = "#{MRUBY_ROOT}/src/version.c"
++      content = File.read("#{MRUBY_ROOT}/src/version.c.in")
++          .gsub('@PICORUBY_COMMIT_TIMESTAMP@', timestamp)
++          .gsub('@PICORUBY_COMMIT_HASH@', commit_hash)
++          .gsub('@PICORUBY_BUILD_DATE@', build_date)
++          .gsub('@RITE_VERSION@', rite_version)
++      return if File.exist?(path) && File.read(path) == content
++      File.write(path, content)
++    end
++
+     def femtoruby(alloc_libc: true, alloc_estalloc: true, alloc_align: 8)
+       common
+ 
+@@ -224,14 +232,7 @@ module MRuby
+       commit_hash = `git log -1 --format=%h`.strip
+       build_date = Time.now.utc.strftime("%Y-%m-%d")
+ 
+-      File.write(
+-        "#{MRUBY_ROOT}/src/version.c",
+-        File.read("#{MRUBY_ROOT}/src/version.c.in")
+-            .gsub('@PICORUBY_COMMIT_TIMESTAMP@', timestamp)
+-            .gsub('@PICORUBY_COMMIT_HASH@', commit_hash)
+-            .gsub('@PICORUBY_BUILD_DATE@', build_date)
+-            .gsub('@RITE_VERSION@', rite_version)
+-      )
++      write_version_c(timestamp, commit_hash, build_date)
+ 
+       cc.include_paths << "#{MRUBY_ROOT}/mrbgems/picoruby-machine/include"
+       cc.include_paths << "#{MRUBY_ROOT}/mrbgems/picoruby-mrubyc/include"

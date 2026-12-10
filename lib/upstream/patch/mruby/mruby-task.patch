@@ -1,0 +1,304 @@
+mruby-task (lib/mruby/mrbgems/mruby-task): include/task.h, src/task.c,
+src/task_queue.c and src/gc.c. The case-D tick split's bottom half
+(task.c; the FreeRTOS top half is ports/freertos/task_hal.c, laid over by
+the picoruby-mruby overlay) and mruby-checkpoint's safe point hook,
+switch-request count and GC root hook ("fmrb: checkpoint").
+Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule/mrbgems/picoruby-mruby/lib/mruby.
+Made with git diff against the pinned submodule.
+
+diff --git a/mrbgems/mruby-task/include/task.h b/mrbgems/mruby-task/include/task.h
+index e3a2f323a..98b40bfb0 100644
+--- a/mrbgems/mruby-task/include/task.h
++++ b/mrbgems/mruby-task/include/task.h
+@@ -222,6 +222,28 @@ MRB_API void mrb_task_proc_set(mrb_state *mrb, mrb_value task, struct RProc *pro
+ #define wakeup_tick_ (mrb->task.wakeup_tick)
+ #define switching_   (mrb->task.switching)
+ 
++/* fmrb: checkpoint (mruby-checkpoint patches/0002-task-switch-requests.patch;
++ * every `switching_ = TRUE` of task.c and task_queue.c goes through this, and
++ * the FreeRTOS HAL's end of a timeslice moves switch_requests_async:
++ * ports/freertos/task_hal.c, vm_deliver_switch).
++ *
++ * The scheduler asks the VM for a context switch. Every request also moves
++ * switch_requests, so that code which sets switching for a reason of its own
++ * (mruby-checkpoint's safe point request) can tell afterwards whether the
++ * scheduler asked too, even when the flag was set already. Only a change of
++ * the count means anything: a request made from the tick while the VM thread
++ * makes one may be counted once. */
++#define task_request_switch(mrb) do { \
++  (mrb)->task.switch_requests++; \
++  (mrb)->task.switching = TRUE; \
++} while (0)
++
++/* The scheduler's switch count: the requests made on the VM's thread and
++ * those of a tick on another thread (which moves switch_requests_async
++ * before it sets switching). It only ever moves on. */
++#define task_switch_requests(mrb) \
++  ((uint32_t)((mrb)->task.switch_requests + (mrb)->task.switch_requests_async))
++
+ /* Recover the mrb_task that owns a context. The context must be a task's
+    own, not a fiber's: mrb->c is a fiber's while a task runs a fiber, so the
+    running task is read through mrb_task_running() rather than this. */
+diff --git a/mrbgems/mruby-task/src/gc.c b/mrbgems/mruby-task/src/gc.c
+index e35b70c6c..7b090796b 100644
+--- a/mrbgems/mruby-task/src/gc.c
++++ b/mrbgems/mruby-task/src/gc.c
+@@ -91,6 +91,24 @@ gc_debt_limit_set(mrb_state *mrb, mrb_value obj)
+   return mrb_int_value(mrb, limit);
+ }
+ 
++/*
++ *  call-seq:
++ *     GC.step -> nil
++ *
++ *  Run one bounded incremental collection step (mrb_gc_step). Exists for
++ *  scheduler-driven mode: the C-side idle stepping stops whenever messages
++ *  are pending, so an app under sustained input can outrun collection and
++ *  hit its pool watermark, paying one long synchronous GC. Calling a few
++ *  steps per frame from Ruby lets a busy app spread that cost into slices
++ *  it can afford (family-mruby patch).
++ */
++static mrb_value
++gc_step_m(mrb_state *mrb, mrb_value obj)
++{
++  mrb_gc_step(mrb);
++  return mrb_nil_value();
++}
++
+ void
+ mrb_init_task_gc(mrb_state *mrb)
+ {
+@@ -100,4 +118,6 @@ mrb_init_task_gc(mrb_state *mrb)
+   mrb_define_class_method_id(mrb, gc, MRB_SYM_E(scheduler_driven), gc_scheduler_driven_set, MRB_ARGS_REQ(1));
+   mrb_define_class_method_id(mrb, gc, MRB_SYM(debt_limit), gc_debt_limit_get, MRB_ARGS_NONE());
+   mrb_define_class_method_id(mrb, gc, MRB_SYM_E(debt_limit), gc_debt_limit_set, MRB_ARGS_REQ(1));
++  /* Plain (non-presym) registration: "step" may not be in the presym table. */
++  mrb_define_class_method(mrb, gc, "step", gc_step_m, MRB_ARGS_NONE());
+ }
+diff --git a/mrbgems/mruby-task/src/task.c b/mrbgems/mruby-task/src/task.c
+index 5521ff82d..481c45725 100644
+--- a/mrbgems/mruby-task/src/task.c
++++ b/mrbgems/mruby-task/src/task.c
+@@ -20,6 +20,14 @@
+ #include <stdlib.h>
+ #include "task.h"
+ 
++/* family-mruby case-D top/bottom-half tick split: the HAL port (a FreeRTOS
++ * task on another thread) accumulates ticks per VM and this returns+zeroes the
++ * count atomically. Applied on the VM's own thread in task_run_body. */
++extern uint32_t mrb_hal_task_take_pending_ticks(mrb_state *mrb);
++#ifdef MRB_TASK_TICK_SELF_SUPPLY
++extern void mrb_hal_task_account_ticks(mrb_state *mrb);
++#endif
++
+ /* Get task pointer from self with validation */
+ #define TASK_GET_PTR_OR_RAISE(var, self) \
+   do { \
+@@ -485,11 +493,13 @@ wake_up_join_waiters(mrb_state *mrb, mrb_task *completed_task)
+       mrb_task_q_insert(mrb, curr);
+       MRB_TASK_TRACE(mrb, curr, MRB_TASK_TRACE_STATE);
+       /* If a higher-priority waiter is resumed from task context,
+-       * request a context switch after leaving the critical section. */
+-      if (mrb->c != mrb->root_c && !switching_) {
++       * request a context switch after leaving the critical section.
++       * (Asked even when switching is set already, so that the request
++       * is counted.) */
++      if (mrb->c != mrb->root_c) {
+         mrb_task *running = mrb_task_running(mrb);
+         if (running && curr->priority < running->priority) {
+-          switching_ = TRUE;
++          task_request_switch(mrb);  /* fmrb: checkpoint */
+         }
+       }
+     }
+@@ -686,7 +696,7 @@ mrb_tick(mrb_state *mrb)
+   if (t && t->status == MRB_TASK_STATUS_RUNNING && t->timeslice > 0) {
+     t->timeslice--;
+     if (t->timeslice == 0) {
+-      switching_ = TRUE;  /* Trigger context switch */
++      task_request_switch(mrb);  /* fmrb: checkpoint; trigger context switch */
+     }
+   }
+ #endif
+@@ -729,7 +739,7 @@ mrb_tick(mrb_state *mrb)
+           }
+           curr->reason = MRB_TASK_REASON_NONE;
+           mrb_task_q_insert(mrb, curr);
+-          switching_ = TRUE;
++          task_request_switch(mrb);  /* fmrb: checkpoint */
+         }
+         else if (next_wakeup == UINT32_MAX ||
+                  (int32_t)(curr_wakeup - next_wakeup) < 0) {
+@@ -744,6 +754,30 @@ mrb_tick(mrb_state *mrb)
+   }
+ }
+ 
++/* family-mruby case-D bottom-half: on fmrb the tick source is a FreeRTOS
++ * task on a *different* thread than this VM, so it cannot call mrb_tick()
++ * directly (mrb_tick mutates the task queues -> ci->proc corruption). The
++ * HAL top-half instead sets mrb->task.switching and accumulates a per-VM
++ * pending-tick count; apply those ticks here, on the VM's own thread, where
++ * queue access is single-threaded. mrb_tick takes no scheduler exclusion (it
++ * is the "IRQ side"), so calling it outside mrb_task_excl_* is correct. */
++static void
++task_apply_pending_ticks(mrb_state *mrb)
++{
++#ifdef MRB_TASK_TICK_SELF_SUPPLY
++  /* No top-half in this mode: nothing produces ticks unless this VM asks
++   * for them. Asking from the scheduler is what covers the ordinary case --
++   * a task that yields or blocks often (an app's main loop spends most of its
++   * time inside _spin, executing almost no bytecode, so the every-N-bytecodes
++   * hook in vm.c would take seconds to fire). That hook covers the opposite
++   * case, a task that never comes back here at all. Both go through the same
++   * wall-clock accounting, so ticks are neither lost nor double-counted. */
++  mrb_hal_task_account_ticks(mrb);
++#endif
++  uint32_t pending = mrb_hal_task_take_pending_ticks(mrb);
++  while (pending--) mrb_tick(mrb);
++}
++
+ /* Body of the main scheduler loop. Wrapped by mrb_task_run() under
+    mrb_protect_error so an exception raised from a task body unwinds
+    cleanly without leaving `loop_running` set. */
+@@ -754,6 +788,11 @@ task_run_body(mrb_state *mrb, void *ud)
+   (void)ud;
+ 
+   while (1) {
++    /* At the loop head (before the ready-queue read) so a CPU-bound task that
++     * returned via `switching` gets ticked and any task woken by the tick is
++     * picked up on the same pass. */
++    task_apply_pending_ticks(mrb);
++
+     /* Scheduler servicing point. Runs before the ready-queue read so
+        a task woken here (busy path, task termination, and idle return
+        all pass through this loop top) is picked up in this iteration. */
+@@ -803,6 +842,17 @@ task_run_body(mrb_state *mrb, void *ud)
+     /* Execute task using core logic */
+     execute_task(mrb, t);
+ 
++#ifdef MRB_TASK_TICK_SELF_SUPPLY
++    /* The ticks of the turn that has just ended are counted before the task
++     * goes to the end of the ready queue: a task they wake is queued ahead of
++     * it, as it is when a timer on another thread wakes the task during the
++     * turn (the top-half). Counted only at the loop head, after the move, a
++     * task woken while the main loop waited in _spin waited for the main
++     * loop's next turn as well (doc/wasm/report/p2.md, hole B;
++     * doc/checkpoint/report/hang_task_sleep.md). */
++    task_apply_pending_ticks(mrb);
++#endif
++
+     /* Move to end of ready queue if still running (round-robin) */
+     if (t->status == MRB_TASK_STATUS_READY) {
+       task_change_state(mrb, t, MRB_TASK_STATUS_READY);
+@@ -977,7 +1027,7 @@ sleep_us_impl(mrb_state *mrb, uint32_t usec)
+   mrb_task_excl_exit(mrb);
+ 
+   /* Trigger context switch */
+-  switching_ = TRUE;
++  task_request_switch(mrb);  /* fmrb: checkpoint */
+ }
+ 
+ static void
+@@ -1016,7 +1066,7 @@ mrb_f_sleep(mrb_state *mrb, mrb_value self)
+     t->status = MRB_TASK_STATUS_SUSPENDED;
+     mrb_task_q_insert(mrb, t);
+     mrb_task_excl_exit(mrb);
+-    switching_ = TRUE;
++    task_request_switch(mrb);  /* fmrb: checkpoint */
+     return mrb_nil_value();
+   }
+ 
+@@ -1103,7 +1153,7 @@ task_create_common(mrb_state *mrb, const struct RProc *proc,
+ 
+   if (q_ready_ && q_ready_->status == MRB_TASK_STATUS_RUNNING) {
+     if (t->priority < q_ready_->priority) {
+-      switching_ = TRUE;
++      task_request_switch(mrb);  /* fmrb: checkpoint */
+     }
+   }
+ 
+@@ -1249,7 +1299,7 @@ mrb_task_s_pass(mrb_state *mrb, mrb_value self)
+     }
+ 
+     /* In task context - trigger context switch */
+-    switching_ = TRUE;
++    task_request_switch(mrb);  /* fmrb: checkpoint */
+   }
+ 
+   return mrb_nil_value();
+@@ -1516,7 +1566,7 @@ mrb_task_set_raise_mode(mrb_state *mrb, mrb_task *t, uint8_t mode)
+   uint8_t old = t->raise_mode;
+   t->raise_mode = mode;
+   /* a held raise now free to come is taken at the next switch */
+-  if (t->raise && mode == MRB_TASK_RAISE_IMMEDIATE) switching_ = TRUE;
++  if (t->raise && mode == MRB_TASK_RAISE_IMMEDIATE) task_request_switch(mrb);  /* fmrb: checkpoint */
+   return old;
+ }
+ 
+@@ -1654,7 +1704,7 @@ mrb_task_join(mrb_state *mrb, mrb_value self)
+   mrb_task_excl_exit(mrb);
+ 
+   /* Trigger context switch */
+-  switching_ = TRUE;
++  task_request_switch(mrb);  /* fmrb: checkpoint */
+ 
+   return t->result;
+ }
+@@ -1880,7 +1930,7 @@ suspend_task_internal(mrb_state *mrb, mrb_task *t)
+   MRB_TASK_TRACE(mrb, t, MRB_TASK_TRACE_STATE);
+ 
+   if (need_switch) {
+-    switching_ = TRUE;
++    task_request_switch(mrb);  /* fmrb: checkpoint */
+   }
+ }
+ 
+@@ -1917,7 +1967,7 @@ resume_task_internal(mrb_state *mrb, mrb_task *t)
+   if (target_status == MRB_TASK_STATUS_READY && q_ready_ &&
+       q_ready_->status == MRB_TASK_STATUS_RUNNING) {
+     if (t->priority < q_ready_->priority) {
+-      switching_ = TRUE;
++      task_request_switch(mrb);  /* fmrb: checkpoint */
+     }
+   }
+ 
+@@ -1982,7 +2032,7 @@ terminate_task_internal(mrb_state *mrb, mrb_task *t)
+ 
+   /* If terminating self, trigger context switch */
+   if (was_running) {
+-    switching_ = TRUE;
++    task_request_switch(mrb);  /* fmrb: checkpoint */
+   }
+ }
+ 
+diff --git a/mrbgems/mruby-task/src/task_queue.c b/mrbgems/mruby-task/src/task_queue.c
+index 0d2024d47..e03d627ef 100644
+--- a/mrbgems/mruby-task/src/task_queue.c
++++ b/mrbgems/mruby-task/src/task_queue.c
+@@ -45,7 +45,7 @@ queue_wake_one_waiter(mrb_state *mrb, mrb_task_queue *q)
+       curr->wait.queue.wakeup_tick = UINT32_MAX;
+       mrb_task_q_insert(mrb, curr);
+       MRB_TASK_TRACE(mrb, curr, MRB_TASK_TRACE_STATE);
+-      switching_ = TRUE;
++      task_request_switch(mrb);  /* fmrb: checkpoint */
+       break;
+     }
+     curr = next;
+@@ -75,7 +75,7 @@ queue_wake_all_waiters(mrb_state *mrb, mrb_task_queue *q)
+     curr = next;
+   }
+   if (woke_any) {
+-    switching_ = TRUE;
++    task_request_switch(mrb);  /* fmrb: checkpoint */
+   }
+   mrb_task_excl_exit(mrb);
+ }
+@@ -261,7 +261,7 @@ queue_pop_try(mrb_state *mrb, mrb_value self)
+   }
+   mrb_task_q_insert(mrb, current);
+   mrb_task_excl_exit(mrb);
+-  switching_ = TRUE;
++  task_request_switch(mrb);  /* fmrb: checkpoint */
+ 
+   /* Return sentinel; the Ruby pop loop will retry after wakeup */
+   return wait_retry_;

@@ -1,0 +1,107 @@
+picoruby-net-websocket mrblib/client.rb: the handshake accepts any
+"HTTP/1.1 101" status line, Host carries a non-default port, and #receive
+re-polls every 30 ms instead of 100 ms.
+Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule.
+Made with git diff against the pinned submodule.
+
+diff --git a/mrbgems/picoruby-net-websocket/mrblib/client.rb b/mrbgems/picoruby-net-websocket/mrblib/client.rb
+index e0b5a505..d6bdddca 100644
+--- a/mrbgems/picoruby-net-websocket/mrblib/client.rb
++++ b/mrbgems/picoruby-net-websocket/mrblib/client.rb
+@@ -1,3 +1,27 @@
++# Family mruby patch of picoruby-net-websocket/mrblib/client.rb.
++#
++# The handshake required both "101" and "Switching Protocols" somewhere in the
++# response. RFC 6455 only requires status code 101; the reason phrase is the
++# server's choice, and Chrome's DevTools endpoint answers
++# "HTTP/1.1 101 WebSocket Protocol Handshake", which was rejected. Check that
++# the status line starts with "HTTP/1.1 101" instead.
++#
++# The Host header now carries the port when it is not the scheme default
++# (80 for ws, 443 for wss), as RFC 6455 / RFC 7230 ask.
++#
++# #receive polls a socket with nothing to read every 30 ms instead of 100 ms,
++# which cut a request/response round trip (one send_text + receive) from
++# about 100 ms to about 30 ms.
++#
++# On the Linux builds (the native program and the simulation,
++# FmrbConst::PLATFORM == "linux") the poll interval also steps: 5 ms, then
++# 10 ms, then 30 ms, and 100 ms once a wait has gone 1 s with nothing
++# received. A wait starts at each #receive call and again after each frame
++# that does not end it (ping/pong), and starts over at 5 ms. An answer that is
++# already on its way is then seen within a few ms, while a long idle wait
++# wakes up less often than the constant 30 ms did. The devices (ESP32) keep
++# the constant 30 ms until the cost of shorter polls has been measured on
++# them.
+ require 'socket'
+ require 'base64'
+ require 'random'
+@@ -87,6 +111,9 @@ module Net
+         raise WebSocketError.new("Not connected") unless connected?
+ 
+         deadline = timeout ? Time.now.to_f + timeout : nil
++        stepped = (::FmrbConst::PLATFORM == "linux")
++        polls = 0
++        wait_start = Time.now.to_f
+ 
+         while true
+           if deadline && Time.now.to_f > deadline
+@@ -114,8 +141,15 @@ module Net
+             when OPCODE_PONG
+               # Ignore pong (could store for latency measurement)
+             end
++            # A frame came in: the next wait starts at the short interval.
++            polls = 0
++            wait_start = Time.now.to_f
+           else
+-            sleep_ms 100 unless deadline && Time.now.to_f >= deadline
++            now = Time.now.to_f
++            unless deadline && now >= deadline
++              sleep_ms poll_interval_ms(stepped, polls, now - wait_start)
++              polls += 1
++            end
+           end
+         end
+         return nil
+@@ -155,6 +189,17 @@ module Net
+ 
+       private
+ 
++      # The sleep before the next look at the socket in #receive. Constant
++      # 30 ms unless +stepped+ (Linux builds): 5, 10, then 30 ms, and 100 ms
++      # after +waited+ seconds reach 1 with nothing received.
++      def poll_interval_ms(stepped, polls, waited)
++        return 30 unless stepped
++        return 5 if polls == 0
++        return 10 if polls == 1
++        return 100 if waited >= 1.0
++        30
++      end
++
+       def parse_url(url)
+         # Simple URL parser for ws://host:port/path or wss://host:port/path
+         if url.start_with?("wss://")
+@@ -197,7 +242,12 @@ module Net
+ 
+         # Build HTTP request
+         request = "GET #{@path} HTTP/1.1\r\n"
+-        request << "Host: #{@host}\r\n"
++        default_port = @use_ssl ? 443 : 80
++        if @port == default_port
++          request << "Host: #{@host}\r\n"
++        else
++          request << "Host: #{@host}:#{@port}\r\n"
++        end
+         request << "Upgrade: websocket\r\n"
+         request << "Connection: Upgrade\r\n"
+         request << "Sec-WebSocket-Key: #{sec_key}\r\n"
+@@ -222,7 +272,8 @@ module Net
+         response = read_http_response
+ 
+         # Verify response
+-        if !response.include?("101") || !response.include?("Switching Protocols")
++        # Only the status code matters (RFC 6455 4.1); the reason phrase varies.
++        unless response.start_with?("HTTP/1.1 101")
+           raise HandshakeError.new("Invalid handshake response")
+         end
+ 

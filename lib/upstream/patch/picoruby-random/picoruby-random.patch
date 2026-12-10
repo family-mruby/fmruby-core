@@ -1,0 +1,48 @@
+picoruby-random src/mruby/random.c: seed the default Random from the
+platform's random bytes (a board's clock counts from boot, so time(NULL)
+repeats; doc/picoruby_sync/report/y4d.md).
+Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule.
+Made with git diff against the pinned submodule.
+
+diff --git a/mrbgems/picoruby-random/src/mruby/random.c b/mrbgems/picoruby-random/src/mruby/random.c
+index 70005b70..bc02c6bf 100644
+--- a/mrbgems/picoruby-random/src/mruby/random.c
++++ b/mrbgems/picoruby-random/src/mruby/random.c
+@@ -6,10 +6,10 @@
+  * A POSIX build takes the posix port of mruby-random-urandom instead, so
+  * this file gives no second definition there.
+  */
+-#if !defined(PICORB_PLATFORM_POSIX)
+-
+ #include "urandom_hal.h"
+ 
++#if !defined(PICORB_PLATFORM_POSIX)
++
+ int
+ mrb_hal_urandom(mrb_state *mrb, void *buf, size_t len)
+ {
+@@ -19,10 +19,23 @@ mrb_hal_urandom(mrb_state *mrb, void *buf, size_t len)
+ 
+ #endif
+ 
++/*
++ * family-mruby: seed the default Random (Kernel#rand, Array#shuffle ...)
++ * from the platform's random bytes. mruby-random seeds it with time(NULL)
++ * and an address, and a board whose clock is not set counts seconds from
++ * boot: an app started at the same moment of every boot, in the same place
++ * of the VM pool, would draw the same numbers each time. The bytes are
++ * esp_random()'s on a board and /dev/urandom's on a POSIX build (the
++ * browser's crypto.getRandomValues).
++ */
+ void
+ mrb_picoruby_random_gem_init(mrb_state *mrb)
+ {
+-  (void)mrb;
++  uint32_t seed;
++  if (mrb_hal_urandom(mrb, &seed, sizeof(seed)) == 0) {
++    mrb_funcall(mrb, mrb_obj_value(mrb_class_get(mrb, "Random")), "srand", 1,
++                mrb_int_value(mrb, (mrb_int)seed));
++  }
+ }
+ 
+ void

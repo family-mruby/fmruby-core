@@ -1,0 +1,21 @@
+esp_littlefs CMakeLists.txt: the component registers nothing on the Linux target.
+Applied by rakelib/setup.rake (setup_patch) in components/esp_littlefs.
+Made with git diff against the pinned submodule.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index d2b3e1f..fbfaa53 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,5 +1,12 @@
+ cmake_minimum_required(VERSION 3.10)
+ 
++# Skip this component for Linux target
++if(IDF_TARGET STREQUAL "linux")
++    message(STATUS "Skipping esp_littlefs component for Linux target")
++    idf_component_register()
++    return()
++endif()
++
+ file(GLOB SOURCES src/littlefs/*.c)
+ list(APPEND SOURCES src/esp_littlefs.c src/littlefs_esp_part.c src/lfs_config.c)
+ 

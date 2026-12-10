@@ -1,0 +1,72 @@
+picoruby-mruby (in the picoruby tree): include/hal.h renames hal_init to
+machine_hal_init under ESP32_PLATFORM (what the ESP32 build configs define),
+and mrbgem.rake leaves out mruby-io on posix (picoruby-fmrb-io provides IO).
+Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule.
+Made with git diff against the pinned submodule.
+
+diff --git a/mrbgems/picoruby-mruby/include/hal.h b/mrbgems/picoruby-mruby/include/hal.h
+index 0732289f..feabe1f0 100644
+--- a/mrbgems/picoruby-mruby/include/hal.h
++++ b/mrbgems/picoruby-mruby/include/hal.h
+@@ -2,7 +2,7 @@
+   Original source code from mruby/mrubyc:
+     Copyright (C) 2015- Kyushu Institute of Technology.
+     Copyright (C) 2015- Shimane IT Open-Innovation Center.
+-  Modified source code for picoruby/femtoruby:
++  Modified source code for picoruby/microruby:
+     Copyright (C) 2025 HASUMI Hitoshi.
+ 
+   This file is distributed under BSD 3-Clause License.
+@@ -50,7 +50,7 @@ MRB_BEGIN_DECL
+ 
+ void hal_init(mrb_state *mrb);
+ /* Avoid conflict with hal_init() from libpp used in ESP-IDF. */
+-#ifdef PICORB_PLATFORM_ESP32
++#ifdef ESP32_PLATFORM
+ void machine_hal_init(mrb_state *mrb);
+ #define hal_init(mrb) machine_hal_init(mrb)
+ #endif
+diff --git a/mrbgems/picoruby-mruby/mrbgem.rake b/mrbgems/picoruby-mruby/mrbgem.rake
+index cb72eb65..36103ad2 100644
+--- a/mrbgems/picoruby-mruby/mrbgem.rake
++++ b/mrbgems/picoruby-mruby/mrbgem.rake
+@@ -7,10 +7,9 @@ MRuby::Gem::Specification.new('picoruby-mruby') do |spec|
+ 
+   # Use mruby-task gem instead of src/task.c
+   # NOTE: src/task.c has been moved to deprecated/task.c.bak
+-  # Load HAL gem first so mruby-task can find it
+-  if build.posix?
+-    spec.add_dependency 'mruby-io', gemdir: "#{MRUBY_ROOT}/mrbgems/picoruby-mruby/lib/mruby/mrbgems/mruby-io"
+-  end
++  # family-mruby: upstream loads mruby-io on posix; we do NOT (picoruby-fmrb-io
++  # provides IO and conflicts with mruby-io). The mruby-task HAL is provided by
++  # its ports/freertos port (selected via conf.ports), not a hal-*-task gem.
+   spec.add_dependency 'mruby-task', gemdir: "#{MRUBY_ROOT}/mrbgems/picoruby-mruby/lib/mruby/mrbgems/mruby-task"
+ 
+   # Default to a 64-bit mrb_int without boxing unless the build config has
+@@ -27,17 +26,16 @@ MRuby::Gem::Specification.new('picoruby-mruby') do |spec|
+ 
+   # The profile and the method cache size change sizeof(mrb_state), so
+   # they are build-wide defines.
++  #
++  # family-mruby: upstream's profiles (bcce62cb): the baseline profile
++  # everywhere, and on a microcontroller build the constrained profile's
++  # heap page and hash sizes with a 64-entry method cache. The ESP32 build
++  # configs name the same three ABI defines themselves (a define added here
++  # does not reach this gem's own sources), and
++  # components/picoruby-esp32/mruby_abi_defines.cmake mirrors them. The
++  # posix and wasm builds keep mruby's default cache of 256 entries.
+   spec.build.defines << "MRB_BASELINE_PROFILE=1"
+   unless spec.build.wasm? || spec.build.posix?
+-    # A microcontroller build. mruby's own MRB_CONSTRAINED_BASELINE_PROFILE
+-    # also turns the method cache off, and a pico2_w measurement (2026-10,
+-    # R2P2 prod with AOT) showed the cache worth its RAM: a 64-entry cache
+-    # (64 x 20 bytes in mrb_state) made the shell parser 10 to 12 percent
+-    # faster, 256 entries gained 3 percent more for four times the RAM, and
+-    # 32 entries missed so often that JSON.parse got slower than with no
+-    # cache. So the build takes the baseline profile, sets the other two
+-    # constrained values by hand, and sizes the cache at 64 unless the
+-    # build config sets MRB_METHOD_CACHE_SIZE itself.
+     spec.cc.defines << "MRB_HEAP_PAGE_SIZE=128"
+     spec.build.defines << "KHASH_INITIAL_SIZE=16"
+     unless build.cc.defines.any? { |d| d =~ /\AMRB_METHOD_CACHE_SIZE=/ }

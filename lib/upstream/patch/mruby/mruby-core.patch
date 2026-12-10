@@ -1,0 +1,366 @@
+mruby (picoruby-mruby's lib/mruby submodule): include/mruby.h, src/vm.c and
+src/gc.c. vm.c carries the self-supplied timeslice hook ("fmrb: self-supplied
+timeslice", doc/wasm/report/p2.md; nothing unless MRB_TASK_TICK_SELF_SUPPLY).
+mruby.h, vm.c and gc.c carry mruby-checkpoint's safe point hook,
+switch-request count and GC root hook ("fmrb: checkpoint", only with
+MRB_VM_SAFEPOINT_HOOK, doc/checkpoint/plan.md); gc.c defines GC.reset_stat
+in every build.
+Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule/mrbgems/picoruby-mruby/lib/mruby.
+Made with git diff against the pinned submodule.
+
+diff --git a/include/mruby.h b/include/mruby.h
+index 2827eedcf..b82aa9b5c 100644
+--- a/include/mruby.h
++++ b/include/mruby.h
+@@ -385,6 +385,16 @@ typedef struct mrb_task_state {
+   void (*trace_hook)(struct mrb_state *mrb, const struct mrb_task *t, int event, void *ud); /* Task trace hook */
+   void *trace_hook_ud;                /* Opaque argument for trace_hook */
+ #endif
++  /* fmrb: checkpoint (mruby-checkpoint patches/0002-task-switch-requests.patch) */
++  volatile uint32_t switch_requests; /* Count of the scheduler's switch requests
++                                        made on the VM's own thread (it changes
++                                        whenever the scheduler sets switching;
++                                        only a change means anything) */
++  volatile uint32_t switch_requests_async; /* The same, made by a tick on another
++                                        thread (a HAL whose timer is a thread of
++                                        its own). One writer each, so neither
++                                        needs an atomic increment; the count is
++                                        the sum (task_switch_requests) */
+ } mrb_task_state;
+ #endif
+ 
+@@ -512,6 +522,19 @@ struct mrb_state {
+   mrb_code (*bytecode_decoder)(mrb_state* mrb, mrb_code code);
+ #endif
+ 
++  /* fmrb: checkpoint (mruby-checkpoint patches/0001 and 0004). The safe
++     point hook (task_stop_requested in vm.c) and the GC's root hook
++     (root_scan_phase in gc.c), NULL by default. Fields of each state, not
++     globals: a state's hooks cost the others nothing, and on a device they
++     live where the state does (the VM's pool, PSRAM), not in internal RAM.
++     Only the builds that carry the gem have them (MRB_VM_SAFEPOINT_HOOK);
++     they change sizeof(mrb_state), so the define is part of the ABI
++     (components/picoruby-esp32/mruby_abi_defines.cmake, hosted/hosted.cmake). */
++#ifdef MRB_VM_SAFEPOINT_HOOK
++  void (*safepoint_hook)(mrb_state *mrb);
++  void (*gc_root_hook)(mrb_state *mrb);
++#endif
++
+   struct RClass *eException_class;
+   struct RClass *eStandardError_class;
+   struct RObject *nomem_err;              /* pre-allocated NoMemoryError */
+diff --git a/src/gc.c b/src/gc.c
+index 5fd16f3e2..73adab86c 100644
+--- a/src/gc.c
++++ b/src/gc.c
+@@ -1494,6 +1494,22 @@ obj_free(mrb_state *mrb, struct RBasic *obj, mrb_bool end)
+   obj->tt = MRB_TT_FREE;
+ }
+ 
++/* fmrb: checkpoint -- BEGIN (the GC root hook of mruby-checkpoint, its
++   patches/0004-gc-root-hook.patch; doc/checkpoint/flash_table.md)
++
++   Root hook (mruby-checkpoint). Called at the end of every root scan, to
++   mark objects that an embedding keeps alive without a Ruby value holding
++   them (mruby-checkpoint keeps the objects of its baseline this way, as an
++   array of addresses: a value each would cost four times as much on a
++   32-bit machine). It must only call mrb_gc_mark and must not allocate.
++   NULL by default.
++
++   Like the safe point hook in vm.c, the pointer is a field of the state
++   (mrb->gc_root_hook, include/mruby.h) and exists only with
++   MRB_VM_SAFEPOINT_HOOK, defined by the builds that carry the gem. The gem
++   sets it in the states it opens. */
++/* fmrb: checkpoint -- END */
++
+ static void
+ root_scan_phase(mrb_state *mrb, mrb_gc *gc)
+ {
+@@ -1552,6 +1568,9 @@ root_scan_phase(mrb_state *mrb, mrb_gc *gc)
+   /* mark tasks - calls into task.c to mark all task queues */
+   mrb_task_mark_all(mrb);
+ #endif
++#ifdef MRB_VM_SAFEPOINT_HOOK
++  if (mrb->gc_root_hook) mrb->gc_root_hook(mrb);   /* fmrb: checkpoint */
++#endif
+ }
+ 
+ static void
+@@ -2663,18 +2682,19 @@ gc_stat(mrb_state *mrb, mrb_value self)
+   return hash;
+ }
+ 
+-#ifdef MRB_GC_PROFILE
+ /*
+  *  call-seq:
+  *     GC.reset_stat  -> nil
+  *
+- *  Zeroes the MRB_GC_PROFILE pause/work counters. Only defined when the
+- *  profiler is compiled in. Lets a benchmark discard warm-up before the
+- *  measured window.
++ *  Zeroes the MRB_GC_PROFILE pause/work counters. Lets a benchmark discard
++ *  warm-up before the measured window. Defined in every build (fmrb: the
++ *  editor's type list has it), and does nothing without the profiler, whose
++ *  counters are the only ones GC.stat could reset.
+  */
+ static mrb_value
+ gc_reset_stat(mrb_state *mrb, mrb_value self)
+ {
++#ifdef MRB_GC_PROFILE
+   mrb_gc *gc = &mrb->gc;
+   memset(&gc->prof_sync, 0, sizeof(gc->prof_sync));
+   memset(&gc->prof_step, 0, sizeof(gc->prof_step));
+@@ -2685,9 +2705,11 @@ gc_reset_stat(mrb_state *mrb, mrb_value self)
+   gc->prof_mark_work_total = 0;
+   gc->prof_sweep_work_total = 0;
+   gc->prof_emergency_count = 0;
++#else
++  (void)mrb; (void)self;
++#endif
+   return mrb_nil_value();
+ }
+-#endif
+ 
+ void
+ mrb_init_gc(mrb_state *mrb)
+@@ -2705,9 +2727,7 @@ mrb_init_gc(mrb_state *mrb)
+   gc = mrb_define_module_id(mrb, MRB_SYM(GC));
+ 
+   mrb_define_class_method_id(mrb, gc, MRB_SYM(stat), gc_stat, MRB_ARGS_NONE());
+-#ifdef MRB_GC_PROFILE
+   mrb_define_class_method(mrb, gc, "reset_stat", gc_reset_stat, MRB_ARGS_NONE());
+-#endif
+   mrb_define_class_method_id(mrb, gc, MRB_SYM(start), gc_start, MRB_ARGS_NONE());
+   mrb_define_class_method_id(mrb, gc, MRB_SYM(enable), gc_enable, MRB_ARGS_NONE());
+   mrb_define_class_method_id(mrb, gc, MRB_SYM(disable), gc_disable, MRB_ARGS_NONE());
+diff --git a/src/vm.c b/src/vm.c
+index 840c60a00..86896fa7b 100644
+--- a/src/vm.c
++++ b/src/vm.c
+@@ -2697,6 +2697,71 @@ mrb_task_across_c_boundary(mrb_state *mrb)
+   }
+ }
+ 
++/* fmrb: checkpoint -- BEGIN (the safe point hook of mruby-checkpoint, its
++   patches/0001-vm-safepoint-hook.patch; doc/checkpoint/plan.md)
++
++   Safe point hook (mruby-checkpoint). Called from the task-switch check, only
++   while task.switching is pending, with no exception in flight, no
++   ObjectSpace walk and no frame of the current context entered from C
++   (ci->cci). That is wider than where a task may be switched away from:
++   mrb_task_across_c_boundary() also holds a switch back in a fiber the
++   root resumed, in a transferred fiber and in one under mrb_fiber_resume(),
++   and the hook judges the contexts below the current one itself. At that
++   point every frame's pc and registers are in memory (ci->pc, ci->stack).
++   The hook may return (nothing to do), raise, or never return. It may call
++   methods (mrb_funcall), which may move the call-info stack: the VM takes
++   its frame from mrb->c->ci again after the check. NULL by default.
++
++   The hook pointer is a field of the state (mrb->safepoint_hook,
++   include/mruby.h) and exists only with MRB_VM_SAFEPOINT_HOOK, defined by
++   the builds that carry the gem (lib/upstream/family_mruby_*.rb). Without it the
++   slow half below is the upstream test. The gem sets it only while that
++   state has a request pending. */
++
++#ifdef MRB_VM_SAFEPOINT_HOOK
++/* A frame of context c above its first was entered from C (mrb_funcall,
++   mrb_yield): the safe point hook is not called there. */
++static mrb_bool
++context_entered_from_c(const struct mrb_context *c)
++{
++  for (const mrb_callinfo *ci = c->ci; ci > c->cibase; ci--) {
++    if (ci->cci > 0) return TRUE;
++  }
++  return FALSE;
++}
++#endif
++
++/* The slow half of RETURN_IF_TASK_STOPPED, kept out of line so that the
++   check expanded at each check site (a taken jump, the entry of a method or
++   a block, the return of a C function, the entry of mrb_vm_exec) is two
++   loads and a branch.
++   Returns TRUE when mrb_vm_exec should return to the scheduler. */
++#if defined(__GNUC__) || defined(__clang__)
++__attribute__((noinline))
++#endif
++static mrb_bool
++task_stop_requested(mrb_state *mrb)
++{
++  if (mrb->task.switching && !mrb->exc && !mrb->gc.iterating) {
++#ifdef MRB_VM_SAFEPOINT_HOOK
++    if (mrb->safepoint_hook && !context_entered_from_c(mrb->c)) {
++      mrb->safepoint_hook(mrb);
++      if (!mrb->task.switching) return mrb->c->status == MRB_TASK_STOPPED;
++    }
++#endif
++    if (mrb_task_across_c_boundary(mrb)) return mrb->c->status == MRB_TASK_STOPPED;
++    if (mrb->c != mrb->root_c) return TRUE;
++    /* The root context has no task to leave: the scheduler would clear the
++       flag before it runs a task (execute_task) anyway. Cleared here, so that
++       a flag raised while the root context runs (Family mruby's tick raises
++       it on the timeslice cadence, running task or not) does not send every
++       following instruction down this slow path. */
++    mrb->task.switching = FALSE;
++  }
++  return mrb->c->status == MRB_TASK_STOPPED;
++}
++/* fmrb: checkpoint -- END */
++
+ /* Defer task switches while a C-level ObjectSpace walk holds gc.iterating
+    true. The walk runs callbacks (which may call back into mrb_vm_exec via
+    mrb_yield); returning early from an inner exec while the outer C
+@@ -2744,16 +2809,103 @@ mrb_task_across_c_boundary(mrb_state *mrb)
+    at; the top of a send is not one, ci->pc being past the send already.
+ 
+    This macro must only be expanded where prev_jmp is in scope, i.e.
+-   inside mrb_vm_exec. */
++   inside mrb_vm_exec, and only right before a JUMP. */
++/* fmrb: self-supplied timeslice -- BEGIN (doc/wasm/report/p2.md)
++
++   With MRB_TASK_TICK_SELF_SUPPLY the VM produces its own ticks instead of
++   waiting for a separate timer task to set task.switching. It has to happen
++   here: a CPU-bound Ruby program leaves the scheduler only when switching is
++   already true, so the one place that is guaranteed to be reached over and over
++   while such a program runs is the task-switch check below. Since mruby
++   9c3b108ab that check is no longer made at every instruction, only at a
++   taken jump, the entry of a method or a block, the return of a C function
++   and the entry of mrb_vm_exec; a program has to pass one of those to spend
++   any time, so the countdown still runs while it does.
++
++   Every MRB_TASK_SELF_TICK_INTERVAL checks the HAL is asked to convert
++   elapsed wall-clock time into ticks (mrb_hal_task_self_tick, in mruby-task's
++   FreeRTOS port). The countdown lives on mrb_vm_exec's own stack, so nothing is
++   added to mrb_state and nothing is shared between threads.
++
++   Undefined (the default), this expands to nothing at all and the file is
++   byte-for-byte the upstream one. */
++#if defined(MRB_TASK_TICK_SELF_SUPPLY)
++
++/* How many checks between calls (bytecodes until mruby 9c3b108ab, when the
++   check was made at every instruction; the value has not been measured again
++   for the sparser check sites yet). It trades VM throughput against how late a
++   timeslice boundary is noticed, and the two ends move in opposite directions
++   on fast and slow machines:
++
++     - The check itself (one decrement and one branch) is paid per bytecode.
++     - The call costs about 780ns on the Linux simulation, which is dominated by
++       the FreeRTOS mutex inside the HAL, so its share is 1/N of the run.
++     - The delay in noticing a boundary is N bytecodes of VM time: ~27us on the
++       Linux simulation (300M bytecodes/s), a few milliseconds on an ESP32.
++
++   8192 keeps the call overhead near 3% where the VM is fast and the detection
++   delay well inside a 50ms timeslice where it is slow. Measurements are in
++   doc/wasm/report/p2.md. No tick is ever lost by choosing this badly: the HAL
++   converts elapsed wall-clock time, so a late call is charged in full. */
++#ifndef MRB_TASK_SELF_TICK_INTERVAL
++#define MRB_TASK_SELF_TICK_INTERVAL 65536
++#endif
++
++/* Declared here rather than through task_hal.h: that header is not on this
++   file's include path in the rake mruby build. */
++void mrb_hal_task_self_tick(mrb_state *mrb);
++
++/* The countdown starts at the full interval: a timeslice is charged to the
++   task that is running when it runs out, never to the next one. It used to
++   start at 1, so that a preemption raised while no task ran (the scheduler
++   accounts the ticks between tasks) was delivered at the first bytecode of
++   the next exec. That handed the next task the slice the previous one had
++   used up: a ready Task that followed a main loop whose turns are longer
++   than a slice was sent back before its first instruction, every turn, and
++   never ran (doc/checkpoint/report/hang_task_sleep.md). What that delivery
++   was for -- a task woken during another's turn goes ahead of it -- the
++   scheduler now does itself (task.c, task_run_body). */
++#define TASK_SELF_TICK_DECL uint32_t task_self_tick_countdown = MRB_TASK_SELF_TICK_INTERVAL;
++#define TASK_SELF_TICK_RESET() (task_self_tick_countdown = MRB_TASK_SELF_TICK_INTERVAL)
++#define TASK_SELF_TICK(mrb) do { \
++  if (--task_self_tick_countdown == 0) { \
++    task_self_tick_countdown = MRB_TASK_SELF_TICK_INTERVAL; \
++    mrb_hal_task_self_tick(mrb); \
++  } \
++} while (0)
++
++#else
++
++#define TASK_SELF_TICK_DECL
++#define TASK_SELF_TICK_RESET() ((void)0)
++#define TASK_SELF_TICK(mrb) ((void)0)
++
++#endif
++/* fmrb: self-supplied timeslice -- END */
++
++/* fmrb: checkpoint -- the check is two loads and a branch;
++   the slow half is task_stop_requested() (above), reached through one shared
++   label (L_TASK_CHECK in mrb_vm_exec) with computed goto. The frame is taken
++   again from mrb->c->ci afterwards: the safe point hook may move it. Every
++   expansion is followed by JUMP, which the shared label also ends with. */
++#ifdef MRB_USE_VM_SWITCH_DISPATCH
+ #define RETURN_IF_TASK_STOPPED(mrb) do { \
+-  if (((mrb)->task.switching && (mrb)->c != (mrb)->root_c && \
+-       !(mrb)->exc && \
+-       !(mrb)->gc.iterating && !mrb_task_across_c_boundary(mrb)) || \
+-      (mrb)->c->status == MRB_TASK_STOPPED) { \
+-    (mrb)->jmp = prev_jmp; \
+-    return mrb_nil_value(); \
++  TASK_SELF_TICK(mrb); \
++  if (mrb_unlikely((mrb)->task.switching || (mrb)->c->status == MRB_TASK_STOPPED)) { \
++    if (task_stop_requested(mrb)) { \
++      (mrb)->jmp = prev_jmp; \
++      return mrb_nil_value(); \
++    } \
++    ci = (mrb)->c->ci;   /* the safe point hook may have moved it */ \
+   } \
+ } while (0)
++#else
++#define RETURN_IF_TASK_STOPPED(mrb) do { \
++  TASK_SELF_TICK(mrb); \
++  if (mrb_unlikely((mrb)->task.switching || (mrb)->c->status == MRB_TASK_STOPPED)) \
++    goto L_TASK_CHECK; \
++} while (0)
++#endif
+ #define TASK_STOP(mrb) do { \
+   if (mrb->c->status != MRB_TASK_STOPPED) \
+     mrb->c->status = MRB_TASK_STOPPED; \
+@@ -2763,6 +2915,9 @@ mrb_task_across_c_boundary(mrb_state *mrb)
+ #define RETURN_IF_TASK_STOPPED(mrb)
+ #define TASK_STOP(mrb)
+ #define TASK_RETURN_EXCEPTION_AS_VALUE(mrb) FALSE
++/* fmrb: self-supplied timeslice -- no task scheduler, nothing to preempt */
++#define TASK_SELF_TICK_DECL
++#define TASK_SELF_TICK_RESET() ((void)0)
+ #endif
+ 
+ /**
+@@ -3556,6 +3711,7 @@ mrb_vm_exec(mrb_state *mrb, const struct RProc *begin_proc, const mrb_code *iseq
+   mrb_int acc;
+   mrb_value retval;
+   mrb_callinfo *return_ci;
++  TASK_SELF_TICK_DECL  /* fmrb: self-supplied timeslice */
+ 
+ #ifndef MRB_USE_VM_SWITCH_DISPATCH
+   static const void * const optable[] = {
+@@ -3572,6 +3728,8 @@ mrb_vm_exec(mrb_state *mrb, const struct RProc *begin_proc, const mrb_code *iseq
+   ci->pc = iseq;
+ 
+ RETRY_TRY_BLOCK:
++  TASK_SELF_TICK_RESET();  /* fmrb: self-supplied timeslice (the countdown is
++                              indeterminate after MRB_CATCH's longjmp) */
+ 
+   MRB_TRY(&c_jmp) {
+ 
+@@ -5414,6 +5572,16 @@ RETRY_TRY_BLOCK:
+       return regs[irep->nlocals];
+     }
+   }
++#if defined(MRB_USE_TASK_SCHEDULER) && !defined(MRB_USE_VM_SWITCH_DISPATCH)
++  /* fmrb: checkpoint -- the slow half of RETURN_IF_TASK_STOPPED */
++L_TASK_CHECK:
++  if (task_stop_requested(mrb)) {
++    mrb->jmp = prev_jmp;
++    return mrb_nil_value();
++  }
++  ci = mrb->c->ci;   /* the safe point hook may have moved it (mrb_funcall) */
++  JUMP;
++#endif
+   END_DISPATCH;
+ #undef regs
+   }

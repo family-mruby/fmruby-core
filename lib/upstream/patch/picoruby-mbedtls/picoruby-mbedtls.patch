@@ -1,0 +1,31 @@
+picoruby-mbedtls mrbgem.rake: skip the bundled library's objects on esp32p4
+(ESP-IDF provides mbedTLS).
+Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule.
+Made with git diff against the pinned submodule.
+
+diff --git a/mrbgems/picoruby-mbedtls/mrbgem.rake b/mrbgems/picoruby-mbedtls/mrbgem.rake
+index 60613d92..1ccf9045 100644
+--- a/mrbgems/picoruby-mbedtls/mrbgem.rake
++++ b/mrbgems/picoruby-mbedtls/mrbgem.rake
+@@ -1,3 +1,11 @@
++# Family mruby patch of picoruby-mbedtls/mrbgem.rake.
++#
++# Upstream skips compiling the bundled mbedtls library only when
++# build.platform?(:esp32), which looks for PICORB_PLATFORM_ESP32. The Family
++# mruby ESP32 build configs define ESP32_PLATFORM instead (see
++# picoruby-mruby/include/hal.h), so the ESP-IDF builds are named here
++# ("esp32", "esp32-microruby" and the Modern target's "esp32p4"); otherwise
++# the bundled mbedtls would clash with ESP-IDF's at firmware link time.
+ MRuby::Gem::Specification.new('picoruby-mbedtls') do |spec|
+   spec.license = 'MIT'
+   spec.authors = ['HASUMI Hitoshi', 'Ryo Kajiwara']
+@@ -95,7 +103,8 @@ MRuby::Gem::Specification.new('picoruby-mbedtls') do |spec|
+   spec.cc.flags << '-Wno-undef'
+ 
+   # For ESP32, use Mbed TLS provided by ESP-IDF
+-  unless build.platform?(:esp32)
++  # (Family mruby patch: by build name, esp32p4 added)
++  unless ['esp32', 'esp32-microruby', 'esp32p4'].include?(build.name)
+     spec.objs += Dir.glob("#{mbedtls_dir}/library/*.{c,cpp,m,asm,S}").map do |f|
+       f.relative_path_from(dir).pathmap("#{build_dir}/%X.o")
+     end

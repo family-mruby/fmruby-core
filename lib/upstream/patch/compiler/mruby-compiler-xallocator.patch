@@ -1,0 +1,168 @@
+mruby-compiler: prism's allocator per calling task instead of the mrb_state
+that last opened a compile context (doc/editor_ti/report/p2.md), with
+upstream's one-byte answer to a zero-size allocation (Prism 2). The header
+names the hooks, ccontext.c implements them.
+Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule/mrbgems/mruby-compiler.
+Made with git diff against the pinned submodule.
+
+diff --git a/include/prism_xallocator.h b/include/prism_xallocator.h
+index 3763689..80cd206 100644
+--- a/include/prism_xallocator.h
++++ b/include/prism_xallocator.h
+@@ -37,31 +37,45 @@
+     #define xrealloc(ptr,size)        realloc(ptr, size)
+     #define xfree(ptr)                free(ptr)
+   #else
+-    /* mrb_malloc()/mrb_calloc() answer a size of zero with NULL, where
++    /* family-mruby: prism allocates through these hooks instead of straight
++       through global_mrb. Even per thread (MRC_USE_THREAD_LOCAL), global_mrb
++       is the VM that last opened a compile context on that thread, and Family
++       mruby has tasks with no VM at all (Spinel apps, the editor's type
++       inference parsing into a pool of its own). Calling prism from such a
++       task through global_mrb means writing GC bookkeeping into a foreign VM,
++       running its collector from the wrong task, longjmp-ing into its jmpbuf
++       on OOM, or dereferencing NULL before any app has compiled. The hooks
++       pick the calling task's own allocator instead; see
++       mruby-compiler2-ccontext.c for what they do and
++       doc/editor_ti/report/p2.md for how this was found. */
++    void *fmrb_prism_realloc(void *ptr, size_t size);
++    void *fmrb_prism_calloc(size_t nmemb, size_t size);
++
++    /* The hooks answer a size of zero with NULL (realloc(p, 0) frees), where
+        malloc() and calloc() answer with a pointer.  Prism is written against
+        the latter: it hands what it gets straight to memcpy() and stores it in
+        the constant pool without a NULL check, so a zero-length allocation
+        arrives at memcpy() and later at memcmp() as a null pointer, which is
+-       undefined even for a length of zero.  A byte is asked for instead.
+-       xrealloc() needs no such thing, since realloc(p, 0) frees and answers
+-       NULL in C too. */
++       undefined even for a length of zero.  A byte is asked for instead
++       (upstream's fix in the same place).  xrealloc() needs no such thing,
++       since realloc(p, 0) frees and answers NULL in C too. */
+     static inline void*
+     mrc_prism_malloc(size_t size)
+     {
+-      return mrb_malloc(global_mrb, size ? size : 1);
++      return fmrb_prism_realloc(NULL, size ? size : 1);
+     }
+ 
+     static inline void*
+     mrc_prism_calloc(size_t nmemb, size_t size)
+     {
+       if (nmemb == 0 || size == 0) { nmemb = 1; size = 1; }
+-      return mrb_calloc(global_mrb, nmemb, size);
++      return fmrb_prism_calloc(nmemb, size);
+     }
+ 
+     #define xmalloc(size)             mrc_prism_malloc(size)
+     #define xcalloc(nmemb,size)       mrc_prism_calloc(nmemb, size)
+-    #define xrealloc(ptr,size)        mrb_realloc(global_mrb, ptr, size)
+-    #define xfree(ptr)                mrb_free(global_mrb, ptr)
++    #define xrealloc(ptr,size)        fmrb_prism_realloc((ptr), (size))
++    #define xfree(ptr)                ((void)fmrb_prism_realloc((ptr), 0))
+   #endif
+ 
+     #define mrc_malloc(c,size)        mrb_malloc(c->mrb, size)
+diff --git a/src/ccontext.c b/src/ccontext.c
+index 3da1af5..b45d433 100644
+--- a/src/ccontext.c
++++ b/src/ccontext.c
+@@ -14,6 +14,98 @@
+ MRC_THREAD_LOCAL mrb_state *global_mrb = NULL;
+ #endif
+ 
++/* family-mruby: Prism's allocator no longer reads global_mrb in this build
++   (prism_xallocator.h); it is kept for the front-ends and for upstream's
++   other users of it. */
++
++#if defined(MRC_TARGET_MRUBY) && !defined(MRC_ALLOC_LIBC) && !defined(MRC_PRISM_LIBC)
++/*
++ * family-mruby: prism's allocator (prism_xallocator.h).
++ *
++ * Upstream sends every prism allocation to mrb_malloc(global_mrb). That holds
++ * where a process has one VM; here each app is a VM on its own FreeRTOS task,
++ * and some tasks (Spinel apps -- the editor among them) have no VM at all,
++ * while global_mrb points at whoever compiled last. Reaching prism from the
++ * editor through global_mrb would write GC bookkeeping into another task's VM,
++ * possibly run its collector from the wrong task, longjmp into its jmpbuf when
++ * memory runs out, or dereference NULL before any app has ever compiled.
++ *
++ * So the choice is made per call, in this order:
++ *
++ *   1. a scratch allocator installed by a caller (the editor's type inference
++ *      bridge installs one so a completion request parses out of the document
++ *      pool instead of the app's own heap, and can throw the whole parse away
++ *      at once). Installed only for the duration of a call, under that
++ *      caller's own lock.
++ *   2. the calling task's own VM, if it has one -- byte for byte what upstream
++ *      did for the compile path, including raising NoMemoryError, so an app
++ *      compile keeps feeding the GC the same pressure signal it always has.
++ *   3. no VM on this task: the task's own estalloc heap, which is where the
++ *      bytes came from anyway (mrb_basic_alloc_func reads the per-task heap,
++ *      not the mrb_state). Allocation failure returns NULL here, since there
++ *      is no VM to raise in.
++ */
++#include <string.h>
++
++/* Implemented in main/app/fmrb_app.c: the mruby VM of the calling task, NULL
++   when this task runs no mruby VM. Not weak on purpose -- a build that reaches
++   prism without the fmrb runtime should fail to link rather than silently fall
++   back to the process-wide pointer this patch exists to stop using. */
++extern void *fmrb_current_compile_mrb(void);
++
++/* A caller-installed allocator, realloc-shaped: (NULL, n) allocates, (p, 0)
++   frees, (p, n) resizes. Callers declare this prototype themselves rather than
++   through a shared header -- everything here is linked into one firmware, and
++   an exported include path for two lines is more machinery than it deserves
++   (same reasoning as editor_core.c's syntax-highlight prototype). */
++typedef void *(*fmrb_prism_alloc_fn)(void *ptr, size_t size);
++
++/* Per task, not per process. The installer and the prism call it serves are
++   always the same task, while other tasks keep compiling apps meanwhile: a
++   plain global would send their allocations into the installer's scratch heap,
++   which is freed the moment that request ends -- a use-after-free in whichever
++   app happened to be compiling. That is the same family of bug this patch
++   exists to remove, and the caller's own lock does not help, since the compile
++   path never takes it. */
++static __thread fmrb_prism_alloc_fn s_prism_scratch = NULL;
++
++void
++fmrb_prism_set_scratch_allocator(fmrb_prism_alloc_fn fn)
++{
++  s_prism_scratch = fn;
++}
++
++void *
++fmrb_prism_realloc(void *ptr, size_t size)
++{
++  if (s_prism_scratch) {
++    return s_prism_scratch(ptr, size);
++  }
++
++  mrb_state *mrb = (mrb_state *)fmrb_current_compile_mrb();
++  if (mrb) {
++    if (size == 0) {
++      mrb_free(mrb, ptr);
++      return NULL;
++    }
++    return mrb_realloc(mrb, ptr, size);
++  }
++
++  return mrb_basic_alloc_func(ptr, size);
++}
++
++void *
++fmrb_prism_calloc(size_t nmemb, size_t size)
++{
++  if (nmemb != 0 && size > (size_t)-1 / nmemb) return NULL;
++
++  size_t total = nmemb * size;
++  void *p = fmrb_prism_realloc(NULL, total);
++  if (p) memset(p, 0, total);
++  return p;
++}
++#endif
++
+ static void
+ ccontext_init(mrc_ccontext *c)
+ {

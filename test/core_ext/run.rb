@@ -2,14 +2,14 @@
 # Host tests for the core methods the app VM got from the editor's type list
 # (doc/ai_app_dev D2c): lib/gems/picoruby-fmrb-core-ext (Integer#[],
 # Module#name, Kernel#proc and relinquish), GC.reset_stat, and Integer#round
-# to negative digits (lib/upstream/patch/picoruby-mruby). Array#count,
+# to negative digits (lib/upstream/patch/mruby). Array#count,
 # Hash#key / merge! / to_h and nil.to_i / to_f / to_h come from mruby's
 # enum-ext, hash-ext and object-ext now, as in the firmware
 # (doc/picoruby_sync/report/y5b.md); the same checks run against them.
 #
 # A small host mruby is built from the picoruby submodule's mruby with the
-# overlay of lib/upstream/patch/picoruby-mruby on top, as the firmware's setup
-# lays it, and check.rb runs in it. The tree is copied to tmp/core_ext/src
+# diffs of lib/upstream/patch/mruby to mruby's core applied, as the
+# firmware's setup applies them, and check.rb runs in it. The tree is copied to tmp/core_ext/src
 # first, so the submodule is not written to (mruby's build puts links into
 # its own bin/); a file is copied only when it changed, so a second run only
 # relinks. mruby-task is left out (its ports are the firmware's); relinquish
@@ -24,7 +24,7 @@ require "rbconfig"
 
 ROOT = File.expand_path("../..", __dir__)
 MRUBY = File.join(ROOT, "components/picoruby-esp32/picoruby/mrbgems/picoruby-mruby/lib/mruby")
-OVERLAY = File.join(ROOT, "lib/upstream/patch/picoruby-mruby/lib/mruby")
+PATCHES = %w[mruby-core mruby-presym].map { |p| File.join(ROOT, "lib/upstream/patch/mruby/#{p}.patch") }
 WORK = File.join(ROOT, "tmp/core_ext")
 SRC = File.join(WORK, "src")
 BUILD = File.join(WORK, "build")
@@ -46,7 +46,16 @@ def sync(src, dst)
 end
 
 TREE.each { |e| sync(File.join(MRUBY, e), File.join(SRC, e)) }
-%w[src include].each { |e| sync(File.join(OVERLAY, e), File.join(SRC, e)) }
+# The copy has the diffs already when the submodule was set up (rake setup);
+# otherwise (a fresh checkout, CI) they are applied to the copy here. SRC is
+# inside this repository, so git apply is told where it is from the top.
+src_prefix = IO.popen(["git", "-C", SRC, "rev-parse", "--show-prefix"], err: File::NULL, &:read).strip.chomp("/")
+dir_opt = src_prefix.empty? ? [] : ["--directory=#{src_prefix}"]
+PATCHES.each do |patch|
+  apply = ->(*a) { system("git", "apply", *dir_opt, *a, patch, chdir: SRC, out: File::NULL, err: File::NULL) }
+  next if apply.call("--reverse", "--check")
+  apply.call or abort "core_ext: #{patch} does not apply to #{SRC}"
+end
 
 config = File.join(WORK, "config.rb")
 conf_text = <<~CONF

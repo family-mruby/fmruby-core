@@ -41,6 +41,10 @@ end
 # noticed rather than built without the change.
 def setup_patch(patch, dir)
   patch = File.expand_path(patch)
+  # git apply below a checkout's top skips every path outside the directory
+  # and reports success, which the check below would take for "applied".
+  prefix = IO.popen(["git", "-C", dir, "rev-parse", "--show-prefix"], &:read).strip
+  abort "setup: #{dir} is not the top of a checkout (#{patch})" unless prefix.empty? && $?.success?
   q = ->(*a) { system("git", "-C", dir, "apply", *a, patch, out: File::NULL, err: File::NULL) }
   return if q.call("--reverse", "--check")
   q.call("--check") or abort "setup: #{patch} does not apply in #{dir}; refresh it against the submodule"
@@ -243,13 +247,25 @@ task :setup do
   setup_copy "lib/upstream/family_mruby_linux.rb", "components/picoruby-esp32/picoruby/build_config/"
   setup_copy "lib/upstream/family_mruby_esp32.rb", "components/picoruby-esp32/picoruby/build_config/"
   setup_copy "lib/upstream/family_mruby_wasm.rb", "components/picoruby-esp32/picoruby/build_config/"
-  # picoruby's build helper: src/version.c written only when it changes
-  # (upstream writes it on every rake run, which put the presym scan, mrbc and
-  # every gem_init.c of every libmruby out of date each time). Whole-file
-  # copy: refresh it when the picoruby submodule moves.
-  setup_copy "lib/upstream/patch/picoruby-lib/build.rb", "components/picoruby-esp32/picoruby/lib/picoruby/build.rb"
 
   # ---------- Patch ----------
+  # Two kinds of change to upstream's files. A diff (setup_patch, git apply in
+  # the checkout the file belongs to) for a change that touches a few places
+  # of upstream's file: it stops the build when the submodule moves under it,
+  # so an upstream fix is not dropped without notice. A whole-file copy
+  # (setup_copy / setup_overlay) only where most of the file is ours or the
+  # file is not upstream's; those must be refreshed by hand when the
+  # submodule moves. The diffs touch different files, so their order does not
+  # matter. doc/picoruby_sync/report/y8.md lists which is which and why.
+  picoruby_dir = "components/picoruby-esp32/picoruby"
+  mruby_dir = "#{mrbgem_path}/picoruby-mruby/lib/mruby"
+  compiler_dir = "#{mrbgem_path}/mruby-compiler"
+
+  # picoruby's build helper: src/version.c written only when it changes
+  # (upstream writes it on every rake run, which put the presym scan, mrbc and
+  # every gem_init.c of every libmruby out of date each time).
+  setup_patch "lib/upstream/patch/picoruby-lib/build.patch", picoruby_dir
+
   # picoruby-machine: Family mruby's HAL. Only the files it changes are laid
   # over upstream's (it used to replace the whole gem, which would now delete
   # upstream's estalloc submodule, lib/estalloc). include/hal.h, mrbgem.rake,
@@ -261,132 +277,128 @@ task :setup do
   # refresh them when the picoruby submodule moves.
   setup_overlay "lib/upstream/patch/picoruby-machine", "#{mrbgem_path}/picoruby-machine"
 
-  # picoruby-mruby: hal.h, mrbgem.rake (no mruby-io; the profiles before
-  # upstream bcce62cb), src/file_ext.c, and lib/mruby/src/vm.c (the
-  # self-supplied timeslice hook, marked "fmrb: self-supplied timeslice" --
-  # see doc/wasm/report/p2.md; it compiles to nothing unless
-  # MRB_TASK_TICK_SELF_SUPPLY is defined). vm.c, include/mruby.h and
-  # mruby-task's task.h, task.c and task_queue.c also carry mruby-checkpoint's
-  # safe point hook and switch-request count, and gc.c its GC root hook (only
-  # with MRB_VM_SAFEPOINT_HOOK, doc/checkpoint Ff), marked "fmrb: checkpoint"
-  # (doc/checkpoint/plan.md). gc.c defines GC.reset_stat in every build.
-  # mruby-dir: mrbgem.rake without upstream's mruby-io dependency (Dir.glob
-  # stays unusable, owner decision 2026-12-08) and the "flash/" posix port.
-  # lib/mruby/presym.rb and include/mruby/presym/scanning.h give `$!` a C name,
-  # MRB_OPSYM(errinfo) (marked "fmrb:"): the compiler saves and restores `$!`
-  # around every rescue and ensure, and an irep symbol table with a symbol
-  # that has no C name is written by mrbc -B as a writable array filled at
-  # boot (.data, internal RAM on ESP32, ~7 KB over all gems) instead of a const
-  # one. Only where the table lives changes; the symbols and their numbers do
-  # not (doc/picoruby_sync/report/y3.md). Goes with the cdump.c copy below.
-  # Drop the two once upstream mruby names `$!` itself.
-  # These are whole-file copies, so they have to be refreshed when the mruby
-  # submodule moves.
+  # picoruby-mruby and the mruby submodule in it. Whole-file copies (the
+  # overlay; refresh them when the submodules move): src/file_ext.c, and
+  # mruby-task's two task_hal.c (the FreeRTOS top half of the case-D tick
+  # split; ports/freertos is not upstream's). The rest are diffs
+  # (lib/upstream/patch/mruby, each says what it changes):
+  # - picoruby-mruby.patch: include/hal.h, and mrbgem.rake without mruby-io.
+  # - mruby-core.patch: vm.c's self-supplied timeslice hook ("fmrb:
+  #   self-supplied timeslice", doc/wasm/report/p2.md; nothing unless
+  #   MRB_TASK_TICK_SELF_SUPPLY), and in mruby.h, vm.c and gc.c
+  #   mruby-checkpoint's safe point hook, switch-request count and GC root
+  #   hook (only with MRB_VM_SAFEPOINT_HOOK, "fmrb: checkpoint",
+  #   doc/checkpoint/plan.md); gc.c defines GC.reset_stat in every build.
+  # - mruby-task.patch: task.h, task.c (the tick split's bottom half),
+  #   task_queue.c and gc.c, with the same checkpoint hooks.
+  # - mruby-dir.patch: mrbgem.rake without upstream's mruby-io dependency
+  #   (Dir.glob stays unusable, owner decision 2026-12-08) and the posix port
+  #   through the file HAL ("flash/").
+  # - mruby-presym.patch: presym.rb and scanning.h give `$!` a C name,
+  #   MRB_OPSYM(errinfo), so an irep symbol table with `$!` stays const
+  #   (doc/picoruby_sync/report/y3.md). Goes with mruby-compiler-cdump.patch;
+  #   drop the two once upstream mruby names `$!` itself.
   setup_overlay "lib/upstream/patch/picoruby-mruby", "#{mrbgem_path}/picoruby-mruby"
+  setup_patch "lib/upstream/patch/mruby/picoruby-mruby.patch", picoruby_dir
+  setup_patch "lib/upstream/patch/mruby/mruby-core.patch", mruby_dir
+  setup_patch "lib/upstream/patch/mruby/mruby-task.patch", mruby_dir
+  setup_patch "lib/upstream/patch/mruby/mruby-dir.patch", mruby_dir
+  setup_patch "lib/upstream/patch/mruby/mruby-presym.patch", mruby_dir
 
-  # littleFS
-  setup_copy "lib/upstream/patch/esp_littlefs/CMakeLists.txt", "components/esp_littlefs/"
+  # littleFS: no component on the Linux target
+  setup_patch "lib/upstream/patch/esp_littlefs/CMakeLists.patch", "components/esp_littlefs"
 
   # mruby-compiler (renamed upstream from mruby-compiler2; same repo).
   # compile.c: mrc_load_string_cxt gives up on a NULL parse root.
-  setup_copy "lib/upstream/patch/compiler/mruby-compiler2-compile.c", "#{mrbgem_path}/mruby-compiler/src/compile.c"
+  setup_patch "lib/upstream/patch/compiler/mruby-compiler-compile.patch", compiler_dir
   # prism's allocator: per calling task instead of the mrb_state that last
   # opened a compile context (doc/editor_ti/report/p2.md), with upstream's
-  # one-byte answer to a zero-size allocation (Prism 2). The two files go
-  # together -- the header names the hooks, ccontext.c implements them.
-  setup_copy "lib/upstream/patch/compiler/prism_xallocator.h", "#{mrbgem_path}/mruby-compiler/include/prism_xallocator.h"
-  setup_copy "lib/upstream/patch/compiler/mruby-compiler2-ccontext.c", "#{mrbgem_path}/mruby-compiler/src/ccontext.c"
+  # one-byte answer to a zero-size allocation (Prism 2): prism_xallocator.h
+  # names the hooks, ccontext.c implements them.
+  setup_patch "lib/upstream/patch/compiler/mruby-compiler-xallocator.patch", compiler_dir
   # cdump.c: mrbc -B emits the child-irep tables (`*_reps_N`) as
   # `const mrb_irep *const`, so every gem's mrblib lands in flash instead of
   # internal RAM (doc/iram_reduction/report/r1.md). It also writes `$!` as
-  # MRB_OPSYM(errinfo) (with mruby's presym.rb and scanning.h above) and a `$`
-  # + identifier global as MRB_GVSYM(name), so the symbol tables of irep that
-  # rescue, ensure or read $stdout stay const (doc/picoruby_sync/report/y3.md);
-  # drop those two branches once upstream has them. Whole-file copy: refresh it
-  # when the mruby-compiler submodule moves.
-  setup_copy "lib/upstream/patch/compiler/mruby-compiler-cdump.c", "#{mrbgem_path}/mruby-compiler/src/cdump.c"
+  # MRB_OPSYM(errinfo) (with mruby-presym.patch above) and a `$` + identifier
+  # global as MRB_GVSYM(name), so the symbol tables of irep that rescue,
+  # ensure or read $stdout stay const (doc/picoruby_sync/report/y3.md); drop
+  # those two branches once upstream has them.
+  setup_patch "lib/upstream/patch/compiler/mruby-compiler-cdump.patch", compiler_dir
   # prism.c: parse_expression_infix kept out of line, or a 17 KB app overflows
   # its 16 KB task stack while being compiled (3.5.0; the patch file says why).
-  setup_patch "lib/upstream/patch/compiler/prism-infix-noinline.patch", "#{mrbgem_path}/mruby-compiler/lib/prism"
-             "static __attribute__((noinline)) pm_node_t *\nparse_expression_infix("
+  setup_patch "lib/upstream/patch/compiler/prism-infix-noinline.patch", "#{compiler_dir}/lib/prism"
   # (codegen.c copy dropped: mruby-compiler 27a47f9 has the case/in fixes,
   # a2c72afb)
 
-  # mrbgem.rake patches
-  setup_copy "lib/upstream/patch/picoruby-require/mrbgem.rake", "#{mrbgem_path}/picoruby-require/"
-  # The list of prebuilt gems as `const char *const` (the template and its
-  # reader): read-only data, in flash on ESP32, instead of a writable array of
-  # pointers in internal RAM that grew by 4 bytes with every gem (doc/checkpoint
-  # F6). Whole-file copies: refresh them when the picoruby submodule moves.
-  setup_copy "lib/upstream/patch/picoruby-require/templates/mruby/picogem_init.c.erb", "#{mrbgem_path}/picoruby-require/templates/mruby/"
-  setup_copy "lib/upstream/patch/picoruby-require/src/mruby/require.c", "#{mrbgem_path}/picoruby-require/src/mruby/"
+  # picoruby-require: mrbgem.rake, and the list of prebuilt gems as
+  # `const char *const` (the template and its reader): read-only data, in
+  # flash on ESP32, instead of a writable array of pointers in internal RAM
+  # that grew by 4 bytes with every gem (doc/checkpoint F6).
+  setup_patch "lib/upstream/patch/picoruby-require/picoruby-require.patch", picoruby_dir
+  # picoruby-yaml: depends on picoruby-fmrb-io instead of upstream's IO gems
+  # (the dependency list is ours, so a whole-file copy).
   setup_copy "lib/upstream/patch/picoruby-yaml/mrbgem.rake", "#{mrbgem_path}/picoruby-yaml/"
   # picoruby-sandbox: give the compile context (the Prism 2 parse arena and
   # constant pool) back right after a compile has interned the irep's
   # symbols, instead of when the GC sweeps the Sandbox. Every `require`
   # makes a Sandbox, so each one left its whole parse in the app's VM pool
   # until a collection: Services carried about 100 KB of it
-  # (doc/picoruby_sync/report/y4e.md). Marked "fmrb: fix". Whole-file copy:
-  # refresh it when the picoruby submodule moves, drop it once upstream
-  # frees the context after compiling.
-  setup_copy "lib/upstream/patch/picoruby-sandbox/src/mruby/sandbox.c", "#{mrbgem_path}/picoruby-sandbox/src/mruby/"
+  # (doc/picoruby_sync/report/y4e.md). Marked "fmrb: fix". Drop it once
+  # upstream frees the context after compiling.
+  setup_patch "lib/upstream/patch/picoruby-sandbox/picoruby-sandbox.patch", picoruby_dir
 
   # picoruby-i2c: add I2C#close method and I2C_release declaration, and a
   # message per cause when I2C.new fails
-  setup_copy "lib/upstream/patch/picoruby-i2c/include/i2c.h", "#{mrbgem_path}/picoruby-i2c/include/"
-  setup_copy "lib/upstream/patch/picoruby-i2c/src/mruby/i2c.c", "#{mrbgem_path}/picoruby-i2c/src/mruby/"
+  setup_patch "lib/upstream/patch/picoruby-i2c/picoruby-i2c.patch", picoruby_dir
 
   # picoruby-gpio: ask the board's pin table before setting a pin up or
   # writing it (GPIO_claim), and raise when a read fails (doc/api_fixes F4)
-  setup_copy "lib/upstream/patch/picoruby-gpio/include/gpio.h", "#{mrbgem_path}/picoruby-gpio/include/"
-  setup_copy "lib/upstream/patch/picoruby-gpio/src/mruby/gpio.c", "#{mrbgem_path}/picoruby-gpio/src/mruby/"
-  setup_copy "lib/upstream/patch/picoruby-gpio/mrblib/gpio.rb", "#{mrbgem_path}/picoruby-gpio/mrblib/"
+  setup_patch "lib/upstream/patch/picoruby-gpio/picoruby-gpio.patch", picoruby_dir
 
   # picoruby-socket: esp32p4 (ESP-IDF) build support, no IO build of the
   # sockets (mruby-io), default socket timeouts, TLS via the ESP-IDF
-  # certificate bundle (esp_crt_bundle)
-  setup_copy "lib/upstream/patch/picoruby-socket/mrbgem.rake", "#{mrbgem_path}/picoruby-socket/"
-  setup_copy "lib/upstream/patch/picoruby-socket/src/mruby/socket.c", "#{mrbgem_path}/picoruby-socket/src/mruby/"
+  # certificate bundle (esp_crt_bundle). mrbgem.rake, src/mruby/socket.c and
+  # ports/posix/ssl_socket.c (TLS calls retried when the tick signal
+  # interrupts them) are a diff; the esp32 ports and ports/posix/tcp_socket.c
+  # are mostly ours, whole-file copies to refresh when the submodule moves.
+  setup_patch "lib/upstream/patch/picoruby-socket/picoruby-socket.patch", picoruby_dir
   # (src/mruby/ssl_socket.c copy dropped: upstream closes the TLS session at GC)
   setup_copy "lib/upstream/patch/picoruby-socket/ports/esp32/tcp_socket.c", "#{mrbgem_path}/picoruby-socket/ports/esp32/"
   setup_copy "lib/upstream/patch/picoruby-socket/ports/esp32/ssl_socket.c", "#{mrbgem_path}/picoruby-socket/ports/esp32/"
   # (tcp_server.c patch dropped: upstream's vm-threaded ports API fixed the alloc crash)
   setup_copy "lib/upstream/patch/picoruby-socket/ports/posix/tcp_socket.c", "#{mrbgem_path}/picoruby-socket/ports/posix/"
-  setup_copy "lib/upstream/patch/picoruby-socket/ports/posix/ssl_socket.c", "#{mrbgem_path}/picoruby-socket/ports/posix/"
 
   # picoruby-random: seeds the default Random from the platform's random bytes
   # (a board's clock counts from boot, so time(NULL) repeats; y4d.md)
-  setup_copy "lib/upstream/patch/picoruby-random/src/mruby/random.c", "#{mrbgem_path}/picoruby-random/src/mruby/"
+  setup_patch "lib/upstream/patch/picoruby-random/picoruby-random.patch", picoruby_dir
 
   # picoruby-mbedtls: skip bundled-library objects on esp32p4 (ESP-IDF provides mbedTLS)
-  setup_copy "lib/upstream/patch/picoruby-mbedtls/mrbgem.rake", "#{mrbgem_path}/picoruby-mbedtls/"
+  setup_patch "lib/upstream/patch/picoruby-mbedtls/picoruby-mbedtls.patch", picoruby_dir
 
   # picoruby-net-websocket client.rb: the handshake accepts any "HTTP/1.1 101" status line (not only
   # "Switching Protocols"), Host carries a non-default port, and #receive
   # re-polls every 30 ms instead of 100 ms.
-  setup_copy "lib/upstream/patch/picoruby-net-websocket/mrblib/client.rb", "#{mrbgem_path}/picoruby-net-websocket/mrblib/"
+  setup_patch "lib/upstream/patch/picoruby-net-websocket/picoruby-net-websocket.patch", picoruby_dir
 
   # picoruby-net-http: accept URI objects in get/get_response/post_form (CRuby
   # style); read headers and chunks with readpartial so a server that keeps
-  # the connection open does not stall the response
+  # the connection open does not stall the response. Most of the client is
+  # rewritten, so a whole-file copy: refresh it when the submodule moves.
   setup_copy "lib/upstream/patch/picoruby-net-http/mrblib/http_client.rb", "#{mrbgem_path}/picoruby-net-http/mrblib/"
 
   # (picoruby-json parse_float patch dropped: upstream fixed the decimal handling)
 
   # picoruby-json: upstream's json.rb (byte positions, no Regexp) with the
-  # addresses in an example of a comment replaced by placeholders.
+  # addresses in an example of a comment replaced by placeholders. A
+  # whole-file copy on purpose: a diff would carry the addresses it removes.
   setup_copy "lib/upstream/patch/picoruby-json/mrblib/json.rb", "#{mrbgem_path}/picoruby-json/mrblib/"
 
-  # mruby-task (case-D tick split): task.c (bottom-half) and the FreeRTOS
-  # ports/posix/task_hal.c (top-half) are delivered by the overlay of
-  # lib/upstream/patch/picoruby-mruby above. The mrbgem.rake patch is dropped:
+  # mruby-task (case-D tick split): task.c (bottom-half, mruby-task.patch)
+  # and the FreeRTOS ports/freertos/task_hal.c (top-half, the overlay) are
+  # delivered with picoruby-mruby above. The mrbgem.rake patch is dropped:
   # upstream rewrote it to select ports via conf.ports/effective_ports, so
   # the old HAL-auto-load removal no longer applies (port wiring is done in
   # build_config instead).
-
-  # mruby-dir: the "flash/" prefix dir_hal lives at
-  # mruby-dir/ports/posix/dir_hal.c and the mrbgem.rake without mruby-io, both
-  # delivered by the overlay of lib/upstream/patch/picoruby-mruby above.
 end
 
 namespace :set_target do

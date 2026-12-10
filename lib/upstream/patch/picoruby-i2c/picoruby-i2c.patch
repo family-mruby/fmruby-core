@@ -1,0 +1,97 @@
+picoruby-i2c: I2C#close and the I2C_release declaration, and a message per
+cause when I2C.new fails.
+Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule.
+Made with git diff against the pinned submodule.
+
+diff --git a/mrbgems/picoruby-i2c/include/i2c.h b/mrbgems/picoruby-i2c/include/i2c.h
+index 404678c8..bbc0b23f 100644
+--- a/mrbgems/picoruby-i2c/include/i2c.h
++++ b/mrbgems/picoruby-i2c/include/i2c.h
+@@ -13,9 +13,15 @@ extern "C" {
+ 
+ typedef enum {
+  I2C_ERROR_NONE          =  0,
+- I2C_ERROR_INVALID_UNIT  = -1,
++ I2C_ERROR_INVALID_UNIT  = -1,  /* no such unit */
+  I2C_ERROR_UNIT_MISMATCH = -2,
+  I2C_ERROR_UNDETERMINED  = -3,
++ /* family-mruby: the I2C proxy's reasons (picoruby-i2c-proxy), after
++    upstream's own values */
++ I2C_ERROR_BUSY          = -4,  /* another app has the unit */
++ I2C_ERROR_FIXED_PINS    = -5,  /* the unit is wired to other pins here */
++ I2C_ERROR_NOT_READY     = -6,  /* the driver that lends the unit is not up */
++ I2C_ERROR_BUS_FAILED    = -7,  /* the bus did not start on these pins */
+ } i2c_status_t;
+ 
+ int I2C_unit_name_to_unit_num(const char *);
+@@ -28,6 +34,7 @@ int I2C_unit_name_to_unit_num(const char *);
+ int I2C_resolve_unit_num(const char *unit_name, int sda_pin, int scl_pin);
+ int I2C_unit_num_from_pins(const char *unit_name, int sda_pin, int scl_pin);
+ i2c_status_t I2C_gpio_init(int, uint32_t, int8_t, int8_t);
++void I2C_release(int);
+ int I2C_read_timeout_us(int, uint8_t, uint8_t*, size_t, bool, uint32_t);
+ int I2C_write_timeout_us(int, uint8_t, uint8_t*, size_t, bool, uint32_t);
+ 
+diff --git a/mrbgems/picoruby-i2c/src/mruby/i2c.c b/mrbgems/picoruby-i2c/src/mruby/i2c.c
+index ec8e6911..464d9b19 100644
+--- a/mrbgems/picoruby-i2c/src/mruby/i2c.c
++++ b/mrbgems/picoruby-i2c/src/mruby/i2c.c
+@@ -171,6 +171,14 @@ mrb_i2c_read(mrb_state *mrb, mrb_value self)
+   }
+ }
+ 
++static mrb_value
++mrb_i2c_close(mrb_state *mrb, mrb_value self)
++{
++  mrb_int unit_num = mrb_fixnum(mrb_iv_get(mrb, self, MRB_IVSYM(unit_num)));
++  I2C_release((int)unit_num);
++  return mrb_nil_value();
++}
++
+ static mrb_value
+ mrb_i2c__init(mrb_state *mrb, mrb_value self)
+ {
+@@ -188,12 +196,31 @@ mrb_i2c__init(mrb_state *mrb, mrb_value self)
+   }
+   i2c_status_t status = I2C_gpio_init(unit_num, (uint32_t)frequency, (uint8_t)sda_pin, (uint8_t)scl_pin);
+   if (status < 0) {
+-    const char *message;
++    // One message per cause, each naming the unit (and the pins where they
++    // are the question), so a failing I2C.new says what to change.
+     switch (status) {
+-      case I2C_ERROR_INVALID_UNIT: message = "Invalid I2C unit"; break;
+-      default: message = "Unknow I2C error"; break;
++      case I2C_ERROR_INVALID_UNIT:
++        mrb_raisef(mrb, IOError, "Invalid I2C unit: %s", unit);
++        break;
++      case I2C_ERROR_BUSY:
++        mrb_raisef(mrb, IOError, "I2C unit %s is in use by another app", unit);
++        break;
++      case I2C_ERROR_FIXED_PINS:
++        mrb_raisef(mrb, IOError,
++                   "I2C unit %s is fixed to other pins on this board (not SDA %d / SCL %d)",
++                   unit, (int)sda_pin, (int)scl_pin);
++        break;
++      case I2C_ERROR_NOT_READY:
++        mrb_raisef(mrb, IOError, "I2C unit %s is not ready yet", unit);
++        break;
++      case I2C_ERROR_BUS_FAILED:
++        mrb_raisef(mrb, IOError, "I2C unit %s did not start on SDA %d / SCL %d",
++                   unit, (int)sda_pin, (int)scl_pin);
++        break;
++      default:
++        mrb_raisef(mrb, IOError, "I2C unit %s failed to start (error %d)", unit, (int)status);
++        break;
+     }
+-    mrb_raise(mrb, IOError, message);
+   }
+   return mrb_int_value(mrb, unit_num);
+ }
+@@ -205,6 +232,7 @@ mrb_picoruby_i2c_gem_init(mrb_state* mrb)
+   struct RClass *class_I2C = mrb_define_class_id(mrb, MRB_SYM(I2C), mrb->object_class);
+ 
+   mrb_define_method_id(mrb, class_I2C, MRB_SYM(_init), mrb_i2c__init, MRB_ARGS_REQ(4));
++  mrb_define_method_id(mrb, class_I2C, MRB_SYM(close), mrb_i2c_close, MRB_ARGS_NONE());
+   mrb_define_method_id(mrb, class_I2C, MRB_SYM(write), mrb_i2c_write, MRB_ARGS_REQ(1)|MRB_ARGS_REST()|MRB_ARGS_KEY(1, 0));
+   mrb_define_method_id(mrb, class_I2C, MRB_SYM(read), mrb_i2c_read, MRB_ARGS_REQ(2)|MRB_ARGS_REST()|MRB_ARGS_KEY(1, 0));
+ }

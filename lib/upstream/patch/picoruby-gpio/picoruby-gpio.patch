@@ -1,0 +1,284 @@
+picoruby-gpio: ask the board's pin table before setting a pin up or writing
+it (GPIO_claim), and raise when a read fails (doc/api_fixes F4).
+Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule.
+Made with git diff against the pinned submodule.
+
+diff --git a/mrbgems/picoruby-gpio/include/gpio.h b/mrbgems/picoruby-gpio/include/gpio.h
+index 68b5d3d1..554c73e8 100644
+--- a/mrbgems/picoruby-gpio/include/gpio.h
++++ b/mrbgems/picoruby-gpio/include/gpio.h
+@@ -15,8 +15,30 @@ extern "C" {
+ #define OPEN_DRAIN 0b0100000
+ #define ALT        0b1000000
+ 
++/*
++ * Family mruby: a port may refuse a pin (the board's pin table). Before
++ * setting a pin up or writing it, the gem asks GPIO_claim; GPIO_read returns
++ * -1 when the level cannot be read. Both raise in Ruby (src/mruby/gpio.c).
++ */
++#define GPIO_USE_READ    0  /* read the level */
++#define GPIO_USE_INPUT   1  /* input direction, pull-up / pull-down */
++#define GPIO_USE_OUTPUT  2  /* output direction, write, open drain, ALT */
++
++#define GPIO_CLAIM_OK          0  /* the app owns the pin */
++#define GPIO_CLAIM_OK_SHARED   1  /* allowed without owning it (a read, a button as input) */
++#define GPIO_CLAIM_NO_RANGE    2  /* no such pin */
++#define GPIO_CLAIM_NO_SYSTEM   3  /* a pin the system uses */
++#define GPIO_CLAIM_INPUT_ONLY  4  /* a system button or a chip's interrupt line: input only */
++#define GPIO_CLAIM_IN_USE      5  /* held by another app or for another use */
++#define GPIO_CLAIM_FAILED      6  /* granted, but setting it up failed */
++
+ int GPIO_pin_num_from_char(const uint8_t *);
+ 
++/* use: GPIO_USE_*. reset: put the pin back to its default state when the
++ * app takes it now (GPIO.new). Returns GPIO_CLAIM_*. */
++int GPIO_claim(int pin, int use, int reset);
++/* Not called by the gem any more (GPIO_claim resets the pin it takes); kept
++ * for the upstream ports, which still define it. */
+ void GPIO_init(uint8_t);
+ void GPIO_set_dir(uint8_t, uint8_t);
+ void GPIO_pull_up(uint8_t);
+diff --git a/mrbgems/picoruby-gpio/mrblib/gpio.rb b/mrbgems/picoruby-gpio/mrblib/gpio.rb
+index 2c33e4d3..62c2b873 100644
+--- a/mrbgems/picoruby-gpio/mrblib/gpio.rb
++++ b/mrbgems/picoruby-gpio/mrblib/gpio.rb
+@@ -35,7 +35,10 @@ class GPIO
+   def initialize(pin, flags, alt_function = 0)
+     @initializing = true
+     @pin = pin
+-    _init(pin)
++    # Family mruby: _init takes the flags so that the pin table can refuse
++    # the pin (a system pin, one in use, output on a button) before anything
++    # on it changes.
++    _init(pin, flags)
+     setmode(flags, alt_function)
+     unless @dir || @alt_function
+       raise ArgumentError.new("You must specify one of IN, OUT, HIGH_Z, and ALT")
+diff --git a/mrbgems/picoruby-gpio/src/mruby/gpio.c b/mrbgems/picoruby-gpio/src/mruby/gpio.c
+index 75441331..57ee2cb0 100644
+--- a/mrbgems/picoruby-gpio/src/mruby/gpio.c
++++ b/mrbgems/picoruby-gpio/src/mruby/gpio.c
+@@ -5,6 +5,60 @@
+ 
+ #define IVPINNUM()    mrb_integer(mrb_iv_get(mrb, self, MRB_IVSYM(pin)))
+ 
++/*
++ * Family mruby: every set-up and write asks the port first (GPIO_claim), and
++ * a refusal raises before the pin is touched. A read that fails raises too,
++ * instead of returning -1 (which high? took for high).
++ */
++static void
++gpio_raise_claim(mrb_state *mrb, int pin, int claim)
++{
++  struct RClass *io_error = mrb_exc_get_id(mrb, MRB_SYM(IOError));
++  switch (claim) {
++    case GPIO_CLAIM_OK:
++    case GPIO_CLAIM_OK_SHARED:
++      return;
++    case GPIO_CLAIM_NO_RANGE:
++      mrb_raisef(mrb, E_ARGUMENT_ERROR, "GPIO %d does not exist on this board", pin);
++      break;
++    case GPIO_CLAIM_NO_SYSTEM:
++      mrb_raisef(mrb, io_error, "GPIO %d is used by the system", pin);
++      break;
++    case GPIO_CLAIM_INPUT_ONLY:
++      mrb_raisef(mrb, io_error, "GPIO %d is input only (a system button or a chip's interrupt line)", pin);
++      break;
++    case GPIO_CLAIM_IN_USE:
++      mrb_raisef(mrb, io_error, "GPIO %d is in use by another app or driver", pin);
++      break;
++    default:
++      mrb_raisef(mrb, io_error, "GPIO %d could not be set up", pin);
++      break;
++  }
++}
++
++static void
++gpio_claim(mrb_state *mrb, int pin, int use)
++{
++  gpio_raise_claim(mrb, pin, GPIO_claim(pin, use, 0));
++}
++
++/* What a set_dir / GPIO.new flags value asks of the pin. */
++static int
++gpio_use_of_flags(int flags)
++{
++  return (flags & (OUT | OPEN_DRAIN | ALT)) ? GPIO_USE_OUTPUT : GPIO_USE_INPUT;
++}
++
++static int
++gpio_read_checked(mrb_state *mrb, int pin)
++{
++  int level = GPIO_read(pin);
++  if (level < 0) {
++    mrb_raisef(mrb, mrb_exc_get_id(mrb, MRB_SYM(IOError)), "GPIO %d could not be read", pin);
++  }
++  return level;
++}
++
+ static int
+ pin_num(mrb_state *mrb, int *opt_value)
+ {
+@@ -42,12 +96,17 @@ pin_num(mrb_state *mrb, int *opt_value)
+ }
+ 
+ /*
+- * GPIO._init(pin)
++ * GPIO._init(pin, flags)
++ *
++ * Takes the pin for this app as the flags ask (input or output) and resets
++ * it, or raises without touching it.
+  */
+ static mrb_value
+ mrb__init(mrb_state *mrb, mrb_value self)
+ {
+-  GPIO_init(pin_num(mrb, NULL));
++  int flags;
++  int pin_number = pin_num(mrb, &flags);
++  gpio_raise_claim(mrb, pin_number, GPIO_claim(pin_number, gpio_use_of_flags(flags), 1));
+   return mrb_int_value(mrb, 0);
+ }
+ 
+@@ -59,6 +118,7 @@ mrb_s_set_function_at(mrb_state *mrb, mrb_value klass)
+ {
+   int pin_number, alt_function;
+   pin_number = pin_num(mrb, &alt_function);
++  gpio_claim(mrb, pin_number, GPIO_USE_OUTPUT);
+   GPIO_set_function(pin_number, alt_function);
+   return mrb_int_value(mrb, 0);
+ }
+@@ -72,6 +132,7 @@ mrb_s_set_dir_at(mrb_state *mrb, mrb_value klass)
+ {
+   int pin_number, flags;
+   pin_number = pin_num(mrb, &flags);
++  gpio_claim(mrb, pin_number, gpio_use_of_flags(flags));
+   GPIO_set_dir(pin_number, flags);
+   return mrb_int_value(mrb, 0);
+ }
+@@ -82,7 +143,9 @@ mrb_s_set_dir_at(mrb_state *mrb, mrb_value klass)
+ static mrb_value
+ mrb_s_open_drain_at(mrb_state *mrb, mrb_value klass)
+ {
+-  GPIO_open_drain(pin_num(mrb, NULL));
++  int pin_number = pin_num(mrb, NULL);
++  gpio_claim(mrb, pin_number, GPIO_USE_OUTPUT);
++  GPIO_open_drain(pin_number);
+   return mrb_int_value(mrb, 0);
+ }
+ 
+@@ -92,7 +155,9 @@ mrb_s_open_drain_at(mrb_state *mrb, mrb_value klass)
+ static mrb_value
+ mrb_s_pull_up_at(mrb_state *mrb, mrb_value klass)
+ {
+-  GPIO_pull_up(pin_num(mrb, NULL));
++  int pin_number = pin_num(mrb, NULL);
++  gpio_claim(mrb, pin_number, GPIO_USE_INPUT);
++  GPIO_pull_up(pin_number);
+   return mrb_int_value(mrb, 0);
+ }
+ 
+@@ -102,7 +167,9 @@ mrb_s_pull_up_at(mrb_state *mrb, mrb_value klass)
+ static mrb_value
+ mrb_s_pull_down_at(mrb_state *mrb, mrb_value klass)
+ {
+-  GPIO_pull_down(pin_num(mrb, NULL));
++  int pin_number = pin_num(mrb, NULL);
++  gpio_claim(mrb, pin_number, GPIO_USE_INPUT);
++  GPIO_pull_down(pin_number);
+   return mrb_int_value(mrb, 0);
+ }
+ 
+@@ -112,9 +179,9 @@ mrb_s_pull_down_at(mrb_state *mrb, mrb_value klass)
+ static mrb_value
+ mrb_s_high_at_p(mrb_state *mrb, mrb_value klass)
+ {
+-  mrb_int pin_number;
+-  mrb_get_args(mrb, "i", &pin_number);
+-  if (GPIO_read(pin_number) == 0) {
++  int pin_number = pin_num(mrb, NULL);
++  gpio_claim(mrb, pin_number, GPIO_USE_READ);
++  if (gpio_read_checked(mrb, pin_number) == 0) {
+     return mrb_false_value();
+   } else {
+     return mrb_true_value();
+@@ -127,9 +194,9 @@ mrb_s_high_at_p(mrb_state *mrb, mrb_value klass)
+ static mrb_value
+ mrb_s_low_at_p(mrb_state *mrb, mrb_value klass)
+ {
+-  mrb_int pin_number;
+-  mrb_get_args(mrb, "i", &pin_number);
+-  if (GPIO_read(pin_number) == 0) {
++  int pin_number = pin_num(mrb, NULL);
++  gpio_claim(mrb, pin_number, GPIO_USE_READ);
++  if (gpio_read_checked(mrb, pin_number) == 0) {
+     return mrb_true_value();
+   } else {
+     return mrb_false_value();
+@@ -142,9 +209,9 @@ mrb_s_low_at_p(mrb_state *mrb, mrb_value klass)
+ static mrb_value
+ mrb_s_read_at(mrb_state *mrb, mrb_value klass)
+ {
+-  mrb_int pin_number;
+-  pin_number = pin_num(mrb, NULL);
+-  return mrb_int_value(mrb, GPIO_read(pin_number));
++  int pin_number = pin_num(mrb, NULL);
++  gpio_claim(mrb, pin_number, GPIO_USE_READ);
++  return mrb_int_value(mrb, gpio_read_checked(mrb, pin_number));
+ }
+ 
+ /*
+@@ -158,6 +225,7 @@ mrb_s_write_at(mrb_state *mrb, mrb_value klass)
+   if (value != 0 && value != 1) {
+     mrb_raise(mrb, E_ARGUMENT_ERROR, "Wrong value. 0 and 1 are only valid");
+   }
++  gpio_claim(mrb, pin_number, GPIO_USE_OUTPUT);
+   GPIO_write(pin_number, value);
+   return mrb_int_value(mrb, 0);
+ }
+@@ -168,7 +236,7 @@ mrb_s_write_at(mrb_state *mrb, mrb_value klass)
+ static mrb_value
+ mrb_high_p(mrb_state *mrb, mrb_value self)
+ {
+-  if (GPIO_read(IVPINNUM()) == 0) {
++  if (gpio_read_checked(mrb, (int)IVPINNUM()) == 0) {
+     return mrb_false_value();
+   } else {
+     return mrb_true_value();
+@@ -181,7 +249,7 @@ mrb_high_p(mrb_state *mrb, mrb_value self)
+ static mrb_value
+ mrb_low_p(mrb_state *mrb, mrb_value self)
+ {
+-  if (GPIO_read(IVPINNUM()) == 0) {
++  if (gpio_read_checked(mrb, (int)IVPINNUM()) == 0) {
+     return mrb_true_value();
+   } else {
+     return mrb_false_value();
+@@ -194,7 +262,7 @@ mrb_low_p(mrb_state *mrb, mrb_value self)
+ static mrb_value
+ mrb_read(mrb_state *mrb, mrb_value self)
+ {
+-  return mrb_int_value(mrb, GPIO_read(IVPINNUM()));
++  return mrb_int_value(mrb, gpio_read_checked(mrb, (int)IVPINNUM()));
+ }
+ 
+ /*
+@@ -208,7 +276,9 @@ mrb_write(mrb_state *mrb, mrb_value self)
+   if (value != 0 && value != 1) {
+     mrb_raise(mrb, E_ARGUMENT_ERROR, "Wrong value. 0 and 1 are only valid");
+   }
+-  GPIO_write(IVPINNUM(), value);
++  int pin_number = (int)IVPINNUM();
++  gpio_claim(mrb, pin_number, GPIO_USE_OUTPUT);
++  GPIO_write(pin_number, value);
+   return mrb_int_value(mrb, 0);
+ }
+ 
+@@ -226,7 +296,7 @@ mrb_picoruby_gpio_gem_init(mrb_state* mrb)
+   mrb_define_const_id(mrb, class_GPIO, MRB_SYM(OPEN_DRAIN), mrb_int_value(mrb, OPEN_DRAIN));
+   mrb_define_const_id(mrb, class_GPIO, MRB_SYM(ALT), mrb_int_value(mrb, ALT));
+ 
+-  mrb_define_method_id(mrb, class_GPIO, MRB_SYM(_init), mrb__init, MRB_ARGS_REQ(1));
++  mrb_define_method_id(mrb, class_GPIO, MRB_SYM(_init), mrb__init, MRB_ARGS_REQ(2));
+   mrb_define_class_method_id(mrb, class_GPIO, MRB_SYM(set_function_at), mrb_s_set_function_at, MRB_ARGS_REQ(2));
+   mrb_define_class_method_id(mrb, class_GPIO, MRB_SYM(set_dir_at), mrb_s_set_dir_at, MRB_ARGS_REQ(2));
+   mrb_define_class_method_id(mrb, class_GPIO, MRB_SYM(pull_up_at), mrb_s_pull_up_at, MRB_ARGS_REQ(1));

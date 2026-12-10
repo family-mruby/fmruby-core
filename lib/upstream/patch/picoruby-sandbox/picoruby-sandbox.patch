@@ -1,0 +1,38 @@
+picoruby-sandbox src/mruby/sandbox.c: give the compile context back right
+after a compile has interned the irep's symbols, instead of when the GC
+sweeps the Sandbox ("fmrb: fix", doc/picoruby_sync/report/y4e.md). Drop it
+once upstream frees the context after compiling.
+Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule.
+Made with git diff against the pinned submodule.
+
+diff --git a/mrbgems/picoruby-sandbox/src/mruby/sandbox.c b/mrbgems/picoruby-sandbox/src/mruby/sandbox.c
+index 54618272..219028d8 100644
+--- a/mrbgems/picoruby-sandbox/src/mruby/sandbox.c
++++ b/mrbgems/picoruby-sandbox/src/mruby/sandbox.c
+@@ -94,6 +94,9 @@ mrb_sandbox_initialize(mrb_state *mrb, mrb_value self)
+   mrb_iv_set(mrb, self, MRB_IVSYM(name), name);
+ 
+   mrb_value task = mrc_create_task(ss->cc, ss->irep, name, mrb_nil_value(), mrb_obj_value(mrb->object_class));
++  /* fmrb: fix -- mrc_create_task has interned the irep's symbols, so
++     nothing points into the context any more: give it back now. */
++  free_ccontext(ss);
+ 
+   mrb_gc_register(mrb, task);
+   ss->task = task;
+@@ -123,8 +126,15 @@ sandbox_compile_sub(mrb_state *mrb, SandboxState *ss, const uint8_t *script, con
+   if (ss->irep) mrc_resolve_intern(ss->cc, ss->irep);
+   ss->options = ss->cc->options;
+   ss->cc->options = NULL;
++  /* fmrb: fix -- give the context back here, not at the next compile or
++     when the Sandbox is collected. After mrc_resolve_intern() the irep
++     holds VM symbols and its own buffers; nothing reads the context again
++     (the options went back to the sandbox just above, and a failed
++     compile reports nothing from the diagnostics). Kept, it held the
++     Prism 2 parse arena and constant pool in the VM pool until the GC
++     swept the Sandbox: every require left its whole parse behind. */
++  free_ccontext(ss);
+   if (!ss->irep) {
+-    free_ccontext(ss);
+     return FALSE;
+   }
+ //  mrb_debug_info_alloc(mrb, ss->irep);

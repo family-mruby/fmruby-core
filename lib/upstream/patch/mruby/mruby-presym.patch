@@ -1,0 +1,37 @@
+mruby (lib/mruby): lib/mruby/presym.rb and include/mruby/presym/scanning.h
+give `$!` a C name, MRB_OPSYM(errinfo) (marked "fmrb:"), so mrbc -B writes
+the symbol table of an irep that rescues or ensures as const instead of a
+writable array filled at boot (doc/picoruby_sync/report/y3.md). Goes with
+compiler/mruby-compiler-cdump.patch. Drop both once upstream mruby names `$!`.
+Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule/mrbgems/picoruby-mruby/lib/mruby.
+Made with git diff against the pinned submodule.
+
+diff --git a/include/mruby/presym/scanning.h b/include/mruby/presym/scanning.h
+index 0359ebf81..c28690d75 100644
+--- a/include/mruby/presym/scanning.h
++++ b/include/mruby/presym/scanning.h
+@@ -78,5 +78,7 @@
+ #define MRB_OPSYM__cmp(mrb) MRB_PRESYM_SCANNING_TAGGED("<=>")
+ #define MRB_OPSYM__eqq(mrb) MRB_PRESYM_SCANNING_TAGGED("===")
+ #define MRB_OPSYM__aset(mrb) MRB_PRESYM_SCANNING_TAGGED("[]=")
++/* fmrb: "$!" (see OPERATORS in lib/mruby/presym.rb) */
++#define MRB_OPSYM__errinfo(mrb) MRB_PRESYM_SCANNING_TAGGED("$!")
+ 
+ #endif  /* MRUBY_PRESYM_SCANNING_H */
+diff --git a/lib/mruby/presym.rb b/lib/mruby/presym.rb
+index 4562d47b3..ead26aa27 100644
+--- a/lib/mruby/presym.rb
++++ b/lib/mruby/presym.rb
+@@ -31,6 +31,12 @@ module MRuby
+       "<=>" => "cmp",
+       "===" => "eqq",
+       "[]=" => "aset",
++      # fmrb: "$!" named for C (MRB_OPSYM(errinfo)). The compiler saves and
++      # restores $! around every rescue and ensure, and mrbc -B can only make
++      # an irep's symbol table const (flash) when every symbol in it has a C
++      # name; without one the table is a writable array in .data (internal
++      # RAM on ESP32). Drop this once upstream names $! itself.
++      "$!" => "errinfo",
+     }.freeze
+ 
+     SYMBOL_TO_MACRO = {
