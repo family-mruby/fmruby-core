@@ -82,7 +82,7 @@ module Regress
       def baseline_dir = @phase == "after" ? File.join(OUT, "before", "out") : File.join(OUT, "none")
 
       def selected_configs
-        all = Screens.configs.select { |c| c.kind == :sim && !c.full }
+        all = Screens.configs.select { |c| c.kind == :sim && !c.full && !c.screen }
         if @opts[:only]
           want = @opts[:only].split(",")
           all = all.select { |c| want.include?(c.family) }
@@ -134,7 +134,7 @@ module Regress
 
       def scene_list
         @scene_list ||= OriginCompare.apps.map do |a|
-          on = Screens.configs.select { |c| c.kind == :sim && !c.full && c.target.carries?(a[:file], CORE) }.map(&:name)
+          on = Screens.configs.select { |c| c.kind == :sim && !c.full && !c.screen && c.target.carries?(a[:file], CORE) }.map(&:name)
           Screens::Scene.new(name: a[:id], on: on, block: lambda { |s|
             # the desktop's menu bar: the clock ticks every second
             s.mask(0, 0, 640, 11)

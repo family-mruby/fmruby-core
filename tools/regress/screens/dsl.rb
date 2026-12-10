@@ -29,7 +29,8 @@ module Regress
 
     # Configuration names: the families with the standard build ("modern",
     # "retro"), the same with everything on mruby ("modern-mruby",
-    # "retro-mruby"; FULL=1) and the browser build ("web").
+    # "retro-mruby"; FULL=1), a square Modern screen on the Modern build
+    # ("modern-480", the CoreP4X's 480x480) and the browser build ("web").
     def self.scene(name, on:, &block)
       raise ArgumentError, "scene #{name}: a block is needed" unless block
       on = Array(on).map(&:to_s)

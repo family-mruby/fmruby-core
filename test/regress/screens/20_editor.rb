@@ -7,7 +7,7 @@
 # (doc/spinel_aot/reports/editor_ivar_layout_bug.md). What is looked at is
 # that the key shows: the editor's first text line changes.
 
-Regress::Screens.scene "editor_type", on: %w[modern retro web native modern-mruby retro-mruby] do |s|
+Regress::Screens.scene "editor_type", on: %w[modern modern-480 retro web native modern-mruby retro-mruby] do |s|
   s.open_editor
   s.mark
   s.key "a"

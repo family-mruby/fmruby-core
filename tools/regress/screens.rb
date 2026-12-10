@@ -74,18 +74,30 @@ module Regress
     }.freeze
 
     # machine: the native program's machine definition (nil = sdl).
-    Config = Struct.new(:name, :family, :engine, :kind, :target, :full, :machine, keyword_init: true) do
+    # screen: a sim configuration that boots its family's build at another
+    # screen size ([w, h], written into the sim's /etc/system_conf.toml for
+    # its boot), nil for the size the build's system_conf gives.
+    Config = Struct.new(:name, :family, :engine, :kind, :target, :full, :machine, :screen, keyword_init: true) do
       def env
         e = target.firmware_env
         engine == "mruby" ? e.merge(MRUBY_ENV) : e
       end
 
-      def size = SimRun.size_for(family)
+      def size = screen || SimRun.size_for(family)
     end
 
     def self.configs
       sim = %w[retro modern].map { |f| [f, TARGETS.find { |t| t.family == f && t.firmware }] }
       std = sim.map { |f, t| Config.new(name: f, family: f, engine: "standard", kind: :sim, target: t, full: false) }
+      # Modern boards whose square screen no other configuration shows
+      # (the CoreP4X's 480x480, doc/corep4x): the Modern build of `std`, booted
+      # at that size. Same build, so no second build:linux.
+      modern = sim.to_h["modern"]
+      sq = TARGETS.select { |t| t.family == "modern" && t.firmware && t.screen[0] == t.screen[1] }
+      std += sq.map(&:screen).uniq.map do |wh|
+        Config.new(name: "modern-#{wh[0]}", family: "modern", engine: "standard", kind: :sim, target: modern,
+                   full: false, screen: wh)
+      end
       mr = sim.map { |f, t| Config.new(name: "#{f}-mruby", family: f, engine: "mruby", kind: :sim, target: t, full: true) }
       web = Config.new(name: "web", family: "modern", engine: "standard", kind: :web,
                        target: TARGETS.find { |t| t.name == "wasm" }, full: false)
@@ -145,7 +157,7 @@ module Regress
         if @opts[:only]
           want = @opts[:only].split(",").map(&:strip)
           all = all.select { |c| want.include?(c.name) || (c.kind == :sim && want.include?(c.family)) || want.include?(c.kind.to_s) }
-          raise "ONLY=#{@opts[:only]}: no such configuration (retro, modern, web, native, native-keys, retro-mruby, modern-mruby)" if all.empty?
+          raise "ONLY=#{@opts[:only]}: no such configuration (retro, modern, modern-480, web, native, native-keys, retro-mruby, modern-mruby)" if all.empty?
         end
         all
       end
@@ -189,7 +201,9 @@ module Regress
         tree = BuildTree.new(CORE, :linux)
         tree.stash!
         begin
-          SimRun.current_first(sims, &:family).each { |c| run_sim_config(c, tree) }
+          # Configurations that share a build (a screen-size variant and its
+          # family's) are built once and run one after the other.
+          SimRun.current_first(sims, &:family).group_by(&:env).each_value { |group| run_sim_group(group, tree) }
           build_web(tree) if web
           build_native(tree) unless natives.empty?
         ensure
@@ -236,19 +250,37 @@ module Regress
         d
       end
 
-      def run_sim_config(config, tree)
+      def run_sim_group(group, tree)
         FileUtils.mkdir_p(out_dir)
-        blog = File.join(out_dir, "#{config.name}.build.log")
-        ok, bsecs, cached = tree.sim_build!(config.env, blog)
-        raise "build:linux for #{config.name} failed (#{rel(blog)})" unless ok
-        raise "build-linux/fmruby-core.elf is not an x86-64 build" unless SimRun.elf_x86?(tree.elf)
+        first = group.first
+        blog = File.join(out_dir, "#{first.name}.build.log")
+        ok, bsecs, cached = tree.sim_build!(first.env, blog)
+        unless ok && SimRun.elf_x86?(tree.elf)
+          why = ok ? "build-linux/fmruby-core.elf is not an x86-64 build" : "build:linux for #{first.name} failed (#{rel(blog)})"
+          group.each { |c| @errors << "#{c.name}: #{why}" }
+          return
+        end
+        group.each_with_index do |config, i|
+          built = if i.positive? then "shared with #{first.name}"
+                  elsif cached then "cached"
+                  else "#{bsecs.round}s"
+                  end
+          run_sim_config(config, built)
+        end
+      ensure
+        kept = @opts[:keep] && group.include?(selected_configs.select { |c| c.kind == :sim }.last)
+        reset_launcher_cache! unless kept
+        tree.keep_for_later! unless kept
+      end
+
+      def run_sim_config(config, built)
         t0 = now
-        bring_up(config)
+        conf = with_screen(config) { bring_up(config) }
         driver = SimDriver.new(SimRun, tmp_dir)
         driver.settle_baseline!
         run_scenes(config, driver)
         File.write(File.join(out_dir, "#{config.name}.log"), SimRun.core_log)
-        @timings << "#{config.name} build #{cached ? 'cached' : "#{bsecs.round}s"} + run #{(now - t0).round}s"
+        @timings << "#{config.name} build #{built} + run #{(now - t0).round}s"
       rescue RuntimeError, DriverError => e
         @errors << "#{config.name}: #{e.message}"
         if SimRun.core_running?
@@ -258,8 +290,25 @@ module Regress
       ensure
         kept = @opts[:keep] && config == selected_configs.select { |c| c.kind == :sim }.last
         SimRun.down if SimRun.core_running? && !kept
-        reset_launcher_cache! unless kept
-        tree.keep_for_later! unless kept
+        File.write(SimRun::SIM_CONF, conf) if conf && !kept
+      end
+
+      # A configuration with its own screen: the sim's /etc/system_conf.toml
+      # (generated by build:linux, out of git) gets that display_width/height
+      # for the boot. Returns the file as it was, for run_sim_config to put
+      # back once the sim is down (the kernel reads it at boot only, but a
+      # sim left up by --keep shows the size it was booted at).
+      def with_screen(config)
+        return (yield; nil) unless config.screen
+        was = File.read(SimRun::SIM_CONF)
+        w, h = config.screen
+        File.write(SimRun::SIM_CONF, was.sub(/^display_width\s*=.*$/, "display_width = #{w}")
+                                        .sub(/^display_height\s*=.*$/, "display_height = #{h}"))
+        yield
+        was
+      rescue StandardError
+        File.write(SimRun::SIM_CONF, was) if was
+        raise
       end
 
       # The first boot after a family switch comes up at the old frame size
