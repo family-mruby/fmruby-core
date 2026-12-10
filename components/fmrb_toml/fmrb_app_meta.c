@@ -169,19 +169,19 @@ bool fmrb_app_meta_load(const char *app_path, fmrb_app_meta_t *m)
     if (!app_path) {
         return false;
     }
-    // On the heap: the spawner calls this deep in the kernel's call stack,
-    // and a file info alone is ~300 bytes.
+    // On the heap: the spawner calls this deep in the kernel's call stack.
     typedef struct {
         char path[FMRB_MAX_PATH_LEN];
         char errbuf[96];
-        fmrb_file_info_t info;
     } work_t;
     work_t *w = (work_t *)fmrb_sys_malloc(sizeof(work_t));
-    if (w && fmrb_app_meta_sidecar_path(app_path, w->path, sizeof(w->path)) &&
-        fmrb_hal_file_stat(w->path, &w->info) == FMRB_OK) {
-        m->has_sidecar = true;
-        m->sidecar = fmrb_toml_load_file(w->path, w->errbuf, sizeof(w->errbuf));
-        if (!m->sidecar && w->info.size > 0) {
+    if (w && fmrb_app_meta_sidecar_path(app_path, w->path, sizeof(w->path))) {
+        // Opened without a stat first (fmrb_toml_load_file_found): the open
+        // that fails for an app without a sidecar is the one path lookup.
+        bool found = false;
+        m->sidecar = fmrb_toml_load_file_found(w->path, w->errbuf, sizeof(w->errbuf), &found);
+        m->has_sidecar = found;
+        if (found && !m->sidecar && strncmp(w->errbuf, "File is empty", 13) != 0) {
             FMRB_LOGW(TAG, "%s failed to parse (%s)", w->path, w->errbuf);
         }
     }

@@ -53,6 +53,13 @@ void fmrb_toml_xfree(void *ptr);
  */
 toml_table_t* fmrb_toml_load_file(const char* path, char* errbuf, int errbufsz);
 
+/**
+ * fmrb_toml_load_file, also telling whether the file was there: *found is
+ * true once it opened, even when it was empty or did not parse (found may be
+ * NULL).
+ */
+toml_table_t* fmrb_toml_load_file_found(const char* path, char* errbuf, int errbufsz, bool* found);
+
 // ============================================================================
 // Type-safe value getters with defaults
 // ============================================================================
