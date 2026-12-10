@@ -151,14 +151,15 @@ int32_t interpreter::crunch_line(const uint8_t* src, size_t len, uint8_t* out,
             continue;
         }
 
-        // "?" is PRINT, "'" is REM (core_spec sec 4).
+        // "?" is PRINT, "'" is REM (core_spec sec 4). "'" keeps a token of its own
+        // (token::rem_quote) so LIST writes it back as typed.
         token tk = token::eol;
         size_t consumed = 0;
         if (c == '?') {
             tk = token::print;
             consumed = 1;
         } else if (c == '\'') {
-            tk = token::rem;
+            tk = token::rem_quote;
             consumed = 1;
         } else if (c == '_' && match_keyword(src, len, pos, &tk, &consumed)) {
             // Debug statements start with '_', which no BASIC name can.
@@ -220,7 +221,7 @@ int32_t interpreter::crunch_line(const uint8_t* src, size_t len, uint8_t* out,
         // REM and DATA payloads are not expressions: keep them verbatim.
         // REM runs to end of line, DATA to the next ':' outside quotes
         // (core_spec sec 6 requires quotes around data containing ':').
-        if (tk == token::rem || tk == token::data) {
+        if (tk == token::rem || tk == token::rem_quote || tk == token::data) {
             const size_t start = pos;
             bool in_quotes = false;
             while (pos < len) {
@@ -371,6 +372,11 @@ size_t interpreter::decrunch_line(uint16_t index, char* out, size_t out_size) co
                 at += 3;
                 break;
             }
+            case token::rem_quote:
+                // The payload (token::raw) follows as typed.
+                put('\'');
+                ++at;
+                break;
             case token::le:
                 put('<');
                 put('=');

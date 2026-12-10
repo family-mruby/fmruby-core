@@ -15,6 +15,7 @@
  *   token::var_str   2 name bytes
  *   token::raw       1 length byte + that many bytes (REM and DATA payloads,
  *                    kept verbatim because their contents are not expressions)
+ *   token::rem_quote no operand of its own; a token::raw follows, as after REM
  */
 
 #pragma once
@@ -167,6 +168,9 @@ enum class token : uint8_t {
     /// Same payload as ::number; a separate token only so LIST and SAVE can
     /// print the literal back in the base it was written in (&H1234).
     number_hex = 0x06,
+    /// REM written as "'". Runs exactly as REM (a raw payload follows); a
+    /// separate token only so LIST and SAVE write back the form typed.
+    rem_quote = 0x07,
     le = 0x10,       ///< <=
     ge = 0x11,       ///< >=
     ne = 0x12,       ///< <>
