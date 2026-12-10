@@ -23,12 +23,19 @@
 - debug 9 本・PyBench はストアに載せず、要るときに WiFi で送る (fmrb_rd_fs.rb extra)。
   **GPIO Viewer は実機の像にだけ初めから入れる** (ブラウザ版には要らない)。
 - NSF の見本の曲は今のまま (NSF Player は残す)。
+- (L1 の後) app_sync の PRUNE=1 は像に無い本体のファイルを今までどおり消す (ストアへ移したアプリの古い写しも、
+  WiFi で送った debug も)。image_exclude を PRUNE の対象から外す直しは入れない。
+- (L1 の後) RoboExplorer の操縦役の手引き (README.ja.md) はアプリと一緒に配り、端末で読めるようにする。
+- (L1 の後) 24 本は本体 (flash/app) を元にし、ストアへはパスを直して写す道具で写す (L1b)。
+- ランチャー: 分類のタブと、ストアの入口・ストアのアプリの削除を進める (L2)。最近使ったもの・絞り込み・説明の行・印は後で。
 
 ## 段
 
 - L0: 候補の表 (instruction_l0.md、report/l0.md)
 - L1: 像だけの除外のリスト (機種ごと)、ストアへの登録の準備 (family-mruby-apps の作業ブランチ)、
   名指しの直し (instruction_l1.md、report/l1.md)
+- L1b: 本体からストアへ写す道具、RoboExplorer の手引きを端末へ (instruction_l1b.md)
+- L2: ランチャーの分類のタブ、ストアの入口と削除 (instruction_l2.md)
 - 公開: 次のリリースで、ストアの登録とファームの像を一緒に出す
 
 ## 未確定事項
