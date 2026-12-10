@@ -82,7 +82,7 @@ module Regress
     #                  StackChan Remote (buttons that publish); Spinel: a
     #                  compiled program (spinel_hello)
     #   running_langs  the other engines: Lua, MicroPython, a wasm app
-    #                  (TinyGo hello on WAMR; its memory is WAMR's, outside
+    #                  (TinyGo tour on WAMR; its memory is WAMR's, outside
     #                  the VM pools, so ps shows 0 for it and its stack only)
     #   running_tools  the editor (default/editor, Spinel, the built-in app
     #                  people use most) and a game (flappy: BMP sprites)
@@ -109,7 +109,7 @@ module Regress
       ["running_langs", %w[
         /app/lua/lua.app.lua
         /app/python/python.app.py
-        /app/tinygo/hello.app.wasm
+        /app/tinygo/tour.app.wasm
       ]],
       ["running_tools", %w[
         default/editor

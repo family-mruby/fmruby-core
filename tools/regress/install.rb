@@ -23,7 +23,7 @@
 #             /app/usr
 #   listed    a sender not in [app] from: refused before a byte is sent
 #   ask_yes   install = "ask": A's app (the probe, through its transfer app:
-#             FmrbTransfer#send_app) sends the TinyGo hello (a wasm app) to
+#             FmrbTransfer#send_app) sends the TinyGo tour (a wasm app) to
 #             B; B asks its owner (the question's app, a window: who sent
 #             it, the name, the language, the size, the SDK version);
 #             Install is clicked; A hears where it was installed, and the
@@ -138,13 +138,11 @@ module Regress
         File.binwrite(File.join(bad, "w6bad.app.wasm"), bad_wasm)
         File.write(File.join(bad, "w6bad.app.toml"), "app_screen_name = \"W6 bad\"\nlanguage = \"rust\"\n")
         @bad = bad
-        # A's app: the TinyGo hello, in A's /home/w6go/
+        # A's app: the TinyGo tour, in A's /home/w6go/
         go = File.join(home(T::RUN_DIR_A), "home", "w6go")
         FileUtils.mkdir_p(go)
-        FileUtils.cp(File.join(T::CORE, "flash/app/tinygo/hello.app.wasm"), File.join(go, "w6go.app.wasm"))
-        File.write(File.join(go, "w6go.app.toml"),
-                   File.read(File.join(T::CORE, "flash/app/tinygo/hello.app.toml"))
-                       .sub("launcher_visible = false", "launcher_visible = true"))
+        FileUtils.cp(File.join(T::CORE, "flash/app/tinygo/tour.app.wasm"), File.join(go, "w6go.app.wasm"))
+        FileUtils.cp(File.join(T::CORE, "flash/app/tinygo/tour.app.toml"), File.join(go, "w6go.app.toml"))
       end
 
       # A module that imports fmrb.gfx_draw_hologram (no firmware has it) and
@@ -285,7 +283,7 @@ module Regress
         sleep 2
         lines = log_lines(T::RUN_DIR_B)[m2..] || []
         bad = lines.find { _1 =~ /w6go.*(did not load|imports|refus|trap)/i }
-        expect("the wasm app started on B", bad.nil? && app_running?(T::RUN_DIR_B, T::PORT_B, "TinyGo hello"), bad.to_s)
+        expect("the wasm app started on B", bad.nil? && app_running?(T::RUN_DIR_B, T::PORT_B, "TinyGo tour"), bad.to_s)
         kill_probes
       end
 
