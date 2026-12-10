@@ -462,6 +462,428 @@
         }
       }
     },
+    "corep4x": {
+      "board": "corep4x",
+      "firmware": "COREP4X",
+      "commit": "b84ccf11",
+      "env": {
+        "FMRB_KERNEL_ENGINE": "spinel",
+        "FMRB_APP_ENGINE_DESKTOP": "mruby",
+        "FMRB_APP_ENGINE_EDITOR": "spinel",
+        "FMRB_FFT_SPINEL": "1",
+        "FMRB_FONT_JA": "1",
+        "FMRB_ASTERISM": "0",
+        "FMRB_IMU": "0",
+        "FMRB_EDITOR": "1",
+        "FMRB_GC_PROFILE": "",
+        "FMRB_TASK_SELF_TICK": "",
+        "FMRB_DISPLAY_BACKEND": "",
+        "FMRB_HW_TARGET": "COREP4X"
+      },
+      "memory": {
+        "External RAM": 18280532,
+        "Flash": 7572198,
+        "DIRAM": 144846,
+        "HP core RAM": 2996,
+        "LP RAM": 56
+      },
+      "app_bin": 7690048,
+      "app_partition": 8323072,
+      "archives": {
+        "/opt/esp/tools/riscv32-esp-elf/esp-14.2.0_20260121/riscv32-esp-elf/bin/../lib/gcc/riscv32-esp-elf/14.2.0/../../../../riscv32-esp-elf/lib/rv32imafc_zicsr_zifencei/ilp32f/no-rtti/libc.a": {
+          "Flash": 74565,
+          "DIRAM": 1132
+        },
+        "/opt/esp/tools/riscv32-esp-elf/esp-14.2.0_20260121/riscv32-esp-elf/bin/../lib/gcc/riscv32-esp-elf/14.2.0/../../../../riscv32-esp-elf/lib/rv32imafc_zicsr_zifencei/ilp32f/no-rtti/libm.a": {
+          "Flash": 52532
+        },
+        "/opt/esp/tools/riscv32-esp-elf/esp-14.2.0_20260121/riscv32-esp-elf/bin/../lib/gcc/riscv32-esp-elf/14.2.0/../../../../riscv32-esp-elf/lib/rv32imafc_zicsr_zifencei/ilp32f/no-rtti/libstdc++.a": {
+          "Flash": 1669,
+          "DIRAM": 25
+        },
+        "/opt/esp/tools/riscv32-esp-elf/esp-14.2.0_20260121/riscv32-esp-elf/bin/../lib/gcc/riscv32-esp-elf/14.2.0/rv32imafc_zicsr_zifencei/ilp32f/no-rtti/libgcc.a": {
+          "Flash": 16722
+        },
+        "/project/components/picoruby-esp32/picoruby/build/esp32p4/lib/libmruby.a": {
+          "Flash": 1956887,
+          "External RAM": 16384,
+          "DIRAM": 2249
+        },
+        "esp-idf/app_update/libapp_update.a": {
+          "Flash": 124,
+          "DIRAM": 4
+        },
+        "esp-idf/apu_emu/libapu_emu.a": {
+          "Flash": 21842,
+          "DIRAM": 1053,
+          "External RAM": 4
+        },
+        "esp-idf/basic/libbasic.a": {
+          "Flash": 53014,
+          "DIRAM": 8
+        },
+        "esp-idf/bootloader_support/libbootloader_support.a": {
+          "DIRAM": 862,
+          "Flash": 4
+        },
+        "esp-idf/bt/libbt.a": {
+          "Flash": 99079,
+          "DIRAM": 502
+        },
+        "esp-idf/console/libconsole.a": {
+          "Flash": 2488,
+          "DIRAM": 28
+        },
+        "esp-idf/cxx/libcxx.a": {
+          "Flash": 544,
+          "DIRAM": 28
+        },
+        "esp-idf/efuse/libefuse.a": {
+          "Flash": 1392,
+          "DIRAM": 40
+        },
+        "esp-idf/esp_app_format/libesp_app_format.a": {
+          "Flash": 512476,
+          "DIRAM": 10
+        },
+        "esp-idf/esp_common/libesp_common.a": {
+          "Flash": 1866
+        },
+        "esp-idf/esp_driver_gpio/libesp_driver_gpio.a": {
+          "Flash": 12268,
+          "DIRAM": 426
+        },
+        "esp-idf/esp_driver_i2c/libesp_driver_i2c.a": {
+          "Flash": 14497,
+          "DIRAM": 826
+        },
+        "esp-idf/esp_driver_i2s/libesp_driver_i2s.a": {
+          "Flash": 23086,
+          "DIRAM": 420
+        },
+        "esp-idf/esp_driver_jpeg/libesp_driver_jpeg.a": {
+          "Flash": 20220,
+          "DIRAM": 24
+        },
+        "esp-idf/esp_driver_ppa/libesp_driver_ppa.a": {
+          "Flash": 13749,
+          "DIRAM": 44
+        },
+        "esp-idf/esp_driver_rmt/libesp_driver_rmt.a": {
+          "Flash": 11399,
+          "DIRAM": 89
+        },
+        "esp-idf/esp_driver_sdmmc/libesp_driver_sdmmc.a": {
+          "Flash": 12442,
+          "DIRAM": 444
+        },
+        "esp-idf/esp_driver_sdspi/libesp_driver_sdspi.a": {
+          "Flash": 6555,
+          "DIRAM": 17
+        },
+        "esp-idf/esp_driver_spi/libesp_driver_spi.a": {
+          "Flash": 9538,
+          "DIRAM": 5721
+        },
+        "esp-idf/esp_driver_uart/libesp_driver_uart.a": {
+          "Flash": 22627,
+          "DIRAM": 605
+        },
+        "esp-idf/esp_driver_usb_serial_jtag/libesp_driver_usb_serial_jtag.a": {
+          "Flash": 4823,
+          "DIRAM": 151
+        },
+        "esp-idf/esp_eth/libesp_eth.a": {
+          "Flash": 4
+        },
+        "esp-idf/esp_event/libesp_event.a": {
+          "Flash": 4162,
+          "DIRAM": 4
+        },
+        "esp-idf/esp_http_server/libesp_http_server.a": {
+          "Flash": 22247
+        },
+        "esp-idf/esp_hw_support/libesp_hw_support.a": {
+          "Flash": 41124,
+          "DIRAM": 31587,
+          "HP core RAM": 2980,
+          "LP RAM": 56
+        },
+        "esp-idf/esp_lcd/libesp_lcd.a": {
+          "Flash": 8156,
+          "DIRAM": 329
+        },
+        "esp-idf/esp_littlefs/libesp_littlefs.a": {
+          "Flash": 31853,
+          "DIRAM": 144
+        },
+        "esp-idf/esp_mm/libesp_mm.a": {
+          "Flash": 3513,
+          "DIRAM": 1548
+        },
+        "esp-idf/esp_netif/libesp_netif.a": {
+          "Flash": 13876,
+          "DIRAM": 33
+        },
+        "esp-idf/esp_partition/libesp_partition.a": {
+          "Flash": 1728,
+          "DIRAM": 8
+        },
+        "esp-idf/esp_pm/libesp_pm.a": {
+          "DIRAM": 12,
+          "Flash": 6
+        },
+        "esp-idf/esp_psram/libesp_psram.a": {
+          "DIRAM": 3732,
+          "Flash": 1152
+        },
+        "esp-idf/esp_ringbuf/libesp_ringbuf.a": {
+          "DIRAM": 3210
+        },
+        "esp-idf/esp_rom/libesp_rom.a": {
+          "DIRAM": 954
+        },
+        "esp-idf/esp_security/libesp_security.a": {
+          "Flash": 1020,
+          "DIRAM": 16
+        },
+        "esp-idf/esp_system/libesp_system.a": {
+          "Flash": 14553,
+          "DIRAM": 4599
+        },
+        "esp-idf/esp_timer/libesp_timer.a": {
+          "Flash": 1674,
+          "DIRAM": 1382
+        },
+        "esp-idf/esp_vfs_console/libesp_vfs_console.a": {
+          "Flash": 686,
+          "DIRAM": 16
+        },
+        "esp-idf/espressif__esp-dsp/libespressif__esp-dsp.a": {
+          "Flash": 16642,
+          "DIRAM": 50
+        },
+        "esp-idf/espressif__esp_codec_dev/libespressif__esp_codec_dev.a": {
+          "Flash": 16792,
+          "DIRAM": 12
+        },
+        "esp-idf/espressif__esp_h264/libespressif__esp_h264.a": {
+          "Flash": 17597
+        },
+        "esp-idf/espressif__esp_hosted/libespressif__esp_hosted.a": {
+          "Flash": 156006,
+          "DIRAM": 1683
+        },
+        "esp-idf/espressif__esp_wifi_remote/libespressif__esp_wifi_remote.a": {
+          "Flash": 2242,
+          "DIRAM": 61
+        },
+        "esp-idf/espressif__mdns/libespressif__mdns.a": {
+          "Flash": 40481,
+          "DIRAM": 2310
+        },
+        "esp-idf/espressif__usb_host_hid/libespressif__usb_host_hid.a": {
+          "Flash": 11319,
+          "DIRAM": 96
+        },
+        "esp-idf/fatfs/libfatfs.a": {
+          "Flash": 31210,
+          "DIRAM": 64
+        },
+        "esp-idf/fmrb_audio/libfmrb_audio.a": {
+          "Flash": 2210,
+          "DIRAM": 12,
+          "External RAM": 4
+        },
+        "esp-idf/fmrb_cobs/libfmrb_cobs.a": {
+          "Flash": 1074
+        },
+        "esp-idf/fmrb_common/libfmrb_common.a": {
+          "Flash": 6866,
+          "External RAM": 720,
+          "DIRAM": 28
+        },
+        "esp-idf/fmrb_gfx/libfmrb_gfx.a": {
+          "Flash": 6986,
+          "DIRAM": 36
+        },
+        "esp-idf/fmrb_hal/libfmrb_hal.a": {
+          "Flash": 18076,
+          "External RAM": 12768,
+          "DIRAM": 48
+        },
+        "esp-idf/fmrb_kanji/libfmrb_kanji.a": {
+          "Flash": 4356
+        },
+        "esp-idf/fmrb_log/libfmrb_log.a": {
+          "Flash": 1984,
+          "DIRAM": 19
+        },
+        "esp-idf/fmrb_mem/libfmrb_mem.a": {
+          "External RAM": 17920000,
+          "Flash": 4354,
+          "DIRAM": 24
+        },
+        "esp-idf/fmrb_msg/libfmrb_msg.a": {
+          "Flash": 2438,
+          "DIRAM": 337
+        },
+        "esp-idf/fmrb_spinel_rt/libfmrb_spinel_rt.a": {
+          "Flash": 198452,
+          "External RAM": 668,
+          "DIRAM": 204
+        },
+        "esp-idf/fmrb_toml/libfmrb_toml.a": {
+          "Flash": 3188,
+          "External RAM": 8,
+          "DIRAM": 1
+        },
+        "esp-idf/fmrb_transport/libfmrb_transport.a": {
+          "Flash": 7978,
+          "External RAM": 776
+        },
+        "esp-idf/fmrb_wamr/libfmrb_wamr.a": {
+          "Flash": 104710,
+          "External RAM": 584,
+          "DIRAM": 28
+        },
+        "esp-idf/freertos/libfreertos.a": {
+          "DIRAM": 21215,
+          "Flash": 1456
+        },
+        "esp-idf/hal/libhal.a": {
+          "Flash": 25256,
+          "DIRAM": 10852
+        },
+        "esp-idf/heap/libheap.a": {
+          "DIRAM": 5872,
+          "Flash": 4559
+        },
+        "esp-idf/http_parser/libhttp_parser.a": {
+          "Flash": 15314
+        },
+        "esp-idf/log/liblog.a": {
+          "DIRAM": 3806,
+          "Flash": 1948
+        },
+        "esp-idf/lua/liblua.a": {
+          "Flash": 180642
+        },
+        "esp-idf/lwip/liblwip.a": {
+          "Flash": 103476,
+          "DIRAM": 4093
+        },
+        "esp-idf/m5stack__m5gfx/libm5stack__m5gfx.a": {
+          "Flash": 71422,
+          "DIRAM": 560
+        },
+        "esp-idf/main/libmain.a": {
+          "Flash": 2589430,
+          "External RAM": 321187,
+          "DIRAM": 11893
+        },
+        "esp-idf/mbedtls/libmbedtls.a": {
+          "Flash": 70344,
+          "DIRAM": 4
+        },
+        "esp-idf/mbedtls/mbedtls/library/libmbedcrypto.a": {
+          "Flash": 135669,
+          "External RAM": 692,
+          "DIRAM": 386
+        },
+        "esp-idf/mbedtls/mbedtls/library/libmbedtls.a": {
+          "Flash": 61760,
+          "External RAM": 252,
+          "DIRAM": 4
+        },
+        "esp-idf/mbedtls/mbedtls/library/libmbedx509.a": {
+          "Flash": 9077
+        },
+        "esp-idf/mem_allocator/libmem_allocator.a": {
+          "Flash": 1790
+        },
+        "esp-idf/micropython/libmicropython.a": {
+          "Flash": 216781,
+          "DIRAM": 459
+        },
+        "esp-idf/msgpack-esp32/libmsgpack-esp32.a": {
+          "Flash": 4590
+        },
+        "esp-idf/newlib/libnewlib.a": {
+          "DIRAM": 3598,
+          "Flash": 2618
+        },
+        "esp-idf/nvs_flash/libnvs_flash.a": {
+          "Flash": 17026,
+          "DIRAM": 24
+        },
+        "esp-idf/nvs_sec_provider/libnvs_sec_provider.a": {
+          "Flash": 2
+        },
+        "esp-idf/picoruby-esp32/libpicoruby-esp32.a": {
+          "Flash": 204246,
+          "External RAM": 6193,
+          "DIRAM": 402
+        },
+        "esp-idf/pthread/libpthread.a": {
+          "Flash": 584,
+          "DIRAM": 12
+        },
+        "esp-idf/riscv/libriscv.a": {
+          "DIRAM": 1308,
+          "Flash": 78
+        },
+        "esp-idf/sdmmc/libsdmmc.a": {
+          "Flash": 25580
+        },
+        "esp-idf/soc/libsoc.a": {
+          "Flash": 2317
+        },
+        "esp-idf/spi_flash/libspi_flash.a": {
+          "DIRAM": 11015,
+          "Flash": 2488
+        },
+        "esp-idf/toml_parser/libtoml_parser.a": {
+          "Flash": 12712,
+          "DIRAM": 8
+        },
+        "esp-idf/usb/libusb.a": {
+          "Flash": 47304,
+          "DIRAM": 1372
+        },
+        "esp-idf/vfs/libvfs.a": {
+          "Flash": 9748,
+          "DIRAM": 236
+        }
+      },
+      "spinel": {
+        "editor": {
+          "flash": 609328,
+          "psram": 17845,
+          "internal": 92
+        },
+        "fft": {
+          "flash": 43574,
+          "psram": 11900,
+          "internal": 76
+        },
+        "hello": {
+          "flash": 26766,
+          "psram": 11808,
+          "internal": 76
+        },
+        "kernel": {
+          "flash": 485132,
+          "psram": 13821,
+          "internal": 128
+        },
+        "raycast": {
+          "flash": 32540,
+          "psram": 11856,
+          "internal": 76
+        }
+      }
+    },
     "narya_v3": {
       "board": "narya_v3",
       "firmware": "NARYAv3",
@@ -2248,5 +2670,5 @@
       }
     }
   },
-  "commit": "47ea37fe"
+  "commit": "47ea37fe,b84ccf11"
 }
