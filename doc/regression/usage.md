@@ -20,7 +20,7 @@
 | `rake regress:soak` | 17〜20 分 (2026-11-16 実測: 10 回が Modern 7.1 分・Retro 6.5 分 + ビルド 2 回。`SPLIT=1` は 34 分、`ROUNDS=30` は Modern の全部で 22 分) | アプリの出入りで VM プールが増え続けないか | アプリの起動と終了・カーネルの表・エンジンの後始末 |
 | `rake regress:size` | 4〜8 分 (S3・P4 の 2 台、clean から) | 内蔵 RAM とファームの大きさ | C の静的なデータ・部品・sdkconfig |
 | `rake regress:checkpoint` | 7 分 (SIM=1 は 15〜17 分) | アプリを運ぶ | 起動・復元・Window・座標・Asterism の移動 |
-| `rake regress:screens` | 7 分 (Retro・Modern・web・native。`FULL=1` は 11 分。2026-11-17 実測、うち sim のビルドが 1 構成 1.1〜1.6 分) | 構成ごとに上がる・エディタに打てる・アプリが開いて閉じる・落ちていない (画面の中身は見ない) | 起動・カーネル・エディタ・アプリの起動と終了・構成ごとのビルド |
+| `rake regress:screens` | 7 分 (Retro・Modern・web・native。2026-12-10 から Modern の 480x480 (CoreP4X の画面、sim の設定だけ替えてビルドは共用) で +45 秒。`FULL=1` は 11 分。2026-11-17 実測、うち sim のビルドが 1 構成 1.1〜1.6 分) | 構成ごとに上がる・エディタに打てる・アプリが開いて閉じる・落ちていない (画面の中身は見ない) | 起動・カーネル・エディタ・アプリの起動と終了・構成ごとのビルド |
 | `rake regress:size ALL=1` | 10 分 | 全端末の大きさ | 端末ごとの sdkconfig・区画 |
 | `rake regress:wl` | 14〜18 分 (絞る口なし) | ネイティブ版のコンポジタ | Linux の Window まわり |
 | `rake regress:full` | 50 分 (2026-11-15 実測。wl 14・checkpoint SIM=1 15 を含む) | boot 以外の全部 | 区切り・公開の前 |
@@ -84,7 +84,7 @@ ruby tools/regress/run.rb --debug board/list@modern-426x240   # 1 つをこの�
 - `firmware` のある端末は `rake regress:size ALL=1` (7 章) の表にも入る (既定で作るのは `size_default` の付いた S3・P4 の 1 台ずつ)。ファームの設定は `FIRMWARE_ENV` (標準構成: Spinel のカーネルとエディタ、mruby のデスクトップ) に端末ごとの `build` (NARYAv3 はデスクトップも Spinel、2026-12-02 から) を重ねたもので、`.env` には左右されない。Rakefile の BOARD_BUILD_DEFAULTS と食い違うと `rake regress:size` が止まる。
 - **端末を 1 台足すときは、この一覧に 1 行足す**。次の `rake regress` でその端末の記録が「基準が無い」と出るので、記録を見て `rake regress:update` する。
 - 実機の起動ログ (8 章) と sim の台本 (7.2) の基準と幅は、手で数回流して見比べずに calibrate で取る: `rake regress:boot:calibrate BOARD=<端末>` → 数行の要約を読む → `APPLY=1` (8.1)。
-- 画面が同じ端末 (Tab5・ブラウザ版) は同じ絵になるので、1 組の記録を共有する (端末の組、`modern-426x240` のような名前)。NARYAv4 は既定の画面が 640x360 なので別の組 (`modern-640x360`。宣言の無い全画面のアプリは 426x240、`targets.rb` の `plain`)。新しい大きさの端末だけが記録を増やす。端末が増えても確認の手間は大きさの種類の分しか増えない。
+- 画面が同じ端末 (Tab5・ブラウザ版) は同じ絵になるので、1 組の記録を共有する (端末の組、`modern-426x240` のような名前)。NARYAv4 は既定の画面が 640x360 なので別の組 (`modern-640x360`。宣言の無い全画面のアプリは 426x240、`targets.rb` の `plain`)。CoreP4X は 480x480 の正方形なので、もう 1 つの組 (`modern-480x480`、2026-12-10。高解像度への切り替えは無い)。新しい大きさの端末だけが記録を増やす。端末が増えても確認の手間は大きさの種類の分しか増えない。
 - どの場面をどの端末で描くか: その端末の storage_exclude がアプリのファイルを外していれば描かない (Retro は walk_scroller と麻雀、StickS3・AtomS3R は app/game・app/demo を外す)。それに加えて場面ごとに条件を書ける (`on:`)。
 
 ## 4. 場面の足し方
@@ -233,7 +233,7 @@ boot: naryav4 vs baseline 2.1.0-847-g802b16a3-dirty, ok (0.6 min: capture 36s; n
 
 - **落ちるもの**: crash マーカーが 1 つでもある、取っている間に 2 回以上起動した (勝手にリブートした)、`Boot complete`・周期ダンプ・`M1|` が無い、基準にある `M1|` の段やタスクが無い、基準より悪い向き (空きが減る) に幅を超えた数。幅は M1| の internal 1 KB・largest 8 KB・psram 16 KB、IRAM free 1 KB、stack の空き 384 B (同じファームで 5 回起動した揺れの 2 倍ほど。根拠は `report/rg4.md`)。基準の json の `tolerance` で変えられる。
 - よい向きに幅を超えた数と、基準に無い新しい `M1|` の段は `moved` の行に出るだけ (落ちない)。VM プールは表に出すだけで比べない (カーネルは自分の GC の都合で動く)。
-- 基準があるのは今は P4-Nano (NARYAv4) だけ。ほかの端末は、つないだときに `rake regress:boot:calibrate BOARD=<端末>` で基準と幅を取る (8.1)。端末を足すときは targets.rb の行に `serial:` (VID:PID・リセットのしかた・ボーレート) を書く。
+- 基準があるのは P4-Nano (NARYAv4) と CoreP4X (2026-12-10、5 回の calibrate) など、基準の json の `boards` にある端末。ほかの端末は、つないだときに `rake regress:boot:calibrate BOARD=<端末>` で基準と幅を取る (8.1)。端末を足すときは targets.rb の行に `serial:` (VID:PID・リセットのしかた・ボーレート) を書く。
 - 幅は基準の json の `tolerance` が既定で、端末ごとの `boards.<端末>.tolerance` があればそれが勝つ (calibrate の APPLY=1 が書く。`regress:boot:update` は端末の幅を残す)。
 - 落ちたら全文のログ (`tmp/regress/boot/<端末>.log`) の、落ちた項目の行を見る。内蔵 RAM が減ったなら、ビルドの時点の数 (`rake regress:size`) とどちらで減ったかを比べる (静的な領域が増えたのか、起動中の確保が増えたのか)。
 

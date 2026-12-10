@@ -1,6 +1,6 @@
 # M5Stack CoreP4X を Modern の仲間に足す
 
-> 状態: 進行中 | 更新: 2026-12-09 | C0・C2・C1 済 (起動・480x480・WiFi/BLE (esp-hosted 2.x は CoreP4X だけ)・音・USB-A・時計・タッチは INT で読む、ユーザ確認済み)。残り: microSD の確認、電池の表示、C3 (回帰の道具・リリース)
+> 状態: 進行中 | 更新: 2026-12-10 | C0〜C3 済。develop に取り込み (リリースはまだ)。次のリリースで Web Installer から焼ける (installer とサイトは作業ブランチ feature/corep4x を、リリースのときに main へ)。残り: SD の抜き差しの検出の向き、マイク、Asterism
 
 ## 目的
 
@@ -61,6 +61,18 @@ M5Stack CoreP4X を Family mruby の Modern の機種に加える。画面は 48
 - USB-C のホスト口 (P4 の全速の USB) は IDF v5.5 では USB-A (高速) と同時に使えない (USB ホストの root port が 1 つ)。
   USB-A だけを使う。
 - microSD のスロットの電源は表示が入れるので、カードは表示が上がった後に載せる (`FMRB_SD_MOUNT_LATE`)。
+
+## C3 と親の確認 (2026-12-10)
+
+- 回帰の道具・リリースの CI・Web Installer・サイトに CoreP4X を足した (report/c3.md)。installer とサイトは
+  それぞれの作業ブランチ `feature/corep4x` にあり、**次のリリースのときに main へ入れる** (installer はタグより先、
+  doc/release.md)。リリースの CI の退避のスクリプトが font_ja.bin を写していなかったのも直した。
+- regress:boot の基準: 5 回の calibrate から (targets.rb の serial の値は実機で通った)。
+- microSD: カードを入れると起動をくり返した。起動直後の漢字辞書の確認が、スタックの小さい main タスクの上で SD に
+  stat し、IDF の FAT の stat が中で snprintf (約 1.3 KB) を使うため (辞書が無くても)。どの機種でも同じ経路なので、
+  main タスクのファイルの呼び出しを hw_proxy (6 KB の常駐タスク) に回す直しにした (fix(hal)、report/c3.md の追記)。
+  直した後、200 KB の書き込み・読み戻し (MD5 一致)・削除が通った。
+- 電池: このユーザの CoreP4X には電池が無い。メニューバーに電池の表示は出ない (おかしな値も出ない)。
 
 ## 範囲外
 
