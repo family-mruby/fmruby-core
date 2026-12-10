@@ -1917,12 +1917,7 @@ class SystemDesktopApp < FmrbApp
     # below, which means Modern (1536 KB, peaks at 55%) never pays it and
     # Retro (800 KB) gets a slow rescan instead of a dead desktop.
     if tick_rescan
-      if FmrbApp.pool_usage >= 64
-        t0 = Machine.uptime_us
-        while Machine.uptime_us - t0 < 40_000
-          GC.step
-        end
-      end
+      collect_some if FmrbApp.pool_usage >= 64
       return 50
     end
 
@@ -1979,13 +1974,7 @@ class SystemDesktopApp < FmrbApp
     # PSRAM can be large, and the box keeps the worst update under ~one
     # frame of hiccup. The 70% watermark full-GC stays as the backstop.
     if @counter % 2 == 1
-      usage = FmrbApp.pool_usage
-      if usage >= 64
-        t0 = Machine.uptime_us
-        while Machine.uptime_us - t0 < 40_000
-          GC.step
-        end
-      end
+      collect_some if FmrbApp.pool_usage >= 64
     end
 
     # Watermark GC: the backstop when even busy stepping cannot keep up.
@@ -2000,6 +1989,30 @@ class SystemDesktopApp < FmrbApp
     end
 
     500
+  end
+
+  # One update's share of collecting, for the two 64% gates above.
+  #
+  # mruby: a 40 ms time box of incremental steps (GC.step), the bound the
+  # comments above explain. Spinel: its collector has no incremental phase
+  # and GC.step is a no-op there (fmrb_app_base_spinel.rb), so the same loop
+  # only spun for 40 ms and freed nothing. Once the pool passed 64% during a
+  # Reload, every remaining slice paid those 40 ms: the rescan took 990-1030
+  # ms instead of 670 on the Modern simulator, the "pause" seen in 1 of 5-7
+  # Reloads (doc/launcher_curation/report/l5c.md). One collection (GC.start,
+  # the cycle Spinel's schedule says is due) is what Spinel can do instead,
+  # and it is cheap there: the desktop's live set is small (about 80 KB of
+  # objects), and the simulator measured every collection under 0.3 ms.
+  def collect_some
+    #:spinel-strip-begin
+    t0 = Machine.uptime_us
+    while Machine.uptime_us - t0 < 40_000
+      GC.step
+    end
+    return nil
+    #:spinel-strip-end
+    GC.start
+    nil
   end
 
   # ---- Event handling ----
