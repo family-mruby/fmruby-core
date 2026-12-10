@@ -27,6 +27,9 @@
   WiFi で送った debug も)。image_exclude を PRUNE の対象から外す直しは入れない。
 - (L1 の後) RoboExplorer の操縦役の手引き (README.ja.md) はアプリと一緒に配り、端末で読めるようにする。
 - (L1 の後) 24 本は本体 (flash/app) を元にし、ストアへはパスを直して写す道具で写す (L1b)。
+- (2026-12-10 追加) Kamon と Talk Board・Talk (Asterism の見本、もう一台が要る) も像から外しストアへ。
+  ブラウザ版から Serial Terminal も外す (HW の道具)。wasm の hello 4 本はどこからも消す (言語はツアーで足りる、L3)。
+  BASIC app demo は作り直す (L4)。
 - ランチャー: 分類のタブと、ストアの入口・ストアのアプリの削除を進める (L2)。最近使ったもの・絞り込み・説明の行・印は後で。
 
 ## 段
@@ -36,6 +39,8 @@
   名指しの直し (instruction_l1.md、report/l1.md)
 - L1b: 本体からストアへ写す道具、RoboExplorer の手引きを端末へ (instruction_l1b.md)
 - L2: ランチャーの分類のタブ、ストアの入口と削除 (instruction_l2.md)
+- L3: wasm の hello 4 本を消す (回帰の道具・SDK の案内の付け替え)。L2 の後
+- L4: BASIC app demo の作り直し
 - 公開: 次のリリースで、ストアの登録とファームの像を一緒に出す
 
 ## 未確定事項
