@@ -283,6 +283,19 @@ fmrb_err_t fmrb_hal_file_closedir(fmrb_dir_t handle);
 fmrb_err_t fmrb_hal_file_readdir(fmrb_dir_t handle, fmrb_file_info_t *info);
 
 /**
+ * @brief Read the next entry's name only, without stat()ing it
+ *
+ * fmrb_hal_file_readdir() fills size/mtime/mode with a stat() per entry,
+ * which costs milliseconds per entry on LittleFS. A caller that only needs
+ * the names (Ruby's Dir#read) uses this instead.
+ * @param handle Directory handle
+ * @param name Output buffer for the entry name (NUL-terminated, truncated to fit)
+ * @param cap Size of name in bytes (at least 1)
+ * @return FMRB_OK on success, FMRB_ERR_NOT_SUPPORTED if no more entries
+ */
+fmrb_err_t fmrb_hal_file_readdir_name(fmrb_dir_t handle, char *name, size_t cap);
+
+/**
  * @brief Flush file buffers to storage
  * @param handle File handle
  * @return FMRB_OK on success, error code otherwise

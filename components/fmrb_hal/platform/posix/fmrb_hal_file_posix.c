@@ -1584,6 +1584,24 @@ fmrb_err_t fmrb_hal_file_readdir(fmrb_dir_t handle, fmrb_file_info_t *info) {
     return FMRB_OK;
 }
 
+// Read the next entry's name only, without the stat() of
+// fmrb_hal_file_readdir (callers that need names alone, e.g. Dir#read).
+fmrb_err_t fmrb_hal_file_readdir_name(fmrb_dir_t handle, char *name, size_t cap) {
+    if (handle == NULL || name == NULL || cap == 0) {
+        return FMRB_ERR_INVALID_PARAM;
+    }
+
+    LOCK();
+    fmrb_dir_handle_t *dh = (fmrb_dir_handle_t *)handle;
+    struct dirent *entry = readdir(dh->dir);
+    if (entry != NULL) {
+        snprintf(name, cap, "%s", entry->d_name);
+    }
+    UNLOCK();
+
+    return (entry == NULL) ? FMRB_ERR_NOT_SUPPORTED : FMRB_OK;
+}
+
 // Flush file buffers to storage
 fmrb_err_t fmrb_hal_file_sync(fmrb_file_t handle) {
     if (handle == NULL) {

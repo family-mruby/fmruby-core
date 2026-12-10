@@ -44,7 +44,7 @@ extern int fmrb_hal_file_tell(void *handle, unsigned int *position);
 extern int fmrb_hal_file_stat(const char *path, fmrb_hal_finfo_t *info);
 extern int fmrb_hal_file_opendir(const char *path, void **out_handle);
 extern int fmrb_hal_file_closedir(void *handle);
-extern int fmrb_hal_file_readdir(void *handle, fmrb_hal_finfo_t *info);
+extern int fmrb_hal_file_readdir_name(void *handle, char *name, size_t cap);
 extern int fmrb_hal_file_remove(const char *path);
 extern int fmrb_hal_file_rename(const char *old_path, const char *new_path);
 extern int fmrb_hal_file_mkdir(const char *path);
@@ -92,10 +92,12 @@ static int hal_stat(void *ud, const char *path, long *size, int *is_dir, int *is
 static void *hal_opendir(void *ud, const char *path) {
   (void)ud; void *h = 0; return (fmrb_hal_file_opendir(path, &h) == 0) ? h : 0;
 }
+/* Names only: Dir#read hands back nothing else, and the HAL's full readdir
+   stat()s every entry (milliseconds each on LittleFS). */
 static int hal_readdir(void *ud, void *dh, char *namebuf, int cap) {
-  (void)ud; fmrb_hal_finfo_t info; memset(&info, 0, sizeof info);
-  if (fmrb_hal_file_readdir(dh, &info) != 0) return 0;
-  strncpy(namebuf, info.name, (size_t)cap - 1); namebuf[cap - 1] = 0; return 1;
+  (void)ud;
+  if (cap <= 0) return 0;
+  return fmrb_hal_file_readdir_name(dh, namebuf, (size_t)cap) == 0;
 }
 static int hal_closedir(void *ud, void *dh) { (void)ud; return fmrb_hal_file_closedir(dh); }
 static int hal_remove(void *ud, const char *path) { (void)ud; return fmrb_hal_file_remove(path); }

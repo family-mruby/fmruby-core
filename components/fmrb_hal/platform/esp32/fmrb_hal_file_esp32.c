@@ -1104,6 +1104,32 @@ fmrb_err_t fmrb_hal_file_readdir(fmrb_dir_t handle, fmrb_file_info_t *info) {
     return FMRB_OK;
 }
 
+// Read the next entry's name only: no stat(), which on LittleFS costs
+// several milliseconds per entry (doc/reference/boot_performance.md).
+fmrb_err_t fmrb_hal_file_readdir_name(fmrb_dir_t handle, char *name, size_t cap) {
+    if (handle == NULL || name == NULL || cap == 0) {
+        return FMRB_ERR_INVALID_PARAM;
+    }
+
+    LOCK();
+
+    if (!is_valid_dir_handle(handle)) {
+        UNLOCK();
+        return FMRB_ERR_INVALID_PARAM;
+    }
+
+    fmrb_dir_slot_t *slot = (fmrb_dir_slot_t *)handle;
+    struct dirent *entry = readdir(slot->dir);
+    if (entry == NULL) {
+        UNLOCK();
+        return FMRB_ERR_NOT_SUPPORTED;  // No more entries
+    }
+    fmrb_snprintf(name, cap, "%s", entry->d_name);
+
+    UNLOCK();
+    return FMRB_OK;
+}
+
 // Flush file buffers to storage
 fmrb_err_t fmrb_hal_file_sync(fmrb_file_t handle) {
     if (handle == NULL) {
