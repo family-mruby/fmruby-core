@@ -172,6 +172,12 @@ module Regress
       end
       path = File.join(CORE, a.file)
       lines = File.read(path).lines
+      # The parts a "# combine:" line names go in front of the file, as the
+      # build puts them (main/ruby/compile_ruby_to_bytecode.cmake).
+      combine = lines.first(80).find { |l| l.start_with?("# combine:") }
+      if combine
+        combine.sub("# combine:", "").split.each { |f| load_file(File.expand_path(f, File.dirname(path))) }
+      end
       cut = (0...lines.size).to_a.reverse.find { |i| lines[i] =~ /\Abegin\b/ && lines[i..].join.include?(".start") }
       cls = a.klass || (cut && lines[cut..].join[/(\b[A-Z]\w*(?:::\w+)*)\.new/, 1]) || app_class_in(path, lines.join)
       raise "#{a.file}: cannot tell the app's class" if cls.nil?

@@ -203,6 +203,25 @@ class FmrbApp
   def self.linux_available? = false
   def self.set_text_cursor(*) = nil
   def self.wifi_info = Regress::Env.wifi
+
+  # The spawner's reader (fmrb_app_meta.c): the .app.toml beside path, its
+  # top-level keys as Strings, an array's items joined by a space; nil
+  # without one. The "#---fmrb" comment of a .rb is not read here.
+  def self.app_meta(path)
+    s = path.to_s
+    dot = s.rindex(".")
+    return nil unless dot && dot > s.rindex("/").to_i
+    toml = "#{s[0, dot]}.toml"
+    return nil unless File.exist?(toml) && !File.directory?(toml)
+    conf = Regress::MiniToml.parse(File.read(toml))
+    return nil unless conf.is_a?(Hash)
+    h = {}
+    conf.each do |k, v|
+      next if v.is_a?(Hash)
+      h[k] = v.is_a?(Array) ? v.map(&:to_s).join(" ") : v.to_s
+    end
+    h
+  end
   def self.method_missing(n, *) = Regress::Env.note_unstubbed("FmrbApp.#{n}")
   def self.respond_to_missing?(*) = true
 

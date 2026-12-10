@@ -35,8 +35,9 @@ Regress::Screens.scene "launcher_scroll", on: LAUNCHER_SCENES_ON do |s|
   s.wait_same(s.desktop_at_rest, s.below_menu_bar_rect, what: "the launcher closed")
 end
 
-# Kamon (the tenth entry: three built-ins, then the fixture in label order)
-# is not one of the default desktop icons, and on Retro the ninth icon. "d" puts the selected entry on the
+# Kamon (the ninth entry: the two built-ins, then the fixture in label
+# order; the App Store is "+ Store" at the end of the list) is not one of the
+# default desktop icons, and on Retro the ninth icon. "d" puts the selected entry on the
 # desktop, the same as the icon menu's Add to desktop; "d" again takes it
 # off. /home/desktop.toml is put back after the configuration's scenes.
 Regress::Screens.scene "launcher_add_desktop", on: LAUNCHER_SCENES_ON do |s|
@@ -50,7 +51,6 @@ Regress::Screens.scene "launcher_add_desktop", on: LAUNCHER_SCENES_ON do |s|
     s.key "left"
     s.key "down"
     s.key "down"
-    s.key "right"
   end
   select_kamon.call
   s.key "d"
