@@ -28,6 +28,15 @@ extern "C" {
 void *fmrb_spinel_instance_begin(void *pool, size_t pool_size,
                                  size_t gc_threshold, size_t str_threshold);
 
+/* fmrb_spinel_instance_begin with the collector's budgets capped for the pool
+ * (sp_instance_config.heap_limit): every threshold and gate the runtime
+ * re-aims from what survived stays at or below heap_limit / 8, so automatic
+ * collections keep running before the pool fills. heap_limit 0 is the same as
+ * fmrb_spinel_instance_begin (no cap). */
+void *fmrb_spinel_instance_begin_limited(void *pool, size_t pool_size,
+                                         size_t gc_threshold, size_t str_threshold,
+                                         size_t heap_limit);
+
 /* Tear the current instance down and release the pool. `est` is the handle
  * returned by fmrb_spinel_instance_begin (may be NULL). */
 void fmrb_spinel_instance_end(void *est);

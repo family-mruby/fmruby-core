@@ -232,6 +232,9 @@ void sp_str_lcache_clear(void);
    per-heap variants directly; sp_stw_collect (threaded) runs _all under STW. */
 void sp_str_collect_retune(void);
 void sp_gc_collect_retune_all(void);
+#ifdef SP_MULTI_CTX
+void *sp_gc_alloc_or_collect(size_t need);   /* sp_alloc.c: collects and retries once */
+#endif
 int  sp_gc_collection_wanted(void);
 void sp_stw_collect(void);   /* lib/sp_sched.c: stop-the-world collect (threaded) */
 void sp_gc_collect_request(void);   /* explicit GC.start: same barrier, forced */
@@ -307,7 +310,12 @@ static inline char *sp_str_alloc(size_t len) {
   if (SP_GC_CTR_GET(sp_str_heap_bytes) > sp_str_threshold) {
     sp_str_collect_retune();         /* sp_gc_collect runs sp_str_sweep */
   }
+#ifdef SP_MULTI_CTX
+  /* no slab here (SP_NO_SLAB): a pool block, collecting once if it is full */
+  h = (sp_str_hdr *)sp_gc_alloc_or_collect(total);
+#else
   h = (sp_str_hdr *)sp_slab_alloc_str(total);
+#endif
   h->size = (uint32_t)total;
   h->len = (uint32_t)len;
   h->hash = 0;

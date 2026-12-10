@@ -548,6 +548,20 @@ extern double sp_gc_ph_mk_roots, sp_gc_ph_mk_fibers,
               sp_gc_ph_mk_globals, sp_gc_ph_mk_scan;
 extern int sp_gc_ph_on;
 void sp_gc_collect(void);
+#ifndef SP_MULTI_CTX  /* per-instance under SP_MULTI_CTX (sp_ctx.h) */
+extern int sp_gc_full_next;   /* GC.start's: the next collection is a full one (sp_alloc.c) */
+extern int sp_gc_str_major_next;   /* this collection was asked for: a string major too */
+extern size_t sp_gc_heap_limit;    /* the heap's size, 0 = unbounded (sp_instance_config.heap_limit) */
+#endif
+/* The most any collection budget or gate may grow to: a fraction of the heap
+   the program lives in, or 0 (no cap) on an unbounded heap. A budget re-aimed
+   from what survived ("twice the live set", plus fixed slacks of 1-4 MB) is
+   sized for a process heap that can grow; in a fixed pool it can outgrow the
+   pool, and then no automatic collection runs before an allocation fails. */
+#ifndef SP_GC_HEAP_LIMIT_SHIFT
+#define SP_GC_HEAP_LIMIT_SHIFT 3
+#endif
+#define sp_gc_budget_cap() (sp_gc_heap_limit >> SP_GC_HEAP_LIMIT_SHIFT)
 #ifdef SP_THREADS
 /* Sweep one worker's young list on that worker (see sp_gc.c). Survivors come
    back as a local list for the collector to splice into the old heap. */

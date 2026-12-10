@@ -70,7 +70,13 @@ extern const uint8_t services_irep[];
    the first collection is not an option either: the string heap gets the same
    number, and a quarter of the pool each ran the editor out of memory while
    typing into a 200KB file (its document lives in POOL_ID_EDITOR_DOC, so its
-   own pool only carries the UI state). */
+   own pool only carries the UI state).
+
+   The pool's size goes in as the heap limit: the runtime re-aims each budget
+   from what survived ("twice the live set", the old-string gate's 1 MB
+   floor), which left alone grew to 80-90% of the desktop's pool, so its
+   strings piled up until the pool was nearly full (doc/launcher_curation/
+   report/l5e.md). Capped, they stay at pool/8 at most. */
 /* Kept out of line: the log calls take enough arguments to need outgoing
    stack slots, and inlined into the runner they grew its frame -- which sits
    under the whole VM on the kernel task's stack -- from 32 to 48 bytes. */
@@ -96,7 +102,8 @@ void fmrb_app_run_spinel_vm(fmrb_app_task_context_t *ctx, void (*init)(void),
         return;
     }
     size_t threshold = pool_size / 32;
-    void *est = fmrb_spinel_instance_begin(pool, pool_size, threshold, threshold);
+    void *est = fmrb_spinel_instance_begin_limited(pool, pool_size, threshold, threshold,
+                                                   pool_size);
     if (!est) {
         spinel_vm_fail(ctx, "failed to create the Spinel instance", pool, pool_size);
         fmrb_app_spinel_release(ctx);

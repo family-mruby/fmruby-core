@@ -193,6 +193,9 @@ typedef struct sp_ctx {
   unsigned long long gc_stat_collections, gc_stat_fulls;   /* GC.stat */
   double   gc_stat_seconds;
   int      gc_full_runs;
+  int      gc_full_next;         /* GC.start: the next collection is a full one (sp_alloc.c) */
+  int      gc_str_major_next;    /* this collection was asked for: its string sweep is a major */
+  size_t   gc_heap_limit;        /* sp_instance_config.heap_limit (0 = none) */
 
   /* string heap generations and budgets (was sp_alloc.c) */
   struct sp_str_hdr *str_old;
@@ -334,6 +337,14 @@ typedef struct {
    * value means none (every collection after a store is a full mark). */
   int    remembered_entries;
   int    pinned_entries;
+  /* The size of the heap the instance lives in, in bytes; 0 = unbounded (a
+   * process heap). Set it when the backend is a fixed pool: the collector's
+   * budgets and gates -- the object and string thresholds, the old-string
+   * major gate, the old-generation growth that forces a full collection --
+   * re-aim from what survived and can otherwise grow past the pool, so that
+   * no automatic collection runs before the allocation that does not fit.
+   * Each is capped at heap_limit >> SP_GC_HEAP_LIMIT_SHIFT (1/8 by default). */
+  size_t heap_limit;
   void  *mem_ud;              /* opaque, passed to the hooks below */
   void *(*alloc)(void *ud, size_t);          /* NULL = calloc default; MUST zero */
   void *(*realloc_fn)(void *ud, void *, size_t);
@@ -511,6 +522,9 @@ void    sp_instance_exc_hw(sp_ctx *ctx, int *exc_hw, int *catch_hw);
 #define sp_gc_stat_fulls          (SP_CTX()->gc_stat_fulls)
 #define sp_gc_stat_seconds        (SP_CTX()->gc_stat_seconds)
 #define sp_gc_full_runs           (SP_CTX()->gc_full_runs)
+#define sp_gc_full_next           (SP_CTX()->gc_full_next)
+#define sp_gc_str_major_next      (SP_CTX()->gc_str_major_next)
+#define sp_gc_heap_limit          (SP_CTX()->gc_heap_limit)
 #define sp_str_old                (SP_CTX()->str_old)
 #define sp_str_old_bytes          (SP_CTX()->str_old_bytes)
 #define sp_str_old_threshold      (SP_CTX()->str_old_threshold)

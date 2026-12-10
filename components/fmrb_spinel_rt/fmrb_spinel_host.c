@@ -112,6 +112,12 @@ static struct { void *est; sp_ctx *ctx; } s_instances[FMRB_SPINEL_MAX_INSTANCES]
 
 void *fmrb_spinel_instance_begin(void *pool, size_t pool_size,
                                  size_t gc_threshold, size_t str_threshold) {
+    return fmrb_spinel_instance_begin_limited(pool, pool_size, gc_threshold, str_threshold, 0);
+}
+
+void *fmrb_spinel_instance_begin_limited(void *pool, size_t pool_size,
+                                         size_t gc_threshold, size_t str_threshold,
+                                         size_t heap_limit) {
     void *est = est_init(pool, (unsigned int)pool_size);
     if (!est) return NULL;
     sp_instance_config cfg;
@@ -122,6 +128,7 @@ void *fmrb_spinel_instance_begin(void *pool, size_t pool_size,
     cfg.dealloc    = est_free_hook;
     cfg.gc_threshold  = gc_threshold;
     cfg.str_threshold = str_threshold;
+    cfg.heap_limit    = heap_limit;
     /* Generational-collector sets (remembered old objects, pinned String
        holders), carved from this pool at instance creation. 0 takes the
        runtime defaults, 1024 / 256 entries -- 4 KB + 1 KB on a 32-bit target,
@@ -178,41 +185,14 @@ int fmrb_spinel_instance_exc_hw(void *est, int *exc_hw, int *catch_hw) {
 
 /* A full collection of the calling task's instance, for a caller outside the
  * program (the debug server's "gc" request, answered from the program's
- * message wait). sp_gc_collect alone runs whatever the generational schedule
- * says is due, mostly a minor cycle that leaves the old generation's garbage
- * in place; moving the cycle counter onto the next full-cycle boundary makes
- * this one full (both heaps, old strings too), and the schedule carries on
- * from there as if that full had come when it was due. With threads, a
- * concurrent sweep the cycle started is finished before returning, as
- * GC.start does.
- *
- * The string heap keeps its own gate: the young strings are swept only once
- * they pass str_threshold, the old ones only on the string major schedule or
- * past str_old_threshold (sp_str_sweep_begin). Left alone, what a test reads
- * after this call would still hold up to a threshold's worth of dead strings,
- * and where in that cycle the reading falls moves it by tens of KB
- * (doc/regression/report/soak.md). So both thresholds are dropped to zero for
- * this one collection, which opens the gate and makes it a string major. The
- * sweep re-aims both from what survived, as any sweep does; a threshold still
- * at zero (the gate stayed shut: no young string at all) gets its old value
- * back, and the major cadence is put back as it was, so the schedule goes on
- * as if this collection had not been asked for. Only the debug server's gc
- * comes here, so the ordinary collections are unchanged. */
+ * message wait): what GC.start does, a full cycle whose string sweep is a
+ * major (both heaps, both generations; the runtime's sp_gc_full_next), with
+ * both schedules going on as if it had not been asked for. With threads,
+ * a concurrent sweep the cycle started is finished before returning. */
 void fmrb_spinel_gc_full(void) {
     if (!sp_ctx_current()) return;
-    int iv = sp_gc_full_interval;
-    if (iv < 1) iv = 1;
-    int r = sp_gc_cycle % iv;
-    if (r != 0) sp_gc_cycle += iv - r;
-    size_t young_thr = sp_str_threshold;
-    size_t old_thr = sp_str_old_threshold;
-    int major_iv = sp_str_major_interval;
-    sp_str_threshold = 0;
-    sp_str_old_threshold = 0;
+    sp_gc_full_next = 1;
     sp_gc_collect();
-    if (sp_str_threshold == 0) sp_str_threshold = young_thr;
-    if (sp_str_old_threshold == 0) sp_str_old_threshold = old_thr;
-    sp_str_major_interval = major_iv;
 #ifdef SP_THREADS
     if (sp_gc_conc_wait_hook) sp_gc_conc_wait_hook();
 #endif
@@ -223,6 +203,12 @@ void fmrb_spinel_gc_full(void) {
 void *fmrb_spinel_instance_begin(void *pool, size_t pool_size,
                                  size_t gc_threshold, size_t str_threshold) {
     (void)pool; (void)pool_size; (void)gc_threshold; (void)str_threshold;
+    return NULL;
+}
+void *fmrb_spinel_instance_begin_limited(void *pool, size_t pool_size,
+                                         size_t gc_threshold, size_t str_threshold,
+                                         size_t heap_limit) {
+    (void)pool; (void)pool_size; (void)gc_threshold; (void)str_threshold; (void)heap_limit;
     return NULL;
 }
 void fmrb_spinel_instance_end(void *est) { (void)est; }

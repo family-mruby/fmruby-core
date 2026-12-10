@@ -78,6 +78,14 @@ void sp_mem_free(void *p) {
   if (c && c->mem_dealloc) c->mem_dealloc(c->mem_ud, p);
   else free(p);
 }
+/* malloc through the instance's backend that reports exhaustion instead of
+   ending the program: for an allocation that can collect and ask again
+   (sp_gc_alloc_or_collect). Zero-filled, as sp_mem_malloc. */
+void *sp_mem_try_malloc(size_t n) {
+  if (n == 0) n = 1;
+  sp_ctx *c = g_sp_ctx;
+  return (c && c->mem_alloc) ? c->mem_alloc(c->mem_ud, n) : calloc(1, n);
+}
 /* realloc through the instance's backend that reports exhaustion instead of
    ending the program: for a caller with a fallback (the GC mark stack, which
    recurses when it cannot grow). */
@@ -168,6 +176,7 @@ sp_ctx *sp_instance_create(const sp_instance_config *cfg) {
   size_t sct = cfg->str_threshold ? cfg->str_threshold : (size_t)256 * 1024;
   c->gc_threshold = c->gc_threshold_init = gct;
   c->str_threshold = c->str_threshold_init = sct;
+  c->gc_heap_limit = cfg->heap_limit;   /* read by the init calls below */
 
   int rn = cfg->root_stack_entries ? cfg->root_stack_entries : SP_GC_STACK_MAX;
   c->gc_roots = (void ***)a(cfg->mem_ud, (size_t)rn * sizeof(void **));

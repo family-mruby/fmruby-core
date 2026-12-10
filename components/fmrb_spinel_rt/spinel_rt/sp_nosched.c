@@ -26,7 +26,10 @@
 #include "sp_fiber.h"
 #include "sp_sched.h"
 
-void sp_gc_collect_request(void) { sp_gc_collect(); }
+void sp_gc_collect_request(void) {
+  sp_gc_full_next = 1;   /* GC.start: a full collection (sp_gc_collect), as sp_sched.c's */
+  sp_gc_collect();
+}
 void sp_Thread_pass(void) { }
 void sp_sched_ev_forget(int fd) { (void)fd; }
 const char *sp_Mutex_class_name(sp_mutex *m) {

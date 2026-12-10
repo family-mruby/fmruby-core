@@ -1844,11 +1844,25 @@ void sp_gc_collect(void){
      a slab object promoted this cycle would go unrecorded: aging is off then. */
   if(sp_gc_age_on&&sp_slab_on>0)sp_gc_age_on=0;
   int full=(sp_gc_cycle%sp_gc_full_interval==0);sp_gc_cycle++;
+  /* GC.start asks for a full collection, as CRuby's does: an object promoted
+     while it was live, then dropped, is old, and a minor cycle keeps it.
+     The strings too: CRuby's GC.start frees every dead String, and here the
+     string heap has its own gate (sp_str_sweep_begin), under which a dead
+     young string waits for the string threshold and a dead old one for the
+     next string major. So the asked-for cycle sweeps the string heap as a
+     major whatever its gate says. Off the object heap's schedule, like a
+     string-forced full: the cadence does not adapt on it. */
+  int req_full=0;
+  sp_gc_str_major_next=sp_gc_full_next;
+  if(sp_gc_full_next){ if(!full) req_full=1; full=1; sp_gc_full_next=0; }
   /* Forced by growth rather than by the schedule: the old generation has
-     outgrown what the last full found live in it. */
+     outgrown what the last full found live in it. The slack is capped at the
+     heap's budget cap, which is what a fixed pool can carry. */
   int forced_full=0;
+  size_t old_slack=SP_GC_OLD_GROWTH_SLACK;
+  { size_t cap=sp_gc_budget_cap(); if(cap&&cap<old_slack) old_slack=cap; }
   if(!full&&!sp_gc_full_interval_fixed&&
-     sp_gc_old_bytes>sp_gc_old_live*2+SP_GC_OLD_GROWTH_SLACK){ full=1; forced_full=1; }
+     sp_gc_old_bytes>sp_gc_old_live*2+old_slack){ full=1; forced_full=1; }
   /* The string heap runs its own major cadence, and a string major needs a
      whole-heap mark: on a minor cycle the sweep has to stand it down, since
      the old strings only old objects hold were never marked. Standing it down
@@ -1998,7 +2012,7 @@ void sp_gc_collect(void){
     if(!sp_gc_full_interval_fixed&&forced_full){
       if(sp_gc_full_interval>SP_GC_FULL_INTERVAL) sp_gc_full_interval/=2;
     }
-    else if(str_full){ /* the string heap's sample, not this heap's */ }
+    else if(str_full||req_full){ /* the string heap's sample or GC.start's, not this heap's schedule */ }
     else if(old_before>0&&!sp_gc_full_interval_fixed){
       size_t kept=sp_gc_old_bytes;
       if(kept>old_before-(old_before>>2)){            /* >75% survived */

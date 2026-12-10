@@ -480,6 +480,13 @@ static void sp_gc_stats_emit(void) {
           sp_gc_ph_mk_globals, sp_gc_ph_mk_scan);
 }
 
+/* A budget re-aimed from survivors, held at the heap's cap (sp_gc_budget_cap)
+   but never below its floor: the floor is what the host configured. */
+static size_t sp_gc_budget_clamp(size_t v, size_t floor) {
+  size_t cap = sp_gc_budget_cap();
+  if (!cap || v <= cap) return v;
+  return cap > floor ? cap : floor;
+}
 void sp_gc_retune_object(size_t before) {
   sp_gc_stats_report();
   if (sp_gc_stress_pin || sp_gc_obj_budget_fixed) { sp_gc_threshold = sp_gc_threshold_init; return; }
@@ -571,6 +578,7 @@ void sp_gc_retune_object(size_t before) {
   if (freed < before / 4) { sp_gc_threshold = sp_gc_sat_mul(before + (walk - live), 2); }
   else if (live > 0) { sp_gc_threshold = sp_gc_sat_mul(walk, 2); if (sp_gc_threshold < sp_gc_threshold_init) sp_gc_threshold = sp_gc_threshold_init; }
   else { sp_gc_threshold = sp_gc_threshold_init; }
+  sp_gc_threshold = sp_gc_budget_clamp(sp_gc_threshold, sp_gc_threshold_init);
 }
 /* `before` and `after` are both the WHOLE live string set -- young plus old --
    the way sp_gc_retune_object reads the whole object heap. Sizing from the
@@ -616,6 +624,7 @@ static void sp_str_retune(size_t before, size_t promoted) {
   if (freed < before / 4) { sp_str_threshold = sp_gc_sat_mul(before, 2); }
   else if (after > 0) { sp_str_threshold = sp_gc_sat_mul(after, 2); if (sp_str_threshold < sp_str_threshold_init) sp_str_threshold = sp_str_threshold_init; }
   else { sp_str_threshold = sp_str_threshold_init; }
+  sp_str_threshold = sp_gc_budget_clamp(sp_str_threshold, sp_str_threshold_init);
 }
 
 /* Collect and re-tune. The caller guarantees exclusive heap access: the
@@ -625,6 +634,16 @@ static void sp_str_retune(size_t before, size_t promoted) {
    string variants retune only their own threshold, matching the original
    per-heap inline collection so the single-threaded path stays byte-identical;
    _all retunes both since one stop-the-world sweeps both heaps. */
+/* Set by GC.start for the next collection: a full one, whatever the cadence
+   (sp_gc_collect clears it). Here, not in sp_gc.c, so the --gc=none archive
+   that names no collector still links GC.start. */
+#ifndef SP_MULTI_CTX  /* per-instance under SP_MULTI_CTX (sp_ctx.h) */
+int sp_gc_full_next = 0;
+/* the collection GC.start asked for is running: its string sweep is a major */
+int sp_gc_str_major_next = 0;
+/* the heap the program lives in, bytes (0 = unbounded; see sp_gc_budget_cap) */
+size_t sp_gc_heap_limit = 0;
+#endif
 void sp_gc_collect_retune(void) {
   /* the retune hook inside sp_gc_collect adjusts the object threshold */
   sp_gc_collect();
@@ -663,6 +682,28 @@ int sp_gc_collection_wanted(void) {
          SP_GC_CTR_GET(sp_str_heap_bytes) > SP_GC_CTR_GET(sp_str_threshold);
 #endif
 }
+
+#ifdef SP_MULTI_CTX
+/* An object or string block from the instance's backend, which is a fixed
+   pool here: one the pool has no room for collects everything -- a full
+   cycle with a string major, as GC.start -- and asks once more before giving
+   up as out of memory. Before this the first failure ended the program, with
+   the collector's budgets possibly far above what was live (the same idea as
+   upstream's sp_gc_alloc_or_collect for the slab, 991a15d8d7). Only for the
+   two allocators that may collect at this point anyway (sp_gc_alloc,
+   sp_str_alloc: their operands are rooted); the _nogc forms and container
+   payloads keep failing at once. */
+void *sp_mem_try_malloc(size_t n);   /* sp_ctx.c: NULL on exhaustion */
+void *sp_gc_alloc_or_collect(size_t need) {
+  void *p = sp_mem_try_malloc(need);
+  if (__builtin_expect(p != NULL, 1)) return p;
+  sp_gc_full_next = 1;
+  sp_gc_collect_retune_all();
+  p = sp_mem_try_malloc(need);
+  if (!p) sp_oom_die();
+  return p;
+}
+#endif
 
 /* sp_gc_alloc lives in lib/sp_slab.c: the allocation fast path is one
    function there, the slab's claim and the collector's bookkeeping in one
@@ -959,6 +1000,18 @@ int sp_str_sweep_begin(int *major) {
 #else
   size_t before = SP_GC_CTR_GET(sp_str_heap_bytes);
 #endif
+  /* GC.start's collection (sp_gc_collect): open the gate and walk the old
+     generation too, off the major schedule, which goes on as if this sweep
+     had not run (the cycle count does not move, the cadence does not adapt
+     on it: sp_str_sweep_end). */
+  if (sp_gc_str_major_next) {
+    sp_gc_str_major_next = 0;
+    sp_str_gate_before = before;
+    sp_str_gate_old = sp_str_old_total();
+    sp_str_major_forced = 2;
+    *major = 1;
+    return 1;
+  }
   if (before <= SP_GC_CTR_GET(sp_str_threshold)) return 0;
   sp_str_gate_before = before;
   sp_str_gate_old = sp_str_old_total();
@@ -1025,6 +1078,7 @@ void sp_str_sweep_end(int major, size_t promoted) {
       sp_str_old_threshold = sp_gc_sat_mul(kept, 2);
       if (sp_str_old_threshold < sp_str_old_threshold_init)
         sp_str_old_threshold = sp_str_old_threshold_init;
+      sp_str_old_threshold = sp_gc_budget_clamp(sp_str_old_threshold, sp_str_old_threshold_init);
       /* Adapt the CADENCE from the survival RATIO. A ratio is scale-free, so
          unlike a size it cannot carry the last major's inflation into the next
          one. A major FORCED by the backstop is not a sample taken on schedule:
@@ -1033,6 +1087,7 @@ void sp_str_sweep_end(int major, size_t promoted) {
          shortens and does not adapt -- sp_gc.c says this for the object heap,
          and said it first. */
       if (!sp_gc_str_major_sched) { /* the size gate is the whole policy */ }
+      else if (sp_str_major_forced == 2) { /* asked for (GC.start): not a sample */ }
       else if (sp_str_major_forced) {
         if (sp_str_major_interval > SP_STR_MAJOR_INTERVAL) sp_str_major_interval /= 2;
       }
@@ -1137,6 +1192,12 @@ void sp_alloc_instance_init(void) {
   sp_gc_str_major_due_hook = sp_str_major_due;
   sp_gc_obj_retune_hook = sp_gc_retune_object;
   sp_alloc_floors_from_env();
+  /* the old-string gate's fixed 1 MB floor, held at the heap's cap: in a
+     pool of a few MB it would otherwise keep every old string until the pool
+     is full (sp_instance_config.heap_limit) */
+  { size_t cap = sp_gc_budget_cap();
+    if (cap && sp_str_old_threshold_init > cap) sp_str_old_threshold_init = cap;
+    if (cap && sp_str_old_threshold > cap) sp_str_old_threshold = cap; }
 }
 #endif
 

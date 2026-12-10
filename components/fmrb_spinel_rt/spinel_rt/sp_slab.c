@@ -748,7 +748,12 @@ static SP_NOINLINE void *sp_gc_alloc_full(size_t sz, void (*fin)(void *), void (
     sp_gc_collect_retune();
   }
   size_t need = sizeof(sp_gc_hdr) + sz;
+#ifdef SP_MULTI_CTX
+  /* no slab here (SP_NO_SLAB): a pool block, collecting once if it is full */
+  sp_gc_hdr *h = (sp_gc_hdr *)sp_gc_alloc_or_collect(need);
+#else
   sp_gc_hdr *h = (sp_gc_hdr *)sp_slab_alloc_in(need, 0, fin != NULL, 1);
+#endif
   h->finalize = fin; h->scan = scn; h->size = need;
   if (__builtin_expect(sp_alloc_report_on, 0)) sp_alloc_report_count((void *)scn, sz);
   SP_GC_HEAP_PUSH(h); sp_gc_bytes_add(need);
