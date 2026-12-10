@@ -1889,6 +1889,15 @@ class SystemDesktopApp < FmrbApp
 
   # ---- Update loop ----
 
+  # The wait between two slices of a launcher rescan (on_update returns it, and
+  # main_loop's _spin waits that long for messages before the next slice).
+  # Every message that arrives is handled within the wait whatever its length,
+  # so the length only sets how long the desktop sleeps for nothing. It was
+  # 50: with 13 slices (12 categories and the finish) that was 0.77 s of a
+  # 3.5 s Reload on a P4-Nano spent waiting (doc/launcher_curation/report/
+  # r1.md). 10 still gives way to the tasks below the desktop on core 1.
+  RESCAN_SLICE_GAP_MS = 10
+
   def on_update()
     if @boot_anim_state != :done
       tick_boot_animation
@@ -1918,7 +1927,7 @@ class SystemDesktopApp < FmrbApp
     # Retro (800 KB) gets a slow rescan instead of a dead desktop.
     if tick_rescan
       collect_some if FmrbApp.pool_usage >= 64
-      return 50
+      return RESCAN_SLICE_GAP_MS
     end
 
     #draw_memory_stats
