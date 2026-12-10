@@ -1,5 +1,5 @@
-// An app's metadata from its .app.toml sidecar and its "#---fmrb" comment
-// fence, merged key by key with the sidecar winning (fmrb_app_meta.h).
+// An app's metadata from its .app.toml sidecar or, for an app without one,
+// its "#---fmrb" comment fence (fmrb_app_meta.h).
 
 #include <string.h>
 
@@ -188,7 +188,13 @@ bool fmrb_app_meta_load(const char *app_path, fmrb_app_meta_t *m)
     if (w) {
         fmrb_sys_free(w);
     }
-    m->comment = load_comment(app_path, &m->has_comment);
+    // The fence is read only when there is no sidecar: an app with an
+    // .app.toml keeps all its attributes there, and the launcher's rescan
+    // saves one open and read of every such .rb
+    // (doc/launcher_curation/report/r2.md).
+    if (!m->has_sidecar) {
+        m->comment = load_comment(app_path, &m->has_comment);
+    }
     return m->has_sidecar || m->has_comment;
 }
 
