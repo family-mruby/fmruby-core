@@ -114,7 +114,6 @@ class GpioViewerApp < FmrbApp
       x += item[1].length * 6 + 16
     end
 
-    draw_window_frame
     @gfx.present
   end
 end

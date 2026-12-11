@@ -617,7 +617,6 @@ class RaycasterApp < FmrbApp
       draw_minimap(vp_x + VP_W + 8, vp_y + 4)
     end
 
-    draw_window_frame
     @gfx.present
   end
 

@@ -110,7 +110,6 @@ class MidiTimeApp < FmrbApp
       y += 9
       i += 1
     end
-    draw_window_frame
     @gfx.present
   end
 end

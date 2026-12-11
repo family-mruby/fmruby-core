@@ -189,7 +189,6 @@ class MicSpectrumApp < FmrbApp
 
     if @error
       @gfx.draw_text(4, 3, @error, FmrbGfx::RED)
-      draw_window_frame
       @gfx.present
       return
     end
@@ -230,8 +229,6 @@ class MicSpectrumApp < FmrbApp
       i += 8
     end
 
-    # Last, so the border and title bar survive this frame's drawing.
-    draw_window_frame
     @gfx.present
   end
 

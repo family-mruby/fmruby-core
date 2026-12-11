@@ -318,7 +318,6 @@ class LedMatrixApp < FmrbApp
     # to the theme background).
     clear_user_area(FmrbGfx::BLACK)
     draw_header
-    draw_window_frame
     @gfx.present
   end
 
@@ -527,7 +526,6 @@ class LedMatrixApp < FmrbApp
     end
 
     draw_header
-    draw_window_frame
     @gfx.present
   end
 end

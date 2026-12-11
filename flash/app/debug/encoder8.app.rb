@@ -209,7 +209,6 @@ class Encoder8App < FmrbApp
       @gfx.draw_text(x0 + 60, sy, "[keys]", FmrbGfx::GRAY)
     end
 
-    draw_window_frame
     @gfx.present
   end
 end

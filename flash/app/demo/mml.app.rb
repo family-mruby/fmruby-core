@@ -321,7 +321,6 @@ class MmlDemoApp < FmrbApp
       i += 1
     end
 
-    draw_window_frame
     @gfx.present
   end
 end

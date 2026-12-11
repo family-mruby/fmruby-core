@@ -114,7 +114,6 @@ class ImuApp < FmrbApp
     @gfx.draw_text(x0 + 4, y0 + @user_area_height - 10, @status,
                    @sim ? FmrbGfx::YELLOW : FmrbGfx::GRAY)
 
-    draw_window_frame
     @gfx.present
   end
 

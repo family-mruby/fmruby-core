@@ -328,7 +328,6 @@ class PicoRubyDemoApp < FmrbApp
     @gfx.set_font(:default)
     @gfx.set_text_size(1)
     refresh_nav if @nav_dirty
-    draw_window_frame
     # flush presents when it drew a widget; on an animating page nothing in
     # the nav is dirty and the present is ours to make.
     @gfx.present unless @ui.flush

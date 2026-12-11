@@ -21,8 +21,7 @@ class SubDemoApp < FmrbApp
       @gfx.draw_text(4, 20,
                      @last_msg, FmrbGfx::YELLOW)
     end
-    draw_window_frame
-    @gfx.present
+    present_window
   end
 
   def on_control(msg)
