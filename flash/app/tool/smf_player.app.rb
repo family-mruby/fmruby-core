@@ -445,7 +445,7 @@ class SmfPlayerApp < FmrbApp
         change_tempo(-1)
       when FmrbConst::KEY_RIGHT
         change_tempo(1)
-      when FmrbConst::KEY_ENTER
+      when FmrbConst::KEY_ENTER, FmrbConst::KEY_KP_ENTER
         @playing ? stop_current : play_current
       when FmrbConst::KEY_O
         toggle_output

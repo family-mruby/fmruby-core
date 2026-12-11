@@ -66,7 +66,7 @@ class I2cKbdApp < FmrbApp
         @text_buf = @text_buf[0..-2] if @text_buf.size > 0
         publish(TOPIC, { "char" => "", "text" => @text_buf })
         draw_screen
-      elsif scancode == FmrbConst::KEY_ENTER
+      elsif scancode == FmrbConst::KEY_ENTER || scancode == FmrbConst::KEY_KP_ENTER
         append_char("\n")
       elsif character >= 0x20 && character < 0x7F
         append_char(character.chr)

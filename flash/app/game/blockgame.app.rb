@@ -482,7 +482,7 @@ class BlockGameApp < FmrbApp
       end
 
       # Restart on Enter when game over
-      if @game_over && scancode == FmrbConst::KEY_ENTER
+      if @game_over && (scancode == FmrbConst::KEY_ENTER || scancode == FmrbConst::KEY_KP_ENTER)
         @input_buffer << :restart
       end
     end

@@ -152,7 +152,8 @@ class WeatherApp < FmrbApp
       case ev[:scancode]
       when FmrbConst::KEY_LEFT  then switch_city(-1)
       when FmrbConst::KEY_RIGHT then switch_city(1)
-      when FmrbConst::KEY_ENTER, FmrbConst::KEY_SPACE, FmrbConst::KEY_R, FmrbConst::KEY_F5
+      when FmrbConst::KEY_ENTER, FmrbConst::KEY_KP_ENTER, FmrbConst::KEY_SPACE, FmrbConst::KEY_R,
+           FmrbConst::KEY_F5
         refresh_now
       end
     elsif t == :mouse_up && ev[:button] == 1

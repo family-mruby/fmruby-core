@@ -384,7 +384,7 @@ class SlideShowApp < FmrbApp
       move_menu_to(0)
     when FmrbConst::KEY_END
       move_menu_to(@deck_paths.length - 1)
-    when FmrbConst::KEY_ENTER, FmrbConst::KEY_SPACE
+    when FmrbConst::KEY_ENTER, FmrbConst::KEY_KP_ENTER, FmrbConst::KEY_SPACE
       start_show
     when FmrbConst::KEY_E
       run_export if @sd_ready
@@ -767,7 +767,7 @@ class SlideShowApp < FmrbApp
     # alike; ev[:keycode] is an SDL keysym on Linux and would not match.
     # Letters are read as scancodes too, so kana mode cannot shift them.
     case sc
-    when FmrbConst::KEY_SPACE, FmrbConst::KEY_ENTER, FmrbConst::KEY_PGDN,
+    when FmrbConst::KEY_SPACE, FmrbConst::KEY_ENTER, FmrbConst::KEY_KP_ENTER, FmrbConst::KEY_PGDN,
          FmrbConst::KEY_TAB, FmrbConst::KEY_N, FmrbConst::KEY_F,
          FmrbConst::KEY_J, FmrbConst::KEY_L
       advance
@@ -822,7 +822,7 @@ class SlideShowApp < FmrbApp
       move_index_to(0)
     when FmrbConst::KEY_END
       move_index_to(@result.slides.length - 1)
-    when FmrbConst::KEY_ENTER, FmrbConst::KEY_SPACE, FmrbConst::KEY_RIGHT
+    when FmrbConst::KEY_ENTER, FmrbConst::KEY_KP_ENTER, FmrbConst::KEY_SPACE, FmrbConst::KEY_RIGHT
       jump_to_index
     when FmrbConst::KEY_I, FmrbConst::KEY_ESC
       close_index

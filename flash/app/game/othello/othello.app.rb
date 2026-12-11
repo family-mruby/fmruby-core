@@ -343,7 +343,7 @@ class OthelloTableApp < FmrbApp
 
   def run_key(k)
     k => [sc, ch]
-    enter = sc == FmrbConst::KEY_ENTER || ch == 13 || ch == 10
+    enter = sc == FmrbConst::KEY_ENTER || sc == FmrbConst::KEY_KP_ENTER || ch == 13 || ch == 10
     esc = sc == FmrbConst::KEY_ESC || ch == 27
     @dirty = true
     if @tc.table.nil?

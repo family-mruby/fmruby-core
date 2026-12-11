@@ -933,7 +933,7 @@ class DrawingBoardApp < FmrbApp
   def run_key(k)
     sc = k[0]
     ch = k[1]
-    enter = sc == FmrbConst::KEY_ENTER || ch == 13 || ch == 10
+    enter = sc == FmrbConst::KEY_ENTER || sc == FmrbConst::KEY_KP_ENTER || ch == 13 || ch == 10
     esc = sc == FmrbConst::KEY_ESC || ch == 27
     if @tc.table.nil?
       if sc == FmrbConst::KEY_UP

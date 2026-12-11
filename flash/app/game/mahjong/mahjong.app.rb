@@ -886,7 +886,7 @@ class MahjongApp < FmrbApp
   end
 
   def enter?(k)
-    k[0] == FmrbConst::KEY_ENTER || k[1] == 13 || k[1] == 10
+    k[0] == FmrbConst::KEY_ENTER || k[0] == FmrbConst::KEY_KP_ENTER || k[1] == 13 || k[1] == 10
   end
 
   def list_key(k)
