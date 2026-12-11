@@ -37,12 +37,12 @@ Regress::Live.scene "board" do |s|
   s.join_table g, "board"
   s.wait_log(/board: picture read: 0 strokes/)
   s.board_stroke [[60, 80], [100, 100], [150, 120], [200, 140]]
-  s.poll("the stroke at the host") { g.table["n"] == 1 }
+  s.poll("the stroke at the host, all 4 points") { g.table["n"] == 1 && s.board_points(g) == 4 }
   s.check "stroke", s.board_summary(g)
   s.restart_host g, "board"
   s.wait_log(/board: picture read: 1 strokes/, timeout: 15) # read again when the host is back
   s.board_stroke [[80, 180], [140, 170], [220, 160]]
-  s.poll("the second stroke at the host") { g.table["n"] == 2 }
+  s.poll("the second stroke at the host, all 3 points") { g.table["n"] == 2 && s.board_points(g) == 7 }
   s.check "after_host", s.board_summary(g)
   s.key "esc"
   s.poll("the device off the board") { s.members(g).empty? }

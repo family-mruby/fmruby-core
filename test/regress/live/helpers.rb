@@ -118,6 +118,14 @@ Regress::Live.helpers do
     release(*points.last)
   end
 
+  # The points the host has, over every stroke. The device sends a stroke
+  # in parts (the first after SEND_MS even while the pen is still down), so
+  # "one stroke at the host" can be true before its last point is there.
+  def board_points(games)
+    return 0 unless games.table["n"].to_i.positive?
+    games.call(:picture, 0, 0)["p"].sum { |s| s[3].size / 2 }
+  end
+
   def board_summary(games)
     v = games.table
     out = { "st" => v["st"], "strokes" => v["n"], "members" => (v["mb"] || []).map { |_n, f| f & 2 == 2 ? "owner" : "member" } }
