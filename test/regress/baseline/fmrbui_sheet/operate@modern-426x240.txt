@@ -81,7 +81,7 @@ fill_rect 253 63 6 25 #60
 draw_rect 253 63 6 25 #60
 fill_rect 5 121 70 16 #60
 draw_rect 5 121 70 16 #60
-textm 34 125 "OK" #60 x1
+textm 34 125 "OK" #AD x1
 present
 == click 40,49
 fill_rect 5 41 70 16 #FF

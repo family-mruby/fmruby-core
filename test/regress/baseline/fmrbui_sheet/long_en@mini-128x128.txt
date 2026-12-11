@@ -81,5 +81,5 @@ fill_rect 253 63 6 25 #60
 draw_rect 253 63 6 25 #60
 fill_rect 5 121 70 16 #60
 draw_rect 5 121 70 16 #60
-textm 7 125 "Apply the.." #60 x1
+textm 7 125 "Apply the.." #AD x1
 present

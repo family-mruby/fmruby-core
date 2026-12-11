@@ -21,7 +21,7 @@ draw_rect 4 460 64 16 #60
 textm 21 464 "Start" #FF x1
 fill_rect 72 460 64 16 #60
 draw_rect 72 460 64 16 #60
-textm 86 464 "Export" #60 x1
+textm 86 464 "Export" #AD x1
 fill_rect 140 460 64 16 #60
 draw_rect 140 460 64 16 #60
 textm 160 464 "Quit" #FF x1
