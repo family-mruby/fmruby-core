@@ -38,8 +38,8 @@ CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=400
 
 # Partition
 CONFIG_PARTITION_TABLE_CUSTOM=y
-CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="config/partitions_p4_common.csv"
-CONFIG_PARTITION_TABLE_FILENAME="config/partitions_p4_common.csv"
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="config/boards/partitions_p4_common.csv"
+CONFIG_PARTITION_TABLE_FILENAME="config/boards/partitions_p4_common.csv"
 
 # for task info
 CONFIG_FREERTOS_THREAD_LOCAL_STORAGE_POINTERS=2

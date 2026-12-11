@@ -11,10 +11,11 @@
 | `lib/patch/`・`lib/replace/` | `lib/upstream/patch/`・`lib/upstream/replace/` |
 | `config/*_n16r8*` (NARYA v3、S3 Retro) | `config/*_naryav3*` |
 | `config/sdkconfig.defaults.p4`・`system_conf_p4.toml` (Tab5) | `config/sdkconfig.defaults.tab5`・`system_conf_tab5.toml` |
-| `config/partitions_p4.csv` (Tab5 と NARYA v4 で共有) | `config/partitions_p4_common.csv` |
+| `config/partitions_p4.csv` (Tab5 と NARYA v4 で共有) | `config/boards/partitions_p4_common.csv` |
 | `config/*_n8r8*` (ATOM_DISPLAY) | `config/*_atom_display*` |
 | `config/system_conf_<機種>.toml` (2026-12-12、doc/config_layout C1) | `config/boards/<機種>/system_conf.toml` |
 | `config/sdkconfig.defaults.<機種>` | `config/boards/<機種>/sdkconfig.defaults` |
 | `config/storage_exclude_<機種>.txt` (common は `config/` 直下のまま) | `config/boards/<機種>/storage_exclude.txt` |
+| `config/partitions_<機種>.csv` (P4 の共有の 1 本は `config/boards/partitions_p4_common.csv`) | `config/boards/<機種>/partitions.csv` |
 
 - 置き換えの規則の全部は doc/codebase_tidy/report/t6.md。

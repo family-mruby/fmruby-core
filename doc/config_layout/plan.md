@@ -17,3 +17,8 @@ exclude_common・証明書・associations、ネイティブ版の machines/ が�
 - 共通の物 (build.env・services*.toml・associations.toml・image_exclude_common・storage_exclude_common・cacrt_*・wifi.toml.example) と
   machines/ は今のまま。wifi.toml (git の外) の置き場は変えない。
 - 参照 (Rakefile・rakelib・tools・CMakeLists・wasm・hosted・native・regress の道具・文書) を全部直す。古い名前の写しは残さない。
+
+## 区画の表 (2026-12-12 ユーザ決定: boards/ へ移す)
+
+- `config/boards/<機種>/partitions.csv` (naryav3・atoms3r・atom_display)。P4 の 3 機種で共有する表は `config/boards/partitions_p4_common.csv`。
+- sdkconfig.defaults の `CONFIG_PARTITION_TABLE_(CUSTOM_)FILENAME` の 2 行ずつ (5 機種) だけをこのパスに直した。区画の中身は変えない。

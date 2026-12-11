@@ -20,7 +20,7 @@
 
 static const char *TAG = "font_ja";
 
-// The partition (config/partitions_p4_common.csv): data, this subtype, this label.
+// The partition (config/boards/partitions_p4_common.csv): data, this subtype, this label.
 #define FONT_JA_PARTITION_LABEL   "font_ja"
 #define FONT_JA_PARTITION_SUBTYPE 0x40
 

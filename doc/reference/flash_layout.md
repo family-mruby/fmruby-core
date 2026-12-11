@@ -1,7 +1,7 @@
 # Flash の割り付け (機種ごと)
 
 > 更新: 2026-12-10 | P4 の区画を factory +1 MB・storage −1 MB にした (2.1、doc/launcher_curation L5b)。StickS3・AtomS3R の区画を変えた (2.3)。P4-Nano・Tab5・S3 の機種の Flash の区画と、ファーム・storage・フォントの使用量。Retro の像から外すアプリの案 (6 章)。
-> 区画の表の正は `config/partitions_*.csv`。経緯 (storage を減らしフォントを専用の区画へ) は doc/flash_layout/plan.md。
+> 区画の表の正は `config/boards/<機種>/partitions.csv` と、P4 の 3 機種で共有する `config/boards/partitions_p4_common.csv`。経緯 (storage を減らしフォントを専用の区画へ) は doc/flash_layout/plan.md。
 
 ## 1. 前提 (2026-11-26 ユーザ決定)
 
@@ -14,9 +14,9 @@
 
 | 機種 | Flash | 表のファイル | 区画 (開始・大きさ) |
 |---|---|---|---|
-| P4-Nano (NARYA v4)・Tab5・CoreP4X | 16 MB | `partitions_p4_common.csv` | 下の 2.1 |
-| NARYA v3 (S3) | 16 MB | `partitions_naryav3.csv` | 下の 2.2 |
-| StickS3・AtomS3R (S3) | 8 MB | `partitions_atoms3r.csv` (StickS3 も同じ) | 下の 2.3 |
+| P4-Nano (NARYA v4)・Tab5・CoreP4X | 16 MB | `boards/partitions_p4_common.csv` | 下の 2.1 |
+| NARYA v3 (S3) | 16 MB | `boards/naryav3/partitions.csv` | 下の 2.2 |
+| StickS3・AtomS3R (S3) | 8 MB | `boards/atoms3r/partitions.csv` (StickS3 も同じ) | 下の 2.3 |
 
 どの機種も先頭 0x0〜0x9000 はブートローダと区画の表 (ESP32-P4 のブートローダは 0x2000 から)。
 

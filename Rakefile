@@ -57,7 +57,7 @@ DOTENV_KEYS = FmrbBuildEnv.load!(__dir__)
 #   doc/launcher_curation/report/l5.md and l5b.md). The mruby desktop's code
 #   sat in the VM pool and grew it with every feature; the Spinel one is in
 #   flash, compiled -Os (main/CMakeLists.txt) in an app partition 1 MB larger
-#   (config/partitions_p4_common.csv), and its pool is 1,024 KB rather than
+#   (config/boards/partitions_p4_common.csv), and its pool is 1,024 KB rather than
 #   1,536 KB (fmrb_mem_config.h). The native program and the browser build
 #   keep the mruby desktop (their own settings, rakelib/native.rake and
 #   hosted/hosted.cmake).

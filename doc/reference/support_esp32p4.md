@@ -103,7 +103,7 @@ IDF 非依存でそのまま有効。
 - `Rakefile`: `set_target:esp32` / `build:esp32` を Retro=esp32s3 / Modern(NARYAv4)=esp32p4 で切替。`hw_config` に `NARYAv4` を追加し P4 用 config を選択。
 - 追加した config（Tab5相当: Flash 16MB / PSRAM 32MB、無線はC6前提で BT/WiFi 無効）:
   - `config/boards/tab5/sdkconfig.defaults`
-  - `config/partitions_p4_common.csv`
+  - `config/boards/partitions_p4_common.csv`
   - `config/boards/tab5/system_conf.toml`
 - sdkconfig は実機（PSRAM速度、パーティション等）に合わせ menuconfig での調整が必要。
 

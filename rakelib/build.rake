@@ -256,7 +256,7 @@ namespace :build do
                           system_conf: 'config/boards/atoms3r/system_conf.toml' },
       # M5Stack StickS3 (ESP32-S3, 8MB flash): the AtomS3R's shape with a
       # 135x240 LCD. Same chip and partitions, so the same sdkconfig defaults
-      # (which name partitions_atoms3r.csv).
+      # (which name config/boards/atoms3r/partitions.csv).
       'STICKS3'      => { chip: 'esp32s3', sdkconfig: 'config/boards/atoms3r/sdkconfig.defaults',
                           system_conf: 'config/boards/sticks3/system_conf.toml' },
     }

@@ -15,8 +15,8 @@ CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=240
 
 # Partition
 CONFIG_PARTITION_TABLE_CUSTOM=y
-CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="config/partitions_atom_display.csv"
-CONFIG_PARTITION_TABLE_FILENAME="config/partitions_atom_display.csv"
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="config/boards/atom_display/partitions.csv"
+CONFIG_PARTITION_TABLE_FILENAME="config/boards/atom_display/partitions.csv"
 
 # for task info
 CONFIG_FREERTOS_THREAD_LOCAL_STORAGE_POINTERS=2
