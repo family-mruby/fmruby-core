@@ -132,10 +132,13 @@ end.uniq
 main_src = File.read(spec[:main])
 meta_class = lambda do |path|
   toml = path.sub(/\.rb\z/, ".toml")
-  text = File.exist?(toml) ? File.read(toml) : ""
-  # .app.toml wins over the #---fmrb header, as in the runtime's reader.
-  m = text.match(/^class\s*=\s*"([^"]*)"/) ||
-      main_src[0, 512].match(/^#\s*class\s*=\s*"([^"]*)"/)
+  # An .app.toml alone describes the app; the #---fmrb header is read only
+  # when there is none, as in the runtime's reader (fmrb_app_meta.h).
+  m = if File.exist?(toml)
+        File.read(toml).match(/^class\s*=\s*"([^"]*)"/)
+      else
+        main_src[0, 512].match(/^#\s*class\s*=\s*"([^"]*)"/)
+      end
   m && m[1]
 end
 wanted = meta_class.call(spec[:main])

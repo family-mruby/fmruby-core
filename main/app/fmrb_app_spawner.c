@@ -735,8 +735,8 @@ static fmrb_err_t spawn_user_app(const char* app_name, int32_t* out_pid)
 #endif
 
     FMRB_LOGI(TAG, "[spawn] 6 meta_load '%s'", app_name);
-    // The .app.toml and the "#---fmrb" comment fence, merged key by key with
-    // the sidecar winning (components/fmrb_toml/fmrb_app_meta.h). M(key) is
+    // The .app.toml, or the "#---fmrb" comment fence when there is no
+    // .app.toml (components/fmrb_toml/fmrb_app_meta.h). M(key) is
     // the table that answers key, NULL (the getters' default) when neither does.
     fmrb_app_meta_t meta;
     bool have_meta = fmrb_app_meta_load(app_name, &meta);

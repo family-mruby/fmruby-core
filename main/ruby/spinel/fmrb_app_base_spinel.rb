@@ -3024,8 +3024,8 @@ class FmrbApp
     FmrbFile.path_read_only?(path)
   end
 
-  # An app's metadata as the spawner reads it: its .app.toml and the
-  # "#---fmrb" comment of its .rb merged key by key, the .app.toml winning.
+  # An app's metadata as the spawner reads it: its .app.toml, or the
+  # "#---fmrb" comment of its .rb when there is no .app.toml.
   # String keys and values (an array's items joined by a space); nil when the
   # file has neither form. Same answer as the mruby binding.
   def self.app_meta(path)

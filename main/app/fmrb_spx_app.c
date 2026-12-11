@@ -583,8 +583,8 @@ int fmrb_spx_app_set_kana_mode(int mode)
     return 0;
 }
 
-/* FmrbApp.app_meta(path): an app's .app.toml and "#---fmrb" comment merged
- * key by key, the .app.toml winning (fmrb_app_meta.h), packed as
+/* FmrbApp.app_meta(path): an app's .app.toml, or its "#---fmrb" comment
+ * when there is no .app.toml (fmrb_app_meta.h), packed as
  * [count u8] then per key [klen u8][key][vlen u16 LE][value]; "" when the
  * file has neither form. Same reader as the mruby binding and the spawner.
  * The buffer is in PSRAM on the boards; an .app.toml packs to a few hundred
