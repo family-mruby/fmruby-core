@@ -62,6 +62,7 @@ class PianoApp < FmrbApp
   def on_create
     Log.info("Piano app started")
     @audio = FmrbAudio.new(self)
+    @panel_hits = FmrbUI::HitAreas.new
     draw_all
   end
 
@@ -112,62 +113,23 @@ class PianoApp < FmrbApp
     @channel == 0 || @channel == 1
   end
 
-  # Handle click on control panel
+  # Handle click on control panel (the buttons draw_panel registered)
   def handle_panel_click(mx, my)
-    x0 = 0
-    y0 = 0
-    btn_h = 12
-    btn_y = y0 + 2
-
-    # Row 1: Channel buttons
-    bx = x0 + 2
-    i = 0
-    while i < 4
-      bw = (i < 2) ? 18 : 22
-      if mx >= bx && mx < bx + bw && my >= btn_y && my < btn_y + btn_h
-        @channel = i
-        @active_key = -1
-        draw_all
-        return
-      end
-      bx += bw + 2
-      i += 1
+    b = @panel_hits.at(mx, my)
+    return unless b
+    i = b[5]
+    case b[0]
+    when :ch
+      @channel = i
+      @active_key = -1
+    when :sw
+      return unless pulse_ch?
+      @sweep_dir = i
+    when :spd
+      return unless pulse_ch? && @sweep_dir != 0
+      @sweep_spd = i
     end
-
-    # Row 2: Sweep direction
-    btn_y2 = y0 + 16
-    bx = x0 + 2
-    # Label "Sw:"
-    bx += 18
-    i = 0
-    while i < 3
-      bw = 22
-      if mx >= bx && mx < bx + bw && my >= btn_y2 && my < btn_y2 + btn_h
-        if pulse_ch?
-          @sweep_dir = i
-          draw_all
-        end
-        return
-      end
-      bx += bw + 2
-      i += 1
-    end
-
-    # Sweep speed
-    bx += 6
-    i = 0
-    while i < 3
-      bw = 12
-      if mx >= bx && mx < bx + bw && my >= btn_y2 && my < btn_y2 + btn_h
-        if pulse_ch? && @sweep_dir != 0
-          @sweep_spd = i
-          draw_all
-        end
-        return
-      end
-      bx += bw + 2
-      i += 1
-    end
+    draw_all
   end
 
   # Draw everything
@@ -190,6 +152,7 @@ class PianoApp < FmrbApp
     y0 = 0
     btn_h = 12
     btn_y = y0 + 2
+    @panel_hits.clear
 
     # Row 1: Channel select
     bx = x0 + 2
@@ -199,6 +162,7 @@ class PianoApp < FmrbApp
       col = (i == @channel) ? COL_BTN_ON : COL_BTN
       @gfx.fill_rect(bx, btn_y, bw, btn_h, col)
       @gfx.draw_text(bx + 2, btn_y + 2, CH_LABELS[i], COL_TEXT)
+      @panel_hits.add(:ch, bx, btn_y, bw, btn_h, i)
       bx += bw + 2
       i += 1
     end
@@ -222,6 +186,7 @@ class PianoApp < FmrbApp
       end
       @gfx.fill_rect(bx, btn_y2, bw, btn_h, col)
       @gfx.draw_text(bx + 2, btn_y2 + 2, SW_LABELS[i], COL_TEXT)
+      @panel_hits.add(:sw, bx, btn_y2, bw, btn_h, i)
       bx += bw + 2
       i += 1
     end
@@ -240,6 +205,7 @@ class PianoApp < FmrbApp
       end
       @gfx.fill_rect(bx, btn_y2, bw, btn_h, col)
       @gfx.draw_text(bx + 3, btn_y2 + 2, SPD_LABELS[i], COL_TEXT)
+      @panel_hits.add(:spd, bx, btn_y2, bw, btn_h, i)
       bx += bw + 2
       i += 1
     end

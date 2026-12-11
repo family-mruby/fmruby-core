@@ -13,6 +13,7 @@ class NtscColorTestApp < FmrbApp
     @w = @user_area_width
     @h = @user_area_height
     @status_h = 12
+    @adjust_hits = FmrbUI::HitAreas.new
     draw_page
   end
 
@@ -194,22 +195,27 @@ class NtscColorTestApp < FmrbApp
     btn_w = 50
     btn_h = 30
 
+    @adjust_hits.clear
     # [-16] button
     @gfx.fill_rect(10, btn_y, btn_w, btn_h, 0xE0)
     @gfx.set_text_size(2)
     @gfx.draw_text(18, btn_y + 6, "-16", 0xFF, 0xE0)
+    @adjust_hits.add(:adjust, 10, btn_y, btn_w, btn_h, -16)
 
     # [-1] button
     @gfx.fill_rect(70, btn_y, btn_w, btn_h, 0xE0)
     @gfx.draw_text(82, btn_y + 6, "-1", 0xFF, 0xE0)
+    @adjust_hits.add(:adjust, 70, btn_y, btn_w, btn_h, -1)
 
     # [+1] button
     @gfx.fill_rect(130, btn_y, btn_w, btn_h, 0x1C)
     @gfx.draw_text(140, btn_y + 6, "+1", 0xFF, 0x1C)
+    @adjust_hits.add(:adjust, 130, btn_y, btn_w, btn_h, 1)
 
     # [+16] button
     @gfx.fill_rect(190, btn_y, btn_w, btn_h, 0x1C)
     @gfx.draw_text(196, btn_y + 6, "+16", 0xFF, 0x1C)
+    @adjust_hits.add(:adjust, 190, btn_y, btn_w, btn_h, 16)
 
     # Preview bar
     bar_y = btn_y + btn_h + 10
@@ -219,22 +225,11 @@ class NtscColorTestApp < FmrbApp
     @gfx.fill_rect(10, bar_y, fill_w, 10, 0xFF)
   end
 
+  # The buttons draw_adjust_ui registered; their data is the step.
   def handle_adjust_click(x, y)
-    btn_y = 80
-    btn_h = 30
-    return unless y >= btn_y && y < btn_y + btn_h
-
-    delta = 0
-    if x >= 10 && x < 60
-      delta = -16
-    elsif x >= 70 && x < 120
-      delta = -1
-    elsif x >= 130 && x < 180
-      delta = 1
-    elsif x >= 190 && x < 240
-      delta = 16
-    end
-    return if delta == 0
+    b = @adjust_hits.at(x, y)
+    return unless b
+    delta = b[5]
 
     if @page == 6
       @output_level = [[@output_level + delta, 0].max, 255].min
