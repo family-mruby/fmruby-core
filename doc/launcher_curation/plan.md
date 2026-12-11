@@ -58,6 +58,8 @@
   自動の回収の後に戻るか (ゴミか、溜まるか) を確かめる (instruction_l5h.md)。
 - KH1 (2026-12-11 ユーザ): keep_home の控えと書き戻しに /app/usr を足す (ストアから入れたアプリが焼き直しで消えないように)。
   Spinel への切り替えで P4 の区画が変わり、どの P4 の端末も keep_home が一度要るため。
+- KH1 (済、report/kh1.md): シリアルの keep_home (MCP の serial も) が /app/usr も控えて書き戻す。像にも同じ名前があれば
+  端末の物の app_version が新しいときだけ端末の物。控えは S3 で 16 秒 (/home だけの 2 倍強)。WiFi と read_flash の経路は /home だけ (残件)。
 - L5 (済、止まった): Modern のデスクトップを Spinel にする (L2 で Modern の VM プールが +7.2 KB。問題が無ければ Spinel に、2026-12-10 ユーザ)
 - L3 (済): wasm の hello 4 本を消す (回帰の道具・SDK の案内の付け替え)。L2 の後
 - L4: BASIC app demo の作り直し
