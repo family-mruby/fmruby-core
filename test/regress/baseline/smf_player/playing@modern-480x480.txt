@@ -5,24 +5,6 @@
 sprite_clip 1 11 278 188
 composite_regions [0,0,0,0,4,4,1,276,0,276,0,4,4,1,0,196,0,196,4,4,1,276,196,276,196,4,4,1,4,0,4,0,272,4,0,4,196,4,196,272,4,0,0,4,0,4,280,192,0]
 fill_rect 1 11 278 188 #FF
-gfxblock 1 {w:280,h:200}
-fill_round_rect 0 0 280 11 4 #C5
-fill_rect 0 4 280 7 #C5
-fill_rect 3 3 9 1 #FF
-fill_rect 3 5 9 1 #FF
-fill_rect 3 7 9 1 #FF
-text 15 2 "SMF Player" #FF defaultx1
-fill_circle 274 5 3 #FF
-draw_round_rect 0 0 280 200 4 #60
-gfxblock 2 {w:280,h:200}
-draw_line 0 0 2 0 #01
-draw_line 0 1 0 2 #01
-draw_line 277 0 279 0 #01
-draw_line 279 1 279 2 #01
-draw_line 0 197 0 199 #01
-draw_line 1 199 2 199 #01
-draw_line 279 197 279 199 #01
-draw_line 277 199 278 199 #01
 fill_rect 1 13 270 10 #EE
 text 3 14 "a_very_long_name_of_a_standard_midi_file_song.mid" #FF bg=#EE defaultx1
 text 3 24 "bach_polonaise_bwv117a.mid" #00 bg=#FF defaultx1
@@ -84,8 +66,6 @@ textm 238 175 "APU" #FF x1
 present
 == key enter
 fill_rect 1 11 278 188 #FF
-gfxblock 1 again
-gfxblock 2 again
 fill_rect 1 13 270 10 #EE
 text 3 14 "a_very_long_name_of_a_standard_midi_file_song.mid" #FF bg=#EE defaultx1
 text 3 24 "bach_polonaise_bwv117a.mid" #00 bg=#FF defaultx1
@@ -136,8 +116,6 @@ present
 == run 600 ms
 == click 101,179
 fill_rect 1 11 278 188 #FF
-gfxblock 1 again
-gfxblock 2 again
 fill_rect 1 13 270 10 #EE
 text 3 14 "a_very_long_name_of_a_standard_midi_file_song.mid" #FF bg=#EE defaultx1
 text 3 24 "bach_polonaise_bwv117a.mid" #00 bg=#FF defaultx1
@@ -187,8 +165,6 @@ textm 238 175 "APU" #FF x1
 present
 == click 247,179
 fill_rect 1 11 278 188 #FF
-gfxblock 1 again
-gfxblock 2 again
 fill_rect 1 13 270 10 #EE
 text 3 14 "a_very_long_name_of_a_standard_midi_file_song.mid" #FF bg=#EE defaultx1
 text 3 24 "bach_polonaise_bwv117a.mid" #00 bg=#FF defaultx1
@@ -248,8 +224,6 @@ present
 == update
 == click 255,193
 fill_rect 1 11 278 188 #FF
-gfxblock 1 again
-gfxblock 2 again
 fill_rect 1 13 270 10 #EE
 text 3 14 "a_very_long_name_of_a_standard_midi_file_song.mid" #FF bg=#EE defaultx1
 text 3 24 "bach_polonaise_bwv117a.mid" #00 bg=#FF defaultx1
@@ -317,8 +291,6 @@ textm 246 189 "Own" #FF x1
 present
 == click 23,193
 fill_rect 1 11 278 188 #FF
-gfxblock 1 again
-gfxblock 2 again
 fill_rect 1 13 270 10 #EE
 text 3 14 "a_very_long_name_of_a_standard_midi_file_song.mid" #FF bg=#EE defaultx1
 text 3 24 "bach_polonaise_bwv117a.mid" #00 bg=#FF defaultx1

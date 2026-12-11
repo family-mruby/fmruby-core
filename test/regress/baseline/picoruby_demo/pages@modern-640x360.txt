@@ -23,24 +23,6 @@ fill_ellipse 191 104 30 15 #0F
 draw_triangle 166 159 191 129 216 159 #E8
 text 159 164 "composed" #49 bg=#FF defaultx1
 fill_rect 1 201 298 12 #B6
-gfxblock 1 {w:300,h:214}
-fill_round_rect 0 0 300 11 4 #C5
-fill_rect 0 4 300 7 #C5
-fill_rect 3 3 9 1 #FF
-fill_rect 3 5 9 1 #FF
-fill_rect 3 7 9 1 #FF
-text 15 2 "PicoRuby demo" #FF defaultx1
-fill_circle 294 5 3 #FF
-draw_round_rect 0 0 300 214 4 #60
-gfxblock 2 {w:300,h:214}
-draw_line 0 0 2 0 #01
-draw_line 0 1 0 2 #01
-draw_line 297 0 299 0 #01
-draw_line 299 1 299 2 #01
-draw_line 0 211 0 213 #01
-draw_line 1 213 2 213 #01
-draw_line 299 211 299 213 #01
-draw_line 297 213 298 213 #01
 fill_rect 1 201 12 12 #60
 draw_rect 1 201 12 12 #60
 textm 4 203 "<" #FF x1
@@ -85,8 +67,6 @@ fill_arc 181 113 35 45 270 522 #0F
 text 169 109 "70%" #00 bg=#FF defaultx1
 text 157 169 "progress" #49 bg=#FF defaultx1
 fill_rect 1 201 298 12 #B6
-gfxblock 1 again
-gfxblock 2 again
 fill_rect 1 201 12 12 #60
 draw_rect 1 201 12 12 #60
 textm 4 203 "<" #FF x1
@@ -128,8 +108,6 @@ text 9 39 "Size 2: Hi!" #0C bg=#FF defaultx2
 text 9 63 "Size 3" #E8 bg=#FF defaultx3
 text 9 97 "Sz 4" #C0 bg=#FF defaultx4
 fill_rect 1 201 298 12 #B6
-gfxblock 1 again
-gfxblock 2 again
 fill_rect 1 201 12 12 #60
 draw_rect 1 201 12 12 #60
 textm 4 203 "<" #FF x1
@@ -172,8 +150,6 @@ text 9 57 "0123456789 !?@\#$%" #0C bg=#FF defaultx1
 text 9 73 "ABCDEFGHIJKLMNOPQRSTUVWXYZ" #00 bg=#FF defaultx1
 text 9 89 "abcdefghijklmnopqrstuvwxyz" #00 bg=#FF defaultx1
 fill_rect 1 201 298 12 #B6
-gfxblock 1 again
-gfxblock 2 again
 fill_rect 1 201 12 12 #60
 draw_rect 1 201 12 12 #60
 textm 4 203 "<" #FF x1
@@ -217,8 +193,6 @@ text 9 69 "12px (efont): こんにちは、世界！" #00 bg=#FF ja12x1
 text 9 85 "日本語ひらがなカタカナ漢字" #C0 bg=#FF ja12x1
 text 9 101 "abcdefghijklmnopqrstuvwxyz" #49 bg=#FF ja12x1
 fill_rect 1 201 298 12 #B6
-gfxblock 1 again
-gfxblock 2 again
 fill_rect 1 201 12 12 #60
 draw_rect 1 201 12 12 #60
 textm 4 203 "<" #FF x1

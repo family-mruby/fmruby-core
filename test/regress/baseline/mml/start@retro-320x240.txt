@@ -25,23 +25,5 @@ fill_rect 9 163 160 15 #25
 text 15 167 "l Loop: off" #FF defaultx1
 fill_rect 9 181 160 15 #25
 text 15 185 "space Stop" #FF defaultx1
-gfxblock 1 {w:178,h:214}
-fill_round_rect 0 0 178 11 4 #C5
-fill_rect 0 4 178 7 #C5
-fill_rect 3 3 9 1 #FF
-fill_rect 3 5 9 1 #FF
-fill_rect 3 7 9 1 #FF
-text 15 2 "MML" #FF defaultx1
-fill_circle 172 5 3 #FF
-draw_round_rect 0 0 178 214 4 #60
-gfxblock 2 {w:178,h:214}
-draw_line 0 0 2 0 #01
-draw_line 0 1 0 2 #01
-draw_line 175 0 177 0 #01
-draw_line 177 1 177 2 #01
-draw_line 0 211 0 213 #01
-draw_line 1 213 2 213 #01
-draw_line 177 211 177 213 #01
-draw_line 175 213 176 213 #01
 present
 == update
