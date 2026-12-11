@@ -8,7 +8,7 @@ debug_mode = true
 # Retro: one radio on the S3, so false really does keep the radio down --
 # BLE never starts, and WiFi can have the radio instead. Start BLE later
 # from the desktop menu when you need the console. (On Modern the same key
-# only withholds the BLE service; see config/system_conf_tab5.toml.)
+# only withholds the BLE service; see config/boards/tab5/system_conf.toml.)
 ble_auto_start = true # false = keep BLE off at boot; saves ~75KB internal RAM
 mouse_scale_x = 1.0
 mouse_scale_y = 1.0

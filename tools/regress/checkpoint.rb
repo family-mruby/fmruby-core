@@ -147,7 +147,7 @@ module Regress
                 "dir_color" => 0xFC }.freeze
     # its language (the first program's is "en", as every config ships)
     LANGUAGE_C = "ja"
-    # the light theme every config/system_conf_* ships (the first program's)
+    # the light theme every config/boards/*/system_conf.toml ships (the first program's)
     THEME_A = { "menu_bg" => 0xC5, "border" => 0x60, "window_bg" => 0xFF }.freeze
     # the colour ckpt_window gives its second FmrbUI label with bg:
     CHOSEN_BG = 0x92
@@ -610,7 +610,7 @@ module Regress
         FileUtils.rm_rf(home)
         FileUtils.mkdir_p(%w[user/etc cache].map { |d| File.join(home, d) })
         seed = File.join(CORE, "native", "build", "root", "etc", "system_conf.toml")
-        seed = File.join(CORE, "config", "system_conf_native.toml") unless File.exist?(seed)
+        seed = File.join(CORE, "config", "boards", "native", "system_conf.toml") unless File.exist?(seed)
         theme = "[theme]\n" + THEME_C.map { |k, v| format("%s = 0x%02X\n", k, v) }.join
         conf = File.read(seed).sub(/^\[theme\]\n(?:[a-z_]+ *=.*\n)+/, theme)
         raise Failure, "window theme: no [theme] section in #{seed}" unless conf.include?(theme)

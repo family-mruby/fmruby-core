@@ -4,7 +4,7 @@
 # not only when cmake reconfigures.
 #
 # Why this exists: system_conf.toml and its factory copy are not in git.
-# rake build:esp32 writes them from config/system_conf_<chip>.toml into the
+# rake build:esp32 writes them from config/boards/<board>/system_conf.toml into the
 # build's own fmrb_etc/ before it calls idf.py, so the rake path is always
 # right -- but a plain "idf.py build" produced an image with no settings at
 # all on a fresh checkout, or with the previous target's settings after
@@ -35,20 +35,20 @@ set(FACTORY "${ETC_DIR}/system_conf.factory.toml")
 # rather than shipping the wrong settings.
 if(IDF_TARGET STREQUAL "esp32p4")
     if(FMRB_HW_TARGET STREQUAL "NARYAv4")
-        set(EXPECTED "${SRC_DIR}/config/system_conf_naryav4.toml")
+        set(EXPECTED "${SRC_DIR}/config/boards/naryav4/system_conf.toml")
     elseif(FMRB_HW_TARGET STREQUAL "COREP4X")
-        set(EXPECTED "${SRC_DIR}/config/system_conf_corep4x.toml")
+        set(EXPECTED "${SRC_DIR}/config/boards/corep4x/system_conf.toml")
     else()
-        set(EXPECTED "${SRC_DIR}/config/system_conf_tab5.toml")
+        set(EXPECTED "${SRC_DIR}/config/boards/tab5/system_conf.toml")
     endif()
 elseif(FMRB_HW_TARGET STREQUAL "ATOM_DISPLAY")
-    set(EXPECTED "${SRC_DIR}/config/system_conf_atom_display.toml")
+    set(EXPECTED "${SRC_DIR}/config/boards/atom_display/system_conf.toml")
 elseif(FMRB_HW_TARGET STREQUAL "ATOMS3R")
-    set(EXPECTED "${SRC_DIR}/config/system_conf_atoms3r.toml")
+    set(EXPECTED "${SRC_DIR}/config/boards/atoms3r/system_conf.toml")
 elseif(FMRB_HW_TARGET STREQUAL "STICKS3")
-    set(EXPECTED "${SRC_DIR}/config/system_conf_sticks3.toml")
+    set(EXPECTED "${SRC_DIR}/config/boards/sticks3/system_conf.toml")
 else()
-    set(EXPECTED "${SRC_DIR}/config/system_conf_naryav3.toml")
+    set(EXPECTED "${SRC_DIR}/config/boards/naryav3/system_conf.toml")
 endif()
 
 set(HINT "Run 'rake build:esp32' (it stages these before calling idf.py) rather than idf.py directly.")

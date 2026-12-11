@@ -1,7 +1,7 @@
 system_name = "Family mruby OS"
 display_width = 320
 display_height = 240
-# The NARYA v3's margins (system_conf_naryav3.toml), so the desktop is the
+# The NARYA v3's margins (boards/naryav3/system_conf.toml), so the desktop is the
 # S3's 318x224: what fits on its screen (desktop icons, dialogs) fits here.
 display_margin_x = 2
 display_margin_y = 16

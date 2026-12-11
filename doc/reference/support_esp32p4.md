@@ -102,9 +102,9 @@ IDF 非依存でそのまま有効。
 
 - `Rakefile`: `set_target:esp32` / `build:esp32` を Retro=esp32s3 / Modern(NARYAv4)=esp32p4 で切替。`hw_config` に `NARYAv4` を追加し P4 用 config を選択。
 - 追加した config（Tab5相当: Flash 16MB / PSRAM 32MB、無線はC6前提で BT/WiFi 無効）:
-  - `config/sdkconfig.defaults.tab5`
+  - `config/boards/tab5/sdkconfig.defaults`
   - `config/partitions_p4_common.csv`
-  - `config/system_conf_tab5.toml`
+  - `config/boards/tab5/system_conf.toml`
 - sdkconfig は実機（PSRAM速度、パーティション等）に合わせ menuconfig での調整が必要。
 
 既知の未対応（次段階のポーティング作業）:
@@ -173,7 +173,7 @@ Modern コンテナ（`espressif/idf:v6.0.1` ベース、ローカルタグ `esp
 
 2. **kernel 起動待ちタイムアウト**: `display_local_task` がトランスポートの受信側を実装していなかった。`fmrb_hal_link_local_receive_cmd` でコマンドをポーリングし、msgpack でパースして ACK を返す実装を追加（VERSION/INIT_DISPLAY/GA_VERSION/DEFINE_PROG 対応）。
 
-3. **PSRAM 速度**: DSI DPI フレームバッファの帯域が足りず画面がアンダーランしていた。`CONFIG_SPIRAM_SPEED_200M` は `CONFIG_IDF_EXPERIMENTAL_FEATURES=y` が前提になっていたため、`config/sdkconfig.defaults.tab5` に追加して 200MHz を有効化。
+3. **PSRAM 速度**: DSI DPI フレームバッファの帯域が足りず画面がアンダーランしていた。`CONFIG_SPIRAM_SPEED_200M` は `CONFIG_IDF_EXPERIMENTAL_FEATURES=y` が前提になっていたため、`config/boards/tab5/sdkconfig.defaults` に追加して 200MHz を有効化。
 
 4. **パネル型番の誤認識（主因）**: `lgfx_tab5.hpp` を当初 ST7123 でハードコードしていたが、実機は **ILI9881C**（Tab5 は生産時期でパネルが異なる。背面ラベルで確認）。M5GFX.cpp の Tab5 検出コードを参照し、以下に修正:
    - `Bus_DSI`: lane_mbps 1040 → **900**

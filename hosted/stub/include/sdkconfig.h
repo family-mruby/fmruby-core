@@ -4,7 +4,7 @@
  * The vendored kernel is ESP-IDF's copy, so its sources and the esp_additions
  * we vendor with it read CONFIG_* directly. There is no Kconfig here: this file
  * pins the handful of switches those sources actually look at, to the values the
- * Linux simulation build resolves them to (config/sdkconfig.defaults.linux plus
+ * Linux simulation build resolves them to (config/boards/linux/sdkconfig.defaults plus
  * the IDF defaults it inherits).
  *
  * Anything not listed here is deliberately absent: the kernel treats an

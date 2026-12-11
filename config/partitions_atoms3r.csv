@@ -11,7 +11,7 @@
 # of the 8MB flash, 0x800000). The storage image still fits, with about
 # 790 KB left for /home. The full Retro storage tree does not fit there; what
 # this board leaves out of its image is listed in
-# config/storage_exclude_atoms3r.txt (storage_exclude_sticks3.txt).
+# config/boards/atoms3r/storage_exclude.txt (boards/sticks3/storage_exclude.txt).
 #
 # 2026-12-08 (doc/picoruby_sync/report/y4d.md): the picoruby/mruby upstream
 # sync grew the firmware by about 200 KB and left 3% free (152 KB). These

@@ -111,7 +111,7 @@ namespace :native do
       mkdir_p File.dirname(dest)
       cp File.join(ROOT_DIR, f), dest
     end
-    conf = File.join(ROOT_DIR, "config/system_conf_native.toml")
+    conf = File.join(ROOT_DIR, "config/boards/native/system_conf.toml")
     cp conf, File.join(etc, "system_conf.toml")
     cp conf, File.join(etc, "system_conf.factory.toml")
     cp File.join(ROOT_DIR, "config/services_native.toml"), File.join(etc, "services.toml")
@@ -452,7 +452,7 @@ namespace :native do
 
   # The release system_conf differs from the development one in these keys
   # only (doc/linux_native/report/l3c.md); comments may differ.
-  NATIVE_RELEASE_CONF = "config/system_conf_native_release.toml"
+  NATIVE_RELEASE_CONF = "config/boards/native_release/system_conf.toml"
   NATIVE_RELEASE_CONF_KEYS = %w[debug_mode zenoh_router debugd keyboard_layout].freeze
 
   def native_check_release_conf!(dev, release)
@@ -466,7 +466,7 @@ namespace :native do
     return if a == b
     extra = (b - a).first(3)
     missing = (a - b).first(3)
-    abort "native:root: #{NATIVE_RELEASE_CONF} drifted from system_conf_native.toml beyond " \
+    abort "native:root: #{NATIVE_RELEASE_CONF} drifted from boards/native/system_conf.toml beyond " \
           "#{NATIVE_RELEASE_CONF_KEYS.join(', ')} (only in release: #{extra.inspect}, only in development: #{missing.inspect})"
   end
 
@@ -512,7 +512,7 @@ namespace :native do
     # The package's system_conf is the release one (L3c): the development
     # file's settings but for NATIVE_RELEASE_CONF_KEYS.
     release = File.join(ROOT_DIR, NATIVE_RELEASE_CONF)
-    native_check_release_conf!(File.join(ROOT_DIR, "config/system_conf_native.toml"), release)
+    native_check_release_conf!(File.join(ROOT_DIR, "config/boards/native/system_conf.toml"), release)
     %w[system_conf.toml system_conf.factory.toml].each { |n| cp release, File.join(root, "etc", n) }
     puts "native:root: #{files.length} tracked files + etc, machines, help, Asterism messages -> #{root}"
   end

@@ -95,7 +95,7 @@ P4-Nano は、ビルドが作った像 (`build/storage.bin`) の使っている�
 - 大きい物 (P4-Nano): F1 の長文ヘルプ `/help` (268 ファイル、中身 836 KB、ブロックで約 1.5 MB。2026-11-27 から言語ごとに
   1 つの本文と索引の 5 ファイル、中身 844 KB、見積もりで約 0.95 MB。doc/release_3_1/report/r2.md)、同梱のアプリ `/app`、
   本体の部品 `/usr/share` (転送のアプリ約 0.2 MB を含む)。小さいファイルが多いほど、4 KB のブロックとフォルダの目録の
-  分だけ中身より大きくなる。StickS3・AtomS3R はヘルプ・ゲーム・デモを入れない (`storage_exclude_atoms3r.txt`)。
+  分だけ中身より大きくなる。StickS3・AtomS3R はヘルプ・ゲーム・デモを入れない (`boards/atoms3r/storage_exclude.txt`)。
 - 実機は、ここに利用者のファイル (/home) と、古い像から残った本体のファイル・実行時のキャッシュが足される。
   app_sync は最後に、像に無い本体の領域のファイルを数と大きさで出し、`PRUNE=1` のときだけ消す (2026-11-26)。
   2026-11-26 の P4-Nano は、辞書 (/home に 1 MB) を含めて空き 8 KB だった。
@@ -120,14 +120,14 @@ P4-Nano は、ビルドが作った像 (`build/storage.bin`) の使っている�
 ## 6. Retro (NARYA v3) の storage から外すアプリ (2026-12-02 決定)
 
 決定 (ユーザ、2026-12-02): `app/modern`・`app/debug`・Body Sound と IMU Graph・計測用 (pybench・gpio_viewer) を
-外した (`config/storage_exclude_naryav3.txt`)。SDK の tour は 4 言語とも残す。i2c_kbd と led_matrix は
+外した (`config/boards/naryav3/storage_exclude.txt`)。SDK の tour は 4 言語とも残す。i2c_kbd と led_matrix は
 NARYA v3 につなぐ口があるので残す。pub/sub の見本と hello は残す。下の表は決める前の案のまま残す。
 
 背景: 全部を焼いた直後の NARYA v3 で、デスクトップがランチャーの一覧を作るところ (/app の走査) で
 NoMemoryError になり、起動しなくなった (VM プール 800 KB)。一覧の作り方は直した (launcher.rb の
 `settle_scanned_apps` と、索引の読み書きを少しずつにしたこと)。これとは別に、Retro で動かない・意味の無い
 アプリを Retro の像から外すと、走査も一覧も軽くなる。下は**案**で、決めるのはユーザ。外す先は
-`config/storage_exclude_naryav3.txt` (ファイルは git と sim に残り、要るときは WiFi で送れる)。
+`config/boards/naryav3/storage_exclude.txt` (ファイルは git と sim に残り、要るときは WiFi で送れる)。
 
 | アプリ (flash/ からのパス) | 理由 | 案 |
 |---|---|---|
@@ -144,14 +144,14 @@ NoMemoryError になり、起動しなくなった (VM プール 800 KB)。一�
 
 決定 (ユーザ、2026-12-08): StickS3・AtomS3R は区画を factory 0x630000・storage 1,792 KB に見直した
 (doc/picoruby_sync/report/y4d.md) のに合わせ、窓を開くアプリとそれだけが使う物を像から外した
-(`storage_exclude_atoms3r.txt`・`_sticks3.txt`): `app/tool` の画面のツール (gpio_viewer・image_viewer・nsf_player・
+(`boards/atoms3r/storage_exclude.txt`・`boards/sticks3/`): `app/tool` の画面のツール (gpio_viewer・image_viewer・nsf_player・
 picorabbit・receiving・serial_terminal・smf_player・sprite_editor)、`app/rust`・`zig`・`c`・`basic`・`python`・`lua`・
 `modern`、`usr/share/basic`・`imu`・`sprites`・`picorabbit`。この 2 機種はデスクトップが無く startup_app だけを動かす
 ので、窓を開くアプリはもともと開けない。起動アプリの `app/tool/welcome.app.rb` は残す。/home の空きは約 200 KB から
 約 680 KB に戻った (git の木と生成物で 448 ブロック中 277、y4d と同じ数え方)。
 
 StickS3・AtomS3R (画面なし、1 つのアプリだけ) は game・demo・debug・tinygo を外し済み
-(`storage_exclude_atoms3r.txt`・`_sticks3.txt`)。残っている物で意味の無いもの (案): `app/modern/` の残り
+(`boards/atoms3r/storage_exclude.txt`・`boards/sticks3/`)。残っている物で意味の無いもの (案): `app/modern/` の残り
 (imu・mic_spectrum・video_play。StickS3 の IMU は画面のアプリでなく本体の機能で使う)、`app/basic/`・
 `app/lua/`・`app/python/`・`app/c/`・`app/rust/`・`app/zig/` の窓を開く見本、`app/tool/` の画面のツール
 (image_viewer・sprite_editor・picorabbit・nsf_player・smf_player・serial_terminal・welcome)。

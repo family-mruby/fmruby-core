@@ -129,7 +129,7 @@ MRuby::CrossBuild.new('family-mruby-native') do |conf|
   # for its unix platform (ZENOH_LINUX, the gem's default for this build name)
   # and polled from Ruby, its TCP link the gem's own (src/zp_tcp_posix.c).
   # The router is the machine's zenoh_router setting
-  # (config/system_conf_native.toml: tcp/127.0.0.1:7447).
+  # (config/boards/native/system_conf.toml: tcp/127.0.0.1:7447).
   #
   # TLS links (tls/<host>:<port>, mutual TLS with the console's credentials
   # in /home/asterism, as on ESP32: doc/linux_native/report/l19.md) on the

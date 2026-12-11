@@ -1,14 +1,19 @@
-# Linux simulation config for a Modern (ESP32-P4) target.
-#
-# Selected by the Rakefile when FMRB_HW_TARGET is a P4 board (TAB5 / NARYAv4),
-# so the sim runs at the same framebuffer size as the real Modern hardware and
-# its UI can be checked here. Everything else matches system_conf_linux.toml --
-# this is still the SDL2 simulation, not the Tab5 panel.
-#
-# Note: graphics-audio remembers the framebuffer size in
-# flash/etc/display_conf_linux.txt and applies a changed size on the NEXT boot,
-# so the first run after switching targets still comes up at the old size.
-system_name = "Family mruby OS (Modern sim)"
+# Settings the installed native package ships (doc/linux_native/, L3c):
+# rake native:root stages this, not boards/native/system_conf.toml, as the package's
+# first-start /etc/system_conf.toml (and the factory copy). It is the
+# development file with what a release wants instead -- keep the two in step
+# and the difference to these lines (rake native:root checks it):
+#   debug_mode    false (no periodic debug statistics in the log)
+#   zenoh_router  empty (the user names their router; nothing is assumed)
+#   debugd        false (no remote app control unless the user turns it on;
+#                 the package then listens on 127.0.0.1 only)
+#   keyboard_layout  auto (Linux's layout -- the user's Plasma setting, else
+#                 /etc/default/keyboard -- until the user picks one in
+#                 Config; the development file keeps jp, its keyboard's)
+system_name = "Family mruby OS (Native)"
+# The screen size is the machine definition's ([screen] form), not these two:
+# 426x240, 320x240 (Retro's size) or 640x360, for one run
+# `family-mruby --set screen.form=320x240` (see --help).
 display_width = 426
 display_height = 240
 display_margin_x = 0
@@ -16,13 +21,26 @@ display_margin_y = 0
 default_user_app_width = 386
 default_user_app_height = 180
 display_mode = "sdl2" # SDL2 window, Linux simulation (ntsc_ipc / spi_direct / headless / tab5_dsi / sdl2 / atom_display)
-debug_mode = true
+# How many app slots to hand out. The device targets leave this out and get
+# their build ceiling of 9; the hosted builds raise the ceiling to 32
+# (hosted/hosted.cmake), and say so here. Anything above the ceiling is
+# clamped with a warning at boot.
+max_apps = 32
+# Where Asterism / Zenoh apps find the router when /home/asterism/config.toml
+# does not name one (doc/ruby_asterism; FmrbAsterism.settings). Empty: the
+# user sets it (Config, or this file).
+zenoh_router = ""
+debug_mode = false
+# The remote debugger (start, kill and inspect apps over TCP 5565, with no
+# authentication). Off here; when turned on, this build listens on
+# 127.0.0.1 only -- reach it from another machine through an ssh forward.
+debugd = false
 mouse_scale_x = 0.5
 mouse_scale_y = 0.5
 # Rows one notch of the mouse wheel scrolls (1-20).
 wheel_lines = 3
 timezone = "JST-9"
-keyboard_layout = "jp" # "jp" or "us"
+keyboard_layout = "auto" # "auto" (Linux's), "jp" or "us"
 # Internal RAM (KB) a spawn must leave for the rest of the machine; a start
 # that would eat into this is refused with "Not enough memory". 30 is the
 # floor that keeps drivers and networking able to allocate. 0 disables the
@@ -36,6 +54,15 @@ keyboard_layout = "jp" # "jp" or "us"
 # that one (doc/reference/internal_ram_budget.md).
 app_spawn_margin_kb = 30
 language = "en" # "ja" or "en"
+
+# The keyboard-only desktop (machines with desktop.variant = "keys",
+# doc/linux_native): the key that opens the list of running apps --
+# modifiers and one key, "ctrl+tab", "alt+s", "ctrl+shift+f1" -- and how long
+# Esc is held (ms) to close the app in front, or, on the desktop itself, to
+# end the program on a machine with exit_key = "esc_long". A shorter press is
+# the app's own Esc.
+keys_switcher_key = "ctrl+tab"
+keys_esc_long_ms = 1000
 
 # The logo and the jingle at power-on. false skips both and saves about 2.7
 # seconds -- for a machine that exists to run one thing, the ceremony is not
@@ -77,18 +104,6 @@ startup_app_retries = 3
 # colour. Any .png in /home/backgrounds shows up in Config's list.
 wallpaper = ""
 
-# Kanji conversion in kana input (doc/kanji_input). With a dictionary at
-# kanji_dict, Space (or Henkan) after a reading shows candidates in a line at
-# the bottom of the screen; without the file, kana input is as it always was.
-# The simulation has no /sd: to try it, put the dictionary (rake kanji:dict)
-# under flash/home/ and point kanji_dict there, e.g. "/home/fmrb_kanji.dic".
-# kanji_convert = false turns conversion off with the file in place.
-# Without kanji_dict the machine uses /sd/dict/fmrb_kanji_4m.dic when it is
-# there and opens, and /sd/dict/fmrb_kanji.dic otherwise, chosen again when
-# either is placed or removed; with kanji_dict, that file only.
-# kanji_dict = "/sd/dict/fmrb_kanji.dic"
-# kanji_convert = true
-
 [theme]
 desktop_bg = 0xF6
 menu_bg = 0xC5
@@ -123,8 +138,7 @@ app = "default/inspector"
 
 # App categories hidden from the launcher (files stay on flash and remain
 # runnable from the editor, the file selector and debugd). Same list as the
-# device configs, so the simulation shows what a machine shows -- a demo or a
-# screenshot taken here is then the real thing.
+# device configs, so this build shows what a machine shows.
 [[launcher_exclude]]
 dir = "debug"
 

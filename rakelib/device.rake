@@ -283,7 +283,7 @@ namespace :flash do
     # Files of the system's part (/usr, /help, /lib, /boot, /bin,
     # /cache, the /app folders the image has) that the new image does not
     # have are listed at the end; PRUNE=1 deletes them. /home, /app/usr,
-    # /app/test, /mnt, /tmp, /var, /etc and what config/storage_exclude_*.txt
+    # /app/test, /mnt, /tmp, /var, /etc and what config/storage_exclude_common.txt and config/boards/*/storage_exclude.txt
     # leaves out are never touched (../tools/fmrb_rd_fs.rb).
     prune = ENV['PRUNE'] == "1" ? ["--prune"] : []
     flash_keep_tool("sync", host, "--storage-root", FLASH_KEEP_ROOT,

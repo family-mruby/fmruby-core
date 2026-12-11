@@ -1,4 +1,4 @@
-# A mouse on the 426x240 desktop with mouse_scale 0.5 (system_conf_native):
+# A mouse on the 426x240 desktop with mouse_scale 0.5 (config/boards/native/system_conf.toml):
 # the cursor starts at the centre, half a pixel per count with the fraction
 # kept, a click lands where its report moved, the wheel, the edge clamp.
 screen 426 240 base 426 240 scale 0.5 0.5

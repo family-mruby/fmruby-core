@@ -2,7 +2,7 @@
  * FreeRTOS configuration for the cooperative hosted port (wasm and native).
  *
  * The values follow ESP-IDF's generated FreeRTOSConfig.h as resolved by the
- * Linux simulation build (config/sdkconfig.defaults.linux), so that code
+ * Linux simulation build (config/boards/linux/sdkconfig.defaults), so that code
  * written against the device behaves the same here. The differences are listed
  * where they occur; the two that matter are:
  *

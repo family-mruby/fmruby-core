@@ -28,7 +28,7 @@ LINUX_SDKCONFIG = "#{LINUX_BUILD_DIR}/sdkconfig"
 ESP32_ETC_DIR = 'build/fmrb_etc'
 # idf.py arguments that put the Linux build in its own place.
 LINUX_IDF_ARGS = "-B #{LINUX_BUILD_DIR} -DSDKCONFIG=#{LINUX_SDKCONFIG} " \
-                 "-DSDKCONFIG_DEFAULTS=config/sdkconfig.defaults.linux"
+                 "-DSDKCONFIG_DEFAULTS=config/boards/linux/sdkconfig.defaults"
 
 # Developer's tts key (doc/user_extension/voice/report/secrets.md). A reflash
 # rewrites the storage image and with it /home, which kept wiping a key the
@@ -162,8 +162,8 @@ namespace :build do
     # the next boot, so the first sim run after switching targets still comes
     # up at the previous size.
     linux_conf = MODERN_HW_TARGETS.include?(HW_TARGET) ?
-                   'config/system_conf_linux_p4.toml' :
-                   'config/system_conf_linux.toml'
+                   'config/boards/linux_p4/system_conf.toml' :
+                   'config/boards/linux/system_conf.toml'
     cp linux_conf, 'flash/etc/system_conf.toml', verbose: true
     # Factory copy, never written at runtime: the kernel boots from this when
     # /etc/system_conf.toml is unreadable (e.g. power lost mid-save).
@@ -234,34 +234,34 @@ namespace :build do
     # Select sdkconfig.defaults based on HW target
     # All configs are under config/ directory
     hw_config = {
-      'ATOM_DISPLAY' => { chip: 'n8r8', sdkconfig: 'config/sdkconfig.defaults.atom_display',
-                          system_conf: 'config/system_conf_atom_display.toml' },
+      'ATOM_DISPLAY' => { chip: 'n8r8', sdkconfig: 'config/boards/atom_display/sdkconfig.defaults',
+                          system_conf: 'config/boards/atom_display/system_conf.toml' },
       # Family mruby Modern (ESP32-P4). TAB5 = M5Stack Tab5 (current dev
       # board); NARYAv4 = the dedicated P4 board being designed, brought up on
       # a Waveshare ESP32-P4-Nano + Olimex MIPI-HDMI. The two share the
       # partition table (both 16MB) but not the chip revision or the C6 wiring,
       # so they get their own sdkconfig/system_conf pair each.
       # cmake/check_storage_inputs.cmake mirrors this table -- change both.
-      'TAB5'         => { chip: 'esp32p4', sdkconfig: 'config/sdkconfig.defaults.tab5',
-                          system_conf: 'config/system_conf_tab5.toml' },
-      'NARYAv4'      => { chip: 'esp32p4', sdkconfig: 'config/sdkconfig.defaults.naryav4',
-                          system_conf: 'config/system_conf_naryav4.toml' },
+      'TAB5'         => { chip: 'esp32p4', sdkconfig: 'config/boards/tab5/sdkconfig.defaults',
+                          system_conf: 'config/boards/tab5/system_conf.toml' },
+      'NARYAv4'      => { chip: 'esp32p4', sdkconfig: 'config/boards/naryav4/sdkconfig.defaults',
+                          system_conf: 'config/boards/naryav4/system_conf.toml' },
       # M5Stack CoreP4X: the P4-Nano's chip revision and partitions, a 480x480
       # square touch panel (doc/corep4x/).
-      'COREP4X'      => { chip: 'esp32p4', sdkconfig: 'config/sdkconfig.defaults.corep4x',
-                          system_conf: 'config/system_conf_corep4x.toml' },
+      'COREP4X'      => { chip: 'esp32p4', sdkconfig: 'config/boards/corep4x/sdkconfig.defaults',
+                          system_conf: 'config/boards/corep4x/system_conf.toml' },
       # M5Stack AtomS3R (ESP32-S3, 8MB flash): draws on its own 128x128 LCD
       # and runs one app (doc/headless_s3/).
-      'ATOMS3R'      => { chip: 'esp32s3', sdkconfig: 'config/sdkconfig.defaults.atoms3r',
-                          system_conf: 'config/system_conf_atoms3r.toml' },
+      'ATOMS3R'      => { chip: 'esp32s3', sdkconfig: 'config/boards/atoms3r/sdkconfig.defaults',
+                          system_conf: 'config/boards/atoms3r/system_conf.toml' },
       # M5Stack StickS3 (ESP32-S3, 8MB flash): the AtomS3R's shape with a
       # 135x240 LCD. Same chip and partitions, so the same sdkconfig defaults
       # (which name partitions_atoms3r.csv).
-      'STICKS3'      => { chip: 'esp32s3', sdkconfig: 'config/sdkconfig.defaults.atoms3r',
-                          system_conf: 'config/system_conf_sticks3.toml' },
+      'STICKS3'      => { chip: 'esp32s3', sdkconfig: 'config/boards/atoms3r/sdkconfig.defaults',
+                          system_conf: 'config/boards/sticks3/system_conf.toml' },
     }
-    default_sdkconfig = 'config/sdkconfig.defaults.naryav3'
-    default_system_conf = 'config/system_conf_naryav3.toml'
+    default_sdkconfig = 'config/boards/naryav3/sdkconfig.defaults'
+    default_system_conf = 'config/boards/naryav3/system_conf.toml'
 
     sdkconfig_path = default_sdkconfig
     system_conf_path = default_system_conf

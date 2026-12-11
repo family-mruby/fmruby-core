@@ -37,7 +37,7 @@
 #   are the 640x360 ones at twice the size. Its sheets are in large/, made
 #   from the two sheets below by tools/mahjong_tilegen.rb --layout-sheets
 #   (whole-number scaling and quarter turns; boards leave large/ out).
-# - Retro (S3): its image leaves this app out (config/storage_exclude_naryav3.txt).
+# - Retro (S3): its image leaves this app out (config/boards/naryav3/storage_exclude.txt).
 #   A Retro sim keeps the whole tree, so the app still says it has no table.
 #
 # The tiles are sprite sheets (palette PNGs whose colours are RGB332 values;

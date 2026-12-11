@@ -213,7 +213,7 @@ target_link_options(core PRIVATE
 # server's job (rake wasm:serve for development).
 #
 # The packed tree is NOT the working flash/ directory: rake wasm:web stages
-# build/webflash from git-TRACKED flash/ content plus config/system_conf_wasm
+# build/webflash from git-TRACKED flash/ content plus config/boards/wasm/system_conf
 # .toml, so local-only files (flash_local/ overlay material, the generated
 # wifi.toml, anything untracked) can never reach the distributed bundle.
 target_link_options(core_web PRIVATE

@@ -1,7 +1,7 @@
-# What no board's storage image carries, beyond config/storage_exclude_*.txt.
+# What no board's storage image carries, beyond config/storage_exclude_common.txt and boards/*/storage_exclude.txt.
 #
 # Read by: the top-level CMakeLists.txt only, for every board (then
-# config/image_exclude_<target>.txt for the board, when there is one). That
+# config/boards/<target>/image_exclude.txt for the board, when there is one). That
 # makes build/storage.bin and build/storage_root, which rake flash:app_sync
 # compares with the board. tools/regress/targets.rb (image_carries?) reads it
 # for a tool that drives a board. Not read by: the simulator, the native
@@ -15,7 +15,7 @@
 # (ruby tools/fmrb_rd_fs.rb <IP> extra app/debug).
 #
 # An app that only Modern ships is listed here too: Retro's image does not
-# have it to begin with (storage_exclude_naryav3.txt).
+# have it to begin with (boards/naryav3/storage_exclude.txt).
 
 # Tools
 app/tool/smf_player.app.rb

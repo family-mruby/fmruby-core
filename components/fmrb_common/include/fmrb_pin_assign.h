@@ -77,7 +77,7 @@
 #define FMRB_PIN_I2S_DIN       GPIO_NUM_28
 
 // Radio: ESP32-C6 over SDIO. esp_hosted takes the lines from
-// config/sdkconfig.defaults.tab5; these name the same numbers for the pin
+// config/boards/tab5/sdkconfig.defaults; these name the same numbers for the pin
 // manager, which checks them against sdkconfig when it is built.
 #define FMRB_PIN_SDIO_CLK      GPIO_NUM_12
 #define FMRB_PIN_SDIO_CMD      GPIO_NUM_13
@@ -193,7 +193,7 @@
 #define FMRB_PIN_AUDIO_AMP_EN  GPIO_NUM_53
 
 // Radio: ESP32-C6 over SDIO. The lines belong to esp_hosted and are set in
-// config/sdkconfig.defaults.naryav4; these name the same numbers for the pin
+// config/boards/naryav4/sdkconfig.defaults; these name the same numbers for the pin
 // manager, which checks them against sdkconfig when it is built.
 #define FMRB_PIN_SDIO_CLK      GPIO_NUM_18
 #define FMRB_PIN_SDIO_CMD      GPIO_NUM_19
@@ -322,7 +322,7 @@
 #define FMRB_PIN_I2S_DIN       GPIO_NUM_5   // ES7210 (SDOUT1) -> P4
 
 // Radio: the Stamp-AddOn C6 over SDIO (slot 1). esp_hosted takes the lines
-// from config/sdkconfig.defaults.corep4x; these name the same numbers for the
+// from config/boards/corep4x/sdkconfig.defaults; these name the same numbers for the
 // pin manager, which checks them against sdkconfig when it is built.
 #define FMRB_PIN_SDIO_CLK      GPIO_NUM_43
 #define FMRB_PIN_SDIO_CMD      GPIO_NUM_44

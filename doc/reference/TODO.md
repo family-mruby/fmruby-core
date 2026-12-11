@@ -162,7 +162,7 @@ fmrb_remote_guard_sim.c。メモリの中だけの代役で、ESP32・ブラウ�
 (コントラスト比 約 2.3:1)。選んだ所の字は、テーマの字の色が強調色の上で 3:1 に届けばそのまま、届かなければテーマの色
 (text_light・window_bg・menu_bg・border・button、0x01 は除く) のうち一番離れるものにした (config_dialog.rb の
 `cfg_sel_text`)。Cyberpunk は黒 (window_bg、約 6.7:1)。Light (黒/ピンク 約 8.5:1)・Dark (白/灰 約 4.6:1) は今までどおり。
-ブラウザ版も同じテーマの値 (config/system_conf_wasm.toml) なので同じく黒になる。メニューのドロップダウンの選んだ項目も
+ブラウザ版も同じテーマの値 (config/boards/wasm/system_conf.toml) なので同じく黒になる。メニューのドロップダウンの選んだ項目も
 同じ組 (緑/マゼンタ) だが、これは別 (system_desktop.app.rb の DROPDOWN_TEXT)。
 
 ## sim のビルドを ESP32 と分け、古いビルドで起動しない (2026-11-16、ユーザ。今夜の作業の後に入れる) -- 済 (2026-11-17)

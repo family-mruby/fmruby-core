@@ -71,7 +71,7 @@ module ConfigDialogMixin
     # What the browser build ships with. It is here so the machine can name
     # the colours it is actually wearing: without it the browser's own default
     # matched no preset and this row read "light", and saving made that true.
-    # Keep in step with the [theme] block of config/system_conf_wasm.toml.
+    # Keep in step with the [theme] block of config/boards/wasm/system_conf.toml.
     "cyberpunk" => {
       desktop_bg: 0x00, menu_bg: 0x22, window_bg: 0x00, text: 0x1C,
       text_light: 0xFF, highlight: 0xE3, border: 0x0E, button: 0x46, dir_color: 0xFC

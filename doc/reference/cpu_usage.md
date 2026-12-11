@@ -104,7 +104,7 @@
   CONFIG_FREERTOS_RUN_TIME_STATS_USING_ESP_TIMER=y
   ```
 
-  `idf.py -B <dir>/build -DSDKCONFIG=<dir>/build/sdkconfig "-DSDKCONFIG_DEFAULTS=config/sdkconfig.defaults.naryav4;<dir>/stats.defaults" -DFMRB_HW_TARGET=NARYAv4 build`
+  `idf.py -B <dir>/build -DSDKCONFIG=<dir>/build/sdkconfig "-DSDKCONFIG_DEFAULTS=config/boards/naryav4/sdkconfig.defaults;<dir>/stats.defaults" -DFMRB_HW_TARGET=NARYAv4 build`
 - 計装は `main/drivers/led_status/cpu_stats.c`。既定のビルドでは空の関数で、統計が有効なビルドでだけ `cpustat` タスク
   (core 0、優先度 7) が 5 秒ごとにログを出す:
   - `cpu: win=<ms> c0=<%> c1=<%> gone=<%> n=<タスク数> probe=<µs>` (c0/c1 は 100% から IDLE を引いた値。gone は

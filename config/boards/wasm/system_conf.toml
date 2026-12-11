@@ -1,18 +1,27 @@
-system_name = "Family mruby OS"
-display_width = 320
+# Settings for the WebAssembly (browser) build -- doc/wasm/.
+#
+# The web bundle stages ONLY git-tracked flash/ content plus this file, so
+# nothing personal or secret can reach it. Based on boards/tab5/system_conf.toml: the
+# wasm build reuses the Modern in-process display path (display_mode is not
+# consulted on wasm; the value stays for the shared parser). No radios, no
+# remote desktop.
+system_name = "Family mruby OS (Web)"
+display_width = 426
 display_height = 240
-display_margin_x = 2
-display_margin_y = 16
-default_user_app_width = 280
+# No overscan margin: the Tab5 LCD shows the full framebuffer, unlike
+# the NTSC output where the border area is hidden by overscan.
+display_margin_x = 0
+display_margin_y = 0
+default_user_app_width = 386
 default_user_app_height = 180
-display_mode = "ntsc_ipc" # NTSC via the WROVER graphics MCU (ntsc_ipc / spi_direct / headless / tab5_dsi / sdl2 / atom_display)
+display_mode = "tab5_dsi" # Tab5 MIPI-DSI panel, driven locally (ntsc_ipc / spi_direct / headless / tab5_dsi / sdl2 / atom_display)
+# How many app slots to hand out. The device targets leave this out and get
+# their build ceiling of 9; the web build raises the ceiling to 32
+# (wasm/CMakeLists.txt) because browser memory is not the device's, and says so
+# here. Anything above the ceiling is clamped with a warning at boot.
+max_apps = 32
 debug_mode = true
-# Retro: one radio on the S3, so false really does keep the radio down --
-# BLE never starts, and WiFi can have the radio instead. Start BLE later
-# from the desktop menu when you need the console. (On Modern the same key
-# only withholds the BLE service; see config/system_conf_tab5.toml.)
-ble_auto_start = true # false = keep BLE off at boot; saves ~75KB internal RAM
-wifi_auto_start = false # needs ssid/password in wifi.toml; on S3 BLE must be off (one radio at a time)
+# No radios on the web build: BLE / WiFi settings are not present here.
 mouse_scale_x = 0.5
 mouse_scale_y = 0.5
 # Rows one notch of the mouse wheel scrolls (1-20).
@@ -67,32 +76,43 @@ startup_app = ""
 boot_mode = "desktop"
 startup_app_retries = 3
 
+# Where Asterism / Zenoh apps find the router (doc/ruby_asterism, B1, B2). A
+# page cannot open TCP, so the browser reaches zenohd over WebSocket: its ws/
+# listener (the parent repository's docker/asterism/docker-compose.zenoh-ws.yml). The page's
+# Network panel sets this for good; ?zenoh= in the page's URL replaces it for
+# one visit (?zenoh=ws/192.0.2.10:7449). A page served over https uses wss://
+# for any host but a loopback one (the locator stays ws/). The test apps read
+# it when /home/asterism/config.toml does not name a router.
+zenoh_router = "ws/localhost:7449"
+
+# This browser's Asterism node ID (doc/ruby_asterism, B2). Empty here: the page
+# makes one on its first visit (wasm-<6 hex digits>), keeps it in the browser
+# and hands it in at every boot. The test apps use it when
+# /home/asterism/config.toml does not name the node.
+asterism_node = ""
+
 # Desktop wallpaper. Empty means "whatever the theme says" -- the western
 # picture, or the neon one under the cyberpunk theme, at the size of the
 # screen. A path here wins over that; "none" leaves the desktop a plain
 # colour. Any .png in /home/backgrounds shows up in Config's list.
 wallpaper = ""
 
-# Kanji conversion in kana input (doc/kanji_input). With a dictionary at
-# kanji_dict, Space (or Henkan) after a reading shows candidates in a line at
-# the bottom of the screen; without the file, kana input is as it always was.
-# kanji_convert = false turns conversion off with the file in place.
-# Without kanji_dict the machine uses /sd/dict/fmrb_kanji_4m.dic when it is
-# there and opens, and /sd/dict/fmrb_kanji.dic otherwise, chosen again when
-# either is placed or removed; with kanji_dict, that file only.
-# kanji_dict = "/sd/dict/fmrb_kanji.dic"
-# kanji_convert = true
-
+# Web default: the cyberpunk palette (RGB332). 0x01 is OFF-LIMITS for any
+# theme color: it is the desktop foreground canvas color key (transparent).
+# Config, inside the machine, is the only place these change; what it saves
+# is handed back at the next boot (page_settings_wasm.c). The page had a
+# theme selector of its own until 2026-09-03 -- doc/wasm/report/
+# page_theme_removed.md says why it does not.
 [theme]
-desktop_bg = 0xF6
-menu_bg = 0xC5
-window_bg = 0xFF
-text = 0x00
+desktop_bg = 0x00
+menu_bg = 0x22
+window_bg = 0x00
+text = 0x1C
 text_light = 0xFF
-highlight = 0xEE
-border = 0x60
-button = 0x60
-dir_color = 0x03
+highlight = 0xE3
+border = 0x0E
+button = 0x46
+dir_color = 0xFC
 
 [[shortcuts]]
 key = "l"
@@ -123,10 +143,13 @@ dir = "debug"
 [[launcher_exclude]]
 dir = "test"
 
-# Apps that need hardware only a Modern (ESP32-P4 / Tab5) machine has -- the
-# microphone and the six-axis sensor. They run anywhere (each one checks for
-# its device and falls back), but there is nothing for them to read on this
-# board, so keep them out of the launcher. The Modern config excludes
-# "retro" in the same way; that directory does not exist yet.
+# The counterpart of the Retro configs' "modern" exclusion: apps that need
+# hardware only a Retro machine has (NTSC output, the WROVER side) go under
+# /app/retro and are hidden here. The directory does not exist yet -- an
+# exclusion for a missing directory simply never matches. /app/modern stays
+# visible on this board; that is what it is for.
 [[launcher_exclude]]
-dir = "modern"
+dir = "retro"
+
+# Remote desktop (browser viewer via WiFi). WiFi credentials live in
+# /etc/wifi.toml (see config/wifi_p4.toml.example).

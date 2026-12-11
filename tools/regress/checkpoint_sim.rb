@@ -446,7 +446,7 @@ module Regress
       # still gets the whole screen.
       def desktop_size(to, sw, sh)
         return [sw, sh] unless to.kind == :sim
-        conf = File.read(File.join(CORE, "config", "system_conf_linux.toml"))
+        conf = File.read(File.join(CORE, "config", "boards", "linux", "system_conf.toml"))
         mx = conf[/^display_margin_x\s*=\s*(\d+)/, 1].to_i
         my = conf[/^display_margin_y\s*=\s*(\d+)/, 1].to_i
         [sw - mx, sh - my]

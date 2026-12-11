@@ -46,7 +46,7 @@ slave ビルド) のままで BT HCI が通るかをまず検証し、通らな�
 1. main/idf_component.yml: espressif/esp_hosted 1.4.0 +
    espressif/esp_wifi_remote 0.8.5 を target==esp32p4 限定で追加
    (UserDemo と同版に固定。C6 ストック fw V1.4.1 とのプロトコル互換を優先)
-2. config/sdkconfig.defaults.tab5: host-only NimBLE + esp_hosted SDIO/vHCI の
+2. config/boards/tab5/sdkconfig.defaults: host-only NimBLE + esp_hosted SDIO/vHCI の
    設定ブロックを追加 (詳細は同ファイル参照)
 3. main/drivers/ble/ble_task.c: CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE ガードで
    nimble_port_init の前に esp_hosted_connect_to_slave +
@@ -99,7 +99,7 @@ esp_hosted 1.4.0 の実装確認済み (2026-07-05):
   heap ログで確認する
 - nimble_host タスク (優先度ブースト済み) と display/audio タスクの競合。
   症状が出たらコア割り当て/優先度を調整
-- Retro への回帰: 変更はすべて P4 ガード内。sdkconfig.defaults.naryav3 無変更
+- Retro への回帰: 変更はすべて P4 ガード内。boards/naryav3/sdkconfig.defaults 無変更
 
 ## 実装時に判明した事項 (2026-07-05)
 
@@ -113,7 +113,7 @@ esp_hosted 1.4.0 の実装確認済み (2026-07-05):
   呼んでいる
 - Kconfig 実名の注意:
   - ESP_HOSTED_ENABLE_BT_NIMBLE は BT_NIMBLE_TRANSPORT_UART=n が前提条件。
-    IDF デフォルトが y のため、sdkconfig.defaults.tab5 に明示的に n を設定
+    IDF デフォルトが y のため、boards/tab5/sdkconfig.defaults に明示的に n を設定
   - SDIO D1 ピンの設定シンボルは ESP_HOSTED_SDIO_PRIV_PIN_D1_4BIT_BUS。
     ESP_HOSTED_SDIO_PIN_D1 は派生シンボルで直接設定しても無視される
     (放置すると P4 デフォルトの 15 になり、リセット線 GPIO15 と衝突する)

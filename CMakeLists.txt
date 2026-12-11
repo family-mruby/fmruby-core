@@ -129,15 +129,15 @@ if(NOT IDF_TARGET STREQUAL "linux")
     #   config/storage_exclude_common.txt  every board: what is put on a board
     #     over WiFi only when it is wanted (the test apps, the regression tools
     #     put them and take them away again; doc/flash_layout F0-F1)
-    #   config/storage_exclude_<target>.txt  this board (target lower-cased,
-    #     e.g. storage_exclude_atoms3r.txt; no target is the NARYA v3,
+    #   config/boards/<target>/storage_exclude.txt  this board (target
+    #     lower-cased, e.g. boards/atoms3r/; no target is the NARYA v3,
     #     naryav3): what the board cannot use. A board without the file keeps
     #     the rest of the tree.
     # and two more that only this image reads (the browser bundle reads the
     # storage_exclude lists, not these; doc/launcher_curation):
     #   config/image_exclude_common.txt  every board: apps the App Store
     #     installs and development tools sent over WiFi
-    #   config/image_exclude_<target>.txt  this board, when there is one
+    #   config/boards/<target>/image_exclude.txt  this board, when there is one
     # The files stay in git and in the simulator -- only the image goes
     # without. build/storage_root, which rake flash:app_sync compares with
     # the board, is this same staged tree.
@@ -149,9 +149,9 @@ if(NOT IDF_TARGET STREQUAL "linux")
     set(FMRB_STORAGE_EXCLUDE_CMDS "")
     foreach(FMRB_STORAGE_EXCLUDE_FILE
             ${CMAKE_SOURCE_DIR}/config/storage_exclude_common.txt
-            ${CMAKE_SOURCE_DIR}/config/storage_exclude_${FMRB_STORAGE_EXCLUDE_TARGET}.txt
+            ${CMAKE_SOURCE_DIR}/config/boards/${FMRB_STORAGE_EXCLUDE_TARGET}/storage_exclude.txt
             ${CMAKE_SOURCE_DIR}/config/image_exclude_common.txt
-            ${CMAKE_SOURCE_DIR}/config/image_exclude_${FMRB_STORAGE_EXCLUDE_TARGET}.txt)
+            ${CMAKE_SOURCE_DIR}/config/boards/${FMRB_STORAGE_EXCLUDE_TARGET}/image_exclude.txt)
         if(NOT EXISTS ${FMRB_STORAGE_EXCLUDE_FILE})
             continue()
         endif()
@@ -175,7 +175,7 @@ if(NOT IDF_TARGET STREQUAL "linux")
     if(FMRB_STORAGE_EXCLUDE_CMDS)
         add_custom_command(TARGET storage_staging POST_BUILD
             ${FMRB_STORAGE_EXCLUDE_CMDS}
-            COMMENT "${FMRB_STORAGE_EXCLUDE_TARGET} image: leaving out what config/storage_exclude_common.txt, storage_exclude_${FMRB_STORAGE_EXCLUDE_TARGET}.txt and image_exclude_*.txt list")
+            COMMENT "${FMRB_STORAGE_EXCLUDE_TARGET} image: leaving out what config/storage_exclude_common.txt, boards/${FMRB_STORAGE_EXCLUDE_TARGET}/storage_exclude.txt and the image_exclude lists list")
     endif()
     littlefs_create_partition_image(storage ${STORAGE_STAGING} FLASH_IN_PROJECT
                                     DEPENDS storage_staging)

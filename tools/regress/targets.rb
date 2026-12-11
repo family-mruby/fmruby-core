@@ -27,7 +27,7 @@
 #           An app whose file the board leaves out is not drawn for it, so a
 #           new board's list says by itself which apps it runs. The lists
 #           only the board's image reads (config/image_exclude_common.txt,
-#           image_exclude_<board>.txt) are not part of that: the sim has
+#           boards/<board>/image_exclude.txt) are not part of that: the sim has
 #           those apps. image_carries? reads them, for a flashed board.
 #   firmware FMRB_HW_TARGET of its ESP32 firmware (nil: no firmware, the
 #           browser build). rake regress:size builds every board that has one
@@ -125,7 +125,7 @@ module Regress
 
     # Whether the board's own storage image carries the file: carries? and
     # the lists only the image reads (config/image_exclude_common.txt and
-    # image_exclude_<board>.txt, doc/launcher_curation: apps from the App
+    # boards/<board>/image_exclude.txt, doc/launcher_curation: apps from the App
     # Store, development tools sent over WiFi). For a tool that drives a
     # flashed board; the sim and the scenes keep using carries?, since the
     # simulator has those files. A target without firmware is carries?.
@@ -140,28 +140,28 @@ module Regress
     end
 
     # config/image_exclude_common.txt and this board's, those that exist (the
-    # board's is named like its storage_exclude list).
+    # board's sits beside its storage_exclude list).
     def image_exclude_files(core)
       names = ["image_exclude_common.txt"]
-      names << exclude.sub(/\Astorage_exclude_/, "image_exclude_") if exclude
+      names << File.join(File.dirname(exclude), "image_exclude.txt") if exclude
       names.map { |n| File.join(core, "config", n) }.select { |f| File.file?(f) }
     end
   end
 
   TARGETS = [
     Target.new(name: "narya_v3", family: "retro", screen: [320, 240], hires: nil, margin: [2, 16], app: [280, 180],
-               font_ja: true, conf: "system_conf_naryav3.toml", exclude: "storage_exclude_naryav3.txt",
+               font_ja: true, conf: "boards/naryav3/system_conf.toml", exclude: "boards/naryav3/storage_exclude.txt",
                firmware: "NARYAv3", build: { "FMRB_ASTERISM" => "1", "FMRB_APP_ENGINE_DESKTOP" => "spinel" }, size_default: true,
                serial: { usb: "1a86:7523", chip: "esp32s3", reset: "rts", baud: 115_200, flash_baud: 115_200 }),
     Target.new(name: "tab5", family: "modern", screen: [426, 240], hires: [640, 360], margin: [0, 0], app: [386, 180],
-               font_ja: true, conf: "system_conf_tab5.toml", exclude: "storage_exclude_tab5.txt",
+               font_ja: true, conf: "boards/tab5/system_conf.toml", exclude: "boards/tab5/storage_exclude.txt",
                firmware: "TAB5", build: SPINEL_DESKTOP, size_default: true,
                serial: { usb: "303a:1001", chip: "esp32p4", reset: "open", baud: 115_200, flash_baud: 115_200 }),
     # The P4-Nano's default is 640x360 (doc/modern_resolution R2); the Tab5,
     # the browser build and the Modern sim keep 426x240.
     Target.new(name: "naryav4", family: "modern", screen: [640, 360], hires: nil, plain: [426, 240], margin: [0, 0],
                app: [386, 180],
-               font_ja: true, conf: "system_conf_naryav4.toml", exclude: "storage_exclude_naryav4.txt",
+               font_ja: true, conf: "boards/naryav4/system_conf.toml", exclude: "boards/naryav4/storage_exclude.txt",
                firmware: "NARYAv4", build: SPINEL_DESKTOP,
                serial: { usb: "1a86:55d3", chip: "esp32p4", reset: "rts", baud: 115_200, flash_baud: 460_800 }),
     # The CoreP4X's square 480x480 LCD, used at 1x (doc/corep4x). No
@@ -169,17 +169,17 @@ module Regress
     # is the P4's own USB-Serial-JTAG (USB-C, GPIO26/27) like the Tab5's;
     # the values are not yet checked by regress:boot on the board.
     Target.new(name: "corep4x", family: "modern", screen: [480, 480], hires: nil, margin: [0, 0], app: [386, 180],
-               font_ja: true, conf: "system_conf_corep4x.toml", exclude: "storage_exclude_corep4x.txt",
+               font_ja: true, conf: "boards/corep4x/system_conf.toml", exclude: "boards/corep4x/storage_exclude.txt",
                firmware: "COREP4X", build: SPINEL_DESKTOP,
                serial: { usb: "303a:1001", chip: "esp32p4", reset: "open", baud: 115_200, flash_baud: 115_200 }),
     Target.new(name: "wasm", family: "modern", screen: [426, 240], hires: [640, 360], margin: [0, 0], app: [386, 180],
-               font_ja: true, conf: "system_conf_wasm.toml"),
+               font_ja: true, conf: "boards/wasm/system_conf.toml"),
     Target.new(name: "sticks3", family: "mini", screen: [240, 135], hires: nil, margin: [0, 0], app: [240, 135],
-               font_ja: false, conf: "system_conf_sticks3.toml", exclude: "storage_exclude_sticks3.txt",
+               font_ja: false, conf: "boards/sticks3/system_conf.toml", exclude: "boards/sticks3/storage_exclude.txt",
                firmware: "STICKS3", build: MINI_BUILD.merge("FMRB_IMU" => "1"),
                serial: { usb: "303a:1001", chip: "esp32s3", reset: "open", baud: 115_200, flash_baud: 460_800 }),
     Target.new(name: "atoms3r", family: "mini", screen: [128, 128], hires: nil, margin: [0, 0], app: [128, 128],
-               font_ja: false, conf: "system_conf_atoms3r.toml", exclude: "storage_exclude_atoms3r.txt",
+               font_ja: false, conf: "boards/atoms3r/system_conf.toml", exclude: "boards/atoms3r/storage_exclude.txt",
                firmware: "ATOMS3R", build: MINI_BUILD,
                serial: { usb: "303a:1001", chip: "esp32s3", reset: "open", baud: 115_200, flash_baud: 115_200 })
   ].freeze

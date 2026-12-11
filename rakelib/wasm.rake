@@ -173,9 +173,9 @@ namespace :wasm do
     cp File.join(ROOT_DIR, "flash/usr/share/backgrounds/bg_cyber_426x240.png"),
        File.join(staging, "data/bg_426x240.png")
     mkdir_p File.join(staging, "etc")
-    cp File.join(ROOT_DIR, "config/system_conf_wasm.toml"),
+    cp File.join(ROOT_DIR, "config/boards/wasm/system_conf.toml"),
        File.join(staging, "etc/system_conf.toml")
-    cp File.join(ROOT_DIR, "config/system_conf_wasm.toml"),
+    cp File.join(ROOT_DIR, "config/boards/wasm/system_conf.toml"),
        File.join(staging, "etc/system_conf.factory.toml")
     # System service list. flash/etc/services.toml is generated, so it is not
     # tracked and never staged (the tts key is in flash/etc/secrets.toml, which

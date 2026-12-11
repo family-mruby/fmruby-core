@@ -40,7 +40,7 @@
 ## 画面の解像度 (Config)
 
 Modern (P4-Nano・Tab5・Modern の sim) の画面は 426x240 と 640x360 から選べる。
-既定は P4-Nano (`config/system_conf_naryav4.toml`) が 640x360、Tab5・Modern の sim が
+既定は P4-Nano (`config/boards/naryav4/system_conf.toml`) が 640x360、Tab5・Modern の sim が
 426x240 (ブラウザ版・ネイティブ版は Config に選ぶ項目が無い。ブラウザ版はページの大きさ、
 ネイティブ版は機械の定義の `screen.form` で決まる)。
 

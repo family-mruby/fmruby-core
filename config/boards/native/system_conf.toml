@@ -2,7 +2,7 @@
 # SDL2, development layout).
 #
 # The machine family is Modern, so this is the Modern simulation's file
-# (system_conf_linux_p4.toml) with what differs for a one-process build on a
+# (boards/linux_p4/system_conf.toml) with what differs for a one-process build on a
 # PC: the screen is the in-process display task presented through SDL
 # (display_mode is not consulted on the hosted builds; the value stays for the
 # shared parser), and the app ceiling is the hosted builds' 32.
