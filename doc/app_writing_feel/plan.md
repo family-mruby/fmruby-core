@@ -90,3 +90,8 @@ publish 1 行で知らせる) は素直で良い。一方で、小さいアプ�
   名前なので避けた)。毎周期の枠の描き直しは 11 本から外した (stackchan は大きさを変えられる Window なので残す)。
 - `KEY_KP_ENTER` (0x58) を足した。mruby の VM ごとにプールが 48〜104 B 増えるのはユーザが認めた (2026-12-11)。
   Enter と両方効くのは 8 本。公開済みの area512_runner・lottery は版を上げる時に。
+
+## W3 の後 (2026-12-11 ユーザ)
+
+- W3 で HitAreas だけにした piano・ntsc_color_test と、robo_explorer は、FmrbUI の部品 (Button・Toggle) の見た目に合わせる
+  (枠線・中央寄せ・押している間の反転・Toggle は離した時に反応)。encoder8 は円のダイヤルなのでそのまま。W4 で。
