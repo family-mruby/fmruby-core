@@ -172,10 +172,11 @@ else()
         ${CMAKE_CURRENT_SOURCE_DIR}/../../lib/upstream/hal-esp32-dir/dir_hal.c
     )
 
-    # mrb_ro_data_p for libmruby (MRB_USE_CUSTOM_RO_DATA_P, S3 only:
-    # lib/upstream/family_mruby_esp32.rb). It reads the linker's
-    # _rodata_start/_rodata_end, so it is compiled here, not by rake.
-    if(IDF_TARGET STREQUAL "esp32s3")
+    # mrb_ro_data_p for libmruby (MRB_USE_CUSTOM_RO_DATA_P, S3 and P4:
+    # lib/upstream/family_mruby_esp32.rb, family_mruby_esp32p4.rb). It reads
+    # the linker's _rodata_start/_rodata_end, so it is compiled here, not by
+    # rake.
+    if(IDF_TARGET STREQUAL "esp32s3" OR IDF_TARGET STREQUAL "esp32p4")
         list(APPEND PICORUBY_SRCS
             ${CMAKE_CURRENT_SOURCE_DIR}/../../lib/upstream/mruby-ro-data-esp32/ro_data.c)
     endif()

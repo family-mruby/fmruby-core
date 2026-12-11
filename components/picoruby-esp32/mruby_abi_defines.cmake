@@ -62,11 +62,12 @@ macro(fmrb_add_mruby_abi_defines)
       MRB_METHOD_CACHE_SIZE=64
     )
   endif()
-  # The S3's mrb_ro_data_p (lib/upstream/mruby-ro-data-esp32/ro_data.c, as
-  # lib/upstream/family_mruby_esp32.rb says). Not an ABI define, but the
-  # function's declaration in mruby/value.h depends on it, so the two sides
-  # see the same one.
-  if(IDF_TARGET STREQUAL "esp32s3")
+  # The S3's and the P4's mrb_ro_data_p (lib/upstream/mruby-ro-data-esp32/
+  # ro_data.c, as lib/upstream/family_mruby_esp32.rb and
+  # family_mruby_esp32p4.rb say). Not an ABI define, but the function's
+  # declaration in mruby/value.h depends on it, so the two sides see the
+  # same one.
+  if(IDF_TARGET STREQUAL "esp32s3" OR IDF_TARGET STREQUAL "esp32p4")
     add_compile_definitions(MRB_USE_CUSTOM_RO_DATA_P MRB_LINK_TIME_RO_DATA_P)
   endif()
 endmacro()

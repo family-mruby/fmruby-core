@@ -14,7 +14,10 @@
 // _rodata_end, from ESP-IDF's sections.ld), not the whole DROM window: on the
 // S3 the external RAM (the VM pools themselves) and the memory-mapped
 // partitions (littlefs) are mapped into the same address space, and data
-// there can change.
+// there can change. On the P4 the external RAM has addresses of its own, but
+// the memory-mapped partitions (storage, font_ja) share the flash window;
+// esp_mmu_map places them outside the app image's reserved range, which holds
+// this one.
 #include <stdbool.h>
 
 extern char _rodata_start;

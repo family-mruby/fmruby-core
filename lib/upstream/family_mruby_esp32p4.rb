@@ -42,6 +42,15 @@ MRuby::CrossBuild.new("esp32p4") do |conf|
   conf.cc.defines << "KHASH_INITIAL_SIZE=16"
   conf.cc.defines << "MRB_METHOD_CACHE_SIZE=64"
   conf.cc.defines << "PICORB_ALLOC_ESTALLOC"
+  # mrb_ro_data_p from the firmware's .flash.rodata, as on the S3
+  # (family_mruby_esp32.rb, lib/upstream/mruby-ro-data-esp32/ro_data.c): the
+  # ireps linked into the firmware are used in place, not copied into every
+  # VM's pool. On the P4 the range is the app image's rodata only; the
+  # memory-mapped partitions (storage, font_ja) are mapped outside it and
+  # the external RAM is at its own addresses (doc/launcher_curation/report/
+  # ro1.md). Mirrored in mruby_abi_defines.cmake.
+  conf.cc.defines << "MRB_USE_CUSTOM_RO_DATA_P"
+  conf.cc.defines << "MRB_LINK_TIME_RO_DATA_P"
   conf.cc.defines << "PICORB_ALLOC_ALIGN=8"
   # The compiler (mruby-compiler 27a47f9, Prism 2). MRC_USE_THREAD_LOCAL makes
   # its process-wide state per thread (global_mrb and the parse's presym ids):
