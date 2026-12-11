@@ -36,19 +36,38 @@ end
 
 # A diff from lib/upstream/patch applied inside an upstream checkout (git
 # apply), for a small change to a file too large to carry a whole copy of.
-# Does nothing when the tree already has it; stops the build when it neither
-# applies nor is applied, so a submodule move that reshapes the code is
-# noticed rather than built without the change.
+# Does nothing when the tree already has it. A copy of what was applied is
+# kept in tmp/applied_patches/, so when the diff itself is edited the old one
+# is taken out of the tree first and the new one applied. Stops the build
+# when it neither applies nor is applied (and no earlier copy can be taken
+# out), so a submodule move that reshapes the code is noticed rather than
+# built without the change.
 def setup_patch(patch, dir)
   patch = File.expand_path(patch)
   # git apply below a checkout's top skips every path outside the directory
   # and reports success, which the check below would take for "applied".
   prefix = IO.popen(["git", "-C", dir, "rev-parse", "--show-prefix"], &:read).strip
   abort "setup: #{dir} is not the top of a checkout (#{patch})" unless prefix.empty? && $?.success?
-  q = ->(*a) { system("git", "-C", dir, "apply", *a, patch, out: File::NULL, err: File::NULL) }
-  return if q.call("--reverse", "--check")
-  q.call("--check") or abort "setup: #{patch} does not apply in #{dir}; refresh it against the submodule"
-  q.call or abort "setup: git apply #{patch} failed in #{dir}"
+  q = ->(file, *a) { system("git", "-C", dir, "apply", *a, file, out: File::NULL, err: File::NULL) }
+  kept = File.join(__dir__, "..", "tmp", "applied_patches",
+                   "#{dir.gsub(%r{[/.]+}, "_")}__#{File.basename(patch)}")
+  keep = -> { FileUtils.mkdir_p(File.dirname(kept)); FileUtils.cp(patch, kept) }
+  if q.call(patch, "--reverse", "--check")
+    keep.call unless File.exist?(kept) && FileUtils.identical?(patch, kept)
+    return
+  end
+  unless q.call(patch, "--check")
+    old_ok = File.exist?(kept) && q.call(kept, "--reverse", "--check")
+    abort "setup: #{patch} does not apply in #{dir}; refresh it against the submodule" unless old_ok
+    q.call(kept, "--reverse") or abort "setup: taking the earlier #{File.basename(patch)} out of #{dir} failed"
+    puts "setup: #{dir} (the earlier #{File.basename(patch)} taken out)"
+    unless q.call(patch, "--check")
+      q.call(kept) # put the earlier one back, so the tree is as it was
+      abort "setup: #{patch} does not apply in #{dir}; refresh it against the submodule"
+    end
+  end
+  q.call(patch) or abort "setup: git apply #{patch} failed in #{dir}"
+  keep.call
   setup_report(dir, 1)
 end
 
