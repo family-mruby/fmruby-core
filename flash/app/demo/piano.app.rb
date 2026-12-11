@@ -166,15 +166,15 @@ class PianoApp < FmrbApp
     draw_all
   end
 
-  # A sweep group that does not apply shows no selection; the selection
-  # itself is kept. (The toggles stay enabled: a disabled FmrbUI toggle
-  # draws its label in the border colour, which is the button colour in the
-  # default theme, so the label would vanish.)
+  # A sweep group that does not apply is disabled (greyed, not clickable)
+  # and shows no selection; the selection itself is kept.
   def sync_panel
     sw_on = pulse_ch?
     spd_on = sw_on && @sweep_dir != 0
     i = 0
     while i < 3
+      @ui.set_enabled(SW_IDS[i], sw_on)
+      @ui.set_enabled(SPD_IDS[i], spd_on)
       @ui.set_on(SW_IDS[i], sw_on && i == @sweep_dir)
       @ui.set_on(SPD_IDS[i], spd_on && i == @sweep_spd)
       i += 1
