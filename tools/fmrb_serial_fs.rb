@@ -23,7 +23,7 @@
 #   df     [path]
 #   pull   <path> <local_dir>      a tree
 #   push   <local_dir> <path>      a tree
-#   backup [dir] [--machine m] [--mac xxxxxx]
+#   backup [dir] [--machine m] [--mac xxxxxx] [--image tree|apps.json]
 #   restore <dir> [--force] [--no-reboot]
 #   reboot
 #
@@ -33,7 +33,11 @@
 # directories 700, files 600) and writes dir/manifest.json last -- the layout
 # of tools/fmrb_rd_fs.rb's WiFi backup, so either tool restores either backup.
 # Run it again on the same dir to finish an interrupted one (what is there and
-# matches the board's MD5 is kept). restore writes dir/home back: directories
+# matches the board's MD5 is kept). --image names the storage tree about to
+# be flashed (build/storage_root) or a list of its apps (FmrbAppUsr
+# write_image_records): an app it has at the same app_id and app_version is
+# not copied, since the write-back would keep the image's copy anyway.
+# restore writes dir/home back: directories
 # first, then the files that differ, and lists what the board has in /home that
 # the backup does not, without deleting it. Then dir/app_usr, app by app: an
 # app the board does not have is written; one it has (the new image's) stays
@@ -680,6 +684,63 @@ module FmrbAppUsr
     version_cmp(board_version, image_version).positive?
   end
 
+  def app_id_in(text)
+    text.to_s[/^\s*app_id\s*=\s*"([^"]*)"/, 1]
+  end
+
+  # { app_id:, version: } of one app's record, given the names in its folder
+  # and a reader of one of them; nil when it has no .app.toml. An app_id the
+  # record does not give is the folder's name.
+  def record_of(name, names, read)
+    rec = record_name(name, names)
+    return nil unless rec
+
+    text = read.call(rec)
+    { app_id: app_id_in(text) || name, version: version_in(text) }
+  end
+
+  # The apps of the image about to be flashed, { name => {app_id:, version:} },
+  # from a storage tree (its app/usr: build/storage_root, the read_flash
+  # way's merged_root) or from a JSON file write_image_records made of one
+  # (the USB host PC has no build). Nil for no source; {} for a tree with
+  # no /app/usr.
+  def image_records(source)
+    return nil if source.nil? || source.to_s.empty?
+    if File.file?(source)
+      return JSON.parse(File.read(source)).transform_values { |v| { app_id: v["app_id"], version: v["version"] } }
+    end
+    raise ArgumentError, "#{source}: neither a storage tree nor a list of its apps" unless File.directory?(source)
+
+    usr = File.join(source, ROOT.delete_prefix("/"))
+    return {} unless File.directory?(usr)
+
+    Dir.children(usr).select { |n| kept_name?(n) && File.directory?(File.join(usr, n)) }.sort.each_with_object({}) do |n, h|
+      dir = File.join(usr, n)
+      rec = record_of(n, Dir.children(dir), ->(f) { File.read(File.join(dir, f)) })
+      h[n] = rec if rec
+    end
+  end
+
+  # image_records of a storage tree into a JSON file, to go where the tree
+  # cannot (the USB host PC).
+  def write_image_records(tree, file)
+    recs = image_records(tree) || {}
+    File.write(file, JSON.generate(recs.transform_values { |v| { "app_id" => v[:app_id], "version" => v[:version] } }))
+    file
+  end
+
+  # Whether a board's app needs no backup: the image has the same app_id at
+  # the same app_version under the same name, so the write-back would keep
+  # the image's copy anyway (board_wins? is false for an equal version). An
+  # unknown version on either side is backed up.
+  def same_as_image?(name, board_record, records)
+    image = records && records[name]
+    return false unless image && board_record
+    return false if board_record[:version].nil? || image[:version].nil?
+
+    board_record[:app_id] == image[:app_id] && version_cmp(board_record[:version], image[:version]).zero?
+  end
+
   # What a restore did with /app/usr, as lines (none for a backup without it).
   def restore_lines(r)
     lines = []
@@ -738,13 +799,28 @@ module FmrbAppUsr
   # put_entries(entries, on_board, force), local_entries(root, local_root),
   # private_mkdir(dir) and device_error (its transport's error class).
   module Keep
-    # The board's /app/usr into dir/app_usr, the hidden names left out.
-    def backup_apps(dir, manifest)
+    # The board's /app/usr into dir/app_usr, the hidden names left out. With
+    # the image's apps (FmrbAppUsr.image_records), an app the image has at
+    # the same app_id and version is not copied (same_as_image?): its
+    # write-back would keep the image's copy anyway. Those are in :same.
+    def backup_apps(dir, manifest, image: nil)
       apps_root = File.join(dir, LOCAL)
       private_mkdir(apps_root)
-      tops = board_apps
-      r = copy_off(tops.flat_map { |e| app_entries(e) }, ROOT, apps_root, manifest)
-      r.merge(names: tops.map { |e| e["name"] })
+      kept = []
+      same = []
+      entries = board_apps.flat_map do |top|
+        e = app_entries(top)
+        if image && top["dir"] && FmrbAppUsr.same_as_image?(top["name"], board_record(top["name"], e), image)
+          same << top["name"]
+          FileUtils.rm_rf(File.join(apps_root, top["name"])) # an older backup's copy in the same dir
+          next []
+        end
+        kept << top["name"]
+        e
+      end
+      manifest["app_same_as_image"] = same unless same.empty?
+      r = copy_off(entries, ROOT, apps_root, manifest)
+      r.merge(names: kept, same: same)
     end
 
     # dir/app_usr back over the new image's /app/usr, app by app: an app the
@@ -809,6 +885,13 @@ module FmrbAppUsr
     def app_entries(top)
       path = "#{ROOT}/#{top['name']}"
       [{ "path" => path, "dir" => top["dir"], "size" => top["size"] }] + (top["dir"] ? @fs.walk(path) : [])
+    end
+
+    # The record of a board's app from its entries (app_entries): one read.
+    def board_record(name, entries)
+      path = "#{ROOT}/#{name}"
+      names = entries.map { |e| e["path"] }.select { |p| File.dirname(p) == path }.map { |p| File.basename(p) }
+      FmrbAppUsr.record_of(name, names, ->(n) { @fs.get("#{path}/#{n}") })
     end
 
     # Whether the backup's copy of the app is newer than the image's on the
@@ -876,7 +959,7 @@ class FmrbSerialHome
     @log = log
   end
 
-  def backup(dir)
+  def backup(dir, image: nil)
     old_umask = File.umask(0o077)
     self.class.private_mkdir(dir)
     local_root = File.join(dir, "home")
@@ -886,11 +969,11 @@ class FmrbSerialHome
                  "via" => "serial", "started" => Time.now.iso8601, "entries" => [] }
     write_manifest(dir, manifest)
     home = copy_off(@fs.walk(ROOT), ROOT, local_root, manifest)
-    apps = backup_apps(dir, manifest)
+    apps = backup_apps(dir, manifest, image: image)
     manifest["complete"] = true
     manifest["finished"] = Time.now.iso8601
     write_manifest(dir, manifest)
-    home.merge(app_names: apps[:names], app_files: apps[:files], app_bytes: apps[:bytes],
+    home.merge(app_names: apps[:names], app_same: apps[:same], app_files: apps[:files], app_bytes: apps[:bytes],
                copied: home[:copied] + apps[:copied], kept: home[:kept] + apps[:kept])
   ensure
     File.umask(old_umask) if old_umask
@@ -1098,9 +1181,13 @@ module FmrbSerialCli
     when "backup"
       machine = option(args, "--machine")
       mac = option(args, "--mac")
+      image = FmrbAppUsr.image_records(option(args, "--image"))
       dir = args.shift || FmrbSerialHome.default_dir(fs.status, machine: machine, mac: mac, log: log)
-      r = FmrbSerialHome.new(fs, log).backup(dir)
+      r = FmrbSerialHome.new(fs, log).backup(dir, image: image)
       dt = port.now - t0
+      unless r[:app_same].empty?
+        puts "not backed up, the image has the same version: #{r[:app_same].join(', ')}"
+      end
       puts "backed up /home: #{r[:files]} files, #{r[:dirs]} directories, #{r[:bytes]} bytes; " \
            "/app/usr: #{r[:app_names].size} apps, #{r[:app_files]} files, #{r[:app_bytes]} bytes " \
            "(#{r[:copied]} copied, #{r[:kept]} already there, #{format('%.1f', dt)} s #{fs.line_name}), " \

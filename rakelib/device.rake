@@ -328,7 +328,9 @@ namespace :flash do
     t0 = Time.now
     if ENV['BACKUP'].to_s.empty?
       dir = ENV['BACKUP_DIR'].to_s.empty? ? [] : [File.expand_path(ENV['BACKUP_DIR'])]
-      out = flash_serial_run(*serial, "--wait", "60", "backup", *dir)
+      # --image: an app the image has at the same version is not copied
+      # (the write-back keeps the image's anyway, FmrbAppUsr.same_as_image?).
+      out = flash_serial_run(*serial, "--wait", "60", "backup", "--image", File.expand_path(FLASH_KEEP_ROOT), *dir)
       backup = out[/^backup=(.+)$/, 1] or abort "the backup did not say where it went"
     else
       backup = File.expand_path(ENV['BACKUP'])
@@ -410,12 +412,19 @@ def flash_keep_serial_on_host(busid)
     keys = File.expand_path("~/asterism_keys/devices")
     FmrbSerialHome.private_mkdir(keys)
     incoming = File.join(keys, ".incoming-#{name}")
+    # The host has no build: the image's apps go there as a list, so an app
+    # the image has at the same version is not copied (FmrbAppUsr.same_as_image?).
+    require "tmpdir"
+    records_dir = Dir.mktmpdir("fmrb_image_apps")
+    records = FmrbAppUsr.write_image_records(FLASH_KEEP_ROOT, File.join(records_dir, "image_apps.json"))
     begin
-      on_host.call([], "--wait", "60", "backup", name)
+      on_host.call([records], "--wait", "60", "backup", "--image", File.basename(records), name)
       FmrbSerialHome.private_mkdir(incoming)
       sh "ruby", REMOTE_USB_TOOL, "pull", name, incoming
     ensure
       host_rm.call(name)
+      host_rm.call(File.basename(records))
+      FileUtils.rm_rf(records_dir)
     end
     got = File.join(incoming, name)
     manifest = JSON.parse(File.read(File.join(got, "manifest.json")))
@@ -514,7 +523,8 @@ def flash_keep_serial_read_flash
        "/backup/storage.bin /backup/extract"
     home_rel = "extract/home"
     FileUtils.mkdir_p(File.join(dir, home_rel))
-    flash_keep_extract_apps(File.join(dir, "extract"), File.join(dir, FmrbAppUsr::LOCAL))
+    flash_keep_extract_apps(File.join(dir, "extract"), File.join(dir, FmrbAppUsr::LOCAL),
+                            FmrbAppUsr.image_records(FLASH_KEEP_ROOT))
   end
   merged = File.join(dir, "merged_root")
   FileUtils.rm_rf(merged)
@@ -546,14 +556,21 @@ end
 
 # The installed apps of a storage image extracted with littlefs-python
 # (extract/app/usr) into the backup's app_usr, the layout of the serial and
-# WiFi backups; the hidden names (an install cut short, .keep) left out.
-def flash_keep_extract_apps(extract, apps)
+# WiFi backups; the hidden names (an install cut short, .keep) left out, and
+# so are the apps the new image has at the same app_id and version (image:
+# FmrbAppUsr.image_records; the merge would keep the image's anyway).
+def flash_keep_extract_apps(extract, apps, image = nil)
   FileUtils.mkdir_p(apps, mode: 0o700)
   src = File.join(extract, FmrbAppUsr::ROOT.delete_prefix("/"))
   return unless File.directory?(src)
   Dir.children(src).select { |n| FmrbAppUsr.kept_name?(n) }.sort.each do |n|
     FileUtils.rm_rf(File.join(apps, n))
-    FileUtils.cp_r(File.join(src, n), File.join(apps, n))
+    from = File.join(src, n)
+    if image && File.directory?(from)
+      rec = FmrbAppUsr.record_of(n, Dir.children(from), ->(f) { File.read(File.join(from, f)) })
+      next if FmrbAppUsr.same_as_image?(n, rec, image)
+    end
+    FileUtils.cp_r(from, File.join(apps, n))
   end
 end
 

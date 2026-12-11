@@ -111,6 +111,39 @@ check "record otherwise the first", FmrbAppUsr.record_name("x", %w[b.app.toml a.
 check "version line", FmrbAppUsr.version_in("app_id = \"x\"\n  app_version = \"1.2.3\"\n"), "1.2.3"
 check "hidden names", %w[.keep .x.part game].select { |n| FmrbAppUsr.kept_name?(n) }, %w[game]
 
+# The image's apps (S9a): an app the image has at the same app_id and version
+# needs no backup.
+Dir.mktmpdir("serial_fs_image") do |t|
+  { "app/usr/same/same.app.toml" => "app_id = \"same\"\napp_version = \"1.0.0\"\n",
+    "app/usr/noid/noid.app.toml" => "app_version = \"0.2.0\"\n",
+    "app/usr/nover/nover.app.toml" => "app_id = \"nover\"\n",
+    "app/usr/.cut.part/x.app.toml" => "app_version = \"1\"\n",
+    "app/usr/bare/readme.txt" => "no record" }.each do |rel, data|
+    f = File.join(t, "root", rel)
+    FileUtils.mkdir_p(File.dirname(f))
+    File.write(f, data)
+  end
+  recs = FmrbAppUsr.image_records(File.join(t, "root"))
+  check "image records", recs, { "same" => { app_id: "same", version: "1.0.0" },
+                                 "noid" => { app_id: "noid", version: "0.2.0" },
+                                 "nover" => { app_id: "nover", version: nil } }
+  json = FmrbAppUsr.write_image_records(File.join(t, "root"), File.join(t, "apps.json"))
+  check "image records through a file", FmrbAppUsr.image_records(json), recs
+  check "image records: none named", FmrbAppUsr.image_records(nil), nil
+  check "image records: a tree without /app/usr", FmrbAppUsr.image_records(t), {}
+  same = ->(name, id, ver) { FmrbAppUsr.same_as_image?(name, { app_id: id, version: ver }, recs) }
+  check "same id and version: no backup", same.call("same", "same", "1.0.0"), true
+  check "same by number: no backup", same.call("same", "same", "1.0"), true
+  check "other version: backup", same.call("same", "same", "1.0.1"), false
+  check "other app_id: backup", same.call("same", "other", "1.0.0"), false
+  check "not in the image: backup", same.call("solo", "solo", "1.0.0"), false
+  check "no version in the image: backup", same.call("nover", "nover", "1.0.0"), false
+  check "no version on the board: backup", same.call("same", "same", nil), false
+  check "no record on the board: backup", FmrbAppUsr.same_as_image?("same", nil, recs), false
+  check "record of a folder", FmrbAppUsr.record_of("noid", %w[noid.app.toml], ->(_) { "app_version = \"0.2.0\"\n" }),
+        { app_id: "noid", version: "0.2.0" }
+end
+
 # The read_flash way (KH2): a backup's app_usr merged into the new storage
 # tree on the PC by the same rule.
 Dir.mktmpdir("serial_fs_merge") do |t|
@@ -273,6 +306,17 @@ Dir.mktmpdir("serial_fs") do |tmp|
     check "hidden names not kept", Dir.children(File.join(adir, "app_usr")).sort, %w[game_a game_b game_c]
     check "apps in the manifest",
           JSON.parse(File.read(File.join(adir, "manifest.json")))["entries"].count { |e| e["path"].start_with?("/app/usr/") }, 11
+    # With the image's apps (S9a): game_b at the same id and version is not
+    # copied, game_a (another version) and game_c (another app_id) are.
+    image = { "game_a" => { app_id: "game_a", version: "0.9.1" }, "game_b" => { app_id: "game_b", version: "1.0.0" },
+              "game_c" => { app_id: "other", version: "0.1.0" } }
+    idir = File.join(tmp, "backup_apps_image")
+    ri = FmrbSerialHome.new(fs, ->(_) {}).backup(idir, image: image)
+    check "image's same app not backed up", [ri[:app_names], ri[:app_same], ri[:app_files]],
+          [%w[game_a game_c], %w[game_b], 5]
+    check "image's same app not in app_usr", Dir.children(File.join(idir, "app_usr")).sort, %w[game_a game_c]
+    check "image's same app in the manifest",
+          JSON.parse(File.read(File.join(idir, "manifest.json")))["app_same_as_image"], %w[game_b]
     # The new image: game_a older (with a file the board's copy has not),
     # game_b the same version with other contents, game_d only in the image,
     # no game_c; the launcher's index from its first boot.
