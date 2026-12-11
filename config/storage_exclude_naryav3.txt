@@ -5,10 +5,6 @@
 # What goes is what only a Modern machine can show.
 
 app/game/mahjong       # the mahjong table: 640x360 and tile sheets Retro does not load
-app/demo/walk_scroller.app.rb    # walk_scroller: its 426-wide scenery is past the
-app/demo/walk_scroller.app.toml  # WROVER's 256-dot sprite limit, so Retro cannot run it
-app/demo/walk_scroller
-usr/share/sprites/walk_scroller
 
 # Wallpapers for screens larger than this one: the 320x240 desktop takes the
 # 426x240 picture (system_desktop.app.rb theme_wallpaper; it never asks for a
@@ -46,10 +42,7 @@ usr/share/doc/display_ja.md
 # and can be sent over WiFi when wanted.
 app/modern             # microphone, 6-axis sensor, the P4's video path
 app/debug              # development tools (hidden from the launcher already)
-app/demo/body_sound.app.rb   # the two-sensor Asterism demos
-app/demo/body_sound.app.toml
-app/demo/body_sound.toml
-app/demo/imu_graph.app.rb
+app/demo/imu_graph.app.rb    # the two-sensor Asterism demo
 app/demo/imu_graph.app.toml
 app/python/pybench.app.py    # a measurement app (not in the launcher)
 app/python/pybench.app.toml

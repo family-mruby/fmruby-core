@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 #
-# Three of the five apps app_refactor R6 moves onto FmrbText and the click
-# targets: MML (flash/app/demo/mml.app.rb), StackChan Remote
-# (flash/app/demo/stackchan_remote.app.rb) and the video player
-# (flash/app/modern/video_play.app.rb). Their main screens, each button
-# once, and what they send (the publishes, the file selector).
+# Two of the five apps app_refactor R6 moves onto FmrbText and the click
+# targets: MML (flash/app/demo/mml.app.rb) and the video player
+# (flash/app/modern/video_play.app.rb; StackChan Remote, the third, moved to
+# the store, doc/launcher_curation L6). Their main screens, each button
+# once, and what they send (the file selector).
 
 Regress.app "mml", "flash/app/demo/mml.app.rb" do
   gems(*Regress::Helpers::MIDI_GEMS)
@@ -46,23 +46,6 @@ Regress.app "mml", "flash/app/demo/mml.app.rb" do
     s.update
     s.control({ "cmd" => "file_selected", "path" => nil })
     s.update
-  end
-end
-
-Regress.app "stackchan_remote", "flash/app/demo/stackchan_remote.app.rb" do
-  scene "start" do |s|
-    s.start
-    s.update
-  end
-
-  scene "buttons" do |s|
-    s.start
-    bs = s.ivar(:@buttons)
-    [0, 1, 3, 9, 12].each do |i|
-      b = bs[i]
-      s.click(b[:x] + s.ox + 3, b[:y] + s.oy + 3)
-      s.update(2)
-    end
   end
 end
 

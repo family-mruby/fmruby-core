@@ -1,15 +1,16 @@
 # frozen_string_literal: true
 #
-# Apps that take a stream or put one out: walk_scroller driven by a step
-# sender on Asterism (counterpart :steps), the MIDI APU demo out of the
+# Apps that take a stream or put one out: the step reader step_view
+# (flash/app/test; walk_scroller had this part before it moved to the store)
+# driven by a step sender on Asterism (counterpart :steps), the MIDI APU demo out of the
 # serial MIDI port into the monitor (counterpart :midi), the same demo on
 # the built-in sound read from the APU's ring (counterpart :audio), and the
 # bundled voices (IMA-ADPCM WAVs) through play_wav on the same ring.
 
-Regress::Live.scene "walk_scroller" do |s|
+Regress::Live.scene "step_view" do |s|
   st = s.counterpart :steps
-  s.launch "/app/demo/walk_scroller.app.rb"
-  s.wait_log(%r{walk_scroller: \S+/walk connected}, timeout: 20)
+  s.launch "/app/test/step_view.app.rb"
+  s.wait_log(%r{step_view: \S+/stepview connected}, timeout: 20)
   st.walk 10, cadence: 120
   shown = st.state["shown"]
   s.check "walked", { "sent" => st.state["sent"], "shown" => shown.size,

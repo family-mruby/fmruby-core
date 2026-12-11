@@ -11,7 +11,7 @@
 #   20 Hz while raw is on.
 # - Object <ID>/step/pedometer: reset, state, clock, tune(rise_mg,
 #   min_gap_ms), save (to /home/step_sensor.toml), raw(on). The tuning panel
-#   of walk_scroller (T) uses state, tune and save.
+#   of Walk Scroller (T, in the store) uses state, tune and save.
 # - Screen: WiFi and AST on the top line, the count, the cadence at the
 #   bottom. KEY1 (the front button) resets the count.
 #

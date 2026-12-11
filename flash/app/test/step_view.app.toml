@@ -1,0 +1,10 @@
+app_handle_name = "step_view"
+app_screen_name = "Step View"
+app_screen_name_ja = "歩数を見る (試験)"
+default_window_mode = "window"
+default_window_width = 140
+default_window_height = 70
+default_window_pos_x = 20
+default_window_pos_y = 30
+launcher_visible = false
+single_instance = true

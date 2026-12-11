@@ -120,7 +120,8 @@ module Old
     "#{out}.."
   end
 
-  # walk_scroller.app.rb before R5 (the default 6x8 font).
+  # walk_scroller.app.rb before R5 (the default 6x8 font; the app is in the
+  # store now, the cases stay as plain ASCII lines).
   def self.ws_fit(t, n)
     t.length > n ? t[0, n] : t
   end

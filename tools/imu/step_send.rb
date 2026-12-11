@@ -6,7 +6,7 @@
 #
 #   ruby tools/imu/step_send.rb [--count N] [--cadence SPM] [--start N]
 #        [--node NAME] [--router tcp/127.0.0.1:7447] [--interactive]
-#        [--measure] [--wait SEC]
+#        [--measure] [--progress KEY] [--wait SEC]
 #   ruby tools/imu/step_send.rb --accel SEC [--node NAME] [--shake-ms MS]
 #        [--phase DEG] [--hz F]
 #
@@ -16,10 +16,11 @@
 # --start N      the total before the first step (default 0)
 # --node NAME    the node ID to put under (default pc-stepsend)
 # --interactive  one step for each Enter, q (or end of input) to stop
-# --measure      also listens to asterism/*/walk/scroller/progress (what
-#                flash/app/demo/walk_scroller.app.rb puts after the frame
-#                that shows a step) and prints the time from each put here
-#                to that frame being presented
+# --measure      also listens to asterism/*/stepview/steps/progress (what
+#                flash/app/test/step_view.app.rb puts after the frame that
+#                shows a step; Walk Scroller in the store puts the same on
+#                */walk/scroller/progress, --progress KEY) and prints the
+#                time from each put here to that frame being presented
 # --wait SEC     before the first step, the "state" value and a pause
 #                (default 1.5 s) so a reader learns the starting total
 #
@@ -50,6 +51,7 @@ plan = nil
 start = 0
 interactive = false
 measure = false
+progress_key = "*/stepview/steps/progress"
 wait = 1.5
 accel_sec = 0.0
 shake_ms = 900
@@ -72,6 +74,7 @@ until args.empty?
   when "--start" then start = args.shift.to_i
   when "--interactive" then interactive = true
   when "--measure" then measure = true
+  when "--progress" then progress_key = args.shift.to_s
   when "--wait" then wait = args.shift.to_f
   when "--accel" then accel_sec = args.shift.to_f
   when "--shake-ms" then shake_ms = args.shift.to_i
@@ -141,7 +144,7 @@ lock = Mutex.new
 
 Asterism.connect(router, node: node, app: "step") do |net|
   if measure
-    net.subscribe("*/walk/scroller/progress") do |v, info|
+    net.subscribe(progress_key) do |v, info|
       here = now_ms
       next unless v.is_a?(Hash) && v["src"] == node
       t = lock.synchronize { puts_at.delete(v["src_steps"]) }
@@ -237,7 +240,7 @@ Asterism.connect(router, node: node, app: "step") do |net|
   if measure
     s = lat.sort
     if s.empty?
-      puts "no progress values came back (is walk_scroller running and connected?)"
+      puts "no progress values came back (is step_view running and connected?)"
     else
       puts format("put to presented: n=%d min %.0f / median %.0f / max %.0f ms", s.size, s.first, s[s.size / 2], s.last)
     end

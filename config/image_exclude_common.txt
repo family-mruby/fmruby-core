@@ -32,9 +32,6 @@ app/demo/i2c_kbd.app.rb
 app/demo/i2c_kbd.app.toml
 app/demo/led_matrix.app.rb
 app/demo/led_matrix.app.toml
-app/demo/body_sound.app.rb
-app/demo/body_sound.app.toml
-app/demo/body_sound.toml
 app/demo/imu_graph.app.rb
 app/demo/imu_graph.app.toml
 

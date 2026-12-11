@@ -85,7 +85,7 @@ ruby tools/regress/run.rb --debug board/list@modern-426x240   # 1 つをこの�
 - **端末を 1 台足すときは、この一覧に 1 行足す**。次の `rake regress` でその端末の記録が「基準が無い」と出るので、記録を見て `rake regress:update` する。
 - 実機の起動ログ (8 章) と sim の台本 (7.2) の基準と幅は、手で数回流して見比べずに calibrate で取る: `rake regress:boot:calibrate BOARD=<端末>` → 数行の要約を読む → `APPLY=1` (8.1)。
 - 画面が同じ端末 (Tab5・ブラウザ版) は同じ絵になるので、1 組の記録を共有する (端末の組、`modern-426x240` のような名前)。NARYAv4 は既定の画面が 640x360 なので別の組 (`modern-640x360`。宣言の無い全画面のアプリは 426x240、`targets.rb` の `plain`)。CoreP4X は 480x480 の正方形なので、もう 1 つの組 (`modern-480x480`、2026-12-10。高解像度への切り替えは無い)。新しい大きさの端末だけが記録を増やす。端末が増えても確認の手間は大きさの種類の分しか増えない。
-- どの場面をどの端末で描くか: その端末の storage_exclude がアプリのファイルを外していれば描かない (Retro は walk_scroller と麻雀、StickS3・AtomS3R は app/game・app/demo を外す)。それに加えて場面ごとに条件を書ける (`on:`)。
+- どの場面をどの端末で描くか: その端末の storage_exclude がアプリのファイルを外していれば描かない (Retro は麻雀、StickS3・AtomS3R は app/game・app/demo を外す)。それに加えて場面ごとに条件を書ける (`on:`)。
 
 ## 4. 場面の足し方
 
@@ -168,7 +168,7 @@ ruby tools/regress/size.rb --restore   # 途中で殺したときに、退避し
 
 - Retro (NARYAv3) と Modern (TAB5) の Linux ビルドを作り、3 つのコンテナを headless で起こして台本を流す: 起動 → デスクトップの「Boot complete」→ 控え (idle) → 下の組ごとに、アプリを順に起動 → 控え (組の名前) → 閉じる → 最後に控え (closed)。控えは、まず debug server の gc で全アプリに完全な GC をかけ (各アプリの task が次のメッセージ待ちで自分のエンジンの GC を回す。Spinel の VM は文字列の掃除も若い世代・古い世代の両方を行う (2026-11-16 から、report/soak.md 6 章)。全部が終わるまで最大 5 秒待ち、間に合わないアプリがあれば落ちる)、そのあと debug server の ps (sim_app ps と同じ): アプリごとの VM プールの使用量とタスクのスタックの空きの最小。ほかにログから mruby のアプリごとの「コンパイル直後のプール」(使用量と最大)。
 - **測るアプリは代表の組** (`tools/regress/sim_run.rb` の `SCENARIO`)。全部のアプリでなく、エンジンの種類ごとに 1 つと、ファームの中に自分の道を持つ種類のアプリを 1 つずつ、手で選んだ。どれもネットワーク・センサー・入力なしで起きる。sim が同時に受けるユーザのアプリは 5 つ (Modern ではサービスホストが 1 つ使う) なので、4 つまでの組に分け、組ごとに起動して控え、閉じてから次の組へ。
-  - `running`: picoruby の FmrbUI のアプリ (kamon)・MML の再生 (音)・StackChan Remote (ボタンと publish)、Spinel のプログラム (Spinel Hello)。2026-11-16 より前の台本と同じ組なので、前の基準と比べられる。
+  - `running`: picoruby の FmrbUI のアプリ (kamon)・MML の再生 (音)、Spinel のプログラム (Spinel Hello)。2026-11-16 からの台本の組から StackChan Remote を抜いた (2026-12-11、ストアへ移した。doc/launcher_curation L6)。
   - `running_langs`: ほかのエンジン。Lua (`/app/lua/lua.app.lua`)・MicroPython (`/app/python/python.app.py`)・wasm (`/app/tinygo/tour.app.wasm`、WAMR。2026-12-10 に hello から付け替え)。wasm のアプリのメモリは WAMR のもので VM プールの外なので、ps の使用量は 0 で、比べるのはスタックの空き (と、ほかの VM への影響)。
   - `running_tools`: エディタ (`default/editor`、Spinel、組込みで一番使うアプリ) とゲーム (`/app/game/flappy.app.rb`、BMP のスプライト)。
   - `running_transfer`: 転送のアプリ (`/usr/share/transfer/transfer.app.rb`、画面なし・Asterism・大きい方のプール。doc/remote_shell R2 で足した)。sim の /home (flash/home) に Asterism の設定が無ければつながらずに起き、receive.toml でリモートシェルを入れていなければ切の形で測る (どちらも置かずに流す)。基準はまだ無い (次の `regress:run` で new と出る)。
@@ -267,7 +267,7 @@ sim の台本 (7.2) も同じ形: `rake regress:run:calibrate ONLY=<種類>` →
 ### 8.2 実機で試験のアプリを使うとき (WiFi で送り、終わりに消す)
 
 2026-11-16 (doc/flash_layout F1) から、**どの端末の storage の像にも `app/test` (試験のアプリ) は入らない**
-(`config/storage_exclude_common.txt`。試験の音 `sine440_*.wav` と walk_scroller も同じ)。sim・ネイティブ版・
+(`config/storage_exclude_common.txt`。試験の音 `sine440_*.wav` も同じ)。sim・ネイティブ版・
 開発のブラウザ版は `flash/` をそのまま見るので今までどおり。実機で試験のアプリが要るときは、使う前に WiFi で送り
 (開発のビルドの `/fs/*`)、試験のまとまりの終わりに消す。
 
@@ -385,7 +385,7 @@ ruby tools/regress/live.rb --attach modern --scene board   # もう動いてい�
 
 - `rake regress:full` に入っている。`rake regress` (安い方) には入らない。
 - アプリが外の相手とやり取りする場面を、**相手を道具が立てて**流し、相手の側の状態 (卓の様子・受けたバイト列・音の数値) を基準と比べる。実機・VPS は使わない。相手はすべてこの PC の上: sim の zenohd (tcp 127.0.0.1:7447)、asterism-games の作業コピー (fmruby-core の隣、`ASTERISM_GAMES_DIR` で変える) から起こすゲームホスト、ルートの `tools/fmrb_midi_monitor.rb`・`tools/fmrb_audio_probe.rb`、`tools/imu/step_send.rb`。
-- 流れは 9 章と同じ (build-linux/ を退避 → clean:linux → `rake build:linux` (TAB5) → sim を headless で起こす → 場面ごとにデスクトップから始めて、終わったらアプリを閉じてデスクトップが元どおりか見る → 片付け)。構成は `modern` だけ (Asterism・卓のアプリ・walk_scroller がそろう。麻雀は 640x360)。
+- 流れは 9 章と同じ (build-linux/ を退避 → clean:linux → `rake build:linux` (TAB5) → sim を headless で起こす → 場面ごとにデスクトップから始めて、終わったらアプリを閉じてデスクトップが元どおりか見る → 片付け)。構成は `modern` だけ (Asterism・卓のアプリ・歩数の受け手 step_view がそろう。麻雀は 640x360)。
 - 出力は落ちたものだけ。通ったときは 2 行 (`build-linux/: linux sim (modern)` と `live: N passed / 0 failed (...)`)。落ちたときは `FAIL modern <場面>.<名前>: <違う所>` が 6 つまで。
 
 ### 10.1 相手 (tools/regress/counterparts/)
@@ -393,7 +393,7 @@ ruby tools/regress/live.rb --attach modern --scene board   # もう動いてい�
 | 相手 | 台本での立て方 | 中身 |
 |---|---|---|
 | ゲームホスト | `g = s.counterpart :games, table: :othello` (`:board`・`:mahjong`) | asterism-games を `bundle exec bin/asterism-games` で、卓 1 つの設定と空の状態のディレクトリ (`tmp/regress/live/counterparts/<場面>/games/`) で起こす。node は `rghost`。AI の鍵・資格情報・外のルータは環境から外す。`g.table` (卓の view)、`g.call(:look, g.token)` (卓の任意のメソッド)、`g.member`・`g.token` (保存された状態の端末の札)、`g.stop` (SIGTERM: ホストは保存して網から去る)・`g.resume` (同じ状態で起こし直す) |
-| 歩数の送り手 | `st = s.counterpart :steps` | `tools/imu/step_send.rb --measure` を node `rgsteps` で。`st.walk(10, cadence: 120)`、`st.state` は送った数と、walk_scroller が描いた後に置く progress (歩数・count・印) の列 |
+| 歩数の送り手 | `st = s.counterpart :steps` | `tools/imu/step_send.rb --measure` を node `rgsteps` で。`st.walk(10, cadence: 120)`、`st.state` は送った数と、step_view (flash/app/test) が描いた後に置く progress (歩数・count・印) の列 |
 | MIDI のモニタ | `m = s.counterpart :midi` | ルートの `fmrb_midi_monitor.rb` を起こし、出力を記録。`m.messages` (時刻・バイト列・種類)、`m.notes` (音名・鳴り始め・止め・チャンネル) |
 | 音の探り | `a = s.counterpart :audio` | ルートの `fmrb_audio_probe.rb`。`a.listen(秒) { 鳴らす操作 }` が窓の数・鳴った窓の数・ピークを返す |
 
@@ -428,7 +428,7 @@ end
 | `othello` | ゲームホスト (othello1、CPU 200 ms) | 一覧 → Enter で入る → s で座る → c で CPU → Enter で始める (`lobby`) → 端末の番に最初の合法手をクリック、CPU が返す (`move`) → ホストを止めて戻す → 次の手が通る (`after_host`) → Esc と y で投了 (`resigned`) → Esc で出る、会員から消える (`left`)。盤は端末の石を D、相手を O で比べる |
 | `board` | ゲームホスト (board1) | 入る → 1 本描く (色・幅・始点・終点) → ホストを止めて戻す、絵を読み直す (`picture read: 1 strokes`) → 2 本目が届く → Esc で出る |
 | `mahjong` | ゲームホスト (mahjong1、東風、CPU 300 ms) | 入る (名前を聞かれたら Enter) → 1 で座る → c で CPU 3 人 → 始める → 端末の番に Enter で打牌し、ホストの河に 1 枚増える → ホストを止めて戻す → もう 1 打牌 → Ctrl+Q で閉じる (席はホストに残る) |
-| `walk_scroller` | 歩数の送り手 | 120 歩/分で 10 歩。描いた後の progress が 10 回、最後の count が 10、通った印。歩いた後の画面も撮る (`walked.png`) |
+| `step_view` | 歩数の送り手 | 120 歩/分で 10 歩。描いた後の progress が 10 回、最後の count が 10、通った印 (5 歩ごと)。歩いた後の画面も撮る (`walked.png`)。2026-12-11 まで受け手は walk_scroller (ストアへ移した) |
 | `midi_serial` | MIDI のモニタ | MIDI APU で 7 (serial へ) → 1 (音階)。C4〜C5 の 8 音が ch1 で、長さ 200 ms・間 260 ms (中央値を 10 ms に丸めて比べ、1 音ずつは ±40 ms に収まること)、前に 16 チャンネル分の all off |
 | `apu_sound` | 音の探り | MIDI APU (APU のまま) で、鳴らす前の 1 秒は無音、1 (音階) を押しながらの 3 秒で鳴った (ピーク > 256) こと、鳴った窓の数を秒に丸めた値 (2 秒) |
 

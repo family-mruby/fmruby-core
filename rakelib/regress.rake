@@ -52,7 +52,7 @@
 #   rake regress:live      live scenes (test/regress/live/*.rb) on the Modern
 #                          sim with their counterparts started by the tool: a
 #                          local game host (othello, board, mahjong), a step
-#                          sender (walk_scroller), the serial MIDI monitor, the
+#                          sender (step_view), the serial MIDI monitor, the
 #                          APU's samples; the counterparts' state against
 #                          test/regress/live/baseline/. ONLY=<text> (or
 #                          SCENE=) narrows the scenes

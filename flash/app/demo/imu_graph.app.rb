@@ -5,8 +5,8 @@
 # - Sensors: subscribes to asterism/*/step/pedometer/accel (the raw values
 #   of the step sensor app at 20 Hz, flash/app/test/step_sensor.app.rb).
 #   The first two nodes whose values arrive are sensor 1 and 2, unless
-#   /home/body_sound.toml (else /app/demo/body_sound.toml, shared with Body
-#   Sound) names them (node1, node2). A slot silent for TAKEOVER_MS is given
+#   /home/body_sound.toml (Body Sound's settings; a sample comes with both
+#   apps in the store) names them (node1, node2). A slot silent for TAKEOVER_MS is given
 #   to a new node. S swaps the panels, R finds the sensors again.
 # - Drawing: a sweep, as on an oscilloscope. Each value draws the four
 #   short segments from the previous one and clears a narrow strip ahead of
@@ -27,7 +27,7 @@
 
 class ImuGraphApp < FmrbApp
   APP = "imugraph"
-  CONF_FILES = ["/home/body_sound.toml", "/app/demo/body_sound.toml"]
+  CONF_FILES = ["/home/body_sound.toml"]
   WINDOW_S = 6
   N = 120               # values in the window (20 Hz)
   GAP = 6               # pixels cleared ahead of the newest value

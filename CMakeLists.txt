@@ -128,8 +128,7 @@ if(NOT IDF_TARGET STREQUAL "linux")
     # relative to the storage root, # starts a comment:
     #   config/storage_exclude_common.txt  every board: what is put on a board
     #     over WiFi only when it is wanted (the test apps, the regression tools
-    #     put them and take them away again; walk_scroller and its scenery;
-    #     doc/flash_layout F0-F1)
+    #     put them and take them away again; doc/flash_layout F0-F1)
     #   config/storage_exclude_<target>.txt  this board (target lower-cased,
     #     e.g. storage_exclude_atoms3r.txt; no target is the NARYA v3,
     #     naryav3): what the board cannot use. A board without the file keeps

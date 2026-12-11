@@ -78,9 +78,9 @@ module Regress
     # come up. Groups of at most 4, each run on its own and closed before the
     # next: a sim admits 5 user apps and, on Modern, the service host takes one.
     #
-    #   running        picoruby: an FmrbUI app (kamon), the MML player (sound),
-    #                  StackChan Remote (buttons that publish); Spinel: a
-    #                  compiled program (spinel_hello)
+    #   running        picoruby: an FmrbUI app (kamon), the MML player (sound);
+    #                  Spinel: a compiled program (spinel_hello). StackChan
+    #                  Remote was the third until it moved to the store.
     #   running_langs  the other engines: Lua, MicroPython, a wasm app
     #                  (TinyGo tour on WAMR; its memory is WAMR's, outside
     #                  the VM pools, so ps shows 0 for it and its stack only)
@@ -103,7 +103,6 @@ module Regress
       ["running", %w[
         /app/demo/kamon.app.rb
         /app/demo/mml.app.rb
-        /app/demo/stackchan_remote.app.rb
         /app/debug/spinel_hello.app.rb
       ]],
       ["running_langs", %w[

@@ -2,8 +2,9 @@
 #
 # steps.rb - a step sensor on Asterism, played by tools/imu/step_send.rb (the
 # CRuby sender the step sensor app's readers are tried with), with
-# --measure: it also listens to the progress walk_scroller puts after the
-# frame that shows a step, so the counterpart sees what the screen shows.
+# --measure: it also listens to the progress step_view (flash/app/test) puts
+# after the frame that shows a step, so the counterpart sees what the screen
+# shows.
 #
 #   st = s.counterpart :steps
 #   st.walk(10, cadence: 120)   # blocks until the sender is done

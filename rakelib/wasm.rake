@@ -124,7 +124,7 @@ namespace :wasm do
     # directory in git would otherwise be unpacked over the mount.
     files = files.reject { |f| f.start_with?("flash/app/usr/") }
     # What no board's image carries (config/storage_exclude_common.txt: the
-    # test apps, the test tones, walk_scroller) stays in the development
+    # test apps, the test tones) stays in the development
     # bundle, which the regression tools drive, and is left out of a
     # published one (wasm:site, wasm:deploy set FMRB_RELEASE=1 before the
     # bundle is made).

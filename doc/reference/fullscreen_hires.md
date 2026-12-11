@@ -88,7 +88,7 @@ fullscreen_any_size = true           # どの大きさでも描ける (整数 1 
   (既定)。両方を持つ組み込みのエディタは、ネイティブ版の広い画面では
   画面全体を使う。
 - 組み込みとサンプルで `fullscreen_any_size` を持つもの: shooter、welcome、
-  picorabbit、ntsc_color_test、walk_scroller、breakout (F で全画面)。
+  picorabbit、ntsc_color_test、breakout (F で全画面)。
 
 - 全画面で起動するアプリは、最初から 640x360 の canvas で作られる
   (`@window_width` / `@window_height` が 640 / 360)。

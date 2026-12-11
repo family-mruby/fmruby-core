@@ -18,16 +18,15 @@ Family mruby Core includes code from several open source projects. The following
 8. [LovyanGFX](#lovyangfx)
 9. [RX8900RTC](#rx8900rtc)
 10. [harucom-os](#harucom-os)
-11. [StackChan](#stackchan)
-12. [Midori (picoruby-midi, picoruby-midi-mml)](#midori-picoruby-midi-picoruby-midi-mml)
-13. [Spinel](#spinel)
-14. [picoruby-ti](#picoruby-ti)
-15. [FreeRTOS-Kernel](#freertos-kernel)
-16. [ESP-IDF (FreeRTOS esp_additions)](#esp-idf-freertos-esp_additions)
-17. [Asterism (picoruby-asterism, picoruby-asterism-zenoh)](#asterism-picoruby-asterism-picoruby-asterism-zenoh)
-18. [zenoh-pico](#zenoh-pico)
-19. [ROS 2 message definitions](#ros-2-message-definitions)
-20. [AREA512](#area512)
+11. [Midori (picoruby-midi, picoruby-midi-mml)](#midori-picoruby-midi-picoruby-midi-mml)
+12. [Spinel](#spinel)
+13. [picoruby-ti](#picoruby-ti)
+14. [FreeRTOS-Kernel](#freertos-kernel)
+15. [ESP-IDF (FreeRTOS esp_additions)](#esp-idf-freertos-esp_additions)
+16. [Asterism (picoruby-asterism, picoruby-asterism-zenoh)](#asterism-picoruby-asterism-picoruby-asterism-zenoh)
+17. [zenoh-pico](#zenoh-pico)
+18. [ROS 2 message definitions](#ros-2-message-definitions)
+19. [AREA512](#area512)
 
 ---
 
@@ -403,37 +402,6 @@ Note: Using picoruby-syntax-highlight, picorabbit
 --------------------------------------------------------------------------------
 
 Copyright (c) Shunsuke Michii
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-================================================================================
-## StackChan
-Repository: https://github.com/m5stack/StackChan
-License: MIT License
-
-Note: The parametric face in flash/app/demo/stackchan.app.rb (eye/mouth
-geometry, blink/breath animation, and emotion parameters) is reimplemented in
-Ruby for Family mruby, derived from the StackChan avatar design. No StackChan
-source code or image assets are included.
---------------------------------------------------------------------------------
-
-Copyright (c) 2026 M5Stack Technology CO LTD
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

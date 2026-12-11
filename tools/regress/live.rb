@@ -36,7 +36,7 @@ module Regress
     SCENES = [] # rubocop:disable Style/MutableConstant
 
     # The Modern sim by default: it has Asterism, the table apps at their
-    # sizes (mahjong at 640x360) and walk_scroller.
+    # sizes (mahjong at 640x360) and step_view.
     def self.scene(name, on: %w[modern], &block)
       raise ArgumentError, "scene #{name}: a block is needed" unless block
       raise ArgumentError, "scene #{name} is defined twice" if SCENES.any? { |s| s.name == name }
@@ -151,7 +151,7 @@ module Regress
       def baseline_dir = BASELINE
       def label = "live"
 
-      # The live scenes keep their whole-screen shots (walk_scroller), count
+      # The live scenes keep their whole-screen shots, count
       # their checks and shots rather than scenes, and have no end-of-run
       # crash check (the screens' alive).
       def whole_shots? = true

@@ -56,7 +56,7 @@
 #   7. Ctrl+Tab with foot focused switches Family mruby's windows (the key is
 #      Family mruby's, not foot's)
 #   8. timings: CPU and the picture's update gaps, idle, with an app
-#      animating (stackchan) and with one holding the CPU (spin_hog); 30 keys
+#      animating (gfx_block_test) and with one holding the CPU (spin_hog); 30 keys
 #      to foot in each case and the time from each key to foot's next commit
 #   9. the close button: a second foot closes by it and its stand-in ends
 #  10. the end: a third foot that ignores the request to close (stopped),
@@ -863,14 +863,15 @@ class Run
     views.each { |label, ok, detail| result("fullscreen #{label}", ok, detail) }
     click_foot(@foot)
 
-    # 8. timings: idle; with an app animating on its own (stackchan, about 25
-    #    pictures a second); with one holding the CPU (spin_hog, 20 s
+    # 8. timings: idle; with an app animating on its own (gfx_block_test, 25
+    #    pictures a second; stackchan was this app before it moved to the
+    #    store); with one holding the CPU (spin_hog, 20 s
     #    without yielding). foot has the keyboard for the 30 keys of each
     #    (clicked again after an app starts, since the new app takes it).
     click_foot(@foot)
     # (The animating app is a windowed one: a fullscreen app such as shooter
     # takes the whole screen, Linux windows included.)
-    loads = [["idle", nil], ["animating", "/app/demo/stackchan.app.rb"], ["spinning", "/app/test/spin_hog.app.rb"]]
+    loads = [["idle", nil], ["animating", "/app/test/gfx_block_test.app.rb"], ["spinning", "/app/test/spin_hog.app.rb"]]
     spawned = {}
     ms = loads.map do |label, app|
       if app
