@@ -4,7 +4,7 @@
 # the one that reads system_conf.toml and every .app.toml), so a file means
 # the same thing to Ruby as to the system:
 #
-#   FmrbToml.load("/home/walk_scroller.toml")  #=> {"node" => "", "mark" => [{...}, ...]}
+#   FmrbToml.load("/etc/hid_devices.toml")     #=> {"mouse" => [{...}, ...], ...}
 #   FmrbToml.parse("a = 1\n[s]\nb = \"x\"\n")   #=> {"a" => 1, "s" => {"b" => "x"}}
 #
 # Tables are Hash, arrays Array, [[name]] an Array of Hash; strings, integers

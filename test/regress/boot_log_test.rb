@@ -15,13 +15,13 @@ class BootLogTest < Minitest::Test
       I (09:00:11.000) fmrb_task: Name             Act Core Stack  Free Mem   Pin
       I (09:00:11.001) fmrb_task: hw_proxy           Y    0  6144  4300 IRAM  PIN0
       I (09:00:11.002) fmrb_task: status_led         Y    1  4096  #{status_led_free} IRAM  PIN1
-      I (09:00:11.003) fmrb_task: StackChan Remote   Y    -  8192  2000 PSRAM ANY
+      I (09:00:11.003) fmrb_task: NSF Player         Y    -  8192  2000 PSRAM ANY
       I (09:00:11.004) fmrb_task: IRAM free: #{iram} bytes, PSRAM free: 11000000 bytes
       I (09:00:11.005) fmrb_task: --------------------------------
       I (09:00:11.010) fmrb_app: --- VM Pools ---
       I (09:00:11.010) fmrb_app: Name               VM     Used     Free    Total     Peak  Largest  Frag  ExcHW
       I (09:00:11.011) fmrb_app: fmrb_kernel       spx   #{kernel_used}   410248   512000   127056   385264   31%    3/0
-      I (09:00:11.012) fmrb_app: StackChan Remote  mrb   400000   648576  1048576   420000   600000   10%      -
+      I (09:00:11.012) fmrb_app: NSF Player        mrb   400000   648576  1048576   420000   600000   10%      -
       I (09:00:11.013) fmrb_app: ----------------
     LOG
   end
@@ -58,11 +58,11 @@ class BootLogTest < Minitest::Test
     assert_equal 2, r["dumps"]
     assert_equal 208_600, r["iram_free"], "the last dump wins"
     assert_equal 1428, r["tasks"]["status_led"]["free"]
-    assert_equal 2000, r["tasks"]["StackChan Remote"]["free"], "a name with a space"
+    assert_equal 2000, r["tasks"]["NSF Player"]["free"], "a name with a space"
     assert_equal 101_400, r["pools"]["fmrb_kernel"]["used"]
     assert_equal 127_056, r["pools"]["fmrb_kernel"]["peak"]
     assert_equal "3/0", r["pools"]["fmrb_kernel"]["exchw"]
-    assert_equal "mrb", r["pools"]["StackChan Remote"]["vm"]
+    assert_equal "mrb", r["pools"]["NSF Player"]["vm"]
   end
 
   def test_old_pool_table_without_peak

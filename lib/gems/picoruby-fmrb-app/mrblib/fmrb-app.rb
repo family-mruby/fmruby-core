@@ -226,8 +226,8 @@ class FmrbApp
   # The frame is the system's (draw_window_frame: nothing for a fullscreen
   # window, the regions only for a frameless one, and nothing for the
   # desktop's background canvas, as in clear_user_area). Not named render:
-  # apps already define a render of their own (walk_scroller's takes an
-  # argument), and TileMap#render means something else.
+  # apps already define a render of their own (some take an argument), and
+  # TileMap#render means something else.
   def present_window
     return nil unless @gfx
     draw_window_frame unless @_bg_canvas || @_fullscreen
