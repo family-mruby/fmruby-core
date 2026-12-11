@@ -2,6 +2,7 @@
 #include "fmrb_rtos.h"
 #include "fmrb_log.h"
 #include "fmrb_hal_time.h"
+#include "fmrb_attr.h"
 #include <string.h>
 #ifndef CONFIG_IDF_TARGET_LINUX
 #include "esp_heap_caps.h"
@@ -67,8 +68,14 @@ static void msg_queue_free(msg_queue_entry_t *e)
 #endif
 }
 
-// Global registry
-static msg_queue_entry_t g_msg_queues[FMRB_MAX_APPS];
+// Global registry. It lives in PSRAM (324 B of internal RAM on the S3 back,
+// doc/launcher_curation/report/m1.md): it holds only handles, pointers,
+// flags and counters, never a FreeRTOS object itself (the StaticQueue_t is
+// the separate internal-RAM qbuf above), and it is read and written only in
+// task context under g_registry_lock (no ISR touches it; see the note on
+// msg_queue_alloc). A task never runs while the flash cache is off, so the
+// placement is safe on both chips. Zeroed by fmrb_msg_init as before.
+FMRB_EXT_RAM_BSS_ATTR static msg_queue_entry_t g_msg_queues[FMRB_MAX_APPS];
 static fmrb_semaphore_t g_registry_lock = NULL;
 static bool g_initialized = false;
 
