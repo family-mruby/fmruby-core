@@ -377,29 +377,74 @@ module ShellCommandsMixin
                      end
                    end
 
+    # The file is read a piece at a time and each line goes into the
+    # history as it is found, the history trimmed to its scrollback as it
+    # grows. Reading it whole asked the pool for one block of the file's
+    # size and then a string per line on top: a 452 KB file ran the pool out
+    # and the NoMemoryError ended shell_task (doc/launcher_curation/report/sh1.md).
+    file = nil
     begin
       file = File.open(virtual_path, "r")
-      content = file.read
-      file.close
-
-      # Split content by newlines and add to history
-      lines = content.split("\n")
-      if lines.empty?
-        @history << "(empty file)"
-      else
-        lines.each do |line|
-          # Truncate long lines to avoid display issues
-          max_display_width = (@user_area_width - 4) / @char_width
-          if line.length > max_display_width
-            @history << line[0...max_display_width] + "..."
+      max_display_width = (@user_area_width - 4) / @char_width
+      max_bytes = (max_display_width + 1) * 4
+      carry = ""
+      blank = 0     # empty lines held back: split("\n") drops trailing ones
+      shown = false
+      while true
+        chunk = file.read(CAT_CHUNK)
+        break if chunk.nil? || chunk.bytesize == 0
+        buf = carry.bytesize == 0 ? chunk : carry + chunk
+        n = buf.bytesize
+        pos = 0
+        while (nl = buf.byteindex("\n", pos))
+          if nl == pos
+            blank += 1
           else
-            @history << line
+            cat_flush_blank(blank)
+            blank = 0
+            cat_line(buf.byteslice(pos, nl - pos), max_display_width)
+            shown = true
           end
+          pos = nl + 1
         end
+        carry = pos < n ? buf.byteslice(pos, n - pos) : ""
+        # A line longer than the screen is cut to its width anyway, so
+        # past enough bytes for that (4 to a character) the rest is dropped
+        # as it comes: a file with no newlines does not build up into one
+        # string. What is left still reads longer than the width, so the
+        # line gets its "..." as before.
+        carry = carry.byteslice(0, max_bytes) if carry.bytesize > max_bytes
       end
+      if carry.bytesize > 0
+        cat_flush_blank(blank)
+        cat_line(carry, max_display_width)
+        shown = true
+      end
+      @history << "(empty file)" unless shown
     rescue => e
       @history << "Error: #{e.message}"
+    ensure
+      file.close if file && !file.closed?
     end
+  end
+
+  CAT_CHUNK = 4096
+
+  def cat_flush_blank(count)
+    while count > 0
+      @history << ""
+      count -= 1
+    end
+  end
+
+  def cat_line(line, max_display_width)
+    # Truncate long lines to avoid display issues
+    if line.length > max_display_width
+      @history << line[0...max_display_width] + "..."
+    else
+      @history << line
+    end
+    trim_history
   end
 
   # Resolve user-supplied path against @current_dir into a normalized virtual

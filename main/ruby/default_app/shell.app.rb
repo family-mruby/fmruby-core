@@ -120,12 +120,15 @@ class ShellApp < FmrbApp
   # Key-to-screen timing (doc/shell_input_lag/report/s1.md).
   #
   # shell_task can only run when main_loop yields (Task.pass): while the main
-  # task waits in _spin, the whole VM waits with it. So a key travels
-  # on_event -> (spin ends) -> on_update -> Task.pass -> getch -> on_update
-  # redraw. on_event ends the spin at once (request_early_update), getch
-  # sleeps a single scheduler tick so it is ready at the next yield, and
-  # on_update comes round again KEY_FOLLOWUP_MS later instead of a whole
-  # frame while a key is still waiting for getch.
+  # task waits in the C _spin, the whole VM waits with it. _spin returns for
+  # each event and main_loop's _spin_wait calls on_event (the callbacks run
+  # in main_loop's own VM since doc/launcher_curation S1), then waits again.
+  # So a key travels on_event -> (the frame's wait ends) -> on_update ->
+  # Task.pass -> getch -> on_update redraw. on_event ends the wait at once
+  # (request_early_update), getch sleeps a single scheduler tick so it is
+  # ready at the next yield, and on_update comes round again
+  # KEY_FOLLOWUP_MS later instead of a whole frame while a key is still
+  # waiting for getch.
   GETCH_POLL_MS = 5     # one mruby scheduler tick (MRB_TICK_UNIT)
   KEY_FOLLOWUP_MS = 5
 
@@ -520,8 +523,11 @@ class ShellApp < FmrbApp
       # A Linux program takes Ctrl+letters as control bytes.
       return if @linux_h && linux_key(ev)
 
-      # Detect Ctrl-C
-      if @ctrl_pressed && (keycode == 99 || character == 99)  # 'c'
+      # Detect Ctrl-C. The Ctrl key's own key_down (@ctrl_pressed) comes from
+      # a keyboard that reports its modifiers as keys; the remote desktop
+      # and the sim's injected keys only set the modifier bits of the 'c'
+      # event itself, so ev_ctrl? is asked too (as the paste above does).
+      if (ev_ctrl?(ev) || @ctrl_pressed) && (keycode == 99 || character == 99)  # 'c'
         @ctrl_pressed = false
         if @fg_sandbox
           Log.info("Ctrl-C: stopping foreground sandbox")
