@@ -32,6 +32,10 @@ conf.linker.command = 'gcc'
 conf.archiver.command = 'ar'
 conf.cc.flags = conf.cc.flags.flatten.reject { |f| f.to_s =~ /\A-m(longcalls|arch=|abi=)/ }
 conf.cc.defines.delete('MRB_32BIT')
+# The device's mrb_ro_data_p reads the firmware's link addresses
+# (lib/upstream/mruby-ro-data-esp32); on the host mruby's own default stands.
+conf.cc.defines.delete('MRB_USE_CUSTOM_RO_DATA_P')
+conf.cc.defines.delete('MRB_LINK_TIME_RO_DATA_P')
 conf.ports :posix
 # mruby-dir's posix port reads the file HAL's header (the working directory
 # per app, doc/api_fixes F7); the HAL's functions are stand-ins here.

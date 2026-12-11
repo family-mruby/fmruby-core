@@ -172,6 +172,14 @@ else()
         ${CMAKE_CURRENT_SOURCE_DIR}/../../lib/upstream/hal-esp32-dir/dir_hal.c
     )
 
+    # mrb_ro_data_p for libmruby (MRB_USE_CUSTOM_RO_DATA_P, S3 only:
+    # lib/upstream/family_mruby_esp32.rb). It reads the linker's
+    # _rodata_start/_rodata_end, so it is compiled here, not by rake.
+    if(IDF_TARGET STREQUAL "esp32s3")
+        list(APPEND PICORUBY_SRCS
+            ${CMAKE_CURRENT_SOURCE_DIR}/../../lib/upstream/mruby-ro-data-esp32/ro_data.c)
+    endif()
+
     # Ruby networking (picoruby-socket) ESP-IDF port: every WiFi-capable
     # target -- P4 (radio on the C6) and Narya S3 (native radio). ATOM keeps
     # WiFi off, so its build config omits the gems and these sources too.

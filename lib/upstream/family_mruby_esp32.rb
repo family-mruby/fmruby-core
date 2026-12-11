@@ -33,6 +33,17 @@ MRuby::CrossBuild.new("esp32") do |conf|
   conf.cc.defines << "KHASH_INITIAL_SIZE=16"
   conf.cc.defines << "MRB_METHOD_CACHE_SIZE=64"
   conf.cc.defines << "PICORB_ALLOC_ESTALLOC"
+  # mrb_ro_data_p from the firmware's .flash.rodata
+  # (lib/upstream/mruby-ro-data-esp32/ro_data.c): an irep linked into the
+  # firmware -- the gems' mrblib, a built-in app -- is used where it is
+  # instead of being copied into the VM's pool at every load. Without it the
+  # shell's pool on the S3 was full before its first command (doc/
+  # launcher_curation/report/sh3.md). MRB_LINK_TIME_RO_DATA_P too, as
+  # picoruby's r2p2 configurations have it: without it mruby/value.h follows
+  # the declaration with `#define mrb_ro_data_p(p) FALSE`. Mirrored in
+  # mruby_abi_defines.cmake.
+  conf.cc.defines << "MRB_USE_CUSTOM_RO_DATA_P"
+  conf.cc.defines << "MRB_LINK_TIME_RO_DATA_P"
   conf.cc.defines << "PICORB_ALLOC_ALIGN=8"
   # The compiler (mruby-compiler 27a47f9, Prism 2). MRC_USE_THREAD_LOCAL makes
   # its process-wide state per thread (global_mrb and the parse's presym ids):
