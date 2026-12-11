@@ -1,6 +1,6 @@
 #pragma once
 
-#define FMRB_OS_VERSION "3.5.1"
+#define FMRB_OS_VERSION "3.5.2"
 // 3.3.0 / link 8 (doc/area512_compat A4a): the sprite image target is per
 // canvas (SET_SPRITE_IMAGE_TARGET names its canvas), SET_SPRITE_IMAGE_TRANSPARENT
 // (0x43), and the GA draws set_font(:ja, 10) in efontJA_10. Numbered for the
