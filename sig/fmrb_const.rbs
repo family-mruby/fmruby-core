@@ -112,6 +112,20 @@ module FmrbConst
   KEY_TAB: Integer
   # スペース (HID 0x2C) <<en>> Space (HID 0x2C)
   KEY_SPACE: Integer
+  # テンキーの Enter (HID 0x58) <<en>> Keypad Enter (HID 0x58)
+  #
+  # KEY_ENTER とは別のキーです。Enter で決めさせるなら両方を見ます。
+  # ```ruby
+  # when FmrbConst::KEY_ENTER,
+  #      FmrbConst::KEY_KP_ENTER
+  # ```
+  # <<en>>
+  # A key of its own, not KEY_ENTER. Accept both where Enter confirms.
+  # ```ruby
+  # when FmrbConst::KEY_ENTER,
+  #      FmrbConst::KEY_KP_ENTER
+  # ```
+  KEY_KP_ENTER: Integer
   # - キー (HID 0x2D) <<en>> - (minus) key (HID 0x2D)
   KEY_MINUS: Integer
   # = キー (US 配列の名前) (HID 0x2E) <<en>> = key (US layout name) (HID 0x2E)

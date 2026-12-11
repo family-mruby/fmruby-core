@@ -209,6 +209,7 @@ static void define_key_constants(mrb_state *mrb, struct RClass *m)
     define_int_const(mrb, m, "KEY_BACKSPACE", 0x2A);
     define_int_const(mrb, m, "KEY_TAB",       0x2B);
     define_int_const(mrb, m, "KEY_SPACE",     0x2C);
+    define_int_const(mrb, m, "KEY_KP_ENTER",  0x58);  // keypad Enter
 
     // Punctuation (US layout names)
     define_int_const(mrb, m, "KEY_MINUS",     0x2D);

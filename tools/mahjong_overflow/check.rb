@@ -52,6 +52,7 @@ module FmrbConst
   KEY_LEFT = 0x50
   KEY_RIGHT = 0x4F
   KEY_ENTER = 0x28
+  KEY_KP_ENTER = 0x58
   KEY_ESC = 0x29
   KEY_TAB = 0x2B
 end

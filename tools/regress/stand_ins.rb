@@ -63,6 +63,7 @@ module Regress
     m = Module.new
     keys = {
       "KEY_ENTER" => 0x28, "KEY_ESC" => 0x29, "KEY_BACKSPACE" => 0x2A, "KEY_TAB" => 0x2B, "KEY_SPACE" => 0x2C,
+      "KEY_KP_ENTER" => 0x58,
       "KEY_MINUS" => 0x2D, "KEY_EQUAL" => 0x2E, "KEY_LBRACKET" => 0x2F, "KEY_RBRACKET" => 0x30,
       "KEY_BACKSLASH" => 0x31, "KEY_SEMICOLON" => 0x33, "KEY_QUOTE" => 0x34, "KEY_GRAVE" => 0x35,
       "KEY_COMMA" => 0x36, "KEY_PERIOD" => 0x37, "KEY_SLASH" => 0x38, "KEY_CAPSLOCK" => 0x39,
