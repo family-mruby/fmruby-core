@@ -51,6 +51,13 @@
   比べ直す (読み直し 30 回のプールの増え方と速さ)。内蔵 RAM は Spinel のデスクトップの分として 100 B 以内の増えを許す
   (2026-12-11 ユーザ。L5b の Tab5 +80 B・CoreP4X +88 B は相殺しなくてよい)。通れば、P4 の区画
   (app +1 MB・storage −1 MB、keep_home で焼く)・Spinel の fork (fmrb-ext-gc) の push をユーザに聞いてから既定を切り替える。
+- L5g (済、report/l5g.md): P4-Nano で Spinel のデスクトップは読み直し 30 回で使い切り 0、mruby の 0.73 倍の時間、
+  内蔵 RAM +80 B。プールが 1 回あたり約 0.75 KB 上がる。keep_home は /app/usr を残さない (P4-Nano のストアのアプリ 14 本が
+  消えた。入れ直しはユーザがする)。
+- L5h (2026-12-11 ユーザ): 切り替えの前に、sim (Modern、Spinel のデスクトップ) で読み直しを 200 回ほど回し、プールの上がりが
+  自動の回収の後に戻るか (ゴミか、溜まるか) を確かめる (instruction_l5h.md)。
+- KH1 (2026-12-11 ユーザ): keep_home の控えと書き戻しに /app/usr を足す (ストアから入れたアプリが焼き直しで消えないように)。
+  Spinel への切り替えで P4 の区画が変わり、どの P4 の端末も keep_home が一度要るため。
 - L5 (済、止まった): Modern のデスクトップを Spinel にする (L2 で Modern の VM プールが +7.2 KB。問題が無ければ Spinel に、2026-12-10 ユーザ)
 - L3 (済): wasm の hello 4 本を消す (回帰の道具・SDK の案内の付け替え)。L2 の後
 - L4: BASIC app demo の作り直し
