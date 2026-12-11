@@ -165,9 +165,25 @@ class ShellApp < FmrbApp
     app_self = self
     @shell_task = Task.new(name: "shell_task", priority: 100) do
       Log.info("[Task] loop start")
-      app_self.shell_task
+      begin
+        app_self.shell_task
+      rescue Exception => e
+        app_self.shell_task_died(e)
+      end
     end
     Log.info("create task done")
+  end
+
+  # shell_task ended by an exception the commands did not catch (their
+  # `rescue => e` takes StandardError only; NoMemoryError is not one). A Task
+  # keeps such an exception as its result and says nothing, so without this
+  # the window stays open and no longer answers keys. Say it in the log and
+  # in the window; closing and reopening the shell starts a new one.
+  def shell_task_died(e)
+    Log.error("shell_task ended by #{e.class}: #{e.message}")
+    append_output("Shell stopped (#{e.class}). Close and reopen the shell.")
+  rescue Exception
+    nil
   end
 
   def shell_task
