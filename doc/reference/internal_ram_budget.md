@@ -54,6 +54,7 @@ Tab5 はユーザアプリ 2 つで 31,316 B まで落ちていた。
 | 2026-09-29 | E | R2: P4 のファイル書き込みの跳ね返しを外し、devctl の `s_fs_buf` を PSRAM | 静的 P4 -8,192、P4-Nano 待機時 +8,172 | 計測記録、iram_reduction/report/r2.md |
 | 2026-09-29 | E | R3: host / ble / 表示 / 音声の小物と、Spinel の生成 C の定数 313 個を PSRAM | 静的 S3 -1,832 / P4 約 -2,350 | 計測記録、iram_reduction/report/r3.md |
 | 2026-10-01 | sdkconfig | RMT の割り込みと符号化の関数を IRAM から外す (3 機種の defaults) | 静的 S3 -2,528 / P4 -2,726、P4-Nano 待機時 +4,492 | 計測記録 |
+| 2026-12-11 | E | fmrb_msg の登録簿 `g_msg_queues` (ハンドルと数だけ、制御構造は別) を PSRAM へ。S3 の littlefs のメモリマップの +76 B を打ち消す | 静的 S3 -320 / Tab5 -328 / NARYAv4 -324 | launcher_curation/report/m1.md |
 
 取り下げたもの: Spinel の GC のマークスタック 32 KB の PSRAM 化 (もともと PSRAM から
 取られていた。2026-07-31 の節の訂正を参照)、BLE ファイルサービスのスタック 8→6 KB
