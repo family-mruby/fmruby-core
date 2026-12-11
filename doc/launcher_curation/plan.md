@@ -82,7 +82,8 @@
       アプリかをストアに表示し、同じ名前のアプリがぶつかったときの扱い (公式を優先するか、両方出すか) は L5s の指示書で決める。
     - ブラウザ版も同じ設定 (Config) で変えられること。
   - 公開のリポジトリなので、隠すのは一覧の見せ方だけで秘密にはならない (人に見せたくない物は入れない)。
-- L6 (2026-12-11 ユーザ、FmrbUI の直し doc/app_writing_feel の後): StackChan 系 (stackchan・stackchan_remote)・
+- L6 (2026-12-11 ユーザ: StackChan・StackChan Remote はストアで開発中の印 (stage = "dev")、body_sound・walk_scroller は一般に出す)
+  (2026-12-11 ユーザ、FmrbUI の直し doc/app_writing_feel の後): StackChan 系 (stackchan・stackchan_remote)・
   body_sound・walk_scroller を **fmruby-core の管理から外し、完全にストア (family-mruby-apps) へ移す**。初めから入れない
   (像にも入れない)。特定用途でコアで手入れを続ける必然性が薄いため。
   - 本体側で外すもの: flash/app/demo の 4 本と付属 (walk_scroller/、body_sound.toml、flash/usr/share/sprites/walk_scroller)。
