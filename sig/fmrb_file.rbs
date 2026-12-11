@@ -202,7 +202,8 @@ end
 # mrblib/file.rb、ports/esp32/fmrb_filesystem.c) と picoruby-fmrb-io。
 # パスで丸ごと読み書きする `File.read`・`File.write`・`File.readlines`・`File.foreach` と、
 # 開いた File から行で読む `gets`・`each_line`・`readlines` がある (3.5.0 の次から)。
-# **CRuby の File にあって無いもの**: seek・eof?・File.stat・File.mtime ほか。
+# 読む位置は `seek`・`pos` (`tell`) で動かせる。
+# **CRuby の File にあって無いもの**: eof?・rewind・File.stat・File.mtime ほか。
 # **失敗は RuntimeError** (Errno::ENOENT などは無く、ファイルが無い・書けない・数が多すぎる、は
 # メッセージだけで区別する)。書いてよい場所は /home と /tmp (/tmp は RAM の上の小さな一時置き場)。
 # <<en>>
@@ -213,7 +214,8 @@ end
 # `File.read`, `File.write`, `File.readlines` and `File.foreach` work by
 # path, and an open File reads by line with `gets`, `each_line` and
 # `readlines` (from the release after 3.5.0).
-# **What CRuby's File has and this one lacks**: seek, eof?, File.stat,
+# The position moves with `seek` and `pos` (`tell`).
+# **What CRuby's File has and this one lacks**: eof?, rewind, File.stat,
 # File.mtime and more.
 # **A failure is a RuntimeError** (no Errno::ENOENT and the like; a missing
 # file, a file that cannot be written and too many open files are told apart
@@ -571,6 +573,49 @@ class File < IO
   # lines = f.readlines(chomp: true)
   # ```
   def readlines: (?chomp: bool) -> Array[String]
+
+  # 読み書きする位置を動かす <<en>> Move the read/write position
+  #
+  # `whence` は `IO::SEEK_SET` (省略時・先頭から)・`IO::SEEK_CUR` (今の位置から)・
+  # `IO::SEEK_END` (末尾から)。位置はバイトで数える。0 を返す。`gets` で読んで持っている
+  # 行は捨て、次の `read`・`gets` は動かした先から読む。動かせないと RuntimeError。
+  # ```ruby
+  # f.seek(100)
+  # s = f.read(64)
+  # f.seek(-10, IO::SEEK_END)
+  # ```
+  # <<en>>
+  # `whence` is `IO::SEEK_SET` (the default, from the start), `IO::SEEK_CUR`
+  # (from the current position) or `IO::SEEK_END` (from the end); offsets
+  # are bytes. Returns 0. Lines `gets` has read ahead are dropped, and the
+  # next `read` or `gets` reads from the new place. RuntimeError if the
+  # move fails.
+  # ```ruby
+  # f.seek(100)
+  # s = f.read(64)
+  # f.seek(-10, IO::SEEK_END)
+  # ```
+  def seek: (Integer offset, ?Integer whence) -> Integer
+
+  # 今の位置 (先頭からのバイト数) <<en>> The position, in bytes from the start
+  #
+  # `gets` の後は、渡した行の次の位置を返す。
+  # ```ruby
+  # here = f.pos
+  # ```
+  # <<en>>
+  # After `gets`, the place just past the lines given out.
+  # ```ruby
+  # here = f.pos
+  # ```
+  def pos: () -> Integer
+
+  # 今の位置 (pos の別名) <<en>> The position (alias of pos)
+  #
+  # ```ruby
+  # here = f.tell
+  # ```
+  def tell: () -> Integer
 
   # 開いたファイルのパス <<en>> The path the file was opened with
   #

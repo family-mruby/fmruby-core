@@ -10,6 +10,8 @@
 #include <mruby/class.h>
 #include <mruby/string.h>
 #include <mruby/data.h>
+#include <mruby/variable.h>
+#include <stdint.h>
 #include "fmrb_hal_file.h"
 #include "../../include/picoruby_fmrb_filesystem.h"
 
@@ -223,6 +225,69 @@ mrb_file_read(mrb_state *mrb, mrb_value self)
   return str;
 }
 
+/*
+ * call-seq:
+ *   file._seek(offset, whence) -> 0
+ *
+ * Moves the read/write position (whence: 0 = from the start, 1 = from the
+ * current position, 2 = from the end). File#seek in mrblib/file.rb calls this
+ * after dropping what gets has buffered.
+ */
+static mrb_value
+mrb_file__seek(mrb_state *mrb, mrb_value self)
+{
+  mrb_file_data_t *file;
+  mrb_int offset;
+  mrb_int whence;
+  fmrb_seek_mode_t mode;
+
+  file = (mrb_file_data_t *)DATA_PTR(self);
+  if (!file || file->closed) {
+    mrb_raise(mrb, E_RUNTIME_ERROR, "closed stream");
+  }
+  mrb_get_args(mrb, "ii", &offset, &whence);
+
+  switch (whence) {
+    case 0: mode = FMRB_SEEK_SET; break;
+    case 1: mode = FMRB_SEEK_CUR; break;
+    case 2: mode = FMRB_SEEK_END; break;
+    default:
+      mrb_raisef(mrb, E_ARGUMENT_ERROR, "invalid whence: %i", whence);
+      return mrb_nil_value();
+  }
+#if MRB_INT_BIT > 32
+  if (offset < INT32_MIN || offset > INT32_MAX) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "offset out of range");
+  }
+#endif
+  if (fmrb_hal_file_seek(file->handle, (int32_t)offset, mode) != FMRB_OK) {
+    mrb_raise(mrb, E_RUNTIME_ERROR, "failed to seek");
+  }
+  return mrb_fixnum_value(0);
+}
+
+/*
+ * call-seq:
+ *   file._tell -> Integer
+ *
+ * The position in the file, in bytes from the start (fmrb_hal_file_tell).
+ */
+static mrb_value
+mrb_file__tell(mrb_state *mrb, mrb_value self)
+{
+  mrb_file_data_t *file;
+  uint32_t pos;
+
+  file = (mrb_file_data_t *)DATA_PTR(self);
+  if (!file || file->closed) {
+    mrb_raise(mrb, E_RUNTIME_ERROR, "closed stream");
+  }
+  if (fmrb_hal_file_tell(file->handle, &pos) != FMRB_OK) {
+    mrb_raise(mrb, E_RUNTIME_ERROR, "failed to get file position");
+  }
+  return mrb_int_value(mrb, (mrb_int)pos);
+}
+
 // Note: write, close, and closed? methods are inherited from IO class
 // No need to redefine them here
 
@@ -265,6 +330,16 @@ mrb_picoruby_fmrb_filesystem_init_impl(mrb_state *mrb)
   // opens via IO.sysopen and delegates to IO.new(fd, mode), so File instances
   // share the IO data layout and do not need a separate _open.
   mrb_define_method(mrb, file_class, "read", mrb_file_read, MRB_ARGS_OPT(1));  // Override IO#read
+  mrb_define_method(mrb, file_class, "_seek", mrb_file__seek, MRB_ARGS_REQ(2));
+  mrb_define_method(mrb, file_class, "_tell", mrb_file__tell, MRB_ARGS_NONE());
+
+  // IO::SEEK_SET / SEEK_CUR / SEEK_END for File#seek (picoruby-fmrb-io has
+  // no seek of its own, so the constants are set here).
+  if (!mrb_const_defined(mrb, mrb_obj_value(io_class), mrb_intern_lit(mrb, "SEEK_SET"))) {
+    mrb_define_const(mrb, io_class, "SEEK_SET", mrb_int_value(mrb, 0));
+    mrb_define_const(mrb, io_class, "SEEK_CUR", mrb_int_value(mrb, 1));
+    mrb_define_const(mrb, io_class, "SEEK_END", mrb_int_value(mrb, 2));
+  }
 
   // Define File::Constants module
   struct RClass *constants_module = mrb_define_module_under(mrb, file_class, "Constants");

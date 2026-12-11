@@ -3,7 +3,7 @@
 # ports/esp32/fmrb_io.c。ファイル HAL の fmrb_hal_file_* を呼ぶ)。mruby 本体の mruby-io は
 # 入っていない (picoruby-fmrb-io と同居できない)。
 # **CRuby の IO にあるメソッドの多く (gets・each_line・seek・eof? ほか) は無い**。ここに書いたものだけがある
-# (File には gets・each_line・readlines がある。sig/fmrb_file.rbs)。
+# (File には gets・each_line・readlines・seek・pos がある。sig/fmrb_file.rbs)。
 # `IO.new`・`IO.open`・`IO.sysopen` は番号 (ファイルのハンドル) を直接扱う内側のもので、
 # アプリは `File.open` を使う (ここには書かない)。
 
@@ -27,6 +27,15 @@
 # $stdout.puts "hello"
 # ```
 class IO
+  # File#seek の起点: 先頭から <<en>> File#seek: from the start
+  SEEK_SET: Integer
+
+  # File#seek の起点: 今の位置から <<en>> File#seek: from the current position
+  SEEK_CUR: Integer
+
+  # File#seek の起点: 末尾から <<en>> File#seek: from the end
+  SEEK_END: Integer
+
   # 読む (File では File#read) <<en>> Read bytes (File overrides it as File#read)
   #
   # length バイトまでを読んで文字列で返す。**length を省くと 1024 バイト**

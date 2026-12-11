@@ -33,6 +33,17 @@ end
 FileGem = Module.new
 FileGem.module_eval(File.read(File.join(ROOT, "lib/gems/picoruby-fmrb-filesystem/mrblib/file.rb")))
 F = FileGem::File
+# _seek / _tell are the gem's C (ports/esp32/fmrb_filesystem.c); the host's
+# IO#seek / IO#pos stand in for them, as IO#read does for _read_c.
+F.class_eval do
+  def _seek(offset, whence)
+    IO.instance_method(:seek).bind_call(self, offset, whence)
+  end
+
+  def _tell
+    IO.instance_method(:pos).bind_call(self)
+  end
+end
 
 SAMPLES = {
   "plain" => "one\ntwo\nthree\n",
@@ -100,6 +111,33 @@ Dir.mktmpdir do |dir|
     check("File.write(#{data.inspect}) returns", F.write(path, data), File.write(cpath, data))
     check("File.write(#{data.inspect}) body", File.binread(path), body.b)
   end
+
+  # seek / pos / tell, also around gets's buffer, against CRuby's File.
+  path = File.join(dir, "seek.txt")
+  File.binwrite(path, "one\nあい\nthree\n")
+  ops = lambda do |f|
+    r = []
+    r << f.pos
+    r << f.read(4)
+    r << f.tell
+    r << f.seek(4)
+    r << f.read(3)
+    r << f.seek(-6, IO::SEEK_END)
+    r << f.read
+    r << f.pos
+    r << f.seek(0)
+    r << f.gets
+    r << f.pos
+    r << f.seek(2, IO::SEEK_CUR)
+    r << f.pos
+    r << f.gets
+    r << f.seek(1)
+    r << f.gets
+    r << f.gets
+    r << f.pos
+    r.map { |x| x.is_a?(String) ? x.b : x }
+  end
+  check("seek/pos/tell", F.open(path) { |f| ops.call(f) }, File.open(path) { |f| ops.call(f) })
 
   # A closed File refuses gets, also with lines still buffered.
   path = File.join(dir, "plain")

@@ -400,6 +400,33 @@ class File < IO
     lines
   end
 
+  # ---- Position (_seek / _tell in C) ----------------------------------------
+  #
+  # gets reads all that is left into @_lbuf, so the file's own position is
+  # past what has been given out: pos takes off what is still buffered, and
+  # seek drops the buffer (a move from the current position counts from
+  # where the caller has read up to).
+
+  # Move to offset (whence: IO::SEEK_SET, IO::SEEK_CUR or IO::SEEK_END).
+  # Returns 0.
+  def seek(offset, whence = IO::SEEK_SET)
+    buf = @_lbuf
+    if buf
+      offset -= buf.bytesize - @_lpos if whence == IO::SEEK_CUR
+      @_lbuf = nil
+    end
+    _seek(offset, whence)
+  end
+
+  # The position in bytes from the start of the file.
+  def pos
+    t = _tell
+    buf = @_lbuf
+    buf ? t - (buf.bytesize - @_lpos) : t
+  end
+
+  alias tell pos
+
   # Following methods are implemented in C (ports/esp32/fmrb_filesystem.c):
   # - File._getwd (the working directory, for expand_path)
   # - File.file?(path)
