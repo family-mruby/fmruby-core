@@ -9,7 +9,8 @@
 #                display_margin_x/y
 #   Input        keyboard_layout, mouse_scale_x/y
 #   Sound & Time audio_volume, timezone
-#   System       language, debug_mode, ble/wifi_auto_start
+#   System       language, debug_mode, ble/wifi_auto_start, the store's
+#                "show apps in development" (kept in /home, not in the file)
 # and, on System in a release build with WiFi up, one that is not in the
 # file: the remote control (doc/remote_guard G2). Its arrows step OFF -> ON
 # -> "Pair a PC" (on, and taking new PCs: the number they pair with is
@@ -168,6 +169,9 @@ module ConfigDialogMixin
     { key: :debug_mode,       field: "debug_mode",       type: :bool,  page: CFG_PAGE_SYSTEM },
     { key: :ble_auto_start,   field: "ble_auto_start",   type: :bool,  page: CFG_PAGE_SYSTEM },
     { key: :wifi_auto_start,  field: "wifi_auto_start",  type: :bool,  page: CFG_PAGE_SYSTEM },
+    # The store's, not the kernel's: kept in cfg_store_dev_path (cfg_load,
+    # cfg_write), which the store reads when it opens.
+    { key: :appstore_show_dev, field: "appstore_show_dev", type: :bool, page: CFG_PAGE_SYSTEM },
   ].reject { |s| (FmrbConst::BOARD == "wasm" && CFG_WEB_HIDDEN.include?(s[:field])) ||
                  (s[:field] == "resolution" && !CFG_RES_ROW) }
 
@@ -181,9 +185,19 @@ module ConfigDialogMixin
     { key: :remote_access, field: "remote_access", type: :remote, page: CFG_PAGE_SYSTEM },
   ]
 
-  # Rows a page has room for. The fullest page has five (System with the
-  # remote control); the spare row is for the next setting, and a page that
-  # would outgrow this wants a new tab rather than a taller dialog.
+  # Whether the app store lists the apps marked stage = "dev"
+  # (doc/launcher_curation L5s). In /home rather than in system_conf: it is
+  # the user's like the store's other settings there (appstore_base.txt,
+  # appstore_sources.txt), and in the browser /home is what outlives a
+  # reload, where /etc is rebuilt from the bundle. "1" for on. A method,
+  # not a constant: a Spinel constant is a static in internal RAM.
+  def cfg_store_dev_path
+    "/home/appstore_show_dev.txt"
+  end
+
+  # Rows a page has room for. The fullest page has six (System with the
+  # remote control and the store's row); a page that would outgrow this
+  # wants a new tab rather than a taller dialog.
   CFG_PAGE_ROWS = 6
 
   # The same height on every page, so the dialog does not jump when the tabs
@@ -433,12 +447,38 @@ module ConfigDialogMixin
     end
 
     @cfg_values["theme_preset"] = cfg_detect_preset(theme) || "light"
+    @cfg_values["appstore_show_dev"] = cfg_store_dev?
     res = "#{@cfg_values['display_width']}x#{@cfg_values['display_height']}"
     @cfg_values["resolution"] = CFG_RES_OPTIONS.include?(res) ? res : CFG_RES_OPTIONS[0]
     CFG_SETTINGS.each { |s| cfg_ensure_default(s) }
     # What the rows showed when the dialog opened: Save writes only the rows
     # changed since (cfg_write).
     @cfg_loaded = @cfg_values.dup
+  end
+
+  def cfg_store_dev?
+    return false unless File.exist?(cfg_store_dev_path)
+    f = File.open(cfg_store_dev_path, "r")
+    v = f.read.to_s.strip
+    f.close
+    v == "1"
+  rescue => e
+    Log.warn("Config: cannot read #{cfg_store_dev_path}: #{e.message}")
+    false
+  end
+
+  # true when written. Only when the row changed, like the file's rows.
+  def cfg_write_store_dev
+    on = @cfg_values["appstore_show_dev"] ? true : false
+    was = @cfg_loaded["appstore_show_dev"] ? true : false
+    return true if on == was
+    f = File.open(cfg_store_dev_path, "w")
+    f.write(on ? "1\n" : "0\n")
+    f.close
+    true
+  rescue => e
+    Log.error("Config: cannot write #{cfg_store_dev_path}: #{e.message}")
+    false
   end
 
   def cfg_parse_value(s)
@@ -966,8 +1006,9 @@ module ConfigDialogMixin
     # kernel's). The volume is the exception: written whatever it is, it
     # being the live one (see below).
     top_updates = {}
+    store_ok = cfg_write_store_dev
     CFG_SETTINGS.each do |s|
-      next if s[:key] == :theme
+      next if s[:key] == :theme || s[:key] == :appstore_show_dev
       next if s[:field] != "audio_volume" && @cfg_values[s[:field]] == @cfg_loaded[s[:field]]
       if s[:key] == :resolution
         # The two lines the row stands for, and nothing under its own name.
@@ -1067,7 +1108,7 @@ module ConfigDialogMixin
       Log.info("Config: saved #{CFG_PATH}")
       # A second Save in the same dialog compares with what is in the file now.
       @cfg_loaded = @cfg_values.dup
-      true
+      store_ok
     rescue => e
       Log.error("Config: write failed: #{e.message}")
       begin

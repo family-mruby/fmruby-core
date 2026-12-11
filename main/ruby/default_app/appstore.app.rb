@@ -13,8 +13,21 @@
 # store holds one file at a time however large the app is, and an install
 # that fails leaves the app that was there as it was (doc/appstore_dirs).
 #
-# Two faces, because a 320x240 window cannot hold two lists side by side:
-# "find" is the published list, "installed" is what is on this machine.
+# Three faces, because a 320x240 window cannot hold two lists side by side:
+# "find" is the published lists, "installed" is what is on this machine, and
+# "lists" is where the lists are read from.
+#
+# Lists (doc/launcher_curation L5s): the main one (the official list, or the
+# URL in BASE_FILE in its place) and any the user added, one URL a line in
+# SOURCES_FILE. Each is read and they are shown together, the main one's
+# apps first. The same app id in two lists is two rows: the main list's
+# first, the other one's marked with where it comes from. An install records
+# the list it came from in the installed .app.toml (store_source, left out
+# for the main list), and the update mark compares with that list.
+#
+# An app marked stage = "dev" in its list is shown only when the user has
+# turned on "Dev apps in Store" in Config (DEV_FILE), and is marked [dev];
+# once installed it is under "Installed" whatever the setting.
 #
 # combine: ../kernel/system_desktop/app_deps.rb
 #
@@ -28,6 +41,14 @@ class AppStoreApp < FmrbApp
   # (and for checking that the digest actually refuses a bad one). One line
   # holding a URL that ends in a slash.
   BASE_FILE = "/home/appstore_base.txt"
+  # More lists, one URL a line, read beside the main one. Written by the
+  # "Lists" face.
+  SOURCES_FILE = "/home/appstore_sources.txt"
+  # "1" when apps in development are listed. Written by Config.
+  DEV_FILE = "/home/appstore_show_dev.txt"
+  # The key an install adds to the app's .app.toml when it came from a list
+  # other than the main one.
+  SOURCE_KEY = "store_source"
   INSTALL_ROOT = "/app/usr"
   CACHE_PATH = "/var/cache/launcher_index"
 
@@ -57,6 +78,71 @@ class AppStoreApp < FmrbApp
     end
     b = b + "/" unless b.end_with?("/")
     @base = b
+  end
+
+  # [main list, the lists the user added...], each a URL ending in a slash.
+  def load_sources
+    list = [base]
+    text = begin
+      File.exist?(SOURCES_FILE) ? File.read(SOURCES_FILE).to_s : ""
+    rescue
+      ""
+    end
+    lines = text.split("\n")
+    i = 0
+    while i < lines.size
+      u = source_url(lines[i])
+      i += 1
+      list << u if u && !list.include?(u)
+    end
+    list
+  end
+
+  # A line of SOURCES_FILE (or what was typed) as a list URL, or nil when it
+  # is not one. The quote would break the line written into .app.toml.
+  def source_url(line)
+    u = line.to_s.strip
+    return nil if u.empty? || u.start_with?("#") || u.include?("\"") || u.include?(" ")
+    return nil unless u.start_with?("http://") || u.start_with?("https://")
+    u.end_with?("/") ? u : u + "/"
+  end
+
+  def save_sources
+    extra = @sources[1, @sources.size - 1] || []
+    if extra.empty?
+      File.delete(SOURCES_FILE) if File.exist?(SOURCES_FILE)
+    else
+      File.write(SOURCES_FILE, extra.join("\n") + "\n")
+    end
+    true
+  rescue => e
+    @note = "cannot write #{SOURCES_FILE}: #{e.message}"
+    false
+  end
+
+  def read_show_dev
+    return false unless File.exist?(DEV_FILE)
+    File.read(DEV_FILE).to_s.strip == "1"
+  rescue
+    false
+  end
+
+  # What a row says about the list it came from: nothing for the main list,
+  # otherwise the host -- or, for a GitHub raw URL, whose repository it is.
+  def source_name(url)
+    return "" if url.nil? || url == base
+    rest = url
+    k = rest.index("://")
+    rest = rest[k + 3, rest.length - k - 3].to_s if k
+    parts = rest.split("/")
+    if parts[0] == "raw.githubusercontent.com" && parts.size > 1
+      return parts[1].to_s
+    end
+    parts[0].to_s
+  end
+
+  def main_source?(a)
+    a["src"] == base
   end
 
   # One picture, of whatever is selected, in a fixed place. Not one per row:
@@ -90,11 +176,28 @@ class AppStoreApp < FmrbApp
     @confirm = nil             # the removal waiting for Yes or No
     @thumbs = {}               # app id -> local path, or :none once given up
     @thumb_req = nil           # [id, request] -- one at a time
+    @inst = {}                 # app id -> [version, list URL] or false
+    @src_sel = 0               # the selected row of the "lists" face
     sweep_leftovers
-    @req = FmrbNet.request(base + "registry.tsv")
     @ui = FmrbUI.new(self)
     build_ui
+    start_fetch
     draw_screen
+  end
+
+  # Read every list again, from the first. The lists and the dev setting are
+  # read again too: Config may have changed the setting since.
+  def start_fetch
+    @sources = load_sources
+    @show_dev = read_show_dev
+    @apps = []
+    @inst = {}
+    @fetch_i = 0
+    @fetch_errors = []
+    @sel = 0
+    @scroll = 0
+    @note = "fetching the list..."
+    @req = FmrbNet.request(@sources[0] + "registry.tsv")
   end
 
   # The environment an app declares in app_env. HW_FAMILY stands in for a
@@ -221,12 +324,23 @@ class AppStoreApp < FmrbApp
     col2 = BTN_W + BTN_GAP
     @ui.toggle(:f_find, 0, TABS_TOP, BTN_W, TAB_ROW_H, "Find", group: :face, on: true)
     @ui.toggle(:f_inst, col2, TABS_TOP, BTN_W, TAB_ROW_H, "Installed", group: :face)
+    # The third tab gives way to Reload on a narrow window.
+    tw = w - BTN_W - BTN_GAP - 2 * col2
+    tw = BTN_W if tw > BTN_W
+    @ui.toggle(:f_src, 2 * col2, TABS_TOP, tw, TAB_ROW_H, "Lists", group: :face)
     @ui.button(:b_refresh, w - BTN_W, TABS_TOP, BTN_W, TAB_ROW_H, "Reload")
     # What to do with the selected app, on the next row, under the two above
     # them. They used to sit at opposite ends of one row with Reload, which
     # read as three unrelated buttons.
     @ui.button(:b_go, 0, BAR_TOP, BTN_W, BAR_H, "Install")
     @ui.button(:b_del, col2, BAR_TOP, BTN_W, BAR_H, "Remove")
+    # The "lists" face: a URL to add on the bar, and what to do with the
+    # selected list where the details of an app would be.
+    @ui.text_field(:s_url, 0, BAR_TOP, w - BTN_W - BTN_GAP, BAR_H, "", max: 120)
+    @ui.button(:s_add, w - BTN_W, BAR_TOP, BTN_W, BAR_H, "Add")
+    @ui.button(:s_del, 0, detail_y, BTN_W, BAR_H, "Remove")
+    @ui.button(:s_def, col2, detail_y, BTN_W, BAR_H, "Default")
+    show_face_widgets
     # The confirm's answers, placed when it opens (confirm_box). Yes keeps the
     # desktop's confirm green: it is the answer that acts.
     @ui.button(:c_yes, 0, 0, CONFIRM_BTN_W, BAR_H, "Yes", accent: CONFIRM_YES)
@@ -235,10 +349,28 @@ class AppStoreApp < FmrbApp
     @ui.set_visible(:c_no, false)
   end
 
+  def show_face_widgets
+    lists = (@face == :sources)
+    @ui.set_visible(:b_go, !lists)
+    @ui.set_visible(:b_del, !lists)
+    @ui.set_visible(:s_url, lists)
+    @ui.set_visible(:s_add, lists)
+    @ui.set_visible(:s_del, lists)
+    @ui.set_visible(:s_def, lists)
+  end
+
   # ---- drawing ------------------------------------------------------------
 
   def draw_screen
     clear_user_area
+    if @face == :sources
+      draw_sources
+      draw_rules
+      @ui.flush
+      draw_window_frame
+      @gfx.present
+      return
+    end
     @ui.flush
     draw_list
     draw_rules
@@ -258,15 +390,67 @@ class AppStoreApp < FmrbApp
     end
   end
 
+  # Find: the apps of every list, those in development only when asked for.
+  # Installed: one row per installed app, the one of the list it came from
+  # (or, when that list is no longer read, its first row) -- in development
+  # or not.
   def shown
-    return @apps if @face == :find
     list = []
     i = 0
     while i < @apps.size
-      list << @apps[i] if installed_version(@apps[i]["id"])
+      a = @apps[i]
       i += 1
+      if @face == :find
+        list << a if @show_dev || a["stage"] != "dev"
+      elsif installed_row?(a)
+        list << a
+      end
     end
     list
+  end
+
+  def installed_row?(a)
+    id = a["id"].to_s
+    info = installed_info(id)
+    return false unless info
+    return true if a["src"] == info[1]
+    first = nil
+    i = 0
+    while i < @apps.size
+      b = @apps[i]
+      i += 1
+      next unless b["id"] == id
+      return false if b["src"] == info[1]
+      first = b if first.nil?
+    end
+    first.equal?(a)
+  end
+
+  # The "lists" face: the main list, then the ones added, each with the
+  # name its apps are marked with.
+  def draw_sources
+    y = list_y
+    w = area_w
+    @gfx.fill_rect(0, y, w, list_h, theme_bg)
+    @src_sel = 0 if @src_sel >= @sources.size
+    i = 0
+    n = rows_visible
+    while i < n && i < @sources.size
+      u = @sources[i]
+      label = i == 0 ? "main" : source_name(u)
+      line = "#{label}: #{u}"[0, row_cols].to_s
+      ry = y + i * ROW_H
+      @gfx.draw_text(2, ry + 1, i == @src_sel ? ">" : " ", theme_fg, theme_bg)
+      @gfx.draw_text(20, ry + 1, line, theme_fg, theme_bg)
+      i += 1
+    end
+    cols = area_w / 6
+    note = @note.to_s
+    dy = detail_y + 20
+    @gfx.fill_rect(0, dy, w - resize_corner, 20, theme_bg)
+    @gfx.draw_text(2, dy, note[0, cols].to_s, theme_fg, theme_bg)
+    rest = note.length > cols ? note[cols, (w - resize_corner - 2) / 6].to_s : ""
+    @gfx.draw_text(2, dy + 10, rest, theme_fg, theme_bg)
   end
 
   # The picture of whatever is selected, drawn in the corner of the detail
@@ -279,15 +463,20 @@ class AppStoreApp < FmrbApp
     x = @user_area_width - THUMB_W - 2
     y = detail_y
     @gfx.fill_rect(x, y, THUMB_W, THUMB_H, theme_bg)
-    path = a ? @thumbs[a["id"].to_s] : nil
+    path = a ? @thumbs[thumb_key(a)] : nil
     if path.nil? || path == :none
       @gfx.draw_rect(x, y, THUMB_W, THUMB_H, theme_border)
       return
     end
     unless @gfx.draw_picture(path, x, y)
       Log.warn("appstore: thumb #{a['id']}: #{@gfx.picture_error}")
-      @thumbs[a["id"].to_s] = :none
+      @thumbs[thumb_key(a)] = :none
     end
+  end
+
+  # The same id in two lists is two pictures.
+  def thumb_key(a)
+    "#{a['src_i']}_#{a['id']}"
   end
 
   # Ask for the selected app's picture, if it has one and we have not got it.
@@ -297,12 +486,12 @@ class AppStoreApp < FmrbApp
     return if a.nil?
     return if @job
     return if @thumb_req
-    id = a["id"].to_s
+    id = thumb_key(a)
     return if @thumbs.key?(id)
     path = a["thumb_path"]
     return if path.nil? || path.empty?
     @thumbs[id] = :none          # claimed, so the next redraw does not re-ask
-    @thumb_req = [id, FmrbNet.request(base + a["base"].to_s + path)]
+    @thumb_req = [id, FmrbNet.request(a["src"].to_s + a["base"].to_s + path)]
   end
 
   def step_thumb
@@ -364,11 +553,13 @@ class AppStoreApp < FmrbApp
     @gfx.draw_text(x + 20, ry + 1, row_label(a), fg, theme_bg)
   end
 
-  # "=" installed and current, "^" a newer version is out, blank otherwise.
+  # "=" installed and current, "^" a newer version is out, "*" installed
+  # from another list, blank otherwise.
   def install_mark(a)
-    have = installed_version(a["id"].to_s)
-    return " " if have.nil?
-    have == a["version"] ? "=" : "^"
+    info = installed_info(a["id"].to_s)
+    return " " unless info
+    return "*" if info[1] != a["src"]
+    info[0] == a["version"] ? "=" : "^"
   end
 
   def row_y(idx)
@@ -387,9 +578,18 @@ class AppStoreApp < FmrbApp
 
   # An app this firmware is too old for stays in the list, greyed and marked
   # with the version it needs (doc/area512_compat A5, 2026-12-06).
+  # An app in development is marked [dev], one from a list other than the
+  # main one with that list's name; the marks are kept whole and the name
+  # gives way.
   def row_label(a)
     mark = os_too_old?(a) ? " [#{a['min_os']}+]" : ""
-    "#{a['name']} v#{a['version']}#{mark}"[0, row_cols].to_s
+    mark = " [dev]" + mark if a["stage"] == "dev"
+    from = source_name(a["src"])
+    mark = mark + " @" + from unless from.empty?
+    head = "#{a['name']} v#{a['version']}"
+    room = row_cols - mark.length
+    room = 4 if room < 4
+    (head[0, room].to_s + mark)[0, row_cols].to_s
   end
 
   def draw_rules
@@ -423,6 +623,8 @@ class AppStoreApp < FmrbApp
       # is too short on Retro for both.
       with = dependency_names(a)
       kind = with ? "also installs #{with}" : a["category"].to_s
+      from = source_name(a["src"])
+      kind = "from #{from}, #{kind}" unless from.empty?
       head = have ? "v#{ver} (have #{have}) #{kind}" : "v#{ver} #{kind}"
       @gfx.draw_text(x + 2, y, head[0, cols].to_s, theme_fg, theme_bg)
       why = blocked_reason(a)
@@ -532,13 +734,19 @@ class AppStoreApp < FmrbApp
   # beforehand. Removing it leaves them. Removing one of them asks first when
   # an installed app still uses it (doc/area512_compat A5, 2026-12-06).
 
-  def app_by_id(id)
+  # The row for id: the one of list src when that list has it, otherwise
+  # the first (the main list's when it has one).
+  def app_by_id(id, src = nil)
+    first = nil
     i = 0
     while i < @apps.size
-      return @apps[i] if @apps[i]["id"] == id
+      a = @apps[i]
       i += 1
+      next unless a["id"] == id
+      return a if src.nil? || a["src"] == src
+      first = a if first.nil?
     end
-    nil
+    first
   end
 
   # [the apps to install before a, dependencies of dependencies first], or a
@@ -559,7 +767,7 @@ class AppStoreApp < FmrbApp
       next if id.empty? || seen.include?(id)
       seen << id
       next if installed_version(id)
-      dep = app_by_id(id)
+      dep = app_by_id(id, a["src"])
       return "needs #{id}, which the list does not have" unless dep
       why = blocked_reason(dep)
       return "needs #{dep['name']}: #{why}" if why
@@ -678,11 +886,27 @@ class AppStoreApp < FmrbApp
   # The installed .app.toml is the record: app_id and app_version are in it,
   # so there is no separate ledger to keep in step with the files.
   def installed_version(id)
+    info = installed_info(id)
+    info ? info[0] : nil
+  end
+
+  # [version, the URL of the list it came from], or nil when not installed.
+  # Kept until an install or a removal changes it: every row asks.
+  def installed_info(id)
+    v = @inst[id]
+    return (v ? v : nil) unless v.nil?
     path = "#{app_dir(id)}/#{id}.app.toml"
-    return nil unless File.exist?(path)
-    text = File.read(path)
-    return "?" unless text
-    value_of(text, "app_version") || "?"
+    info = false
+    if File.exist?(path)
+      text = File.read(path)
+      info = if text
+               [value_of(text, "app_version") || "?", value_of(text, SOURCE_KEY) || base]
+             else
+               ["?", base]
+             end
+    end
+    @inst[id] = info
+    info ? info : nil
   end
 
   # One top-level key of a .app.toml, as text (nil without it, or when the
@@ -800,6 +1024,7 @@ class AppStoreApp < FmrbApp
       i += 1
     end
     data = with_large_memory(data) if job[:large] && name.end_with?(".app.toml")
+    data = with_source(data, job[:app]) if name == "#{job[:app]['id']}.app.toml"
     File.write("#{path}/#{parts[parts.size - 1]}", data)
   end
 
@@ -863,13 +1088,20 @@ class AppStoreApp < FmrbApp
     len = n.bytesize - 1 - suffix.bytesize
     return nil if len < 1
     id = n.byteslice(1, len).to_s
+    app_id?(id) ? id : nil
+  end
+
+  # [a-z0-9_], 1 to 31 characters (what the list's validate allows).
+  def app_id?(id)
+    n = id.bytesize
+    return false if n < 1 || n > 31
     j = 0
-    while j < id.bytesize
+    while j < n
       c = id.getbyte(j)
-      return nil unless (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95
+      return false unless (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95
       j += 1
     end
-    id
+    true
   end
 
   # The first path of files that would land outside the app's directory
@@ -943,7 +1175,7 @@ class AppStoreApp < FmrbApp
     return unless job
     if job[:req].nil?
       f = job[:files][job[:idx]]
-      job[:req] = FmrbNet.request(base + job[:app]["base"].to_s + f["path"].to_s)
+      job[:req] = FmrbNet.request(job[:app]["src"].to_s + job[:app]["base"].to_s + f["path"].to_s)
       return
     end
     return unless job[:req].done?
@@ -1004,6 +1236,7 @@ class AppStoreApp < FmrbApp
       return
     end
     drop_launcher_cache
+    @inst = {}
     @job = nil
     @installed << a
     return if next_job
@@ -1037,6 +1270,15 @@ class AppStoreApp < FmrbApp
     return text if value_of(text, "large_memory")
     "#{text}\n# Written when this app was installed: it wants more heap than\n" \
     "# this machine's ordinary pool holds.\nlarge_memory = 1\n"
+  end
+
+  # An app from a list other than the main one says which, so that updates
+  # are looked for there. Written after the digest was taken, like
+  # large_memory.
+  def with_source(text, a)
+    return text if main_source?(a)
+    "#{text}\n# Written when this app was installed: the list it came from.\n" \
+    "#{SOURCE_KEY} = \"#{a['src']}\"\n"
   end
 
   def remove_files(id)
@@ -1080,6 +1322,7 @@ class AppStoreApp < FmrbApp
   end
 
   def remove_files_of(a)
+    @inst = {}
     begin
       remove_files(a["id"].to_s)
     rescue => e
@@ -1108,26 +1351,124 @@ class AppStoreApp < FmrbApp
     id = @ui.handle(ev)
     if id
       case id
-      when :f_find     then @face = :find;      @sel = 0; @scroll = 0
-      when :f_inst     then @face = :installed; @sel = 0; @scroll = 0
+      when :f_find     then set_face(:find)
+      when :f_inst     then set_face(:installed)
+      when :f_src      then set_face(:sources)
       when :b_go       then a = current; start_install(a) if a
       when :b_del      then a = current; remove_app(a) if a
-      when :b_refresh
-        @note = "fetching the list..."
-        @apps = []
-        @req = FmrbNet.request(base + "registry.tsv")
+      when :b_refresh  then start_fetch
+      when :s_url, :s_add then add_source
+      when :s_del      then remove_source
+      when :s_def      then default_sources
       end
       draw_screen
       return
     end
-    return unless ev[:type] == :mouse_up && ev[:button] == 1
+    t = ev[:type]
+    if @face != :sources
+      if t == :key_down
+        sc = ev[:scancode]
+        move_sel(-1) if sc == FmrbConst::KEY_UP
+        move_sel(1) if sc == FmrbConst::KEY_DOWN
+        return
+      end
+      if t == :mouse_wheel
+        d = ev[:delta].to_i
+        move_sel(d > 0 ? -1 : 1) if d != 0
+        return
+      end
+    end
+    return unless t == :mouse_up && ev[:button] == 1
     y = ev[:y]
     return if y < list_y || y >= list_y + list_h
+    if @face == :sources
+      i = (y - list_y) / ROW_H
+      return if i >= @sources.size
+      @src_sel = i
+      draw_screen
+      return
+    end
     idx = @scroll + ((y - list_y) / row_h)
     items = shown
     return if idx >= items.size
     return if idx == @sel
     select(idx, items)
+  end
+
+  # Up / Down and the wheel: the selection, one row, and the list scrolls
+  # to keep it in sight -- the lists together are longer than a window.
+  def move_sel(d)
+    items = shown
+    return if items.empty?
+    idx = @sel + d
+    return if idx < 0 || idx >= items.size
+    if idx < @scroll || idx >= @scroll + rows_visible
+      @sel = idx
+      @scroll = idx < @scroll ? idx : idx - rows_visible + 1
+      draw_screen
+    else
+      select(idx, items)
+    end
+  end
+
+  def set_face(f)
+    @face = f
+    @sel = 0
+    @scroll = 0
+    show_face_widgets
+  end
+
+  # ---- the lists ----------------------------------------------------------
+
+  def add_source
+    u = source_url(@ui.field_text(:s_url))
+    if u.nil?
+      @note = "a list is a URL: http(s)://.../ (the folder of registry.tsv)"
+      return
+    end
+    if @sources.include?(u)
+      @note = "that list is already read"
+      return
+    end
+    @sources << u
+    return unless save_sources
+    @ui.set_field_text(:s_url, "")
+    @src_sel = @sources.size - 1
+    refetch_keeping_note("added #{source_name(u)}")
+  end
+
+  def remove_source
+    if @src_sel == 0
+      @note = "the main list stays; Default puts back the official one"
+      return
+    end
+    u = @sources[@src_sel]
+    @sources.delete_at(@src_sel)
+    return unless save_sources
+    @src_sel = 0
+    refetch_keeping_note("removed #{source_name(u)}")
+  end
+
+  # The official list alone: the added lists go, and so does BASE_FILE.
+  def default_sources
+    begin
+      File.delete(SOURCES_FILE) if File.exist?(SOURCES_FILE)
+      File.delete(BASE_FILE) if File.exist?(BASE_FILE)
+    rescue => e
+      @note = "cannot reset: #{e.message}"
+      return
+    end
+    @base = nil
+    @src_sel = 0
+    refetch_keeping_note("back to the official list only")
+  end
+
+  # The list of apps follows the lists at once, so going back to Find shows
+  # what they hold.
+  def refetch_keeping_note(note)
+    @thumbs = {}
+    start_fetch
+    @note = note
   end
 
   # While the confirm is open only its answers count: Yes or Enter, No or Esc.
@@ -1170,8 +1511,14 @@ class AppStoreApp < FmrbApp
 
   def on_update
     if @req && @req.done?
-      load_registry(@req)
+      load_registry(@req, @fetch_i)
+      @fetch_i += 1
       @req = nil
+      if @fetch_i < @sources.size
+        @req = FmrbNet.request(@sources[@fetch_i] + "registry.tsv")
+      else
+        finish_fetch
+      end
       draw_screen
     end
     if @job
@@ -1205,33 +1552,65 @@ class AppStoreApp < FmrbApp
   #
   # requires and min_os came later, at the end of the line, so an older store
   # reads the rest as before; a line without them leaves them off (empty).
+  # stage came after those, the same way ("dev" for an app still being
+  # made).
   A_FIELDS = %w[id version name name_ja description description_ja
                 category author env min_width min_height
                 heap_esp32 heap_linux sha256 base thumb_path thumb_size
-                requires min_os]
+                requires min_os stage]
 
-  def load_registry(req)
+  # The list of source i, added after the ones before it. A list that fails
+  # is noted and the others still show.
+  def load_registry(req, i)
+    url = @sources[i]
     unless req.ok?
-      @note = "list: #{req.error || "status #{req.status}"}"
+      fetch_error(i, req.error || "status #{req.status}")
       return
     end
-    @note = "reading the list..."
     apps = parse_tsv(req.body.to_s)
     if apps.nil?
-      @note = "the list is not one this store understands"
+      fetch_error(i, "not a list this store understands")
       return
     end
     if apps.empty?
-      @note = "the list has no apps"
+      fetch_error(i, "no apps")
       return
     end
-    @apps = apps
-    @sel = 0
-    @scroll = 0
-    @note = "#{apps.size} apps - #{@env}"
-    Log.info("appstore: #{apps.size} apps for #{@env}")
+    j = 0
+    while j < apps.size
+      apps[j]["src"] = url
+      apps[j]["src_i"] = i
+      @apps << apps[j]
+      j += 1
+    end
+    Log.info("appstore: #{apps.size} apps from #{url}")
   rescue => e
-    @note = "could not read the list: #{e.message}"
+    fetch_error(i, e.message)
+  end
+
+  def fetch_error(i, why)
+    name = i == 0 ? "list" : source_name(@sources[i])
+    @fetch_errors << "#{name}: #{why}"
+    Log.warn("appstore: #{@sources[i]}: #{why}")
+  end
+
+  def finish_fetch
+    hidden = 0
+    unless @show_dev
+      i = 0
+      while i < @apps.size
+        hidden += 1 if @apps[i]["stage"] == "dev"
+        i += 1
+      end
+    end
+    note = "#{@apps.size - hidden} apps - #{@env}"
+    note = "#{note} (#{hidden} in dev hidden)" if hidden > 0
+    unless @fetch_errors.empty?
+      # Nothing came: the failures are the whole story, as with one list.
+      note = @apps.empty? ? @fetch_errors.join("; ") : "#{@fetch_errors.join('; ')}; #{note}"
+    end
+    @note = note if @note.to_s.start_with?("fetching") || @note.to_s.empty?
+    Log.info("appstore: #{@apps.size} apps for #{@env}")
   end
 
   # nil when the version line is missing or is one we do not know.
@@ -1254,6 +1633,13 @@ class AppStoreApp < FmrbApp
         while j < A_FIELDS.size
           current[A_FIELDS[j]] = f[j + 1].to_s
           j += 1
+        end
+        # The id names a directory under /app/usr, so a list (anyone's, now
+        # that lists can be added) cannot be allowed one that leaves it.
+        unless app_id?(current["id"])
+          Log.warn("appstore: skipped an app with the id #{current['id']}")
+          current = nil
+          next
         end
         current["env"] = current["env"].split(",")
         current["requires"] = current["requires"].empty? ? [] : current["requires"].split(",")
