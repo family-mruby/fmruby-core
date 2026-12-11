@@ -887,7 +887,7 @@
     "narya_v3": {
       "board": "narya_v3",
       "firmware": "NARYAv3",
-      "commit": "48b0b0f1",
+      "commit": "e2670385",
       "env": {
         "FMRB_KERNEL_ENGINE": "spinel",
         "FMRB_APP_ENGINE_DESKTOP": "spinel",
@@ -903,14 +903,14 @@
         "FMRB_HW_TARGET": "NARYAv3"
       },
       "memory": {
-        "Flash Data": 9731628,
-        "Flash Code": 4663032,
+        "Flash Data": 9744916,
+        "Flash Code": 4666240,
         "DIRAM": 120763,
         "IRAM": 16384,
         "RTC FAST": 72,
         "RTC SLOW": 32
       },
-      "app_bin": 7462448,
+      "app_bin": 7478944,
       "app_partition": 8388608,
       "archives": {
         "/opt/esp/idf/components/bt/controller/lib_esp32c3_family/esp32s3/libbtdm_app.a": {
@@ -967,8 +967,8 @@
           "Flash Code": 219
         },
         "/project/components/picoruby-esp32/picoruby/build/esp32/lib/libmruby.a": {
-          "Flash Data": 1277421,
-          "Flash Code": 727098,
+          "Flash Data": 1277588,
+          "Flash Code": 727077,
           "DIRAM": 2249
         },
         "esp-idf/app_update/libapp_update.a": {
@@ -976,7 +976,7 @@
           "DIRAM": 4
         },
         "esp-idf/basic/libbasic.a": {
-          "Flash Code": 40540,
+          "Flash Code": 40552,
           "Flash Data": 7823,
           "DIRAM": 8
         },
@@ -1000,7 +1000,7 @@
           "DIRAM": 40
         },
         "esp-idf/esp_app_format/libesp_app_format.a": {
-          "Flash Data": 302207,
+          "Flash Data": 302311,
           "Flash Code": 370,
           "DIRAM": 10
         },
@@ -1250,7 +1250,7 @@
           "IRAM": 72
         },
         "esp-idf/lua/liblua.a": {
-          "Flash Code": 137217,
+          "Flash Code": 137201,
           "Flash Data": 7632
         },
         "esp-idf/lwip/liblwip.a": {
@@ -1259,8 +1259,8 @@
           "DIRAM": 12
         },
         "esp-idf/main/libmain.a": {
-          "Flash Code": 2048552,
-          "Flash Data": 1096222,
+          "Flash Code": 2051785,
+          "Flash Data": 1109240,
           "DIRAM": 1625
         },
         "esp-idf/mbedtls/libmbedtls.a": {
@@ -1308,7 +1308,7 @@
           "Flash Code": 5
         },
         "esp-idf/picoruby-esp32/libpicoruby-esp32.a": {
-          "Flash Code": 175538,
+          "Flash Code": 175534,
           "Flash Data": 7363,
           "DIRAM": 402
         },
@@ -1359,11 +1359,11 @@
       },
       "spinel": {
         "desktop": {
-          "flash": 986241,
+          "flash": 990092,
           "internal": 96
         },
         "editor": {
-          "flash": 523231,
+          "flash": 523118,
           "internal": 92
         },
         "fft": {
@@ -2257,7 +2257,7 @@
     "tab5": {
       "board": "tab5",
       "firmware": "TAB5",
-      "commit": "48b0b0f1",
+      "commit": "e2670385",
       "env": {
         "FMRB_KERNEL_ENGINE": "spinel",
         "FMRB_APP_ENGINE_DESKTOP": "spinel",
@@ -2274,12 +2274,12 @@
       },
       "memory": {
         "External RAM": 17823788,
-        "Flash": 8112530,
+        "Flash": 8129066,
         "DIRAM": 128984,
         "HP core RAM": 892,
         "LP RAM": 56
       },
-      "app_bin": 8212848,
+      "app_bin": 8229392,
       "app_partition": 9371648,
       "archives": {
         "/opt/esp/tools/riscv32-esp-elf/esp-14.2.0_20260121/riscv32-esp-elf/bin/../lib/gcc/riscv32-esp-elf/14.2.0/../../../../riscv32-esp-elf/lib/rv32imafc_zicsr_zifencei/ilp32f/no-rtti/libc.a": {
@@ -2297,7 +2297,7 @@
           "Flash": 16722
         },
         "/project/components/picoruby-esp32/picoruby/build/esp32p4/lib/libmruby.a": {
-          "Flash": 1950348,
+          "Flash": 1950499,
           "External RAM": 16384,
           "DIRAM": 2249
         },
@@ -2331,7 +2331,7 @@
           "DIRAM": 40
         },
         "esp-idf/esp_app_format/libesp_app_format.a": {
-          "Flash": 507920,
+          "Flash": 508036,
           "DIRAM": 10
         },
         "esp-idf/esp_common/libesp_common.a": {
@@ -2564,8 +2564,8 @@
           "DIRAM": 620
         },
         "esp-idf/main/libmain.a": {
-          "Flash": 3148969,
-          "External RAM": 388237,
+          "Flash": 3165243,
+          "External RAM": 388241,
           "DIRAM": 11824
         },
         "esp-idf/mbedtls/libmbedtls.a": {
@@ -2607,7 +2607,7 @@
           "Flash": 2
         },
         "esp-idf/picoruby-esp32/libpicoruby-esp32.a": {
-          "Flash": 204362,
+          "Flash": 204346,
           "External RAM": 6193,
           "DIRAM": 402
         },
@@ -2644,12 +2644,12 @@
       },
       "spinel": {
         "desktop": {
-          "flash": 780114,
-          "psram": 20648,
+          "flash": 784042,
+          "psram": 20652,
           "internal": 96
         },
         "editor": {
-          "flash": 609582,
+          "flash": 609426,
           "psram": 17845,
           "internal": 92
         },
@@ -2676,5 +2676,5 @@
       }
     }
   },
-  "commit": "48b0b0f1"
+  "commit": "e2670385"
 }
