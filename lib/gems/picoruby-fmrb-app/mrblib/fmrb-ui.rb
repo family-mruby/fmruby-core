@@ -80,6 +80,14 @@ class FmrbUI
   C_FIELD_TEXT = (((C_TEXT >> 5) & 7) * 5 + ((C_TEXT >> 2) & 7) * 9 +
                   (C_TEXT & 3) * 2) < 45 ? C_TEXT : C_BUTTON
 
+  # Label of a disabled widget on the button colour: halfway between the
+  # button colour and its text, channel by channel in RGB332. THEME_BORDER
+  # was used before, but the default theme has THEME_BORDER == THEME_BUTTON,
+  # so a disabled label vanished into its own button.
+  C_DISABLED_TEXT = ((((C_BUTTON >> 5) & 7) + ((C_TEXT_LIGHT >> 5) & 7)) / 2) << 5 |
+                    ((((C_BUTTON >> 2) & 7) + ((C_TEXT_LIGHT >> 2) & 7)) / 2) << 2 |
+                    (((C_BUTTON & 3) + (C_TEXT_LIGHT & 3)) / 2)
+
   # Glyph cell height of the mixed renderer at text size 1 (Font0 and
   # misaki_8 are both 8px). A widget multiplies it by its own text size.
   TEXT_H = 8
@@ -377,7 +385,7 @@ class FmrbUI
       else
         gfx.fill_rect(@x, @y, @w, @h, fill)
         gfx.draw_rect(@x, @y, @w, @h, C_BORDER)
-        color = @enabled ? C_TEXT_LIGHT : C_BORDER
+        color = @enabled ? C_TEXT_LIGHT : C_DISABLED_TEXT
         gfx.draw_text_mixed(@tx, @ty, @show, color)
       end
       nil
@@ -478,7 +486,7 @@ class FmrbUI
         color = @accent ? C_TEXT_LIGHT : C_TEXT
       else
         gfx.fill_rect(@x, @y, @w, @h, C_BUTTON)
-        color = @enabled ? C_TEXT_LIGHT : C_BORDER
+        color = @enabled ? C_TEXT_LIGHT : C_DISABLED_TEXT
       end
       gfx.draw_rect(@x, @y, @w, @h, C_BORDER)
       # Pressed state is an inner border rather than an inversion: inverting
@@ -611,7 +619,7 @@ class FmrbUI
         fg = C_BUTTON
       else
         bg = C_BUTTON
-        fg = @enabled ? C_TEXT_LIGHT : C_BORDER
+        fg = @enabled ? C_TEXT_LIGHT : C_DISABLED_TEXT
       end
       aw = arrow_w
       gfx.fill_rect(ax, @y, aw, @h, bg)
