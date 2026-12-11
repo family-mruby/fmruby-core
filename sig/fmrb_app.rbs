@@ -575,8 +575,9 @@ class FmrbApp
   #   「n で次へ」のような英字や Ctrl+S も (どの端末でも同じ番号)
   # - `ev[:character]` … 打たれた文字 (1 バイトずつ)。**入力欄や
   #   エディタで文字を受け取るときだけ**。配列 (US/JP)・Shift・かな入力で
-  #   変わるので、操作の判定には使いません (例外は `[` `]` のような
-  #   記号のキー。US と JIS で場所が違うので、刻印で選ばせるなら文字で見る)
+  #   変わるので、操作の判定には使いません。**例外**: 配列で場所の
+  #   変わる記号のキー (`[` `]` `@` など) を刻印で選ばせる操作は
+  #   こちら (US と JIS でキーの場所が違い、scancode では刻印と合わない)
   # - `ev[:x]` `ev[:y]` … マウスの位置 (gfx と同じ、区画の左上が 0。
   #   Window の左上からの位置は `ev[:wx]` `ev[:wy]`)
   #
@@ -605,9 +606,11 @@ class FmrbApp
   #   such as "n" for next or Ctrl+S. The same on every machine
   # - `ev[:character]` -- the character typed, one byte per event. **Only
   #   for text being typed** (input fields, editors). It changes with the
-  #   layout (US/JP), Shift and kana mode, so never match commands on it
-  #   (except symbol keys such as `[` `]`, which sit on different keys on
-  #   the US and JIS layouts: match those on the character)
+  #   layout (US/JP), Shift and kana mode, so never match commands on it.
+  #   **Except** symbol keys whose place moves with the layout (`[` `]`
+  #   `@` and the like): a command chosen by the key's label is matched on
+  #   the character (on US and JIS they sit on different keys, so a
+  #   scancode would not match the label)
   # - `ev[:x]` `ev[:y]` -- where the mouse is (from the area's top-left,
   #   as gfx draws; from the window's: `ev[:wx]` `ev[:wy]`)
   #
@@ -954,6 +957,45 @@ class FmrbApp
   # @gfx.present
   # ```
   def draw_window_frame: () -> void
+
+  # 枠を描き直して画面に出す (描き終わりの 1 行) <<en>> Put the frame back and present
+  #
+  # `draw_window_frame` と `gfx.present` を続けて呼ぶのと同じです。描き終えたら
+  # これ 1 行で出します。枠は起動したときに基底が描いているので、区画の中だけに
+  # 描くアプリは `gfx.present` だけでも同じ絵になります。これを使うと、
+  # `gfx.clear` や区画の外まで描いて枠を消したときも、枠が戻ります。
+  #
+  # 全画面では枠を描かずに出すだけです。FmrbUI の部品で描くアプリは
+  # `@ui.flush` (描いたときだけ出す) を使います。
+  #
+  # ```ruby
+  # def on_update
+  #   clear_user_area
+  #   @gfx.draw_text(4, 4, "Hi", theme_fg)
+  #   present_window
+  #   100
+  # end
+  # ```
+  # <<en>>
+  # The same as calling `draw_window_frame` and then `gfx.present`: the one
+  # line that ends a drawing pass. The base draws the frame when the app
+  # starts, so an app that draws only inside its area gets the same picture
+  # from `gfx.present` alone; with this, the frame also comes back after
+  # `gfx.clear` or a drawing that ran over the frame.
+  #
+  # In full screen it only presents. An app drawn with FmrbUI widgets uses
+  # `@ui.flush` instead (it presents only when something was drawn).
+  #
+  # ```ruby
+  # def on_update
+  #   clear_user_area
+  #   @gfx.draw_text(4, 4, "Hi", theme_fg)
+  #   present_window
+  #   100
+  # end
+  # ```
+  %a{fmrb.internal}
+  def present_window: () -> void
 
   # 中身の場所をぬりつぶす。色を省くとテーマの紙の色 <<en>> theme page colour by default
   #

@@ -161,6 +161,9 @@ class FmrbApp
         @gfx.clear(TRANSPARENT_COLOR)
         _apply_rounded_corner_regions
       else
+        # Building the frame's blocks also draws them once (GfxBlock.new
+        # runs the program), so a framed window has its frame before the
+        # app's first drawing: an app needs no draw_window_frame of its own.
         _build_frame_block
         _apply_rounded_corner_regions
       end
@@ -217,6 +220,19 @@ class FmrbApp
     # Re-apply composite regions after every frame redraw so resize updates
     # take effect. Internally cached on (w, h); a no-op when size is unchanged.
     _apply_rounded_corner_regions
+  end
+
+  # The end of a drawing pass in one line: the frame put back, then present.
+  # The frame is the system's (draw_window_frame: nothing for a fullscreen
+  # window, the regions only for a frameless one, and nothing for the
+  # desktop's background canvas, as in clear_user_area). Not named render:
+  # apps already define a render of their own (walk_scroller's takes an
+  # argument), and TileMap#render means something else.
+  def present_window
+    return nil unless @gfx
+    draw_window_frame unless @_bg_canvas || @_fullscreen
+    @gfx.present
+    nil
   end
 
 
