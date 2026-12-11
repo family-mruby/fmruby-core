@@ -47,6 +47,9 @@
   (2026-12-10 ユーザ。共通の部品の共有はしない。-Os でも mruby より十分速ければよい。inspect の 40 KB は Spinel の PR の候補)
   → 止まった (report/l5b.md): -Os で区画に入る (空き 11〜13%) が、Spinel の大きい回収で読み直しが時々 +330〜440 ms 遅れ
   (sim。mruby は出ない)、DIRAM +80 B。sim では mruby との速さの差が出ない。差分は tmp/l5b/l5b_switch.patch。実機での比べ待ち
+- L5g (2026-12-11 ユーザ、W2 の後すぐ): L5f と R1・R2 の後のファームで、P4-Nano の実機で mruby と Spinel のデスクトップを
+  比べ直す (読み直し 30 回のプールの増え方と速さ)。通れば、内蔵 RAM の相殺 (Tab5 +80 B・CoreP4X +88 B)・P4 の区画
+  (app +1 MB・storage −1 MB、keep_home で焼く)・Spinel の fork (fmrb-ext-gc) の push をユーザに聞いてから既定を切り替える。
 - L5 (済、止まった): Modern のデスクトップを Spinel にする (L2 で Modern の VM プールが +7.2 KB。問題が無ければ Spinel に、2026-12-10 ユーザ)
 - L3 (済): wasm の hello 4 本を消す (回帰の道具・SDK の案内の付け替え)。L2 の後
 - L4: BASIC app demo の作り直し
