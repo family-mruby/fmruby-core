@@ -1,6 +1,6 @@
 # Family mruby アプリ配布 仕様 (最小版)
 
-> 状態: 草案 | 2026-09-02 | 既存コードに合わせて書き直したもの。
+> 状態: 草案 | 更新: 2026-12-11 | 既存コードに合わせて書き直したもの (2026-09-02)。3.3 節: `.app.toml` があれば `#---fmrb` 囲みは読まない (2026-12-11)
 > 元の構想は `family-mruby-app-distribution-design.md` にある。
 
 ## 0. この文書の立場
@@ -31,7 +31,7 @@ Ruby (および Lua / BASIC / MicroPython) で書いたアプリを、Web で公
 | もの | 実体 | 何ができるか |
 |---|---|---|
 | アプリ記述 | `<名前>.app.toml` | Window の大きさ、記憶域、スタック、表示名 (日本語別名つき) |
-| 記述の埋め込み | `.rb` 冒頭の `#---fmrb` 囲み | `.app.toml` と同じ鍵を書ける。両方あれば鍵ごとに `.app.toml` が勝つ (3.3 節)。配布には `.app.toml` が要る |
+| 記述の埋め込み | `.rb` 冒頭の `#---fmrb` 囲み | `.app.toml` と同じ鍵を書ける。`.app.toml` があれば囲みは読まない (3.3 節)。配布には `.app.toml` が要る |
 | 束 (複数ファイル) | `/app/<分類>/<名前>/` | ランチャーが 3 階層目まで歩き、素材を同居させた束を 1 アプリとして拾う (`launcher.rb:378`) |
 | ユーザ用の置き場 | `/app/usr/` | 出荷ツリーに空で存在する。ブラウザ版では IndexedDB に残る (`wasm/web/main.js:469,475`) |
 | 実機の https 取得 | `Net::HTTP` | Retro (Narya) / Modern / Linux で利用可 |
@@ -128,9 +128,13 @@ Ruby (および Lua / BASIC / MicroPython) で書いたアプリを、Web で公
 class HelloApp < FmrbApp
 ```
 
-**両方あるときは鍵ごとに合わせ、両方にある鍵は `.app.toml` が勝つ。** 囲みに既定を
-書き、`.app.toml` で一部だけ上書きできる (2026-11-14 決定、doc/codebase_tidy)。
-試験は `flash/app/test/meta_merge.app.rb` (名前は `.app.toml`、絵と大きさは囲み)。
+**`.app.toml` があれば、記述はそれだけで決まり、囲みは読まない** (2026-12-11 決定、
+doc/launcher_curation/report/r2.md の D)。囲みは `.app.toml` の無いアプリのためのもので、
+両方を書いたときは囲みの鍵が黙って効かなくなる。以前 (2026-11-14、doc/codebase_tidy) は
+鍵ごとに合わせて `.app.toml` が勝つ作りだったが、走査で全アプリの `.rb` の先頭も読む費用
+(P4 の Reload で約 0.36 s、メモリマップの後は約 0.05 s) に見合う使い手が試験のアプリしか
+無かったので外した。試験は `flash/app/test/meta_merge.app.rb` (属性はすべて `.app.toml`、
+名前は "MetaMerge"、othello の絵、200x120 を x = 60) と `fence_win.app.rb`。
 
 ランチャーは `.app.toml` に加えて、`.app.toml` の無い `<名前>.app.rb` も先頭を読んで
 囲みを探す (`.app.rb` でない `.rb` は読まないので、アプリの横の補助の `.rb` は拾わない)。
