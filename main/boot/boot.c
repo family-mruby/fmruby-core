@@ -65,6 +65,9 @@ void fmrb_compile_stack_init(void);
 #include "display_local_task.h"
 #include "audio_p4.h"
 #endif
+#if defined(CONFIG_IDF_TARGET_LINUX) && !defined(FMRB_PLATFORM_HOSTED)
+#include "status_led.h"
+#endif
 
 #include "boot.h"
 
@@ -280,6 +283,12 @@ static bool init_hardware(void)
         FMRB_LOGE(TAG, "Failed to init usb_task");
         return false;
     }
+
+#ifndef FMRB_PLATFORM_HOSTED
+    // The simulation: the LEDs are no-ops here, but the same task carries the
+    // 10 s debug dump (task stacks, "--- VM Pools ---") the boards print.
+    status_led_start();
+#endif
 
 #ifdef FMRB_PLATFORM_HOSTED
     // The Modern in-process display task, sprite-only: same receive loop and
