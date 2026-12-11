@@ -427,8 +427,9 @@ class SmfPlayerApp < FmrbApp
     end
 
     if ev[:type] == :key_down
-      ch = ev[:character] || 0
-      case ev[:keycode] || 0
+      # Command keys by scancode: the same on every machine, whatever the
+      # layout or kana mode.
+      case ev[:scancode] || 0
       when FmrbConst::KEY_UP
         if @selected > 0
           select_file(@selected - 1)
@@ -446,19 +447,22 @@ class SmfPlayerApp < FmrbApp
         change_tempo(-1)
       when FmrbConst::KEY_RIGHT
         change_tempo(1)
+      when FmrbConst::KEY_ENTER
+        @playing ? stop_current : play_current
+      when FmrbConst::KEY_O
+        toggle_output
+      when FmrbConst::KEY_I
+        toggle_instrument_mode
+      when FmrbConst::KEY_ESC, FmrbConst::KEY_Q
+        stop_current if @playing
       else
-        if ch == 10 || ch == 13
-          @playing ? stop_current : play_current
-        elsif ch == 111 # 'o'
-          toggle_output
-        elsif ch == 91 # '['
+        # [ and ] go by what the key says: they sit on different keys on
+        # the US and JIS layouts, unlike the letters above.
+        ch = ev[:character] || 0
+        if ch == 91 # '['
           change_instrument(-1)
         elsif ch == 93 # ']'
           change_instrument(1)
-        elsif ch == 105 # 'i'
-          toggle_instrument_mode
-        elsif ch == 27 || ch == 113 # Escape or 'q'
-          stop_current if @playing
         end
       end
     end

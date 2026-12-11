@@ -35,7 +35,7 @@ class NtscColorTestApp < FmrbApp
         draw_page
       end
     when :key_down
-      case ev[:keycode]
+      case ev[:scancode]
       when FmrbConst::KEY_RIGHT
         @page = (@page + 1) % NUM_PAGES
         draw_page

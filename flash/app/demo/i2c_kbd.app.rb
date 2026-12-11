@@ -57,18 +57,19 @@ class I2cKbdApp < FmrbApp
   def on_event(ev)
     # Also accept USB keyboard input (Linux dev mode)
     if ev[:type] == :key_down
-      keycode = ev[:keycode] || 0
+      # The editing keys by scancode, the typed text by character.
+      scancode = ev[:scancode] || 0
       character = ev[:character] || 0
-      if character == 27 || keycode == FmrbConst::KEY_ESC  # Escape: clear all
+      if scancode == FmrbConst::KEY_ESC  # clear all
         clear_text
-      elsif character >= 0x20 && character < 0x7F
-        append_char(character.chr)
-      elsif character == 8 || character == 127  # Backspace/Delete
+      elsif scancode == FmrbConst::KEY_BACKSPACE || scancode == FmrbConst::KEY_DELETE
         @text_buf = @text_buf[0..-2] if @text_buf.size > 0
         publish(TOPIC, { "char" => "", "text" => @text_buf })
         draw_screen
-      elsif character == 13 || character == 10  # Enter
+      elsif scancode == FmrbConst::KEY_ENTER
         append_char("\n")
+      elsif character >= 0x20 && character < 0x7F
+        append_char(character.chr)
       end
     end
   end

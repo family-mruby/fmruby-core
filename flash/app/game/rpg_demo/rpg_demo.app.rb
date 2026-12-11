@@ -351,7 +351,7 @@ class RpgDemoApp < FmrbApp
   def direction_for(ev)
     type = ev[:type]
     if type == :key_down || type == :key_up
-      case ev[:keycode]
+      case ev[:scancode]
       when FmrbConst::KEY_LEFT  then return [-1, 0]
       when FmrbConst::KEY_RIGHT then return [1, 0]
       when FmrbConst::KEY_UP    then return [0, -1]

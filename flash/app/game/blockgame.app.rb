@@ -462,10 +462,11 @@ class BlockGameApp < FmrbApp
   def on_event(ev)
 
     if ev[:type] == :key_down
-      keycode = ev[:keycode] || 0
-      character = ev[:character] || 0
+      # Command keys by scancode (FmrbConst::KEY_*): the same on every
+      # machine, whatever the layout or kana mode.
+      scancode = ev[:scancode] || 0
 
-      case keycode
+      case scancode
       when FmrbConst::KEY_LEFT
         @input_buffer << :left
       when FmrbConst::KEY_RIGHT
@@ -476,12 +477,12 @@ class BlockGameApp < FmrbApp
         @input_buffer << :rotate
       end
 
-      if character == 32  # Space (hard drop)
+      if scancode == FmrbConst::KEY_SPACE  # hard drop
         @input_buffer << :drop
       end
 
       # Restart on Enter when game over
-      if @game_over && (character == 10 || character == 13)
+      if @game_over && scancode == FmrbConst::KEY_ENTER
         @input_buffer << :restart
       end
     end

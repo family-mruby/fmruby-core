@@ -89,10 +89,10 @@ class Encoder8App < FmrbApp
 
     # Keyboard/mouse fallback (always available, useful when no device)
     if ev[:type] == :key_down
-      keycode = ev[:keycode] || 0
-      character = ev[:character] || 0
+      # Command keys by scancode: the same on every machine.
+      scancode = ev[:scancode] || 0
 
-      case keycode
+      case scancode
       when FmrbConst::KEY_RIGHT  # next channel
         @selected_ch = (@selected_ch + 1) % NUM_ENC
         draw_screen
@@ -109,12 +109,12 @@ class Encoder8App < FmrbApp
         draw_screen
       end
 
-      if character == 32  # Space - toggle button
+      if scancode == FmrbConst::KEY_SPACE  # toggle button
         @buttons[@selected_ch] = !@buttons[@selected_ch]
         publish(TOPIC, {"type" => "button", "ch" => @selected_ch,
                         "value" => @buttons[@selected_ch] ? 1 : 0})
         draw_screen
-      elsif character == 115 || character == 83  # 's' or 'S' - toggle switch
+      elsif scancode == FmrbConst::KEY_S  # toggle switch
         @switch = !@switch
         publish(TOPIC, {"type" => "switch", "value" => @switch ? 1 : 0})
         draw_screen

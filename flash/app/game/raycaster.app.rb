@@ -252,23 +252,26 @@ class RaycasterApp < FmrbApp
         @input[:down] = v > 30
       end
     when :key_down
-      case ev[:keycode]
+      case ev[:scancode]
       when FmrbConst::KEY_LEFT  then @input[:left]  = true
       when FmrbConst::KEY_RIGHT then @input[:right] = true
       when FmrbConst::KEY_UP    then @input[:up]    = true
       when FmrbConst::KEY_DOWN  then @input[:down]  = true
       end
-      if ev[:character] == 32  # Space = Shoot
+      # Command keys by scancode: the same on every machine, whatever the
+      # layout, Shift or kana mode.
+      sc = ev[:scancode]
+      if sc == FmrbConst::KEY_SPACE  # shoot
         @shoot_pressed = true
-      elsif ev[:character] == 113  # q = Quit
+      elsif sc == FmrbConst::KEY_Q  # quit
         stop
-      elsif ev[:character] == 98 || ev[:character] == 66  # b / B = next engine
+      elsif sc == FmrbConst::KEY_B  # next engine
         @backend_idx = (@backend_idx + 1) % BACKENDS.size
         open_caster
         @needs_draw = true
       end
     when :key_up
-      case ev[:keycode]
+      case ev[:scancode]
       when FmrbConst::KEY_LEFT  then @input[:left]  = false
       when FmrbConst::KEY_RIGHT then @input[:right] = false
       when FmrbConst::KEY_UP    then @input[:up]    = false

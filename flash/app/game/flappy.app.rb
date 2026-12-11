@@ -123,9 +123,9 @@ class FlappyApp < FmrbApp
 
   def on_event(ev)
     if ev[:type] == :key_down
-      keycode = ev[:keycode] || 0
-      character = ev[:character] || 0
-      if keycode == FmrbConst::KEY_UP || character == 32
+      # Command keys by scancode: the same on every machine.
+      scancode = ev[:scancode] || 0
+      if scancode == FmrbConst::KEY_UP || scancode == FmrbConst::KEY_SPACE
         # The same key starts the run, flaps, and retries after a crash: the
         # retry press counts as the first flap so play resumes immediately.
         reset_game if @game_over
