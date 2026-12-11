@@ -30,16 +30,18 @@ static int g_socket_fd = -1;
 static bool g_running = false;
 static fmrb_task_handle_t g_task_handle = 0;
 
-// Convert SDL2 keysym.mod (low byte) to FMRB_KEYMAP_MOD_* bit layout. The
-// upstream sender (sdl2-display) already truncated the high byte so ALT/GUI
-// bits are unrecoverable here.
+// Convert the wire's modifier byte (HID_KBD_MOD_*, fmrb_hid_event.h: SDL's
+// low byte with Alt folded in) to the FMRB_KEYMAP_MOD_* bit layout. GUI is
+// not carried.
 static uint8_t sdl2_mod_to_fmrb(uint8_t sdl_mod)
 {
     uint8_t f = 0;
-    if (sdl_mod & 0x01) f |= FMRB_KEYMAP_MOD_LSHIFT;  // KMOD_LSHIFT
-    if (sdl_mod & 0x02) f |= FMRB_KEYMAP_MOD_RSHIFT;  // KMOD_RSHIFT
-    if (sdl_mod & 0x40) f |= FMRB_KEYMAP_MOD_LCTRL;   // KMOD_LCTRL
-    if (sdl_mod & 0x80) f |= FMRB_KEYMAP_MOD_RCTRL;   // KMOD_RCTRL
+    if (sdl_mod & HID_KBD_MOD_LSHIFT) f |= FMRB_KEYMAP_MOD_LSHIFT;
+    if (sdl_mod & HID_KBD_MOD_RSHIFT) f |= FMRB_KEYMAP_MOD_RSHIFT;
+    if (sdl_mod & HID_KBD_MOD_LCTRL)  f |= FMRB_KEYMAP_MOD_LCTRL;
+    if (sdl_mod & HID_KBD_MOD_RCTRL)  f |= FMRB_KEYMAP_MOD_RCTRL;
+    if (sdl_mod & HID_KBD_MOD_LALT)   f |= FMRB_KEYMAP_MOD_LALT;
+    if (sdl_mod & HID_KBD_MOD_RALT)   f |= FMRB_KEYMAP_MOD_RALT;
     return f;
 }
 

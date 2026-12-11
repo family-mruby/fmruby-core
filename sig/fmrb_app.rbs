@@ -1457,14 +1457,12 @@ class FmrbApp
 
   # Alt を押していたかどうか <<en>> Whether Alt was held
   #
-  # 左右どちらでも真です。Linux の sim では今は Alt が届かないので、いつも
-  # 偽です (実機の USB キーボードでは取れます)。
+  # 左右どちらでも真です。
   # ```ruby
   # if ev_alt?(ev)
   # ```
   # <<en>>
-  # Either side counts. The Linux simulation does not pass Alt on yet, so
-  # there it is always false.
+  # Either side counts.
   # ```ruby
   # if ev_alt?(ev)
   # ```

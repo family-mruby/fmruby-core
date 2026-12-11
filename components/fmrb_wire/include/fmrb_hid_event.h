@@ -29,8 +29,19 @@ extern "C" {
 typedef struct {
     uint8_t scancode;   // SDL scancode or HID usage ID
     uint8_t keycode;    // SDL keycode (lower 8 bits)
-    uint8_t modifier;   // Modifier keys (Shift, Ctrl, Alt, etc.)
+    uint8_t modifier;   // HID_KBD_MOD_* below
 } __attribute__((packed)) hid_keyboard_event_t;
+
+// The modifier byte: SDL's keysym.mod low byte (Shift, Ctrl), with Alt folded
+// into bits SDL leaves unused there (SDL's own Alt bits are 0x100/0x200, out
+// of the byte). sdl2-display and tools/fmrb_input.rb write it; the sim's
+// usb_task_linux.c and the native program's input_native.c read it.
+#define HID_KBD_MOD_LSHIFT  0x01   // SDL KMOD_LSHIFT
+#define HID_KBD_MOD_RSHIFT  0x02   // SDL KMOD_RSHIFT
+#define HID_KBD_MOD_LALT    0x04   // SDL KMOD_LALT (0x100) folded down
+#define HID_KBD_MOD_RALT    0x08   // SDL KMOD_RALT (0x200) folded down
+#define HID_KBD_MOD_LCTRL   0x40   // SDL KMOD_LCTRL
+#define HID_KBD_MOD_RCTRL   0x80   // SDL KMOD_RCTRL
 
 /**
  * @brief Mouse button event structure

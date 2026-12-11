@@ -180,16 +180,18 @@ void native_input_set_inject_path(const char *path)
     snprintf(s_inject_path, sizeof(s_inject_path), "%s", path ? path : "");
 }
 
-/* The sender (tools/fmrb_input.rb) writes SDL's keysym.mod low byte, as
- * sdl2-display forwards it to the simulation; usb_task_linux.c makes the same
- * conversion. ALT is not in that byte. */
+/* The sender (tools/fmrb_input.rb) writes the wire's modifier byte
+ * (HID_KBD_MOD_*, fmrb_hid_event.h), as sdl2-display does for the simulation;
+ * usb_task_linux.c makes the same conversion. */
 static uint8_t sdl_mod_to_fmrb(uint8_t sdl_mod)
 {
     uint8_t f = 0;
-    if (sdl_mod & 0x01) f |= FMRB_KEYMAP_MOD_LSHIFT;
-    if (sdl_mod & 0x02) f |= FMRB_KEYMAP_MOD_RSHIFT;
-    if (sdl_mod & 0x40) f |= FMRB_KEYMAP_MOD_LCTRL;
-    if (sdl_mod & 0x80) f |= FMRB_KEYMAP_MOD_RCTRL;
+    if (sdl_mod & HID_KBD_MOD_LSHIFT) f |= FMRB_KEYMAP_MOD_LSHIFT;
+    if (sdl_mod & HID_KBD_MOD_RSHIFT) f |= FMRB_KEYMAP_MOD_RSHIFT;
+    if (sdl_mod & HID_KBD_MOD_LCTRL)  f |= FMRB_KEYMAP_MOD_LCTRL;
+    if (sdl_mod & HID_KBD_MOD_RCTRL)  f |= FMRB_KEYMAP_MOD_RCTRL;
+    if (sdl_mod & HID_KBD_MOD_LALT)   f |= FMRB_KEYMAP_MOD_LALT;
+    if (sdl_mod & HID_KBD_MOD_RALT)   f |= FMRB_KEYMAP_MOD_RALT;
     return f;
 }
 
