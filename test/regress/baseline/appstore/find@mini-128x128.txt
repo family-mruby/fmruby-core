@@ -30,6 +30,9 @@ textm 22 16 "Find" #00 x1
 fill_rect 71 13 66 14 #60
 draw_rect 71 13 66 14 #60
 textm 77 16 "Installed" #FF x1
+fill_rect 141 13 66 14 #60
+draw_rect 141 13 66 14 #60
+textm 159 16 "Lists" #FF x1
 fill_rect 213 13 66 14 #60
 draw_rect 213 13 66 14 #60
 textm 228 16 "Reload" #FF x1
@@ -63,6 +66,9 @@ textm 22 16 "Find" #00 x1
 fill_rect 71 13 66 14 #60
 draw_rect 71 13 66 14 #60
 textm 77 16 "Installed" #FF x1
+fill_rect 141 13 66 14 #60
+draw_rect 141 13 66 14 #60
+textm 159 16 "Lists" #FF x1
 fill_rect 213 13 66 14 #60
 draw_rect 213 13 66 14 #60
 textm 228 16 "Reload" #FF x1
@@ -100,7 +106,7 @@ gfxblock 2 again
 present
 fill_rect 245 148 32 24 #FF
 sprite_image 101 32 24 1 1
-load_bmp 101 "/cache/app/appstore/clock.png"
+load_bmp 101 "/cache/app/appstore/0_clock.png"
 draw_tile 101 0 0 32 24 245 148
 present
 == update 2/3

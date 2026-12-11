@@ -30,6 +30,9 @@ textm 22 16 "Find" #00 x1
 fill_rect 71 13 66 14 #60
 draw_rect 71 13 66 14 #60
 textm 77 16 "Installed" #FF x1
+fill_rect 141 13 66 14 #60
+draw_rect 141 13 66 14 #60
+textm 159 16 "Lists" #FF x1
 fill_rect 213 13 66 14 #60
 draw_rect 213 13 66 14 #60
 textm 228 16 "Reload" #FF x1
@@ -62,6 +65,9 @@ textm 22 16 "Find" #00 x1
 fill_rect 71 13 66 14 #60
 draw_rect 71 13 66 14 #60
 textm 77 16 "Installed" #FF x1
+fill_rect 141 13 66 14 #60
+draw_rect 141 13 66 14 #60
+textm 159 16 "Lists" #FF x1
 fill_rect 213 13 66 14 #60
 draw_rect 213 13 66 14 #60
 textm 228 16 "Reload" #FF x1
@@ -99,6 +105,9 @@ textm 22 16 "Find" #00 x1
 fill_rect 71 13 66 14 #60
 draw_rect 71 13 66 14 #60
 textm 77 16 "Installed" #FF x1
+fill_rect 141 13 66 14 #60
+draw_rect 141 13 66 14 #60
+textm 159 16 "Lists" #FF x1
 fill_rect 213 13 66 14 #60
 draw_rect 213 13 66 14 #60
 textm 228 16 "Reload" #FF x1
@@ -143,6 +152,9 @@ textm 22 16 "Find" #00 x1
 fill_rect 71 13 66 14 #60
 draw_rect 71 13 66 14 #60
 textm 77 16 "Installed" #FF x1
+fill_rect 141 13 66 14 #60
+draw_rect 141 13 66 14 #60
+textm 159 16 "Lists" #FF x1
 fill_rect 213 13 66 14 #60
 draw_rect 213 13 66 14 #60
 textm 228 16 "Reload" #FF x1
@@ -173,6 +185,9 @@ textm 22 16 "Find" #00 x1
 fill_rect 71 13 66 14 #60
 draw_rect 71 13 66 14 #60
 textm 77 16 "Installed" #FF x1
+fill_rect 141 13 66 14 #60
+draw_rect 141 13 66 14 #60
+textm 159 16 "Lists" #FF x1
 fill_rect 213 13 66 14 #60
 draw_rect 213 13 66 14 #60
 textm 228 16 "Reload" #FF x1
