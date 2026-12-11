@@ -34,6 +34,10 @@ class PianoApp < FmrbApp
   SW_LABELS = ["OFF", "UP", "DN"]
   # Sweep speed labels
   SPD_LABELS = ["1", "2", "3"]
+  # FmrbUI ids of the panel toggles (one per button, grouped per row)
+  CH_IDS  = [:ch0, :ch1, :ch2, :ch3]
+  SW_IDS  = [:sw0, :sw1, :sw2]
+  SPD_IDS = [:spd0, :spd1, :spd2]
   # Sweep shift values for each speed (1=slow, 2=mid, 3=fast)
   SPD_SHIFTS = [7, 4, 1]
 
@@ -45,9 +49,6 @@ class PianoApp < FmrbApp
   COL_BLACK  = 0x00
   COL_GRAY   = 0x92
   COL_BG     = 0x49
-  COL_BTN    = 0x6D
-  COL_BTN_ON = 0x1C
-  COL_BTN_DIS = 0x24
   COL_TEXT   = 0xFF
 
   def initialize
@@ -62,7 +63,7 @@ class PianoApp < FmrbApp
   def on_create
     Log.info("Piano app started")
     @audio = FmrbAudio.new(self)
-    @panel_hits = FmrbUI::HitAreas.new
+    build_panel
     draw_all
   end
 
@@ -71,27 +72,25 @@ class PianoApp < FmrbApp
   end
 
   def on_event(ev)
-    if ev[:type] == :mouse_down
-      x = ev[:x]
-      y = ev[:y]
-      panel_y = PANEL_H
-      if y < panel_y
-        handle_panel_click(x, y)
-      else
-        key = hit_test(x, y)
-        if key >= 0 && key != @active_key
-          @active_key = key
-          freq = (@channel == 3) ? NOISE_PERIODS[key] : NOTE_FREQS[key]
-          @audio.note_on(@channel, freq, 10, 2, build_sweep)
-          draw_all
-        end
-      end
-    elsif ev[:type] == :mouse_up
-      if @active_key >= 0
-        @audio.note_off(@channel)
-        @active_key = -1
+    id = @ui.handle(ev)
+    if id
+      handle_panel(id)
+      return
+    end
+    if ev[:type] == :mouse_down && ev[:y] >= PANEL_H
+      key = hit_test(ev[:x], ev[:y])
+      if key >= 0 && key != @active_key
+        @active_key = key
+        freq = (@channel == 3) ? NOISE_PERIODS[key] : NOTE_FREQS[key]
+        @audio.note_on(@channel, freq, 10, 2, build_sweep)
         draw_all
       end
+    elsif ev[:type] == :mouse_up && @active_key >= 0
+      @audio.note_off(@channel)
+      @active_key = -1
+      draw_all
+    elsif ev[:type] == :mouse_down || ev[:type] == :mouse_up
+      @ui.flush                 # the pressed look of a panel button
     end
   end
 
@@ -113,102 +112,82 @@ class PianoApp < FmrbApp
     @channel == 0 || @channel == 1
   end
 
-  # Handle click on control panel (the buttons draw_panel registered)
-  def handle_panel_click(mx, my)
-    b = @panel_hits.at(mx, my)
-    return unless b
-    i = b[5]
-    case b[0]
-    when :ch
+  # Control panel: three radio groups of FmrbUI toggles. Row 1 is the
+  # channel, row 2 the sweep direction and speed.
+  def build_panel
+    @ui = FmrbUI.new(self, bg: COL_BG)
+    btn_h = 12
+    bx = 2
+    i = 0
+    while i < 4
+      bw = (i < 2) ? 18 : 22
+      @ui.toggle(CH_IDS[i], bx, 2, bw, btn_h, CH_LABELS[i], group: :ch,
+                 on: i == @channel)
+      bx += bw + 2
+      i += 1
+    end
+    bx = 20
+    i = 0
+    while i < 3
+      @ui.toggle(SW_IDS[i], bx, 16, 22, btn_h, SW_LABELS[i], group: :sw,
+                 on: i == @sweep_dir)
+      bx += 24
+      i += 1
+    end
+    bx += 6
+    i = 0
+    while i < 3
+      @ui.toggle(SPD_IDS[i], bx, 16, 12, btn_h, SPD_LABELS[i], group: :spd,
+                 on: i == @sweep_spd)
+      bx += 14
+      i += 1
+    end
+    sync_panel
+  end
+
+  # A toggle the panel reports on release (FmrbUI). A sweep button that
+  # does not apply (noise/triangle, or speed with the sweep off) changes
+  # nothing, as before; sync_panel puts its look back.
+  def handle_panel(id)
+    i = CH_IDS.index(id)
+    if i
       @channel = i
       @active_key = -1
-    when :sw
-      return unless pulse_ch?
-      @sweep_dir = i
-    when :spd
-      return unless pulse_ch? && @sweep_dir != 0
-      @sweep_spd = i
+    elsif pulse_ch?
+      i = SW_IDS.index(id)
+      if i
+        @sweep_dir = i
+      elsif @sweep_dir != 0
+        i = SPD_IDS.index(id)
+        @sweep_spd = i if i
+      end
     end
+    sync_panel
     draw_all
+  end
+
+  # A sweep group that does not apply shows no selection; the selection
+  # itself is kept. (The toggles stay enabled: a disabled FmrbUI toggle
+  # draws its label in the border colour, which is the button colour in the
+  # default theme, so the label would vanish.)
+  def sync_panel
+    sw_on = pulse_ch?
+    spd_on = sw_on && @sweep_dir != 0
+    i = 0
+    while i < 3
+      @ui.set_on(SW_IDS[i], sw_on && i == @sweep_dir)
+      @ui.set_on(SPD_IDS[i], spd_on && i == @sweep_spd)
+      i += 1
+    end
   end
 
   # Draw everything
   def draw_all
-    x0 = 0
-    y0 = 0
-    w = @user_area_width
-    h = @user_area_height
-
-    @gfx.fill_rect(x0, y0, w, h, COL_BG)
-    draw_panel
+    @gfx.fill_rect(0, 0, @user_area_width, @user_area_height, COL_BG)
+    @gfx.draw_text(2, 18, "Sw", COL_TEXT)
     draw_keyboard
-    draw_window_frame
-    @gfx.present
-  end
-
-  # Draw control panel
-  def draw_panel
-    x0 = 0
-    y0 = 0
-    btn_h = 12
-    btn_y = y0 + 2
-    @panel_hits.clear
-
-    # Row 1: Channel select
-    bx = x0 + 2
-    i = 0
-    while i < 4
-      bw = (i < 2) ? 18 : 22
-      col = (i == @channel) ? COL_BTN_ON : COL_BTN
-      @gfx.fill_rect(bx, btn_y, bw, btn_h, col)
-      @gfx.draw_text(bx + 2, btn_y + 2, CH_LABELS[i], COL_TEXT)
-      @panel_hits.add(:ch, bx, btn_y, bw, btn_h, i)
-      bx += bw + 2
-      i += 1
-    end
-
-    # Row 2: Sweep
-    btn_y2 = y0 + 16
-    bx = x0 + 2
-    @gfx.draw_text(bx, btn_y2 + 2, "Sw", COL_TEXT)
-    bx += 18
-
-    # Sweep direction buttons
-    i = 0
-    while i < 3
-      bw = 22
-      if !pulse_ch?
-        col = COL_BTN_DIS
-      elsif i == @sweep_dir
-        col = COL_BTN_ON
-      else
-        col = COL_BTN
-      end
-      @gfx.fill_rect(bx, btn_y2, bw, btn_h, col)
-      @gfx.draw_text(bx + 2, btn_y2 + 2, SW_LABELS[i], COL_TEXT)
-      @panel_hits.add(:sw, bx, btn_y2, bw, btn_h, i)
-      bx += bw + 2
-      i += 1
-    end
-
-    # Speed buttons
-    bx += 6
-    i = 0
-    while i < 3
-      bw = 12
-      if !pulse_ch? || @sweep_dir == 0
-        col = COL_BTN_DIS
-      elsif i == @sweep_spd
-        col = COL_BTN_ON
-      else
-        col = COL_BTN
-      end
-      @gfx.fill_rect(bx, btn_y2, bw, btn_h, col)
-      @gfx.draw_text(bx + 3, btn_y2 + 2, SPD_LABELS[i], COL_TEXT)
-      @panel_hits.add(:spd, bx, btn_y2, bw, btn_h, i)
-      bx += bw + 2
-      i += 1
-    end
+    @ui.invalidate_all
+    @ui.flush
   end
 
   # Draw piano keyboard

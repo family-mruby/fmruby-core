@@ -93,6 +93,8 @@ class RoboExplorerApp < FmrbApp
     load_map
     reset_world
     @next_state_at = Machine.board_millis + STATE_PERIOD_MS
+    @ui = FmrbUI.new(self, bg: COL_FLOOR)
+    @ui.button(:map, PANEL_X, btn_y, BTN_W, BTN_H, map_label)
     draw_all
     Log.info("RoboExplorer: world ready")
   end
@@ -236,7 +238,7 @@ class RoboExplorerApp < FmrbApp
     publish_result
     draw_status
     redraw_robot_area
-    @gfx.present
+    @ui.flush
     publish_state
   end
 
@@ -364,14 +366,15 @@ class RoboExplorerApp < FmrbApp
   # ---- input (the world takes no robot commands from the keyboard) ----
 
   def on_event(ev)
-    if ev[:type] == :mouse_up && ev[:button] == 1
-      if ev[:x] >= PANEL_X && ev[:x] < PANEL_X + BTN_W &&
-         ev[:y] >= btn_y && ev[:y] < btn_y + BTN_H
+    t = ev[:type]
+    if t == :mouse_down || t == :mouse_up
+      if @ui.handle(ev) == :map
         @show_map = !@show_map
+        @ui.set_text(:map, map_label)
         draw_board
         draw_status
-        @gfx.present
       end
+      @ui.flush
       return
     end
     return unless ev[:type] == :key_down
@@ -393,7 +396,7 @@ class RoboExplorerApp < FmrbApp
     draw_board
     draw_status
     draw_window_frame
-    @gfx.present
+    @ui.flush
   end
 
   def draw_board
@@ -496,10 +499,12 @@ class RoboExplorerApp < FmrbApp
     if @done
       @gfx.draw_text(PANEL_X, y, "クリア!", COL_OK)
     end
-    @gfx.fill_rect(PANEL_X, btn_y, BTN_W, BTN_H, COL_GRID)
-    @gfx.draw_text(PANEL_X + 4, btn_y + 2,
-                   @show_map ? "地図を隠す" : "地図を出す", COL_TEXT)
     @gfx.draw_text(PANEL_X, @user_area_height - 16, "R:リセット",
                    COL_DIM)
+    @ui.invalidate_all          # the map button sits on the panel just wiped
+  end
+
+  def map_label
+    @show_map ? "地図を隠す" : "地図を出す"
   end
 end

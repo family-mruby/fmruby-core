@@ -5,6 +5,8 @@
 
 class NtscColorTestApp < FmrbApp
   NUM_PAGES = 8
+  ADJUST_IDS   = [:m16, :m1, :p1, :p16]
+  ADJUST_STEPS = [-16, -1, 1, 16]
 
   def on_create
     @page = 0
@@ -13,23 +15,32 @@ class NtscColorTestApp < FmrbApp
     @w = @user_area_width
     @h = @user_area_height
     @status_h = 12
-    @adjust_hits = FmrbUI::HitAreas.new
+    build_adjust_buttons
     draw_page
   end
 
   def on_event(ev)
+    if @page >= 6
+      # The adjust pages: their buttons (FmrbUI) report on release.
+      id = @ui.handle(ev)
+      if id
+        adjust(ADJUST_STEPS[ADJUST_IDS.index(id)])
+        draw_page
+        return
+      end
+      return @ui.flush if ev[:type] == :mouse_up   # released off the button
+    end
     case ev[:type]
     when :mouse_down
-      x = ev[:x]
       y = ev[:y]
       btn = ev[:button]
 
       if btn == 1 # left click
         if @page >= 6 && y < @h - @status_h
-          handle_adjust_click(x, y)
-        else
-          @page = (@page + 1) % NUM_PAGES
+          @ui.flush             # the pressed look (a miss does nothing)
+          return
         end
+        @page = (@page + 1) % NUM_PAGES
         draw_page
       elsif btn == 3 # right click
         @page = (@page - 1) % NUM_PAGES
@@ -59,7 +70,12 @@ class NtscColorTestApp < FmrbApp
     when 7 then draw_chroma_level_ui
     end
     draw_status_bar
-    @gfx.present
+    if @page >= 6
+      @ui.invalidate_all
+      @ui.flush
+    else
+      @gfx.present
+    end
   end
 
   # Page 0: White text on black background
@@ -192,31 +208,7 @@ class NtscColorTestApp < FmrbApp
     @gfx.draw_text(10, 40, value.to_s, 0x00, 0xDB)
 
     btn_y = 80
-    btn_w = 50
     btn_h = 30
-
-    @adjust_hits.clear
-    # [-16] button
-    @gfx.fill_rect(10, btn_y, btn_w, btn_h, 0xE0)
-    @gfx.set_text_size(2)
-    @gfx.draw_text(18, btn_y + 6, "-16", 0xFF, 0xE0)
-    @adjust_hits.add(:adjust, 10, btn_y, btn_w, btn_h, -16)
-
-    # [-1] button
-    @gfx.fill_rect(70, btn_y, btn_w, btn_h, 0xE0)
-    @gfx.draw_text(82, btn_y + 6, "-1", 0xFF, 0xE0)
-    @adjust_hits.add(:adjust, 70, btn_y, btn_w, btn_h, -1)
-
-    # [+1] button
-    @gfx.fill_rect(130, btn_y, btn_w, btn_h, 0x1C)
-    @gfx.draw_text(140, btn_y + 6, "+1", 0xFF, 0x1C)
-    @adjust_hits.add(:adjust, 130, btn_y, btn_w, btn_h, 1)
-
-    # [+16] button
-    @gfx.fill_rect(190, btn_y, btn_w, btn_h, 0x1C)
-    @gfx.draw_text(196, btn_y + 6, "+16", 0xFF, 0x1C)
-    @adjust_hits.add(:adjust, 190, btn_y, btn_w, btn_h, 16)
-
     # Preview bar
     bar_y = btn_y + btn_h + 10
     bar_w = @w - 20
@@ -225,12 +217,20 @@ class NtscColorTestApp < FmrbApp
     @gfx.fill_rect(10, bar_y, fill_w, 10, 0xFF)
   end
 
-  # The buttons draw_adjust_ui registered; their data is the step.
-  def handle_adjust_click(x, y)
-    b = @adjust_hits.at(x, y)
-    return unless b
-    delta = b[5]
+  # The four adjust buttons of pages 7-8, drawn only there (draw_page).
+  def build_adjust_buttons
+    @ui = FmrbUI.new(self)
+    i = 0
+    while i < 4
+      step = ADJUST_STEPS[i]
+      label = step > 0 ? "+#{step}" : step.to_s
+      @ui.button(ADJUST_IDS[i], 10 + i * 60, 80, 50, 30, label, text_size: 2,
+                 accent: step > 0 ? 0x1C : 0xE0)
+      i += 1
+    end
+  end
 
+  def adjust(delta)
     if @page == 6
       @output_level = [[@output_level + delta, 0].max, 255].min
       @gfx.set_output_level(@output_level)
