@@ -1,6 +1,6 @@
 # fmrb_app.c を分ける (アプリの土台の C の整理)
 
-> 状態: 完了 | 更新: 2026-12-12 | fmrb_app.c を 6 ファイル + 内部ヘッダに分けた (report/s1.md)。内蔵 RAM +0、コードは S3 +31 B・P4 +24 B (flash、受け入れた)
+> 状態: 進行中 | 更新: 2026-12-12 | S1 済 (fmrb_app.c を 6 ファイル + 内部ヘッダ、report/s1.md、内蔵 RAM +0)。次は S2: task を実行系ごとに分け、main/app をサブディレクトリに整える
 
 ## 目的
 
@@ -49,3 +49,24 @@ mruby のアプリの土台の C、main/app/fmrb_app.c が 4,195 行 (2026-12-11
 
 - doc/launcher_curation/report/te1.md (エラーのフックを fmrb_app.c に足した段)、report/s1.md (_spin の直し)。
 - doc/codebase_tidy/plan.md (アプリの書き方と置き場の整理、完了)。
+
+## S2: 実行系ごとに task を分け、サブディレクトリに整える (2026-12-12 ユーザ: 「ついでにサブディレクトリ作ってもよい」)
+
+S1 の後も fmrb_app_task.c (1,315 行) に、実行系ごとの VM の作成と実行が同居している (create_vm_mruby・create_vm_lua・
+create_vm_micropython、execute_mruby_script・execute_mruby_checkpoint・execute_lua_script・execute_micropython_script・
+execute_basic_script・execute_native_function (Spinel)・release_spinel_gems)。main/app も 27 ファイルが平らに並ぶ。
+
+- task の共通の部分 (main loop・読み込み・後始末・自動起動の断り) は fmrb_app_task.c に残し、実行系ごとのファイルへ分ける。
+  案: `main/app/engine/` に `engine_mruby.c` (checkpoint の再開を含む)・`engine_spinel.c`・`engine_lua.c`・
+  `engine_micropython.c`・`engine_basic.c`。task とは内部ヘッダの小さな表 (create・execute・release) でつなぐか、今の
+  switch のまま関数を呼ぶかは、大きさ (regress:size) で決める。ビルドの条件 (FMRB_LUA など) はファイル単位にできる。
+- main/app を受け持ちでサブディレクトリに分ける。案:
+  - `core/` (fmrb_app・pool・task・error・window・pack・spawner・shell・transfer・internal.h)
+  - `engine/` (上の実行系)
+  - `boundary/` (fmrb_boundary_*、Ruby・他言語から C への境界)
+  - `spx/` (fmrb_spx_*、Spinel のアプリの C の側)
+  - `checkpoint/` (fmrb_app_checkpoint*、fmrb_compile_stack は実行系か checkpoint かを読んで決める)
+- 動きは変えない。受け入れ条件は S1 と同じ (`rake regress`、regress:size が基準と同じ (内蔵 RAM +0)、
+  linux・wasm・native・ESP32 のビルド)。ソースの一覧 (main/CMakeLists.txt・hosted/hosted.cmake) と、パスを名指しする
+  文書・道具 (tools/boundary の生成先など) を直す。
+- 未確定: サブディレクトリの分け方 (上の案のままか)、実行系の表を入れるか。
