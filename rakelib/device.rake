@@ -294,9 +294,11 @@ namespace :flash do
   # The serial way, for a board WiFi does not bring back with an empty /home
   # (no /etc/wifi.toml in the image). The firmware answers files over its
   # console line (doc/archive/serial_fs): /home -- the WiFi password and the keys
-  # included, serial being the owner's line -- is copied off with
-  # tools/fmrb_serial_fs.rb, the board is fully flashed, and once it boots
-  # /home is written back and the board restarted so it reads its settings
+  # included, serial being the owner's line -- and the installed apps in
+  # /app/usr are copied off with tools/fmrb_serial_fs.rb, the board is fully
+  # flashed, and once it boots /home and the apps are written back (an app
+  # the new image has too stays the image's unless the board's was newer:
+  # FmrbAppUsr there) and the board restarted so it reads its settings
   # again. BACKUP=dir writes that backup (a serial or a WiFi one) back instead
   # of copying off first.
   #
@@ -306,7 +308,7 @@ namespace :flash do
   # container) and that image written. The first time, an app-only flash of
   # the new firmware (rake flash:app, storage untouched) is quicker: then
   # this task without READ_FLASH.
-  desc "Full flash keeping /home over the serial line: copy /home off (files over serial), flash, write it back, restart " \
+  desc "Full flash keeping /home and /app/usr over the serial line: copy them off (files over serial), flash, write them back, restart " \
        "(BACKUP=dir writes that backup back instead; BACKUP_DIR= where the copy goes; STORAGE_ONLY=1 writes only storage; " \
        "SERIAL_BAUD=auto|115200; PORT=; a board kept on the USB host PC goes there (BUSID=); READ_FLASH=1 the old way for firmware before 3.2.0, with DEVICE=<machine>-<mac>, READ_BAUD=)"
   task :keep_home_serial => :flash_options do
@@ -345,7 +347,7 @@ namespace :flash do
     # The board boots with an empty /home: wait for it to answer, write the
     # backup back, then restart it so the WiFi settings and keys are read.
     flash_serial_run(*serial, "--wait", "90", "restore", backup)  # restarts the board when done
-    puts format("keep_home_serial: backup %ds, flash %ds, write-back and restart %ds; /home is saved in %s",
+    puts format("keep_home_serial: backup %ds, flash %ds, write-back and restart %ds; /home and /app/usr are saved in %s",
                 t1 - t0, t2 - t1, Time.now - t2, backup)
   end
 end
@@ -455,7 +457,7 @@ def flash_keep_serial_on_host(busid)
     host_rm.call(name)
   end
   puts format("keep_home_serial (USB host PC, board %s): backup %ds, flash %ds, write-back and restart %ds; " \
-              "/home is saved in %s", busid, t1 - t0, t2 - t1, Time.now - t2, backup)
+              "/home and /app/usr are saved in %s", busid, t1 - t0, t2 - t1, Time.now - t2, backup)
 end
 
 # Run the serial file tool, its output shown as it comes and returned.

@@ -88,7 +88,7 @@ ruby tools/fmrb_remote_usb.rb lend <busid>       # 貸し出しに戻す
 | 書き込み | `rake flash`・`rake flash:app` (`flash:app_sync` も)。MCP の `flash` も同じ |
 | シリアルのログ | MCP の `serial_start`・`serial_log`・`serial_stop`、または `ruby tools/fmrb_remote_usb.rb log [busid] [--tail N]` |
 | 電源 | `ruby tools/fmrb_remote_usb.rb power off\|on\|cycle [busid]`、MCP の `board_power` |
-| `/home` を残して全部焼く | `rake flash:keep_home_serial` (5 章) |
+| `/home` と `/app/usr` を残して全部焼く | `rake flash:keep_home_serial` (5 章) |
 | 実機の回帰の道具 | `rake regress:boot BOARD=`・`regress:boot:calibrate`・`regress:checkpoint BOARD=` (doc/regression/usage.md 8 章・12 章)。`BUSID=` で選べる |
 
 - 書き込みは、要る物 (flasher_args.json と、全部なら bootloader・パーティション表・app・storage、
@@ -106,18 +106,22 @@ ruby tools/fmrb_remote_usb.rb lend <busid>       # 貸し出しに戻す
 - 電源を切っている間も、USB ホスト PC のカーネルはデバイスを一覧に残すことがある。lsusb や sysfs を、
   電源が切れた証拠にしない (VBUS は実際に落ちている)。
 
-## 5. `/home` を残して全部焼く (`keep_home_serial`)
+## 5. `/home` と `/app/usr` を残して全部焼く (`keep_home_serial`)
 
 ```
 rake flash:keep_home_serial [BUSID=<busid>]
 ```
 
-1. シリアルで `/home` のファイルだけを控える (鍵や `wifi.toml` も含む)。控えは開発の PC の
+1. シリアルで `/home` (鍵や `wifi.toml` も含む) と、ストアなどで入れたアプリの `/app/usr` を控える
+   (`/app/usr` の `.` で始まる名前 = 途中で止まった入れ方の残りは控えない)。控えは開発の PC の
    `~/asterism_keys/devices/<機種>-<MAC 下 3 桁>/home_backup_serial_<時刻>/` に持ち帰り、
    USB ホスト PC の写しは消す。
 2. 全部焼く。
 3. ポートの電源を入れ直し、端末の起動が落ち着くのを待つ。
-4. `/home` を書き戻し、端末を再起動する (デスクトップが書き戻した設定を読み直すため)。
+4. `/home` と `/app/usr` を書き戻し、端末を再起動する (デスクトップが書き戻した設定を読み直すため)。
+   新しい像にも同じ名前のアプリがあるときは、端末の物の `app_version` が新しいときだけ端末の物にする
+   (同じか古ければ像の物のまま)。アプリを書き戻したときは、ランチャーの一覧の控え
+   (`/var/cache/launcher_index`) を消し、再起動で /app を読み直させる。
 
 - シリアルのファイル転送は、端末の 3.2.0 からのファーム (doc/archive/serial_fs) で使える。それより古い
   ファームの端末は、区画まるごと読む方法 (`READ_FLASH=1`) を使う。

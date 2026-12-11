@@ -97,6 +97,20 @@ def seed_home(root)
   home
 end
 
+# ---- which copy of an app a keep_home keeps (KH1) ----
+
+check "version parts as numbers", FmrbAppUsr.version_cmp("0.10.0", "0.9.1"), 1
+check "missing part is 0", FmrbAppUsr.version_cmp("1.0", "1.0.0"), 0
+check "suffix ignored", FmrbAppUsr.version_cmp("0.3.0-dev", "0.3.0"), 0
+check "board newer wins", FmrbAppUsr.board_wins?("0.4.0", "0.3.9"), true
+check "equal keeps the image's", FmrbAppUsr.board_wins?("0.3.0", "0.3.0"), false
+check "no version on the board keeps the image's", FmrbAppUsr.board_wins?(nil, "0.1.0"), false
+check "no version in the image: a versioned board copy wins", FmrbAppUsr.board_wins?("0.1.0", nil), true
+check "record by id", FmrbAppUsr.record_name("x", %w[a.app.toml x.app.toml x.app.rb]), "x.app.toml"
+check "record otherwise the first", FmrbAppUsr.record_name("x", %w[b.app.toml a.app.toml]), "a.app.toml"
+check "version line", FmrbAppUsr.version_in("app_id = \"x\"\n  app_version = \"1.2.3\"\n"), "1.2.3"
+check "hidden names", %w[.keep .x.part game].select { |n| FmrbAppUsr.kept_name?(n) }, %w[game]
+
 # ---- where a backup is filed ----
 
 Dir.mktmpdir("serial_fs_keys") do |keys|
@@ -206,6 +220,55 @@ Dir.mktmpdir("serial_fs") do |tmp|
     check "restore tree", tree(home), before
     r4 = FmrbSerialHome.new(fs, ->(_) {}).restore(bdir, false)
     check "restore again sends nothing", [r4[:sent], r4[:same]], [0, 5]
+    check "a backup without app_usr restores no app", [r4[:app_restored], r4[:app_kept_image]], [[], []]
+
+    # /app/usr beside /home (KH1): kept in dir/app_usr, the hidden names left
+    # out; written back app by app over a new image's /app/usr.
+    usr = File.join(root, "app", "usr")
+    app = lambda do |name, version, files|
+      d = File.join(usr, name)
+      FileUtils.mkdir_p(d)
+      File.write(File.join(d, "#{name}.app.toml"), "app_id = \"#{name}\"\napp_version = \"#{version}\"\n")
+      files.each do |f, body|
+        FileUtils.mkdir_p(File.dirname(File.join(d, f)))
+        File.binwrite(File.join(d, f), body)
+      end
+    end
+    app.call("game_a", "0.10.0", { "game_a.app.rb" => "puts :a2\n", "data/map.bin" => Random.new(5).bytes(9000) })
+    app.call("game_b", "1.0.0", { "game_b.app.rb" => "puts :b_board\n" })
+    app.call("game_c", "0.1.0", { "game_c.app.rb" => "puts :c\n" })
+    FileUtils.mkdir_p(File.join(usr, ".game_e.part"))
+    File.write(File.join(usr, ".game_e.part", "half.rb"), "x")
+    File.write(File.join(usr, ".keep"), "")
+    board_apps = { "game_a" => tree(File.join(usr, "game_a")), "game_c" => tree(File.join(usr, "game_c")) }
+    adir = File.join(tmp, "backup_apps")
+    ra = FmrbSerialHome.new(fs, ->(_) {}).backup(adir)
+    check "apps backed up", [ra[:app_names], ra[:app_files]], [%w[game_a game_b game_c], 7]
+    check "hidden names not kept", Dir.children(File.join(adir, "app_usr")).sort, %w[game_a game_b game_c]
+    check "apps in the manifest",
+          JSON.parse(File.read(File.join(adir, "manifest.json")))["entries"].count { |e| e["path"].start_with?("/app/usr/") }, 11
+    # The new image: game_a older (with a file the board's copy has not),
+    # game_b the same version with other contents, game_d only in the image,
+    # no game_c; the launcher's index from its first boot.
+    FileUtils.rm_rf(usr)
+    app.call("game_a", "0.9.1", { "game_a.app.rb" => "puts :a1\n", "old.rb" => "stale\n" })
+    app.call("game_b", "1.0.0", { "game_b.app.rb" => "puts :b_image\n" })
+    app.call("game_d", "2.0.0", { "game_d.app.rb" => "puts :d\n" })
+    image_b = tree(File.join(usr, "game_b"))
+    image_d = tree(File.join(usr, "game_d"))
+    FileUtils.mkdir_p(File.join(root, "var", "cache"))
+    File.write(File.join(root, "var", "cache", "launcher_index"), "1\ten\n")
+    rr = FmrbSerialHome.new(fs, ->(_) {}).restore(adir, false)
+    check "apps restored / image kept", [rr[:app_restored], rr[:app_kept_image]], [%w[game_a game_c], %w[game_b]]
+    check "newer board copy replaces the image's, its stale file gone", tree(File.join(usr, "game_a")), board_apps["game_a"]
+    check "missing app written", tree(File.join(usr, "game_c")), board_apps["game_c"]
+    check "same version keeps the image's", tree(File.join(usr, "game_b")), image_b
+    check "image-only app untouched", tree(File.join(usr, "game_d")), image_d
+    check "launcher index dropped", File.exist?(File.join(root, "var", "cache", "launcher_index")), false
+    check "app lines", FmrbAppUsr.restore_lines(rr).size, 2
+    rr2 = FmrbSerialHome.new(fs, ->(_) {}).restore(adir, false)
+    check "apps again send nothing", rr2[:app_sent], 0
+    FileUtils.rm_rf(usr)
     fs.bye
     check "baud back after bye", port.baud, 115_200
   end

@@ -27,14 +27,18 @@
 #   restore <dir> [--force] [--no-reboot]
 #   reboot
 #
-# backup copies the board's /home into dir/home (default
+# backup copies the board's /home into dir/home and its installed apps
+# (/app/usr, the hidden names there left out) into dir/app_usr (default
 # ~/asterism_keys/devices/<machine>-<MAC last 3>/home_backup_<time>/,
 # directories 700, files 600) and writes dir/manifest.json last -- the layout
 # of tools/fmrb_rd_fs.rb's WiFi backup, so either tool restores either backup.
 # Run it again on the same dir to finish an interrupted one (what is there and
 # matches the board's MD5 is kept). restore writes dir/home back: directories
 # first, then the files that differ, and lists what the board has in /home that
-# the backup does not, without deleting it; then it restarts the board, since
+# the backup does not, without deleting it. Then dir/app_usr, app by app: an
+# app the board does not have is written; one it has (the new image's) stays
+# unless the backup's app_version is newer (FmrbAppUsr below), and the
+# launcher's index is dropped when an app was written. Then it restarts the board, since
 # what is running keeps its old copy of /home's settings and would write it
 # back (--no-reboot leaves it running). No file's contents are printed.
 #
@@ -617,7 +621,80 @@ class FmrbSerialFs
   end
 end
 
-# /home to a directory and back, in tools/fmrb_rd_fs.rb's backup layout.
+# The apps installed from the store or sent over (/app/usr/<id>/), kept
+# beside /home by keep_home (fmruby-core doc/launcher_curation KH1): a full
+# flash writes a new storage image, and that image's /app/usr holds only what
+# the build put there. A backup keeps them in dir/app_usr/. The store has no
+# ledger of its own: an installed app's .app.toml (app_id, app_version) is
+# the record (default_app/appstore.app.rb installed_version), so the app's
+# folder is all there is to keep. tools/fmrb_rd_fs.rb (the WiFi way) and
+# rakelib/device.rake (the read_flash way) follow the same rule.
+module FmrbAppUsr
+  ROOT = "/app/usr"
+  LOCAL = "app_usr"
+  # The launcher's index of /app, read at boot instead of walking /app: the
+  # first boot after the flash wrote it without the apps written back.
+  LAUNCHER_INDEX = "/var/cache/launcher_index"
+
+  module_function
+
+  # Hidden names at the top of /app/usr are an install cut short
+  # (.<id>.part/.new/.old, which the store and the transfer clean up) or the
+  # image's .keep: not an app, not kept.
+  def kept_name?(name)
+    !name.start_with?(".")
+  end
+
+  def version_in(text)
+    text.to_s[/^\s*app_version\s*=\s*"([^"]*)"/, 1]
+  end
+
+  # The .app.toml holding an app's record among the names in its folder:
+  # <id>.app.toml as the store writes it, else the first one there.
+  def record_name(id, names)
+    want = "#{id}.app.toml"
+    names.include?(want) ? want : names.select { |n| n.end_with?(".app.toml") }.min
+  end
+
+  # -1, 0 or 1, part by part as numbers ("0.10.0" > "0.9.1"), the store's
+  # own comparison (appstore.app.rb version_cmp). A missing version is "".
+  def version_cmp(x, y)
+    xs = x.to_s.split(".")
+    ys = y.to_s.split(".")
+    [xs.size, ys.size].max.times do |i|
+      a = xs[i].to_s[/\A\d*/].to_i
+      b = ys[i].to_s[/\A\d*/].to_i
+      return a <=> b unless a == b
+    end
+    0
+  end
+
+  # When the new image has an app of the same name, the board's copy goes
+  # back over it only when the board's is newer by app_version. An equal (or
+  # unknown) version keeps the image's: the image is the build being
+  # flashed, so a developer's edited copy wins over the one on the board,
+  # and the store, reading the same record, says whether a newer one is out.
+  # A newer board copy (updated from the store after the image was built) is
+  # never taken back to an older one.
+  def board_wins?(board_version, image_version)
+    version_cmp(board_version, image_version).positive?
+  end
+
+  # What a restore did with /app/usr, as lines (none for a backup without it).
+  def restore_lines(r)
+    lines = []
+    unless r[:app_restored].empty?
+      lines << "restored /app/usr: #{r[:app_restored].join(', ')} (#{r[:app_sent]} files sent, #{r[:app_bytes]} bytes)"
+    end
+    unless r[:app_kept_image].empty?
+      lines << "kept the new image's copy (the board's was not newer): #{r[:app_kept_image].join(', ')}"
+    end
+    lines
+  end
+end
+
+# /home (and /app/usr) to a directory and back, in tools/fmrb_rd_fs.rb's
+# backup layout.
 class FmrbSerialHome
   ROOT = "/home"
   MACHINE_DIRS = { "naryav4" => "p4nano", "narya_v3" => "naryav3" }.freeze
@@ -672,30 +749,16 @@ class FmrbSerialHome
     manifest = { "complete" => false, "board" => status["board"], "host" => status["host"], "mac" => status["mac"], "ip" => nil,
                  "via" => "serial", "started" => Time.now.iso8601, "entries" => [] }
     write_manifest(dir, manifest)
-    copied = kept = bytes = 0
-    @fs.walk(ROOT).each do |e|
-      local = File.join(local_root, rel(e["path"]))
-      if e["dir"]
-        self.class.private_mkdir(local)
-        manifest["entries"] << { "path" => e["path"], "dir" => true }
-        next
-      end
-      sum = @fs.md5(e["path"])
-      if File.file?(local) && File.size(local) == sum["size"] && Digest::MD5.file(local).hexdigest == sum["md5"]
-        kept += 1
-      else
-        fetch(e["path"], local, sum)
-        copied += 1
-        @log.call("  #{e['path']} (#{File.size(local)} bytes)")
-      end
-      bytes += File.size(local)
-      manifest["entries"] << { "path" => e["path"], "size" => File.size(local), "md5" => sum["md5"] }
-    end
+    home = copy_off(@fs.walk(ROOT), ROOT, local_root, manifest)
+    apps_root = File.join(dir, FmrbAppUsr::LOCAL)
+    self.class.private_mkdir(apps_root)
+    tops = board_apps
+    apps = copy_off(tops.flat_map { |e| app_entries(e) }, FmrbAppUsr::ROOT, apps_root, manifest)
     manifest["complete"] = true
     manifest["finished"] = Time.now.iso8601
     write_manifest(dir, manifest)
-    files = manifest["entries"].count { |m| !m["dir"] }
-    { files: files, dirs: manifest["entries"].size - files, bytes: bytes, copied: copied, kept: kept }
+    home.merge(app_names: tops.map { |e| e["name"] }, app_files: apps[:files], app_bytes: apps[:bytes],
+               copied: home[:copied] + apps[:copied], kept: home[:kept] + apps[:kept])
   ensure
     File.umask(old_umask) if old_umask
   end
@@ -711,8 +774,121 @@ class FmrbSerialHome
     end
     @fs.mkdir(ROOT)
     on_board = @fs.walk(ROOT).to_h { |e| [e["path"], e] }
+    entries = local_entries(ROOT, local_root)
+    r = put_entries(entries, on_board, force)
+    backed = entries.map(&:first)
+    r[:extra] = (on_board.keys - backed).sort
+    r.merge(restore_apps(dir, force))
+  end
+
+  # dir/app_usr back over the new image's /app/usr, app by app: an app the
+  # image does not have is written; one it has stays the image's unless the
+  # board's was newer (FmrbAppUsr.board_wins?), and then the image's files
+  # that the board's copy did not have go. A backup from before KH1 has no
+  # app_usr and nothing happens here.
+  def restore_apps(dir, force)
+    local_root = File.join(dir, FmrbAppUsr::LOCAL)
+    none = { app_restored: [], app_kept_image: [], app_sent: 0, app_bytes: 0 }
+    return none unless File.directory?(local_root)
+
+    names = Dir.children(local_root).select { |n| FmrbAppUsr.kept_name?(n) }.sort
+    return none if names.empty?
+
+    @fs.mkdir("/app")
+    @fs.mkdir(FmrbAppUsr::ROOT)
+    on_board = board_apps.flat_map { |e| app_entries(e) }.to_h { |e| [e["path"], e] }
+    r = none
+    names.each do |name|
+      path = "#{FmrbAppUsr::ROOT}/#{name}"
+      local = File.join(local_root, name)
+      entries = File.directory?(local) ? [[path, local]] + local_entries(path, local) : [[path, local]]
+      if on_board[path]
+        unless on_board[path]["dir"] && File.directory?(local) && board_newer?(name, local, path, on_board)
+          r[:app_kept_image] << name
+          next
+        end
+        backed = entries.map(&:first)
+        stale = on_board.keys.select { |p| p.start_with?("#{path}/") } - backed
+        stale.sort.reverse_each { |p| @fs.del(p) } # files and folders, the deepest first
+        stale.each { |p| on_board.delete(p) }
+      end
+      got = put_entries(entries, on_board, force)
+      r[:app_sent] += got[:sent]
+      r[:app_bytes] += got[:bytes]
+      r[:app_restored] << name
+    end
+    drop_launcher_index if r[:app_sent].positive?
+    r
+  end
+
+  private
+
+  def rel(path, root)
+    path.delete_prefix(root).delete_prefix("/")
+  end
+
+  # The board's apps: what is at the top of /app/usr, the hidden names left
+  # out (FmrbAppUsr.kept_name?). None when there is no /app/usr.
+  def board_apps
+    @fs.list(FmrbAppUsr::ROOT).select { |e| FmrbAppUsr.kept_name?(e["name"]) }.sort_by { |e| e["name"] }
+  rescue FmrbSerialFs::DeviceError
+    []
+  end
+
+  # One app's entries (a list entry of /app/usr), its own path first; a
+  # file at the top of /app/usr is an entry by itself.
+  def app_entries(top)
+    path = "#{FmrbAppUsr::ROOT}/#{top['name']}"
+    [{ "path" => path, "dir" => top["dir"], "size" => top["size"] }] + (top["dir"] ? @fs.walk(path) : [])
+  end
+
+  # Whether the backup's copy of the app is newer than the image's on the
+  # board, by the app_version of each one's .app.toml.
+  def board_newer?(name, local, path, on_board)
+    mine = FmrbAppUsr.record_name(name, Dir.children(local))
+    theirs = FmrbAppUsr.record_name(name, on_board.keys.select { |p| File.dirname(p) == path }.map { |p| File.basename(p) })
+    backup_version = mine ? FmrbAppUsr.version_in(File.read(File.join(local, mine))) : nil
+    image_version = theirs ? FmrbAppUsr.version_in(@fs.get("#{path}/#{theirs}")) : nil
+    FmrbAppUsr.board_wins?(backup_version, image_version)
+  end
+
+  def drop_launcher_index
+    @fs.del(FmrbAppUsr::LAUNCHER_INDEX)
+    @log.call("  #{FmrbAppUsr::LAUNCHER_INDEX} dropped: the launcher walks /app at the next start")
+  rescue FmrbSerialFs::DeviceError
+    nil # none there
+  end
+
+  # Copy the entries under root into local_root, recording each in the
+  # manifest. What is already there and matches the board's MD5 is kept.
+  def copy_off(entries, root, local_root, manifest)
+    copied = kept = bytes = files = 0
+    entries.each do |e|
+      local = File.join(local_root, rel(e["path"], root))
+      if e["dir"]
+        self.class.private_mkdir(local)
+        manifest["entries"] << { "path" => e["path"], "dir" => true }
+        next
+      end
+      sum = @fs.md5(e["path"])
+      if File.file?(local) && File.size(local) == sum["size"] && Digest::MD5.file(local).hexdigest == sum["md5"]
+        kept += 1
+      else
+        fetch(e["path"], local, sum)
+        copied += 1
+        @log.call("  #{e['path']} (#{File.size(local)} bytes)")
+      end
+      files += 1
+      bytes += File.size(local)
+      manifest["entries"] << { "path" => e["path"], "size" => File.size(local), "md5" => sum["md5"] }
+    end
+    { files: files, dirs: entries.size - files, bytes: bytes, copied: copied, kept: kept }
+  end
+
+  # Write [[board path, local path]] (parents first): folders made, files
+  # sent unless the board's is the same (size, then MD5).
+  def put_entries(entries, on_board, force)
     sent = same = bytes = 0
-    entries = local_entries(local_root)
     entries.each do |path, local|
       if File.directory?(local)
         @fs.mkdir(path) unless on_board[path] && on_board[path]["dir"]
@@ -730,23 +906,15 @@ class FmrbSerialHome
       bytes += data.bytesize
       @log.call("  #{path} (#{data.bytesize} bytes)")
     end
-    backed = entries.map(&:first)
-    { sent: sent, same: same, bytes: bytes, extra: (on_board.keys - backed).sort }
+    { sent: sent, same: same, bytes: bytes }
   end
 
-  private
-
-  def rel(path)
-    path.delete_prefix(ROOT).delete_prefix("/")
-  end
-
-  def local_entries(local_root)
+  def local_entries(root, local_root)
     Dir.glob("**/*", File::FNM_DOTMATCH, base: local_root)
        .reject { |r| %w[. ..].include?(File.basename(r)) || r.end_with?(".part") }
        .sort
-       .map { |r| ["#{ROOT}/#{r}", File.join(local_root, r)] }
+       .map { |r| ["#{root}/#{r}", File.join(local_root, r)] }
   end
-
   # Lands under .part, renamed once whole and equal to the board's MD5.
   def fetch(path, local, sum)
     2.times do |attempt|
@@ -864,7 +1032,8 @@ module FmrbSerialCli
       dir = args.shift || FmrbSerialHome.default_dir(fs.status, machine: machine, mac: mac, log: log)
       r = FmrbSerialHome.new(fs, log).backup(dir)
       dt = port.now - t0
-      puts "backed up /home: #{r[:files]} files, #{r[:dirs]} directories, #{r[:bytes]} bytes " \
+      puts "backed up /home: #{r[:files]} files, #{r[:dirs]} directories, #{r[:bytes]} bytes; " \
+           "/app/usr: #{r[:app_names].size} apps, #{r[:app_files]} files, #{r[:app_bytes]} bytes " \
            "(#{r[:copied]} copied, #{r[:kept]} already there, #{format('%.1f', dt)} s #{fs.line_name}), " \
            "each checked by MD5"
       puts "backup=#{File.expand_path(dir)}"
@@ -873,6 +1042,7 @@ module FmrbSerialCli
       r = FmrbSerialHome.new(fs, log).restore(File.expand_path(dir), force)
       puts "restored /home: #{r[:sent]} files sent (#{r[:bytes]} bytes), #{r[:same]} already the same " \
            "(#{format('%.1f', port.now - t0)} s #{fs.line_name})"
+      FmrbAppUsr.restore_lines(r).each { |l| puts l }
       unless r[:extra].empty?
         puts "on the board but not in the backup (left as they are):"
         r[:extra].each { |x| puts "  #{x}" }
