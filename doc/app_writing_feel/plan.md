@@ -1,6 +1,6 @@
 # アプリの書き味を上げる (描画の後始末・UI 部品・キーの扱い)
 
-> 状態: 構想 | 更新: 2026-12-11 | 利用者が書く mruby のアプリで、手で書かされている描画の後始末・当たり判定・キーの読み分けを土台と FmrbUI に寄せ、見本をその形に書き直す。着手の時期は未定
+> 状態: 進行中 | 更新: 2026-12-11 | W1 済 (見本 3 本・操作キーを scancode に)。 利用者が書く mruby のアプリで、手で書かされている描画の後始末・当たり判定・キーの読み分けを土台と FmrbUI に寄せ、見本をその形に書き直す。着手の時期は未定
 
 ## 目的
 
@@ -74,3 +74,11 @@ publish 1 行で知らせる) は素直で良い。一方で、小さいアプ�
 
 - doc/app_framework_split/plan.md (土台の C の分割)。doc/codebase_tidy/plan.md (アプリの書き方の整理、完了)。
 - sig/fmrb_app.rbs (イベントの型とキーの注)、sig/fmrb_const.rbs (KEY_*)。
+
+## 決めたこと (2026-12-11 ユーザ、W1 の後)
+
+- 描画の後始末: **案 2 と 3** (report/w1.md 3 章)。土台が最初に枠を描き、枠 + present を 1 行の `render` にまとめる。
+  古い書き方 (draw_window_frame・present) もそのまま動く。案 1 (present し忘れを土台が済ませる) は入れない。
+- テンキーの Enter: `KEY_KP_ENTER` (HID 0x58) の定数を足し、Enter と両方で効かせる (blockgame・smf_player・i2c_kbd)。
+- キーの決まり: 英字・数字・矢印・Enter・Esc などの操作は scancode。**配列で場所の変わる記号のキー ([ ] @ など) を刻印で
+  選ばせる操作は character**。利用者が打つ文章も character。keycode は読まない。
