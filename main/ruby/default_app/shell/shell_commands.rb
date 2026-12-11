@@ -614,44 +614,14 @@ module ShellCommandsMixin
     end
   end
 
-  # Read entire file in chunks, splitting into wrapped lines for the less
-  # viewport. Returns an array of strings, each with length <= max_chars.
-  def read_file_wrapped(virtual_path, max_chars)
-    lines = []
-    leftover = ""
-    file = nil
-    begin
-      file = File.open(virtual_path, "r")
-      while true
-        chunk = file.read(CP_CHUNK_SIZE)
-        break if chunk.nil? || chunk.length == 0
-        leftover += chunk
-        # Process complete lines from leftover
-        while (nl = leftover.index("\n"))
-          line = leftover[0...nl]
-          leftover = leftover[(nl + 1)..-1] || ""
-          append_wrapped(lines, line, max_chars)
-        end
-      end
-      # Final partial line (no trailing newline)
-      append_wrapped(lines, leftover, max_chars) unless leftover.empty?
-    ensure
-      file.close if file
-    end
-    lines
-  end
-
-  def append_wrapped(lines, line, max_chars)
-    if line.empty?
-      lines << ""
-      return
-    end
-    pos = 0
-    while pos < line.length
-      lines << line[pos, max_chars]
-      pos += max_chars
-    end
-  end
+  # less reads the file in place (doc/launcher_curation/report/sh2.md). The
+  # rows it shows are the file's lines cut to max_chars characters (an empty
+  # line is one empty row, a line that fills its last row exactly has no
+  # empty row after it), as when the whole file was read into an Array of
+  # rows; but only the byte offset of every LESS_STEP-th row is kept, and a
+  # page is read from the nearest one with seek. A 452 KB help file was
+  # about 12,000 rows held as strings, which ran the shell's pool out.
+  LESS_STEP = 32
 
   def cmd_less(args)
     if args.empty?
@@ -667,13 +637,111 @@ module ShellCommandsMixin
       @history << "less: #{args[0]}: is a directory"
       return
     end
+    file = nil
     begin
-      lines = read_file_wrapped(target, @max_chars)
+      file = File.open(target, "r")
+      @less_file = file
+      @less_width = @max_chars
+      @less_index = []
+      @less_total = less_walk(0, 0, 0, nil)
     rescue => e
+      @less_file = nil
+      @less_index = []
+      file.close if file && !file.closed?
       @history << "less: #{e.message}"
       return
     end
-    enter_less_mode(args[0], lines)
+    enter_less_mode(args[0])
+  end
+
+  # Walk the rows of the open less file from byte start, which is the start
+  # of a row. With out nil, count every row to the end and put the start of
+  # each LESS_STEP-th row into @less_index (start must then be 0); returns
+  # the count. Otherwise skip skip rows and put up to want rows into out.
+  #
+  # The file comes in CAT_CHUNK pieces. A line is cut where its "\n" is
+  # found; a line longer than what is held is cut a row at a time once more
+  # than 4 bytes a character of it is there (so no character is split and
+  # the row is the same as from the whole line), and what is held never
+  # grows past a piece and a row.
+  def less_walk(start, skip, want, out)
+    f = @less_file
+    mc = @less_width
+    mc = 1 if mc < 1
+    limit = mc * 4
+    idx = @less_index
+    index = out.nil?
+    f.seek(start)
+    row = 0
+    base = start      # file offset of buf's first byte
+    carry = ""
+    eof = false
+    until eof
+      chunk = f.read(CAT_CHUNK)
+      if chunk.nil? || chunk.bytesize == 0
+        eof = true
+        buf = carry
+      else
+        buf = carry.bytesize == 0 ? chunk : carry + chunk
+      end
+      n = buf.bytesize
+      pos = 0
+      while pos < n
+        nl = buf.byteindex("\n", pos)
+        if nl
+          e = nl
+          nxt = nl + 1
+        elsif eof
+          e = n
+          nxt = n
+        elsif n - pos > limit
+          # A row out of a line whose end is not here yet.
+          r = buf.byteslice(pos, limit)[0, mc]
+          if index
+            idx << base + pos if row % LESS_STEP == 0
+          elsif row >= skip
+            out << r
+            return row + 1 if out.size >= want
+          end
+          row += 1
+          pos += r.bytesize
+          next
+        else
+          break
+        end
+        line = buf.byteslice(pos, e - pos)
+        len = line.length
+        nrows = len == 0 ? 1 : (len + mc - 1) / mc
+        if index
+          k = (LESS_STEP - row % LESS_STEP) % LESS_STEP
+          while k < nrows
+            idx << (k == 0 ? base + pos : base + pos + line[0, k * mc].bytesize)
+            k += LESS_STEP
+          end
+        elsif row + nrows > skip
+          k = skip > row ? skip - row : 0
+          while k < nrows
+            out << (len == 0 ? "" : line[k * mc, mc])
+            return row + k + 1 if out.size >= want
+            k += 1
+          end
+        end
+        row += nrows
+        pos = nxt
+      end
+      carry = pos < n ? buf.byteslice(pos, n - pos) : ""
+      base += pos
+    end
+    row
+  end
+
+  # The rows of the less view from row first, up to count of them.
+  def less_rows(first, count)
+    out = []
+    return out if first >= @less_total || count <= 0
+    ci = first / LESS_STEP
+    less_walk(@less_index[ci], first - ci * LESS_STEP, count, out)
+    out
   end
 
   # --- Edit command ---

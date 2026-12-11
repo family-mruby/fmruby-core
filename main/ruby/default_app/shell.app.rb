@@ -82,7 +82,12 @@ class ShellApp < FmrbApp
     # less mode: modal pager state. While @less_mode is true, key events are
     # routed to handle_less_key instead of the normal shell input loop.
     @less_mode = false
-    @less_lines = []
+    # The file stays open while less shows it; only the start of every
+    # LESS_STEP-th row is kept (shell/shell_commands.rb cmd_less).
+    @less_file = nil
+    @less_index = []
+    @less_total = 0
+    @less_width = 1
     @less_offset = 0
     @less_filename = ""
     @less_help_visible = false
@@ -738,20 +743,27 @@ class ShellApp < FmrbApp
 
   # ---- less mode (modal pager) ----
 
-  def enter_less_mode(filename, lines)
+  def enter_less_mode(filename)
     @less_mode = true
     @less_filename = filename
-    @less_lines = lines
     @less_offset = 0
     draw_less_view
   end
 
   def exit_less_mode
     @less_mode = false
-    @less_lines = []
+    less_close
     @less_offset = 0
     @less_help_visible = false
     @need_full_redraw = true
+  end
+
+  def less_close
+    f = @less_file
+    @less_file = nil
+    @less_index = []
+    @less_total = 0
+    f.close if f && !f.closed?
   end
 
   # Number of content rows in the less viewport (status bar takes 1 row).
@@ -761,7 +773,7 @@ class ShellApp < FmrbApp
   end
 
   def clamp_less_offset
-    max_offset = @less_lines.length - less_page_rows
+    max_offset = @less_total - less_page_rows
     max_offset = 0 if max_offset < 0
     @less_offset = 0 if @less_offset < 0
     @less_offset = max_offset if @less_offset > max_offset
@@ -775,19 +787,24 @@ class ShellApp < FmrbApp
 
     content_x = 2
     rows = less_page_rows
+    begin
+      page = less_rows(@less_offset, rows)
+    rescue => e
+      Log.error("less: #{e.message}")
+      page = []
+    end
+    n = page.length
     i = 0
-    while i < rows
-      idx = @less_offset + i
-      break if idx >= @less_lines.length
+    while i < n
       y = 2 + i * @char_height
-      line = @less_lines[idx]
+      line = page[i]
       @gfx.draw_text(content_x, y, line, @ch_col) unless line.empty?
       i += 1
     end
 
     # Status bar on the last visible row. Keep concise; full key reference
     # is available via the '?' help overlay.
-    total = @less_lines.length
+    total = @less_total
     if total == 0
       status = "#{@less_filename}  (empty)  ?=help q=quit"
     else
@@ -866,7 +883,7 @@ class ShellApp < FmrbApp
     when character == 103  # 'g' top
       @less_offset = 0
     when character == 71  # 'G' bottom
-      @less_offset = @less_lines.length - rows
+      @less_offset = @less_total - rows
     else
       return
     end
@@ -890,6 +907,7 @@ class ShellApp < FmrbApp
     # Pids are slot indices and get handed out again, so leaving the reply
     # topic subscribed would send the next shell in this slot these answers.
     unsubscribe(svc_reply_topic) if @svc_subscribed
+    less_close
     @an_link.close if @an_link
     Log.info("Destroyed")
   end
