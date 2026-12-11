@@ -1222,6 +1222,9 @@ int fmrb_app_checkpoint_resume(fmrb_app_task_context_t *ctx, mrb_value *task, ch
     restore_answer(ctx->filepath, FMRB_APP_RESTORE_DONE, ctx->app_id, missing);
 
     *task = mrb_checkpoint_host_task(mrb);
+    // The program's Task, told apart from the ones it made
+    // (mrb_task_ended_by_exception in fmrb_app.c).
+    ctx->mruby_program_task = mrb_nil_p(*task) ? NULL : mrb_obj_ptr(*task);
     mrb_value app = mrb_gv_get(mrb, mrb_intern_lit(mrb, APP_GV));
     mrb_gv_remove(mrb, mrb_intern_lit(mrb, APP_GV));
 

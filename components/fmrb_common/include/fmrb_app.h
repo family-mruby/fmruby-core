@@ -210,6 +210,14 @@ typedef struct fmrb_app_task_context_s {
     // how the engine's binding reaches it on the app's behalf.
     void*                 shell;
 
+    // mruby only: the program's own Task object (the one the app file runs
+    // in), or NULL. An exception that ends it is reported when mrb_task_run
+    // returns (report_mruby_result); a Task the program made itself is
+    // reported by the mruby-task hook (mrb_task_ended_by_exception in
+    // fmrb_app.c), which tells the two apart by this. Compared only, never
+    // dereferenced.
+    const void*           mruby_program_task;
+
     // A full collection asked for from outside the app (the debug server's
     // "gc", doc/regression/usage.md): the asker bumps gc_req, the app's own
     // task collects at its next message wait -- a safe point of its engine --

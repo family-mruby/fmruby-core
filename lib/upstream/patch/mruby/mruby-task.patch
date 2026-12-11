@@ -3,14 +3,16 @@ src/task_queue.c and src/gc.c. The case-D tick split's bottom half
 (task.c; the FreeRTOS top half is ports/freertos/task_hal.c, laid over by
 the picoruby-mruby overlay) and mruby-checkpoint's safe point hook,
 switch-request count and GC root hook ("fmrb: checkpoint").
+And the embedder's hook for a task ended by an exception nobody handled
+(mrb_task_ended_by_exception, weak; Family mruby's is in main/app/fmrb_app.c).
 Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule/mrbgems/picoruby-mruby/lib/mruby.
 Made with git diff against the pinned submodule.
 
 diff --git a/mrbgems/mruby-task/include/task.h b/mrbgems/mruby-task/include/task.h
-index e3a2f323a..98b40bfb0 100644
+index e3a2f323a..f76af7ee5 100644
 --- a/mrbgems/mruby-task/include/task.h
 +++ b/mrbgems/mruby-task/include/task.h
-@@ -222,6 +222,28 @@ MRB_API void mrb_task_proc_set(mrb_state *mrb, mrb_value task, struct RProc *pro
+@@ -222,6 +222,38 @@ MRB_API void mrb_task_proc_set(mrb_state *mrb, mrb_value task, struct RProc *pro
  #define wakeup_tick_ (mrb->task.wakeup_tick)
  #define switching_   (mrb->task.switching)
  
@@ -35,6 +37,16 @@ index e3a2f323a..98b40bfb0 100644
 + * before it sets switching). It only ever moves on. */
 +#define task_switch_requests(mrb) \
 +  ((uint32_t)((mrb)->task.switch_requests + (mrb)->task.switch_requests_async))
++
++/* fmrb: a task ended by an exception it did not handle. The scheduler only
++ * keeps such an exception as the task's result (Task#value), so nothing is
++ * told unless the embedder asks: execute_task() calls this, from the
++ * scheduler's own context, once the task is DORMANT and its joiners are
++ * woken. task.c has a weak definition that does nothing; an embedder that
++ * wants to tell (a log line, an error dialog) defines its own. Called while
++ * memory may have run out (NoMemoryError): a definition must not allocate
++ * from the VM, nor raise. */
++void mrb_task_ended_by_exception(mrb_state *mrb, const mrb_task *t, mrb_value exc);
 +
  /* Recover the mrb_task that owns a context. The context must be a task's
     own, not a fiber's: mrb->c is a fiber's while a task runs a fiber, so the
@@ -76,7 +88,7 @@ index e35b70c6c..7b090796b 100644
 +  mrb_define_class_method(mrb, gc, "step", gc_step_m, MRB_ARGS_NONE());
  }
 diff --git a/mrbgems/mruby-task/src/task.c b/mrbgems/mruby-task/src/task.c
-index 5521ff82d..481c45725 100644
+index 5521ff82d..20995faea 100644
 --- a/mrbgems/mruby-task/src/task.c
 +++ b/mrbgems/mruby-task/src/task.c
 @@ -20,6 +20,14 @@
@@ -111,7 +123,55 @@ index 5521ff82d..481c45725 100644
          }
        }
      }
-@@ -686,7 +696,7 @@ mrb_tick(mrb_state *mrb)
+@@ -513,8 +523,17 @@ typedef struct execute_task_vm_args {
+   mrb_task *t;
+   const struct RProc *proc;
+   const mrb_code *pc;
++  mrb_bool raised;  /* fmrb: the slice ended by an unhandled exception */
+ } execute_task_vm_args;
+ 
++/* fmrb: the embedder's hook for a task ended by an exception (task.h). This
++ * one, weak, is used when the embedder defines none, and does nothing. */
++__attribute__((weak)) void
++mrb_task_ended_by_exception(mrb_state *mrb, const mrb_task *t, mrb_value exc)
++{
++  (void)mrb; (void)t; (void)exc;
++}
++
+ static mrb_value
+ execute_task_vm(mrb_state *mrb, void *ud)
+ {
+@@ -534,6 +553,7 @@ execute_task_vm(mrb_state *mrb, void *ud)
+   if (mrb->exc) {
+     args->t->result = mrb_obj_value(mrb->exc);
+     mrb->exc = NULL;
++    args->raised = TRUE;  /* fmrb */
+   }
+   mrb->task.exception_as_result = FALSE;
+   return args->t->result;
+@@ -597,7 +617,7 @@ execute_task(mrb_state *mrb, mrb_task *t)
+   /* Execute task - PC is saved in ci->pc from previous run.
+      Unhandled task exceptions are converted to the task result by
+      mrb_vm_exec() in task mode, so the scheduler protect frame stays intact. */
+-  execute_task_vm_args args = { t, proc, pc };
++  execute_task_vm_args args = { t, proc, pc, FALSE };
+   mrb_bool error = FALSE;
+   /* mrb_protect_error() roots its result in the GC arena (+1 entry,
+    * never popped by the caller loop): one slot per execution slice
+@@ -659,6 +679,12 @@ execute_task(mrb_state *mrb, mrb_task *t)
+ 
+     /* Wake up tasks waiting on join */
+     wake_up_join_waiters(mrb, t);
++
++    /* fmrb: tell the embedder of an exception nobody handled (task.h).
++       error: unwound past exception_as_result, t->result is the exception */
++    if ((args.raised || error) && mrb_exception_p(t->result)) {
++      mrb_task_ended_by_exception(mrb, t, t->result);
++    }
+   }
+   else {
+     if (t->status == MRB_TASK_STATUS_RUNNING) {
+@@ -686,7 +712,7 @@ mrb_tick(mrb_state *mrb)
    if (t && t->status == MRB_TASK_STATUS_RUNNING && t->timeslice > 0) {
      t->timeslice--;
      if (t->timeslice == 0) {
@@ -120,7 +180,7 @@ index 5521ff82d..481c45725 100644
      }
    }
  #endif
-@@ -729,7 +739,7 @@ mrb_tick(mrb_state *mrb)
+@@ -729,7 +755,7 @@ mrb_tick(mrb_state *mrb)
            }
            curr->reason = MRB_TASK_REASON_NONE;
            mrb_task_q_insert(mrb, curr);
@@ -129,7 +189,7 @@ index 5521ff82d..481c45725 100644
          }
          else if (next_wakeup == UINT32_MAX ||
                   (int32_t)(curr_wakeup - next_wakeup) < 0) {
-@@ -744,6 +754,30 @@ mrb_tick(mrb_state *mrb)
+@@ -744,6 +770,30 @@ mrb_tick(mrb_state *mrb)
    }
  }
  
@@ -160,7 +220,7 @@ index 5521ff82d..481c45725 100644
  /* Body of the main scheduler loop. Wrapped by mrb_task_run() under
     mrb_protect_error so an exception raised from a task body unwinds
     cleanly without leaving `loop_running` set. */
-@@ -754,6 +788,11 @@ task_run_body(mrb_state *mrb, void *ud)
+@@ -754,6 +804,11 @@ task_run_body(mrb_state *mrb, void *ud)
    (void)ud;
  
    while (1) {
@@ -172,7 +232,7 @@ index 5521ff82d..481c45725 100644
      /* Scheduler servicing point. Runs before the ready-queue read so
         a task woken here (busy path, task termination, and idle return
         all pass through this loop top) is picked up in this iteration. */
-@@ -803,6 +842,17 @@ task_run_body(mrb_state *mrb, void *ud)
+@@ -803,6 +858,17 @@ task_run_body(mrb_state *mrb, void *ud)
      /* Execute task using core logic */
      execute_task(mrb, t);
  
@@ -190,7 +250,7 @@ index 5521ff82d..481c45725 100644
      /* Move to end of ready queue if still running (round-robin) */
      if (t->status == MRB_TASK_STATUS_READY) {
        task_change_state(mrb, t, MRB_TASK_STATUS_READY);
-@@ -977,7 +1027,7 @@ sleep_us_impl(mrb_state *mrb, uint32_t usec)
+@@ -977,7 +1043,7 @@ sleep_us_impl(mrb_state *mrb, uint32_t usec)
    mrb_task_excl_exit(mrb);
  
    /* Trigger context switch */
@@ -199,7 +259,7 @@ index 5521ff82d..481c45725 100644
  }
  
  static void
-@@ -1016,7 +1066,7 @@ mrb_f_sleep(mrb_state *mrb, mrb_value self)
+@@ -1016,7 +1082,7 @@ mrb_f_sleep(mrb_state *mrb, mrb_value self)
      t->status = MRB_TASK_STATUS_SUSPENDED;
      mrb_task_q_insert(mrb, t);
      mrb_task_excl_exit(mrb);
@@ -208,7 +268,7 @@ index 5521ff82d..481c45725 100644
      return mrb_nil_value();
    }
  
-@@ -1103,7 +1153,7 @@ task_create_common(mrb_state *mrb, const struct RProc *proc,
+@@ -1103,7 +1169,7 @@ task_create_common(mrb_state *mrb, const struct RProc *proc,
  
    if (q_ready_ && q_ready_->status == MRB_TASK_STATUS_RUNNING) {
      if (t->priority < q_ready_->priority) {
@@ -217,7 +277,7 @@ index 5521ff82d..481c45725 100644
      }
    }
  
-@@ -1249,7 +1299,7 @@ mrb_task_s_pass(mrb_state *mrb, mrb_value self)
+@@ -1249,7 +1315,7 @@ mrb_task_s_pass(mrb_state *mrb, mrb_value self)
      }
  
      /* In task context - trigger context switch */
@@ -226,7 +286,7 @@ index 5521ff82d..481c45725 100644
    }
  
    return mrb_nil_value();
-@@ -1516,7 +1566,7 @@ mrb_task_set_raise_mode(mrb_state *mrb, mrb_task *t, uint8_t mode)
+@@ -1516,7 +1582,7 @@ mrb_task_set_raise_mode(mrb_state *mrb, mrb_task *t, uint8_t mode)
    uint8_t old = t->raise_mode;
    t->raise_mode = mode;
    /* a held raise now free to come is taken at the next switch */
@@ -235,7 +295,7 @@ index 5521ff82d..481c45725 100644
    return old;
  }
  
-@@ -1654,7 +1704,7 @@ mrb_task_join(mrb_state *mrb, mrb_value self)
+@@ -1654,7 +1720,7 @@ mrb_task_join(mrb_state *mrb, mrb_value self)
    mrb_task_excl_exit(mrb);
  
    /* Trigger context switch */
@@ -244,7 +304,7 @@ index 5521ff82d..481c45725 100644
  
    return t->result;
  }
-@@ -1880,7 +1930,7 @@ suspend_task_internal(mrb_state *mrb, mrb_task *t)
+@@ -1880,7 +1946,7 @@ suspend_task_internal(mrb_state *mrb, mrb_task *t)
    MRB_TASK_TRACE(mrb, t, MRB_TASK_TRACE_STATE);
  
    if (need_switch) {
@@ -253,7 +313,7 @@ index 5521ff82d..481c45725 100644
    }
  }
  
-@@ -1917,7 +1967,7 @@ resume_task_internal(mrb_state *mrb, mrb_task *t)
+@@ -1917,7 +1983,7 @@ resume_task_internal(mrb_state *mrb, mrb_task *t)
    if (target_status == MRB_TASK_STATUS_READY && q_ready_ &&
        q_ready_->status == MRB_TASK_STATUS_RUNNING) {
      if (t->priority < q_ready_->priority) {
@@ -262,7 +322,7 @@ index 5521ff82d..481c45725 100644
      }
    }
  
-@@ -1982,7 +2032,7 @@ terminate_task_internal(mrb_state *mrb, mrb_task *t)
+@@ -1982,7 +2048,7 @@ terminate_task_internal(mrb_state *mrb, mrb_task *t)
  
    /* If terminating self, trigger context switch */
    if (was_running) {
