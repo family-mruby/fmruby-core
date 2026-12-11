@@ -165,11 +165,27 @@ module DesktopIconsMixin
   # After a launcher rescan: an app the list names but which was not found may
   # have been installed since. Nothing to do (and no wallpaper redraw) when
   # every entry already resolved.
+  #
+  # An entry whose app is not on this machine stays missing for good (one
+  # default list serves every board), and then every Reload repainted the
+  # wallpaper for nothing: 130 ms of a Reload on a P4-Nano (doc/
+  # launcher_curation/report/r1.md). Repainted only when what the icons show
+  # changed.
   def refresh_desktop_icons_after_rescan
     return nil unless @dicon_missing
+    before = desktop_icons_shown
     resolve_desktop_icons
-    draw_background
+    draw_background if desktop_icons_shown != before
     nil
+  end
+
+  # What the drawn icons depend on, one String per icon, to tell whether a
+  # repaint would change anything.
+  def desktop_icons_shown
+    out = []
+    return out unless @dicon_items
+    @dicon_items.each { |it| out << "#{it[:app]}\t#{it[:label]}\t#{it[:icon_file]}" }
+    out
   end
 
   # Sets @dicon_paths (shown, in order) and @dicon_hidden (taken off by the

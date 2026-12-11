@@ -59,34 +59,41 @@ void fmrb_toml_init(void) {
 }
 
 /**
- * Load TOML from file
+ * Load TOML from file. The file is opened straight away and its size taken
+ * from the open handle: a stat first would look the path up twice more on
+ * LittleFS (its mtime is a separate attribute), and a launcher rescan reads
+ * one of these per app (doc/launcher_curation/report/r1.md).
  */
-toml_table_t* fmrb_toml_load_file(const char* path, char* errbuf, int errbufsz) {
+toml_table_t* fmrb_toml_load_file_found(const char* path, char* errbuf, int errbufsz, bool* found) {
     fmrb_file_t file;
     char *buffer = NULL;
-    size_t file_size = 0;
     toml_table_t *conf = NULL;
 
-    // Get file info
-    fmrb_file_info_t info;
-    fmrb_err_t ret = fmrb_hal_file_stat(path, &info);
+    if (found) {
+        *found = false;
+    }
+    fmrb_err_t ret = fmrb_hal_file_open(path, FMRB_O_RDONLY, &file);
     if (ret != FMRB_OK) {
         snprintf(errbuf, errbufsz, "File not found: %s", path);
         return NULL;
     }
-
-    if (info.size == 0) {
-        snprintf(errbuf, errbufsz, "File is empty: %s", path);
-        return NULL;
+    if (found) {
+        *found = true;
     }
-    file_size = info.size;
 
-    // Open file
-    ret = fmrb_hal_file_open(path, FMRB_O_RDONLY, &file);
+    uint32_t size = 0;
+    ret = fmrb_hal_file_size(file, &size);
     if (ret != FMRB_OK) {
-        snprintf(errbuf, errbufsz, "Failed to open file: %s", path);
+        snprintf(errbuf, errbufsz, "Failed to get the size of %s", path);
+        fmrb_hal_file_close(file);
         return NULL;
     }
+    if (size == 0) {
+        snprintf(errbuf, errbufsz, "File is empty: %s", path);
+        fmrb_hal_file_close(file);
+        return NULL;
+    }
+    size_t file_size = size;
 
     // Allocate buffer
     buffer = (char *)fmrb_sys_malloc(file_size + 1);
@@ -97,7 +104,7 @@ toml_table_t* fmrb_toml_load_file(const char* path, char* errbuf, int errbufsz) 
     }
 
     // Read file
-    size_t bytes_read;
+    size_t bytes_read = 0;
     ret = fmrb_hal_file_read(file, buffer, file_size, &bytes_read);
     fmrb_hal_file_close(file);
 
@@ -113,6 +120,10 @@ toml_table_t* fmrb_toml_load_file(const char* path, char* errbuf, int errbufsz) 
     fmrb_sys_free(buffer);
 
     return conf;
+}
+
+toml_table_t* fmrb_toml_load_file(const char* path, char* errbuf, int errbufsz) {
+    return fmrb_toml_load_file_found(path, errbuf, errbufsz, NULL);
 }
 
 /**

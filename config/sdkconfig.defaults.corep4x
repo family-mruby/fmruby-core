@@ -149,6 +149,7 @@ CONFIG_USB_HOST_HUBS_SUPPORTED=y
 # Avoid LittleFS Crash in app task
 CONFIG_LITTLEFS_MALLOC_STRATEGY_DEFAULT=n
 CONFIG_LITTLEFS_MALLOC_STRATEGY_INTERNAL=y
+CONFIG_LITTLEFS_MMAP_PARTITION=y
 
 # --- Remote desktop: WiFi STA via esp_wifi_remote (radio on ESP32-C6 over
 # esp_hosted SDIO; esp_netif + lwIP run locally on the P4). The BLE/hosted
