@@ -9,6 +9,10 @@
 #include <mruby/throw.h>
 #include <mruby/string.h>
 #include <mruby/array.h>
+#include <mruby/class.h>
+#include <mruby/error.h>
+#include <mruby/presym.h>
+#include <mruby/variable.h>
 #include "hal.h"
 /* mrb_open_with_custom_alloc: picoruby-machine's since picoruby c86fc07b
    (picoruby.h names it only where PICORB_ALLOC_ESTALLOC is defined, which
@@ -920,6 +924,110 @@ static bool report_mruby_result(fmrb_app_task_context_t* ctx, mrb_value task)
     return false;
 }
 
+/*
+ * A text held by the VM already (a String or a Symbol), without making one.
+ * A Symbol's name may sit in mrb->symbuf, which the next symbol overwrites:
+ * the caller copies it before reading another.
+ */
+static const char *held_text(mrb_state *mrb, mrb_value v, mrb_int *len)
+{
+    if (mrb_string_p(v)) {
+        *len = RSTRING_LEN(v);
+        return RSTRING_PTR(v);
+    }
+    if (mrb_symbol_p(v)) {
+        return mrb_sym_name_len(mrb, mrb_symbol(v), len);
+    }
+    *len = 0;
+    return NULL;
+}
+
+/*
+ * The name of an exception's class, copied into buf, without making a
+ * string: mrb_class_name builds one, and this runs when memory may have run
+ * out. A named class keeps its name in __classname__ (a Symbol for a
+ * top-level class, a String for a nested one); an anonymous class is shown
+ * by the nearest named ancestor.
+ */
+static void exc_class_name(mrb_state *mrb, struct RObject *exc, char *buf, size_t size)
+{
+    for (struct RClass *c = mrb_class_real(exc->c); c; c = mrb_class_real(c->super)) {
+        mrb_int len = 0;
+        const char *name = held_text(mrb, mrb_obj_iv_get(mrb, (struct RObject *)c,
+                                                         MRB_SYM(__classname__)), &len);
+        if (name && len > 0) {
+            fmrb_snprintf(buf, size, "%.*s", (int)len, name);
+            return;
+        }
+    }
+    fmrb_snprintf(buf, size, "Exception");
+}
+
+/*
+ * mruby-task's hook (lib/upstream/patch/mruby/mruby-task.patch): a Task the
+ * program made (Task.new) ended by an exception it did not handle. The
+ * scheduler only files the exception away as the Task's result, so without
+ * this the app said nothing and stopped answering whatever that Task served
+ * (doc/launcher_curation/report/sh3.md, 6). Told the way the program's own
+ * exception is (report_mruby_result): the log, set_last_error and the
+ * kernel, which shows its error dialog. The app goes on; whether to make the
+ * Task again is the app's to decide.
+ *
+ * Called from the scheduler, between two slices, when memory may have run
+ * out (NoMemoryError): nothing here makes a VM object. The texts are the
+ * ones the exception and the Task hold already, and no backtrace is read
+ * (mrb_exc_backtrace builds an array).
+ */
+void mrb_task_ended_by_exception(mrb_state *mrb, const mrb_task *t, mrb_value exc)
+{
+    fmrb_app_task_context_t *ctx = fmrb_current();
+    if (!ctx || ctx->vm_type != FMRB_VM_TYPE_MRUBY || ctx->mrb != mrb) {
+        return;
+    }
+    // The program's own Task: report_mruby_result tells it, with the
+    // backtrace, once mrb_task_run returns.
+    if (!mrb_nil_p(t->self) && mrb_obj_ptr(t->self) == ctx->mruby_program_task) {
+        return;
+    }
+
+    struct RObject *eobj = mrb_obj_ptr(exc);
+    char cls[48];
+    exc_class_name(mrb, eobj, cls, sizeof(cls));
+
+    char tname[32] = "";
+    mrb_int len = 0;
+    const char *p = held_text(mrb, t->name, &len);
+    if (p && len > 0) {
+        fmrb_snprintf(tname, sizeof(tname), " %.*s", (int)len, p);
+    }
+
+    struct RException *e = mrb_exc_ptr(exc);
+    mrb_value mesg = e->mesg ? mrb_obj_value(e->mesg) : mrb_nil_value();
+    p = mrb_string_p(mesg) ? held_text(mrb, mesg, &len) : NULL;
+    if (!p) {
+        p = cls;
+        len = (mrb_int)strlen(cls);
+    }
+
+    bool nomem = mrb->nomem_err &&
+                 mrb_obj_is_kind_of(mrb, exc, mrb_class_real(mrb->nomem_err->c));
+    if (nomem) {
+        log_pool_usage(ctx, "at NoMemoryError", true);
+    }
+
+    strncpy(s_last_error_name, ctx->app_name, sizeof(s_last_error_name) - 1);
+    s_last_error_name[sizeof(s_last_error_name) - 1] = '\0';
+    fmrb_snprintf(s_last_error_msg, FMRB_ERROR_BUF_SIZE, "Task%s ended: %s: %.*s",
+                  tname, cls, (int)len, p);
+    FMRB_LOGE(TAG, "[%s] %s", ctx->app_name, s_last_error_msg);
+
+    // An app on its way out (asked to stop) gets no dialog: a Task that
+    // falls over while its window is being taken down is in the log above.
+    if (!ctx->expected_stop) {
+        notify_error_to_kernel(ctx);
+    }
+}
+
 /**
  * The app the file defines is started by the code in AUTOSTART_CALL after
  * the file's own code (doc/codebase_tidy, T3): appended to the source for a
@@ -1151,6 +1259,9 @@ static int execute_mruby_script(fmrb_app_task_context_t* ctx,
         }
         return -1;
     }
+
+    // Told apart from the Tasks the program makes (mrb_task_ended_by_exception).
+    ctx->mruby_program_task = mrb_obj_ptr(task);
 
 #ifdef FMRB_HAVE_CHECKPOINT
     // A restored image finds the program's Task again by this (doc/checkpoint).
