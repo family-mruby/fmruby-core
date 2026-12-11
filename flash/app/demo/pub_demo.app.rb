@@ -3,44 +3,31 @@
 
 class PubDemoApp < FmrbApp
   TOPIC = "demo"
-  # In the user area (where @gfx draws from); the button sits where it did
-  # when these were window coordinates (30, 30).
-  BTN_X = 29
-  BTN_Y = 19
-  BTN_W = 100
-  BTN_H = 24
 
   def on_create
     @count = 0
+    # FmrbUI draws the widgets, tells which one was clicked and presents.
+    # Coordinates are the user area's, as @gfx draws.
+    @ui = FmrbUI.new(self)
+    @ui.label(:sent, 4, 4, 150, 8, "Sent: 0")
+    @ui.button(:publish, 29, 19, 100, 24, "Publish", accent: FmrbGfx::BLUE)
     draw_screen
   end
 
+  # The whole window: clear_user_area puts the frame back and marks the
+  # widgets for redrawing; flush draws them and presents.
   def draw_screen
     clear_user_area
-    # Info
-    @gfx.draw_text(4, 4,
-                   "Sent: #{@count}", theme_fg)
-    # Button
-    @gfx.fill_rect(BTN_X, BTN_Y, BTN_W, BTN_H, FmrbGfx::BLUE)
-    @gfx.draw_rect(BTN_X, BTN_Y, BTN_W, BTN_H, theme_border)
-    label = "Publish"
-    lx = BTN_X + (BTN_W - label.length * 6) / 2
-    ly = BTN_Y + (BTN_H - 8) / 2
-    @gfx.draw_text(lx, ly, label, FmrbGfx::WHITE, FmrbGfx::BLUE)
-
-    draw_window_frame
-    @gfx.present
+    @ui.flush
   end
 
   def on_event(ev)
-    if ev[:type] == :mouse_up && ev[:button] == 1
-      if ev[:x] >= BTN_X && ev[:x] < BTN_X + BTN_W &&
-         ev[:y] >= BTN_Y && ev[:y] < BTN_Y + BTN_H
-        @count += 1
-        publish(TOPIC, {"msg" => "hello", "n" => @count})
-        draw_screen
-      end
+    if @ui.handle(ev) == :publish
+      @count += 1
+      publish(TOPIC, {"msg" => "hello", "n" => @count})
+      @ui.set_text(:sent, "Sent: #{@count}")
     end
+    @ui.flush   # also puts the button back after a press
   end
 
   def on_update

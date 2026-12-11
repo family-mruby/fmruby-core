@@ -65,25 +65,29 @@ class DbgSampleApp < FmrbApp
     m
   end
 
+  # FmrbUI labels hold the lines: draw_screen only changes their texts, and
+  # flush redraws the ones that changed and presents. They are made on the
+  # first draw rather than in on_create so the lines above keep the numbers
+  # the debugger test stops at (BP_LINE in test/dbg_e1_test.app.rb).
+  def build_ui
+    @ui = FmrbUI.new(self)
+    @ui.label(:title, 4, 4, 190, 8, "Debugger sample")
+    @ui.label(:tick, 4, 18, 190, 8, "", color: theme_accent)
+    @ui.label(:total, 4, 30, 190, 8, "", color: theme_accent)
+    @ui.label(:phase, 4, 42, 190, 8, "", color: theme_border)
+    @ui.label(:click, 4, 54, 190, 8, "")
+    @ui.label(:hint, 4, 70, 190, 8, "Set BPs in dbg_sample.app.rb",
+              color: theme_border)
+    clear_user_area
+  end
+
   def draw_screen
     return unless @gfx
-    clear_user_area
-
-    x = 4
-    y = 4
-    @gfx.draw_text(x, y, "Debugger sample", theme_fg)
-    y += 14
-    @gfx.draw_text(x, y, "tick : #{@tick}", theme_accent)
-    y += 12
-    @gfx.draw_text(x, y, "total: #{@total}", theme_accent)
-    y += 12
-    @gfx.draw_text(x, y, "phase: #{@phase}", theme_border)
-    y += 12
-    @gfx.draw_text(x, y, "click: #{@last_click}", theme_fg)
-    y += 16
-    @gfx.draw_text(x, y, "Set BPs in dbg_sample.app.rb", theme_border)
-
-    draw_window_frame
-    @gfx.present
+    build_ui unless @ui
+    @ui.set_text(:tick, "tick : #{@tick}")
+    @ui.set_text(:total, "total: #{@total}")
+    @ui.set_text(:phase, "phase: #{@phase}")
+    @ui.set_text(:click, "click: #{@last_click}")
+    @ui.flush
   end
 end
