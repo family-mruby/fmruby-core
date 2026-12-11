@@ -82,6 +82,9 @@
       アプリかをストアに表示し、同じ名前のアプリがぶつかったときの扱い (公式を優先するか、両方出すか) は L5s の指示書で決める。
     - ブラウザ版も同じ設定 (Config) で変えられること。
   - 公開のリポジトリなので、隠すのは一覧の見せ方だけで秘密にはならない (人に見せたくない物は入れない)。
+- L5s (済、report/l5s.md): `stage = "dev"` を registry の末尾の列に (古いストアには一般に見える)。設定「開発中のアプリも出す」は
+  Config の System (保存は /home/appstore_show_dev.txt)、参照先の編集はストアの Lists の面 (Config に文字入力が無いため、
+  /home/appstore_sources.txt)。同じ app_id は両方の行、公式が先で他方に出し元。入れた一覧は .app.toml の store_source に。
 - L6 (2026-12-11 ユーザ: StackChan・StackChan Remote はストアで開発中の印 (stage = "dev")、body_sound・walk_scroller は一般に出す)
   (2026-12-11 ユーザ、FmrbUI の直し doc/app_writing_feel の後): StackChan 系 (stackchan・stackchan_remote)・
   body_sound・walk_scroller を **fmruby-core の管理から外し、完全にストア (family-mruby-apps) へ移す**。初めから入れない
