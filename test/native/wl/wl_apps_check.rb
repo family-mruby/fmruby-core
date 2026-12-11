@@ -73,8 +73,9 @@ KEY_RIGHT = 106
 KEY_ENTER = 28
 KEY_ESC = 1
 KEY_F5 = 63
-# The built-ins before the Linux group (shell, editor, the store).
-BUILTINS = 3
+# The built-ins before the Linux group (shell, editor). The App Store left
+# the list for "+ Store" at its end (569aaeb2).
+BUILTINS = 2
 BULK = 300
 
 opts = { engine: "standard", renderer: "pixman", keep: false, output: "1280x800" }
