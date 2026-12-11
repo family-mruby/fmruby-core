@@ -1,6 +1,6 @@
 # 初めから入れるアプリを絞り、ほかはストアから入れる
 
-> 状態: 進行中 | 更新: 2026-12-10 | L0〜L3 済 (L2b はランチャーの入口を「＋ストア」だけにし、削除で依存を聞く)。実機の像だけの除外 (config/image_exclude_common.txt) と、ストアの 25 本 (family-mruby-apps の feature/bundled-apps、未 push)。公開は次のリリースで
+> 状態: 進行中 | 更新: 2026-12-11 | L0〜L3 済 (L2b はランチャーの入口を「＋ストア」だけにし、削除で依存を聞く)。実機の像だけの除外 (config/image_exclude_common.txt) と、ストアの 25 本 (family-mruby-apps の feature/bundled-apps、未 push)。公開は次のリリースで
 
 ## 目的
 
@@ -50,6 +50,15 @@
 - L5 (済、止まった): Modern のデスクトップを Spinel にする (L2 で Modern の VM プールが +7.2 KB。問題が無ければ Spinel に、2026-12-10 ユーザ)
 - L3 (済): wasm の hello 4 本を消す (回帰の道具・SDK の案内の付け替え)。L2 の後
 - L4: BASIC app demo の作り直し
+- L6 (2026-12-11 ユーザ、FmrbUI の直し doc/app_writing_feel の後): StackChan 系 (stackchan・stackchan_remote)・
+  body_sound・walk_scroller を **fmruby-core の管理から外し、完全にストア (family-mruby-apps) へ移す**。初めから入れない
+  (像にも入れない)。特定用途でコアで手入れを続ける必然性が薄いため。
+  - 本体側で外すもの: flash/app/demo の 4 本と付属 (walk_scroller/、body_sound.toml、flash/usr/share/sprites/walk_scroller)。
+  - 本体側で付け替えるもの (2026-12-11 の grep): 回帰の道具 (tools/regress/scenes/walk_scroller.rb・r6_small_apps.rb・
+    sim_run.rb・live.rb・counterparts/steps.rb、test/regress/live/20_streams.rb、rakelib/regress.rake)、
+    tools/imu/step_send.rb、rakelib/wasm.rake、test/native/wl/wl_check.rb、imu_graph.app.rb・app/test/step_sensor.app.rb の参照。
+    回帰の道具の場面は、ストアの側へ移すか、本体に残る別のアプリへ付け替えるかを L6 の指示書で決める。
+  - StackChan は未完成なので、ストアに出すか (公開するか) は移す時に改めて聞く。
 - 公開: 次のリリースで、ストアの登録とファームの像を一緒に出す
 
 ## 未確定事項
