@@ -8,7 +8,7 @@ doc/ の文書は今の手引き (doc/reference・usage.md・README) だけ直�
 
 ## 確かめ (これだけ。ルートの CLAUDE.md「時間も資源」)
 
-- `rake regress`。ビルドが通る: `rake build:linux`、`rake wasm:build` (emsdk は `source ~/emsdk/emsdk_env.sh`)、ネイティブ版、
+- `rake regress`。ビルドが通る: `rake build:linux`、`rake wasm:web` (emsdk は `source ~/emsdk/emsdk_env.sh`)、ネイティブ版、
   ESP32 は S3 と P4 の 1 機種ずつ (`rake build:esp32` を FMRB_HW_TARGET=NARYAv3 と NARYAv4。切り替えに `rake clean_all`)。
   ビルド後の sdkconfig と system_conf が前と同じ (diff で 0)。regress:size・screens・run は流さない。
 
