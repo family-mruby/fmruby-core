@@ -9,6 +9,11 @@ set(COMPONENT_SRCS
     "main.c"
     "boot/boot.c"
     "app/fmrb_app.c"
+    "app/fmrb_app_pool.c"
+    "app/fmrb_app_task.c"
+    "app/fmrb_app_error.c"
+    "app/fmrb_app_window.c"
+    "app/fmrb_app_pack.c"
     "app/fmrb_app_spawner.c"
     # The app shell (doc/app_boundary W3): window, frame and life in C for an
     # app that only exports functions (Lua today).
