@@ -231,6 +231,16 @@ check("bg reaches the widget", lb.bg, 0x12)
 g9.log.clear
 ui9.flush
 check("a label paints that bg", g9.log[0], [:fill, 1, 11, 30, 10, 0x12])
+check("a label's ink is the theme's text", g9.texts[0][5], FmrbUI::C_TEXT)
+lc = ui9.label(:lc, 0, 40, 30, 10, "c", color: 0x03)
+g9.log.clear
+ui9.flush
+check("color: is the label's ink", g9.texts[0][5], 0x03)
+lc.enabled = false
+ui9.invalidate_all
+g9.log.clear
+ui9.flush
+check("a disabled label still greys out", g9.texts.last[5], FmrbUI::C_BORDER)
 ui9.set_visible(:l, false)
 g9.log.clear
 ui9.flush

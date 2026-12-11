@@ -274,10 +274,13 @@ class FmrbUI
   class Label < Widget
     attr_reader :text
 
-    def initialize(id, x, y, w, h, text, align, gfx, text_size)
+    # color: the ink, an RGB332 value; negative is the theme's text colour,
+    # looked up when drawn so a restore under another theme follows it.
+    def initialize(id, x, y, w, h, text, align, gfx, text_size, color)
       super(id, x, y, w, h, text_size)
       @align = align
       @text = text
+      @color = color
       fit_widget_text(gfx)
     end
 
@@ -311,7 +314,7 @@ class FmrbUI
 
     def draw_widget(gfx)
       gfx.fill_rect(@x, @y, @w, @h, @bg)
-      color = @enabled ? C_TEXT : C_BORDER
+      color = @enabled ? (@color < 0 ? C_TEXT : @color) : C_BORDER
       gfx.draw_text_mixed(@tx, @ty, @show, color)
       nil
     end
@@ -1103,9 +1106,11 @@ class FmrbUI
 
   # ---- creation (on_create only; keyword arguments are fine here) ----
 
-  def label(id, x, y, w, h, text, align: :left, text_size: nil)
+  # color: the text's RGB332 colour (theme_accent, theme_border ...); left
+  # out, the theme's text colour.
+  def label(id, x, y, w, h, text, align: :left, text_size: nil, color: -1)
     add(Label.new(id, x, y, w, h, text, align, @gfx,
-                  text_size || @ts))
+                  text_size || @ts, color))
   end
 
   # accent: an RGB332 fill that replaces the theme's button colour, for the

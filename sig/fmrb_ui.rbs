@@ -93,18 +93,32 @@ class FmrbUI
   #
   # align: で寄せ方を選べます (:left / :center / :right、既定は :left)。
   # text_size: でこの部品だけ文字を大きくできます (1-4)。見出しに使います。
+  # color: で文字の色 (RGB332) を選べます。既定はテーマの文字の色です。
+  # 薄い字なら theme_border、強調なら theme_accent を渡します。
+  # 中央に置くなら align: :center。幅は今の字で測るので、1 文字 6 ドットと
+  # 決めて計算しなくて済みます。
   # ```ruby
   # @ui.label(:l_size, 4, 148, 60, 10,
   #           "大きさ")
+  # @ui.label(:hint, 4, 160, 60, 10,
+  #           "押して",
+  #           color: theme_border)
   # ```
   # <<en>>
   # align: chooses the alignment (:left / :center / :right, default :left).
   # text_size: enlarges this one widget's text (1-4); useful for a heading.
+  # color: is the text's RGB332 colour, the theme's text colour if left out;
+  # pass theme_border for a faint line or theme_accent for emphasis.
+  # For centred text use align: :center; the width is measured with the
+  # font, so there is no 6-pixels-a-character sum to write.
   # ```ruby
   # @ui.label(:l_size, 4, 148, 60, 10,
   #           "Size")
+  # @ui.label(:hint, 4, 160, 60, 10,
+  #           "Click",
+  #           color: theme_border)
   # ```
-  def label: (Symbol id, Integer x, Integer y, Integer w, Integer h, String text, ?align: Symbol, ?text_size: Integer) -> FmrbUI::Label
+  def label: (Symbol id, Integer x, Integer y, Integer w, Integer h, String text, ?align: Symbol, ?text_size: Integer, ?color: Integer) -> FmrbUI::Label
 
   # 押しボタンを置く <<en>> Place a push button
   #
