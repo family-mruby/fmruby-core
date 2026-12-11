@@ -137,6 +137,42 @@ diff --git a/src/vm.c b/src/vm.c
 index 840c60a00..86896fa7b 100644
 --- a/src/vm.c
 +++ b/src/vm.c
+@@ -942,7 +942,7 @@
+   c->base_level = (uint16_t)level;
+ }
+ 
+-static inline mrb_callinfo*
++static inline __attribute__((always_inline)) mrb_callinfo* /* fmrb: inlined without MRB_FLATTEN (report/vm1.md) */
+ cipush(mrb_state *mrb, mrb_int push_stacks, uint8_t cci, struct RClass *target_class,
+        const struct RProc *proc, struct RProc *blk, mrb_sym mid, uint16_t argc)
+ {
+@@ -1270,7 +1270,7 @@
+   }
+ }
+ 
+-static inline mrb_callinfo*
++static inline __attribute__((always_inline)) mrb_callinfo* /* fmrb: inlined without MRB_FLATTEN (report/vm1.md) */
+ cipop(mrb_state *mrb)
+ {
+   struct mrb_context *c = mrb->c;
+@@ -1737,7 +1737,7 @@
+   return mrb_funcall_with_block(mrb, self, mid, argc, argv, mrb_nil_value());
+ }
+ 
+-static void
++static inline __attribute__((always_inline)) void /* fmrb: inlined without MRB_FLATTEN (report/vm1.md) */
+ check_argument_count(mrb_state *mrb, const mrb_callinfo *ci, mrb_aspec aspec)
+ {
+   mrb_int argc = ci->n;
+@@ -2482,7 +2482,7 @@
+    never converges. GCC exhausts memory in ipa-inline there; Clang keeps the
+    descent bounded and stays faster with the attribute, so only GCC drops it. */
+ #if defined(__clang__) || (defined(__GNUC__) && !defined(MRB_AMALGAMATION))
+-#define MRB_FLATTEN __attribute__((flatten))
++#define MRB_FLATTEN /* fmrb: no flatten, a smaller mrb_vm_exec frame (doc/launcher_curation/report/vm1.md) */
+ #else
+ #define MRB_FLATTEN
+ #endif
 @@ -2697,6 +2697,71 @@ mrb_task_across_c_boundary(mrb_state *mrb)
    }
  }
