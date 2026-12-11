@@ -1,0 +1,38 @@
+# scene draw_tile_test/start
+# profile modern-480x480
+# window 160x80 lang en
+== start
+sprite_clip 1 11 158 68
+composite_regions [0,0,0,0,4,4,1,156,0,156,0,4,4,1,0,76,0,76,4,4,1,156,76,156,76,4,4,1,4,0,4,0,152,4,0,4,76,4,76,152,4,0,0,4,0,4,160,72,0]
+fill_rect 1 11 158 68 #1F
+sprite_image 101 64 32 0 1
+load_bmp 101 "/cache/app/draw_tile_test/sheet.png"
+draw_tile 101 0 0 16 16 1 11
+draw_tile 101 16 0 16 16 17 11
+draw_tile 101 32 0 16 16 33 11
+draw_tile 101 48 0 16 16 49 11
+draw_tile 101 0 16 16 16 1 27
+draw_tile 101 16 16 16 16 17 27
+draw_tile 101 32 16 16 16 33 27
+draw_tile 101 48 16 16 16 49 27
+draw_tile 101 32 16 16 16 73 11
+gfxblock 1 {w:160,h:80}
+fill_round_rect 0 0 160 11 4 #C5
+fill_rect 0 4 160 7 #C5
+fill_rect 3 3 9 1 #FF
+fill_rect 3 5 9 1 #FF
+fill_rect 3 7 9 1 #FF
+text 15 2 "DrawTile Test" #FF defaultx1
+fill_circle 154 5 3 #FF
+draw_round_rect 0 0 160 80 4 #60
+gfxblock 2 {w:160,h:80}
+draw_line 0 0 2 0 #01
+draw_line 0 1 0 2 #01
+draw_line 157 0 159 0 #01
+draw_line 159 1 159 2 #01
+draw_line 0 77 0 79 #01
+draw_line 1 79 2 79 #01
+draw_line 159 77 159 79 #01
+draw_line 157 79 158 79 #01
+present
+== update

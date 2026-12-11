@@ -1,0 +1,40 @@
+# scene step_view/start
+# profile mini-240x135
+# window 140x70 lang en
+== start
+sprite_clip 1 11 138 58
+composite_regions [0,0,0,0,4,4,1,136,0,136,0,4,4,1,0,66,0,66,4,4,1,136,66,136,66,4,4,1,4,0,4,0,132,4,0,4,66,4,66,132,4,0,0,4,0,4,140,62,0]
+fill_rect 1 11 138 58 #FF
+gfxblock 1 {w:140,h:70}
+fill_round_rect 0 0 140 11 4 #C5
+fill_rect 0 4 140 7 #C5
+fill_rect 3 3 9 1 #FF
+fill_rect 3 5 9 1 #FF
+fill_rect 3 7 9 1 #FF
+text 15 2 "Step View" #FF defaultx1
+fill_circle 134 5 3 #FF
+draw_round_rect 0 0 140 70 4 #60
+gfxblock 2 {w:140,h:70}
+draw_line 0 0 2 0 #01
+draw_line 0 1 0 2 #01
+draw_line 137 0 139 0 #01
+draw_line 139 1 139 2 #01
+draw_line 0 67 0 69 #01
+draw_line 1 69 2 69 #01
+draw_line 139 67 139 69 #01
+draw_line 137 69 138 69 #01
+text 5 15 "steps 0" #00 defaultx1
+text 5 27 "mark 0" #00 defaultx1
+text 5 39 "-" #00 defaultx1
+text 5 51 "waiting_wifi" #00 defaultx1
+present
+== update 1/2
+== update 2/2
+fill_rect 1 11 138 58 #FF
+gfxblock 1 again
+gfxblock 2 again
+text 5 15 "steps 0" #00 defaultx1
+text 5 27 "mark 0" #00 defaultx1
+text 5 39 "-" #00 defaultx1
+text 5 51 "connected" #00 defaultx1
+present
