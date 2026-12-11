@@ -496,8 +496,16 @@ def flash_keep_serial_read_flash
     dir = flash_keep_serial_dir
     FileUtils.mkdir_p(dir, mode: 0o700)
     read_baud = ENV['READ_BAUD'] && !ENV['READ_BAUD'].empty? ? ENV['READ_BAUD'] : "460800"
+    # The storage partition is read where the board's own partition table
+    # puts it, not where the build's does: the two differ when the table
+    # changed (the P4's in doc/launcher_curation L5b moved storage from
+    # 0x800000 to 0x900000 and shrank it).
     sh "#{flash_keep_docker_priv(dir)} esptool.py --chip #{chip} -p #{port} -b #{read_baud} " \
-       "read_flash #{offset} #{size} /backup/storage.bin"
+       "read_flash 0x8000 0xc00 /backup/partition-table.bin"
+    read_offset, read_size = flash_keep_board_storage(File.join(dir, "partition-table.bin"))
+    puts "keep_home_serial: the board's storage is at 0x#{read_offset.to_s(16)}, 0x#{read_size.to_s(16)} bytes"
+    sh "#{flash_keep_docker_priv(dir)} esptool.py --chip #{chip} -p #{port} -b #{read_baud} " \
+       "read_flash 0x#{read_offset.to_s(16)} 0x#{read_size.to_s(16)} /backup/storage.bin"
     sh "#{flash_keep_docker_lfs(dir)} extract --block-size=4096 --name-max=#{name_max} " \
        "/backup/storage.bin /backup/extract"
     home_rel = "extract/home"
@@ -526,6 +534,19 @@ def flash_keep_serial_read_flash
   puts "keep_home_serial: done; the storage image read, the merged tree and the image written are in #{dir}"
 ensure
   File.umask(old_umask) if old_umask
+end
+
+# The storage partition's [offset, size] in a partition table read off a
+# board: ESP-IDF's binary table, 32-byte entries (magic 0xAA50, type,
+# subtype, offset, size, label[16], flags) ended by the MD5 entry or erased
+# flash (tools/fmrb_flash_keep.rb reads the build's the same way).
+def flash_keep_board_storage(path)
+  File.binread(path).scan(/.{32}/mn).each do |e|
+    magic, _type, _sub, off, size, label = e.unpack("vCCVVZ16")
+    break unless magic == 0x50AA
+    return [off, size] if label == "storage"
+  end
+  abort "the board's partition table (#{path}) has no storage partition"
 end
 
 FLASH_KEEP_ROOT = "build/storage_root"

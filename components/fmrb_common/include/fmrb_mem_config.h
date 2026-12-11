@@ -97,7 +97,21 @@ typedef int8_t fmrb_mem_handle_t;
 // nothing and looks dead. Twice it went over the edge and the task ended
 // with no exception at all -- the same silent death the tts service had.
 // Modern has 32MB of PSRAM with 12MB free; this is the cheapest fix there is.
+//
+// All of that is the mruby desktop, whose code lives in the pool. The Spinel
+// desktop (FMRB_APP_ENGINE_DESKTOP=spinel, Modern's default since 2026-12-10)
+// keeps its code in flash: in the Modern sim it sits at about 300 KB of the
+// pool where the mruby one sat at 864 KB, and its peak right after a
+// launcher rescan is in doc/launcher_curation/report/l5b.md. The sim is the
+// 64-bit object model, about twice the device's, and Retro runs the same
+// Spinel desktop in 800 KB. 1,024 KB keeps the 70% rule (the collector
+// thrashes above it, see above) with room to spare; a build with the mruby
+// desktop gets the 1,536 KB back by itself.
+#if defined(FMRB_APP_ENGINE_DESKTOP_SPINEL)
+#define FMRB_MEM_POOL_SIZE_SYSTEM_APP (1024*1024)
+#else
 #define FMRB_MEM_POOL_SIZE_SYSTEM_APP (1536*1024)
+#endif
 #else
 #define FMRB_MEM_POOL_SIZE_SYSTEM_APP (800*1024)
 #endif

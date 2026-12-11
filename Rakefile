@@ -52,8 +52,15 @@ DOTENV_KEYS = FmrbBuildEnv.load!(__dir__)
 #   (doc/checkpoint/report/s3_next.md). Its desktop is the Spinel one
 #   (2026-12-02): the mruby desktop sat at 86-92% of its 800 KB VM pool and
 #   died walking /app on the first boot after a full flash, the Spinel one
-#   boots at 325-367 KB. Modern keeps the mruby desktop. The other S3 boards
-#   are headless and have no desktop.
+#   boots at 325-367 KB. The other S3 boards are headless and have no desktop.
+#   TAB5, NARYAv4, COREP4X (Modern): the Spinel desktop too (2026-12-10,
+#   doc/launcher_curation/report/l5.md and l5b.md). The mruby desktop's code
+#   sat in the VM pool and grew it with every feature; the Spinel one is in
+#   flash, compiled -Os (main/CMakeLists.txt) in an app partition 1 MB larger
+#   (config/partitions_p4_common.csv), and its pool is 1,024 KB rather than
+#   1,536 KB (fmrb_mem_config.h). The native program and the browser build
+#   keep the mruby desktop (their own settings, rakelib/native.rake and
+#   hosted/hosted.cmake).
 MINI_BUILD_DEFAULTS = {
   "FMRB_APP_ENGINE_EDITOR" => "mruby",
   "FMRB_FFT_SPINEL" => "0",
@@ -61,10 +68,14 @@ MINI_BUILD_DEFAULTS = {
   "FMRB_ASTERISM" => "1",
   "FMRB_EDITOR" => "0",
 }.freeze
+MODERN_BUILD_DEFAULTS = { "FMRB_APP_ENGINE_DESKTOP" => "spinel" }.freeze
 BOARD_BUILD_DEFAULTS = {
   "ATOMS3R" => MINI_BUILD_DEFAULTS,
   "STICKS3" => MINI_BUILD_DEFAULTS.merge("FMRB_IMU" => "1").freeze,
   "NARYAv3" => { "FMRB_ASTERISM" => "1", "FMRB_APP_ENGINE_DESKTOP" => "spinel" }.freeze,
+  "TAB5" => MODERN_BUILD_DEFAULTS,
+  "NARYAv4" => MODERN_BUILD_DEFAULTS,
+  "COREP4X" => MODERN_BUILD_DEFAULTS,
 }
 (BOARD_BUILD_DEFAULTS[ENV.fetch("FMRB_HW_TARGET", "").strip] || {}).each do |key, value|
   next if ENV.key?(key) && !DOTENV_KEYS.include?(key)

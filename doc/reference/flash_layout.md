@@ -1,6 +1,6 @@
 # Flash の割り付け (機種ごと)
 
-> 更新: 2026-12-08 | StickS3・AtomS3R の区画を変えた (2.3)。P4-Nano・Tab5・S3 の機種の Flash の区画と、ファーム・storage・フォントの使用量。Retro の像から外すアプリの案 (6 章)。
+> 更新: 2026-12-10 | P4 の区画を factory +1 MB・storage −1 MB にした (2.1、doc/launcher_curation L5b)。StickS3・AtomS3R の区画を変えた (2.3)。P4-Nano・Tab5・S3 の機種の Flash の区画と、ファーム・storage・フォントの使用量。Retro の像から外すアプリの案 (6 章)。
 > 区画の表の正は `config/partitions_*.csv`。経緯 (storage を減らしフォントを専用の区画へ) は doc/flash_layout/plan.md。
 
 ## 1. 前提 (2026-11-26 ユーザ決定)
@@ -14,21 +14,28 @@
 
 | 機種 | Flash | 表のファイル | 区画 (開始・大きさ) |
 |---|---|---|---|
-| P4-Nano (NARYA v4)・Tab5 | 16 MB | `partitions_p4_common.csv` | 下の 2.1 |
+| P4-Nano (NARYA v4)・Tab5・CoreP4X | 16 MB | `partitions_p4_common.csv` | 下の 2.1 |
 | NARYA v3 (S3) | 16 MB | `partitions_naryav3.csv` | 下の 2.2 |
 | StickS3・AtomS3R (S3) | 8 MB | `partitions_atoms3r.csv` (StickS3 も同じ) | 下の 2.3 |
 
 どの機種も先頭 0x0〜0x9000 はブートローダと区画の表 (ESP32-P4 のブートローダは 0x2000 から)。
 
-### 2.1 P4-Nano・Tab5 (16 MB、すき間なし)
+### 2.1 P4-Nano・Tab5・CoreP4X (16 MB、すき間なし。2026-12-10 から)
 
 | 区画 | 開始 | 大きさ | 中身 |
 |---|---|---|---|
 | nvs | 0x9000 | 24 KB | 設定 (WiFi の遠隔操作の ON/OFF・登録した PC のトークンほか) |
 | phy_init | 0xF000 | 4 KB | 無線の較正 |
-| factory (ファーム) | 0x10000 | 0x7F0000 (7.94 MB) | ファーム |
-| storage (littlefs) | 0x800000 | 0x6B0000 (6.69 MB) | /app・/usr・/help・/etc・/home ほか |
+| factory (ファーム) | 0x10000 | 0x8F0000 (8.94 MB) | ファーム |
+| storage (littlefs) | 0x900000 | 0x5B0000 (5.69 MB) | /app・/usr・/help・/etc・/home ほか |
 | font_ja | 0xEB0000 | 0x150000 (1.31 MB) | 日本語のフォント (doc/flash_layout F4) |
+
+2026-12-09 までは factory 0x7F0000 (7.94 MB)・storage 0x800000 から 0x6B0000 (6.69 MB)。Modern のデスクトップを Spinel に
+したらファームが約 1 MB 増えて factory に入らなくなったので、ユーザ決定 (2026-12-10) で storage から factory へ 1 MB 移した
+(合計は同じなので font_ja の位置は変わらない。doc/launcher_curation/report/l5b.md)。storage は L1 の除外 (ストアへ移した
+アプリ) で空いていた。**区画の表が変わるので、今ある P4 の端末は次の書き込みで一度 keep_home つきの全部の書き込みが要る**
+(`rake flash:keep_home HOST=..`・MCP の flash の `keep_home: true`・シリアルなら `rake flash:keep_home_serial`。
+app_sync は区画の表の食い違いで止まる)。
 
 ### 2.2 NARYA v3 (16 MB、すき間なし。2026-11-27 から)
 

@@ -838,9 +838,20 @@ if(FMRB_APP_ENGINE_DESKTOP STREQUAL "spinel")
         Init_system_desktop ${FMRB_SPINEL_GEN_DIR})
     # Same both-sides MC flags as the kernel combined (a mismatch is a silent ABI
     # break). Only this generated TU gets them, never the fmrb_spx shims.
+    # Modern (the P4 boards and the Modern sim) compiles this one TU for size:
+    # at -O2 the Spinel desktop made the P4 image about 1 MB larger and it
+    # did not fit the app partition; -Os takes its .text down by about a
+    # quarter and it is still far faster than the mruby desktop
+    # (doc/launcher_curation/report/l5b.md). The source-level option comes
+    # after the component's -O2 on the command line, so it wins. Retro (the
+    # S3) keeps -O2 for now; the report has the numbers for widening it.
+    set(SPINEL_DESKTOP_TU_FLAGS "${SPINEL_GEN_TU_FLAGS}")
+    if(FMRB_BUILD_IS_MODERN)
+        set(SPINEL_DESKTOP_TU_FLAGS "${SPINEL_DESKTOP_TU_FLAGS};-Os")
+    endif()
     set_source_files_properties(${FMRB_SPINEL_GEN_DIR}/system_desktop_combined.c
         PROPERTIES COMPILE_OPTIONS
-        "${SPINEL_GEN_TU_FLAGS}")
+        "${SPINEL_DESKTOP_TU_FLAGS}")
 endif()
 
 if(FMRB_NO_TRANSFER_APP)

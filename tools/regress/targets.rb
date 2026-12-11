@@ -64,8 +64,9 @@
 module Regress
   # The build options every firmware in the size table is built with, so the
   # table does not move with a developer's .env (the standard configuration:
-  # Spinel kernel and editor, mruby desktop; the NARYAv3's `build` makes its
-  # desktop the Spinel one, as its board default does). Empty means "off" (the Rakefile
+  # Spinel kernel and editor, mruby desktop; the boards with a desktop (the
+  # NARYAv3 and the Modern ones) make it the Spinel one in their `build`, as
+  # their board defaults do). Empty means "off" (the Rakefile
   # passes these three through as they are). A board's `build` overrides.
   FIRMWARE_ENV = {
     "FMRB_KERNEL_ENGINE" => "spinel",
@@ -80,6 +81,9 @@ module Regress
     "FMRB_TASK_SELF_TICK" => "",
     "FMRB_DISPLAY_BACKEND" => ""
   }.freeze
+
+  # The Modern boards (Rakefile MODERN_BUILD_DEFAULTS).
+  SPINEL_DESKTOP = { "FMRB_APP_ENGINE_DESKTOP" => "spinel" }.freeze
 
   # The AtomS3R and StickS3 (Rakefile MINI_BUILD_DEFAULTS).
   MINI_BUILD = {
@@ -151,14 +155,14 @@ module Regress
                serial: { usb: "1a86:7523", chip: "esp32s3", reset: "rts", baud: 115_200, flash_baud: 115_200 }),
     Target.new(name: "tab5", family: "modern", screen: [426, 240], hires: [640, 360], margin: [0, 0], app: [386, 180],
                font_ja: true, conf: "system_conf_tab5.toml", exclude: "storage_exclude_tab5.txt",
-               firmware: "TAB5", size_default: true,
+               firmware: "TAB5", build: SPINEL_DESKTOP, size_default: true,
                serial: { usb: "303a:1001", chip: "esp32p4", reset: "open", baud: 115_200, flash_baud: 115_200 }),
     # The P4-Nano's default is 640x360 (doc/modern_resolution R2); the Tab5,
     # the browser build and the Modern sim keep 426x240.
     Target.new(name: "naryav4", family: "modern", screen: [640, 360], hires: nil, plain: [426, 240], margin: [0, 0],
                app: [386, 180],
                font_ja: true, conf: "system_conf_naryav4.toml", exclude: "storage_exclude_naryav4.txt",
-               firmware: "NARYAv4",
+               firmware: "NARYAv4", build: SPINEL_DESKTOP,
                serial: { usb: "1a86:55d3", chip: "esp32p4", reset: "rts", baud: 115_200, flash_baud: 460_800 }),
     # The CoreP4X's square 480x480 LCD, used at 1x (doc/corep4x). No
     # high-resolution switch: every fullscreen app gets 480x480. Its serial
@@ -166,7 +170,7 @@ module Regress
     # the values are not yet checked by regress:boot on the board.
     Target.new(name: "corep4x", family: "modern", screen: [480, 480], hires: nil, margin: [0, 0], app: [386, 180],
                font_ja: true, conf: "system_conf_corep4x.toml", exclude: "storage_exclude_corep4x.txt",
-               firmware: "COREP4X",
+               firmware: "COREP4X", build: SPINEL_DESKTOP,
                serial: { usb: "303a:1001", chip: "esp32p4", reset: "open", baud: 115_200, flash_baud: 115_200 }),
     Target.new(name: "wasm", family: "modern", screen: [426, 240], hires: [640, 360], margin: [0, 0], app: [386, 180],
                font_ja: true, conf: "system_conf_wasm.toml"),

@@ -23,9 +23,17 @@
 # not by app-flash. Like any table change this one needs a full flash once
 # (`rake flash:keep_home`); `rake flash:app_sync` checks the board's table
 # and font image and stops when they differ.
+#
+# The Spinel desktop on Modern (doc/launcher_curation/report/l5b.md) puts the
+# desktop in flash instead of the VM pool and grew the image by about 1 MB,
+# past the 0x7F0000 factory. factory took 1 MB from storage: 0x7F0000 ->
+# 0x8F0000, storage 0x6B0000 -> 0x5B0000 (5.69 MB) from 0x900000, so font_ja
+# stays at 0xEB0000. Storage holds about 3 MB after the apps moved to the
+# store (doc/launcher_curation). A board on the older table needs one full
+# flash again (`rake flash:keep_home`).
 # Name,   Type, SubType,  Offset,  Size, Flags
 nvs,      data, nvs,      0x9000,  24K,
 phy_init, data, phy,             ,  4K,
-factory,  app,  factory,         ,  0x7F0000,
-storage,  data, littlefs,        ,  0x6B0000,
+factory,  app,  factory,         ,  0x8F0000,
+storage,  data, littlefs,        ,  0x5B0000,
 font_ja,  data, 0x40,            ,  0x150000,
