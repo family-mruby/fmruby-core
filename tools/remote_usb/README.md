@@ -124,7 +124,10 @@ rake flash:keep_home_serial [BUSID=<busid>]
    (`/var/cache/launcher_index`) を消し、再起動で /app を読み直させる。
 
 - シリアルのファイル転送は、端末の 3.2.0 からのファーム (doc/archive/serial_fs) で使える。それより古い
-  ファームの端末は、区画まるごと読む方法 (`READ_FLASH=1`) を使う。
+  ファームの端末は、区画まるごと読む方法 (`READ_FLASH=1`) を使う。この方法も `/home` と `/app/usr` を残す
+  (読んだ像の `/app/usr` を控えの `app_usr/` に入れ、新しい像へ同じ決まりで入れる)。
+- WiFi の keep_home (`rake flash:keep_home`・MCP の flash の WiFi の経路) と `tools/fmrb_rd_fs.rb` の
+  backup/restore も同じ控えの形で `/home` と `/app/usr` を残す。
 - `BACKUP=<dir>` で、控えを取らずにその控えを書き戻す。
 - 手で使うときは、`tools/fmrb_serial_fs.rb` を USB ホスト PC で動かす:
   ```

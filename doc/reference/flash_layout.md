@@ -8,7 +8,7 @@
 - **漢字の辞書は SD カードに置く前提で考える**。storage (内蔵の Flash) の見積もりに辞書は数えない。
   辞書の既定の置き場は `/sd/dict` (`components/fmrb_kanji/fmrb_kanji.h` の `FMRB_KANJI_DEFAULT_DIR`)。
 - 区画の大きさは焼き直しでしか変わらず、変えると storage (/home・/app/usr) が消える。変えるときは退避する
-  (`rake flash:keep_home_serial` は /home と /app/usr を、WiFi の keep_home・`ruby tools/fmrb_rd_fs.rb <IP> backup` は /home だけ)。
+  (`rake flash:keep_home_serial` (READ_FLASH=1 も)・WiFi の keep_home・`ruby tools/fmrb_rd_fs.rb <IP> backup` のどれも /home と /app/usr を残す)。
 
 ## 2. 区画の表
 

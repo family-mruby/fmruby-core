@@ -691,11 +691,147 @@ module FmrbAppUsr
     end
     lines
   end
+
+  # Whether the backup's copy of an app (folder local) is newer than the
+  # image's, given the names in the image's folder and a reader of one of them.
+  def backup_newer?(id, local, image_names, read_image)
+    mine = record_name(id, Dir.children(local))
+    theirs = record_name(id, image_names)
+    backup_version = mine ? version_in(File.read(File.join(local, mine))) : nil
+    image_version = theirs ? version_in(read_image.call(theirs)) : nil
+    board_wins?(backup_version, image_version)
+  end
+
+  # The read_flash way (rakelib/device.rake): no board to write to, the new
+  # storage tree is put together on the PC. Copy the apps of a backup's
+  # app_usr (local) into the tree's app/usr (image) by the same rule as the
+  # write-back, and drop the tree's launcher index when an app went in.
+  # Returns { app_restored:, app_kept_image: }.
+  def merge_tree(local, tree)
+    r = { app_restored: [], app_kept_image: [] }
+    return r unless File.directory?(local)
+
+    image = File.join(tree, ROOT.delete_prefix("/"))
+    Dir.children(local).select { |n| kept_name?(n) }.sort.each do |name|
+      src = File.join(local, name)
+      dst = File.join(image, name)
+      if File.exist?(dst)
+        unless File.directory?(dst) && File.directory?(src) &&
+               backup_newer?(name, src, Dir.children(dst), ->(n) { File.read(File.join(dst, n)) })
+          r[:app_kept_image] << name
+          next
+        end
+        FileUtils.rm_rf(dst)
+      end
+      FileUtils.mkdir_p(image)
+      FileUtils.cp_r(src, dst)
+      r[:app_restored] << name
+    end
+    FileUtils.rm_f(File.join(tree, LAUNCHER_INDEX.delete_prefix("/"))) unless r[:app_restored].empty?
+    r
+  end
+
+  # The backup and the write-back of /app/usr over a board, shared by the
+  # serial way (FmrbSerialHome) and the WiFi way (tools/fmrb_rd_fs.rb
+  # FmrbHome). The class gives @fs (list, walk, get, del, mkdir), @log,
+  # copy_off(entries, root, local_root, manifest),
+  # put_entries(entries, on_board, force), local_entries(root, local_root),
+  # private_mkdir(dir) and device_error (its transport's error class).
+  module Keep
+    # The board's /app/usr into dir/app_usr, the hidden names left out.
+    def backup_apps(dir, manifest)
+      apps_root = File.join(dir, LOCAL)
+      private_mkdir(apps_root)
+      tops = board_apps
+      r = copy_off(tops.flat_map { |e| app_entries(e) }, ROOT, apps_root, manifest)
+      r.merge(names: tops.map { |e| e["name"] })
+    end
+
+    # dir/app_usr back over the new image's /app/usr, app by app: an app the
+    # image does not have is written; one it has stays the image's unless the
+    # board's was newer (FmrbAppUsr.board_wins?), and then the image's files
+    # that the board's copy did not have go. A backup from before KH1 has no
+    # app_usr and nothing happens here.
+    def restore_apps(dir, force)
+      local_root = File.join(dir, LOCAL)
+      none = { app_restored: [], app_kept_image: [], app_sent: 0, app_bytes: 0 }
+      return none unless File.directory?(local_root)
+
+      names = Dir.children(local_root).select { |n| FmrbAppUsr.kept_name?(n) }.sort
+      return none if names.empty?
+
+      @fs.mkdir("/app") unless board_has?("/app")
+      @fs.mkdir(ROOT) unless board_has?(ROOT)
+      on_board = board_apps.flat_map { |e| app_entries(e) }.to_h { |e| [e["path"], e] }
+      r = none
+      names.each do |name|
+        path = "#{ROOT}/#{name}"
+        local = File.join(local_root, name)
+        entries = File.directory?(local) ? [[path, local]] + local_entries(path, local) : [[path, local]]
+        if on_board[path]
+          unless on_board[path]["dir"] && File.directory?(local) && board_newer?(name, local, path, on_board)
+            r[:app_kept_image] << name
+            next
+          end
+          backed = entries.map(&:first)
+          stale = on_board.keys.select { |p| p.start_with?("#{path}/") } - backed
+          stale.sort.reverse_each { |p| @fs.del(p) } # files and folders, the deepest first
+          stale.each { |p| on_board.delete(p) }
+        end
+        got = put_entries(entries, on_board, force)
+        r[:app_sent] += got[:sent]
+        r[:app_bytes] += got[:bytes]
+        r[:app_restored] << name
+      end
+      drop_launcher_index if r[:app_sent].positive?
+      r
+    end
+
+    private
+
+    def board_has?(path)
+      parent = File.dirname(path)
+      @fs.list(parent).any? { |e| e["name"] == File.basename(path) && e["dir"] }
+    rescue device_error
+      false
+    end
+
+    # The board's apps: what is at the top of /app/usr, the hidden names left
+    # out (FmrbAppUsr.kept_name?). None when there is no /app/usr.
+    def board_apps
+      @fs.list(ROOT).select { |e| FmrbAppUsr.kept_name?(e["name"]) }.sort_by { |e| e["name"] }
+    rescue device_error
+      []
+    end
+
+    # One app's entries (a list entry of /app/usr), its own path first; a
+    # file at the top of /app/usr is an entry by itself.
+    def app_entries(top)
+      path = "#{ROOT}/#{top['name']}"
+      [{ "path" => path, "dir" => top["dir"], "size" => top["size"] }] + (top["dir"] ? @fs.walk(path) : [])
+    end
+
+    # Whether the backup's copy of the app is newer than the image's on the
+    # board, by the app_version of each one's .app.toml.
+    def board_newer?(name, local, path, on_board)
+      names = on_board.keys.select { |p| File.dirname(p) == path }.map { |p| File.basename(p) }
+      FmrbAppUsr.backup_newer?(name, local, names, ->(n) { @fs.get("#{path}/#{n}") })
+    end
+
+    def drop_launcher_index
+      @fs.del(LAUNCHER_INDEX)
+      @log.call("  #{LAUNCHER_INDEX} dropped: the launcher walks /app at the next start")
+    rescue device_error
+      nil # none there
+    end
+  end
 end
 
 # /home (and /app/usr) to a directory and back, in tools/fmrb_rd_fs.rb's
 # backup layout.
 class FmrbSerialHome
+  include FmrbAppUsr::Keep
+
   ROOT = "/home"
   MACHINE_DIRS = { "naryav4" => "p4nano", "narya_v3" => "naryav3" }.freeze
   KEYS_DIR = File.expand_path("~/asterism_keys/devices")
@@ -750,14 +886,11 @@ class FmrbSerialHome
                  "via" => "serial", "started" => Time.now.iso8601, "entries" => [] }
     write_manifest(dir, manifest)
     home = copy_off(@fs.walk(ROOT), ROOT, local_root, manifest)
-    apps_root = File.join(dir, FmrbAppUsr::LOCAL)
-    self.class.private_mkdir(apps_root)
-    tops = board_apps
-    apps = copy_off(tops.flat_map { |e| app_entries(e) }, FmrbAppUsr::ROOT, apps_root, manifest)
+    apps = backup_apps(dir, manifest)
     manifest["complete"] = true
     manifest["finished"] = Time.now.iso8601
     write_manifest(dir, manifest)
-    home.merge(app_names: tops.map { |e| e["name"] }, app_files: apps[:files], app_bytes: apps[:bytes],
+    home.merge(app_names: apps[:names], app_files: apps[:files], app_bytes: apps[:bytes],
                copied: home[:copied] + apps[:copied], kept: home[:kept] + apps[:kept])
   ensure
     File.umask(old_umask) if old_umask
@@ -781,82 +914,18 @@ class FmrbSerialHome
     r.merge(restore_apps(dir, force))
   end
 
-  # dir/app_usr back over the new image's /app/usr, app by app: an app the
-  # image does not have is written; one it has stays the image's unless the
-  # board's was newer (FmrbAppUsr.board_wins?), and then the image's files
-  # that the board's copy did not have go. A backup from before KH1 has no
-  # app_usr and nothing happens here.
-  def restore_apps(dir, force)
-    local_root = File.join(dir, FmrbAppUsr::LOCAL)
-    none = { app_restored: [], app_kept_image: [], app_sent: 0, app_bytes: 0 }
-    return none unless File.directory?(local_root)
-
-    names = Dir.children(local_root).select { |n| FmrbAppUsr.kept_name?(n) }.sort
-    return none if names.empty?
-
-    @fs.mkdir("/app")
-    @fs.mkdir(FmrbAppUsr::ROOT)
-    on_board = board_apps.flat_map { |e| app_entries(e) }.to_h { |e| [e["path"], e] }
-    r = none
-    names.each do |name|
-      path = "#{FmrbAppUsr::ROOT}/#{name}"
-      local = File.join(local_root, name)
-      entries = File.directory?(local) ? [[path, local]] + local_entries(path, local) : [[path, local]]
-      if on_board[path]
-        unless on_board[path]["dir"] && File.directory?(local) && board_newer?(name, local, path, on_board)
-          r[:app_kept_image] << name
-          next
-        end
-        backed = entries.map(&:first)
-        stale = on_board.keys.select { |p| p.start_with?("#{path}/") } - backed
-        stale.sort.reverse_each { |p| @fs.del(p) } # files and folders, the deepest first
-        stale.each { |p| on_board.delete(p) }
-      end
-      got = put_entries(entries, on_board, force)
-      r[:app_sent] += got[:sent]
-      r[:app_bytes] += got[:bytes]
-      r[:app_restored] << name
-    end
-    drop_launcher_index if r[:app_sent].positive?
-    r
-  end
-
   private
 
   def rel(path, root)
     path.delete_prefix(root).delete_prefix("/")
   end
 
-  # The board's apps: what is at the top of /app/usr, the hidden names left
-  # out (FmrbAppUsr.kept_name?). None when there is no /app/usr.
-  def board_apps
-    @fs.list(FmrbAppUsr::ROOT).select { |e| FmrbAppUsr.kept_name?(e["name"]) }.sort_by { |e| e["name"] }
-  rescue FmrbSerialFs::DeviceError
-    []
+  def private_mkdir(dir)
+    self.class.private_mkdir(dir)
   end
 
-  # One app's entries (a list entry of /app/usr), its own path first; a
-  # file at the top of /app/usr is an entry by itself.
-  def app_entries(top)
-    path = "#{FmrbAppUsr::ROOT}/#{top['name']}"
-    [{ "path" => path, "dir" => top["dir"], "size" => top["size"] }] + (top["dir"] ? @fs.walk(path) : [])
-  end
-
-  # Whether the backup's copy of the app is newer than the image's on the
-  # board, by the app_version of each one's .app.toml.
-  def board_newer?(name, local, path, on_board)
-    mine = FmrbAppUsr.record_name(name, Dir.children(local))
-    theirs = FmrbAppUsr.record_name(name, on_board.keys.select { |p| File.dirname(p) == path }.map { |p| File.basename(p) })
-    backup_version = mine ? FmrbAppUsr.version_in(File.read(File.join(local, mine))) : nil
-    image_version = theirs ? FmrbAppUsr.version_in(@fs.get("#{path}/#{theirs}")) : nil
-    FmrbAppUsr.board_wins?(backup_version, image_version)
-  end
-
-  def drop_launcher_index
-    @fs.del(FmrbAppUsr::LAUNCHER_INDEX)
-    @log.call("  #{FmrbAppUsr::LAUNCHER_INDEX} dropped: the launcher walks /app at the next start")
-  rescue FmrbSerialFs::DeviceError
-    nil # none there
+  def device_error
+    FmrbSerialFs::DeviceError
   end
 
   # Copy the entries under root into local_root, recording each in the

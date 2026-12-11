@@ -304,8 +304,9 @@ namespace :flash do
   #
   # Firmware from before files over serial (3.2.0) cannot answer: READ_FLASH=1
   # takes the old way, the whole storage partition read with esptool, its
-  # /home put into the new image with littlefs-python (in the build's
-  # container) and that image written. The first time, an app-only flash of
+  # /home and /app/usr put into the new image with littlefs-python (in the
+  # build's container; the apps by the same FmrbAppUsr rule) and that image
+  # written. The first time, an app-only flash of
   # the new firmware (rake flash:app, storage untouched) is quicker: then
   # this task without READ_FLASH.
   desc "Full flash keeping /home and /app/usr over the serial line: copy them off (files over serial), flash, write them back, restart " \
@@ -473,13 +474,16 @@ end
 
 # keep_home_serial for firmware without files over serial (before 3.2.0): the
 # storage partition read with esptool (or the /home of a backup, BACKUP=),
-# opened with littlefs-python, its /home put into the new storage tree, and
-# that image written in place of build/storage.bin. Everything in the
+# opened with littlefs-python, its /home put into the new storage tree and its
+# installed apps (/app/usr, kept in the backup's app_usr) put in by
+# FmrbAppUsr's rule (an app the new image has too stays the image's unless the
+# board's was newer), and that image written in place of build/storage.bin. Everything in the
 # container the build uses, with the build's own littlefs venv. Slow (8 MB at
 # the ROM's speed) and fragile over usbip.
 def flash_keep_serial_read_flash
   require "json"
   require "fileutils"
+  require FLASH_SERIAL_TOOL # FmrbAppUsr: which apps are kept and which copy wins
   flash_keep_need_storage_root
   fa = JSON.parse(File.read("build/flasher_args.json"))
   offset = fa.dig("storage", "offset") or abort "build/flasher_args.json names no storage partition"
@@ -510,12 +514,16 @@ def flash_keep_serial_read_flash
        "/backup/storage.bin /backup/extract"
     home_rel = "extract/home"
     FileUtils.mkdir_p(File.join(dir, home_rel))
+    flash_keep_extract_apps(File.join(dir, "extract"), File.join(dir, FmrbAppUsr::LOCAL))
   end
   merged = File.join(dir, "merged_root")
   FileUtils.rm_rf(merged)
   FileUtils.cp_r(FLASH_KEEP_ROOT, merged)
   FileUtils.rm_rf(File.join(merged, "home"))
   FileUtils.cp_r(File.join(dir, home_rel), File.join(merged, "home"))
+  r = FmrbAppUsr.merge_tree(File.join(dir, FmrbAppUsr::LOCAL), merged)
+  puts "keep_home_serial: /app/usr put in the new image: #{r[:app_restored].join(', ')}" unless r[:app_restored].empty?
+  puts "keep_home_serial: kept the new image's copy (the board's was not newer): #{r[:app_kept_image].join(', ')}" unless r[:app_kept_image].empty?
   sh "#{flash_keep_docker_lfs(dir)} create /backup/merged_root /backup/storage_keep_home.bin " \
      "--fs-size=#{size} --name-max=#{name_max} --block-size=4096"
   baud = flash_baud(port) || "460800"
@@ -534,6 +542,19 @@ def flash_keep_serial_read_flash
   puts "keep_home_serial: done; the storage image read, the merged tree and the image written are in #{dir}"
 ensure
   File.umask(old_umask) if old_umask
+end
+
+# The installed apps of a storage image extracted with littlefs-python
+# (extract/app/usr) into the backup's app_usr, the layout of the serial and
+# WiFi backups; the hidden names (an install cut short, .keep) left out.
+def flash_keep_extract_apps(extract, apps)
+  FileUtils.mkdir_p(apps, mode: 0o700)
+  src = File.join(extract, FmrbAppUsr::ROOT.delete_prefix("/"))
+  return unless File.directory?(src)
+  Dir.children(src).select { |n| FmrbAppUsr.kept_name?(n) }.sort.each do |n|
+    FileUtils.rm_rf(File.join(apps, n))
+    FileUtils.cp_r(File.join(src, n), File.join(apps, n))
+  end
 end
 
 # The storage partition's [offset, size] in a partition table read off a

@@ -111,6 +111,32 @@ check "record otherwise the first", FmrbAppUsr.record_name("x", %w[b.app.toml a.
 check "version line", FmrbAppUsr.version_in("app_id = \"x\"\n  app_version = \"1.2.3\"\n"), "1.2.3"
 check "hidden names", %w[.keep .x.part game].select { |n| FmrbAppUsr.kept_name?(n) }, %w[game]
 
+# The read_flash way (KH2): a backup's app_usr merged into the new storage
+# tree on the PC by the same rule.
+Dir.mktmpdir("serial_fs_merge") do |t|
+  local = File.join(t, "app_usr")
+  tree = File.join(t, "root")
+  { "game/game.app.toml" => "app_version = \"0.2.0\"\n", "game/game.app.rb" => "new",
+    "same/same.app.toml" => "app_version = \"0.1.0\"\n", "solo/solo.app.toml" => "app_version = \"0.1.0\"\n",
+    ".cut.part/x" => "half",
+    "../root/app/usr/game/game.app.toml" => "app_version = \"0.1.0\"\n", "../root/app/usr/game/old.rb" => "old",
+    "../root/app/usr/same/same.app.toml" => "app_version = \"0.1.0\"\n# edited\n",
+    "../root/var/cache/launcher_index" => "idx" }.each do |rel, data|
+    f = File.expand_path(rel, local)
+    FileUtils.mkdir_p(File.dirname(f))
+    File.write(f, data)
+  end
+  m = FmrbAppUsr.merge_tree(local, tree)
+  check "merge: newer and missing apps go in", m[:app_restored], %w[game solo]
+  check "merge: equal version keeps the image's", m[:app_kept_image], %w[same]
+  check "merge: the board's copy replaces the image's folder",
+        Dir.children(File.join(tree, "app/usr/game")).sort, %w[game.app.rb game.app.toml]
+  check "merge: edited image copy kept", File.read(File.join(tree, "app/usr/same/same.app.toml")).include?("edited"), true
+  check "merge: hidden names not merged", File.exist?(File.join(tree, "app/usr/.cut.part")), false
+  check "merge: launcher index dropped", File.exist?(File.join(tree, "var/cache/launcher_index")), false
+  check "merge: no app_usr, nothing", FmrbAppUsr.merge_tree(File.join(t, "none"), tree)[:app_restored], []
+end
+
 # ---- where a backup is filed ----
 
 Dir.mktmpdir("serial_fs_keys") do |keys|
