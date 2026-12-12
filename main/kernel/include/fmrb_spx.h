@@ -35,29 +35,10 @@ extern "C" {
 #define FMRB_SPX_ERR_RANGE (-2)    /**< argument out of range */
 #define FMRB_SPX_ERR_CAP (-3)      /**< caller buffer too small */
 
-/**
- * @brief Packed window record layout for fmrb_spx_windows_snapshot().
- *
- * Fixed 48-byte little-endian record; the Ruby side reads fields by offset
- * with getbyte. Mirrors fmrb_window_info_t (components/fmrb_common/fmrb_app.h).
- *
- *   off  size  field
- *   0    1     pid
- *   1    1     z_order
- *   2    1     flags   bit0=fullscreen, bit1=resizable, bit2=frameless
- *   3    1     drag    (FMRB_WINDOW_DRAG_*: 0 title, 1 anywhere, 2 none)
- *   4    2     x            (u16 LE)
- *   6    2     y            (u16 LE)
- *   8    2     width        (u16 LE)
- *   10   2     height       (u16 LE)
- *   12   2     min_width    (u16 LE)
- *   14   2     min_height   (u16 LE)
- *   16   32    app_name     (NUL-padded, not necessarily NUL-terminated)
- */
-#define FMRB_SPX_WIN_RECORD_SIZE 48
-#define FMRB_SPX_WIN_FLAG_FULLSCREEN 0x01
-#define FMRB_SPX_WIN_FLAG_RESIZABLE  0x02
-#define FMRB_SPX_WIN_FLAG_FRAMELESS  0x04
+/* The records fmrb_spx_windows_snapshot, fmrb_spx_app_info_snapshot and
+   fmrb_spx_last_error return are packed structs generated with their Spinel
+   readers from tools/boundary/spx_records.rb (SPX_KERNEL_RECORDS):
+   fmrb_gen/fmrb_spx_records.h, fmrb_spx_kernel_*_t. */
 
 /** @brief Monotonic milliseconds since boot (replaces Machine.board_millis). */
 uint32_t fmrb_spx_board_millis(void);
@@ -100,9 +81,9 @@ int fmrb_spx_try_send_raw(int dst_pid, int type, const uint8_t *data, int len);
  *
  * Returned as :binstr (a real String the Ruby side reads with getbyte; an
  * ffi_buffer would return a :ptr, which has no getbyte). The byte length is
- * count * FMRB_SPX_WIN_RECORD_SIZE, published in sp_ffi_bin_len. On error the
- * return is an empty string.
- * @return pointer to N * FMRB_SPX_WIN_RECORD_SIZE bytes (length in sp_ffi_bin_len).
+ * count * sizeof(fmrb_spx_kernel_window_t), published in sp_ffi_bin_len. On
+ * error the return is an empty string.
+ * @return pointer to N fmrb_spx_kernel_window_t (length in sp_ffi_bin_len).
  */
 const char *fmrb_spx_windows_snapshot(void);
 
@@ -145,33 +126,18 @@ int fmrb_spx_mark_expected_stop(int pid);
 int fmrb_spx_spawn_app_req(const char *name, int len);
 
 /**
- * @brief Snapshot one app's info as a packed record. Mirrors the mruby
- *        _get_app_info hash. Fixed little-endian layout (read on the Ruby side
- *        by offset):
- *
- *   off  size  field
- *   0    1     valid   (1 if the pid has a context, else 0)
- *   1    1     fullscreen (bool)
- *   2    1     vm_type    1=mruby 2=lua 3=basic 4=native
- *   3    1     load_mode  (fmrb_load_mode_t)
- *   4    32    name       (NUL-padded)
- *   36   128   path       (NUL-padded; only for FILE load mode, else zeroed)
- *   164  1     fullscreen_switchable (bool; app survives Ctrl+Tab park/unpark)
- *   165  1     headless   (bool; default_window_mode = "background", no canvas)
- *   166  1     expected_stop (bool; the app was asked to end)
- *
- * Total 167 bytes, returned as :binstr (length in sp_ffi_bin_len). When the pid
- * has no context the return is an empty string and the Ruby side returns nil.
+ * @brief Snapshot one app's info as a packed fmrb_spx_kernel_app_info_t
+ *        (:binstr, length in sp_ffi_bin_len). Mirrors the mruby _get_app_info
+ *        hash. When the pid has no context the return is an empty string and
+ *        the Ruby side returns nil.
  */
-#define FMRB_SPX_APP_INFO_RECORD_SIZE 167
 const char *fmrb_spx_app_info_snapshot(int pid);
 
 /**
- * @brief The last app error as two NUL-padded fields (:binstr, length in
- *        sp_ffi_bin_len): name at offset 0 (width 64), message at offset 64
- *        (width 112). Empty string when there is no error (Ruby returns nil).
+ * @brief The last app error as a packed fmrb_spx_kernel_last_error_t (:binstr,
+ *        length in sp_ffi_bin_len). Empty string when there is no error (Ruby
+ *        returns nil).
  */
-#define FMRB_SPX_LAST_ERROR_RECORD_SIZE 176
 const char *fmrb_spx_last_error(void);
 
 /** @brief Set the status-LED error pattern (FmrbConst::LED_ERR_*). Returns 0. */

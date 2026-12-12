@@ -24,6 +24,7 @@
 #include "status_led.h"
 #include "boot.h"
 #include "fmrb_spinel_host.h"
+#include "fmrb_gen/fmrb_spx_records.h"
 
 static const char *TAG = "spx";
 
@@ -101,8 +102,8 @@ const char *fmrb_spx_windows_snapshot(void)
 {
     /* Returned as :binstr (a real Spinel String the Ruby side reads with
        getbyte); ffi_buffer would hand back a :ptr, which has no getbyte. The
-       byte length (count * 48) is published in sp_ffi_bin_len. */
-    FMRB_EXT_RAM_BSS_ATTR static uint8_t buf[FMRB_MAX_APPS * FMRB_SPX_WIN_RECORD_SIZE];
+       byte length (count records) is published in sp_ffi_bin_len. */
+    FMRB_EXT_RAM_BSS_ATTR static fmrb_spx_kernel_window_t buf[FMRB_MAX_APPS];
     *sp_ctx_ffi_bin_len() = 0;
 
     fmrb_window_info_t windows[FMRB_MAX_APPS];
@@ -114,25 +115,24 @@ const char *fmrb_spx_windows_snapshot(void)
         count = FMRB_MAX_APPS;
     }
     for (int32_t i = 0; i < count; i++) {
-        uint8_t *r = buf + (size_t)i * FMRB_SPX_WIN_RECORD_SIZE;
+        fmrb_spx_kernel_window_t *r = &buf[i];
         const fmrb_window_info_t *w = &windows[i];
-        memset(r, 0, FMRB_SPX_WIN_RECORD_SIZE);
-        r[0] = w->pid;
-        r[1] = w->z_order;
-        r[2] = (uint8_t)((w->fullscreen ? FMRB_SPX_WIN_FLAG_FULLSCREEN : 0) |
-                         (w->resizable ? FMRB_SPX_WIN_FLAG_RESIZABLE : 0) |
-                         (w->frameless ? FMRB_SPX_WIN_FLAG_FRAMELESS : 0));
-        r[3] = w->drag;
-        r[4] = (uint8_t)(w->x & 0xFF);          r[5] = (uint8_t)(w->x >> 8);
-        r[6] = (uint8_t)(w->y & 0xFF);          r[7] = (uint8_t)(w->y >> 8);
-        r[8] = (uint8_t)(w->width & 0xFF);      r[9] = (uint8_t)(w->width >> 8);
-        r[10] = (uint8_t)(w->height & 0xFF);    r[11] = (uint8_t)(w->height >> 8);
-        r[12] = (uint8_t)(w->min_width & 0xFF); r[13] = (uint8_t)(w->min_width >> 8);
-        r[14] = (uint8_t)(w->min_height & 0xFF);r[15] = (uint8_t)(w->min_height >> 8);
-        size_t nl = strnlen(w->app_name, 32);
-        memcpy(r + 16, w->app_name, nl);
+        memset(r, 0, sizeof(*r));
+        r->pid = w->pid;
+        r->z_order = w->z_order;
+        r->flags = (uint8_t)((w->fullscreen ? FMRB_SPX_WIN_FLAG_FULLSCREEN : 0) |
+                             (w->resizable ? FMRB_SPX_WIN_FLAG_RESIZABLE : 0) |
+                             (w->frameless ? FMRB_SPX_WIN_FLAG_FRAMELESS : 0));
+        r->drag = w->drag;
+        r->x = w->x;
+        r->y = w->y;
+        r->width = w->width;
+        r->height = w->height;
+        r->min_width = w->min_width;
+        r->min_height = w->min_height;
+        memcpy(r->app_name, w->app_name, strnlen(w->app_name, sizeof(r->app_name)));
     }
-    *sp_ctx_ffi_bin_len() = (int)(count * FMRB_SPX_WIN_RECORD_SIZE);
+    *sp_ctx_ffi_bin_len() = (int)(count * (int32_t)sizeof(buf[0]));
     return (const char *)buf;
 }
 
@@ -265,7 +265,7 @@ int fmrb_spx_spawn_app_req(const char *name, int len)
 }
 
 /* Copy a NUL-terminated C string into a fixed-width, NUL-padded field. */
-static void spx_pack_name(uint8_t *dst, int width, const char *src)
+static void spx_pack_name(char *dst, int width, const char *src)
 {
     memset(dst, 0, (size_t)width);
     if (!src) {
@@ -279,49 +279,49 @@ const char *fmrb_spx_app_info_snapshot(int pid)
 {
     /* :binstr return (see fmrb_spx_windows_snapshot). Empty string when the pid
        has no context, so the Ruby side returns nil. */
-    FMRB_EXT_RAM_BSS_ATTR static uint8_t buf[FMRB_SPX_APP_INFO_RECORD_SIZE];
+    FMRB_EXT_RAM_BSS_ATTR static fmrb_spx_kernel_app_info_t buf;
     *sp_ctx_ffi_bin_len() = 0;
 
     fmrb_app_task_context_t *ctx = fmrb_app_get_context_by_id((int32_t)pid);
     if (!ctx) {
         return "";
     }
-    memset(buf, 0, FMRB_SPX_APP_INFO_RECORD_SIZE);
-    buf[0] = 1;                                   /* valid */
-    buf[1] = ctx->fullscreen ? 1 : 0;             /* fullscreen */
+    memset(&buf, 0, sizeof(buf));
+    buf.valid = 1;
+    buf.fullscreen = ctx->fullscreen ? 1 : 0;
     /* vm_type: mruby=1 lua=2 basic=3 native=4 micropython=5 wasm=6
-       (matches the base_spinel APP_INFO_VM_TYPES mapping). */
+       (matches the kernel base's APP_INFO_VM_TYPES mapping). */
     switch (ctx->vm_type) {
-        case FMRB_VM_TYPE_MRUBY:       buf[2] = 1; break;
-        case FMRB_VM_TYPE_LUA:         buf[2] = 2; break;
-        case FMRB_VM_TYPE_BASIC:       buf[2] = 3; break;
-        case FMRB_VM_TYPE_MICROPYTHON: buf[2] = 5; break;
-        case FMRB_VM_TYPE_WASM:        buf[2] = 6; break;
-        default:                       buf[2] = 4; break;  /* native */
+        case FMRB_VM_TYPE_MRUBY:       buf.vm_type = 1; break;
+        case FMRB_VM_TYPE_LUA:         buf.vm_type = 2; break;
+        case FMRB_VM_TYPE_BASIC:       buf.vm_type = 3; break;
+        case FMRB_VM_TYPE_MICROPYTHON: buf.vm_type = 5; break;
+        case FMRB_VM_TYPE_WASM:        buf.vm_type = 6; break;
+        default:                       buf.vm_type = 4; break;  /* native */
     }
-    buf[3] = (uint8_t)ctx->load_mode;             /* load_mode */
-    spx_pack_name(buf + 4, 32, ctx->app_name);    /* name */
+    buf.load_mode = (uint8_t)ctx->load_mode;
+    spx_pack_name(buf.name, (int)sizeof(buf.name), ctx->app_name);
     if (ctx->load_mode == FMRB_LOAD_MODE_FILE && ctx->load_data) {
-        spx_pack_name(buf + 36, 128, (const char *)ctx->load_data);  /* path */
+        spx_pack_name(buf.path, (int)sizeof(buf.path), (const char *)ctx->load_data);
     } else if (ctx->load_mode == FMRB_LOAD_MODE_BYTECODE && ctx->filepath[0] != '\0') {
         /* a built-in app's builtin_path (default/transfer) */
-        spx_pack_name(buf + 36, 128, ctx->filepath);
+        spx_pack_name(buf.path, (int)sizeof(buf.path), ctx->filepath);
     }
-    buf[164] = ctx->fullscreen_switchable ? 1 : 0;
+    buf.fullscreen_switchable = ctx->fullscreen_switchable ? 1 : 0;
     /* headless (default_window_mode = "background"): no canvas, so no
        start indicator and no fullscreen hand-over. */
-    buf[165] = ctx->headless ? 1 : 0;
+    buf.headless = ctx->headless ? 1 : 0;
     /* expected_stop: this app was asked to end (a kill, or its own stop), as
        opposed to dying. Read at exit, before the slot is reaped. */
-    buf[166] = ctx->expected_stop ? 1 : 0;
-    *sp_ctx_ffi_bin_len() = FMRB_SPX_APP_INFO_RECORD_SIZE;
-    return (const char *)buf;
+    buf.expected_stop = ctx->expected_stop ? 1 : 0;
+    *sp_ctx_ffi_bin_len() = (int)sizeof(buf);
+    return (const char *)&buf;
 }
 
 const char *fmrb_spx_last_error(void)
 {
     /* :binstr return; empty string when there is no error (Ruby returns nil). */
-    FMRB_EXT_RAM_BSS_ATTR static uint8_t buf[FMRB_SPX_LAST_ERROR_RECORD_SIZE];
+    FMRB_EXT_RAM_BSS_ATTR static fmrb_spx_kernel_last_error_t buf;
     *sp_ctx_ffi_bin_len() = 0;
 
     const char *name = fmrb_app_get_last_error_name();
@@ -329,11 +329,10 @@ const char *fmrb_spx_last_error(void)
     if (!name || name[0] == '\0') {
         return "";
     }
-    memset(buf, 0, FMRB_SPX_LAST_ERROR_RECORD_SIZE);
-    spx_pack_name(buf + 0, 64, name);
-    spx_pack_name(buf + 64, 112, msg);
-    *sp_ctx_ffi_bin_len() = FMRB_SPX_LAST_ERROR_RECORD_SIZE;
-    return (const char *)buf;
+    spx_pack_name(buf.name, (int)sizeof(buf.name), name);
+    spx_pack_name(buf.error, (int)sizeof(buf.error), msg);
+    *sp_ctx_ffi_bin_len() = (int)sizeof(buf);
+    return (const char *)&buf;
 }
 
 /* Single-app boot: system_conf boot_mode / startup_app_retries / startup_app,
@@ -477,7 +476,7 @@ int fmrb_spx_sync_file_count(void)
 
 const char *fmrb_spx_sync_file_entry(int index)
 {
-    FMRB_EXT_RAM_BSS_ATTR static uint8_t buf[2 * FMRB_SYNC_FILE_PATH_MAX];
+    FMRB_EXT_RAM_BSS_ATTR static char buf[2 * FMRB_SYNC_FILE_PATH_MAX];
     *sp_ctx_ffi_bin_len() = 0;
 
     fmrb_sync_file_entry_t entries[FMRB_SPX_SYNC_MAX_ENTRIES];

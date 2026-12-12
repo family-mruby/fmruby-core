@@ -27,9 +27,10 @@
 #     components/fmrb_common/include/fmrb_gen/fmrb_boundary_wasm.inc   WAMR raw natives
 #     components/fmrb_common/include/fmrb_gen/fmrb_boundary_spx.inc  R Spinel adaptors (results as bytes)
 #     components/fmrb_common/include/fmrb_gen/fmrb_boundary_stub.inc   stand-in bodies (wamr_poc host)
-#     components/fmrb_common/include/fmrb_gen/fmrb_spx_records.h       the Spinel FFI shim's records (spx_records.rb)
+#     components/fmrb_common/include/fmrb_gen/fmrb_spx_records.h       the Spinel FFI shims' records (spx_records.rb)
 #     main/ruby/spinel/fmrb_gen/fmrb_boundary_ffi.rb                 R Spinel ffi_func
 #     main/ruby/spinel/fmrb_gen/fmrb_boundary_wrap.rb                R Spinel methods that only pass on
+#     main/ruby/spinel/fmrb_gen/fmrb_kernel_records.rb                 the Spinel kernel's record readers
 #   the SDK, committed (checked by --check)
 #     sdk/c/fmrb_boundary.h                                            C header (the reference)
 #     sdk/boundary.json                                                the boundary as data (below)
@@ -117,7 +118,8 @@ OUTPUTS = {
   'fmrb_boundary_stub.inc.erb' => File.join(FW_DIR, 'fmrb_boundary_stub.inc'),
   'fmrb_boundary_ffi.rb.erb' => File.join(ROOT, 'main/ruby/spinel/fmrb_gen/fmrb_boundary_ffi.rb'),
   'fmrb_boundary_wrap.rb.erb' => File.join(ROOT, 'main/ruby/spinel/fmrb_gen/fmrb_boundary_wrap.rb'),
-  'fmrb_spx_records.h.erb' => File.join(FW_DIR, 'fmrb_spx_records.h')
+  'fmrb_spx_records.h.erb' => File.join(FW_DIR, 'fmrb_spx_records.h'),
+  'fmrb_kernel_records.rb.erb' => File.join(ROOT, 'main/ruby/spinel/fmrb_gen/fmrb_kernel_records.rb')
 }.freeze
 # The templates that get the Ruby-only functions too (MARK_RUBY); the rest of
 # OUTPUTS, SDK_OUTPUTS, the manifest and the ABI hash leave them out.
@@ -617,21 +619,30 @@ end
 
 # The lines of a reader's body: the call into buf, the nil check, the Hash
 # (or the loop making the Array of them).
-def spinel_record_body(call, size, reads, nilable: false, list: false)
+def spinel_record_body(call, size, reads, nilable: false, list: false, locals: [], guards: [])
+  at = ->(expr, off) { expr.include?('%s') ? format(expr, off) : expr }
   hash = lambda do |base, indent|
     ["#{indent}{"] +
-      reads.map { |name, off, expr| "#{indent}  #{name}: #{format(expr, base ? "#{base} + #{off}" : off.to_s)}," } +
+      reads.map { |name, off, expr| "#{indent}  #{name}: #{at.call(expr, base ? "#{base} + #{off}" : off.to_s)}," } +
       ["#{indent}}"]
+  end
+  local_lines = lambda do |base, indent|
+    locals.map { |v, off, expr| "#{indent}#{v} = #{at.call(expr, base ? "#{base} + #{off}" : off.to_s)}" }
   end
   lines = ["buf = #{call}"]
   if list
     lines << "count = buf.bytesize / #{size}" << 'list = []' << 'i = 0' << 'while i < count' <<
       "  b = i * #{size}"
+    lines.concat(local_lines.call('b', '  '))
     h = hash.call('b', '  ')
     h[0] = "  list << {"
     lines.concat(h) << '  i += 1' << 'end' << 'list'
   else
-    lines << "return nil if buf.bytesize < #{size}" if nilable
+    if nilable
+      lines << "return nil if buf.bytesize < #{size}" +
+               guards.map { |off| " || buf.getbyte(#{off}) == 0" }.join
+    end
+    lines.concat(local_lines.call(nil, ''))
     lines.concat(hash.call(nil, ''))
   end
   lines
@@ -641,15 +652,20 @@ end
 SPX_FIELD = { u8: ['uint8_t', 1, 'buf.getbyte(%s)'], u16: ['uint16_t', 2, 'SpxBytes.u16(buf, %s)'],
               u32: ['uint32_t', 4, 'SpxBytes.u32(buf, %s)'], i16: ['int16_t', 2, 'SpxBytes.i16(buf, %s)'],
               i32: ['int32_t', 4, 'SpxBytes.i32(buf, %s)'], bool: ['uint8_t', 1, 'buf.getbyte(%s) != 0'] }.freeze
-SpxRec = Struct.new(:klass, :singleton, :head, :name, :ctype, :size, :c_fields, :reads, :spec)
+SpxRec = Struct.new(:klass, :singleton, :head, :name, :ctype, :size, :c_fields, :reads, :spec, :locals, :guards,
+                    :defines)
 
-def spx_records
+# SPX_RECORDS (the app shim's), or SPX_KERNEL_RECORDS (the kernel's, B7).
+def spx_records(which = :app)
   require_relative 'spx_records'
-  SPX_RECORDS.map do |spec|
+  (which == :kernel ? SPX_KERNEL_RECORDS : SPX_RECORDS).map do |spec|
     m = spec[:method].match(/\A(\w+)([.#])(\w+)(\(.*\))?\z/) or abort "spx_records.rb: #{spec[:method]}?"
     off = 0
     c_fields = []
     reads = []
+    locals = []
+    guards = []
+    defines = []
     spec[:fields].each_with_index do |(name, kind, width), i|
       opts = width.is_a?(Hash) ? width : {}
       width = nil if width.is_a?(Hash)
@@ -661,17 +677,38 @@ def spx_records
       when :pad
         c_fields << "uint8_t _pad#{i}[#{width}]"
         off += width
+      when :bits
+        c_fields << "uint8_t #{name}"
+        locals << [name, off, 'buf.getbyte(%s)']
+        opts.fetch(:bits).each do |key, mask|
+          reads << [key, off, format("(#{name} & 0x%02X) != 0", mask)]
+          defines << [format('%s_%s', opts.fetch(:cflag), key.to_s.upcase), format('0x%02X', mask)]
+        end
+        off += 1
       else
         ct, size, expr = SPX_FIELD.fetch(kind) { abort "spx_records.rb: #{spec[:method]}: #{kind}?" }
         c_fields << "#{ct} #{name}"
         expr = "#{opts[:conv]}(#{expr})" if opts[:conv]
-        reads << [name, off, expr]
+        if opts[:guard]
+          abort "spx_records.rb: #{spec[:method]}: guard #{name} without nil: true" unless spec[:nil] && kind == :u8
+          guards << off
+        elsif opts[:local]
+          locals << [opts[:local], off, expr]
+          reads << [name, off, opts.fetch(:expr)]
+        else
+          reads << [name, off, expr]
+        end
         off += size
       end
     end
     SpxRec.new(m[1], m[2] == '.', "def #{m[2] == '.' ? 'self.' : ''}#{m[3]}#{m[4]}", m[3], spec[:ctype], off,
-               c_fields, reads, spec)
+               c_fields, reads, spec, locals, guards, defines)
   end
+end
+
+def spx_record_body(r)
+  (r.spec[:pre] || []) + spinel_record_body(r.spec[:call], r.size, r.reads, nilable: r.spec[:nil], list: r.spec[:list],
+                                                                           locals: r.locals, guards: r.guards)
 end
 
 # tools/boundary/spx_records.rb's SPX_PASS (doc/app_base_unify B6): [klass,
@@ -758,9 +795,7 @@ def spinel_wrappers(table)
             'tools/boundary/spx_records.rb, which writes it (delete the hand-written copy)'
     end
     abort "boundary: spx_records.rb: no class #{r.klass} in the Spinel sources" unless kinds.key?(r.klass)
-    body = (r.spec[:pre] || []) + spinel_record_body(r.spec[:call], r.size, r.reads, nilable: r.spec[:nil],
-                                                                                   list: r.spec[:list])
-    out["#{kinds[r.klass]} #{r.klass}"] << [r.head, body, "#{r.ctype} (tools/boundary/spx_records.rb)"]
+    out["#{kinds[r.klass]} #{r.klass}"] << [r.head, spx_record_body(r), "#{r.ctype} (tools/boundary/spx_records.rb)"]
   end
   spx_pass.each do |r|
     key = "#{r.klass}#{r.singleton ? '.' : '#'}#{r.name}"
@@ -770,6 +805,26 @@ def spinel_wrappers(table)
     end
     abort "boundary: spx_records.rb: no class #{r.klass} in the Spinel sources" unless kinds.key?(r.klass)
     out["#{kinds[r.klass]} #{r.klass}"] << [r.head, r.body, 'tools/boundary/spx_records.rb (SPX_PASS)']
+  end
+  out
+end
+
+# The Spinel kernel's record readers (tools/boundary/spx_records.rb's
+# SPX_KERNEL_RECORDS, doc/app_base_unify B7): { "class FmrbKernel" => [[head,
+# body, note], ...] }. A reader the kernel base still writes by hand stops it.
+SPINEL_KERNEL_BASE = File.join(ROOT, 'main/ruby/spinel/fmrb_kernel_base_spinel.rb')
+
+def kernel_wrappers
+  src = File.read(SPINEL_KERNEL_BASE)
+  out = Hash.new { |h, k| h[k] = [] }
+  spx_records(:kernel).each do |r|
+    abort "boundary: spx_records.rb: #{r.spec[:method]}: the kernel's are FmrbKernel instance methods" \
+      unless r.klass == 'FmrbKernel' && !r.singleton
+    if src.match?(/^\s*def #{Regexp.escape(r.name)}\b/)
+      abort "boundary: FmrbKernel##{r.name} is written by hand in #{SPINEL_KERNEL_BASE.sub("#{ROOT}/", '')}; " \
+            'tools/boundary/spx_records.rb (SPX_KERNEL_RECORDS) writes it (delete the hand-written copy)'
+    end
+    out["class #{r.klass}"] << [r.head, spx_record_body(r), "#{r.ctype} (tools/boundary/spx_records.rb)"]
   end
   out
 end
@@ -806,8 +861,11 @@ def render(template, table, ja: true)
   ERB.new(File.read(File.join(TEMPLATE_DIR, template)), trim_mode: '-')
      .result_with_hash(funcs: funcs, hooks: table.hooks, records: table.records.values,
                        hook_records: table.hook_records.values, abi_hash: abi_hash(pub), ja: ja,
-                       wrappers: template == 'fmrb_boundary_wrap.rb.erb' ? spinel_wrappers(table) : nil,
-                       spx_records: template == 'fmrb_spx_records.h.erb' ? spx_records : nil)
+                       wrappers: case template
+                                 when 'fmrb_boundary_wrap.rb.erb' then spinel_wrappers(table)
+                                 when 'fmrb_kernel_records.rb.erb' then kernel_wrappers
+                                 end,
+                       spx_records: template == 'fmrb_spx_records.h.erb' ? spx_records + spx_records(:kernel) : nil)
 end
 
 # ---------------------------------------------------------------- boundary.json

@@ -34,6 +34,9 @@ parts = [
   const_rb,
   File.join(SPINEL_DIR, "msgpack_pure.rb"),
   File.join(SPINEL_DIR, "fmrb_kernel_base_spinel.rb"),
+  # The record readers tools/boundary/gen.rb writes (boundary:gen, which
+  # spinel:gen and regress:spinel run first; doc/app_base_unify B7).
+  File.join(SPINEL_DIR, "fmrb_gen", "fmrb_kernel_records.rb"),
   *mixins,
   File.join(KERNEL_DIR, "fmrb_kernel.rb"),
 ]

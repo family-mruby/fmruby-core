@@ -123,3 +123,39 @@ SPX_PASS = [
   { method: 'FmrbSystem.ble_settings_window(seconds)' },
   { method: 'FmrbSystem.ble_settings_left' }
 ].freeze
+
+# The records the Spinel kernel reads from main/kernel/fmrb_spx_kernel.c
+# (FmrbSpx; doc/app_base_unify B7), in the same form as SPX_RECORDS. gen.rb
+# writes their C structs into the same header and the readers into
+# main/ruby/spinel/fmrb_gen/fmrb_kernel_records.rb, which
+# tools/spinel/gen_kernel_combined.rb puts right after
+# fmrb_kernel_base_spinel.rb (class FmrbKernel reopened). Three more field
+# options, which only these use:
+#
+#   [:flags, :bits, { bits: { key: mask, ... }, cflag: 'PREFIX' }]
+#            one byte read into the local flags, each key (mask & flags) != 0;
+#            the C header gets #define PREFIX_KEY mask
+#   guard: true
+#            not in the Hash: nil also when the byte is 0 (a valid byte)
+#   local: 'v', expr: '...'
+#            the value read into the local v first, the Hash gets expr
+SPX_KERNEL_RECORDS = [
+  { method: 'FmrbKernel#_get_window_list', call: 'FmrbSpx.fmrb_spx_windows_snapshot', list: true,
+    ctype: 'fmrb_spx_kernel_window_t',
+    fields: [[:pid, :u8], [:z_order, :u8],
+             [:flags, :bits, { bits: { fullscreen: 0x01, resizable: 0x02, frameless: 0x04 },
+                               cflag: 'FMRB_SPX_WIN_FLAG' }],
+             [:drag, :u8], [:x, :u16], [:y, :u16], [:width, :u16], [:height, :u16],
+             [:min_width, :u16], [:min_height, :u16], [:app_name, :name, 32]] },
+  # vm_type: the index into FmrbKernel::APP_INFO_VM_TYPES the shim writes.
+  { method: 'FmrbKernel#_get_app_info(pid)', call: 'FmrbSpx.fmrb_spx_app_info_snapshot(pid)', nil: true,
+    ctype: 'fmrb_spx_kernel_app_info_t',
+    fields: [[:valid, :u8, { guard: true }], [:fullscreen, :bool],
+             [:vm_type, :u8, { local: 'vm_idx',
+                               expr: 'vm_idx < APP_INFO_VM_TYPES.size ? APP_INFO_VM_TYPES[vm_idx] : :unknown' }],
+             [:load_mode, :u8], [:name, :name, 32], [:path, :name, 128],
+             [:fullscreen_switchable, :bool], [:headless, :bool], [:expected_stop, :bool]] },
+  { method: 'FmrbKernel#_get_last_error', call: 'FmrbSpx.fmrb_spx_last_error', nil: true,
+    ctype: 'fmrb_spx_kernel_last_error_t',
+    fields: [[:name, :name, 64], [:error, :name, 112]] }
+].freeze

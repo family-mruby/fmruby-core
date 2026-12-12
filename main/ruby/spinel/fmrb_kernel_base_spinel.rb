@@ -114,36 +114,8 @@ class FmrbKernel
   end
 
   # ---- window list ----
-  # Parse the packed window snapshot (48-byte records, layout in fmrb_spx.h)
-  # into the same Array-of-Hash structure the mruby C _get_window_list returns.
-  def _get_window_list
-    buf = FmrbSpx.fmrb_spx_windows_snapshot   # :binstr, N * 48 bytes
-    count = buf.bytesize / 48
-    list = []
-    return list if count <= 0
-    i = 0
-    while i < count
-      base = i * 48
-      flags = buf.getbyte(base + 2)
-      list << {
-        pid: buf.getbyte(base + 0),
-        z_order: buf.getbyte(base + 1),
-        fullscreen: (flags & 0x01) != 0,
-        resizable: (flags & 0x02) != 0,
-        frameless: (flags & 0x04) != 0,
-        drag: buf.getbyte(base + 3),
-        x: SpxBytes.u16(buf, base + 4),
-        y: SpxBytes.u16(buf, base + 6),
-        width: SpxBytes.u16(buf, base + 8),
-        height: SpxBytes.u16(buf, base + 10),
-        min_width: SpxBytes.u16(buf, base + 12),
-        min_height: SpxBytes.u16(buf, base + 14),
-        app_name: SpxBytes.read_name(buf, base + 16, 32)
-      }
-      i += 1
-    end
-    list
-  end
+  # _get_window_list: generated (fmrb_gen/fmrb_kernel_records.rb, from
+  # tools/boundary/spx_records.rb), an Array of Hashes as the mruby C one.
 
   # ---- focus / z-order / geometry ----
   def _set_hid_target(pid);           FmrbSpx.fmrb_spx_set_hid_target(pid) == 0; end
@@ -205,40 +177,13 @@ class FmrbKernel
   end
 
   # ---- app info ----
-  # Packed record (fmrb_spx_app_info_snapshot):
-  #   0: valid(1)  1: fullscreen(1)  2: vm_type(1)  3: load_mode(1)
-  #   4: name (32, NUL-pad)  36: path (128, NUL-pad)
-  #   164: fullscreen_switchable(1)  165: headless(1)  166: expected_stop(1)
-  # Byte 2 -> vm_type symbol, indexed by the value fmrb_spx_kernel.c writes.
+  # _get_app_info(pid): generated (fmrb_gen/fmrb_kernel_records.rb). Its
+  # vm_type byte -> symbol, indexed by the value fmrb_spx_kernel.c writes.
   # Keep in step with fmrb_vm_type_t when a VM type is added.
   APP_INFO_VM_TYPES = [:unknown, :mruby, :lua, :basic, :native, :micropython, :wasm]
 
-  def _get_app_info(pid)
-    buf = FmrbSpx.fmrb_spx_app_info_snapshot(pid)   # :binstr, 167 bytes or ""
-    return nil if buf.bytesize == 0 || buf.getbyte(0) == 0
-    vm_idx = buf.getbyte(2)
-    vm_sym = vm_idx < APP_INFO_VM_TYPES.size ? APP_INFO_VM_TYPES[vm_idx] : :unknown
-    {
-      fullscreen: buf.getbyte(1) != 0,
-      vm_type: vm_sym,
-      load_mode: buf.getbyte(3),
-      name: SpxBytes.read_name(buf, 4, 32),
-      path: SpxBytes.read_name(buf, 36, 128),
-      fullscreen_switchable: buf.getbyte(164) != 0,
-      headless: buf.getbyte(165) != 0,
-      expected_stop: buf.getbyte(166) != 0
-    }
-  end
-
   # ---- errors / led ----
-  def _get_last_error
-    buf = FmrbSpx.fmrb_spx_last_error   # :binstr, 176 bytes or ""
-    return nil if buf.bytesize == 0
-    # name NUL error (two NUL-separated fields)
-    name = SpxBytes.read_name(buf, 0, 64)
-    err = SpxBytes.read_name(buf, 64, 112)
-    { name: name, error: err }
-  end
+  # _get_last_error: generated (fmrb_gen/fmrb_kernel_records.rb).
 
   # ---- single-app boot (system_conf boot_mode) ----
   def _boot_mode
