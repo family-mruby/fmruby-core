@@ -182,7 +182,7 @@ sim・端末の system_conf には `zenoh_router` が無いので、1・3・4 �
 - 1 つのブラウザ (同じ種類・同じプロファイル) で同じ ID が 2 つ網に入らないよう、/home と同じ Web Locks
   (`fmrb-home`) で決める。**2 つ目のタブは、保存しない使い捨ての ID** (毎回新しい `wasm-<16 進 6 桁>`) で網に入る。
   2 つ目のタブは /home も保存されない使い捨ての機械なので、ID もそれに揃えた。枠には
-  `node wasm-xxxxxx (this tab only)` と出る。1 つ目のタブを閉じた後に開いたタブは、保存してある ID を使う。
+  `node wasm-xxxxxx (second tab)` と出る。1 つ目のタブを閉じた後に開いたタブは、保存してある ID を使う。
 - 別のブラウザ・別のプロファイル・シークレットウィンドウは、それぞれ別の ID になる。保存を断るブラウザでは
   タブの間だけの ID になる (枠に `not kept` と出る)。
 - 同じ ID の重複 (同じ店を共有する 2 つの機械、`config.toml` の `node` の書き間違い) を網の上で確かめる
@@ -190,13 +190,13 @@ sim・端末の system_conf には `zenoh_router` が無いので、1・3・4 �
 - **リンクが ID を決めることがある (G1.5)**。asterism-console の「Open the browser build」で開いたリンクは、
   フラグメントに `zenoh_node=<ID>` を持つ (ユーザに結び付いた `wasm-<名前>`、2 つ目は `wasm-<名前>_2`)。その回は
   どのタブでもこの ID を使い、保存しない (保存してある ID はそのまま。リンクなしで開けば元の ID)。枠には
-  `node wasm-alice (from the link, this visit)` と出る。ノードの ID に使えない形 (`[A-Za-z0-9][A-Za-z0-9._-]{0,62}`
+  `node wasm-alice (from the link)` と出る。ノードの ID に使えない形 (`[A-Za-z0-9][A-Za-z0-9._-]{0,62}`
   に合わない) は無視する。`config.toml` に `node` があればそちらが勝つ (アプリの決まりの順のまま)。
 - **合言葉があってノードの ID が無いリンクは断る (2026-10-14)**。console の管理する網では、ID は console が
   アカウントのハンドルから決め、console のリンクはどれも合言葉とノードの ID を両方持つ (asterism-console 0.1.2)。
   合言葉だけのリンク (手で作ったもの、古い console のもの。古い形の `?zenoh_pass=` も同じ) で開くと、ページは
   機械を起動せず (合言葉も使わない)、画面に「console から開き直して」と出す。Network の枠は
-  `node: none (the link has a pass but no node ID; not connecting)`。合言葉の無いページ (console の無い網: 家の
+  `node: none`。合言葉の無いページ (console の無い網: 家の
   LAN の zenohd、手元のルータ、公開の studio) は今どおり自分の `wasm-<16 進 6 桁>` を使う
   (report/console_node.md)。
 - **部屋のリンクでは、door が渡す席の ID を使う (G2b、2026-10-16)**。部屋にはアカウントが無く、部屋の全員が同じ鍵を
@@ -255,11 +255,11 @@ https://<ブラウザ版の置き場>/index.html?zenoh=ws/router.example.org:744
   入口 (door) へつなぐ (`wss://` のときだけ。合言葉は付けない)。ページのすべてのセッションのキーに前置き
   `room/<枠>` が付く (picoruby-asterism-zenoh の名前空間。`Module.zenohNamespace` から
   `picoruby_zenoh_default_namespace()` で渡す)。アプリは今のキー (`asterism/...`) のまま部屋の中だけで動く。
-- Network の枠の見出しの下に `Room 01 until <時刻>: keys under room/01/, ...`、状態の行に `running in room 01 (until ...)` と
+- Network の枠の見出しの下に `Room 01 until <時刻>`、状態の行に `running in room 01 (until ...)` と
   出る。
 - 期限の過ぎた鍵・読めない鍵のリンクは、機械を起動せず「This room has ended」「This room link is broken」と出す。
 - 部屋が閉じられる・期限が来ると、door が接続を切り、つなぎ直しは 410 で断られる。ページは 10 回続けて失敗すると
-  諦め、状態の行に「the room may have closed or ended」と出す。
+  諦め、状態の行に「not connected after 10 tries; ask for a new link」と出す。
 - **席 (G2b、asterism-console 0.3.0 から)**: ページは部屋ごとの秘密 (16 バイトの乱数、32 桁の 16 進) を一度作って
   localStorage の `fmrb_room_secret_<部屋の ID>` に残す。機械を起動する前に `POST https://<host>:<port>/room/seat`
   (本文 `{"t": <鍵>, "s": <秘密>}`、`Content-Type: text/plain`、`cache: "no-store"`、`referrerPolicy: "no-referrer"`。
@@ -271,7 +271,7 @@ https://<ブラウザ版の置き場>/index.html?zenoh=ws/router.example.org:744
   引数・機械のファイル・記録のどこにも出さない (POST の本文と最初の 1 通だけ)。
 - 席を取れないときは機械を起動せず、理由を出す: 409「Every seat in this room is taken.」(クリックで取り直す)、410
   「This room has ended or was closed.」、403「The room's door refused this link.」、404・405「The room's server is too
-  old for this page」(0.3.0 より前の console。古いサーバには対応しない)。`https://` でないページ・手元のルータ
+  old」(0.3.0 より前の console。古いサーバには対応しない)。`https://` でないページ・手元のルータ
   (ループバック) では部屋を使えない (door を通らないため) と出す。
 - door の閉じる符号: 4403 (その秘密に席が無い) なら席を取り直し、同じ ID ならつなぎ直す。別の ID になったら
   (長く離れている間に席が別のページに渡った、など) 動いている機械はその ID を使えないので、つなぎ直しをやめて

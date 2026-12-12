@@ -390,13 +390,14 @@
       <input id="router-input" type="text" spellcheck="false"
              autocomplete="off" placeholder="ws/localhost:7449 (as shipped)">
     </div>
-    <p class="note" id="router-note">used from the next start; ?zenoh= in the URL overrides it once</p>
+    <p class="note" id="router-note"></p>
   </section>
 </div>
 <details id="about">
   <summary>How to use it</summary>
   <ul>
-    <li><b>Click the screen</b> to switch the machine on. Mouse and keyboard
+    <li><b>Click the screen</b> to switch the machine on (on a first visit
+      the page reloads itself once to become cross-origin isolated). Mouse and keyboard
       work while it has focus; the top-left menu has the launcher and the
       editor.</li>
     <li><b>Sound</b> starts only after that first click.</li>
@@ -406,17 +407,36 @@
       (where the launcher looks for your apps), and your settings. None of it
       leaves this browser.</li>
     <li><b>Not kept:</b> everything else, <code>/tmp</code> above all. A
-      private window keeps nothing, and a browser may reclaim the space after
-      a long absence.</li>
+      private window, or a browser that refuses storage, keeps nothing after
+      the tab closes. A browser may reclaim the space after a long absence,
+      unless <b>Your files</b> says <i>protected</i>.</li>
     <li><b>Backup:</b> <b>Download</b> saves your work and settings as one
       file; <b>Restore</b> puts them back, here or in another browser.
       <b>Erase</b> clears both, and puts every setting back to its default.</li>
     <li><b>Two tabs:</b> only the first one saves.</li>
     <li><b>Network:</b> Asterism apps reach a Zenoh router over WebSocket
       (<code>ws/&lt;host&gt;:&lt;port&gt;</code>). From an https page that is
-      <code>wss://</code>, except to this computer. This browser joins as
-      the node shown in the panel; a second tab joins under a name of its
-      own that is not kept.</li>
+      <code>wss://</code>, except to this computer. A router typed in the
+      panel is used from the next start; <code>?zenoh=</code> in the address
+      overrides it for one visit. The connection opens when an Asterism app
+      uses it (Receiving, for one). This browser joins as the node shown in
+      the panel; a second tab, or a browser that refuses storage, joins under
+      a name of its own that is not kept.</li>
+    <li><b>A link from the Console:</b> it carries a pass and the node to
+      join as, for that visit only (neither is kept, and the pass goes only
+      over <code>wss://</code>). A link with a pass but no node is refused.
+      The router's door takes the pass when the page opens; it is refused
+      when it has expired, was revoked, or another page took it -- then open
+      the page again from the Console. While the router checks the page's
+      node against your certificate (<i>checked as</i>), files can go;
+      on the shared connection (another name, or a newer page from the
+      Console took the node over) they cannot.</li>
+    <li><b>A room link:</b> the page joins the room until the time shown and
+      takes a seat, whose node it uses; the apps' keys go under
+      <code>room/&lt;slot&gt;/</code>. The room's key is not kept and goes only
+      over <code>wss://</code>, so a room needs an https page and a router
+      that is not this computer. One seat per browser: a newer tab takes it,
+      and reloading takes it back.</li>
     <li><b>Look:</b> <b>CRT</b> draws the screen like a picture tube
       (scanlines, the grille, glow, a curved glass, the colour bleed of a
       composite signal, flicker and noise); each effect has its own

@@ -118,20 +118,16 @@ function claimPassAt(url, WS, done, waitMs, giveUpMs) {
   timer = setTimeout(() => finish(opened), giveUpMs);
 }
 
-// Why the pass did not get this page in: expired (past until), refused
-// (before it), or either (a link without until).
+// The pass did not get this page in: expired (past until) or refused (the
+// reasons are in the page's "How to use it").
 function passTroubleText(until, nowMs) {
   const again = '; open the page again from the Console';
   if (until && nowMs >= until * 1000) {
     const at = new Date(until * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit',
                                                            minute: '2-digit', second: '2-digit' });
-    return 'the pass in this link expired at ' + at + again;
+    return 'pass expired at ' + at + again;
   }
-  if (until) {
-    return 'the door refused this page\'s pass (another page may have taken it, or it was revoked)' + again;
-  }
-  return 'the door refused this page\'s pass (it may have expired, another page may have taken it, ' +
-    'or it was revoked)' + again;
+  return 'pass refused' + again;
 }
 // ---- pass claim: end ----
 
@@ -190,8 +186,7 @@ const ROOM_REFUSED_TEXT = !ROOM_KEY ? '' :
 
 const PASS_WITHOUT_NODE = !ROOM_KEY && !!ZENOH_PASS && !LINK_NODE;
 const PASS_WITHOUT_NODE_TEXT =
-  'This link has a pass but no node ID, so the page does not connect. ' +
-  'Open the browser build again from the console (Browser passes).';
+  'This link has a pass but no node ID. Open the page again from the Console (Browser passes).';
 // The page does not start for these links (the overlay says why).
 const LINK_REFUSED = PASS_WITHOUT_NODE || !!ROOM_REFUSED_TEXT;
 const LINK_REFUSED_TEXT = ROOM_REFUSED_TEXT || PASS_WITHOUT_NODE_TEXT;
@@ -1228,12 +1223,12 @@ function setLook(look) {
         crtView = FmrbCrt.create(crtCanvas);
       }
       if (!crtView) {
-        lookUnavailable('not available in this browser (no WebGL2)');
+        lookUnavailable('unavailable (no WebGL2)');
         return false;
       }
     }
     if (crtView.lost) {
-      lookUnavailable('the graphics context was lost; reload the page');
+      lookUnavailable('graphics context lost; reload the page');
       return false;
     }
     crt = crtView;
@@ -1305,8 +1300,7 @@ applyZoom();
 // coi-serviceworker installs itself and reloads once, and the second load is
 // isolated; if it still is not, the page cannot run and this is why.
 if (typeof crossOriginIsolated !== 'undefined' && !crossOriginIsolated) {
-  statusLine.textContent =
-    'waiting for cross-origin isolation (the page reloads itself once)';
+  statusLine.textContent = 'waiting for cross-origin isolation';
 } else {
   statusLine.textContent = 'ready';
 }
@@ -1366,9 +1360,8 @@ moduleConfig.arguments = [];
     moduleConfig.zenohRoom = ROOM.key;
     moduleConfig.zenohNamespace = ROOM_NAMESPACE;
     moduleConfig.zenohGaveUp = (fails) => {
-      statusLine.textContent = `room ${ROOM.slot}: ${fails} tries to connect again failed; the room may have ` +
-        'closed or ended (ask for a new link)';
-      showRoomState(' -- not connected (the room may have closed)');
+      statusLine.textContent = `room ${ROOM.slot}: not connected after ${fails} tries; ask for a new link`;
+      showRoomState(' -- not connected');
     };
   } else if (ZENOH_PASS && !PASS_WITHOUT_NODE) {
     moduleConfig.zenohPass = ZENOH_PASS;
@@ -1380,8 +1373,8 @@ moduleConfig.arguments = [];
     // because the pass has closed.
     // Unless this page took it at load, the same reasoning as the claim's.
     moduleConfig.zenohGaveUp = (fails) => {
-      statusLine.textContent = `the network: ${fails} tries to connect again failed; ` +
-        (passClaim === 'ok' ? 'the pass may have closed (open the page again from the console for a new one)'
+      statusLine.textContent = `the network: not connected after ${fails} tries; ` +
+        (passClaim === 'ok' ? 'open the page again from the Console'
                             : passTroubleText(PASS_UNTIL, Date.now()));
     };
   }
@@ -1653,9 +1646,8 @@ function roomSeatElsewhere() {
 // This tab gives the seat up to the newer tab: no more tries.
 function giveRoomSeatUp(mod) {
   mod.zenohRoomStop = true;
-  statusLine.textContent = 'room ' + ROOM.slot + ': not connected: the room was opened in another tab of this ' +
-    'browser, which has this seat now. Reload this page to take it back.';
-  showRoomState(' -- open in another tab (reload to take the seat back)');
+  statusLine.textContent = 'room ' + ROOM.slot + ': not connected: the seat is in another tab; reload to take it back';
+  showRoomState(' -- seat in another tab');
 }
 
 // Where the room's door takes seat requests: the router of the link (?zenoh=,
@@ -1712,7 +1704,7 @@ async function takeSeat() {
     case 403: return { error: 'The room\'s door refused this link. Ask for the link again.' };
     case 429: return { error: 'Too many tries at the room\'s door; wait a minute.', retry: true };
     case 404: case 405:
-      return { error: 'The room\'s server is too old for this page (it has no seats). Ask whoever runs it to update.' };
+      return { error: 'The room\'s server is too old (no seats). Ask whoever runs it to update.' };
     default: return { error: 'The room\'s door answered ' + res.status + '.', retry: true };
   }
 }
@@ -1735,9 +1727,9 @@ function reseat(mod) {
   reseating = takeSeat().then((got) => {
     if (got.node && got.node === nodeId) return;
     mod.zenohRoomStop = true;
-    const why = got.node ? 'the room\'s door no longer holds this page\'s seat.' : got.error;
+    const why = got.node ? 'the seat was lost.' : got.error;
     statusLine.textContent = 'room ' + ROOM.slot + ': not connected: ' + why + ' Reload the page to take a seat again.';
-    showRoomState(' -- not connected (reload the page)');
+    showRoomState(' -- not connected');
   }).finally(() => {
     mod.zenohSeatWait = false;
     reseating = null;
@@ -1823,29 +1815,22 @@ function onDoorNotice(slot, notice) {
 // files); wait: no WebSocket yet, or none open now.
 function doorLine() {
   if (!ZENOH_PASS || ROOM || PASS_WITHOUT_NODE) return null;
-  const connect = ' (an Asterism app connects it, e.g. Receiving)';
   if ((passClaim === 'failed' || passClaim === 'expired') && !doorOpen) {
-    return ['refused', 'Router: ' + passTroubleText(PASS_UNTIL, Date.now()) + '.'];
+    return ['refused', 'Router: ' + passTroubleText(PASS_UNTIL, Date.now())];
   }
-  if (!doorState && passClaim === 'trying') return ['wait', 'Router: taking this page\'s pass at the door...'];
-  if (!doorState && passClaim === 'ok') {
-    return ['wait', 'Router: the pass is this page\'s; not connected yet' + connect];
-  }
-  if (!doorState) return ['wait', 'Router: not connected yet' + connect];
-  if (!doorOpen) return ['wait', 'Router: not connected now' + connect];
-  if (doorState.verified) {
-    return ['ok', 'Checked by the router: this page is ' + nodeId +
-      ' with your certificate (the console\'s door). Files can go.'];
-  }
+  if (!doorState && passClaim === 'trying') return ['wait', 'Router: taking the pass...'];
+  if (!doorState && passClaim === 'ok') return ['wait', 'Router: pass taken; not connected yet'];
+  if (!doorState) return ['wait', 'Router: not connected yet'];
+  if (!doorOpen) return ['wait', 'Router: not connected now'];
+  if (doorState.verified) return ['ok', 'Router: checked as ' + nodeId + '; files can go'];
   // The pass is someone else's (or this user's other name): the router binds
   // this page to that name, so it cannot act as the one it shows.
-  if (doorState.other) return ['shared', 'The door connected this page as ' + doorState.other + ', not as this ID: no files.'];
+  if (doorState.other) return ['shared', 'Router: connected as ' + doorState.other + ', not ' + nodeId + '; no files'];
   if (doorState.taken) {
-    return ['shared', 'Another page opened later from the console has taken over ' + nodeId +
-      '. This page is on the shared connection now: no files. Open it again from the console to send from here.'];
+    return ['shared', 'Router: ' + nodeId + ' taken over by a newer page; shared connection, no files. ' +
+      'Open the page again from the Console to send from here.'];
   }
-  return ['shared', 'Shared connection: the router does not check this name' +
-    (doorState.why ? ' (' + doorState.why + ')' : '') + '. No files.'];
+  return ['shared', 'Router: shared connection' + (doorState.why ? ' (' + doorState.why + ')' : '') + '; no files'];
 }
 
 // ---- the Network panel: the router, and the ID above -------------------
@@ -1856,7 +1841,6 @@ function doorLine() {
 const routerInput = document.getElementById('router-input');
 const routerNote = document.getElementById('router-note');
 const nodeStateEl = document.getElementById('node-state');
-const ROUTER_NOTE = 'used from the next start; ?zenoh= in the URL overrides it once';
 
 function storedRouter() {
   const v = readConfSettings().zenoh_router || '';
@@ -1866,12 +1850,12 @@ function storedRouter() {
 function showNetworkState() {
   if (nodeStateEl) {
     let text = nodeId ? 'node ' + nodeId : 'node: checking...';
-    if (ROOM) text = nodeId ? 'node ' + nodeId + ' (seat ' + roomSeat + ' in the room)' : 'node: the room gives a seat at start';
-    if (PASS_WITHOUT_NODE) text = 'node: none (the link has a pass but no node ID; not connecting)';
+    if (ROOM) text = nodeId ? 'node ' + nodeId + ' (seat ' + roomSeat + ')' : 'node: given at start';
+    if (PASS_WITHOUT_NODE) text = 'node: none';
     if (PASS_WITHOUT_NODE) { /* said above */ }
-    else if (nodeId && LINK_NODE && !ROOM) text += ' (from the link, this visit)';
-    else if (nodeId && !ROOM && homeWriter === false) text += ' (this tab only)';
-    else if ((nodeId || ROOM) && !nodeKept) text += ' (not kept: storage refused)';
+    else if (nodeId && LINK_NODE && !ROOM) text += ' (from the link)';
+    else if (nodeId && !ROOM && homeWriter === false) text += ' (second tab)';
+    else if ((nodeId || ROOM) && !nodeKept) text += ' (not kept)';
     nodeStateEl.textContent = text;
   }
   const doorEl = document.getElementById('door-state');
@@ -1892,20 +1876,16 @@ function showRoomState(extra) {
   const el = document.getElementById('room-state');
   if (!el) return;
   el.hidden = false;
-  el.textContent = 'Room ' + ROOM.slot + ' until ' + roomUntil() + ': keys under ' + ROOM_NAMESPACE +
-    '/, through the door with the room\'s key' + (extra || '');
+  el.textContent = 'Room ' + ROOM.slot + ' until ' + roomUntil() + (extra || '');
 }
 
 if (routerInput) {
   routerInput.value = storedRouter();
-  if (urlZenoh() && routerNote) {
-    routerNote.textContent = 'this visit: ' + urlZenoh() + ' (from the URL)';
-  }
-  if (ROOM && !LINK_REFUSED && routerNote) {
-    routerNote.textContent += '; room: set for this visit (not kept, sent on wss:// only)';
-  } else if (ZENOH_PASS && !PASS_WITHOUT_NODE && routerNote) {
-    routerNote.textContent += '; pass: set for this visit (not kept, sent on wss:// only)';
-  }
+  const visit = [];
+  if (urlZenoh()) visit.push('this visit: ' + urlZenoh() + ' (from the URL)');
+  if (ROOM && !LINK_REFUSED) visit.push('room: set for this visit');
+  else if (ZENOH_PASS && !PASS_WITHOUT_NODE) visit.push('pass: set for this visit');
+  if (routerNote) routerNote.textContent = visit.join('; ');
   routerInput.addEventListener('change', () => {
     const v = routerInput.value.trim();
     if (v && !ZENOH_RE.test(v)) {
@@ -1917,7 +1897,7 @@ if (routerInput) {
     else delete keys.zenoh_router;
     writeConfSettings(keys);
     routerSetHere = true;
-    routerNote.textContent = 'saved; ' + ROUTER_NOTE;
+    routerNote.textContent = 'saved; used from the next start';
   });
 }
 
@@ -1932,13 +1912,12 @@ function showStorageState() {
   let text;
   if (homeStore === 'persistent') {
     text = 'kept in this browser';
-    if (storageDurable === true) text += ', protected from eviction';
-    else if (storageDurable === false) text += ', but the browser may reclaim it';
+    if (storageDurable === true) text += ', protected';
+    else if (storageDurable === false) text += ', not protected';
   } else if (homeStore === 'second tab' || homeWriter === false) {
-    text = 'another tab has them open -- changes here are NOT saved';
+    text = 'NOT saved: open in another tab';
   } else {
-    text = 'not saved (this browser refuses storage; the tab keeps them only ' +
-           'while it is open)';
+    text = 'not saved: storage refused';
   }
   if (storageUsage) text += ' -- ' + storageUsage;
   storageStateEl.textContent = text;
@@ -2334,7 +2313,7 @@ function humanSize(n) {
 // can carry the pictures and music this is mostly going to be used for.
 function flushAndReport(prefix) {
   if (homeStore !== 'persistent' || !M) {
-    statusLine.textContent = prefix + ' (this browser is not keeping them)';
+    statusLine.textContent = prefix + ' (not kept)';
     return;
   }
   const t0 = performance.now();
@@ -2418,7 +2397,7 @@ async function restoreTarFile(file) {
   }
   flushAndReport('restored ' + got.files + ' file(s)' +
                  (got.settings ? ' and the settings' : '') +
-                 ' -- reload the page to let the machine see them');
+                 '; reload the page to use them');
 }
 
 if (addFilesBtn && addFilesInput) {
@@ -2751,7 +2730,7 @@ if (workRow && WORK_SUPPORTED) {
   workStopBtn.addEventListener('click', async () => {
     await workForget();
     workUnlink('not linked');
-    statusLine.textContent = 'the work folder is no longer watched';
+    statusLine.textContent = 'work folder unlinked';
   });
 
   // Coming back to a folder linked on an earlier visit. The handle is

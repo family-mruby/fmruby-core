@@ -65,7 +65,7 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms));
     if (plan.url) lib.claimPassAt(plan.url, FakeWS, () => {}, 10, 100);
     check(made.length === 0, 'expired: no connection');
     const text = lib.passTroubleText(past, Date.now());
-    check(/^the pass in this link expired at .+; open the page again from the Console$/.test(text), 'expired: message', text);
+    check(/^pass expired at .+; open the page again from the Console$/.test(text), 'expired: message', text);
   }
 
   // A claim the door lets in: one WebSocket, the right URL, closed after the
@@ -104,12 +104,11 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms));
     made[0].onclose();
     check(result === false, 'refused: not ok');
     const before = lib.passTroubleText(later, Date.now());
-    check(before === 'the door refused this page\'s pass (another page may have taken it, or it was revoked); ' +
-          'open the page again from the Console', 'refused before the expiry: message', before);
-    check(/^the pass in this link expired at /.test(lib.passTroubleText(past, Date.now())),
+    check(before === 'pass refused; open the page again from the Console', 'refused before the expiry: message', before);
+    check(/^pass expired at /.test(lib.passTroubleText(past, Date.now())),
           'refused after the expiry: the expired message');
-    check(/it may have expired, another page may have taken it, or it was revoked/.test(lib.passTroubleText(0, Date.now())),
-          'refused, no expiry in the link: the generic message');
+    check(lib.passTroubleText(0, Date.now()) === 'pass refused; open the page again from the Console',
+          'refused, no expiry in the link: the refused message');
   }
 
   // Nothing answers: given up after giveUpMs.
