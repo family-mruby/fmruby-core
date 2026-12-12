@@ -1,5 +1,5 @@
-# 絵を描くための道具。実装は lib/gems/picoruby-fmrb-app/mrblib/fmrb-gfx.rb と
-# ports/esp32/gfx.c。`_` で始まる内部用のメソッドは書いていない。
+# 絵を描くための道具。実装は lib/gems/picoruby-fmrb-app/mrblib/fmrb-gfx.rb・
+# fmrb-gfx-common.rb (Spinel と共有) と ports/esp32/gfx.c。`_` で始まる内部用のメソッドは書いていない。
 #
 # FmrbGfx はクラスごと本体との境界に載る (%a{fmrb.boundary}、doc/app_boundary)。
 # 載せないもの (Ruby で書いたメソッドと、まだ包みが持つ状態) には

@@ -38,6 +38,7 @@ class FmrbGfx
   def fill_round_rect(x, y, w, h, r, c) = @log << [:round, x, y, w, h, r, c]
 end
 load File.join(GEM, "fmrb-gfx.rb")
+load File.join(GEM, "fmrb-gfx-common.rb")
 load File.join(GEM, "fmrb-text.rb")
 load File.join(GEM, "fmrb-ui.rb")
 

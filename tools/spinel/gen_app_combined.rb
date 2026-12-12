@@ -102,6 +102,13 @@ parts = [
   const_rb,                                    # FmrbConst
   File.join(SPINEL_DIR, "msgpack_pure.rb"),    # MessagePack
   File.join(SPINEL_DIR, "fmrb_app_base_spinel.rb"), # Log/Machine/SpxBytes/FmrbGfx/GfxBlock/FmrbApp
+  # The base's pure Ruby parts, the same files as the mruby gem's: FmrbGfx's
+  # methods written in Ruby alone, FmrbColors but its file reader,
+  # FmrbHitMask and FmrbVideo whole (doc/app_base_unify B2)
+  File.join(MRBLIB_DIR, "fmrb-gfx-common.rb"),
+  File.join(MRBLIB_DIR, "fmrb-colors-common.rb"),
+  File.join(MRBLIB_DIR, "fmrb-hit-mask.rb"),
+  File.join(MRBLIB_DIR, "fmrb-video.rb"),
   # FmrbGfx's picture store, the same file as the mruby gem's (only what an
   # app calls is generated)
   File.join(MRBLIB_DIR, "fmrb-picture.rb"),

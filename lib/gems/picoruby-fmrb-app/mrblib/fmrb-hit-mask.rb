@@ -5,7 +5,7 @@
 # bit -- the layout the kernel reads (fmrb_app.h, FMRB_HIT_*).
 #
 # Given to FmrbApp#set_hit_mask or FmrbApp#add_hit_sprite. The same class is
-# in the Spinel base (fmrb_app_base_spinel.rb).
+# in the Spinel apps: tools/spinel/gen_app_combined.rb takes this file in.
 class FmrbHitMask
   KIND_RECT = 1
   KIND_MASK = 2

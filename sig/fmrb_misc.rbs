@@ -547,8 +547,8 @@ module FmrbToml
 end
 
 # 色の名前と、アプリごとの色の上書き (FmrbColors)。
-# 実装は lib/gems/picoruby-fmrb-app/mrblib/fmrb-colors.rb。全ビルドに入る。
-# Spinel でコンパイルした側 (main/ruby/spinel/fmrb_app_base_spinel.rb) には、行読みの別の写しがある。
+# 実装は lib/gems/picoruby-fmrb-app/mrblib/fmrb-colors-common.rb (Spinel と共有) と fmrb-colors.rb。全ビルドに入る。
+# section・set だけは Spinel の側 (main/ruby/spinel/fmrb_app_base_spinel.rb) が行読みの別の物を持つ。
 
 # 色の名前の表と、/home/colors.toml の読み書き <<en>> The colour-name table, and /home/colors.toml
 #

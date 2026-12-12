@@ -2,13 +2,13 @@
 #
 # recorder.rb - FmrbGfx's C half, as a recorder.
 #
-# The Ruby half (lib/gems/picoruby-fmrb-app/mrblib/fmrb-gfx.rb: draw_text,
-# set_font, text_width with FONT_METRICS, ...) is loaded as it ships; the
-# methods gfx.c defines are defined here and write one line per call into
-# the record, in the order called. A text line carries the font and the
-# text size in effect (not the set_font calls themselves), so a change that
-# only sets the same font again does not show; a change of what is drawn
-# does.
+# The Ruby half (lib/gems/picoruby-fmrb-app/mrblib/fmrb-gfx.rb and
+# fmrb-gfx-common.rb: draw_text, set_font, text_width with FONT_METRICS, ...)
+# is loaded as it ships; the methods gfx.c defines are defined here and
+# write one line per call into the record, in the order called. A text line
+# carries the font and the text size in effect (not the set_font calls
+# themselves), so a change that only sets the same font again does not
+# show; a change of what is drawn does.
 module Regress
   module Rec
     class << self
