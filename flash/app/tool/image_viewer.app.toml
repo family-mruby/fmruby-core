@@ -1,6 +1,7 @@
 app_handle_name = "image_viewer"
 app_screen_name = "Image Viewer"
 app_screen_name_ja = "画像ビューワー"
+app_category = "media"
 default_window_mode = "window"
 default_window_width = 316
 default_window_height = 222

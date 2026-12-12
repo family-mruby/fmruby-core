@@ -3,3 +3,4 @@
 app_handle_name = "sample_12_maze"
 app_screen_name = "Maze"
 app_screen_name_ja = "メイロ"
+app_category = "game"

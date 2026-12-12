@@ -2,6 +2,7 @@
 # specification every language's tour follows). Put it next to
 # tour.app.wasm.
 app_screen_name = "Rust tour"
+app_category = "language"
 language = "rust"
 icon = "usr/share/icon/rust.icon"
 default_window_mode = "window"

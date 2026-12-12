@@ -1,6 +1,7 @@
 app_handle_name = "receiving"
 app_screen_name = "Receiving"
 app_screen_name_ja = "受け取り"
+app_category = "tool"
 default_window_mode = "window"
 default_window_width = 300
 default_window_height = 204

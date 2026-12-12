@@ -1,6 +1,7 @@
 app_handle_name = "imu"
 app_screen_name = "IMU"
 app_screen_name_ja = "6軸センサ"
+app_category = "iot"
 default_window_mode = "window"
 default_window_width = 240
 default_window_height = 180

@@ -1,5 +1,6 @@
 app_screen_name = "Serial Terminal"
 app_screen_name_ja = "シリアルターミナル"
+app_category = "development"
 default_window_mode = "window"
 default_window_width = 316
 default_window_height = 210

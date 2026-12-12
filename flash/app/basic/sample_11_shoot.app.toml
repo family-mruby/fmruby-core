@@ -3,3 +3,4 @@
 app_handle_name = "sample_11_shoot"
 app_screen_name = "Shoot"
 app_screen_name_ja = "シュート"
+app_category = "game"

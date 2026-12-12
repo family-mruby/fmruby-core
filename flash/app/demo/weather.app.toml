@@ -1,6 +1,7 @@
 app_handle_name = "weather"
 app_screen_name = "Weather"
 app_screen_name_ja = "天気"
+app_category = "tool"
 default_window_mode = "window"
 default_window_width = 184
 default_window_height = 100

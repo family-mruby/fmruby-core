@@ -1,6 +1,7 @@
 app_handle_name = "imu_graph"
 app_screen_name = "IMU Graph"
 app_screen_name_ja = "加速度グラフ"
+app_category = "iot"
 default_window_mode = "window"
 # A window beside the other demo (Body Sound left, IMU Graph right on a
 # 640x360 screen); it lays itself out at any size, so resizing works too.

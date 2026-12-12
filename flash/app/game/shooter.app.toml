@@ -1,6 +1,7 @@
 app_handle_name = "shooter"
 app_screen_name = "Shooter"
 app_screen_name_ja = "シューター"
+app_category = "game"
 default_window_mode = "fullscreen"
 fullscreen_any_size = true   # lays itself out at any size: no 426x240 screen on a 640x360 one
 # The boss brought the script to ~35KB, which the mruby compiler cannot fit in

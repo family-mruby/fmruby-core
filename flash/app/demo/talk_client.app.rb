@@ -1,6 +1,7 @@
 #---fmrb
 # app_screen_name = "Talk"
 # app_screen_name_ja = "伝言"
+# app_category = "tool"
 # default_window_mode = "window"
 # default_window_width = 240
 # default_window_height = 130

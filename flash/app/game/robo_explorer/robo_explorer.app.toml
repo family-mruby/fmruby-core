@@ -1,6 +1,7 @@
 app_handle_name = "robo_explorer"
 app_screen_name = "RoboExplorer"
 app_screen_name_ja = "ロボットエクスプローラー"
+app_category = "demo"
 default_window_mode = "window"
 default_window_width = 260
 default_window_height = 190

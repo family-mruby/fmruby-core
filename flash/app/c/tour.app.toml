@@ -2,6 +2,7 @@
 # specification every language's tour follows). Put it next to
 # tour.app.wasm.
 app_screen_name = "C tour"
+app_category = "language"
 language = "c"
 icon = "usr/share/icon/c.icon"
 default_window_mode = "window"

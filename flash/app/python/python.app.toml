@@ -1,6 +1,7 @@
 app_handle_name = "python"
 app_screen_name = "Python demo"
 app_screen_name_ja = "Pythonデモ"
+app_category = "language"
 default_window_mode = "window"
 default_window_width = 230
 default_window_height = 175

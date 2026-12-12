@@ -5,6 +5,7 @@ app_handle_name = "smf_player"
 large_memory = 1
 app_screen_name = "SMF Player"
 app_screen_name_ja = "SMFプレーヤ"
+app_category = "media"
 default_window_mode = "window"
 default_window_width = 280
 default_window_height = 200

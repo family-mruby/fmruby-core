@@ -1,6 +1,7 @@
 app_handle_name = "avatar"
 app_screen_name = "Avatar"
 app_screen_name_ja = "アバター"
+app_category = "demo"
 default_window_mode = "window"
 default_window_width = 120
 default_window_height = 86

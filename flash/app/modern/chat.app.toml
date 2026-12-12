@@ -1,6 +1,7 @@
 app_handle_name = "chat"
 app_screen_name = "Chat"
 app_screen_name_ja = "チャット"
+app_category = "tool"
 default_window_mode = "window"
 default_window_width = 300
 default_window_height = 210

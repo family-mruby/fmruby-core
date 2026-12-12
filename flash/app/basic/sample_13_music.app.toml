@@ -3,3 +3,4 @@
 app_handle_name = "sample_13_music"
 app_screen_name = "Music"
 app_screen_name_ja = "オンガク"
+app_category = "media"

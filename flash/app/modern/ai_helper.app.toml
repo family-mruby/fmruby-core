@@ -1,6 +1,7 @@
 app_handle_name = "ai_helper"
 app_screen_name = "AI Helper"
 app_screen_name_ja = "AI ヘルパー"
+app_category = "development"
 default_window_mode = "window"
 default_window_width = 300
 default_window_height = 222
