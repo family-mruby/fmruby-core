@@ -1130,46 +1130,6 @@ class FmrbApp
   # ```
   def theme_fg_light: () -> Integer
 
-  # 右はしに巻物のつまみを描く <<en>> Draw a scrollbar down the right edge
-  #
-  # Window の右端にスクロールバーを描く。**位置は自分で持つ** — この呼び出しは
-  # 絵を描くだけで、値は覚えない。
-  # ```ruby
-  # draw_scrollbar(@scroll,
-  #                @lines.size,
-  #                visible_rows)
-  # ```
-  # <<en>>
-  # Draws the bar down the right edge. **The position stays yours** -- this
-  # only paints it.
-  # ```ruby
-  # draw_scrollbar(@scroll,
-  #                @lines.size,
-  #                visible_rows)
-  # ```
-  %a{fmrb.internal}
-  def draw_scrollbar: (Integer scroll, Integer total, Integer visible) -> void
-
-  # つまみのどこを押したか調べる <<en>> Work out where the scrollbar was pressed
-  #
-  # クリックがバーのどこに当たったかを返す。当たっていなければ nil。
-  # ```ruby
-  # case scrollbar_hit(ev[:x], ev[:y])
-  # when :up   then @scroll -= 1
-  # when :down then @scroll += 1
-  # end
-  # ```
-  # <<en>>
-  # Where a click landed on the bar, or nil if it missed.
-  # ```ruby
-  # case scrollbar_hit(ev[:x], ev[:y])
-  # when :up   then @scroll -= 1
-  # when :down then @scroll += 1
-  # end
-  # ```
-  %a{fmrb.internal}
-  def scrollbar_hit: (Integer click_x, Integer click_y) -> Symbol?
-
   # ホイールが求める行数 <<en>> Rows the wheel asks for
   #
   # **符号つき**で、正は一覧の先頭へ (ホイールを奥へ回した向き)。ホイールの
