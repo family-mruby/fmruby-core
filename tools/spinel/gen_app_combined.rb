@@ -103,11 +103,11 @@ parts = [
   File.join(SPINEL_DIR, "msgpack_pure.rb"),    # MessagePack
   File.join(SPINEL_DIR, "fmrb_app_base_spinel.rb"), # Log/Machine/SpxBytes/FmrbGfx/GfxBlock/FmrbApp
   # The base's boundary methods that only pass their arguments on, generated
-  # from sig/ by tools/boundary/gen.rb (doc/app_base_unify B3)
+  # from sig/ by tools/boundary/gen.rb (doc/archive/app_base_unify B3)
   File.join(SPINEL_DIR, "fmrb_gen", "fmrb_boundary_wrap.rb"),
   # The base's pure Ruby parts, the same files as the mruby gem's: FmrbGfx's
   # methods written in Ruby alone, FmrbColors but its file reader,
-  # FmrbHitMask and FmrbVideo whole (doc/app_base_unify B2)
+  # FmrbHitMask and FmrbVideo whole (doc/archive/app_base_unify B2)
   File.join(MRBLIB_DIR, "fmrb-gfx-common.rb"),
   # FmrbApp's common flow, the same file as the mruby gem's (B4)
   File.join(MRBLIB_DIR, "fmrb-app-common.rb"),

@@ -1,7 +1,7 @@
 # Metadata test (doc/codebase_tidy T1): this app had both a comment fence
 # and an .app.toml, merged key by key. Since 2026-12-11 an app with an
 # .app.toml is described by it alone (the fence is not read,
-# doc/launcher_curation/report/r2.md), so the attributes the fence gave are
+# doc/archive/launcher_curation/report/r2.md), so the attributes the fence gave are
 # in the .app.toml now. Expected, as before: the launcher shows "MetaMerge"
 # with the othello icon, and the window is 200x120 at x = 60.
 class MetaMergeApp < FmrbApp

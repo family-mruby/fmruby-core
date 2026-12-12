@@ -125,7 +125,7 @@ module Regress
 
     # Whether the board's own storage image carries the file: carries? and
     # the lists only the image reads (config/image_exclude_common.txt and
-    # boards/<board>/image_exclude.txt, doc/launcher_curation: apps from the App
+    # boards/<board>/image_exclude.txt, doc/archive/launcher_curation: apps from the App
     # Store, development tools sent over WiFi). For a tool that drives a
     # flashed board; the sim and the scenes keep using carries?, since the
     # simulator has those files. A target without firmware is carries?.

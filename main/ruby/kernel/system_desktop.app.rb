@@ -1876,7 +1876,7 @@ class SystemDesktopApp < FmrbApp
   # Every message that arrives is handled within the wait whatever its length,
   # so the length only sets how long the desktop sleeps for nothing. It was
   # 50: with 13 slices (12 categories and the finish) that was 0.77 s of a
-  # 3.5 s Reload on a P4-Nano spent waiting (doc/launcher_curation/report/
+  # 3.5 s Reload on a P4-Nano spent waiting (doc/archive/launcher_curation/report/
   # r1.md). 10 still gives way to the tasks below the desktop on core 1.
   RESCAN_SLICE_GAP_MS = 10
 
@@ -1990,7 +1990,7 @@ class SystemDesktopApp < FmrbApp
   # only spun for 40 ms and freed nothing. Once the pool passed 64% during a
   # Reload, every remaining slice paid those 40 ms: the rescan took 990-1030
   # ms instead of 670 on the Modern simulator, the "pause" seen in 1 of 5-7
-  # Reloads (doc/launcher_curation/report/l5c.md). One collection (GC.start,
+  # Reloads (doc/archive/launcher_curation/report/l5c.md). One collection (GC.start,
   # the cycle Spinel's schedule says is due) is what Spinel can do instead,
   # and it is cheap there: the desktop's live set is small (about 80 KB of
   # objects), and the simulator measured every collection under 0.3 ms.

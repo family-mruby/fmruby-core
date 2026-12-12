@@ -3,7 +3,7 @@
 # Two of the five apps app_refactor R6 moves onto FmrbText and the click
 # targets: MML (flash/app/demo/mml.app.rb) and the video player
 # (flash/app/modern/video_play.app.rb; StackChan Remote, the third, moved to
-# the store, doc/launcher_curation L6). Their main screens, each button
+# the store, doc/archive/launcher_curation L6). Their main screens, each button
 # once, and what they send (the file selector).
 
 Regress.app "mml", "flash/app/demo/mml.app.rb" do

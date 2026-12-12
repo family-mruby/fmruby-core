@@ -129,7 +129,7 @@ class HelloApp < FmrbApp
 ```
 
 **`.app.toml` があれば、記述はそれだけで決まり、囲みは読まない** (2026-12-11 決定、
-doc/launcher_curation/report/r2.md の D)。囲みは `.app.toml` の無いアプリのためのもので、
+doc/archive/launcher_curation/report/r2.md の D)。囲みは `.app.toml` の無いアプリのためのもので、
 両方を書いたときは囲みの鍵が黙って効かなくなる。以前 (2026-11-14、doc/codebase_tidy) は
 鍵ごとに合わせて `.app.toml` が勝つ作りだったが、走査で全アプリの `.rb` の先頭も読む費用
 (P4 の Reload で約 0.36 s、メモリマップの後は約 0.05 s) に見合う使い手が試験のアプリしか

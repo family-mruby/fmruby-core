@@ -381,7 +381,7 @@ module ShellCommandsMixin
     # history as it is found, the history trimmed to its scrollback as it
     # grows. Reading it whole asked the pool for one block of the file's
     # size and then a string per line on top: a 452 KB file ran the pool out
-    # and the NoMemoryError ended shell_task (doc/launcher_curation/report/sh1.md).
+    # and the NoMemoryError ended shell_task (doc/archive/launcher_curation/report/sh1.md).
     file = nil
     begin
       file = File.open(virtual_path, "r")
@@ -614,7 +614,7 @@ module ShellCommandsMixin
     end
   end
 
-  # less reads the file in place (doc/launcher_curation/report/sh2.md). The
+  # less reads the file in place (doc/archive/launcher_curation/report/sh2.md). The
   # rows it shows are the file's lines cut to max_chars characters (an empty
   # line is one empty row, a line that fills its last row exactly has no
   # empty row after it), as when the whole file was read into an Array of

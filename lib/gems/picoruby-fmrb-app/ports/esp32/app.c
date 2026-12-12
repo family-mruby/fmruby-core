@@ -246,7 +246,7 @@ static mrb_value mrb_fmrb_app_init(mrb_state *mrb, mrb_value self)
 // would run in a VM of its own on the C stack -- a second mrb_vm_exec frame
 // (3.7 KB on the P4 since the mruby of 2026-12) under _spin and the message
 // it holds -- and the deepest event handler of the 16 KB desktop task left
-// 780 bytes of its stack (doc/launcher_curation/report/s1.md).
+// 780 bytes of its stack (doc/archive/launcher_curation/report/s1.md).
 typedef enum {
     SPIN_NEXT,  // handled here, or nothing to do: keep waiting
     SPIN_CALL,  // hand a callback back to Ruby

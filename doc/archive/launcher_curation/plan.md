@@ -1,6 +1,6 @@
 # 初めから入れるアプリを絞り、ほかはストアから入れる
 
-> 状態: 進行中 | 更新: 2026-12-11 | L0〜L3 済 (L2b はランチャーの入口を「＋ストア」だけにし、削除で依存を聞く)。実機の像だけの除外 (config/image_exclude_common.txt) と、ストアの 25 本 (family-mruby-apps の feature/bundled-apps、未 push)。公開は次のリリースで
+> 状態: 完了 | 更新: 2026-12-12 | L0〜L7 済、3.5.2 で公開。初めから入れるアプリを絞り、ほかはストア (family-mruby-apps) から入れる形にした。実機の像だけの除外は config/image_exclude_common.txt。続きのランチャーのタブは archive/launcher_tabs
 
 ## 目的
 

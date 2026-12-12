@@ -17,7 +17,7 @@
 # "find" is the published lists, "installed" is what is on this machine, and
 # "lists" is where the lists are read from.
 #
-# Lists (doc/launcher_curation L5s): the main one (the official list, or the
+# Lists (doc/archive/launcher_curation L5s): the main one (the official list, or the
 # URL in BASE_FILE in its place) and any the user added, one URL a line in
 # SOURCES_FILE. Each is read and they are shown together, the main one's
 # apps first. The same app id in two lists is two rows: the main list's

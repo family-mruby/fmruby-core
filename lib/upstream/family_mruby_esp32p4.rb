@@ -47,7 +47,7 @@ MRuby::CrossBuild.new("esp32p4") do |conf|
   # ireps linked into the firmware are used in place, not copied into every
   # VM's pool. On the P4 the range is the app image's rodata only; the
   # memory-mapped partitions (storage, font_ja) are mapped outside it and
-  # the external RAM is at its own addresses (doc/launcher_curation/report/
+  # the external RAM is at its own addresses (doc/archive/launcher_curation/report/
   # ro1.md). Mirrored in mruby_abi_defines.cmake.
   conf.cc.defines << "MRB_USE_CUSTOM_RO_DATA_P"
   conf.cc.defines << "MRB_LINK_TIME_RO_DATA_P"

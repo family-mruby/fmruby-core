@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The records the Spinel base reads from main/app/fmrb_spx_app.c (doc/app_base_unify B5).
+# The records the Spinel base reads from main/app/fmrb_spx_app.c (doc/archive/app_base_unify B5).
 #
 # These functions are not on the app boundary (sig marks their methods
 # %a{fmrb.internal}; mruby builds the Hash in C): the Spinel FFI shim
@@ -64,7 +64,7 @@ SPX_RECORDS = [
 ].freeze
 
 # The Spinel base's FmrbSystem methods that only pass their arguments on to the
-# FFI shim, or always give one answer on a Spinel desktop (doc/app_base_unify
+# FFI shim, or always give one answer on a Spinel desktop (doc/archive/app_base_unify
 # B6). gen.rb writes each into fmrb_boundary_wrap.rb; one with Ruby of its own
 # (power_actions, power) stays in fmrb_app_base_spinel.rb.
 #
@@ -125,7 +125,7 @@ SPX_PASS = [
 ].freeze
 
 # The records the Spinel kernel reads from main/kernel/fmrb_spx_kernel.c
-# (FmrbSpx; doc/app_base_unify B7), in the same form as SPX_RECORDS. gen.rb
+# (FmrbSpx; doc/archive/app_base_unify B7), in the same form as SPX_RECORDS. gen.rb
 # writes their C structs into the same header and the readers into
 # main/ruby/spinel/fmrb_gen/fmrb_kernel_records.rb, which
 # tools/spinel/gen_kernel_combined.rb puts right after

@@ -197,7 +197,7 @@ static void exc_class_name(mrb_state *mrb, struct RObject *exc, char *buf, size_
  * program made (Task.new) ended by an exception it did not handle. The
  * scheduler only files the exception away as the Task's result, so without
  * this the app said nothing and stopped answering whatever that Task served
- * (doc/launcher_curation/report/sh3.md, 6). Told the way the program's own
+ * (doc/archive/launcher_curation/report/sh3.md, 6). Told the way the program's own
  * exception is (report_mruby_result): the log, set_last_error and the
  * kernel, which shows its error dialog. The app goes on; whether to make the
  * Task again is the app's to decide.

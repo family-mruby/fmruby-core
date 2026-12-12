@@ -75,7 +75,7 @@ extern const uint8_t services_irep[];
    The pool's size goes in as the heap limit: the runtime re-aims each budget
    from what survived ("twice the live set", the old-string gate's 1 MB
    floor), which left alone grew to 80-90% of the desktop's pool, so its
-   strings piled up until the pool was nearly full (doc/launcher_curation/
+   strings piled up until the pool was nearly full (doc/archive/launcher_curation/
    report/l5e.md). Capped, they stay at pool/8 at most. */
 /* Kept out of line: the log calls take enough arguments to need outgoing
    stack slots, and inlined into the runner they grew its frame -- which sits

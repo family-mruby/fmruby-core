@@ -1,4 +1,4 @@
-# Which installed apps need another one, for removing it (doc/launcher_curation
+# Which installed apps need another one, for removing it (doc/archive/launcher_curation
 # L2b). Shared by the App Store (default_app/appstore.app.rb takes this file
 # with its "# combine:" line) and the desktop's launcher (a part of the
 # desktop like the mixins beside it), so the two ask on the same condition

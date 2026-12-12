@@ -98,7 +98,7 @@ int fmrb_spx_app_delete_canvas(int canvas_id);
  * The records below (ps, heap_info, last_error, set_wallclock, wifi_info,
  * clear_cache, usb_devices) are the packed structs of
  * fmrb_gen/fmrb_spx_records.h, generated with their Spinel readers from
- * tools/boundary/spx_records.rb (doc/app_base_unify B5).
+ * tools/boundary/spx_records.rb (doc/archive/app_base_unify B5).
  */
 
 /** @brief Process list snapshot (FmrbApp.ps): N fmrb_spx_app_ps_t. */

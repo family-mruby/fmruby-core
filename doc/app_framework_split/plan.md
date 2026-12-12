@@ -47,7 +47,7 @@ mruby のアプリの土台の C、main/app/fmrb_app.c が 4,195 行 (2026-12-11
 
 ## 関連
 
-- doc/launcher_curation/report/te1.md (エラーのフックを fmrb_app.c に足した段)、report/s1.md (_spin の直し)。
+- doc/archive/launcher_curation/report/te1.md (エラーのフックを fmrb_app.c に足した段)、report/s1.md (_spin の直し)。
 - doc/codebase_tidy/plan.md (アプリの書き方と置き場の整理、完了)。
 
 ## S2: 実行系ごとに task を分け、サブディレクトリに整える (2026-12-12 ユーザ: 「ついでにサブディレクトリ作ってもよい」)

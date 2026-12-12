@@ -208,7 +208,7 @@ Regress.app "appstore", "main/ruby/default_app/appstore.app.rb" do
 
   # Removing an app another installed app needs (its .app.toml's
   # app_requires) asks first, through FmrbAppDeps, which the launcher's
-  # Delete shares (doc/launcher_curation L2b). No keeps both.
+  # Delete shares (doc/archive/launcher_curation L2b). No keeps both.
   scene "remove_asks_dependents", on: retro do |s|
     StoreDirs.setup(s, StoreDirs::FILES)
     StoreDirs.seed_v1(s)

@@ -12,7 +12,7 @@
 - Demos に普段使いのアプリ (Weather・Piano・Kamon・Talk) が混ざる。/app/modern の物は全部 Demos になる。
 - タブの数は Retro の 320 px の行に収まる数で決まっていて、増やせない。
 
-## 方針 (2026-12-12 ユーザ決定、doc/launcher_curation/category_draft.md の手直し)
+## 方針 (2026-12-12 ユーザ決定、doc/archive/launcher_curation/category_draft.md の手直し)
 
 - タブはアプリの `.app.toml` の `app_category` で決める。ストアの一覧の category と同じ名前を使う。
 - タブの並び (アプリが 1 本も無いタブは出さない):
@@ -77,7 +77,7 @@
 
 ## 関連
 
-- doc/launcher_curation/plan.md (L2 のタブ、L5s のストア)、category_draft.md (ユーザの手直しの元)
+- doc/archive/launcher_curation/plan.md (L2 のタブ、L5s のストア)、category_draft.md (ユーザの手直しの元)
 
 ## T4: ランチャーの大きさを画面に合わせる (2026-12-12 ユーザ「画面に合わせて自動」)
 

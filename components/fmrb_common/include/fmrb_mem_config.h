@@ -102,7 +102,7 @@ typedef int8_t fmrb_mem_handle_t;
 // desktop (FMRB_APP_ENGINE_DESKTOP=spinel, Modern's default since 2026-12-10)
 // keeps its code in flash: in the Modern sim it sits at about 300 KB of the
 // pool where the mruby one sat at 864 KB, and its peak right after a
-// launcher rescan is in doc/launcher_curation/report/l5b.md. The sim is the
+// launcher rescan is in doc/archive/launcher_curation/report/l5b.md. The sim is the
 // 64-bit object model, about twice the device's, and Retro runs the same
 // Spinel desktop in 800 KB. 1,024 KB keeps the 70% rule (the collector
 // thrashes above it, see above) with room to spare; a build with the mruby

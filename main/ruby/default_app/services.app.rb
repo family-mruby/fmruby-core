@@ -711,7 +711,7 @@ class ServicesApp < FmrbApp
   # require compiles on a Sandbox task -- which needs the scheduler to run it,
   # and could not get it while this task sat inside _spin. on_control used to
   # run inside the C _spin (it now runs from _spin_wait in main_loop, see
-  # doc/launcher_curation/report/s1.md, and the deferred load is kept), and
+  # doc/archive/launcher_curation/report/s1.md, and the deferred load is kept), and
   # requiring from there hung the host outright: Sandbox#load_file joins with no timeout, and the
   # task it is waiting for never gets a turn. It works during on_create only
   # because that runs before the loop starts.

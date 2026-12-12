@@ -186,7 +186,7 @@ module ConfigDialogMixin
   ]
 
   # Whether the app store lists the apps marked stage = "dev"
-  # (doc/launcher_curation L5s). In /home rather than in system_conf: it is
+  # (doc/archive/launcher_curation L5s). In /home rather than in system_conf: it is
   # the user's like the store's other settings there (appstore_base.txt,
   # appstore_sources.txt), and in the browser /home is what outlives a
   # reload, where /etc is rebuilt from the bundle. "1" for on. A method,

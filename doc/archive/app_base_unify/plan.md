@@ -1,6 +1,6 @@
 # mruby と Spinel のアプリの基底の二重を減らす
 
-> 状態: 進行中 | 更新: 2026-12-12 | B0〜B7 済 (report/b0.md〜b7.md)。FmrbApp・FmrbGfx・FmrbColors ほかを mruby と Spinel で 2 通り書いている分を、共有・生成・検査で減らす。B0 (調べ) から
+> 状態: 完了 | 更新: 2026-12-12 | B0〜B7 済 (report/b0.md〜b7.md)。Spinel の基底のコード 2,484 → 約 1,240 行。共有 (gem の mrblib)・生成 (sig と tools/boundary/spx_records.rb の表)・検査 (rake app_base:check) で、mruby と Spinel の 2 通りの書きを減らした
 
 ## 目的
 

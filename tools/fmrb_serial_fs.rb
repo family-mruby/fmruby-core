@@ -626,7 +626,7 @@ class FmrbSerialFs
 end
 
 # The apps installed from the store or sent over (/app/usr/<id>/), kept
-# beside /home by keep_home (fmruby-core doc/launcher_curation KH1): a full
+# beside /home by keep_home (fmruby-core doc/archive/launcher_curation KH1): a full
 # flash writes a new storage image, and that image's /app/usr holds only what
 # the build put there. A backup keeps them in dir/app_usr/. The store has no
 # ledger of its own: an installed app's .app.toml (app_id, app_version) is

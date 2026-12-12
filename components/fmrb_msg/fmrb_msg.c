@@ -69,7 +69,7 @@ static void msg_queue_free(msg_queue_entry_t *e)
 }
 
 // Global registry. It lives in PSRAM (324 B of internal RAM on the S3 back,
-// doc/launcher_curation/report/m1.md): it holds only handles, pointers,
+// doc/archive/launcher_curation/report/m1.md): it holds only handles, pointers,
 // flags and counters, never a FreeRTOS object itself (the StaticQueue_t is
 // the separate internal-RAM qbuf above), and it is read and written only in
 // task context under g_registry_lock (no ISR touches it; see the note on

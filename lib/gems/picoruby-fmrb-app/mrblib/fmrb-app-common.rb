@@ -4,7 +4,7 @@
 # the rest of mrblib; the Spinel apps take it in through
 # tools/spinel/gen_app_combined.rb, after the Spinel base
 # (main/ruby/spinel/fmrb_app_base_spinel.rb), as they take fmrb-gfx-common.rb
-# (doc/app_base_unify B4).
+# (doc/archive/app_base_unify B4).
 #
 # The class is opened again rather than a module included: on mruby the gem's
 # C defines boundary methods on FmrbApp itself (theme_*, toggle_fullscreen,

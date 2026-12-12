@@ -17,7 +17,7 @@
 # installed in /app/usr, which are under their kind as well). < and > at the
 # ends of the row go to the tab before / after. Each list ends with
 # "+ Store", which opens the App Store; that is the store's one entry in the
-# list (the built-in "App Store" item is not listed, doc/launcher_curation
+# list (the built-in "App Store" item is not listed, doc/archive/launcher_curation
 # L2b). An app from the store has Delete in its
 # menu (see "Tabs" and "Deleting" below).
 #
@@ -992,7 +992,7 @@ module LauncherMixin
     nil
   end
 
-  # ---- Tabs (doc/launcher_curation L2, doc/archive/launcher_tabs) ----
+  # ---- Tabs (doc/archive/launcher_curation L2, doc/archive/launcher_tabs) ----
   #
   # A row under the title bar: All, then the kinds of app, then what came
   # from the App Store. An app's kind is the app_category of its .app.toml

@@ -132,7 +132,7 @@ namespace :wasm do
       common = File.readlines(File.join(ROOT_DIR, "config/storage_exclude_common.txt"))
                    .map { |l| l.sub(/#.*/, "").strip }.reject(&:empty?)
       # The GPIO viewer reads a board's pins and the serial terminal its UART;
-      # the browser has neither (doc/launcher_curation: in the boards' images
+      # the browser has neither (doc/archive/launcher_curation: in the boards' images
       # only).
       common += %w[app/tool/gpio_viewer.app.rb app/tool/gpio_viewer.app.toml
                    app/tool/serial_terminal.app.rb app/tool/serial_terminal.app.toml]

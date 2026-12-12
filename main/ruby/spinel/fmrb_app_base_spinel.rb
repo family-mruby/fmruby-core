@@ -14,7 +14,7 @@
 #   fmrb_const_generated.rb (FmrbConst), msgpack_pure.rb (MessagePack)
 # and right after it fmrb_gen/fmrb_boundary_wrap.rb: the boundary methods that
 # only pass their arguments on to FmrbBoundary, generated from sig/ by
-# tools/boundary/gen.rb (doc/app_base_unify B3). Only methods with Ruby of
+# tools/boundary/gen.rb (doc/archive/app_base_unify B3). Only methods with Ruby of
 # their own are written here.
 #
 # All the language features used here (keyword args, block.call with kwargs,
@@ -372,7 +372,7 @@ class FmrbGfx
 
   # The records come as their packed bytes (fmrb_boundary.h); the methods
   # that only read one are generated (fmrb_gen/fmrb_boundary_wrap.rb,
-  # doc/app_base_unify B5). file_info is written here: its empty answer is
+  # doc/archive/app_base_unify B5). file_info is written here: its empty answer is
   # the record that says the file is not there.
   def file_status(path)
     s = path.to_s
@@ -622,7 +622,7 @@ end
 # (Ruby framework). Subclasses override on_create / on_update / on_event / etc.
 # The flow both bases share (the window's helpers, the default hooks, the hit
 # shape's lists, the timers, the requests) is the gem's fmrb-app-common.rb,
-# taken in after this file (doc/app_base_unify B4); this class keeps what is
+# taken in after this file (doc/archive/app_base_unify B4); this class keeps what is
 # Spinel's own.
 class FmrbApp
   TITLE_BAR_H = 11
@@ -1497,7 +1497,7 @@ class FmrbApp
 
   # ---- class methods. Those that read a packed :binstr record (ps,
   # heap_info, the boundary's records ...) are generated from the record's
-  # shape (fmrb_gen/fmrb_boundary_wrap.rb, doc/app_base_unify B5). ----
+  # shape (fmrb_gen/fmrb_boundary_wrap.rb, doc/archive/app_base_unify B5). ----
 
   # Percent of this VM's pool in use (-1 when unavailable), matching the mruby
   # FmrbApp.pool_usage so app-side logging reads the same on both engines.
@@ -1651,7 +1651,7 @@ module FmrbSystem
   # The methods that only pass their arguments on to FmrbSpxApp, or always
   # give one answer here, are written by tools/boundary/gen.rb from
   # tools/boundary/spx_records.rb (SPX_PASS) into fmrb_gen/fmrb_boundary_wrap.rb
-  # (doc/app_base_unify B6).
+  # (doc/archive/app_base_unify B6).
 
   # The OS services' power menu (doc/linux_native L6), as the mruby
   # FmrbSystem's (lib/gems/picoruby-fmrb-app): power_actions lists what this

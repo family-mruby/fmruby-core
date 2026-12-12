@@ -2,7 +2,7 @@
 #
 # step_view (flash/app/test/step_view.app.rb), the step reader of the live
 # run: steps from a sensor's topic counted on the screen. It took over from
-# walk_scroller, which moved to the store (doc/launcher_curation L6). The
+# walk_scroller, which moved to the store (doc/archive/launcher_curation L6). The
 # scenery that walk_scroller drew with draw_tile is kept up by
 # draw_tile_test (flash/app/test/draw_tile_test.app.rb) below.
 

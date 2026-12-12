@@ -10,7 +10,7 @@ class FmrbApp
   #
   # The flow both bases share (the window's helpers, the default hooks, the
   # hit shape's lists, the timers, the requests) is in fmrb-app-common.rb;
-  # this file keeps what is mruby's own (doc/app_base_unify B4).
+  # this file keeps what is mruby's own (doc/archive/app_base_unify B4).
 
   # A full GC on this VM's heap (the Spinel build: its task's heap).
   def self.gc
@@ -735,7 +735,7 @@ class FmrbApp
   # on_resize). The C _spin hands each one back rather than calling it: a
   # callback called from C runs in a VM of its own on the C stack, and on the
   # P4 that second VM frame (3.7 KB) is what took the 16 KB desktop task to
-  # 780 bytes free (doc/launcher_curation/report/s1.md). From here the
+  # 780 bytes free (doc/archive/launcher_curation/report/s1.md). From here the
   # callbacks run in main_loop's VM, as on_update does.
   def _spin_wait(timeout_ms)
     m = _spin(timeout_ms)

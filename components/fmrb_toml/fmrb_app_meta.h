@@ -16,7 +16,7 @@ extern "C" {
  *
  * Both forms take the same keys with the same meanings. An app with a
  * sidecar is described by the sidecar alone: its comment fence is not read
- * (2026-12-11, doc/launcher_curation/report/r2.md; until then the two were
+ * (2026-12-11, doc/archive/launcher_curation/report/r2.md; until then the two were
  * merged key by key).
  * This is the one reader: the spawner, the launcher, the desktops, the Shell
  * and checkpoint all ask here.

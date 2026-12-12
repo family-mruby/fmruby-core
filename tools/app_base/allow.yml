@@ -1,5 +1,5 @@
 # Differences between the two app bases that are meant (tools/app_base/check.rb,
-# doc/app_base_unify). One entry per method and base: the method as sig/ names
+# doc/archive/app_base_unify). One entry per method and base: the method as sig/ names
 # it ("Class#m" / "Class.m"), the base that lacks it (mruby / spinel), and why.
 # An entry that no longer matches a gap fails the check, so remove it when the
 # method is added.

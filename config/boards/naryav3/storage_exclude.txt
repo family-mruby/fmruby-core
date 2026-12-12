@@ -46,5 +46,5 @@ app/demo/imu_graph.app.rb    # the two-sensor Asterism demo
 app/demo/imu_graph.app.toml
 app/python/pybench.app.py    # a measurement app (not in the launcher)
 app/python/pybench.app.toml
-# The GPIO viewer is in every board's image since doc/launcher_curation L1:
+# The GPIO viewer is in every board's image since doc/archive/launcher_curation L1:
 # it reads the S3's pins as it does the P4's (FmrbHw.pin_count).

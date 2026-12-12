@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Do both app bases have every method sig/ promises? (doc/app_base_unify B1)
+# Do both app bases have every method sig/ promises? (doc/archive/app_base_unify B1)
 #
 # The app base is written twice: the mruby gem (lib/gems/picoruby-fmrb-app:
 # its mrblib Ruby, the mrb_define_* of its C ports, and the glue the boundary

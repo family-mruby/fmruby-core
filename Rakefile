@@ -54,7 +54,7 @@ DOTENV_KEYS = FmrbBuildEnv.load!(__dir__)
 #   died walking /app on the first boot after a full flash, the Spinel one
 #   boots at 325-367 KB. The other S3 boards are headless and have no desktop.
 #   TAB5, NARYAv4, COREP4X (Modern): the Spinel desktop too (2026-12-10,
-#   doc/launcher_curation/report/l5.md and l5b.md). The mruby desktop's code
+#   doc/archive/launcher_curation/report/l5.md and l5b.md). The mruby desktop's code
 #   sat in the VM pool and grew it with every feature; the Spinel one is in
 #   flash, compiled -Os (main/CMakeLists.txt) in an app partition 1 MB larger
 #   (config/boards/partitions_p4_common.csv), and its pool is 1,024 KB rather than

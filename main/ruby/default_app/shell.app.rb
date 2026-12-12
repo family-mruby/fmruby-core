@@ -127,7 +127,7 @@ class ShellApp < FmrbApp
   # shell_task can only run when main_loop yields (Task.pass): while the main
   # task waits in the C _spin, the whole VM waits with it. _spin returns for
   # each event and main_loop's _spin_wait calls on_event (the callbacks run
-  # in main_loop's own VM since doc/launcher_curation S1), then waits again.
+  # in main_loop's own VM since doc/archive/launcher_curation S1), then waits again.
   # So a key travels on_event -> (the frame's wait ends) -> on_update ->
   # Task.pass -> getch -> on_update redraw. on_event ends the wait at once
   # (request_early_update), getch sleeps a single scheduler tick so it is

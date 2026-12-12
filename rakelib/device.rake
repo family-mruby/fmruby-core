@@ -511,7 +511,7 @@ def flash_keep_serial_read_flash
     read_baud = ENV['READ_BAUD'] && !ENV['READ_BAUD'].empty? ? ENV['READ_BAUD'] : "460800"
     # The storage partition is read where the board's own partition table
     # puts it, not where the build's does: the two differ when the table
-    # changed (the P4's in doc/launcher_curation L5b moved storage from
+    # changed (the P4's in doc/archive/launcher_curation L5b moved storage from
     # 0x800000 to 0x900000 and shrank it).
     sh "#{flash_keep_docker_priv(dir)} esptool.py --chip #{chip} -p #{port} -b #{read_baud} " \
        "read_flash 0x8000 0xc00 /backup/partition-table.bin"

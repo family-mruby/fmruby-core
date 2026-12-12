@@ -38,7 +38,7 @@ MRuby::CrossBuild.new("esp32") do |conf|
   # firmware -- the gems' mrblib, a built-in app -- is used where it is
   # instead of being copied into the VM's pool at every load. Without it the
   # shell's pool on the S3 was full before its first command (doc/
-  # launcher_curation/report/sh3.md). MRB_LINK_TIME_RO_DATA_P too, as
+  # doc/archive/launcher_curation/report/sh3.md). MRB_LINK_TIME_RO_DATA_P too, as
   # picoruby's r2p2 configurations have it: without it mruby/value.h follows
   # the declaration with `#define mrb_ro_data_p(p) FALSE`. Mirrored in
   # mruby_abi_defines.cmake.

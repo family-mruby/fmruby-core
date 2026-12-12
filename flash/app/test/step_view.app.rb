@@ -1,6 +1,6 @@
 # Step View: the reader of steps the regression's live run uses
 # (test/regress/live/20_streams.rb, counterpart :steps). It took the place
-# of walk_scroller, which moved to the store (doc/launcher_curation L6).
+# of walk_scroller, which moved to the store (doc/archive/launcher_curation L6).
 #
 # - Steps: subscribes to asterism/*/step/pedometer/step, the value the
 #   step sensor app (step_sensor.app.rb here) or tools/imu/step_send.rb puts

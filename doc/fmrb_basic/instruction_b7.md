@@ -2,7 +2,7 @@
 
 > 対象: サブ (Opus) | 作業場所: worktree /home/kishima/fmrb/wt/basic-b7 (ブランチ basic/b7、y8/patchify から) | 2026-12-10
 
-L4 (doc/launcher_curation/report/l4.md) の BASIC Tour で見つかった 3 点。ユーザの決定 (2026-12-10):
+L4 (doc/archive/launcher_curation/report/l4.md) の BASIC Tour で見つかった 3 点。ユーザの決定 (2026-12-10):
 
 1. **Esc を読む** (副作用が無ければ): 今は Esc の文字がキーの表 (main/drivers/usb/fmrb_keymap.c) にも BASIC の入力の
    割り当てにも無く、INKEY$ で読めない。Family BASIC の流儀 (ESC は CHR$(27) か、ほかの割り当てか) と、Esc を今使っている

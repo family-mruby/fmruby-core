@@ -9,7 +9,7 @@
 # which all keep these files.
 #
 # Paths are relative to the storage root, one per line, # starts a comment.
-# The files stay in git (doc/launcher_curation). The apps below are installed
+# The files stay in git (doc/archive/launcher_curation). The apps below are installed
 # from the App Store (family-mruby-apps) on a board that wants them; the
 # development tools are sent over WiFi when they are wanted
 # (ruby tools/fmrb_rd_fs.rb <IP> extra app/debug).

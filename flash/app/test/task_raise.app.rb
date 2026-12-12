@@ -1,5 +1,5 @@
 # A Task the program made ends by an exception it does not handle
-# (doc/launcher_curation, TE1). The scheduler keeps such an exception as the
+# (doc/archive/launcher_curation, TE1). The scheduler keeps such an exception as the
 # Task's result; the base tells it (mrb_task_ended_by_exception in
 # main/app/fmrb_app.c): the log has
 #   [task_raise] Task raiser ended: RuntimeError: task_raise: on purpose

@@ -62,7 +62,7 @@ void fmrb_toml_init(void) {
  * Load TOML from file. The file is opened straight away and its size taken
  * from the open handle: a stat first would look the path up twice more on
  * LittleFS (its mtime is a separate attribute), and a launcher rescan reads
- * one of these per app (doc/launcher_curation/report/r1.md).
+ * one of these per app (doc/archive/launcher_curation/report/r1.md).
  */
 toml_table_t* fmrb_toml_load_file_found(const char* path, char* errbuf, int errbufsz, bool* found) {
     fmrb_file_t file;

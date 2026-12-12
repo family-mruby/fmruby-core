@@ -505,7 +505,7 @@ end
 # ---------------------------------------------------------------- Spinel wrappers
 
 # The Spinel base's methods that only hand their arguments to the flat
-# function (doc/app_base_unify B3). mruby's are the C methods of
+# function (doc/archive/app_base_unify B3). mruby's are the C methods of
 # fmrb_boundary_mrb.inc already; Spinel's are Ruby over FmrbBoundary, written
 # here by one rule per type, so neither base writes them by hand:
 #
@@ -582,7 +582,7 @@ def spinel_wrap_body(f)
   pre + body
 end
 
-# Records (doc/app_base_unify B5). The adaptor (fmrb_spx_b_*, or a function
+# Records (doc/archive/app_base_unify B5). The adaptor (fmrb_spx_b_*, or a function
 # of the Spinel FFI shim for tools/boundary/spx_records.rb's) gives the packed
 # record as bytes; the method reads each field at its offset, as the base read
 # them by hand:
@@ -711,7 +711,7 @@ def spx_record_body(r)
                                                                            locals: r.locals, guards: r.guards)
 end
 
-# tools/boundary/spx_records.rb's SPX_PASS (doc/app_base_unify B6): [klass,
+# tools/boundary/spx_records.rb's SPX_PASS (doc/archive/app_base_unify B6): [klass,
 # singleton, head, name, body lines] of each method that passes its arguments
 # on to the FFI shim or always gives one answer.
 SPX_PASS_RET = { value: nil, nil: 'nil', nonzero: '%s != 0', one: '%s == 1' }.freeze
@@ -810,7 +810,7 @@ def spinel_wrappers(table)
 end
 
 # The Spinel kernel's record readers (tools/boundary/spx_records.rb's
-# SPX_KERNEL_RECORDS, doc/app_base_unify B7): { "class FmrbKernel" => [[head,
+# SPX_KERNEL_RECORDS, doc/archive/app_base_unify B7): { "class FmrbKernel" => [[head,
 # body, note], ...] }. A reader the kernel base still writes by hand stops it.
 SPINEL_KERNEL_BASE = File.join(ROOT, 'main/ruby/spinel/fmrb_kernel_base_spinel.rb')
 

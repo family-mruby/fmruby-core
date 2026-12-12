@@ -1,6 +1,6 @@
 # Flash の割り付け (機種ごと)
 
-> 更新: 2026-12-10 | P4 の区画を factory +1 MB・storage −1 MB にした (2.1、doc/launcher_curation L5b)。StickS3・AtomS3R の区画を変えた (2.3)。P4-Nano・Tab5・S3 の機種の Flash の区画と、ファーム・storage・フォントの使用量。Retro の像から外すアプリの案 (6 章)。
+> 更新: 2026-12-10 | P4 の区画を factory +1 MB・storage −1 MB にした (2.1、doc/archive/launcher_curation L5b)。StickS3・AtomS3R の区画を変えた (2.3)。P4-Nano・Tab5・S3 の機種の Flash の区画と、ファーム・storage・フォントの使用量。Retro の像から外すアプリの案 (6 章)。
 > 区画の表の正は `config/boards/<機種>/partitions.csv` と、P4 の 3 機種で共有する `config/boards/partitions_p4_common.csv`。経緯 (storage を減らしフォントを専用の区画へ) は doc/flash_layout/plan.md。
 
 ## 1. 前提 (2026-11-26 ユーザ決定)
@@ -32,7 +32,7 @@
 
 2026-12-09 までは factory 0x7F0000 (7.94 MB)・storage 0x800000 から 0x6B0000 (6.69 MB)。Modern のデスクトップを Spinel に
 したらファームが約 1 MB 増えて factory に入らなくなったので、ユーザ決定 (2026-12-10) で storage から factory へ 1 MB 移した
-(合計は同じなので font_ja の位置は変わらない。doc/launcher_curation/report/l5b.md)。storage は L1 の除外 (ストアへ移した
+(合計は同じなので font_ja の位置は変わらない。doc/archive/launcher_curation/report/l5b.md)。storage は L1 の除外 (ストアへ移した
 アプリ) で空いていた。**区画の表が変わるので、今ある P4 の端末は次の書き込みで一度 keep_home つきの全部の書き込みが要る**
 (`rake flash:keep_home HOST=..`・MCP の flash の `keep_home: true`・シリアルなら `rake flash:keep_home_serial`。
 app_sync は区画の表の食い違いで止まる)。

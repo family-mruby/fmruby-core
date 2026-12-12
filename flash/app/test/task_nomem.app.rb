@@ -1,5 +1,5 @@
 # A Task the program made runs its VM pool dry and ends by NoMemoryError,
-# which it does not handle (doc/launcher_curation, TE1). The base tells it
+# which it does not handle (doc/archive/launcher_curation, TE1). The base tells it
 # without making anything in the VM (mrb_task_ended_by_exception in
 # main/app/fmrb_app.c): the log has the pool line
 #   [task_nomem] VM pool at NoMemoryError: total=.. used=.. largest_free=..

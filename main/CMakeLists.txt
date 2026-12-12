@@ -847,7 +847,7 @@ if(FMRB_APP_ENGINE_DESKTOP STREQUAL "spinel")
     # at -O2 the Spinel desktop made the P4 image about 1 MB larger and it
     # did not fit the app partition; -Os takes its .text down by about a
     # quarter and it is still far faster than the mruby desktop
-    # (doc/launcher_curation/report/l5b.md). The source-level option comes
+    # (doc/archive/launcher_curation/report/l5b.md). The source-level option comes
     # after the component's -O2 on the command line, so it wins. Retro (the
     # S3) keeps -O2 for now; the report has the numbers for widening it.
     set(SPINEL_DESKTOP_TU_FLAGS "${SPINEL_GEN_TU_FLAGS}")

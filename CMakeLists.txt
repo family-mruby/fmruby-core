@@ -134,7 +134,7 @@ if(NOT IDF_TARGET STREQUAL "linux")
     #     naryav3): what the board cannot use. A board without the file keeps
     #     the rest of the tree.
     # and two more that only this image reads (the browser bundle reads the
-    # storage_exclude lists, not these; doc/launcher_curation):
+    # storage_exclude lists, not these; doc/archive/launcher_curation):
     #   config/image_exclude_common.txt  every board: apps the App Store
     #     installs and development tools sent over WiFi
     #   config/boards/<target>/image_exclude.txt  this board, when there is one

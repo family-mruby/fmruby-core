@@ -4,7 +4,7 @@
 # Precedence test (doc/multivm_app/instruction_m1.md T1): the fence above asks
 # for fullscreen, the .app.toml sidecar next to it asks for a 180x90 window.
 # An app with a sidecar is described by the sidecar alone and the fence is
-# not read (2026-12-11, doc/launcher_curation/report/r2.md; it was merged key
+# not read (2026-12-11, doc/archive/launcher_curation/report/r2.md; it was merged key
 # by key before, with the sidecar winning) -- if this comes up fullscreen,
 # the fence was read.
 class FenceWinApp < FmrbApp

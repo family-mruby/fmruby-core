@@ -169,7 +169,7 @@ module DesktopIconsMixin
   # An entry whose app is not on this machine stays missing for good (one
   # default list serves every board), and then every Reload repainted the
   # wallpaper for nothing: 130 ms of a Reload on a P4-Nano (doc/
-  # launcher_curation/report/r1.md). Repainted only when what the icons show
+  # doc/archive/launcher_curation/report/r1.md). Repainted only when what the icons show
   # changed.
   def refresh_desktop_icons_after_rescan
     return nil unless @dicon_missing

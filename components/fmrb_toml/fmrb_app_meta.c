@@ -191,7 +191,7 @@ bool fmrb_app_meta_load(const char *app_path, fmrb_app_meta_t *m)
     // The fence is read only when there is no sidecar: an app with an
     // .app.toml keeps all its attributes there, and the launcher's rescan
     // saves one open and read of every such .rb
-    // (doc/launcher_curation/report/r2.md).
+    // (doc/archive/launcher_curation/report/r2.md).
     if (!m->has_sidecar) {
         m->comment = load_comment(app_path, &m->has_comment);
     }

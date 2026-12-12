@@ -2,7 +2,7 @@
 
 > 対象: サブ (Opus) | 作業場所: fmruby-core (y8/patchify)、ストアの worktree /home/kishima/fmrb/wt/apps-l1 (feature/bundled-apps) | 2026-12-12
 
-plan.md (この dir) の方針・表・決定どおり。ユーザの手直しの元は doc/launcher_curation/category_draft.md。
+plan.md (この dir) の方針・表・決定どおり。ユーザの手直しの元は doc/archive/launcher_curation/category_draft.md。
 
 1. **T1**: flash/app の本体のアプリの .app.toml に表の app_category を入れる (無いファイルは作らない。.app.toml の無いアプリは
    ディレクトリの規則で決まるので、表と合うかだけ見る)。launcher.rb の lnc_tab_of を、エントリの app_category (スキャンで
