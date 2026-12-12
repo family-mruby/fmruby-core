@@ -1,0 +1,72 @@
+# ランチャーのタブを category で決め、左右に送れるようにする
+
+> 状態: 計画済 | 更新: 2026-12-12 | タブを置き場所のディレクトリでなく .app.toml の app_category で決め、本体とストアのアプリを同じタブに並べる。タブの行は ◀▶ で送れる。分類はユーザの手直し (category_draft.md) のとおり
+
+## 目的
+
+3.5.2 のランチャーのタブ (All・Games・Tools・Demos・Languages・Store) は、置き場所のディレクトリで決まる
+(launcher.rb の lnc_tab_of)。困ること:
+
+- ストアで入れたアプリは /app/usr にあるので Store のタブにしか出ない。ストアの一覧は category を持っているのに使われず、
+  ストアへ移すアプリが増えるほど Games・Tools が痩せる。
+- Demos に普段使いのアプリ (Weather・Piano・Kamon・Talk) が混ざる。/app/modern の物は全部 Demos になる。
+- タブの数は Retro の 320 px の行に収まる数で決まっていて、増やせない。
+
+## 方針 (2026-12-12 ユーザ決定、doc/launcher_curation/category_draft.md の手直し)
+
+- タブはアプリの `.app.toml` の `app_category` で決める。ストアの一覧の category と同じ名前を使う。
+- タブの並び (アプリが 1 本も無いタブは出さない):
+
+| 順 | category | 英語 | 日本語 |
+|---|---|---|---|
+| 1 | (全部) | All | すべて |
+| 2 | development | Develop | 開発 |
+| 3 | tool | Tools | ツール |
+| 4 | game | Games | ゲーム |
+| 5 | media | Media | メディア |
+| 6 | iot | Devices | デバイス |
+| 7 | language | Langs | 言語 |
+| 8 | demo | Demos | デモ |
+| 9 | (入れた物) | Store | ストア |
+
+- education は demo にまとめる (タブを作らない。ストアの一覧の education も demo として扱う)。
+- ストアで入れたアプリは、種類のタブと Store のタブの両方に出る。
+- `app_category` の無いアプリ (利用者が書いた物、古いアプリ) は今のディレクトリの規則で決め、それも無ければ All だけ。
+- タブの行に ◀▶ のボタンを足し、行に収まらないタブは左右に送る。端では薄く出す。PageUp/PageDown・数字キー 1〜9 は今どおり
+  (タブは 9 本までなので数字で全部に行ける)。
+- ランチャーに出さない物: Welcome (launcher_visible = false のまま)、スタンプのパック (stamp。ストアにだけ置く)、/app/test・/app/debug。
+
+## アプリの category (category_draft.md の手直しから)
+
+| category | アプリ |
+|---|---|
+| development | Shell・Editor・Sprite Editor・Serial Terminal・AI Helper |
+| tool | Weather・Chat・Talk Board・Talk Client・Receiving・Picorabbit・Lottery・Paint Pad・AREA512 Launcher・Linux のアプリ (ネイティブ版) |
+| game | BlockGame・Board・Breakout・Flappy・Mahjong・Othello・Raycaster・RPG Demo・Shooter・Shoot (BASIC) |
+| media | NSF Player・SMF Player・Image Viewer・Piano・MIDI APU・MML・Mic Spectrum・Video Play・Music (BASIC) |
+| iot | GPIO Viewer・I2C Kbd・LED Matrix・IMU・IMU Graph・Body Sound・Walk Scroller |
+| language | BASIC・Lua・Python・PyBench・C / Rust / TinyGo / Zig のツアー |
+| demo | Kamon・Robo Pilot (2 本)・Robo Explorer・AREA512 tour・StackChan・StackChan Remote・Avatar・PicoRuby・Pub Demo・Sub Demo・Hello Store・Wide Only |
+
+## 段
+
+- **T1**: 本体のアプリの .app.toml に app_category を入れる。ランチャーを app_category で分けるように変える (ディレクトリの規則は
+  app_category の無い物の後ろ盾に残す)。ストアで入れた物を種類のタブにも出す。タブの名前 (i18n)。
+- **T2**: タブの行の ◀▶ と送り。Retro (320 px)・Modern (426・640 px)・480x480 で行に収まらない場合を確かめる。
+- **T3**: ストアの一覧の category を表に合わせる (education → demo、AREA512 Launcher → tool、Talk・Weather → tool など)。
+  ストアの版を上げ、インストール時に .app.toml の app_category をストアの値で書くか、アプリ側の .app.toml に入れるかを決める。
+
+## 受け入れ条件
+
+- `rake regress` (ランチャーの描画の記録は意図した変化だけ、基準は別コミット)、`regress:screens`。
+- sim (Retro と Modern) で、各タブに表の物が並び、ストアで入れたアプリが種類のタブと Store の両方に出る。◀▶ で全部のタブに行ける。
+- 内蔵 RAM・デスクトップの VM プールを増やさない (regress:size・regress:run。タブの表はリテラルで、プールに定数の Array を置かない)。
+
+## 未確定事項
+
+- ストアで入れたアプリの category をどこから取るか (T3)。
+- ◀▶ の形と、送る単位 (1 タブずつか、行ごとか)。
+
+## 関連
+
+- doc/launcher_curation/plan.md (L2 のタブ、L5s のストア)、category_draft.md (ユーザの手直しの元)
