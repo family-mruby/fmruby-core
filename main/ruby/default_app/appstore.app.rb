@@ -175,6 +175,7 @@ class AppStoreApp < FmrbApp
     @installed = []            # the apps of this install that are already in
     @confirm = nil             # the removal waiting for Yes or No
     @thumbs = {}               # app id -> local path, or :none once given up
+    @thumb_at = 0              # when the selection last moved (0 = picture asked for)
     @thumb_req = nil           # [id, request] -- one at a time
     @inst = {}                 # app id -> [version, list URL] or false
     @src_sel = 0               # the selected row of the "lists" face
@@ -406,7 +407,7 @@ class AppStoreApp < FmrbApp
     draw_detail
     a = current
     draw_thumb(a)
-    want_thumb(a)
+    thumb_later
     draw_window_frame
     if @confirm
       # The panel over everything, then its two buttons over the panel: the
@@ -577,6 +578,16 @@ class AppStoreApp < FmrbApp
 
   # Ask for the selected app's picture, if it has one and we have not got it.
   # One at a time, and never while an install is using the network.
+  # Starting a request takes the board 0.3-1 s (it opens the connection
+  # before it returns), so asking for the picture of every row the
+  # selection passes made each step of the cursor that slow. The picture is
+  # asked for once the selection has rested THUMB_REST_MS (on_update).
+  THUMB_REST_MS = 200
+
+  def thumb_later
+    @thumb_at = Machine.board_millis
+  end
+
   def want_thumb(a)
     return unless pictures?
     return if a.nil?
@@ -1562,7 +1573,7 @@ class AppStoreApp < FmrbApp
       draw_list
       draw_detail
       draw_thumb(items[idx])
-      want_thumb(items[idx])
+      thumb_later
       @gfx.present
     else
       select(idx, items)
@@ -1707,7 +1718,7 @@ class AppStoreApp < FmrbApp
     draw_row(items[idx], 0, row_y(idx), true)
     draw_detail
     draw_thumb(items[idx])
-    want_thumb(items[idx])
+    thumb_later
     @gfx.present
   end
 
@@ -1732,6 +1743,12 @@ class AppStoreApp < FmrbApp
       a = current
       draw_thumb(a)
       @gfx.present
+      # The selection may have moved on while that one came in.
+      thumb_later
+    end
+    if @thumb_at > 0 && @thumb_req.nil? && Machine.board_millis - @thumb_at >= THUMB_REST_MS
+      @thumb_at = 0
+      want_thumb(current)
     end
     80
   end

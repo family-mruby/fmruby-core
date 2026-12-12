@@ -140,10 +140,12 @@ Regress.app "appstore", "main/ruby/default_app/appstore.app.rb" do
     end
   end
 
+  # The picture is asked for once the selection has rested (THUMB_REST_MS),
+  # so a few more updates than the list needs.
   scene "find" do |s|
     web(s)
     s.start
-    s.update(3)
+    s.update(6)
   end
 
   scene "find_long", lang: "ja" do |s|
@@ -151,7 +153,7 @@ Regress.app "appstore", "main/ruby/default_app/appstore.app.rb" do
     s.start
     s.update(2)
     s.key :down
-    s.update(3)
+    s.update(6)
   end
 
   scene "installed_and_offline" do |s|
