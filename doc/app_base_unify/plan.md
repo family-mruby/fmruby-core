@@ -1,6 +1,6 @@
 # mruby と Spinel のアプリの基底の二重を減らす
 
-> 状態: 進行中 | 更新: 2026-12-12 | B0・B1・B2 済 (report/b0.md・b1.md・b2.md)。次は B3。FmrbApp・FmrbGfx・FmrbColors ほかを mruby と Spinel で 2 通り書いている分を、共有・生成・検査で減らす。B0 (調べ) から
+> 状態: 進行中 | 更新: 2026-12-12 | B0〜B3 済 (report/b0.md〜b3.md)。次は B4。FmrbApp・FmrbGfx・FmrbColors ほかを mruby と Spinel で 2 通り書いている分を、共有・生成・検査で減らす。B0 (調べ) から
 
 ## 目的
 
@@ -39,7 +39,8 @@ sig から生成し、FmrbUI・FmrbText・FmrbI18n・FmrbSprite・FmrbAssoc な�
   片方だけにある) を表にし、1〜4 のどれで減らせるかと見込みの行数を出す。4 の検査を先に入れる価値があるか (今の足し忘れの数) も。
 - B1 (済): 4 の検査 (rake app_base:check、rake test に入れた) と足し忘れ 6 件の直し、sig の古い 2 件の削除。report/b1.md。
 - B2 (済): 1 の共有。FmrbHitMask・FmrbVideo・FmrbColors の 12 本・FmrbGfx の 15 本を gem の共有のファイルへ、Spinel の基底 -573 行。report/b2.md。
-- B3: 2 の生成。B4: 3 の FmrbApp (B0 の結果を見て、やるか・どこまでかを決める)。
+- B3 (済): 2 の生成。Spinel の基底の C へ渡すだけの 100 本を tools/boundary/gen.rb が sig から書く (fmrb_gen/fmrb_boundary_wrap.rb)、Spinel の基底 -420 行。FmrbSystem は残り。report/b3.md。
+- B4: 3 の FmrbApp (B0 の結果を見て、やるか・どこまでかを決める)。
 - **B5 (2026-12-12 ユーザ了承)**: C とやり取りするバイト列のレコード (Spinel の基底に 21 本: usb_devices・wifi_info ほか。C が詰め、
   Ruby が決まった位置で読んでハッシュに組む) の形を sig に 1 か所だけ書き、C の詰める側と Spinel (要るなら mruby) の読む側を
   生成する。位置の手書きの二重が無くなり、ずれを止められる。Spinel の基底で 200 行前後減る見込み。実行時の汎用の読み取りは
@@ -59,7 +60,9 @@ sig から生成し、FmrbUI・FmrbText・FmrbI18n・FmrbSprite・FmrbAssoc な�
 
 ## 未確定事項
 
-- 生成した包みの置き場 (gem の mrblib に生成物を置くか、ビルドのたびに作るか)。
+- (B3 で決定) 生成した包みの置き場: 今の境界の生成物と同じく、ビルドのたびに boundary:gen が作り commit しない
+  (main/ruby/spinel/fmrb_gen/)。mruby は既に C で生成されている。
+- FmrbSystem を境界に載せるか (C の本体 32 本と、SDK に出すか %a{fmrb.ruby} にするかの判断が要る。report/b3.md 5 章)。
 
 ## 関連
 
