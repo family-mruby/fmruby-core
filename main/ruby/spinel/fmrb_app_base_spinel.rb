@@ -549,6 +549,14 @@ class FmrbGfx
     @current_text_size = 1
   end
 
+  # The canvas this object draws on has another size now (the window was
+  # resized): what canvas_width / canvas_height answer. Same as the mruby base.
+  def _canvas_size(width, height)
+    @canvas_width = width
+    @canvas_height = height
+    nil
+  end
+
   def canvas_id; FmrbBoundary.fmrb_bnd_gfx_canvas_id(@d); end
   def origin_x; FmrbBoundary.fmrb_bnd_gfx_origin_x(@d); end
   def origin_y; FmrbBoundary.fmrb_bnd_gfx_origin_y(@d); end
@@ -631,6 +639,7 @@ class FmrbGfx
   def set_text_size(size)
     @current_text_size = size
     set_text_size_raw(size)
+    self
   end
 
   def set_text_size_raw(size)
@@ -710,6 +719,15 @@ class FmrbGfx
     key = font_key(family, size)
     metrics = FONT_METRICS[key] || FONT_METRICS[[:default]]
     metrics[:line_h] * @current_text_size
+  end
+
+  # A rounded button: filled with fill, label centred in fg with the current
+  # font. Only the picture; the click target is the app's. Same as the mruby
+  # base.
+  def draw_button(x, y, w, h, label, fill, fg, radius = 3)
+    fill_round_rect(x, y, w, h, radius, fill)
+    draw_text(x + (w - text_width(label)) / 2, y + (h - font_height) / 2, label, fg)
+    self
   end
 
   def get_pixel(x, y)
@@ -911,11 +929,10 @@ class FmrbGfx
     self
   end
 
+  # Same as the mruby base: sync_file (size + CRC32), so an edited picture is
+  # sent again rather than shown stale.
   def load_image(path, coord: nil, mode: nil)
-    status = file_status(path)
-    unless status[:exists]
-      transfer_file(path)
-    end
+    sync_file(path)
     img = create_image(path)
     return if img.nil?
     img_id = img[:id]
@@ -1634,6 +1651,7 @@ class FmrbApp
     if g && wg
       g._set_origin(x0, y0, @user_area_width, @user_area_height)
       wg._set_origin(0, 0, w, h)
+      wg._canvas_size(w, h)
       _apply_user_area_sprite_clip
     end
     nil
@@ -1884,6 +1902,16 @@ class FmrbApp
     # draw_window_frame too; it is named here so the reason is visible.
     draw_window_frame unless @_bg_canvas || @_fullscreen
     _invalidate_attached_uis
+    nil
+  end
+
+  # The end of a drawing pass in one line: the frame put back, then present.
+  # Same as the mruby base (no frame for a fullscreen window or the desktop's
+  # background canvas, as in clear_user_area).
+  def present_window
+    return nil unless @gfx
+    draw_window_frame unless @_bg_canvas || @_fullscreen
+    @gfx.present
     nil
   end
 
@@ -2601,6 +2629,15 @@ class FmrbApp
 
   def toggle_fullscreen
     request_fullscreen(!@_fullscreen)
+  end
+
+  # FmrbGfx#sync_file's transfer (size + CRC32) for an app with no canvas.
+  # Same as the mruby base. The boundary's gfx function is the one there is;
+  # it does not use the drawer, so none is passed (-1).
+  def sync_file(path, dest: nil)
+    s = path.to_s
+    d = (dest || path).to_s
+    FmrbBoundary.fmrb_bnd_gfx_sync_file_raw(-1, s, s.bytesize, d, d.bytesize) == 1
   end
 
   def send_message(dest_pid, msg_type, data)
