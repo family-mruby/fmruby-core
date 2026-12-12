@@ -123,7 +123,7 @@ module DesktopIconsMixin
       entry = desktop_icon_entry(path)
       if entry
         @dicon_items << { app: path, label: entry[:label],
-                          icon_file: entry[:icon_file], icon_char: entry[:icon_char] }
+                          icon_file: entry[:icon_file], icon_char: lnc_icon_char(entry) }
       else
         @dicon_missing = true
       end

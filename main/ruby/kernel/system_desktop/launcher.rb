@@ -9,17 +9,20 @@
 # it prints the key beside each item. On a Tab5 the right click is the
 # two-finger tap.
 #
-# Under the title bar a row of tabs picks what the grid shows: All, Games,
-# Tools, Demos, Languages, and Store (the apps the App Store installed in
-# /app/usr). Each list ends with "+ Store", which opens the App Store; that is
-# the store's one entry in the list (the built-in "App Store" item is not
-# listed, doc/launcher_curation L2b). An app from the store has Delete in its
+# Under the title bar a row of tabs picks what the grid shows: All, the kinds
+# of app (Develop, Tools, Games, Media, Devices, Langs, Demos: the
+# app_category of each app's .app.toml), and Store (the apps the App Store
+# installed in /app/usr, which are under their kind as well). < and > at the
+# ends of the row go to the tab before / after. Each list ends with
+# "+ Store", which opens the App Store; that is the store's one entry in the
+# list (the built-in "App Store" item is not listed, doc/launcher_curation
+# L2b). An app from the store has Delete in its
 # menu (see "Tabs" and "Deleting" below).
 #
 # Keys: arrows move the selection, Enter launches, Tab opens the menu on the
 # selection, D adds or removes the selected app on the desktop (the launcher's
 # own icon when nothing is selected), F5 reloads, Esc closes the menu or else
-# the launcher. PageUp / PageDown and 1 to 6 change the tab, Delete deletes a
+# the launcher. PageUp / PageDown and 1 to 9 change the tab, Delete deletes a
 # store app (after asking).
 #
 # Linux apps (doc/linux_native L9b): where the program is the Wayland
@@ -418,13 +421,15 @@ module LauncherMixin
   # removed apps; it rewrites the cache afterwards.
   #
   # Format: a version+language header line, then one app per line, tab
-  # separated: label, app path, icon char, icon file. No quoting - the scan
+  # separated: label, app path, the launcher tab of the app's kind (a digit,
+  # lnc_tab_of), icon file. The letter drawn when there is no icon picture
+  # is not kept: it comes from the script's extension (lnc_icon_char). No quoting - the scan
   # drops any entry whose fields contain a tab (see save_launcher_cache), which
   # in practice never happens. The language is part of the header because app
   # labels are resolved per language at scan time, so a language change must
   # invalidate the cache.
   CACHE_PATH    = "/var/cache/launcher_index"
-  CACHE_VERSION = "1"
+  CACHE_VERSION = "2"
   CACHE_MAX_BYTES = 16384
 
   # The index is read and written a piece at a time. Reading it whole asked
@@ -484,7 +489,7 @@ module LauncherMixin
     # The fields split out of a line share the buffer they were read into;
     # `+ S_EMPTY` gives each its own exact-size copy, so the entry does not
     # keep a whole read buffer alive for the sake of a few bytes of it.
-    apps << { label: f[0] + S_EMPTY, app: f[1] + S_EMPTY, icon_char: f[2], icon_file: icon }
+    apps << { label: f[0] + S_EMPTY, app: f[1] + S_EMPTY, tab: f[2], icon_file: icon }
   end
 
   # One write per app. A write fails as a whole (false) and the scan then
@@ -500,7 +505,7 @@ module LauncherMixin
       # entry rather than write something that cannot be parsed; the app is
       # still reachable, it just misses the cache until the fields change.
       next if label.include?(S_TAB) || path.include?(S_TAB) || icon.include?(S_TAB)
-      file.write("#{label}#{S_TAB}#{path}#{S_TAB}#{a[:icon_char]}#{S_TAB}#{icon}\n")
+      file.write("#{label}#{S_TAB}#{path}#{S_TAB}#{a[:tab]}#{S_TAB}#{icon}\n")
     end
     file.close
     true
@@ -775,11 +780,21 @@ module LauncherMixin
       return nil if v == S_FALSE || v == S_ZERO
     end
 
-    icon_char = VM_ICONS[ext] || "?"
+    # The tab of its kind (doc/launcher_tabs): app_category, or where it is
+    # when it has none or one the launcher has no tab for. A stamp pack is
+    # not an app to open: the launcher leaves it out.
+    tab = -1
+    cat = meta[KEY_APP_CATEGORY]
+    if cat
+      return nil if cat == "stamp"
+      tab = lnc_tab_of_category(cat)
+    end
+    tab = lnc_tab_of_path(app_path) if tab < 0
+
     icon_file = meta[KEY_ICON] || VM_ICON_FILES[ext]
     label = meta["app_screen_name_#{FmrbI18n.lang}"] || meta[KEY_APP_SCREEN_NAME] || base
 
-    { label: label, app: app_path, icon_char: icon_char, icon_file: icon_file }
+    { label: label, app: app_path, tab: tab.to_s, icon_file: icon_file }
   end
 
   # ---- Launcher metrics ----
@@ -922,57 +937,97 @@ module LauncherMixin
     nil
   end
 
-  # ---- Tabs (doc/launcher_curation L2) ----
+  # ---- Tabs (doc/launcher_curation L2, doc/launcher_tabs) ----
   #
   # A row under the title bar: All, then the kinds of app, then what came
-  # from the App Store. A tab stands for category directories under /app; the
-  # built-ins (anything not under /app: Shell, Editor, Linux) are
-  # under All and Tools. The list the scan made (@launcher_apps) is left as
-  # it is: a tab only picks from it into @lnc_view, the list on screen, so a
-  # switch reads nothing from the filesystem and makes no new icon pictures
-  # (they are cached by file). Every view but the Linux one ends with
-  # "+ Store", which opens the App Store.
+  # from the App Store. An app's kind is the app_category of its .app.toml
+  # (the names the App Store's list uses), worked out when /app is walked
+  # and kept in the entry and the index as the tab's number (:tab). An app
+  # without one (one a user wrote, an old one) goes by the directory it is
+  # in (lnc_tab_of_path), and the built-ins by their name: Shell and Editor
+  # under Develop, Linux under Tools. An app the store installed (/app/usr)
+  # is under its kind and under Store as well. A tab with no app in it is
+  # not shown (@lnc_tab_mask).
   #
-  # Keys: PageUp / PageDown go to the tab before / after (round), 1 to 6
-  # straight to one. The arrows, Tab and the rest keep what they did.
+  # The list the scan made (@launcher_apps) is left as it is: a tab only
+  # picks from it into @lnc_view, the list on screen, so a switch reads
+  # nothing from the filesystem and makes no new icon pictures (they are
+  # cached by file). Every view but the Linux one ends with "+ Store", which
+  # opens the App Store.
+  #
+  # The row does not hold all nine tabs on the launcher's 300 px (the same
+  # on every screen), so it has a < and a > button at its ends and shows the
+  # tabs from @lnc_tab_off on, moved along so that the one chosen is in
+  # view. The buttons go to the tab before / after (round, like PageUp /
+  # PageDown) and are drawn faint when no tab is hidden on their side.
+  #
+  # Keys: PageUp / PageDown go to the tab before / after (round), 1 to 9
+  # straight to the first to ninth tab shown. The arrows, Tab and the rest
+  # keep what they did.
   LNC_TAB_ALL = 0
-  LNC_TAB_GAMES = 1
+  LNC_TAB_DEV = 1
   LNC_TAB_TOOLS = 2
-  LNC_TAB_DEMOS = 3
-  LNC_TAB_LANGS = 4
-  LNC_TAB_STORE = 5
-  LNC_TAB_COUNT = 6
+  LNC_TAB_GAMES = 3
+  LNC_TAB_MEDIA = 4
+  LNC_TAB_DEVICES = 5
+  LNC_TAB_LANGS = 6
+  LNC_TAB_DEMOS = 7
+  LNC_TAB_STORE = 8
+  LNC_TAB_COUNT = 9
   LNC_TAB_PAD = 8
   LNC_TAB_KEY_1 = 49   # "1"
-  # The category directories and the tab each is under (lnc_tab_of). The
-  # language directories share one tab, so the row stays one line on a
-  # 320 px screen. A directory not named there (one a user made) is under
-  # All only.
+  # The < and > buttons at the ends of the row, and the room between them
+  # the tabs are shown in (from the launcher's left).
+  LNC_ARROW_W = 12
+  LNC_TABS_X = LNC_ARROW_W + 4
+  LNC_TABS_W = LAUNCHER_W - 2 * LNC_TABS_X
+  LNC_ARROW_FAINT = FmrbConst::THEME_BORDER
   S_APP_ROOT = "/app/"
   # The entry at the end of the list, and the list's only way to the App
   # Store, a built-in (desktop_common.rb) that builtin_apps leaves out.
   LNC_STORE_APP = "default/appstore"
   LNC_STORE_ICON = "usr/share/icon/appstore.icon"
+  KEY_APP_CATEGORY = "app_category"
 
   def lnc_tab_label(i)
     case i
-    when LNC_TAB_GAMES then FmrbI18n.t(:lnc_tab_games)
+    when LNC_TAB_DEV then FmrbI18n.t(:lnc_tab_dev)
     when LNC_TAB_TOOLS then FmrbI18n.t(:lnc_tab_tools)
-    when LNC_TAB_DEMOS then FmrbI18n.t(:lnc_tab_demos)
+    when LNC_TAB_GAMES then FmrbI18n.t(:lnc_tab_games)
+    when LNC_TAB_MEDIA then FmrbI18n.t(:lnc_tab_media)
+    when LNC_TAB_DEVICES then FmrbI18n.t(:lnc_tab_devices)
     when LNC_TAB_LANGS then FmrbI18n.t(:lnc_tab_langs)
+    when LNC_TAB_DEMOS then FmrbI18n.t(:lnc_tab_demos)
     when LNC_TAB_STORE then FmrbI18n.t(:lnc_tab_store)
     else FmrbI18n.t(:lnc_tab_all)
     end
   end
 
-  # The tab an entry is under (besides All). Literals rather than a table
-  # of prefixes: a constant Array is kept in the desktop's pool, a literal
-  # is not.
-  def lnc_tab_of(path)
-    return LNC_TAB_TOOLS unless path.start_with?(S_APP_ROOT)
+  # The tab an app_category names, or -1 for one the launcher has no tab
+  # for (it then goes by its directory). education is under Demos. Literals
+  # rather than a table: a constant Array or Hash is kept in the desktop's
+  # pool, a literal is not; this runs only while /app is walked.
+  def lnc_tab_of_category(cat)
+    return LNC_TAB_DEV if cat == "development"
+    return LNC_TAB_TOOLS if cat == "tool"
+    return LNC_TAB_GAMES if cat == "game"
+    return LNC_TAB_MEDIA if cat == "media"
+    return LNC_TAB_DEVICES if cat == "iot"
+    return LNC_TAB_LANGS if cat == "language"
+    return LNC_TAB_DEMOS if cat == "demo" || cat == "education"
+    -1
+  end
+
+  # The tab of an app without a category, by where it is: the directories
+  # the tabs stood for before app_category. One the user made, and
+  # /app/usr, are under All only. Not under /app: the built-ins.
+  def lnc_tab_of_path(path)
+    unless path.start_with?(S_APP_ROOT)
+      return LNC_TAB_TOOLS if path.start_with?(LNX_PREFIX)
+      return LNC_TAB_DEV
+    end
     return LNC_TAB_GAMES if path.start_with?("/app/game/")
     return LNC_TAB_TOOLS if path.start_with?("/app/tool/")
-    return LNC_TAB_STORE if path.start_with?(LNC_USR_ROOT)
     return LNC_TAB_DEMOS if path.start_with?("/app/demo/") ||
                             path.start_with?("/app/modern/") ||
                             path.start_with?("/app/retro/")
@@ -986,6 +1041,14 @@ module LauncherMixin
     LNC_TAB_ALL
   end
 
+  # The kind tab of an entry: the number the scan kept (:tab), or for an
+  # entry without one (the built-ins) its path.
+  def lnc_tab_of(a)
+    s = a[:tab].to_s
+    return s.to_i unless s.empty?
+    lnc_tab_of_path(a[:app].to_s)
+  end
+
   def lnc_store_entry
     @lnc_store_entry ||= { label: FmrbI18n.t(:lnc_store_entry), app: LNC_STORE_APP,
                            icon_char: "S", icon_file: LNC_STORE_ICON }
@@ -996,20 +1059,45 @@ module LauncherMixin
   # pool for as long as it runs); the other tabs are the few entries they
   # pick. The Linux list is shown as it is. "+ Store" is not in the array:
   # lnc_count and lnc_at add it after the last entry.
+  #
+  # Also where the tabs shown are worked out (@lnc_tab_mask, a bit for each
+  # tab with an app in it): every change to the list comes through here. A
+  # tab that has emptied falls back to All.
   def lnc_rebuild_view
-    if @lnc_linux || @lnc_tab == LNC_TAB_ALL
+    if @lnc_linux
       @lnc_view = @launcher_apps
       return nil
     end
-    tab = @lnc_tab
     apps = @launcher_apps
-    view = []
+    mask = 1 << LNC_TAB_ALL
     i = 0
     n = apps.size
     while i < n
       a = apps[i]
       i += 1
-      view << a if lnc_tab_of(a[:app].to_s) == tab
+      mask |= 1 << lnc_tab_of(a)
+      mask |= 1 << LNC_TAB_STORE if a[:app].to_s.start_with?(LNC_USR_ROOT)
+    end
+    if mask != @lnc_tab_mask
+      @lnc_tab_mask = mask
+      @lnc_tab_edges = nil
+    end
+    @lnc_tab = LNC_TAB_ALL if (mask & (1 << @lnc_tab)) == 0
+    if @lnc_tab == LNC_TAB_ALL
+      @lnc_view = apps
+      return nil
+    end
+    tab = @lnc_tab
+    view = []
+    i = 0
+    while i < n
+      a = apps[i]
+      i += 1
+      if tab == LNC_TAB_STORE
+        view << a if a[:app].to_s.start_with?(LNC_USR_ROOT)
+      elsif lnc_tab_of(a) == tab
+        view << a
+      end
     end
     @lnc_view = view
     nil
@@ -1025,18 +1113,36 @@ module LauncherMixin
     i < @lnc_view.size ? @lnc_view[i] : lnc_store_entry
   end
 
-  # The left edge of each tab and, last, the right edge of the last one,
-  # from the launcher's left. The labels do not change while the desktop
-  # runs (the language is read at boot), so this is worked out once.
+  # The letter drawn for an entry with no icon picture: its own, or the one
+  # of its script's language (the scanned entries do not keep one, the
+  # path has it).
+  def lnc_icon_char(a)
+    c = a[:icon_char].to_s
+    return c unless c.empty?
+    path = a[:app].to_s
+    dot = path.rindex(S_DOT)
+    return "?" unless dot
+    (VM_ICONS[path[dot + 1, path.length - dot - 1].to_s] || "?").to_s
+  end
+
+  # Whether tab t is shown.
+  def lnc_tab_shown?(t)
+    (@lnc_tab_mask & (1 << t)) != 0
+  end
+
+  # The left edge of each tab in the row (as if it were all shown at once,
+  # from 0) and, last, the right edge of the last one. A tab not shown is
+  # 0 wide. Worked out again when the tabs shown change; the labels do not
+  # change while the desktop runs (the language is read at boot).
   def lnc_tab_edges
     e = @lnc_tab_edges
     return e if e
     e = []
-    x = 4
+    x = 0
     i = 0
     while i < LNC_TAB_COUNT
       e << x
-      x += FmrbI18n.text_width(lnc_tab_label(i)) + LNC_TAB_PAD
+      x += FmrbI18n.text_width(lnc_tab_label(i)) + LNC_TAB_PAD if lnc_tab_shown?(i)
       i += 1
     end
     e << x
@@ -1044,47 +1150,126 @@ module LauncherMixin
     e
   end
 
+  # Move the row so that tab t is in view, keeping it starting at a tab's
+  # left edge so no tab is shown cut.
+  def lnc_reveal_tab(t)
+    e = lnc_tab_edges
+    off = @lnc_tab_off
+    off = e[LNC_TAB_COUNT] if off > e[LNC_TAB_COUNT]
+    off = e[t] if e[t] < off
+    if e[t + 1] - off > LNC_TABS_W
+      i = 0
+      while i < LNC_TAB_COUNT
+        if e[i + 1] > e[i] && e[i] >= e[t + 1] - LNC_TABS_W
+          off = e[i]
+          break
+        end
+        i += 1
+      end
+    end
+    # No room wasted at the right end while there are tabs to the left.
+    if off > 0 && e[LNC_TAB_COUNT] - off < LNC_TABS_W
+      i = 0
+      while i < LNC_TAB_COUNT
+        if e[i + 1] > e[i] && e[LNC_TAB_COUNT] - e[i] <= LNC_TABS_W
+          off = e[i] if e[i] < off
+          break
+        end
+        i += 1
+      end
+    end
+    @lnc_tab_off = off
+    nil
+  end
+
   def draw_launcher_tabs
     lx = @launcher_x
     y = @launcher_y + LAUNCHER_TITLE_H
     @gfx.fill_rect(lx + 1, y, LAUNCHER_W - 2, LAUNCHER_TAB_H, LAUNCHER_BG)
     @gfx.fill_rect(lx + 1, y + LAUNCHER_TAB_H - 1, LAUNCHER_W - 2, 1, FmrbConst::THEME_BORDER)
+    lnc_reveal_tab(@lnc_tab)
     edges = lnc_tab_edges
+    off = @lnc_tab_off
+    left = lx + LNC_TABS_X
     i = 0
     while i < LNC_TAB_COUNT
-      tx = lx + edges[i]
+      x0 = edges[i] - off
       tw = edges[i + 1] - edges[i] - 2
-      if i == @lnc_tab && !@lnc_linux
-        @gfx.fill_rect(tx, y + 1, tw, LAUNCHER_TAB_H - 1, LAUNCHER_ICON_SEL)
+      if tw > 0 && x0 >= 0 && x0 + tw <= LNC_TABS_W
+        tx = left + x0
+        if i == @lnc_tab && !@lnc_linux
+          @gfx.fill_rect(tx, y + 1, tw, LAUNCHER_TAB_H - 1, LAUNCHER_ICON_SEL)
+        end
+        @gfx.draw_rect(tx, y + 1, tw, LAUNCHER_TAB_H - 1, FmrbConst::THEME_BORDER)
+        @gfx.draw_text_mixed(tx + LNC_TAB_PAD / 2 - 1, y + 3, lnc_tab_label(i), LAUNCHER_TEXT)
       end
-      @gfx.draw_rect(tx, y + 1, tw, LAUNCHER_TAB_H - 1, FmrbConst::THEME_BORDER)
-      @gfx.draw_text_mixed(tx + LNC_TAB_PAD / 2 - 1, y + 3, lnc_tab_label(i), LAUNCHER_TEXT)
       i += 1
     end
+    # The buttons: faint where no tab is hidden on that side.
+    cy = y + LAUNCHER_TAB_H / 2 - 1
+    ax = lx + 2
+    color = off > 0 ? LAUNCHER_TEXT : LNC_ARROW_FAINT
+    @gfx.fill_triangle(ax + 3, cy, ax + 8, cy - 4, ax + 8, cy + 4, color)
+    ax = lx + LAUNCHER_W - 2 - LNC_ARROW_W
+    color = edges[LNC_TAB_COUNT] - off > LNC_TABS_W ? LAUNCHER_TEXT : LNC_ARROW_FAINT
+    @gfx.fill_triangle(ax + 8, cy, ax + 3, cy - 4, ax + 3, cy + 4, color)
     nil
   end
 
-  # The tab under (x, y), or -1.
+  # What is under (x, y) in the tab row: a tab's number, LNC_HIT_PREV /
+  # LNC_HIT_NEXT for the buttons, or -1.
+  LNC_HIT_PREV = -2
+  LNC_HIT_NEXT = -3
+
   def lnc_tab_at(x, y)
     ty = @launcher_y + LAUNCHER_TITLE_H
     return -1 if y < ty || y >= ty + LAUNCHER_TAB_H
-    edges = lnc_tab_edges
     rx = x - @launcher_x
+    return LNC_HIT_PREV if rx < LNC_TABS_X
+    return LNC_HIT_NEXT if rx >= LNC_TABS_X + LNC_TABS_W
+    edges = lnc_tab_edges
+    vx = rx - LNC_TABS_X + @lnc_tab_off
     i = 0
     while i < LNC_TAB_COUNT
-      return i if rx >= edges[i] && rx < edges[i + 1]
+      return i if edges[i + 1] > edges[i] && vx >= edges[i] && vx < edges[i + 1]
       i += 1
     end
     -1
   end
 
-  # Show tab t (taken round at either end). From the Linux list it goes back
-  # to the Family mruby apps first. Not while a rescan is filling the list:
-  # the view made from half a list would outlive it.
+  # The tab shown before (step -1) or after (+1) the one chosen, round.
+  def lnc_step_tab(step)
+    t = @lnc_tab
+    n = 0
+    while n < LNC_TAB_COUNT
+      t += step
+      t = 0 if t >= LNC_TAB_COUNT
+      t = LNC_TAB_COUNT - 1 if t < 0
+      break if lnc_tab_shown?(t)
+      n += 1
+    end
+    lnc_select_tab(t)
+  end
+
+  # The k-th tab shown (from 0), for the number keys; nil past the last.
+  def lnc_nth_tab(k)
+    i = 0
+    while i < LNC_TAB_COUNT
+      if lnc_tab_shown?(i)
+        return lnc_select_tab(i) if k == 0
+        k -= 1
+      end
+      i += 1
+    end
+    nil
+  end
+
+  # Show tab t. From the Linux list it goes back to the Family mruby apps
+  # first. Not while a rescan is filling the list: the view made from half
+  # a list would outlive it.
   def lnc_select_tab(t)
     return nil if @rescanning || @rescan_pending
-    t = 0 if t >= LNC_TAB_COUNT
-    t = LNC_TAB_COUNT - 1 if t < 0
+    return nil if t < 0 || t >= LNC_TAB_COUNT || !lnc_tab_shown?(t)
     return nil if t == @lnc_tab && !@lnc_linux
     @lnc_tab = t
     @lnc_ctx_open = false
@@ -1430,7 +1615,7 @@ module LauncherMixin
         else
           char_x = icon_x + (LAUNCHER_ICON_W - 6) / 2
           char_y = icon_y + (LAUNCHER_ICON_H - 18 - 8) / 2
-          @gfx.draw_text(char_x, char_y, app[:icon_char] || "?", 0x00, bg)
+          @gfx.draw_text(char_x, char_y, lnc_icon_char(app), 0x00, bg)
         end
 
         # Label below icon. Uses mixed:true so Japanese (UTF-8) labels render
@@ -1515,7 +1700,7 @@ module LauncherMixin
       app = lnc_at(idx)
       char_x = icon_x + (LAUNCHER_ICON_W - 6) / 2
       char_y = icon_y + (LAUNCHER_ICON_H - 18 - 8) / 2
-      @gfx.draw_text(char_x, char_y, app[:icon_char] || "?", 0x00, bg)
+      @gfx.draw_text(char_x, char_y, lnc_icon_char(app), 0x00, bg)
     end
   end
 
@@ -1526,6 +1711,7 @@ module LauncherMixin
     # Every opening starts on All; the last tab is not remembered.
     if @lnc_tab != LNC_TAB_ALL
       @lnc_tab = LNC_TAB_ALL
+      @lnc_tab_off = 0
       destroy_icon_instances_only
       lnc_rebuild_view
     end
@@ -1767,6 +1953,10 @@ module LauncherMixin
     end
 
     tab = lnc_tab_at(x, y)
+    if tab == LNC_HIT_PREV || tab == LNC_HIT_NEXT
+      lnc_step_tab(tab == LNC_HIT_PREV ? -1 : 1)
+      return nil
+    end
     if tab >= 0
       lnc_select_tab(tab)
       return nil
@@ -1868,13 +2058,14 @@ module LauncherMixin
       launcher_delete_ask(@launcher_selected)
       return true
     end
-    # The tabs: PageUp / PageDown step through them, 1 to 6 pick one.
+    # The tabs: PageUp / PageDown step through them, 1 to 9 pick the first
+    # to ninth shown.
     if scancode == FmrbConst::KEY_PGUP || scancode == FmrbConst::KEY_PGDN
-      lnc_select_tab(@lnc_tab + (scancode == FmrbConst::KEY_PGUP ? -1 : 1))
+      lnc_step_tab(scancode == FmrbConst::KEY_PGUP ? -1 : 1)
       return true
     end
     if character >= LNC_TAB_KEY_1 && character < LNC_TAB_KEY_1 + LNC_TAB_COUNT
-      lnc_select_tab(character - LNC_TAB_KEY_1)
+      lnc_nth_tab(character - LNC_TAB_KEY_1)
       return true
     end
     case keycode

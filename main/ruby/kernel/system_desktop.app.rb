@@ -239,6 +239,8 @@ class SystemDesktopApp < FmrbApp
     @lnc_view = []
     @lnc_tab = 0
     @lnc_tab_edges = nil
+    @lnc_tab_mask = 1
+    @lnc_tab_off = 0
     @lnc_store_entry = nil
     # /app/usr/<id> asked about before a delete
     @lnc_delete_dir = nil
