@@ -701,8 +701,12 @@ class AppStoreApp < FmrbApp
       head = have ? "v#{ver} (have #{have}) #{kind}" : "v#{ver} #{kind}"
       @gfx.draw_text(x + 2, y, head[0, cols].to_s, theme_fg, theme_bg)
       why = blocked_reason(a)
-      @gfx.draw_text(x + 2, y + 10, (why || a["description"]).to_s[0, cols].to_s,
-                     why ? theme_border : theme_fg, theme_bg)
+      # Not checked here is a note, not a stop: it says nobody has run it on
+      # this kind of machine yet, not that it fails. Shown before the
+      # description in the same dim colour; Install still works.
+      line = why || (unchecked_here?(a) ? "not checked on #{@env}: #{a['description']}" : a["description"])
+      @gfx.draw_text(x + 2, y + 10, line.to_s[0, cols].to_s,
+                     (why || unchecked_here?(a)) ? theme_border : theme_fg, theme_bg)
     end
     # Two lines for the note: the useful ones are failures, and a failure
     # explains itself in more characters than a 280 px window holds.
@@ -741,10 +745,6 @@ class AppStoreApp < FmrbApp
     if os_too_old?(a)
       return "needs firmware #{a['min_os']}+ (this: #{os_version})"
     end
-    envs = a["env"]
-    if envs.is_a?(Array) && !envs.empty? && !envs.include?(@env)
-      return "not checked on #{@env}"
-    end
     mw = num(a, "min_width")
     return "needs #{mw}px wide" if mw && mw > @info[:w]
     mh = num(a, "min_height")
@@ -752,6 +752,13 @@ class AppStoreApp < FmrbApp
     kb = heap_kb(a)
     return "needs #{kb}KB heap" if kb && kb > @info[:large]
     nil
+  end
+
+  # True when the list names the machines the app was run on and this kind is
+  # not among them. Shown as a note only (2026-12-12): it does not block.
+  def unchecked_here?(a)
+    envs = a["env"]
+    envs.is_a?(Array) && !envs.empty? && !envs.include?(@env)
   end
 
   # ---- the firmware version ----------------------------------------------
