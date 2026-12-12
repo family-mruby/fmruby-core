@@ -71,3 +71,17 @@
 ## 関連
 
 - doc/launcher_curation/plan.md (L2 のタブ、L5s のストア)、category_draft.md (ユーザの手直しの元)
+
+## T4: ランチャーの大きさを画面に合わせる (2026-12-12 ユーザ「画面に合わせて自動」)
+
+今のランチャーの Window は、どの画面でも LAUNCHER_W 300 x LAUNCHER_H 約 200 の固定で、アイコンは横 4 列
+(LAUNCHER_ICON_COLS)。Retro 320x240 ではほぼ全画面だが、640x360・480x480 では小さい。
+
+- 大きさを画面から決める: メニューバー・タスクバーを除いた領域の 8 割ほどを目安に、アイコンの升の大きさの倍数で幅と高さを決め、
+  列数と行数をそこから出す。Retro (320x240) は今とほぼ同じになること。
+- 画面の大きさが変わったとき (画面のモードの切り替え、ブラウザ版の大きさの指定) に作り直す。
+- 固定の定数 (LAUNCHER_W・LAUNCHER_H・LAUNCHER_ICON_COLS と、それから計算している LNC_TABS_W など) をインスタンス変数に
+  する。デスクトップの VM プール・内蔵 RAM を増やさない。
+- 確かめ: `rake regress` (ランチャーの描画の記録は大きさの変わる Modern の分だけ変わる見込み)、regress:spinel、regress:run、
+  sim の Retro・Modern (426x240 と 640x360)・480x480 で 1 枚ずつ。
+- T1〜T3 と同じ launcher.rb を触るので、T1〜T3 の後に続けて行う。
