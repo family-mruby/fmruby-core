@@ -28,6 +28,7 @@
 #     components/fmrb_common/include/fmrb_gen/fmrb_boundary_spx.inc  R Spinel adaptors (results as bytes)
 #     components/fmrb_common/include/fmrb_gen/fmrb_boundary_stub.inc   stand-in bodies (wamr_poc host)
 #     main/ruby/spinel/fmrb_gen/fmrb_boundary_ffi.rb                 R Spinel ffi_func
+#     main/ruby/spinel/fmrb_gen/fmrb_boundary_wrap.rb                R Spinel methods that only pass on
 #   the SDK, committed (checked by --check)
 #     sdk/c/fmrb_boundary.h                                            C header (the reference)
 #     sdk/boundary.json                                                the boundary as data (below)
@@ -113,12 +114,13 @@ OUTPUTS = {
   'fmrb_boundary_wasm.inc.erb' => File.join(FW_DIR, 'fmrb_boundary_wasm.inc'),
   'fmrb_boundary_spx.inc.erb' => File.join(FW_DIR, 'fmrb_boundary_spx.inc'),
   'fmrb_boundary_stub.inc.erb' => File.join(FW_DIR, 'fmrb_boundary_stub.inc'),
-  'fmrb_boundary_ffi.rb.erb' => File.join(ROOT, 'main/ruby/spinel/fmrb_gen/fmrb_boundary_ffi.rb')
+  'fmrb_boundary_ffi.rb.erb' => File.join(ROOT, 'main/ruby/spinel/fmrb_gen/fmrb_boundary_ffi.rb'),
+  'fmrb_boundary_wrap.rb.erb' => File.join(ROOT, 'main/ruby/spinel/fmrb_gen/fmrb_boundary_wrap.rb')
 }.freeze
 # The templates that get the Ruby-only functions too (MARK_RUBY); the rest of
 # OUTPUTS, SDK_OUTPUTS, the manifest and the ABI hash leave them out.
 RUBY_TEMPLATES = %w[fmrb_boundary.h.erb fmrb_boundary_mrb.inc.erb fmrb_boundary_spx.inc.erb
-                    fmrb_boundary_ffi.rb.erb].freeze
+                    fmrb_boundary_ffi.rb.erb fmrb_boundary_wrap.rb.erb].freeze
 SDK_OUTPUTS = {
   'sdk_c.h.erb' => File.join(ROOT, 'sdk/c/fmrb_boundary.h')
 }.freeze
@@ -496,6 +498,124 @@ class Collector
   end
 end
 
+# ---------------------------------------------------------------- Spinel wrappers
+
+# The Spinel base's methods that only hand their arguments to the flat
+# function (doc/app_base_unify B3). mruby's are the C methods of
+# fmrb_boundary_mrb.inc already; Spinel's are Ruby over FmrbBoundary, written
+# here by one rule per type, so neither base writes them by hand:
+#
+#   receiver        FmrbGfx's @d (its canvas number), FmrbAudio's 0; none for
+#                   FmrbApp and the class methods (SPINEL_RECV)
+#   Integer         as it is
+#   Float           x * 1.0 (an Integer the caller passes becomes a double)
+#   bool            x ? 1 : 0
+#   String / bin    the String and its bytesize; FmrbGfx's go through to_s
+#                   first (SPINEL_TO_S: text to draw may be any object)
+#   returns self    the call, then self
+#   returns void    the call, then nil
+#   returns Integer the call (Integer?: nil when negative)
+#   returns bool    the call == 1
+#   returns String  the adaptor's bytes, to_s
+#
+# A %a{fmrb.ruby} function (the firmware's mruby Ruby, the remote shell) is not
+# written: no Spinel app calls it, and a method more is a name more in every
+# Spinel program's symbol table.
+# A method is written only for a class the Spinel base defines, and only when
+# no Ruby the Spinel programs take in defines it (tools/spinel/gen_app_combined.rb's
+# parts, read as tools/app_base/check.rb reads them): a method with Ruby of its
+# own (state the object keeps, a record or a Symbol choice to pack or unpack, a
+# result to mend) is written by hand and wins. One written by hand exactly as
+# the rule writes it is an error, so the hand-written copies do not grow back.
+SPINEL_RECV = { 'FmrbGfx' => '@d', 'FmrbAudio' => '0' }.freeze
+SPINEL_TO_S = %w[FmrbGfx].freeze
+SPINEL_WRAP_OUT = OUTPUTS.fetch('fmrb_boundary_wrap.rb.erb')
+SPINEL_LOCALS = %w[s d].freeze
+
+# [lines of the method's body] by the rule, or nil when the rule does not
+# cover the method (it is then written by hand).
+def spinel_wrap_body(f)
+  return nil unless %i[self void].include?(f.ret) ||
+                    (f.ret.is_a?(Ty) && (f.ret.kind == :int || f.ret.kind == :bool ||
+                                         (f.ret.kind == :str && !f.ret.optional)))
+  pre = []
+  args = []
+  if f.recv
+    recv = SPINEL_RECV[f.klass] or return nil
+    args << recv
+  end
+  locals = SPINEL_LOCALS.dup
+  f.params.each do |p|
+    case p.ty.kind
+    when :int then args << p.name
+    when :float then args << "#{p.name} * 1.0"
+    when :bool then args << "#{p.name} ? 1 : 0"
+    when :str, :bin
+      v = p.name
+      if SPINEL_TO_S.include?(f.klass)
+        v = locals.shift or return nil
+        pre << "#{v} = #{p.name}.to_s"
+      end
+      args << v << "#{v}.bytesize"
+    else return nil
+    end
+  end
+  call = "FmrbBoundary.#{f.returns_bytes? ? "fmrb_spx_b_#{f.import_name}" : f.flat}"
+  call += "(#{args.join(', ')})" unless args.empty?
+  body = case f.ret
+         when :self then [call, 'self']
+         when :void then [call, 'nil']
+         else
+           case f.ret.kind
+           when :bool then ["#{call} == 1"]
+           when :str then ["#{call}.to_s"]
+           else f.nilable? ? ["n = #{call}", 'return nil if n < 0', 'n'] : [call]
+           end
+         end
+  pre + body
+end
+
+# The Spinel programs' Ruby (without what this tool writes): which classes the
+# base defines (class or module) and which methods have Ruby by hand.
+def spinel_hand_written
+  require_relative '../app_base/check'
+  parts = AppBaseCheck.spinel_parts.reject { |p| p == SPINEL_WRAP_OUT }
+  defs, errors = AppBaseCheck::RubyDefs.scan(parts)
+  abort "boundary: Spinel sources: #{errors.join('; ')}" unless errors.empty?
+  kinds = {}
+  parts.each do |p|
+    File.read(p).scan(/^\s*(class|module)\s+([A-Z]\w*)\b/) { |k, n| kinds[n] ||= k }
+  end
+  names = defs.to_h { |m| ["#{m.class_name}#{m.singleton ? '.' : '#'}#{m.name}", true] }
+  [kinds, names, parts]
+end
+
+def spinel_norm(text) = text.gsub(/#.*$/, '').gsub(/[\s;]+/, ' ').strip
+
+# { "class FmrbGfx" => [[method head, body lines], ...] } in sig/'s order.
+def spinel_wrappers(table)
+  kinds, hand, parts = spinel_hand_written
+  sources = parts.map { |p| spinel_norm(File.read(p)) }
+  out = Hash.new { |h, k| h[k] = [] }
+  table.funcs.each do |f|
+    next unless kinds.key?(f.klass) && !f.ruby_only
+
+    body = spinel_wrap_body(f) or next
+    head = "def #{f.singleton ? 'self.' : ''}#{f.method}#{f.params.empty? ? '' : "(#{f.params.map(&:name).join(', ')})"}"
+    key = "#{f.klass}#{f.singleton ? '.' : '#'}#{f.method}"
+    if hand[key]
+      want = spinel_norm(([head] + body + ['end']).join("\n"))
+      if sources.any? { |src| src.include?(want) }
+        abort "boundary: #{key} is written by hand in a Spinel source as tools/boundary/gen.rb " \
+              "writes it (#{SPINEL_WRAP_OUT.sub("#{ROOT}/", '')}); delete the hand-written copy"
+      end
+      next
+    end
+    out["#{kinds[f.klass]} #{f.klass}"] << [head, body, f.ruby_sig]
+  end
+  out
+end
+
 # ---------------------------------------------------------------- output
 
 # What the other languages and the SDK see: the table without the Ruby-only
@@ -527,7 +647,8 @@ def render(template, table, ja: true)
   funcs = RUBY_TEMPLATES.include?(template) ? table.funcs : pub.funcs
   ERB.new(File.read(File.join(TEMPLATE_DIR, template)), trim_mode: '-')
      .result_with_hash(funcs: funcs, hooks: table.hooks, records: table.records.values,
-                       hook_records: table.hook_records.values, abi_hash: abi_hash(pub), ja: ja)
+                       hook_records: table.hook_records.values, abi_hash: abi_hash(pub), ja: ja,
+                       wrappers: template == 'fmrb_boundary_wrap.rb.erb' ? spinel_wrappers(table) : nil)
 end
 
 # ---------------------------------------------------------------- boundary.json

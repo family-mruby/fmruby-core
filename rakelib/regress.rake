@@ -163,6 +163,8 @@ namespace :regress do
     bin = File.join(spinel_compiler_dir, "bin/spinel")
     # relative to ROOT_DIR, where the commands run (as spinel_gen_dir is)
     out_dir = "tmp/regress/spinel"
+    # the app programs splice the generated boundary Ruby (as spinel_gen! does)
+    Rake::Task["boundary:gen"].invoke
     rm_rf File.join(ROOT_DIR, out_dir), verbose: false
     mkdir_p File.join(ROOT_DIR, out_dir), verbose: false
     programs = spinel_gen_programs(bin, gen_dir: out_dir, stage_dir: out_dir,

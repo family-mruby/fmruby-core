@@ -34,7 +34,8 @@ module AppBaseCheck
   BOUNDARY = "fmrb.boundary"
   # Not given by the base's own source: the boundary's generated glue
   # (mruby) is counted from sig/, the boundary's flat functions (Spinel) are
-  # not methods of the classes.
+  # not methods of the classes. The Spinel methods tools/boundary/gen.rb
+  # writes from sig/ (fmrb_gen/fmrb_boundary_wrap.rb) are read as a part.
   SKIP_PARTS = %w[fmrb_boundary_ffi.rb].freeze
 
   Found = Struct.new(:class_name, :name, :singleton)
@@ -130,8 +131,8 @@ module AppBaseCheck
   def spinel_parts
     text = File.read(COMBINER)
     dirs = { "SPINEL_DIR" => SPINEL_DIR, "MRBLIB_DIR" => File.join(GEM, "mrblib") }
-    text.scan(/File\.join\((SPINEL_DIR|MRBLIB_DIR),\s*"([^"]+\.rb)"\)/).map do |dir, name|
-      File.join(dirs[dir], name)
+    text.scan(/File\.join\((SPINEL_DIR|MRBLIB_DIR),\s*((?:"[^"]+",\s*)*"[^"]+\.rb")\)/).map do |dir, names|
+      File.join(dirs[dir], *names.scan(/"([^"]+)"/).flatten)
     end.uniq.reject { |p| SKIP_PARTS.include?(File.basename(p)) }
   end
 

@@ -7,7 +7,9 @@
 
 namespace :app_base do
   desc "Check that the mruby and Spinel app bases both have every method sig/ declares"
-  task :check do
+  # boundary:gen first: the Spinel base's pass-on methods are generated
+  # (main/ruby/spinel/fmrb_gen/fmrb_boundary_wrap.rb, doc/app_base_unify B3).
+  task :check => "boundary:gen" do
     sh "#{RbConfig.ruby} tools/app_base/check.rb"
   end
 end

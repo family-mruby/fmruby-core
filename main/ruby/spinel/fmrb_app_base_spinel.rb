@@ -12,6 +12,10 @@
 #   fmrb_ffi.rb (FmrbSpx: reused for Log / board_millis),
 #   fmrb_app_ffi.rb (FmrbSpxApp / FmrbSpxGfx),
 #   fmrb_const_generated.rb (FmrbConst), msgpack_pure.rb (MessagePack)
+# and right after it fmrb_gen/fmrb_boundary_wrap.rb: the boundary methods that
+# only pass their arguments on to FmrbBoundary, generated from sig/ by
+# tools/boundary/gen.rb (doc/app_base_unify B3). Only methods with Ruby of
+# their own are written here.
 #
 # All the language features used here (keyword args, block.call with kwargs,
 # Enumerable#partition, Math.sqrt, splat def, String#bytes, setbyte, ::Const)
@@ -23,10 +27,6 @@
 module Log
   # Return nil (not the FFI's status): a method whose tail is a Log call is
   # used as a value now and then (e.g. a rescue arm feeding an expression).
-  def self.debug_raw(msg); FmrbBoundary.fmrb_bnd_log_debug_raw(msg, msg.bytesize); nil; end
-  def self.info_raw(msg);  FmrbBoundary.fmrb_bnd_log_info_raw(msg, msg.bytesize); nil; end
-  def self.warn_raw(msg);  FmrbBoundary.fmrb_bnd_log_warn_raw(msg, msg.bytesize); nil; end
-  def self.error_raw(msg); FmrbBoundary.fmrb_bnd_log_error_raw(msg, msg.bytesize); nil; end
   def self.debug(msg); FmrbBoundary.fmrb_bnd_log_debug_raw(msg, msg.bytesize); nil; end
   def self.info(msg);  FmrbBoundary.fmrb_bnd_log_info_raw(msg, msg.bytesize); nil; end
   def self.warn(msg);  FmrbBoundary.fmrb_bnd_log_warn_raw(msg, msg.bytesize); nil; end
@@ -302,36 +302,11 @@ class FmrbGfx
     @current_text_size = 1
   end
 
-  def canvas_id; FmrbBoundary.fmrb_bnd_gfx_canvas_id(@d); end
-  def origin_x; FmrbBoundary.fmrb_bnd_gfx_origin_x(@d); end
-  def origin_y; FmrbBoundary.fmrb_bnd_gfx_origin_y(@d); end
-  def area_width; FmrbBoundary.fmrb_bnd_gfx_area_width(@d); end
-  def area_height; FmrbBoundary.fmrb_bnd_gfx_area_height(@d); end
-
   # The area this FmrbGfx draws in (FmrbApp#_layout_user_area).
   def _set_origin(x, y, w, h)
     FmrbSpxGfx.fmrb_spx_gfx_drawer_set_origin(@d, x, y, w, h)
     self
   end
-
-  # ---- primitives: the app boundary's flat functions (sig/fmrb_gfx.rbs,
-  # doc/app_boundary) on the drawer ----
-  def clear(color); FmrbBoundary.fmrb_bnd_gfx_clear(@d, color); self; end
-  def set_pixel(x, y, color); FmrbBoundary.fmrb_bnd_gfx_set_pixel(@d, x, y, color); self; end
-  def draw_line(x1, y1, x2, y2, color); FmrbBoundary.fmrb_bnd_gfx_draw_line(@d, x1, y1, x2, y2, color); self; end
-  def draw_rect(x, y, w, h, color); FmrbBoundary.fmrb_bnd_gfx_draw_rect(@d, x, y, w, h, color); self; end
-  def fill_rect(x, y, w, h, color); FmrbBoundary.fmrb_bnd_gfx_fill_rect(@d, x, y, w, h, color); self; end
-  def blend_rect(x, y, w, h, color, mode); FmrbBoundary.fmrb_bnd_gfx_blend_rect(@d, x, y, w, h, color, mode); self; end
-  def draw_circle(x, y, r, color); FmrbBoundary.fmrb_bnd_gfx_draw_circle(@d, x, y, r, color); self; end
-  def fill_circle(x, y, r, color); FmrbBoundary.fmrb_bnd_gfx_fill_circle(@d, x, y, r, color); self; end
-  def draw_round_rect(x, y, w, h, r, color); FmrbBoundary.fmrb_bnd_gfx_draw_round_rect(@d, x, y, w, h, r, color); self; end
-  def fill_round_rect(x, y, w, h, r, color); FmrbBoundary.fmrb_bnd_gfx_fill_round_rect(@d, x, y, w, h, r, color); self; end
-  def draw_ellipse(x, y, rx, ry, color); FmrbBoundary.fmrb_bnd_gfx_draw_ellipse(@d, x, y, rx, ry, color); self; end
-  def fill_ellipse(x, y, rx, ry, color); FmrbBoundary.fmrb_bnd_gfx_fill_ellipse(@d, x, y, rx, ry, color); self; end
-  def draw_triangle(x0, y0, x1, y1, x2, y2, color); FmrbBoundary.fmrb_bnd_gfx_draw_triangle(@d, x0, y0, x1, y1, x2, y2, color); self; end
-  def fill_triangle(x0, y0, x1, y1, x2, y2, color); FmrbBoundary.fmrb_bnd_gfx_fill_triangle(@d, x0, y0, x1, y1, x2, y2, color); self; end
-  def draw_arc(x, y, r0, r1, a0, a1, color); FmrbBoundary.fmrb_bnd_gfx_draw_arc(@d, x, y, r0, r1, a0, a1, color); self; end
-  def fill_arc(x, y, r0, r1, a0, a1, color); FmrbBoundary.fmrb_bnd_gfx_fill_arc(@d, x, y, r0, r1, a0, a1, color); self; end
 
   # ---- text (with font/size caching, like fmrb-gfx.rb) ----
   # The same as the mruby FmrbGfx#set_font (fmrb-gfx.rb, doc/app_boundary
@@ -381,28 +356,6 @@ class FmrbGfx
     self
   end
 
-  def set_text_size_raw(size)
-    FmrbBoundary.fmrb_bnd_gfx_set_text_size_raw(@d, size)
-    self
-  end
-
-  def draw_text_raw(x, y, text, color, bg_color, mixed)
-    s = text.to_s
-    FmrbBoundary.fmrb_bnd_gfx_draw_text_raw(@d, x, y, s, s.bytesize, color, bg_color,
-                                        mixed ? 1 : 0)
-    self
-  end
-
-  # Periodic read-outs formatted in C (twins of the mruby Graphics methods), so
-  # the desktop's 1Hz repaint allocates nothing. Return true when drawn.
-  def draw_wallclock(x, y, color, bg_color)
-    FmrbBoundary.fmrb_bnd_gfx_draw_wallclock(@d, x, y, color, bg_color) == 1
-  end
-
-  def draw_free_iram(x, y, color, bg_color)
-    FmrbBoundary.fmrb_bnd_gfx_draw_free_iram(@d, x, y, color, bg_color) == 1
-  end
-
   def get_pixel(x, y)
     v = FmrbBoundary.fmrb_bnd_gfx_get_pixel(@d, x, y)
     v < 0 ? 0 : v
@@ -415,54 +368,6 @@ class FmrbGfx
     else
       present_raw(0, 0, false)
     end
-  end
-
-  def present_raw(x, y, positioned)
-    FmrbBoundary.fmrb_bnd_gfx_present_raw(@d, x, y, positioned ? 1 : 0)
-    self
-  end
-
-  # ---- CVBS/NTSC output ----
-  def set_output_level(level); FmrbBoundary.fmrb_bnd_gfx_set_output_level(@d, level); self; end
-  def set_chroma_level(level); FmrbBoundary.fmrb_bnd_gfx_set_chroma_level(@d, level); self; end
-
-  # ---- masks ----
-  def create_mask(width, height, data)
-    d = data.to_s
-    FmrbBoundary.fmrb_bnd_gfx_create_mask(@d, width, height, d, d.bytesize)
-  end
-
-  def delete_mask(mask_id)
-    FmrbBoundary.fmrb_bnd_gfx_delete_mask(@d, mask_id)
-    self
-  end
-
-  def draw_image_masked_raw(image_id, mask_id, x, y)
-    FmrbBoundary.fmrb_bnd_gfx_draw_image_masked_raw(@d, image_id, mask_id, x, y)
-    self
-  end
-
-  def draw_tile_raw(image_id, src_x, src_y, w, h, dst_x, dst_y)
-    FmrbBoundary.fmrb_bnd_gfx_draw_tile_raw(@d, image_id, src_x, src_y, w, h, dst_x, dst_y)
-    self
-  end
-
-  def draw_tile_scaled_raw(image_id, src_x, src_y, w, h, dst_x, dst_y, scale, clip_x, clip_y, clip_w, clip_h)
-    FmrbBoundary.fmrb_bnd_gfx_draw_tile_scaled_raw(@d, image_id, src_x, src_y, w, h, dst_x, dst_y, scale,
-                                                   clip_x, clip_y, clip_w, clip_h)
-    self
-  end
-
-  def sync_file_raw(path, dest)
-    s = path.to_s
-    d = dest.to_s
-    FmrbBoundary.fmrb_bnd_gfx_sync_file_raw(@d, s, s.bytesize, d, d.bytesize) == 1
-  end
-
-  def transfer_file_raw(path, dest)
-    s = path.to_s
-    d = dest.to_s
-    FmrbBoundary.fmrb_bnd_gfx_transfer_file_raw(@d, s, s.bytesize, d, d.bytesize) == 1
   end
 
   # The records come as their packed bytes (fmrb_boundary.h): file_info is
@@ -529,23 +434,6 @@ class FmrbGfx
     { state: buf.getbyte(0), shown: SpxBytes.u32(buf, 1), dropped: SpxBytes.u32(buf, 5) }
   end
 
-  def export_frame(path)
-    s = path.to_s
-    FmrbBoundary.fmrb_bnd_gfx_export_frame(@d, s, s.bytesize)
-    self
-  end
-
-  # A scale_y of 0.0 is "as scale_x".
-  def draw_image_raw(image_id, x, y, scale_x, scale_y)
-    FmrbBoundary.fmrb_bnd_gfx_draw_image_raw(@d, image_id, x, y, scale_x * 1.0, scale_y * 1.0)
-    self
-  end
-
-  def delete_image(image_id)
-    FmrbBoundary.fmrb_bnd_gfx_delete_image(@d, image_id)
-    self
-  end
-
   # ---- composite regions / viewport ----
   # Both forms pack composite_region records (13 bytes: six int16 and a
   # byte) straight from the regions given. The wrapper fills in what a region
@@ -593,71 +481,9 @@ class FmrbGfx
     self
   end
 
-  def set_viewport(src_x, src_y, w, h)
-    FmrbBoundary.fmrb_bnd_gfx_set_viewport(@d, src_x, src_y, w, h)
-    self
-  end
-
-  def clear_viewport
-    FmrbBoundary.fmrb_bnd_gfx_clear_viewport(@d)
-    self
-  end
-
-  # Confine this canvas's sprites to the (x, y, w, h) sub-rect. Sprites are
-  # composited above everything the canvas drew, so without this they paint
-  # over the window frame the app drew into the same canvas. Coordinates match
-  # SpriteInstance#move. FmrbApp sets the user area by default; narrow it
-  # further to keep sprites out of an app-drawn status bar.
-  def set_sprite_clip(x, y, w, h)
-    # sprite coordinates: from the origin, which the firmware adds (also while
-    # drawing into a sprite image); w == 0 clears
-    FmrbBoundary.fmrb_bnd_gfx_set_sprite_clip(@d, x, y, w, h)
-    self
-  end
-
-  def clear_sprite_clip
-    FmrbBoundary.fmrb_bnd_gfx_clear_sprite_clip(@d)
-    self
-  end
-
   # ---- sprites: the app boundary's functions (SpriteImage / SpriteInstance
   # in fmrb-sprite.rb wrap them). Nothing raises: a negative number is the
   # firmware's error, as before. ----
-  def create_sprite_image(width, height, transparent_color, use_transparent)
-    FmrbBoundary.fmrb_bnd_gfx_create_sprite_image(@d, width, height, transparent_color,
-                                                  use_transparent ? 1 : 0)
-  end
-
-  def delete_sprite_image(image_id)
-    FmrbBoundary.fmrb_bnd_gfx_delete_sprite_image(@d, image_id)
-    self
-  end
-
-  def load_sprite_image(image_id, path)
-    s = path.to_s
-    FmrbBoundary.fmrb_bnd_gfx_load_sprite_image(@d, image_id, s, s.bytesize)
-    self
-  end
-
-  def write_sprite_image(image_id, x, y, w, h, pixels)
-    s = pixels.to_s
-    FmrbBoundary.fmrb_bnd_gfx_write_sprite_image(@d, image_id, x, y, w, h, s, s.bytesize)
-    self
-  end
-
-  def set_sprite_image_target(image_id)
-    # drawing into a sprite image: its own coordinates (the drawer adds no
-    # origin until the target is 0 again)
-    FmrbBoundary.fmrb_bnd_gfx_set_sprite_image_target(@d, image_id)
-    self
-  end
-
-  def set_sprite_image_transparent(image_id, transparent_color, use_transparent)
-    FmrbBoundary.fmrb_bnd_gfx_set_sprite_image_transparent(@d, image_id, transparent_color,
-                                                           use_transparent ? 1 : 0)
-    self
-  end
-
   def create_sprite_instance(image_ids, x, y, z)
     n = image_ids.length
     buf = "\x00" * (n * 2)
@@ -667,31 +493,6 @@ class FmrbGfx
       i += 1
     end
     FmrbBoundary.fmrb_bnd_gfx_create_sprite_instance(@d, buf, n, x, y, z)
-  end
-
-  def delete_sprite_instance(instance_id)
-    FmrbBoundary.fmrb_bnd_gfx_delete_sprite_instance(@d, instance_id)
-    self
-  end
-
-  def move_sprite(instance_id, x, y)
-    FmrbBoundary.fmrb_bnd_gfx_move_sprite(@d, instance_id, x, y)
-    self
-  end
-
-  def set_sprite_visible(instance_id, visible)
-    FmrbBoundary.fmrb_bnd_gfx_set_sprite_visible(@d, instance_id, visible ? 1 : 0)
-    self
-  end
-
-  def set_sprite_frame(instance_id, frame)
-    FmrbBoundary.fmrb_bnd_gfx_set_sprite_frame(@d, instance_id, frame)
-    self
-  end
-
-  def delete_all_sprites
-    FmrbBoundary.fmrb_bnd_gfx_delete_all_sprites(@d)
-    self
   end
 
   # Lets the drawer go (the canvas is owned by the app context and freed in
@@ -803,32 +604,6 @@ module FmrbFile
     _pieces(0, path)
   end
 
-  def self.write(path, data)
-    FmrbBoundary.fmrb_bnd_file_write(path, path.bytesize, data, data.bytesize) == 1
-  end
-
-  def self.append(path, data)
-    FmrbBoundary.fmrb_bnd_file_append(path, path.bytesize, data, data.bytesize) == 1
-  end
-
-  def self.exist?(path)
-    FmrbBoundary.fmrb_bnd_file_exist(path, path.bytesize) == 1
-  end
-
-  def self.size(path)
-    n = FmrbBoundary.fmrb_bnd_file_size(path, path.bytesize)
-    return nil if n < 0
-    n
-  end
-
-  def self.delete(path)
-    FmrbBoundary.fmrb_bnd_file_delete(path, path.bytesize) == 1
-  end
-
-  def self.mkdir(path)
-    FmrbBoundary.fmrb_bnd_file_mkdir(path, path.bytesize) == 1
-  end
-
   def self.list(dir)
     s = list_raw(dir)
     return nil if s.nil?
@@ -837,16 +612,6 @@ module FmrbFile
 
   def self.list_raw(dir)
     _pieces(1, dir)
-  end
-
-  def self.path_read_only?(path)
-    FmrbBoundary.fmrb_bnd_file_path_read_only(path, path.bytesize) == 1
-  end
-
-  def self.free_bytes(path)
-    n = FmrbBoundary.fmrb_bnd_file_free_bytes(path, path.bytesize)
-    return nil if n < 0
-    n
   end
 
   def self._pieces(kind, path)
@@ -866,33 +631,14 @@ module FmrbFile
 end
 
 # FmrbAudio's methods on the app boundary (sig/fmrb_audio.rbs): what is C in
-# the mruby build. The class itself, its constants and the wrappers with
+# the mruby build; those that only pass on are generated
+# (fmrb_gen/fmrb_boundary_wrap.rb). The class itself, its constants and the wrappers with
 # optional arguments (play, play_slot, note_on) are the mrblib's
 # (lib/gems/picoruby-fmrb-app/mrblib/fmrb-audio.rb), spliced after this file
 # and opening the class again. The receiver number is 0: nothing reads it yet
 # (the sound is the app's; the number keeps the shape for sound state of an
 # app's own).
 class FmrbAudio
-  def play_raw(path, track)
-    FmrbBoundary.fmrb_bnd_audio_play_raw(0, path, path.bytesize, track)
-    nil
-  end
-
-  def stop
-    FmrbBoundary.fmrb_bnd_audio_stop(0)
-    nil
-  end
-
-  def pause
-    FmrbBoundary.fmrb_bnd_audio_pause(0)
-    nil
-  end
-
-  def resume
-    FmrbBoundary.fmrb_bnd_audio_resume(0)
-    nil
-  end
-
   # The boundary's record (FmrbAudio::nsf_status): four u8, two u16, a u32.
   def nsf_status
     buf = FmrbBoundary.fmrb_spx_b_audio_nsf_status(0)
@@ -901,42 +647,6 @@ class FmrbAudio
       gen: SpxBytes.u16(buf, 4), period: SpxBytes.u16(buf, 6), frames: SpxBytes.u32(buf, 8) }
   end
 
-  def load_fmsq(slot_id, binary_data)
-    FmrbBoundary.fmrb_bnd_audio_load_fmsq(0, slot_id, binary_data, binary_data.bytesize)
-    nil
-  end
-
-  def load_fmsq_file(slot_id, path)
-    FmrbBoundary.fmrb_bnd_audio_load_fmsq_file(0, slot_id, path, path.bytesize)
-    nil
-  end
-
-  def play_slot_raw(slot_id, instance)
-    FmrbBoundary.fmrb_bnd_audio_play_slot_raw(0, slot_id, instance)
-    nil
-  end
-
-  def main_volume=(percent)
-    FmrbBoundary.fmrb_bnd_audio_set_main_volume(0, percent)
-  end
-
-  def play_wav(path)
-    FmrbBoundary.fmrb_bnd_audio_play_wav(0, path, path.bytesize) == 1
-  end
-
-  def stop_wav
-    FmrbBoundary.fmrb_bnd_audio_stop_wav(0) == 1
-  end
-
-  def note_on_raw(channel, freq, volume, duty, sweep)
-    FmrbBoundary.fmrb_bnd_audio_note_on_raw(0, channel, freq, volume, duty, sweep)
-    nil
-  end
-
-  def note_off(channel)
-    FmrbBoundary.fmrb_bnd_audio_note_off(0, channel)
-    nil
-  end
 end
 
 # Application framework: FFI reimplementation of app.c (C methods) + fmrb-app.rb
@@ -1108,7 +818,6 @@ class FmrbApp
     _apply_rounded_corner_regions
   end
 
-
   # Rows one wheel event asks for, signed: positive scrolls towards the start
   # of a list, which is the wheel pushed away from the user. nil when the
   # event is not a wheel, so an app reads it as
@@ -1129,7 +838,6 @@ class FmrbApp
     return nil if d == 0
     d * FmrbConst::WHEEL_LINES
   end
-
 
   # The raw notch count, for a list whose rows are not text rows: the
   # launcher's are tiles as tall as several lines, and wheel_lines (a text
@@ -1358,7 +1066,6 @@ class FmrbApp
     nil
   end
 
-
   # The other half of attach_ui, for an app whose window can be resized: the
   # widgets are anchored to the user area at the moment they are built, so a
   # resize means building them again -- and the old set has to go, or
@@ -1494,8 +1201,6 @@ class FmrbApp
 
   public
 
-
-
   # ---- modifier key helpers ----
   def ev_ctrl?(ev);  ((ev[:modifier] || 0) & 0x0C) != 0; end
   def ev_shift?(ev); ((ev[:modifier] || 0) & 0x03) != 0; end
@@ -1581,19 +1286,6 @@ class FmrbApp
   # menu; an app using the right button overrides it.
   def on_frameless_right_click(ev)
     request_window_menu(ev[:wx], ev[:wy])
-  end
-
-  # The window menu on the desktop (the boundary's; a Spinel program is never
-  # written to an image, so the body says it is not movable: no Send to).
-  def request_window_menu(x, y)
-    FmrbBoundary.fmrb_bnd_app_request_window_menu(x, y)
-    nil
-  end
-
-  # Ask the desktop to put up "Close <this app>?" (Yes -> on_quit_request).
-  def request_close_confirm
-    FmrbBoundary.fmrb_bnd_app_request_close_confirm
-    nil
   end
 
   # ---- hit shape (frameless windows, doc/frameless_window/ W3b) ----
@@ -1727,11 +1419,6 @@ class FmrbApp
       end
     end
     FmrbSpxApp.fmrb_spx_app_set_hit_shape(buf, buf.bytesize) == 1
-  end
-
-  def request_reload
-    FmrbBoundary.fmrb_bnd_app_request_reload
-    nil
   end
 
   # ---- main loop (poll form; C _spin's dispatch is reimplemented below) ----
@@ -2024,19 +1711,9 @@ class FmrbApp
     nil
   end
 
-  def request_file_select_raw(mode)
-    FmrbBoundary.fmrb_bnd_app_request_file_select_raw(mode, mode.bytesize)
-    nil
-  end
-
   # Run a file, replacing the instance this app started last time (editor F5).
   def request_run(path, prev_pid = nil)
     request_run_raw(path, prev_pid.nil? ? -1 : prev_pid)
-  end
-
-  def request_run_raw(path, prev_pid)
-    FmrbBoundary.fmrb_bnd_app_request_run_raw(path, path.bytesize, prev_pid)
-    nil
   end
 
   # An app's checkpoint image (doc/checkpoint) is for apps on the mruby VM
@@ -2044,14 +1721,6 @@ class FmrbApp
   # when it cannot ask.
   def checkpoint(restart: false)
     "only an app on the mruby VM can be written"
-  end
-
-  # Ask the kernel to switch this app between windowed and fullscreen (P2). The
-  # VM keeps running; the answer arrives as on_resize with @_fullscreen and the
-  # user area already updated.
-  def request_fullscreen(on)
-    FmrbBoundary.fmrb_bnd_app_request_fullscreen(on ? 1 : 0)
-    nil
   end
 
   def toggle_fullscreen
@@ -2179,27 +1848,6 @@ class FmrbApp
     FmrbSpxApp.fmrb_spx_app_gc
   end
 
-  # The caller's own process id (the number ps reports as :id), -1 outside an
-  # app.
-  def self.pid
-    FmrbBoundary.fmrb_bnd_app_pid
-  end
-
-  # The file this app was started from ("" for one built into the firmware).
-  def self.script_path
-    FmrbBoundary.fmrb_spx_b_app_script_path.to_s
-  end
-
-  # Microseconds since boot, for timing short sections (the boundary's, 64
-  # bits).
-  def self.uptime_us
-    FmrbBoundary.fmrb_bnd_app_uptime_us
-  end
-
-  def self.uptime_ms
-    FmrbBoundary.fmrb_bnd_app_uptime_ms
-  end
-
   # Bytes that can still be written where path lives, nil when unknown (the
   # same answer as the mruby binding).
   def self.free_bytes(path)
@@ -2212,10 +1860,6 @@ class FmrbApp
     notify_raw(summary.to_s, body.to_s)
   end
 
-  def self.notify_raw(summary, body)
-    FmrbBoundary.fmrb_bnd_app_notify_raw(summary, summary.bytesize, body, body.bytesize) == 1
-  end
-
   # Linux commands in a terminal (the Shell's; doc/linux_native), the same
   # calls as the mruby binding: linux_available? says whether this machine
   # runs them; linux_start(cmd, cwd, cols, rows) gives a handle (raises when
@@ -2223,10 +1867,6 @@ class FmrbApp
   # ended); linux_exit_code nil while it runs.
   LINUX_SIGNALS = [:int, :term, :kill, :hup]
   LINUX_RUNNING = -1000000   # FMRB_SPX_APP_LINUX_RUNNING (fmrb_spx_app.h)
-
-  def self.linux_available?
-    FmrbBoundary.fmrb_bnd_app_linux_available == 1
-  end
 
   def self.linux_start(cmd, cwd, cols, rows)
     c = cmd.nil? ? "" : cmd.to_s
@@ -2447,39 +2087,11 @@ class FmrbApp
     ""
   end
 
-  def self.set_clipboard(text)
-    FmrbBoundary.fmrb_bnd_app_set_clipboard(text, text.bytesize) == 1
-  end
-
-  def self.clipboard_gen
-    FmrbBoundary.fmrb_bnd_app_clipboard_gen
-  end
-
-  # UI language ("en" / "ja"). Read at run time rather than from FmrbConst:
-  # that table is generated when the Spinel program is compiled, and the
-  # language is a setting the Config app changes.
-  def self.language
-    FmrbBoundary.fmrb_spx_b_app_language.to_s
-  end
-
   # Kana input mode: 0 = off, 1 = hiragana, 2 = katakana. Behind the
   # clickable mode indicators.
   def self.set_kana_mode(mode)
     FmrbSpxApp.fmrb_spx_app_set_kana_mode(mode)
     nil
-  end
-
-  # Where the app's text cursor is (canvas coordinates, h the line's height;
-  # 0 = no text input now), for a PC's IME. Nothing on the devices.
-  def self.set_text_cursor(x, y, h)
-    FmrbBoundary.fmrb_bnd_app_set_text_cursor(x, y, h)
-    nil
-  end
-
-  # The machine-wide mute (doc/reference/audio_output.md), applied at the output stage;
-  # set_audio_mute saves the setting.
-  def self.audio_muted?
-    FmrbBoundary.fmrb_bnd_app_audio_muted == 1
   end
 
   # Whether the entry at a virtual path cannot be deleted or renamed (the
@@ -2531,11 +2143,6 @@ class FmrbApp
     why.empty? ? nil : why
   end
 
-  # Volume step 0-10 (0 = silence); independent of the mute.
-  def self.audio_volume
-    FmrbBoundary.fmrb_bnd_app_audio_volume
-  end
-
   # The boundary's record (FmrbApp::wallclock): year u16, then five u8.
   def self.wallclock
     buf = FmrbBoundary.fmrb_spx_b_app_wallclock
@@ -2569,33 +2176,6 @@ class FmrbApp
   def self.set_cursor_visible(visible)
     FmrbSpxApp.fmrb_spx_app_set_cursor_visible(visible ? 1 : 0)
     nil
-  end
-
-  # The battery's charge in percent, nil without a value.
-  def self.battery_level
-    b = FmrbBoundary.fmrb_bnd_app_battery_level
-    return nil if b < 0
-    b
-  end
-
-  def self.battery_charging?
-    FmrbBoundary.fmrb_bnd_app_battery_charging == 1
-  end
-
-  # The native compositor's CRT look (doc/web_crt, C5), "" where it cannot be
-  # drawn.
-  def self.crt_state
-    FmrbBoundary.fmrb_spx_b_app_crt_state.to_s
-  end
-
-  def self.wifi_connected?
-    FmrbBoundary.fmrb_bnd_app_wifi_connected == 1
-  end
-
-  # Process-set generation: bumped by the kernel on every state transition, so
-  # a 1Hz poll can skip the allocating ps call while nothing changed.
-  def self.ps_gen
-    FmrbBoundary.fmrb_bnd_app_ps_gen
   end
 
   def self.wifi_info
