@@ -39,7 +39,7 @@ CI (GitHub Actions) で以下を実行:
 ### 関連
 
 - 監査手順の原型: [../../tmp/picoruby_customization_summary.md](../../tmp/picoruby_customization_summary.md) §6.3
-- ランチャー再走査で system_desktop が落ちる (NARYA v4、断続、未解決): [launcher_rescan_desktop_stop.md](launcher_rescan_desktop_stop.md)
+- ~~ランチャー再走査で system_desktop が落ちる (NARYA v4、断続): [launcher_rescan_desktop_stop.md](launcher_rescan_desktop_stop.md)~~ 対策済み (2026-12-12 ユーザ: 直近の実機で問題なし)
 
 ## VM の命令の境目の判定を整理して速くする (2026-11-03 記録、今は深追いしない)
 
