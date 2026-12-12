@@ -1,6 +1,6 @@
 # ランチャーのタブを category で決め、左右に送れるようにする
 
-> 状態: 計画済 | 更新: 2026-12-12 | タブを置き場所のディレクトリでなく .app.toml の app_category で決め、本体とストアのアプリを同じタブに並べる。タブの行は ◀▶ で送れる。分類はユーザの手直し (category_draft.md) のとおり
+> 状態: 完了 | 更新: 2026-12-12 | T1〜T5 済 (ストアは family-mruby-apps 9036756 で公開、fmruby-core は次のリリースで)。タブを置き場所のディレクトリでなく .app.toml の app_category で決め、本体とストアのアプリを同じタブに並べる。タブの行は ◀▶ で送れる。分類はユーザの手直し (category_draft.md) のとおり
 
 ## 目的
 
@@ -62,7 +62,14 @@
 - sim (Retro と Modern) で、各タブに表の物が並び、ストアで入れたアプリが種類のタブと Store の両方に出る。◀▶ で全部のタブに行ける。
 - 内蔵 RAM・デスクトップの VM プールを増やさない (regress:size・regress:run。タブの表はリテラルで、プールに定数の Array を置かない)。
 
-## 未確定事項
+## 結果 (2026-12-12)
+
+- T1〜T3: report/t1.md。T4・T5: report/t4.md。受け入れ条件はすべて満たした: rake regress・regress:spinel・regress:run (デスクトップの
+  プールは揺れの範囲)・regress:screens 38/0、sim の Retro・Modern、P4-Nano (640x360、7x4、タブ 8 本が 1 行) でユーザの目視 OK。
+- 大きさ: 320x240 は 4x3 (300x202、今まで通り)、426x240 は 5x3、640x360 は 7x4、480x480 は 5x6。
+- 自動の読み直しは既存の apps_installed の知らせをストアも送る形。Reload は閉じるボタンの左の、線で描いた丸い矢印。
+
+## 決まったこと
 
 - (決定 2026-12-12) ストアのアプリは自分の .app.toml に app_category を持っている (ストアの一覧はそこから作られる)。入れた物の
   category はその .app.toml から読む。T3 はストアのアプリの .app.toml の値を表に合わせて版を上げるだけ。

@@ -777,7 +777,7 @@ module LauncherMixin
       return nil if v == S_FALSE || v == S_ZERO
     end
 
-    # The tab of its kind (doc/launcher_tabs): app_category, or where it is
+    # The tab of its kind (doc/archive/launcher_tabs): app_category, or where it is
     # when it has none or one the launcher has no tab for. A stamp pack is
     # not an app to open: the launcher leaves it out.
     tab = -1
@@ -794,7 +794,7 @@ module LauncherMixin
     { label: label, app: app_path, tab: tab.to_s, icon_file: icon_file }
   end
 
-  # ---- Launcher size (doc/launcher_tabs T4) ----
+  # ---- Launcher size (doc/archive/launcher_tabs T4) ----
   #
   # About four fifths of the room under the menu bar, in whole icon cells:
   # the columns and rows are rounded to the nearest cell, never fewer than
@@ -992,7 +992,7 @@ module LauncherMixin
     nil
   end
 
-  # ---- Tabs (doc/launcher_curation L2, doc/launcher_tabs) ----
+  # ---- Tabs (doc/launcher_curation L2, doc/archive/launcher_tabs) ----
   #
   # A row under the title bar: All, then the kinds of app, then what came
   # from the App Store. An app's kind is the app_category of its .app.toml
