@@ -370,30 +370,15 @@ class FmrbGfx
     end
   end
 
-  # The records come as their packed bytes (fmrb_boundary.h): file_info is
-  # exists (1 byte) and size (uint32), image_info id, width, height (uint16).
+  # The records come as their packed bytes (fmrb_boundary.h); the methods
+  # that only read one are generated (fmrb_gen/fmrb_boundary_wrap.rb,
+  # doc/app_base_unify B5). file_info is written here: its empty answer is
+  # the record that says the file is not there.
   def file_status(path)
     s = path.to_s
     buf = FmrbBoundary.fmrb_spx_b_gfx_file_status(@d, s, s.bytesize)
     return { exists: false, size: 0 } if buf.bytesize < 5 || buf.getbyte(0) == 0
     { exists: true, size: SpxBytes.u32(buf, 1) }
-  end
-
-  def create_image(path)
-    s = path.to_s
-    buf = FmrbBoundary.fmrb_spx_b_gfx_create_image(@d, s, s.bytesize)
-    return nil if buf.bytesize == 0
-    { id: SpxBytes.u16(buf, 0), width: SpxBytes.u16(buf, 2), height: SpxBytes.u16(buf, 4) }
-  end
-
-  # picture_info is width, height (uint16), format (1 byte), bytes, mtime
-  # (uint32).
-  def picture_info(path)
-    s = path.to_s
-    buf = FmrbBoundary.fmrb_spx_b_gfx_picture_info(@d, s, s.bytesize)
-    return nil if buf.bytesize < 13
-    { width: SpxBytes.u16(buf, 0), height: SpxBytes.u16(buf, 2), format: buf.getbyte(4),
-      bytes: SpxBytes.u32(buf, 5), mtime: SpxBytes.u32(buf, 9) }
   end
 
   # Play a file of concatenated JPEG frames into this canvas (Modern and the
@@ -403,14 +388,6 @@ class FmrbGfx
     info = video_open_raw(path, x, y, fps, loop)
     return nil if info.nil?
     FmrbVideo.new(self, info[:width], info[:height])
-  end
-
-  # The app boundary's video functions (sig/fmrb_gfx.rbs).
-  def video_open_raw(path, x, y, fps, loop)
-    s = path.to_s
-    buf = FmrbBoundary.fmrb_spx_b_gfx_video_open_raw(@d, s, s.bytesize, x, y, fps, loop ? 1 : 0)
-    return nil if buf.bytesize == 0
-    { width: SpxBytes.u16(buf, 0), height: SpxBytes.u16(buf, 2) }
   end
 
   def self.video_control(action)
@@ -639,14 +616,6 @@ end
 # (the sound is the app's; the number keeps the shape for sound state of an
 # app's own).
 class FmrbAudio
-  # The boundary's record (FmrbAudio::nsf_status): four u8, two u16, a u32.
-  def nsf_status
-    buf = FmrbBoundary.fmrb_spx_b_audio_nsf_status(0)
-    return nil if buf.bytesize < 12
-    { state: buf.getbyte(0), reason: buf.getbyte(1), track: buf.getbyte(2), laps: buf.getbyte(3),
-      gen: SpxBytes.u16(buf, 4), period: SpxBytes.u16(buf, 6), frames: SpxBytes.u32(buf, 8) }
-  end
-
 end
 
 # Application framework: FFI reimplementation of app.c (C methods) + fmrb-app.rb
@@ -1526,45 +1495,9 @@ class FmrbApp
     nil
   end
 
-  # ---- class methods (were C class methods; parse packed :binstr records) ----
-  def self.ps
-    buf = FmrbSpxApp.fmrb_spx_app_ps
-    # FMRB_SPX_APP_PS_RECORD_SIZE (fmrb_spx_app.h)
-    count = buf.bytesize / 64
-    list = []
-    i = 0
-    while i < count
-      b = i * 64
-      list << {
-        id: buf.getbyte(b + 0),
-        state: buf.getbyte(b + 1),
-        type: buf.getbyte(b + 2),
-        vm_type: buf.getbyte(b + 3),
-        gen: SpxBytes.u32(buf, b + 4),
-        stack_water: SpxBytes.u32(buf, b + 8),
-        mem_total: SpxBytes.u32(buf, b + 12),
-        mem_used: SpxBytes.u32(buf, b + 16),
-        mem_free: SpxBytes.u32(buf, b + 20),
-        mem_frag: SpxBytes.i32(buf, b + 24),
-        name: SpxBytes.read_name(buf, b + 28, 32),
-        headless: buf.getbyte(b + 60) != 0,
-      }
-      i += 1
-    end
-    list
-  end
-
-  def self.heap_info
-    buf = FmrbSpxApp.fmrb_spx_app_heap_info
-    {
-      free: SpxBytes.u32(buf, 0),
-      total: SpxBytes.u32(buf, 4),
-      min_free: SpxBytes.u32(buf, 8),
-      largest_block: SpxBytes.u32(buf, 12),
-      iram_free: SpxBytes.u32(buf, 16),
-      iram_total: SpxBytes.u32(buf, 20),
-    }
-  end
+  # ---- class methods. Those that read a packed :binstr record (ps,
+  # heap_info, the boundary's records ...) are generated from the record's
+  # shape (fmrb_gen/fmrb_boundary_wrap.rb, doc/app_base_unify B5). ----
 
   # Percent of this VM's pool in use (-1 when unavailable), matching the mruby
   # FmrbApp.pool_usage so app-side logging reads the same on both engines.
@@ -1577,61 +1510,6 @@ class FmrbApp
   # scan, which a percent cannot show.
   def self.pool_used
     FmrbSpxApp.fmrb_spx_app_pool_used
-  end
-
-  # The boundary's record (FmrbApp::sys_pool_info): five u32.
-  def self.sys_pool_info
-    buf = FmrbBoundary.fmrb_spx_b_app_sys_pool_info
-    {
-      total: SpxBytes.u32(buf, 0),
-      used: SpxBytes.u32(buf, 4),
-      free: SpxBytes.u32(buf, 8),
-      used_blocks: SpxBytes.u32(buf, 12),
-      free_blocks: SpxBytes.u32(buf, 16),
-    }
-  end
-
-  # The boundary's record (FmrbApp::gfx_stats): two u32.
-  def self.gfx_stats
-    buf = FmrbBoundary.fmrb_spx_b_app_gfx_stats
-    { cmds: SpxBytes.u32(buf, 0), presents: SpxBytes.u32(buf, 4) }
-  end
-
-  # The boundary's record (FmrbApp::wasm_stats): u8 running, apps, modules,
-  # u16 natives, then four u32.
-  def self.wasm_stats
-    buf = FmrbBoundary.fmrb_spx_b_app_wasm_stats
-    {
-      running: buf.getbyte(0),
-      apps: buf.getbyte(1),
-      modules: buf.getbyte(2),
-      natives: SpxBytes.u16(buf, 3),
-      pool_total: SpxBytes.u32(buf, 5),
-      pool_used: SpxBytes.u32(buf, 9),
-      pool_high: SpxBytes.u32(buf, 13),
-      traps: SpxBytes.u32(buf, 17),
-    }
-  end
-
-  # The boundary's record (FmrbApp::wasm_app_stats): six u32; nil when pid
-  # is not a wasm app.
-  def self.wasm_app_stats(pid)
-    buf = FmrbBoundary.fmrb_spx_b_app_wasm_app_stats(pid)
-    return nil if buf.bytesize < 24
-    {
-      pages: SpxBytes.u32(buf, 0),
-      max_pages: SpxBytes.u32(buf, 4),
-      binary_size: SpxBytes.u32(buf, 8),
-      hook_us: SpxBytes.u32(buf, 12),
-      hook_max_us: SpxBytes.u32(buf, 16),
-      calls: SpxBytes.u32(buf, 20),
-    }
-  end
-
-  def self.last_error
-    buf = FmrbSpxApp.fmrb_spx_app_last_error
-    return nil if buf.bytesize == 0
-    { name: SpxBytes.read_name(buf, 0, 64), error: SpxBytes.read_name(buf, 64, 112) }
   end
 
   def self.config(section)
@@ -1739,31 +1617,6 @@ class FmrbApp
     why.empty? ? nil : why
   end
 
-  # The boundary's record (FmrbApp::wallclock): year u16, then five u8.
-  def self.wallclock
-    buf = FmrbBoundary.fmrb_spx_b_app_wallclock
-    return nil if buf.bytesize < 7
-    {
-      year: SpxBytes.u16(buf, 0),
-      month: buf.getbyte(2),
-      day: buf.getbyte(3),
-      hour: buf.getbyte(4),
-      minute: buf.getbyte(5),
-      second: buf.getbyte(6),
-    }
-  end
-
-  def self._decode_wallclock(buf)
-    {
-      year: SpxBytes.u16(buf, 0),
-      month: SpxBytes.u16(buf, 2),
-      day: SpxBytes.u16(buf, 4),
-      hour: SpxBytes.u16(buf, 6),
-      minute: SpxBytes.u16(buf, 8),
-      second: SpxBytes.u16(buf, 10),
-    }
-  end
-
   def self.enable_cursor
     FmrbSpxApp.fmrb_spx_app_enable_cursor
     nil
@@ -1772,48 +1625,6 @@ class FmrbApp
   def self.set_cursor_visible(visible)
     FmrbSpxApp.fmrb_spx_app_set_cursor_visible(visible ? 1 : 0)
     nil
-  end
-
-  def self.wifi_info
-    buf = FmrbSpxApp.fmrb_spx_app_wifi_info
-    return nil if buf.bytesize == 0
-    {
-      connected: buf.getbyte(0) != 0,
-      ip: SpxBytes.read_name(buf, 1, 16),
-      ssid: SpxBytes.read_name(buf, 17, 33),
-      hostname: SpxBytes.read_name(buf, 50, 32),
-    }
-  end
-
-  def self._clear_cache(path)
-    s = path.to_s
-    buf = FmrbSpxApp.fmrb_spx_app_clear_cache(s, s.bytesize)
-    {
-      ok: buf.getbyte(0) != 0,
-      deleted: SpxBytes.u32(buf, 1),
-      status: SpxBytes.i32(buf, 5),
-    }
-  end
-
-  def self.usb_devices
-    buf = FmrbSpxApp.fmrb_spx_app_usb_devices
-    count = buf.bytesize / 10
-    list = []
-    i = 0
-    while i < count
-      b = i * 10
-      list << {
-        type: _usb_type_str(buf.getbyte(b + 0)),
-        layout_valid: buf.getbyte(b + 1) != 0,
-        vid: SpxBytes.u16(buf, b + 2),
-        pid: SpxBytes.u16(buf, b + 4),
-        addr: buf.getbyte(b + 6),
-        slot: buf.getbyte(b + 7),
-        report_len: SpxBytes.u16(buf, b + 8),
-      }
-      i += 1
-    end
-    list
   end
 
   def self._usb_type_str(code)
@@ -1916,12 +1727,6 @@ module FmrbSystem
   # Remote desktop video going out: 0 = none, 1 = MJPEG, 2 = H.264.
   def self.rd_stream_state
     FmrbSpxApp.fmrb_spx_app_rd_stream_state
-  end
-
-  def self.set_wallclock(year, month, day, hour, minute, second)
-    buf = FmrbSpxApp.fmrb_spx_app_set_wallclock(year, month, day, hour, minute, second)
-    return nil if buf.bytesize == 0
-    FmrbApp._decode_wallclock(buf)
   end
 
   def self.reboot

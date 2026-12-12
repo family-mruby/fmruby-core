@@ -94,31 +94,23 @@ int fmrb_spx_app_delete_canvas(int canvas_id);
 
 /* ---- class: process / memory info --------------------------------------- */
 
-/**
- * @brief Process list snapshot (FmrbApp.ps). :binstr of N fixed 60-byte
- *        records (length = N * 60):
- *   0  1   id        4  4  gen         12 4  mem_total   24 4  mem_frag (i32)
- *   1  1   state     8  4  stack_water 16 4  mem_used    28 32 name (NUL-padded)
- *   2  1   type                        20 4  mem_free
- *   3  1   vm_type
- * (u32 fields are little-endian.)
+/*
+ * The records below (ps, heap_info, last_error, set_wallclock, wifi_info,
+ * clear_cache, usb_devices) are the packed structs of
+ * fmrb_gen/fmrb_spx_records.h, generated with their Spinel readers from
+ * tools/boundary/spx_records.rb (doc/app_base_unify B5).
  */
-#define FMRB_SPX_APP_PS_RECORD_SIZE 64
+
+/** @brief Process list snapshot (FmrbApp.ps): N fmrb_spx_app_ps_t. */
 const char *fmrb_spx_app_ps(void);
 
-/**
- * @brief System heap info (FmrbApp.heap_info). :binstr of six u32 LE:
- *        free, total, min_free, largest_block, iram_free, iram_total.
- */
-#define FMRB_SPX_APP_HEAP_RECORD_SIZE 24
+/** @brief System heap info (FmrbApp.heap_info): fmrb_spx_app_heap_info_t. */
 const char *fmrb_spx_app_heap_info(void);
 
 /**
- * @brief Last app error (FmrbApp.last_error). :binstr with name at offset
- *        0 (width 64) and message at offset 64 (width 112); empty String when
- *        there is no error (Ruby returns nil).
+ * @brief Last app error (FmrbApp.last_error): fmrb_spx_app_last_error_t;
+ *        empty String when there is no error (Ruby returns nil).
  */
-#define FMRB_SPX_APP_LASTERR_RECORD_SIZE 176
 const char *fmrb_spx_app_last_error(void);
 
 /* ---- class: configuration / clock --------------------------------------- */
@@ -161,13 +153,10 @@ const char *fmrb_spx_app_clipboard_chunk(int off, int limit);
 int fmrb_spx_file_length(int kind, const char *path, int len);
 const char *fmrb_spx_file_chunk(int kind, const char *path, int len, int off);
 
-/** The record of set_wallclock: six u16 LE (year, month, day, hour, minute, second). */
-#define FMRB_SPX_APP_WALLCLOCK_RECORD_SIZE 12
-
 /**
  * @brief Set the wall clock from LOCAL time fields (FmrbSystem.set_wallclock) and
- *        return the equivalent UTC fields as a 12-byte :binstr (same layout as
- *        wallclock), or an empty String on failure.
+ *        return the equivalent UTC fields (fmrb_spx_app_set_wallclock_t), or an
+ *        empty String on failure.
  */
 const char *fmrb_spx_app_set_wallclock(int year, int month, int day,
                                        int hour, int minute, int second);
@@ -209,13 +198,8 @@ const char *fmrb_spx_app_bt_mac(void);
 
 /**
  * @brief Network state (FmrbApp.wifi_info). Empty String (Ruby nil) on targets
- *        without networking (Retro). Otherwise an 82-byte :binstr:
- *   0   1   connected (bool)
- *   1   16  ip        (NUL-padded)
- *   17  33  ssid      (NUL-padded)
- *   50  32  hostname  (NUL-padded)
+ *        without networking (Retro), otherwise fmrb_spx_app_wifi_info_t.
  */
-#define FMRB_SPX_APP_WIFI_RECORD_SIZE 82
 const char *fmrb_spx_app_wifi_info(void);
 
 /**
@@ -228,22 +212,16 @@ const char *fmrb_spx_app_wifi_info(void);
 const char *fmrb_spx_app_wifi_networks(int scan);
 
 /**
- * @brief Clear a cache directory on the graphics board (FmrbApp._clear_cache).
- *        9-byte :binstr: ok (u8), deleted (u32 LE), status (i32 LE). Always
- *        returns a record (never nil).
+ * @brief Clear a cache directory on the graphics board (FmrbApp._clear_cache):
+ *        fmrb_spx_app_clear_cache_t, always (never nil).
  */
-#define FMRB_SPX_APP_CLEARCACHE_RECORD_SIZE 9
 const char *fmrb_spx_app_clear_cache(const char *path, int len);
 
 /**
- * @brief Connected USB HID devices (FmrbApp.usb_devices). :binstr of N fixed
- *        10-byte records (length = N * 10):
- *   0  1  type (fmrb_usb_dev_type_t: 1=KBD 2=MOUSE 3=GAMEPAD 4=OTHER)
- *   1  1  layout_valid
- *   2  2  vid (u16 LE)   4  2  pid (u16 LE)   6  1  addr   7  1  slot
- *   8  2  report_len (u16 LE)
+ * @brief Connected USB HID devices (FmrbApp.usb_devices): N
+ *        fmrb_spx_app_usb_device_t (type is fmrb_usb_dev_type_t: 1=KBD
+ *        2=MOUSE 3=GAMEPAD 4=OTHER).
  */
-#define FMRB_SPX_APP_USBDEV_RECORD_SIZE 10
 const char *fmrb_spx_app_usb_devices(void);
 
 int fmrb_spx_app_hid_raw_subscribe(int slot);   /**< 1 ok / 0 fail */

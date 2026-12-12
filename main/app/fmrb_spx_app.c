@@ -41,6 +41,7 @@ extern int mrb_get_estalloc_stats(void *est_ptr, size_t *total, size_t *used,
 #include "fmrb_clipboard.h"
 #include "fmrb_remote_guard.h"
 #include "fmrb_gen/fmrb_boundary.h"
+#include "fmrb_gen/fmrb_spx_records.h"
 
 #ifdef CONFIG_IDF_TARGET_LINUX
 #include <sys/sysinfo.h>
@@ -72,8 +73,6 @@ int *sp_ctx_ffi_bin_len(void);
 
 /* Little-endian store helpers. */
 static inline void put_u16(uint8_t *p, uint16_t v) { p[0] = (uint8_t)(v & 0xFF); p[1] = (uint8_t)(v >> 8); }
-static inline void put_u32(uint8_t *p, uint32_t v)
-{ p[0] = (uint8_t)(v & 0xFF); p[1] = (uint8_t)((v >> 8) & 0xFF); p[2] = (uint8_t)((v >> 16) & 0xFF); p[3] = (uint8_t)((v >> 24) & 0xFF); }
 
 /* Copy a NUL-terminated string into a fixed-width NUL-padded field. */
 static void pack_name(uint8_t *dst, int width, const char *src)
@@ -307,7 +306,7 @@ int fmrb_spx_app_mark_expected_stop(void)
 
 const char *fmrb_spx_app_ps(void)
 {
-    FMRB_SPX_BSS_ATTR static uint8_t buf[FMRB_MAX_APPS * FMRB_SPX_APP_PS_RECORD_SIZE];
+    FMRB_SPX_BSS_ATTR static fmrb_spx_app_ps_t buf[FMRB_MAX_APPS];
     *sp_ctx_ffi_bin_len() = 0;
 
     fmrb_app_info_t list[FMRB_MAX_APPS];
@@ -316,52 +315,52 @@ const char *fmrb_spx_app_ps(void)
     if (count > FMRB_MAX_APPS) count = FMRB_MAX_APPS;
 
     for (int32_t i = 0; i < count; i++) {
-        uint8_t *r = buf + (size_t)i * FMRB_SPX_APP_PS_RECORD_SIZE;
-        memset(r, 0, FMRB_SPX_APP_PS_RECORD_SIZE);
-        r[0] = (uint8_t)list[i].app_id;
-        r[1] = (uint8_t)list[i].state;
-        r[2] = (uint8_t)list[i].type;
-        r[3] = (uint8_t)list[i].vm_type;
-        put_u32(r + 4,  (uint32_t)list[i].gen);
-        put_u32(r + 8,  (uint32_t)list[i].stack_high_water);
-        put_u32(r + 12, (uint32_t)list[i].mem_total);
-        put_u32(r + 16, (uint32_t)list[i].mem_used);
-        put_u32(r + 20, (uint32_t)list[i].mem_free);
-        put_u32(r + 24, (uint32_t)list[i].mem_frag);
-        pack_name(r + 28, 32, list[i].app_name);
-        r[60] = list[i].headless ? 1 : 0;
+        fmrb_spx_app_ps_t *r = &buf[i];
+        memset(r, 0, sizeof(*r));
+        r->id = (uint8_t)list[i].app_id;
+        r->state = (uint8_t)list[i].state;
+        r->type = (uint8_t)list[i].type;
+        r->vm_type = (uint8_t)list[i].vm_type;
+        r->gen = (uint32_t)list[i].gen;
+        r->stack_water = (uint32_t)list[i].stack_high_water;
+        r->mem_total = (uint32_t)list[i].mem_total;
+        r->mem_used = (uint32_t)list[i].mem_used;
+        r->mem_free = (uint32_t)list[i].mem_free;
+        r->mem_frag = (int32_t)list[i].mem_frag;
+        pack_name((uint8_t *)r->name, (int)sizeof(r->name), list[i].app_name);
+        r->headless = list[i].headless ? 1 : 0;
     }
-    *sp_ctx_ffi_bin_len() = (int)(count * FMRB_SPX_APP_PS_RECORD_SIZE);
+    *sp_ctx_ffi_bin_len() = (int)(count * (int32_t)sizeof(buf[0]));
     return (const char *)buf;
 }
 
 const char *fmrb_spx_app_heap_info(void)
 {
-    FMRB_SPX_BSS_ATTR static uint8_t buf[FMRB_SPX_APP_HEAP_RECORD_SIZE];
+    FMRB_SPX_BSS_ATTR static fmrb_spx_app_heap_info_t buf;
     *sp_ctx_ffi_bin_len() = 0;
-    memset(buf, 0, sizeof(buf));
+    memset(&buf, 0, sizeof(buf));
 
 #ifdef CONFIG_IDF_TARGET_LINUX
     struct sysinfo si;
     if (sysinfo(&si) == 0) {
         uint32_t total_ram = (uint32_t)(si.totalram * si.mem_unit);
         uint32_t free_ram = (uint32_t)(si.freeram * si.mem_unit);
-        put_u32(buf + 0, free_ram);   /* free */
-        put_u32(buf + 4, total_ram);  /* total */
-        put_u32(buf + 8, free_ram);   /* min_free (no Linux equivalent) */
-        put_u32(buf + 12, free_ram);  /* largest_block (no Linux equivalent) */
+        buf.free = free_ram;
+        buf.total = total_ram;
+        buf.min_free = free_ram;       /* no Linux equivalent */
+        buf.largest_block = free_ram;  /* no Linux equivalent */
         /* iram_free / iram_total stay 0 */
     }
 #else
-    put_u32(buf + 0, (uint32_t)heap_caps_get_free_size(MALLOC_CAP_DEFAULT));
-    put_u32(buf + 4, (uint32_t)heap_caps_get_total_size(MALLOC_CAP_DEFAULT));
-    put_u32(buf + 8, (uint32_t)heap_caps_get_minimum_free_size(MALLOC_CAP_DEFAULT));
-    put_u32(buf + 12, (uint32_t)heap_caps_get_largest_free_block(MALLOC_CAP_DEFAULT));
-    put_u32(buf + 16, (uint32_t)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
-    put_u32(buf + 20, (uint32_t)heap_caps_get_total_size(MALLOC_CAP_INTERNAL));
+    buf.free = (uint32_t)heap_caps_get_free_size(MALLOC_CAP_DEFAULT);
+    buf.total = (uint32_t)heap_caps_get_total_size(MALLOC_CAP_DEFAULT);
+    buf.min_free = (uint32_t)heap_caps_get_minimum_free_size(MALLOC_CAP_DEFAULT);
+    buf.largest_block = (uint32_t)heap_caps_get_largest_free_block(MALLOC_CAP_DEFAULT);
+    buf.iram_free = (uint32_t)heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+    buf.iram_total = (uint32_t)heap_caps_get_total_size(MALLOC_CAP_INTERNAL);
 #endif
-    *sp_ctx_ffi_bin_len() = FMRB_SPX_APP_HEAP_RECORD_SIZE;
-    return (const char *)buf;
+    *sp_ctx_ffi_bin_len() = (int)sizeof(buf);
+    return (const char *)&buf;
 }
 
 /* Percent of this task's estalloc pool in use, or -1 when unavailable. Same
@@ -397,7 +396,7 @@ int fmrb_spx_app_pool_used(void)
 
 const char *fmrb_spx_app_last_error(void)
 {
-    FMRB_SPX_BSS_ATTR static uint8_t buf[FMRB_SPX_APP_LASTERR_RECORD_SIZE];
+    FMRB_SPX_BSS_ATTR static fmrb_spx_app_last_error_t buf;
     *sp_ctx_ffi_bin_len() = 0;
 
     const char *name = fmrb_app_get_last_error_name();
@@ -405,11 +404,11 @@ const char *fmrb_spx_app_last_error(void)
     if (!name || name[0] == '\0') {
         return "";
     }
-    memset(buf, 0, sizeof(buf));
-    pack_name(buf + 0, 64, name);
-    pack_name(buf + 64, 112, msg);
-    *sp_ctx_ffi_bin_len() = FMRB_SPX_APP_LASTERR_RECORD_SIZE;
-    return (const char *)buf;
+    memset(&buf, 0, sizeof(buf));
+    pack_name((uint8_t *)buf.name, (int)sizeof(buf.name), name);
+    pack_name((uint8_t *)buf.error, (int)sizeof(buf.error), msg);
+    *sp_ctx_ffi_bin_len() = (int)sizeof(buf);
+    return (const char *)&buf;
 }
 
 /* ---- class: configuration / clock --------------------------------------- */
@@ -722,7 +721,7 @@ int fmrb_spx_app_revoke_remote_access(void)
 const char *fmrb_spx_app_set_wallclock(int year, int month, int day,
                                        int hour, int minute, int second)
 {
-    FMRB_SPX_BSS_ATTR static uint8_t buf[FMRB_SPX_APP_WALLCLOCK_RECORD_SIZE];
+    FMRB_SPX_BSS_ATTR static fmrb_spx_app_set_wallclock_t buf;
     *sp_ctx_ffi_bin_len() = 0;
 
     struct tm local_tm = {0};
@@ -744,14 +743,14 @@ const char *fmrb_spx_app_set_wallclock(int year, int month, int day,
     }
     struct tm utc_tm;
     gmtime_r(&epoch, &utc_tm);
-    put_u16(buf + 0, (uint16_t)(utc_tm.tm_year + 1900));
-    put_u16(buf + 2, (uint16_t)(utc_tm.tm_mon + 1));
-    put_u16(buf + 4, (uint16_t)utc_tm.tm_mday);
-    put_u16(buf + 6, (uint16_t)utc_tm.tm_hour);
-    put_u16(buf + 8, (uint16_t)utc_tm.tm_min);
-    put_u16(buf + 10, (uint16_t)utc_tm.tm_sec);
-    *sp_ctx_ffi_bin_len() = FMRB_SPX_APP_WALLCLOCK_RECORD_SIZE;
-    return (const char *)buf;
+    buf.year = (uint16_t)(utc_tm.tm_year + 1900);
+    buf.month = (uint16_t)(utc_tm.tm_mon + 1);
+    buf.day = (uint16_t)utc_tm.tm_mday;
+    buf.hour = (uint16_t)utc_tm.tm_hour;
+    buf.minute = (uint16_t)utc_tm.tm_min;
+    buf.second = (uint16_t)utc_tm.tm_sec;
+    *sp_ctx_ffi_bin_len() = (int)sizeof(buf);
+    return (const char *)&buf;
 }
 
 /* ---- class: cursor / power ---------------------------------------------- */
@@ -864,19 +863,19 @@ const char *fmrb_spx_app_bt_mac(void)
 
 const char *fmrb_spx_app_wifi_info(void)
 {
-    FMRB_SPX_BSS_ATTR static uint8_t buf[FMRB_SPX_APP_WIFI_RECORD_SIZE];
+    FMRB_SPX_BSS_ATTR static fmrb_spx_app_wifi_info_t buf;
     *sp_ctx_ffi_bin_len() = 0;
-    memset(buf, 0, sizeof(buf));
+    memset(&buf, 0, sizeof(buf));
     fmrb_sys_net_t n;
     if (!fmrb_platform_sys_net_info(&n)) {
         return "";  /* no network on this machine -> Ruby nil */
     }
-    buf[0] = n.connected ? 1 : 0;
-    pack_name(buf + 1, 16, n.ip);
-    pack_name(buf + 17, 33, n.ssid);
-    pack_name(buf + 50, 32, n.hostname);
-    *sp_ctx_ffi_bin_len() = FMRB_SPX_APP_WIFI_RECORD_SIZE;
-    return (const char *)buf;
+    buf.connected = n.connected ? 1 : 0;
+    pack_name((uint8_t *)buf.ip, (int)sizeof(buf.ip), n.ip);
+    pack_name((uint8_t *)buf.ssid, (int)sizeof(buf.ssid), n.ssid);
+    pack_name((uint8_t *)buf.hostname, (int)sizeof(buf.hostname), n.hostname);
+    *sp_ctx_ffi_bin_len() = (int)sizeof(buf);
+    return (const char *)&buf;
 }
 
 const char *fmrb_spx_app_wifi_networks(int scan)
@@ -899,23 +898,20 @@ const char *fmrb_spx_app_wifi_networks(int scan)
 
 const char *fmrb_spx_app_clear_cache(const char *path, int len)
 {
-    FMRB_SPX_BSS_ATTR static uint8_t buf[FMRB_SPX_APP_CLEARCACHE_RECORD_SIZE];
-    *sp_ctx_ffi_bin_len() = 0;
-    memset(buf, 0, sizeof(buf));
-    /* Default: not ok, deleted 0, status -1. */
-    put_u32(buf + 1, 0);
-    put_u32(buf + 5, (uint32_t)(-1));
+    FMRB_SPX_BSS_ATTR static fmrb_spx_app_clear_cache_t buf;
+    /* Default: not ok, deleted 0, status -1. Every way out answers the record. */
+    memset(&buf, 0, sizeof(buf));
+    buf.status = -1;
+    *sp_ctx_ffi_bin_len() = (int)sizeof(buf);
 
     if (!path || len <= 0 || len >= 120) {
-        *sp_ctx_ffi_bin_len() = FMRB_SPX_APP_CLEARCACHE_RECORD_SIZE;
-        return (const char *)buf;
+        return (const char *)&buf;
     }
 
     file_cmd_result_t result;
     result.done_sem = fmrb_semaphore_create_binary();
     if (!result.done_sem) {
-        *sp_ctx_ffi_bin_len() = FMRB_SPX_APP_CLEARCACHE_RECORD_SIZE;
-        return (const char *)buf;
+        return (const char *)&buf;
     }
     result.result = -1;
     memset(&result.data, 0, sizeof(result.data));
@@ -932,8 +928,7 @@ const char *fmrb_spx_app_clear_cache(const char *path, int len)
 
     if (fmrb_msg_send(PROC_ID_HOST, &msg, 5000) != FMRB_OK) {
         fmrb_semaphore_delete(result.done_sem);
-        *sp_ctx_ffi_bin_len() = FMRB_SPX_APP_CLEARCACHE_RECORD_SIZE;
-        return (const char *)buf;
+        return (const char *)&buf;
     }
         // The reply context is on this stack; hold off a forced delete.
     fmrb_app_sync_io_begin();
@@ -942,17 +937,16 @@ const char *fmrb_spx_app_clear_cache(const char *path, int len)
     fmrb_semaphore_delete(result.done_sem);
 
     if (wait_ret == FMRB_PASS) {
-        buf[0] = (result.result == 0) ? 1 : 0;
-        put_u32(buf + 1, (uint32_t)result.data.rmdir.deleted_count);
-        put_u32(buf + 5, (uint32_t)result.data.rmdir.remote_status);
+        buf.ok = (result.result == 0) ? 1 : 0;
+        buf.deleted = (uint32_t)result.data.rmdir.deleted_count;
+        buf.status = (int32_t)result.data.rmdir.remote_status;
     }
-    *sp_ctx_ffi_bin_len() = FMRB_SPX_APP_CLEARCACHE_RECORD_SIZE;
-    return (const char *)buf;
+    return (const char *)&buf;
 }
 
 const char *fmrb_spx_app_usb_devices(void)
 {
-    FMRB_SPX_BSS_ATTR static uint8_t buf[USB_TASK_MAX_DEVICES * FMRB_SPX_APP_USBDEV_RECORD_SIZE];
+    FMRB_SPX_BSS_ATTR static fmrb_spx_app_usb_device_t buf[USB_TASK_MAX_DEVICES];
     *sp_ctx_ffi_bin_len() = 0;
 
     fmrb_usb_device_info_t devs[USB_TASK_MAX_DEVICES];
@@ -961,17 +955,16 @@ const char *fmrb_spx_app_usb_devices(void)
     if (count > USB_TASK_MAX_DEVICES) count = USB_TASK_MAX_DEVICES;
 
     for (int i = 0; i < count; i++) {
-        uint8_t *r = buf + (size_t)i * FMRB_SPX_APP_USBDEV_RECORD_SIZE;
-        memset(r, 0, FMRB_SPX_APP_USBDEV_RECORD_SIZE);
-        r[0] = devs[i].type;               /* fmrb_usb_dev_type_t code */
-        r[1] = devs[i].layout_valid ? 1 : 0;
-        put_u16(r + 2, devs[i].vid);
-        put_u16(r + 4, devs[i].pid);
-        r[6] = devs[i].dev_addr;
-        r[7] = (uint8_t)devs[i].slot;
-        put_u16(r + 8, devs[i].report_byte_len);
+        fmrb_spx_app_usb_device_t *r = &buf[i];
+        r->type = devs[i].type;               /* fmrb_usb_dev_type_t code */
+        r->layout_valid = devs[i].layout_valid ? 1 : 0;
+        r->vid = devs[i].vid;
+        r->pid = devs[i].pid;
+        r->addr = devs[i].dev_addr;
+        r->slot = (uint8_t)devs[i].slot;
+        r->report_len = devs[i].report_byte_len;
     }
-    *sp_ctx_ffi_bin_len() = (int)(count * FMRB_SPX_APP_USBDEV_RECORD_SIZE);
+    *sp_ctx_ffi_bin_len() = (int)(count * (int)sizeof(buf[0]));
     return (const char *)buf;
 }
 

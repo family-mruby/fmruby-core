@@ -10,7 +10,8 @@
 #   - no `FmrbApp.<name>` (nor `FmrbApp.respond_to?(:<name>)`) for one of them
 #     in the tracked sources under flash/, main/, lib/, tools/,
 #     native/, test/ and sig/;
-#   - the Spinel FmrbSystem (main/ruby/spinel/fmrb_app_base_spinel.rb)
+#   - the Spinel FmrbSystem (main/ruby/spinel/fmrb_app_base_spinel.rb, and
+#     the methods tools/boundary/gen.rb writes into fmrb_gen/fmrb_boundary_wrap.rb)
 #     and sig/fmrb_system.rbs name the same methods as the mruby binding (the
 #     native program's own ones excepted where the mruby binding has them
 #     only there).
@@ -19,12 +20,13 @@ require "open3"
 
 namespace :system do
   SYSTEM_C = "lib/gems/picoruby-fmrb-app/ports/esp32/app.c"
-  SYSTEM_SPINEL = "main/ruby/spinel/fmrb_app_base_spinel.rb"
+  SYSTEM_SPINEL = ["main/ruby/spinel/fmrb_app_base_spinel.rb",
+                   "main/ruby/spinel/fmrb_gen/fmrb_boundary_wrap.rb"].freeze
   SYSTEM_SIG = "sig/fmrb_system.rbs"
   SYSTEM_DIRS = %w[flash main lib tools native test sig].freeze
 
   desc "Check that no source calls a FmrbSystem method on FmrbApp, and that the engines and sig agree"
-  task :check do
+  task :check => "boundary:gen" do
     errors = []
     src = File.read(SYSTEM_C)
     names = []
@@ -54,9 +56,10 @@ namespace :system do
       errors << "FmrbApp.<name> for a FmrbSystem method (#{hits.size}):\n  " + hits.first(20).join("\n  ")
     end
 
-    spinel = File.read(SYSTEM_SPINEL)
-    mod = spinel[/^module FmrbSystem\n(.*?)^end\n/m, 1].to_s
-    sp_names = mod.scan(/^  def self\.([\w?!]+)/).flatten
+    sp_names = SYSTEM_SPINEL.flat_map do |path|
+      mod = File.read(path)[/^module FmrbSystem\n(.*?)^end\n/m, 1].to_s
+      mod.scan(/^  def self\.([\w?!]+)/).flatten
+    end
     missing = names - native_only - sp_names
     extra = sp_names - names
     errors << "Spinel FmrbSystem lacks: #{missing.join(' ')}" unless missing.empty?
