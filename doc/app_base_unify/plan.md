@@ -1,6 +1,6 @@
 # mruby と Spinel のアプリの基底の二重を減らす
 
-> 状態: 計画済 | 更新: 2026-12-12 | FmrbApp・FmrbGfx・FmrbColors ほかを mruby と Spinel で 2 通り書いている分を、共有・生成・検査で減らす。B0 (調べ) から
+> 状態: 進行中 | 更新: 2026-12-12 | B0 済 (report/b0.md)。次は B1。FmrbApp・FmrbGfx・FmrbColors ほかを mruby と Spinel で 2 通り書いている分を、共有・生成・検査で減らす。B0 (調べ) から
 
 ## 目的
 
@@ -16,7 +16,7 @@ sig から生成し、FmrbUI・FmrbText・FmrbI18n・FmrbSprite・FmrbAssoc な�
 | FmrbColors | 285 | 約 300 |
 | GfxBlock・FmrbHitMask・FmrbFile ほか | 約 450 | 同程度 |
 
-困ること: 土台に足すたびに両方を直す (present_window・KEY_KP_ENTER は両方に足した)。片方への足し忘れを道具が止めない。
+困ること: 土台に足すたびに両方を直す。B0 で、Spinel の側への足し忘れが 6 件見つかった (present_window は gem と sig にだけ入っていた)。片方への足し忘れを道具が止めない。
 
 ## 方針 (4 つ。費用の小さい順)
 
@@ -45,9 +45,15 @@ sig から生成し、FmrbUI・FmrbText・FmrbI18n・FmrbSprite・FmrbAssoc な�
 - `rake regress`・`regress:spinel`・`regress:screens`・`regress:run`・`regress:size` が基準と同じ (段ごとに効く道具だけ、全部は終わりに 1 回)。
 - 二重に書いている行数が B0 の表より減り、残る差が sig の検査で守られている。
 
+## B0 の結果と決定 (2026-12-12)
+
+- 減らせる見込み (Spinel の基底 3,397 行に対し): 方針 1 約 350 行、方針 2 約 390 行 (FmrbSystem を境界に載せればさらに約 110 行)、
+  方針 3 約 400 行。合計 1,100〜1,300 行。表と違いの一覧は report/b0.md。
+- (ユーザ決定) 足し忘れ 6 件は B1 で検査と一緒に直す。sig の draw_scrollbar・scrollbar_hit (f2d3be4b で実装から外した) は sig から消す。
+- (ユーザ決定) B4 は「共通の流れ」(約 400 行) まで。TOML の純 Ruby 版は作らない。イベントの取り込み・checkpoint・枠の描き方は実行系ごとに残す。
+
 ## 未確定事項
 
-- B4 をやるか、どこまでか (B0 の結果で決める)。
 - 生成した包みの置き場 (gem の mrblib に生成物を置くか、ビルドのたびに作るか)。
 
 ## 関連
