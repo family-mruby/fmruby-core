@@ -187,6 +187,29 @@ class AppStoreApp < FmrbApp
     draw_screen
   end
 
+  # FmrbUI's widgets stay where they were built, so a new size builds them
+  # again (the face, the URL on the bar and the selection carry over), keeps
+  # the selection in sight and draws everything once.
+  def on_resize(w, h)
+    url = url_text
+    detach_ui(@ui) if @ui
+    @ui = FmrbUI.new(self)
+    build_ui
+    @ui.set_on(:f_find, @face == :find)
+    @ui.set_on(:f_inst, @face == :installed)
+    @ui.set_on(:f_src, @face == :sources)
+    set_url(url)
+    keep_sel_visible
+    draw_screen
+  end
+
+  def keep_sel_visible
+    n = rows_visible
+    @scroll = @sel - n + 1 if @sel >= @scroll + n
+    @scroll = @sel if @sel < @scroll
+    @scroll = 0 if @scroll < 0
+  end
+
   # Read every list again, from the first. The lists and the dev setting are
   # read again too: Config may have changed the setting since.
   def start_fetch
@@ -591,8 +614,8 @@ class AppStoreApp < FmrbApp
     x = 0
     y = list_y
     w = area_w
-    @gfx.fill_rect(x, y, w, list_h, theme_bg)
     if items.empty?
+      @gfx.fill_rect(x, y, w, list_h, theme_bg)
       @gfx.draw_text(x + 2, y + 2, @face == :find ? "(nothing yet)" : "(none installed)", theme_fg)
       return
     end
@@ -609,6 +632,10 @@ class AppStoreApp < FmrbApp
       draw_row(a, x, ry, idx == @sel)
       i += 1
     end
+    # Each row paints its own background; only what is left under the last
+    # one is cleared, so a scroll does not blank the list first.
+    used = i * row_h
+    @gfx.fill_rect(x, y + used, w, list_h - used, theme_bg) if used < list_h
   end
 
   # One row. Kept apart from draw_list so that moving the selection can
@@ -1530,7 +1557,13 @@ class AppStoreApp < FmrbApp
     if idx < @scroll || idx >= @scroll + rows_visible
       @sel = idx
       @scroll = idx < @scroll ? idx : idx - rows_visible + 1
-      draw_screen
+      # The rows and what is written about the selection, not the window:
+      # the tabs, the buttons and the frame did not move.
+      draw_list
+      draw_detail
+      draw_thumb(items[idx])
+      want_thumb(items[idx])
+      @gfx.present
     else
       select(idx, items)
     end
