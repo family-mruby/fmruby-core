@@ -1,6 +1,6 @@
 # mruby と Spinel のアプリの基底の二重を減らす
 
-> 状態: 進行中 | 更新: 2026-12-12 | B0〜B5 済 (report/b0.md〜b5.md)。FmrbApp・FmrbGfx・FmrbColors ほかを mruby と Spinel で 2 通り書いている分を、共有・生成・検査で減らす。B0 (調べ) から
+> 状態: 進行中 | 更新: 2026-12-12 | B0〜B6 済 (report/b0.md〜b6.md)。FmrbApp・FmrbGfx・FmrbColors ほかを mruby と Spinel で 2 通り書いている分を、共有・生成・検査で減らす。B0 (調べ) から
 
 ## 目的
 
@@ -47,6 +47,7 @@ sig から生成し、FmrbUI・FmrbText・FmrbI18n・FmrbSprite・FmrbAssoc な�
   Spinel の型が絞れなくなるので使わない (生成した物は今の手書きと同じ形)。B3 の境界の生成の続き。
   **済**: 16 本を生成へ (境界 9 本は sig の record から、shim 7 本は tools/boundary/spx_records.rb から C の構造体と一緒に)。
   Spinel の基底 2,037 → 1,842 行。生成された C はデスクトップ -8 行 (#line を除く)、構造体・既定値は同じ。report/b5.md。
+- B6 (済): FmrbSystem の「C に渡すだけ」と「決まった答え」の 31 本を tools/boundary/spx_records.rb の表 (SPX_PASS) から生成、Spinel の基底 1,842 → 1,682 行 (コードは -104 行)。生成された C は同じ。手書きは power_actions・power だけ。report/b6.md。
 
 ## 受け入れ条件
 
