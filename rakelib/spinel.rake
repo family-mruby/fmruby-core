@@ -205,7 +205,7 @@ namespace :spinel do
   end
 
   desc "Lint Spinel-targeted Ruby with spinel-doctor (source-level: unsupported/unresolved/inference)"
-  task :doctor do
+  task :doctor => "boundary:gen" do
     dir = SPINEL_DIR
     unless File.executable?(File.join(dir, "bin/spinel"))
       Rake::Task['spinel:setup'].invoke
