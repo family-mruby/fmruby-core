@@ -334,16 +334,17 @@ fill_rect 1 148 278 31 #FF
 fill_rect 1 179 269 9 #FF
 text 3 148 "v2.0.0 (have 2.0.0) tool" #00 bg=#FF defaultx1
 text 3 158 "An app in directories" #00 bg=#FF defaultx1
-text 3 168 "installed. Right-click the launcher to rescan." #00 bg=#FF defaultx1
+text 3 168 "installed." #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
 gfxblock 2 again
 present
+msg 1 {cmd:"apps_installed",name:"deep"}
 == update 11/14
 == update 12/14
 == update 13/14
 == update 14/14
-== note: installed. Right-click the launcher to rescan.
+== note: installed.
 == deep/
 == deep/assets/
 == deep/assets/a.txt 300
@@ -387,10 +388,11 @@ fill_rect 1 148 278 31 #FF
 fill_rect 1 179 269 9 #FF
 text 3 148 "v2.0.0 tool" #00 bg=#FF defaultx1
 text 3 158 "An app in directories" #00 bg=#FF defaultx1
-text 3 168 "removed. Rescan to update the launcher." #00 bg=#FF defaultx1
+text 3 168 "removed." #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
 gfxblock 2 again
 present
+msg 1 {cmd:"apps_installed",name:"deep"}
 == update
-== note: removed. Rescan to update the launcher.
+== note: removed.
