@@ -118,6 +118,9 @@ text 3 148 "v10.20.30 game" #00 bg=#FF defaultx1
 text 3 158 "A description that goes on and on past the edg" #00 bg=#FF defaultx1
 text 3 168 "3 apps - retro" #00 bg=#FF defaultx1
 present
-== update 1/3
-== update 2/3
-== update 3/3
+== update 1/6
+== update 2/6
+== update 3/6
+== update 4/6
+== update 5/6
+== update 6/6
