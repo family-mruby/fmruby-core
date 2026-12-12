@@ -371,6 +371,7 @@ class SystemDesktopApp < FmrbApp
 
     # Boot animation state
     @boot_anim_state = :init  # :init -> :revealing -> :done (or :skip -> :done)
+    @wifi_probe = 0    # draw_wifi_icon: 0 not asked, 1 has WiFi, 2 none
     @boot_t0 = 0       # Machine.board_millis at the first tick (0 = not yet)
     @boot_lx0 = 0      # the line's drawn span [lx0, lx1)
     @boot_lx1 = 0
@@ -1464,8 +1465,13 @@ class SystemDesktopApp < FmrbApp
   def draw_wifi_icon
     # Capability probe once (wifi_info allocates a Hash + 3 Strings); the
     # 1Hz redraw then only needs the allocation-free connected? bool.
-    @wifi_supported = FmrbApp.wifi_info ? true : false if @wifi_supported.nil?
-    unless @wifi_supported
+    # 0 = not asked yet, 1 = has WiFi, 2 = none. An Integer, not nil/true/
+    # false: Spinel types the ivar as a bool, where .nil? is always false, so
+    # the probe never ran and every Spinel desktop showed the no-WiFi box.
+    if @wifi_probe == 0
+      @wifi_probe = FmrbApp.wifi_info ? 1 : 2
+    end
+    unless @wifi_probe == 1
       # No WiFi on this build: an empty gray box, like the BLE cell, so the
       # three status icons keep a uniform row instead of leaving a gap.
       # @wifi_icon_x stays nil -- with no radio there is no network dialog
