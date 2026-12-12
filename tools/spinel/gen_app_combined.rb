@@ -109,6 +109,8 @@ parts = [
   # methods written in Ruby alone, FmrbColors but its file reader,
   # FmrbHitMask and FmrbVideo whole (doc/app_base_unify B2)
   File.join(MRBLIB_DIR, "fmrb-gfx-common.rb"),
+  # FmrbApp's common flow, the same file as the mruby gem's (B4)
+  File.join(MRBLIB_DIR, "fmrb-app-common.rb"),
   File.join(MRBLIB_DIR, "fmrb-colors-common.rb"),
   File.join(MRBLIB_DIR, "fmrb-hit-mask.rb"),
   File.join(MRBLIB_DIR, "fmrb-video.rb"),

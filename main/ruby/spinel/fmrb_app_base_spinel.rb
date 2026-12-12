@@ -651,6 +651,10 @@ end
 
 # Application framework: FFI reimplementation of app.c (C methods) + fmrb-app.rb
 # (Ruby framework). Subclasses override on_create / on_update / on_event / etc.
+# The flow both bases share (the window's helpers, the default hooks, the hit
+# shape's lists, the timers, the requests) is the gem's fmrb-app-common.rb,
+# taken in after this file (doc/app_base_unify B4); this class keeps what is
+# Spinel's own.
 class FmrbApp
   TITLE_BAR_H = 11
   CORNER_R = 4
@@ -679,25 +683,12 @@ class FmrbApp
   # Whether the window has no frame (window_frame = "none"). Same as the
   # mruby base.
   def frameless?; @_frameless; end
-  # What an app keeps free in the bottom-right corner of its user area so the
-  # resize mark shows and no control sits under the kernel's resize grab.
-  # Same as the mruby base.
-  def resize_corner
-    return 0 unless @_resizable
-    return 0 if @_fullscreen
-    RESIZE_MARK + 1
-  end
   # The size of the area the app owns; its top-left is (0, 0) of @gfx and of
   # the pointer events. Same as the mruby base.
   attr_reader :user_area_width, :user_area_height
   # The drawer with its origin at the window's top-left (the frame's). Same
   # as the mruby base.
   attr_reader :window_gfx
-  # Whether a click on the close-button area may stop the app. System apps
-  # that own the screen (the desktop) set this to false: for them the
-  # top-right corner is ordinary UI, not a close button. Same as the mruby
-  # base.
-  def closable=(v); @_closable = v; end
 
   CLOSE_BTN_CX_OFFSET = 6
   CLOSE_BTN_CY        = 5
@@ -818,50 +809,6 @@ class FmrbApp
     _apply_rounded_corner_regions
   end
 
-  # Rows one wheel event asks for, signed: positive scrolls towards the start
-  # of a list, which is the wheel pushed away from the user. nil when the
-  # event is not a wheel, so an app reads it as
-  #
-  #   rows = wheel_rows(ev)
-  #   if rows
-  #     @scroll -= rows
-  #     ...
-  #
-  # How far a notch reaches is the machine's setting (system_conf.toml
-  # wheel_lines), not each app's opinion. The scrollbar widget deliberately
-  # does NOT answer the wheel: in every app here the bar is a picture of the
-  # app's own scroll position, written on each draw, so a value changed inside
-  # the widget would be overwritten before it was seen.
-  def wheel_rows(ev)
-    return nil unless ev[:type] == :mouse_wheel
-    d = ev[:delta].to_i
-    return nil if d == 0
-    d * FmrbConst::WHEEL_LINES
-  end
-
-  # The raw notch count, for a list whose rows are not text rows: the
-  # launcher's are tiles as tall as several lines, and wheel_lines (a text
-  # setting) sends it flying. nil when the event is not a wheel.
-  def wheel_notches(ev)
-    return nil unless ev[:type] == :mouse_wheel
-    d = ev[:delta].to_i
-    return nil if d == 0
-    d
-  end
-
-  # ---- System colours ----
-  #
-  # The [theme] section of system_conf.toml, as FmrbConst::THEME_*. Apps that
-  # show text and controls take their background and ink from here, so one
-  # edit to the file restyles the desktop and every app together, and a white
-  # page on a Retro NTSC screen can be toned down in one place. A game or a
-  # visual piece that owns its whole picture passes explicit colours instead.
-  def theme_bg;     FmrbConst::THEME_WINDOW_BG; end   # page background
-  def theme_fg;     FmrbConst::THEME_TEXT; end        # ink on theme_bg
-  def theme_accent; FmrbConst::THEME_HIGHLIGHT; end   # selection, emphasis
-  def theme_border; FmrbConst::THEME_BORDER; end      # rules, boxes, muted text
-  def theme_fg_light; FmrbConst::THEME_TEXT_LIGHT; end # ink on accent / button
-
   # ---- This app's remembered state ----
   #
   # Same three methods as the mruby base (fmrb-app.rb): a flat table of
@@ -956,10 +903,6 @@ class FmrbApp
     true
   end
 
-  def app_state_path(who = app_handle_name)
-    "/tmp/" + who + ".state.toml"
-  end
-
   # "-12" / "34": an integer as the mruby side writes it.
   def _state_int?(raw)
     n = raw.length
@@ -1021,75 +964,6 @@ class FmrbApp
       j += 1
     end
     out + "\""
-  end
-
-  # Same default as the mruby base: the theme's window background.
-  # Same as the mruby base: wiping the user area includes putting the frame
-  # and the attached widgets back. The wipe reaches the rounded corners'
-  # outline and the transparent key pixels, and any widget in the wiped area
-  # is gone from the screen while FmrbUI still believes it is drawn.
-  # A frameless window's default is the colour key, its ground.
-  def clear_user_area(color = (@_frameless ? TRANSPARENT_COLOR : FmrbConst::THEME_WINDOW_BG))
-    return unless @gfx
-    @gfx.fill_rect(0, 0, @user_area_width, @user_area_height, color)
-    # @_bg_canvas is the desktop, which has no frame -- letting it through
-    # draws a title bar across the wallpaper. @_fullscreen is refused inside
-    # draw_window_frame too; it is named here so the reason is visible.
-    draw_window_frame unless @_bg_canvas || @_fullscreen
-    _invalidate_attached_uis
-    nil
-  end
-
-  # The end of a drawing pass in one line: the frame put back, then present.
-  # Same as the mruby base (no frame for a fullscreen window or the desktop's
-  # background canvas, as in clear_user_area).
-  def present_window
-    return nil unless @gfx
-    draw_window_frame unless @_bg_canvas || @_fullscreen
-    @gfx.present
-    nil
-  end
-
-  # The boundary's simple form: a negative color is the default.
-  def clear_user_area_raw(color)
-    if color < 0
-      clear_user_area
-    else
-      clear_user_area(color)
-    end
-  end
-
-  # FmrbUI calls this on itself when it is created, so clear_user_area can put
-  # the widgets back without the app wiring anything up.
-  def attach_ui(ui)
-    @_attached_uis << ui
-    nil
-  end
-
-  # The other half of attach_ui, for an app whose window can be resized: the
-  # widgets are anchored to the user area at the moment they are built, so a
-  # resize means building them again -- and the old set has to go, or
-  # clear_user_area keeps repainting it at yesterday's coordinates.
-  def detach_ui(ui)
-    out = []
-    i = 0
-    n = @_attached_uis.size
-    while i < n
-      out << @_attached_uis[i] unless @_attached_uis[i] == ui
-      i += 1
-    end
-    @_attached_uis = out
-    nil
-  end
-
-  def _invalidate_attached_uis
-    n = @_attached_uis.size
-    i = 0
-    while i < n
-      @_attached_uis[i].invalidate_all
-      i += 1
-    end
-    nil
   end
 
   private
@@ -1179,40 +1053,8 @@ class FmrbApp
     @_composite_region_h = h
   end
 
-  # Sprites are composited above everything the canvas drew, frame included,
-  # so a windowed app's sprites would paint over its own title bar and border.
-  # Bound them to the user area by default; apps wanting a narrower area (e.g.
-  # keeping a playfield out of their own score bar) call set_sprite_clip after
-  # startup. Re-applied on resize, which drops the clip on the backend.
-  def _apply_user_area_sprite_clip
-    return unless @gfx
-    # system_desktop (the only app with a bg_canvas) draws no window frame and
-    # places its own sprites - menu bar indicators, launcher icons - across the
-    # whole canvas, so there is nothing to protect and a user-area rect would
-    # only cut them.
-    return if @_bg_canvas
-    if @_fullscreen
-      @gfx.clear_sprite_clip
-    else
-      # sprite coordinates are the area's
-      @gfx.set_sprite_clip(0, 0, @user_area_width, @user_area_height)
-    end
-  end
-
   public
 
-  # ---- modifier key helpers ----
-  def ev_ctrl?(ev);  ((ev[:modifier] || 0) & 0x0C) != 0; end
-  def ev_shift?(ev); ((ev[:modifier] || 0) & 0x03) != 0; end
-  def ev_alt?(ev);   ((ev[:modifier] || 0) & 0x30) != 0; end
-
-  # ---- lifecycle methods (override in subclass) ----
-  def on_create; Log.debug("on_create"); end
-  def on_update; 330; end
-  def on_destroy; Log.debug("on_destroy"); end
-  def on_suspend; Log.debug("on_suspend"); end
-  def on_resume; Log.debug("on_resume"); end
-  def on_resize(new_width, new_height); end
   # Default no-op so the Spinel build can statically resolve the call in
   # _dispatch_control (mruby relied on respond_to? + dynamic dispatch; Spinel
   # cannot compile a call to a method that is defined nowhere). Subclasses
@@ -1271,23 +1113,6 @@ class FmrbApp
     end
   end
 
-  # Frame first, then the app's hook.
-  def _dispatch_event(ev)
-    _frame_event(ev)
-    on_event(ev)
-  end
-
-  def on_event(ev)
-    # App hook, overridden freely; the base needs nothing here.
-  end
-
-  # A right click on a frameless window, or a left press held still on it for
-  # a second (ev[:type] == :long_press). Same as the mruby base: the window
-  # menu; an app using the right button overrides it.
-  def on_frameless_right_click(ev)
-    request_window_menu(ev[:wx], ev[:wy])
-  end
-
   # ---- hit shape (frameless windows, doc/frameless_window/ W3b) ----
   # A frameless window takes a press only inside the shape it declares here;
   # a press elsewhere goes to what is behind it. The shape is the union of a
@@ -1299,71 +1124,10 @@ class FmrbApp
   # on arrival -- except the sprite marks: on_restore makes the sprites again
   # and marks them again.
 
-  # rects: [[x, y, w, h], ...]. Replaces the rectangles ([] drops them).
-  def set_hit_shape(rects)
-    list = []
-    i = 0
-    while i < rects.size
-      r = rects[i]
-      list << [r[0], r[1], r[2], r[3]]
-      i += 1
-    end
-    @_hit_rects = list
-    _send_hit_shape
-  end
-
-  # The mask (FmrbHitMask) with its top-left at (x, y); nil drops it.
-  def set_hit_mask(mask, x = 0, y = 0)
-    @_hit_mask = mask
-    @_hit_mask_x = x
-    @_hit_mask_y = y
-    _send_hit_shape
-  end
-
-  # A mask from dot-art rows: every character not in transparent is hit.
-  def hit_mask_from_art(rows, transparent: ".", scale: 1)
-    FmrbHitMask.from_art(rows, transparent: transparent, scale: scale)
-  end
-
   # Called by SpriteInstance (fmrb-sprite.rb) for a sprite with a hit mark.
   def self._hit_sprite_place(id, x, y, visible)
     FmrbSpxApp.fmrb_spx_app_hit_sprite_place(id, x, y, visible)
     nil
-  end
-
-  # Mark a sprite: its rectangle (or mask, an FmrbHitMask over the sprite's
-  # top-left) is hit wherever the sprite is, while it is visible.
-  def add_hit_sprite(sprite, mask = nil)
-    list = (@_hit_sprites ||= [])
-    list << sprite unless list.index(sprite)
-    sprite._hit_mark(true, mask)
-    _send_hit_shape
-  end
-
-  def remove_hit_sprite(sprite)
-    list = @_hit_sprites
-    return unless list
-    i = list.index(sprite)
-    return unless i
-    list.delete_at(i)
-    sprite._hit_mark(false, nil)
-    _send_hit_shape
-  end
-
-  # Back to the window rectangle.
-  def clear_hit_shape
-    list = @_hit_sprites
-    if list
-      i = 0
-      while i < list.size
-        list[i]._hit_mark(false, nil)
-        i += 1
-      end
-    end
-    @_hit_rects = nil
-    @_hit_mask = nil
-    @_hit_sprites = nil
-    _send_hit_shape
   end
 
   # Packs the lists into the kernel's layout (FmrbHitMask) and declares it.
@@ -1453,13 +1217,6 @@ class FmrbApp
       break if @_spin_break
     end
     _run_timers
-    nil
-  end
-
-  # Same contract as FmrbApp#request_early_update in the mruby base: end this
-  # wait now so on_update runs and can act on a deadline the callback set.
-  def request_early_update
-    @_spin_break = true
     nil
   end
 
@@ -1583,51 +1340,6 @@ class FmrbApp
     end
   end
 
-  def _handle_system_control(msg)
-    case msg["cmd"]
-    when "suspend"
-      @_suspended = true
-      on_suspend
-      Log.info("App #{@_name} suspended")
-    when "resume"
-      @_suspended = false
-      on_resume
-      Log.info("App #{@_name} resumed")
-    when "stop"
-      Log.info("App #{@_name} received stop command")
-      stop
-    when "clear_and_stop"
-      Log.info("App #{@_name} clearing canvas and stopping")
-      if @gfx
-        @gfx.clear(0x00)
-        @gfx.present
-      end
-      stop
-    when "quit_request"
-      # Ctrl+Q on a built-in app: the kernel asks instead of stopping it, so an
-      # app holding unsaved state can put a question to the user first (P2).
-      on_quit_request
-    when "long_press"
-      # A left press held still for a second on this frameless window. Same
-      # as the mruby base.
-      if @_frameless && !@_fullscreen
-        lx = msg["x"]
-        ly = msg["y"]
-        # a frameless window's area is the whole window: x is wx
-        px = lx.is_a?(Integer) ? lx : 0
-        py = ly.is_a?(Integer) ? ly : 0
-        on_frameless_right_click({ type: :long_press, button: 1,
-                                   x: px, y: py, wx: px, wy: py })
-      end
-    end
-  end
-
-  # Ctrl+Q. Override to confirm before closing; the default is to close.
-  def on_quit_request
-    Log.info("App #{@_name} quit request")
-    stop
-  end
-
   # ---- timers (Ruby-side; C cannot call a Ruby block) ----
   # NOTE: the mruby FmrbApp#set_timer was a non-functional stub. This gives a
   # working implementation; when unused, @_timers stays empty and _run_timers
@@ -1637,56 +1349,6 @@ class FmrbApp
     @_timer_seq = id
     @_timers << { id: id, at: Machine.board_millis + interval, interval: interval, blk: blk }
     id
-  end
-
-  def clear_timer(timer_id)
-    @_timers.reject! { |t| t[:id] == timer_id } if @_timers
-    nil
-  end
-
-  # Runs on every turn of the app loop, so it is written to cost nothing when
-  # nothing is due: no blocks (passing one costs ~0.4 ms here) and no arrays
-  # until there is actually a timer to fire.
-  #
-  # The split is explicit rather than `due, rest = ...partition` -- Spinel
-  # cannot multi-assign from a partition on a poly (Hash-element) array.
-  def _run_timers
-    timers = @_timers
-    return if timers.nil?
-    count = timers.size
-    return if count == 0
-
-    now = Machine.board_millis
-    i = 0
-    due_count = 0
-    while i < count
-      due_count += 1 if timers[i][:at] <= now
-      i += 1
-    end
-    return if due_count == 0
-
-    due = []
-    keep = []
-    i = 0
-    while i < count
-      t = timers[i]
-      if t[:at] <= now
-        due << t
-      else
-        keep << t
-      end
-      i += 1
-    end
-    # Swap the list in before running anything: a callback that arms a new
-    # timer has to land in the list that survives, not in the one being
-    # replaced.
-    @_timers = keep
-    i = 0
-    while i < due.size
-      blk = due[i][:blk]
-      blk.call if blk
-      i += 1
-    end
   end
 
   def subscribe(topic)
@@ -1699,32 +1361,11 @@ class FmrbApp
       { "cmd" => "unsubscribe", "topic" => topic })
   end
 
-  def publish(topic, data = nil)
-    send_message(FmrbConst::PROC_ID_KERNEL, FmrbConst::MSG_TYPE_APP_CONTROL,
-      { "cmd" => "publish", "topic" => topic, "data" => data })
-  end
-
-  def request_file_select(mode = "open", dir: "")
-    return request_file_select_raw(mode) if dir.empty?
-    send_message(FmrbConst::PROC_ID_KERNEL, FmrbConst::MSG_TYPE_APP_CONTROL,
-      { "cmd" => "file_select", "mode" => mode, "dir" => dir })
-    nil
-  end
-
-  # Run a file, replacing the instance this app started last time (editor F5).
-  def request_run(path, prev_pid = nil)
-    request_run_raw(path, prev_pid.nil? ? -1 : prev_pid)
-  end
-
   # An app's checkpoint image (doc/checkpoint) is for apps on the mruby VM
   # only (D16): here the answer is always why not, as the mruby side answers
   # when it cannot ask.
   def checkpoint(restart: false)
     "only an app on the mruby VM can be written"
-  end
-
-  def toggle_fullscreen
-    request_fullscreen(!@_fullscreen)
   end
 
   # FmrbGfx#sync_file's transfer (size + CRC32) for an app with no canvas.
@@ -1736,25 +1377,9 @@ class FmrbApp
     FmrbBoundary.fmrb_bnd_gfx_sync_file_raw(-1, s, s.bytesize, d, d.bytesize) == 1
   end
 
-  def send_message(dest_pid, msg_type, data)
-    binary_data = MessagePack.pack(data)
-    _send_message(dest_pid, msg_type, binary_data)
-  end
-
-  def set_window_position(x, y)
-    _set_window_param(:pos_x, x)
-    _set_window_param(:pos_y, y)
-    @gfx.present if @gfx
-    self
-  end
-
   def create_canvas_gfx(width:, height:, z_offset: 1, transparent: false, transparent_color: 0)
     id = _create_canvas(width, height, z_offset, transparent ? 1 : 0, transparent_color)
     FmrbGfx.new(id, width: width, height: height)
-  end
-
-  def delete_canvas_gfx(gfx)
-    _delete_canvas(gfx.canvas_id)
   end
 
   def destroy
@@ -1846,18 +1471,6 @@ class FmrbApp
   # Force a full GC on this task's Spinel heap.
   def self.gc
     FmrbSpxApp.fmrb_spx_app_gc
-  end
-
-  # Bytes that can still be written where path lives, nil when unknown (the
-  # same answer as the mruby binding).
-  def self.free_bytes(path)
-    FmrbFile.free_bytes(path)
-  end
-
-  # Post a notice to the PC's notification list (the native program only;
-  # false elsewhere).
-  def self.notify(summary, body = "")
-    notify_raw(summary.to_s, body.to_s)
   end
 
   # Linux commands in a terminal (the Shell's; doc/linux_native), the same
@@ -2053,17 +1666,6 @@ class FmrbApp
     tables
   end
 
-  # The machine's clipboard (doc/linux_native L12a), the same as the mruby
-  # FmrbApp's (lib/gems/picoruby-fmrb-app): the text every app shares, at
-  # most limit bytes when limit > 0 (cut before a character that would not
-  # fit whole); set_clipboard is false when over the maximum (64 KB);
-  # clipboard_gen counts the changes. set_clipboard and clipboard_gen are the
-  # boundary's. clipboard_raw reads the text in pieces of its own, again if it
-  # changed meanwhile: the boundary's Spinel adaptor gives at most 256 bytes.
-  def self.clipboard(limit = 0)
-    clipboard_raw(limit)
-  end
-
   def self.clipboard_raw(limit)
     tries = 0
     while tries < 4
@@ -2092,12 +1694,6 @@ class FmrbApp
   def self.set_kana_mode(mode)
     FmrbSpxApp.fmrb_spx_app_set_kana_mode(mode)
     nil
-  end
-
-  # Whether the entry at a virtual path cannot be deleted or renamed (the
-  # native build's distribution tree and /mnt/root; false on the devices).
-  def self.path_read_only?(path)
-    FmrbFile.path_read_only?(path)
   end
 
   # An app's metadata as the spawner reads it: its .app.toml, or the

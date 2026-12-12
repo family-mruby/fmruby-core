@@ -1,6 +1,6 @@
 # アプリの土台。実装は lib/gems/picoruby-fmrb-app/mrblib/fmrb-app.rb と
 # ports/esp32/app.c、Spinel 版は main/ruby/spinel/
-# fmrb_app_base_spinel.rb。
+# fmrb_app_base_spinel.rb。両方に共通の流れは mrblib/fmrb-app-common.rb。
 #
 # 省略可能引数とキーワード引数は型推論エンジンが扱えないので、よく使う
 # 呼び方を必須引数だけの形にして書いてある (sig/README.md)。
