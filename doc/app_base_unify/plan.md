@@ -1,6 +1,6 @@
 # mruby と Spinel のアプリの基底の二重を減らす
 
-> 状態: 進行中 | 更新: 2026-12-12 | B0〜B6 済 (report/b0.md〜b6.md)。FmrbApp・FmrbGfx・FmrbColors ほかを mruby と Spinel で 2 通り書いている分を、共有・生成・検査で減らす。B0 (調べ) から
+> 状態: 進行中 | 更新: 2026-12-12 | B0〜B7 済 (report/b0.md〜b7.md)。FmrbApp・FmrbGfx・FmrbColors ほかを mruby と Spinel で 2 通り書いている分を、共有・生成・検査で減らす。B0 (調べ) から
 
 ## 目的
 
@@ -48,6 +48,7 @@ sig から生成し、FmrbUI・FmrbText・FmrbI18n・FmrbSprite・FmrbAssoc な�
   **済**: 16 本を生成へ (境界 9 本は sig の record から、shim 7 本は tools/boundary/spx_records.rb から C の構造体と一緒に)。
   Spinel の基底 2,037 → 1,842 行。生成された C はデスクトップ -8 行 (#line を除く)、構造体・既定値は同じ。report/b5.md。
 - B6 (済): FmrbSystem の「C に渡すだけ」と「決まった答え」の 31 本を tools/boundary/spx_records.rb の表 (SPX_PASS) から生成、Spinel の基底 1,842 → 1,682 行 (コードは -104 行)。生成された C は同じ。手書きは power_actions・power だけ。report/b6.md。
+- B7 (済): カーネルの WIN・APP_INFO・LAST_ERROR を spx_records.rb の表 (SPX_KERNEL_RECORDS) から生成 (C の構造体と fmrb_gen/fmrb_kernel_records.rb)、カーネルの基底 335 → 280 行、生成されたカーネルの C は #line を除いて -12 行、構造体・既定値は同じ。report/b7.md。
 
 ## 受け入れ条件
 
