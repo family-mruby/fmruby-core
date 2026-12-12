@@ -674,6 +674,45 @@ def spx_records
   end
 end
 
+# tools/boundary/spx_records.rb's SPX_PASS (doc/app_base_unify B6): [klass,
+# singleton, head, name, body lines] of each method that passes its arguments
+# on to the FFI shim or always gives one answer.
+SPX_PASS_RET = { value: nil, nil: 'nil', nonzero: '%s != 0', one: '%s == 1' }.freeze
+SpxPass = Struct.new(:klass, :singleton, :head, :name, :body)
+
+def spx_pass
+  require_relative 'spx_records'
+  SPX_PASS.map do |spec|
+    m = spec[:method].match(/\A(\w+)([.#])(\w+)(?:\((.*)\))?\z/) or abort "spx_records.rb: #{spec[:method]}?"
+    head = "def #{m[2] == '.' ? 'self.' : ''}#{m[3]}#{m[4] ? "(#{m[4]})" : ''}"
+    params = (m[4] || '').split(',').map { |a| a.strip.split(/\s*=/).first }
+    unknown = ((spec[:bool] || []) + (spec[:str] || {}).keys).map(&:to_s) - params
+    abort "spx_records.rb: #{spec[:method]}: no parameter #{unknown.join(', ')}" unless unknown.empty?
+    body = if spec.key?(:const)
+             abort "spx_records.rb: #{spec[:method]}: const with call or ret" if spec[:call] || spec[:ret]
+             [spec[:const]]
+           else
+             pre = []
+             args = params.flat_map do |a|
+               if (spec[:bool] || []).include?(a.to_sym) then ["#{a} ? 1 : 0"]
+               elsif (v = (spec[:str] || {})[a.to_sym])
+                 pre << "#{v} = #{a}.to_s"
+                 [v, "#{v}.bytesize"]
+               else [a]
+               end
+             end
+             call = "FmrbSpxApp.#{spec[:call] || "fmrb_spx_app_#{m[3]}"}"
+             call += "(#{args.join(', ')})" unless args.empty?
+             ret = SPX_PASS_RET.fetch(spec[:ret] || :value) { abort "spx_records.rb: #{spec[:method]}: ret?" }
+             pre + if ret.nil? then [call]
+                   elsif ret == 'nil' then [call, 'nil']
+                   else [format(ret, call)]
+                   end
+           end
+    SpxPass.new(m[1], m[2] == '.', head, m[3], body)
+  end
+end
+
 # The Spinel programs' Ruby (without what this tool writes): which classes the
 # base defines (class or module) and which methods have Ruby by hand.
 def spinel_hand_written
@@ -722,6 +761,15 @@ def spinel_wrappers(table)
     body = (r.spec[:pre] || []) + spinel_record_body(r.spec[:call], r.size, r.reads, nilable: r.spec[:nil],
                                                                                    list: r.spec[:list])
     out["#{kinds[r.klass]} #{r.klass}"] << [r.head, body, "#{r.ctype} (tools/boundary/spx_records.rb)"]
+  end
+  spx_pass.each do |r|
+    key = "#{r.klass}#{r.singleton ? '.' : '#'}#{r.name}"
+    if hand[key]
+      abort "boundary: #{key} is written by hand in a Spinel source; tools/boundary/spx_records.rb " \
+            '(SPX_PASS) writes it (delete the hand-written copy)'
+    end
+    abort "boundary: spx_records.rb: no class #{r.klass} in the Spinel sources" unless kinds.key?(r.klass)
+    out["#{kinds[r.klass]} #{r.klass}"] << [r.head, r.body, 'tools/boundary/spx_records.rb (SPX_PASS)']
   end
   out
 end

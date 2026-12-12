@@ -62,3 +62,64 @@ SPX_RECORDS = [
     fields: [[:year, :u16], [:month, :u16], [:day, :u16], [:hour, :u16], [:minute, :u16],
              [:second, :u16]] }
 ].freeze
+
+# The Spinel base's FmrbSystem methods that only pass their arguments on to the
+# FFI shim, or always give one answer on a Spinel desktop (doc/app_base_unify
+# B6). gen.rb writes each into fmrb_boundary_wrap.rb; one with Ruby of its own
+# (power_actions, power) stays in fmrb_app_base_spinel.rb.
+#
+#   method   the Ruby method with its parameters ("Class.name(a, b = 1)")
+#   const    the answer, without calling C (a machine without it)
+#   call     the shim's function (default fmrb_spx_app_<name>); the arguments
+#            go in order: an integer as it is, a bool: one as 1/0, a str: one
+#            ({param: local}) as local = param.to_s, then local and local.bytesize
+#   ret      :value (default, as C answers), :nil (call, then nil),
+#            :nonzero (!= 0), :one (== 1)
+SPX_PASS = [
+  # The Linux PC's applications, opening a file in one, the PC's settings and
+  # notices (doc/linux_native L9b, L11, L14): only the native program has them,
+  # and its desktop is the mruby one. A Spinel desktop answers as every
+  # machine without them does.
+  { method: 'FmrbSystem.linux_apps(mode, lang)', const: '""' },
+  { method: 'FmrbSystem.linux_launch(id)', const: '-1' },
+  { method: 'FmrbSystem.linux_handlers(path)', const: '""' },
+  { method: 'FmrbSystem.linux_open(id, path)', const: '""' },
+  { method: 'FmrbSystem.bt_devices', const: '""' },
+  { method: 'FmrbSystem.notices_gen', const: '-1' },
+  { method: 'FmrbSystem.notices', const: '""' },
+  { method: 'FmrbSystem.notice_dismiss(id)', const: 'nil' },
+  { method: 'FmrbSystem.linux_settings(page)', const: 'false' },
+  { method: 'FmrbSystem.set_audio_mute(on)', bool: %i[on], ret: :nil },
+  { method: 'FmrbSystem.set_audio_volume(step)', ret: :nil },
+  # Apply a volume without saving it (Config's live preview).
+  { method: 'FmrbSystem.preview_audio_volume(step)', ret: :nil },
+  # The caller wrote the mute and volume into system_conf itself.
+  { method: 'FmrbSystem.audio_conf_saved', ret: :nil },
+  # The release build's WiFi remote control (Config, doc/remote_guard G2):
+  # -1 not here, 0 off, 1 on. The pairing number while "Pair a PC" is open
+  # (-1 none, -2 locked), how many PCs hold a token.
+  { method: 'FmrbSystem.remote_access' },
+  { method: 'FmrbSystem.remote_access_code' },
+  { method: 'FmrbSystem.set_remote_access(on)', bool: %i[on], ret: :nil },
+  { method: 'FmrbSystem.set_remote_pairing(on)', bool: %i[on], ret: :nil },
+  { method: 'FmrbSystem.remote_access_paired' },
+  { method: 'FmrbSystem.revoke_remote_access', ret: :nonzero },
+  # Remote desktop video going out: 0 = none, 1 = MJPEG, 2 = H.264.
+  { method: 'FmrbSystem.rd_stream_state' },
+  { method: 'FmrbSystem.reboot', ret: :nil },
+  # The Wi-Fi page's text (doc/wifi_settings), "" where the network is not
+  # chosen here; joining, leaving and forgetting, Bluetooth's power and a
+  # device's link: false where this machine cannot (fmrb_platform_sys.h).
+  { method: 'FmrbSystem.wifi_networks(scan = false)', bool: %i[scan] },
+  { method: 'FmrbSystem.wifi_connect(ssid, password = "")', str: { ssid: 's', password: 'pw' }, ret: :one },
+  { method: 'FmrbSystem.wifi_disconnect', ret: :one },
+  { method: 'FmrbSystem.wifi_forget(ssid)', str: { ssid: 's' }, ret: :one },
+  { method: 'FmrbSystem.bt_power(on)', bool: %i[on], ret: :one },
+  { method: 'FmrbSystem.bt_connect(addr, on)', str: { addr: 's' }, bool: %i[on], ret: :one },
+  # BLE host UI state (0 = off); the BLE settings window (doc/ruby_asterism
+  # report/cf2.md): open it for seconds (0 closes), seconds left.
+  { method: 'FmrbSystem.ble_start', ret: :nonzero },
+  { method: 'FmrbSystem.ble_state' },
+  { method: 'FmrbSystem.ble_settings_window(seconds)' },
+  { method: 'FmrbSystem.ble_settings_left' }
+].freeze
