@@ -1,6 +1,6 @@
 # mruby と Spinel のアプリの基底の二重を減らす
 
-> 状態: 進行中 | 更新: 2026-12-12 | B0〜B4 済 (report/b0.md〜b4.md)。次は B5。FmrbApp・FmrbGfx・FmrbColors ほかを mruby と Spinel で 2 通り書いている分を、共有・生成・検査で減らす。B0 (調べ) から
+> 状態: 進行中 | 更新: 2026-12-12 | B0〜B5 済 (report/b0.md〜b5.md)。FmrbApp・FmrbGfx・FmrbColors ほかを mruby と Spinel で 2 通り書いている分を、共有・生成・検査で減らす。B0 (調べ) から
 
 ## 目的
 
@@ -45,6 +45,8 @@ sig から生成し、FmrbUI・FmrbText・FmrbI18n・FmrbSprite・FmrbAssoc な�
   Ruby が決まった位置で読んでハッシュに組む) の形を sig に 1 か所だけ書き、C の詰める側と Spinel (要るなら mruby) の読む側を
   生成する。位置の手書きの二重が無くなり、ずれを止められる。Spinel の基底で 200 行前後減る見込み。実行時の汎用の読み取りは
   Spinel の型が絞れなくなるので使わない (生成した物は今の手書きと同じ形)。B3 の境界の生成の続き。
+  **済**: 16 本を生成へ (境界 9 本は sig の record から、shim 7 本は tools/boundary/spx_records.rb から C の構造体と一緒に)。
+  Spinel の基底 2,037 → 1,842 行。生成された C はデスクトップ -8 行 (#line を除く)、構造体・既定値は同じ。report/b5.md。
 
 ## 受け入れ条件
 
