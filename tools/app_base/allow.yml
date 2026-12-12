@@ -1,0 +1,58 @@
+# Differences between the two app bases that are meant (tools/app_base/check.rb,
+# doc/app_base_unify). One entry per method and base: the method as sig/ names
+# it ("Class#m" / "Class.m"), the base that lacks it (mruby / spinel), and why.
+# An entry that no longer matches a gap fails the check, so remove it when the
+# method is added.
+
+# Checkpoint (moving a running app to another board) writes out the mruby VM;
+# a Spinel app is compiled into the firmware and has no VM to write out.
+- method: "FmrbApp#on_checkpoint"
+  missing_in: spinel
+  reason: checkpoint is the mruby VM's (a Spinel app has no VM to write out)
+- method: "FmrbApp#on_checkpoint_refused"
+  missing_in: spinel
+  reason: checkpoint is the mruby VM's (a Spinel app has no VM to write out)
+- method: "FmrbApp#on_restore"
+  missing_in: spinel
+  reason: checkpoint is the mruby VM's (a Spinel app has no VM to write out)
+- method: "FmrbApp#move_to"
+  missing_in: spinel
+  reason: checkpoint is the mruby VM's (a Spinel app has no VM to write out)
+
+# The app's settings file is read and written with FmrbToml, which Spinel
+# does not have; no Spinel app uses them (app_state has its own reader there).
+- method: "FmrbApp#app_settings"
+  missing_in: spinel
+  reason: uses FmrbToml, which Spinel has not; no Spinel app calls it
+- method: "FmrbApp#save_app_settings"
+  missing_in: spinel
+  reason: uses FmrbToml, which Spinel has not; no Spinel app calls it
+- method: "FmrbApp#app_settings_path"
+  missing_in: spinel
+  reason: goes with app_settings (FmrbToml), which Spinel has not
+
+# For the firmware's own mruby Ruby (the remote shell), %a{fmrb.ruby}.
+- method: "FmrbFile.secret_path?"
+  missing_in: spinel
+  reason: "%a{fmrb.ruby}: for the remote shell (an mruby app); no Spinel app calls it"
+
+# Hand-written in app.c for the mruby apps that use them (Settings, the
+# Linux window); the Spinel desktop keeps linux_keyboard out (#:spinel-strip).
+- method: "FmrbSystem.crt_set"
+  missing_in: spinel
+  reason: only the Settings app (mruby) calls it
+- method: "FmrbSystem.settings_page"
+  missing_in: spinel
+  reason: only the Settings app (mruby) calls it
+- method: "FmrbSystem.linux_keyboard"
+  missing_in: spinel
+  reason: mruby apps only; the Spinel desktop strips its call (#:spinel-strip)
+- method: "FmrbSystem.wl_window"
+  missing_in: spinel
+  reason: only linux_window (an mruby app) calls it
+- method: "FmrbSystem.wl_close"
+  missing_in: spinel
+  reason: only linux_window (an mruby app) calls it
+- method: "FmrbSystem.wl_key"
+  missing_in: spinel
+  reason: only linux_window (an mruby app) calls it
