@@ -1,6 +1,6 @@
 # mruby と Spinel のアプリの基底の二重を減らす
 
-> 状態: 進行中 | 更新: 2026-12-12 | B0・B1 済 (report/b0.md・b1.md)。次は B2。FmrbApp・FmrbGfx・FmrbColors ほかを mruby と Spinel で 2 通り書いている分を、共有・生成・検査で減らす。B0 (調べ) から
+> 状態: 進行中 | 更新: 2026-12-12 | B0・B1・B2 済 (report/b0.md・b1.md・b2.md)。次は B3。FmrbApp・FmrbGfx・FmrbColors ほかを mruby と Spinel で 2 通り書いている分を、共有・生成・検査で減らす。B0 (調べ) から
 
 ## 目的
 
@@ -38,7 +38,8 @@ sig から生成し、FmrbUI・FmrbText・FmrbI18n・FmrbSprite・FmrbAssoc な�
 - **B0 (調べ、コードは変えない)**: クラスごと・メソッドごとに、両方の実装が同じか・どう違うか (C の呼び方だけ / 中身も違う /
   片方だけにある) を表にし、1〜4 のどれで減らせるかと見込みの行数を出す。4 の検査を先に入れる価値があるか (今の足し忘れの数) も。
 - B1 (済): 4 の検査 (rake app_base:check、rake test に入れた) と足し忘れ 6 件の直し、sig の古い 2 件の削除。report/b1.md。
-- B2: 1 の共有。B3: 2 の生成。B4: 3 の FmrbApp (B0 の結果を見て、やるか・どこまでかを決める)。
+- B2 (済): 1 の共有。FmrbHitMask・FmrbVideo・FmrbColors の 12 本・FmrbGfx の 15 本を gem の共有のファイルへ、Spinel の基底 -573 行。report/b2.md。
+- B3: 2 の生成。B4: 3 の FmrbApp (B0 の結果を見て、やるか・どこまでかを決める)。
 
 ## 受け入れ条件
 
