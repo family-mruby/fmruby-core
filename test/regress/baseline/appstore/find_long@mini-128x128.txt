@@ -81,22 +81,22 @@ textm 86 35 "Remove" #FF x1
 present
 fill_rect 1 56 278 87 #FF
 fill_rect 1 56 278 11 #FF
-text 3 57 ">" #60 bg=#FF defaultx1
-text 11 57 " " #60 bg=#FF defaultx1
-text 21 57 "Clock v1.2.0" #60 bg=#FF defaultx1
+text 3 57 ">" #00 bg=#FF defaultx1
+text 11 57 " " #00 bg=#FF defaultx1
+text 21 57 "Clock v1.2.0" #00 bg=#FF defaultx1
 fill_rect 1 67 278 11 #FF
-text 3 68 " " #60 bg=#FF defaultx1
-text 11 68 " " #60 bg=#FF defaultx1
-text 21 68 "An application with a very long name indee" #60 bg=#FF defaultx1
+text 3 68 " " #00 bg=#FF defaultx1
+text 11 68 " " #00 bg=#FF defaultx1
+text 21 68 "An application with a very long name indee" #00 bg=#FF defaultx1
 fill_rect 1 78 278 11 #FF
-text 3 79 " " #60 bg=#FF defaultx1
-text 11 79 " " #60 bg=#FF defaultx1
-text 21 79 "Blocks v0.9.1" #60 bg=#FF defaultx1
+text 3 79 " " #00 bg=#FF defaultx1
+text 11 79 " " #00 bg=#FF defaultx1
+text 21 79 "Blocks v0.9.1" #00 bg=#FF defaultx1
 draw_line 1 51 278 51 #60
 draw_line 1 145 278 145 #60
 fill_rect 1 148 242 40 #FF
 text 3 148 "v1.2.0 tool" #00 bg=#FF defaultx1
-text 3 158 "not checked on mini" #60 bg=#FF defaultx1
+text 3 158 "not checked on mini: A clock with an ala" #60 bg=#FF defaultx1
 text 3 168 "3 apps - mini" #00 bg=#FF defaultx1
 fill_rect 245 148 32 24 #FF
 draw_rect 245 148 32 24 #60
@@ -112,16 +112,16 @@ present
 == update 2/2
 == key down
 fill_rect 1 56 278 11 #FF
-text 3 57 " " #60 bg=#FF defaultx1
-text 11 57 " " #60 bg=#FF defaultx1
-text 21 57 "Clock v1.2.0" #60 bg=#FF defaultx1
+text 3 57 " " #00 bg=#FF defaultx1
+text 11 57 " " #00 bg=#FF defaultx1
+text 21 57 "Clock v1.2.0" #00 bg=#FF defaultx1
 fill_rect 1 67 278 11 #FF
-text 3 68 ">" #60 bg=#FF defaultx1
-text 11 68 " " #60 bg=#FF defaultx1
-text 21 68 "An application with a very long name indee" #60 bg=#FF defaultx1
+text 3 68 ">" #00 bg=#FF defaultx1
+text 11 68 " " #00 bg=#FF defaultx1
+text 21 68 "An application with a very long name indee" #00 bg=#FF defaultx1
 fill_rect 1 148 242 40 #FF
 text 3 148 "v10.20.30 game" #00 bg=#FF defaultx1
-text 3 158 "not checked on mini" #60 bg=#FF defaultx1
+text 3 158 "not checked on mini: A description that " #60 bg=#FF defaultx1
 text 3 168 "3 apps - mini" #00 bg=#FF defaultx1
 fill_rect 245 148 32 24 #FF
 draw_rect 245 148 32 24 #60
