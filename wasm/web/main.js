@@ -29,6 +29,112 @@ function makePageKey() {
 }
 const ZENOH_PAGE = ZENOH_PASS ? makePageKey() : '';
 
+// Until when the pass may first be used (#zenoh_pass_until=, Unix seconds;
+// the console adds its expires_at, asterism-console after 0.4.6), or 0 for
+// a link without it. Kept only here, like the pass.
+const PASS_UNTIL = /^[0-9]{1,12}$/.test(String(window.FMRB_ZENOH_PASS_UNTIL || ''))
+  ? Number(window.FMRB_ZENOH_PASS_UNTIL) : 0;
+try { delete window.FMRB_ZENOH_PASS_UNTIL; } catch (e) { window.FMRB_ZENOH_PASS_UNTIL = undefined; }
+// How taking the pass at load went (claimPassNow, at the end of this file):
+// '', 'trying', 'ok', 'failed' or 'expired'.
+let passClaim = '';
+
+// ---- pass claim: begin (pure; test/web_pass/claim_test.js runs it) ----
+//
+// The page takes its pass as soon as it loads (claimPassNow at the end of
+// this file): one WebSocket to the door with exactly the URL an app's link
+// will use, closed again once the door has let it in. A pass must be used
+// within minutes of being made, and an Asterism app may start much later;
+// from then on the app's connections are the same page connecting again
+// (asterism-console G1.5b), which the door lets through while the pass is
+// open. A browser cannot read why a WebSocket was refused, so the page says
+// what it can: past the pass's expiry, it expired; before, the door refused
+// it (taken by another page, or revoked).
+
+// The URL the link (wasm/zenoh/zp_ws_emscripten.c, zp_ws_js_open, with the
+// endpoint from _z_ws_endpoint_init) opens for locator with a pass, or ''
+// where it sends no pass (not https, a loopback router, a bad locator).
+// Keep the two the same.
+function passDoorUrl(locator, protocol, pass, page) {
+  const m = /^ws\/(.+):([0-9]+)$/.exec(String(locator || ''));
+  if (!m || !pass || protocol !== 'https:') return '';
+  let url = 'ws://' + m[1] + ':' + m[2] + '/';
+  let host;
+  try { host = new URL(url).hostname.toLowerCase(); } catch (e) { return ''; }
+  const loopback = host === 'localhost' || host.endsWith('.localhost') ||
+                   /^127[.][0-9]+[.][0-9]+[.][0-9]+$/.test(host) || host === '[::1]';
+  if (loopback) return '';
+  url = 'wss' + url.slice(2);
+  url += '?pass=' + encodeURIComponent(pass);
+  if (page) url += '&page=' + encodeURIComponent(page);
+  return url + '&door=1';
+}
+
+// What to do at load: { expired: true } (do not try), { url } (claim),
+// or {} (nothing to claim: no pass is sent on this page's links).
+function passClaimPlan(o) {
+  if (!o.pass || o.room || o.refused) return {};
+  if (o.until && o.nowMs >= o.until * 1000) return { expired: true };
+  const url = passDoorUrl(o.locator, o.protocol, o.pass, o.page);
+  return url ? { url: url } : {};
+}
+
+// Opens one WebSocket (WS: the constructor) and calls done(ok, notice)
+// once: ok when the door let it in. Closes it after the door's notice (a
+// Text, asked for with door=1) or waitMs after it opened.
+function claimPassAt(url, WS, done, waitMs, giveUpMs) {
+  let ws;
+  let opened = false;
+  let finished = false;
+  let notice = null;
+  let timer = null;
+  const finish = (ok) => {
+    if (finished) return;
+    finished = true;
+    if (timer) clearTimeout(timer);
+    try { ws.close(1000); } catch (e) { /* already closed */ }
+    done(ok, notice);
+  };
+  try {
+    ws = new WS(url);
+  } catch (e) {
+    finished = true;
+    done(false, null);
+    return;
+  }
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => {
+    opened = true;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => finish(true), waitMs);
+  };
+  ws.onmessage = (ev) => {
+    if (typeof ev.data !== 'string') return;
+    try { notice = JSON.parse(ev.data).door || null; } catch (e) { notice = null; }
+    finish(true);
+  };
+  ws.onerror = () => finish(opened);
+  ws.onclose = () => finish(opened);
+  timer = setTimeout(() => finish(opened), giveUpMs);
+}
+
+// Why the pass did not get this page in: expired (past until), refused
+// (before it), or either (a link without until).
+function passTroubleText(until, nowMs) {
+  const again = '; open the page again from the Console';
+  if (until && nowMs >= until * 1000) {
+    const at = new Date(until * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit',
+                                                           minute: '2-digit', second: '2-digit' });
+    return 'the pass in this link expired at ' + at + again;
+  }
+  if (until) {
+    return 'the door refused this page\'s pass (another page may have taken it, or it was revoked)' + again;
+  }
+  return 'the door refused this page\'s pass (it may have expired, another page may have taken it, ' +
+    'or it was revoked)' + again;
+}
+// ---- pass claim: end ----
+
 // The node ID and the app a link from the console names for this visit
 // (#zenoh_node=, #app=; doc/ruby_asterism, G1.5), read by the same first
 // script. The node ID replaces this browser's own one for this visit only
@@ -1272,9 +1378,11 @@ moduleConfig.arguments = [];
     moduleConfig.zenohDoor = onDoorNotice;
     // The link stopped trying (zp_ws_emscripten.c): with a pass, most likely
     // because the pass has closed.
+    // Unless this page took it at load, the same reasoning as the claim's.
     moduleConfig.zenohGaveUp = (fails) => {
-      statusLine.textContent = `the network: ${fails} tries to connect again failed; the pass may have closed ` +
-        '(open the page again from the console for a new one)';
+      statusLine.textContent = `the network: ${fails} tries to connect again failed; ` +
+        (passClaim === 'ok' ? 'the pass may have closed (open the page again from the console for a new one)'
+                            : passTroubleText(PASS_UNTIL, Date.now()));
     };
   }
 }
@@ -1716,6 +1824,13 @@ function onDoorNotice(slot, notice) {
 function doorLine() {
   if (!ZENOH_PASS || ROOM || PASS_WITHOUT_NODE) return null;
   const connect = ' (an Asterism app connects it, e.g. Receiving)';
+  if ((passClaim === 'failed' || passClaim === 'expired') && !doorOpen) {
+    return ['refused', 'Router: ' + passTroubleText(PASS_UNTIL, Date.now()) + '.'];
+  }
+  if (!doorState && passClaim === 'trying') return ['wait', 'Router: taking this page\'s pass at the door...'];
+  if (!doorState && passClaim === 'ok') {
+    return ['wait', 'Router: the pass is this page\'s; not connected yet' + connect];
+  }
   if (!doorState) return ['wait', 'Router: not connected yet' + connect];
   if (!doorOpen) return ['wait', 'Router: not connected now' + connect];
   if (doorState.verified) {
@@ -3460,6 +3575,32 @@ async function driveLoop() {
   }
 }
 if (DRIVE) driveLoop();
+
+// The pass, taken for this page now (see "pass claim" at the top). Not
+// on the load that coi-serviceworker is about to replace: that page would
+// take the pass with a key the reloaded page does not have.
+function claimPassNow() {
+  if (typeof crossOriginIsolated !== 'undefined' && !crossOriginIsolated) return;
+  const plan = passClaimPlan({
+    pass: ZENOH_PASS, page: ZENOH_PAGE, until: PASS_UNTIL, nowMs: Date.now(), room: !!ROOM_KEY,
+    refused: LINK_REFUSED, locator: urlZenoh() || storedRouter(), protocol: location.protocol,
+  });
+  const trouble = (state) => {
+    passClaim = state;
+    statusLine.textContent = 'the network: ' + passTroubleText(PASS_UNTIL, Date.now());
+    showNetworkState();
+  };
+  if (plan.expired) { trouble('expired'); return; }
+  if (!plan.url) return;
+  passClaim = 'trying';
+  showNetworkState();
+  claimPassAt(plan.url, WebSocket, (ok) => {
+    if (!ok) { trouble('failed'); return; }
+    passClaim = 'ok';
+    showNetworkState();
+  }, 1500, 20000);
+}
+claimPassNow();
 
 // ?autostart=1 presses the power switch itself -- the headless regression's
 // hand. No gesture means the AudioContext may be refused; that path already

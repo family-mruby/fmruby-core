@@ -223,11 +223,13 @@
   .note { margin: 3px 0 0 102px; color: #9a9aa8; }
   .room-line { margin: 0 0 8px; color: #e0c060; }
   /* Whether the router checks this page's name (main.js doorLine): green
-     when files can go, yellow on the shared connection, grey before. */
+     when files can go, yellow on the shared connection, grey before, red
+     when the door refused the pass. */
   .door-line { margin: 0 0 8px; padding: 3px 8px; border-left: 3px solid #555; }
   .door-line.ok { color: #8fdc8f; border-color: #4f9a4f; background: #1d2a1f; }
   .door-line.shared { color: #e8c860; border-color: #a08a30; background: #2a271a; }
   .door-line.wait { color: #b0b0bc; }
+  .door-line.refused { color: #f08a80; border-color: #a04a40; background: #2a1b1a; }
   .panel select, .panel button, .panel input {
     background: #111; color: #ddd; border: 1px solid #555;
     font-family: monospace; font-size: 14px;
@@ -452,6 +454,8 @@
   //   app=<path>          the app to open (like ?app=)
   //   room=<key>          a room's key (G2): the page joins that room's key
   //                       space through the door; no pass, no node ID
+  //   zenoh_pass_until=<s> until when the pass may first be used (Unix
+  //                       seconds; main.js says so when it has expired)
   // Read before anything else runs, taken out of the address bar at once (the
   // history entry is replaced) and kept only in memory for main.js. The pass
   // goes to the WebSocket link (wss:// only). On a first visit
@@ -459,7 +463,7 @@
   // reload alone gets them back in the fragment, so they are not lost.
   (function () {
     var got = {};
-    var NAMES = ['zenoh_pass', 'zenoh_node', 'app', 'room'];
+    var NAMES = ['zenoh_pass', 'zenoh_node', 'app', 'room', 'zenoh_pass_until'];
     function keep(part, fromQuery) {
       return part.split('&').filter(function (kv) {
         for (var i = 0; i < NAMES.length; i++) {
@@ -488,6 +492,7 @@
       if (got.zenoh_node) window.FMRB_ZENOH_NODE = got.zenoh_node;
       if (got.app) window.FMRB_LINK_APP = got.app;
       if (got.room) window.FMRB_ROOM_KEY = got.room;
+      if (got.zenoh_pass_until) window.FMRB_ZENOH_PASS_UNTIL = got.zenoh_pass_until;
       var back = NAMES.filter(function (n) { return got[n]; }).map(function (n) {
         return n + '=' + encodeURIComponent(got[n]);
       }).join('&');
