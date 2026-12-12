@@ -79,8 +79,9 @@ class SystemDesktopApp < FmrbApp
   # CRT power-on reveal (doc/boot_splash). The foreground canvas starts black
   # over the logo layer; a thin white line appears in the middle, stretches to
   # the full width, then opens up and down (punched to the color key 0x01) to
-  # show the logo screen. Once fully open the logo is washed out white for a
-  # moment -- the brightness peak -- and settles.
+  # show the logo screen, which stays until the desktop takes over. (There was
+  # a white "brightness peak" on the logo once it was open; it read as a
+  # flicker and went, 2026-12-12.)
   #
   # Every stage is placed on the wall clock (ms since the first tick), not on
   # a count of frames: a slow frame must not stretch the show or pull it
@@ -91,7 +92,6 @@ class SystemDesktopApp < FmrbApp
   BOOT_STRETCH_START_MS = 90   # the short line holds until here...
   BOOT_OPEN_START_MS = 260     # ...and spans the full width here
   BOOT_OPEN_END_MS = 500       # fully open: the chord starts
-  BOOT_FLASH_END_MS = 580      # the logo comes back from the white peak
   BOOT_END_MS = 1200           # the desktop takes over
 
   # The boot chime: two FMSQ sequences, one per APU instance, made by
@@ -369,7 +369,6 @@ class SystemDesktopApp < FmrbApp
     @boot_lx0 = 0      # the line's drawn span [lx0, lx1)
     @boot_lx1 = 0
     @boot_open_h = 0   # half-height of the opened band, 0 before opening
-    @boot_flash = 0    # 0 = not yet, 1 = logo washed out, 2 = settled
     @boot_img = nil
     @boot_audio = nil
     @boot_chime = 0    # 0 = none, 1 = loaded, 2 = playing
@@ -499,7 +498,6 @@ class SystemDesktopApp < FmrbApp
     @boot_lx0 = 0
     @boot_lx1 = 0
     @boot_open_h = 0
-    @boot_flash = 0
     @boot_anim_state = :revealing
 
     @boot_audio = FmrbAudio.new(self)
@@ -609,32 +607,8 @@ class SystemDesktopApp < FmrbApp
         @boot_open_h = oh
         drew = true
       end
-      return drew if @boot_open_h < full
-    end
-
-    # 4. The brightness peak: the logo washed out to white, then settling.
-    if @boot_flash == 0
-      boot_logo_rect(0xFF)
-      @boot_flash = 1
-      drew = true
-    elsif @boot_flash == 1 && el >= BOOT_FLASH_END_MS
-      boot_logo_rect(0x01)
-      @boot_flash = 2
-      drew = true
     end
     drew
-  end
-
-  # Fill the logo's rectangle on the foreground canvas (the whole screen when
-  # there is no logo: it is white there anyway).
-  def boot_logo_rect(color)
-    if @boot_img
-      iw = @boot_img[:width]
-      ih = @boot_img[:height]
-      @gfx.fill_rect((@window_width - iw) / 2, (@window_height - ih) / 2, iw, ih, color)
-    elsif color == 0x01
-      @gfx.clear(0x01)
-    end
   end
 
   # Both instances on the same frame as the line: MAIN then SUB, back to
