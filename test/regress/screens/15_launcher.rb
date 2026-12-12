@@ -6,11 +6,14 @@
 # and the desktop icon file was built by appending to a frozen String
 # literal, so Add to desktop wrote nothing. The list is the launcher's
 # fixture (fixtures.rb: the built-ins, then twelve apps), one row more than
-# the launcher shows, so each input below has a row to move.
+# the Retro launcher shows (4 x 3), so each input below has a row to move.
+# The Modern launcher is 5 x 3 (launcher_layout) and holds the whole list,
+# so the scroll is looked at on Retro only, under both engines.
 
 LAUNCHER_SCENES_ON = %w[retro modern retro-mruby modern-mruby].freeze
+LAUNCHER_SCROLL_ON = %w[retro retro-mruby].freeze
 
-Regress::Screens.scene "launcher_scroll", on: LAUNCHER_SCENES_ON do |s|
+Regress::Screens.scene "launcher_scroll", on: LAUNCHER_SCROLL_ON do |s|
   list = s.launcher_list_rect
   s.open_launcher
   top = s.wait_stable
@@ -49,8 +52,9 @@ Regress::Screens.scene "launcher_add_desktop", on: LAUNCHER_SCENES_ON do |s|
     # (the launcher can open with the first entry selected) or none was.
     s.key "right"
     s.key "left"
-    s.key "down"
-    s.key "down"
+    # Kamon is entry 8 (from 0); the rows are launcher_cols wide.
+    (8 / s.launcher_cols).times { s.key "down" }
+    (8 % s.launcher_cols).times { s.key "right" }
   end
   select_kamon.call
   s.key "d"

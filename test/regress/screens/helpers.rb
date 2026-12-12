@@ -84,13 +84,32 @@ Regress::Screens.helpers do
     wait_stable
   end
 
-  # The launcher (system_desktop/launcher.rb): 300 x 190, centred, 8 px under
-  # the menu bar. Its list (the icon area left of the scrollbar), and the
-  # scrollbar's bottom arrow (10 px wide at the right edge, 10 px tall).
-  def launcher_x = (w - 300) / 2
+  # The launcher (system_desktop/launcher.rb launcher_layout): sized from the
+  # screen in 68 x 56 cells (4 x 3, 300 x 202 on Retro; 5 x 3 on Modern
+  # 426x240), centred, 8 px under the menu bar. Its list (the icon area
+  # left of the scrollbar), and the scrollbar's bottom arrow (10 px wide at
+  # the right edge, 10 px tall).
+  def launcher_cols
+    c = (w * 4 / 5 - 28 + 34) / 68
+    c = 4 if c < 4
+    most = (w - 16 - 28) / 68
+    c > most ? most : c
+  end
+
+  def launcher_rows
+    area = h - menu_bar_h
+    r = (area * 4 / 5 - 34 + 28) / 56
+    r = 3 if r < 3
+    most = (area - 8 - 34) / 56
+    r > most ? most : r
+  end
+
+  def launcher_w = 28 + launcher_cols * 68
+  def launcher_h = 34 + launcher_rows * 56
+  def launcher_x = (w - launcher_w) / 2
   def launcher_y = menu_bar_h + 8
-  def launcher_list_rect = [launcher_x + 1, launcher_y + 14, 286, 170]
-  def launcher_down_arrow = [launcher_x + 294, launcher_y + 185]
+  def launcher_list_rect = [launcher_x + 1, launcher_y + 14, launcher_w - 14, launcher_h - 32]
+  def launcher_down_arrow = [launcher_x + launcher_w - 6, launcher_y + launcher_h - 17]
 
   def open_launcher
     menu :launcher

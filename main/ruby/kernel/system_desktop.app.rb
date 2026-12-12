@@ -275,9 +275,13 @@ class SystemDesktopApp < FmrbApp
     @fsel_x = 0
     @fsel_y = 0
 
-    # Launcher window position (centered)
+    # Launcher window position and size (launcher_layout)
     @launcher_x = 0
     @launcher_y = 0
+    @lnc_w = 300
+    @lnc_h = 202
+    @lnc_cols = 4
+    @lnc_tabs_w = 268
 
     # File manager state
     @file_manager_open = false
@@ -431,12 +435,8 @@ class SystemDesktopApp < FmrbApp
     # Load keyboard shortcuts from config
     @shortcuts = load_shortcuts
 
-    # Center the launcher horizontally (fixed size, below the menu bar).
-    # On Retro (320 wide) this lands at x=10, same as the old left margin;
-    # on Modern (426 wide) it no longer hugs the left edge.
-    lx = (@window_width - LauncherMixin::LAUNCHER_W) / 2
-    @launcher_x = lx > 0 ? lx : 0
-    @launcher_y = MENU_BAR_HEIGHT + 8
+    # The launcher's size and place follow the screen (launcher_layout).
+    launcher_layout
 
     # Build app list and pre-create launcher icon sprites so the first
     # open_launcher is cheap (all WROVER-side sprite uploads happen here).
@@ -1727,7 +1727,7 @@ class SystemDesktopApp < FmrbApp
     end
     if @launcher_open
       regions << { dst_x: @launcher_x, dst_y: @launcher_y,
-                   w: LauncherMixin::LAUNCHER_W, h: LauncherMixin::LAUNCHER_H, transparent: false }
+                   w: @lnc_w, h: @lnc_h, transparent: false }
     end
     if @file_selector_open
       regions << { dst_x: @fsel_x, dst_y: @fsel_y,
@@ -1810,15 +1810,15 @@ class SystemDesktopApp < FmrbApp
 
   def launcher_title_hole?(x, y, w, h)
     return false unless @launcher_open
-    rect_covers?(@launcher_x, @launcher_y, LauncherMixin::LAUNCHER_W,
+    rect_covers?(@launcher_x, @launcher_y, @lnc_w,
                  LauncherMixin::LAUNCHER_TITLE_H, x, y, w, h)
   end
 
   def hole_inside_open_panel?(x, y, w, h)
     if @launcher_open
       return true if rect_covers?(@launcher_x, @launcher_y,
-                                  LauncherMixin::LAUNCHER_W,
-                                  LauncherMixin::LAUNCHER_H, x, y, w, h)
+                                  @lnc_w,
+                                  @lnc_h, x, y, w, h)
     end
     if @file_selector_open
       return true if rect_covers?(@fsel_x, @fsel_y,
@@ -2681,6 +2681,14 @@ class SystemDesktopApp < FmrbApp
     else
       spawn_app(item[:app]) if item[:app]
     end
+  end
+
+  # The desktop's size changed (a screen mode switch, the browser build's
+  # size): the launcher is sized from the screen, so it is worked out again,
+  # and an open one is shut rather than left drawn at the old size.
+  def on_resize(new_width, new_height)
+    close_launcher if @launcher_open
+    launcher_layout
   end
 
   def on_suspend

@@ -1189,8 +1189,8 @@ module FileManagerMixin
     if @file_manager_open
       notify_overlay_state(true, @fmgr_x, @fmgr_y, fmgr_w, fmgr_h)
     elsif @launcher_open
-      notify_overlay_state(true, @launcher_x, @launcher_y, LauncherMixin::LAUNCHER_W,
-                           LauncherMixin::LAUNCHER_H)
+      notify_overlay_state(true, @launcher_x, @launcher_y, @lnc_w,
+                           @lnc_h)
     else
       notify_overlay_state(false, 0, 0, 0, 0)
     end

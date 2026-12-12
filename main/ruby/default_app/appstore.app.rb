@@ -1348,10 +1348,11 @@ class AppStoreApp < FmrbApp
       with = " with #{names.join(', ')}"
     end
     @note = if large
-              "installed#{with}#{tail}, large pool. Rescan to see it."
+              "installed#{with}#{tail}, large pool."
             else
-              "installed#{with}#{tail}. Right-click the launcher to rescan."
+              "installed#{with}#{tail}."
             end
+    tell_launcher(id)
   end
 
   # The firmware's key is a boolean and means a different number on every
@@ -1423,17 +1424,30 @@ class AppStoreApp < FmrbApp
       remove_files(a["id"].to_s)
     rescue => e
       drop_launcher_cache
+      tell_launcher(a["id"].to_s)
       @note = "could not remove all of it: #{e.message}"
       return
     end
     drop_launcher_cache
-    @note = "removed. Rescan to update the launcher."
+    tell_launcher(a["id"].to_s)
+    @note = "removed."
   end
 
   # Boot trusts this file without revalidating it, so an app that was just
   # added is invisible until it is gone (launcher.rb). The browser never has
   # one -- it is not among the directories that survive a reload -- so this
   # quietly does nothing there.
+  # The launcher reads /app once more: the kernel passes "apps_installed" on
+  # to the desktop, which rescans now when the launcher is open, else when
+  # it opens next (the transfer app's install uses the same note). Sent once
+  # at the end of an install queue, not per app.
+  def tell_launcher(name)
+    send_message(FmrbConst::PROC_ID_KERNEL, FmrbConst::MSG_TYPE_APP_CONTROL,
+                 { "cmd" => "apps_installed", "name" => name })
+  rescue => e
+    Log.warn("appstore: could not tell the launcher: #{e.message}")
+  end
+
   def drop_launcher_cache
     File.delete(CACHE_PATH) if File.exist?(CACHE_PATH)
   rescue => e

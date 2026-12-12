@@ -1,8 +1,10 @@
 # Launcher module for SystemDesktopApp
 # Provides app launcher window with icon grid and double-click launch
 #
-# The title bar holds the name, a Reload button (rescans /app; key F5) and the
-# round close button the other windows have. A right click on an icon opens a
+# The title bar holds the name, a Reload icon (a round arrow drawn in lines;
+# rescans /app, key F5) and the round close button the other windows have.
+# The launcher also reads /app again by itself after the App Store installs
+# or removes an app (launcher_apps_changed). A right click on an icon opens a
 # small menu with "Add to desktop" / "Remove from desktop" for that app; a
 # right click on empty space opens the same menu for the launcher's own
 # desktop icon ("desktop/launcher") plus Reload. Like the file manager's menu
@@ -36,19 +38,14 @@
 # Everywhere else FmrbSystem.linux_apps answers "" and there is no such entry.
 
 module LauncherMixin
-  # Launcher window layout
-  LAUNCHER_W = 300
-  # 190 before the tab row came (doc/launcher_curation L2): the row adds its
-  # own height so the grid keeps its three rows of icons. On a Retro screen
-  # the window still ends at y 223 of 240.
+  # Launcher window layout. The window's size is not fixed: launcher_layout
+  # works it out from the screen (@lnc_w, @lnc_h, @lnc_cols, @lnc_tabs_w).
   LAUNCHER_TAB_H = 12
-  LAUNCHER_H = 190 + LAUNCHER_TAB_H
   LAUNCHER_TITLE_H = 14
   # Where the icon area starts: the title bar and the tab row above it.
   LAUNCHER_TOP_H = LAUNCHER_TITLE_H + LAUNCHER_TAB_H
   LAUNCHER_ICON_W = 56
   LAUNCHER_ICON_H = 48
-  LAUNCHER_ICON_COLS = 4
   LAUNCHER_ICON_PAD_X = 12
   LAUNCHER_ICON_PAD_Y = 8
   # A name may spill into the gap between cells, leaving 2 px between two
@@ -797,10 +794,57 @@ module LauncherMixin
     { label: label, app: app_path, tab: tab.to_s, icon_file: icon_file }
   end
 
+  # ---- Launcher size (doc/launcher_tabs T4) ----
+  #
+  # About four fifths of the room under the menu bar, in whole icon cells:
+  # the columns and rows are rounded to the nearest cell, never fewer than
+  # 4 x 3 (what the launcher always had) and never more than the screen
+  # holds. A Retro 320x240 screen comes out as before: 4 x 3,
+  # 300 x 202 at y 21. Modern 426x240 gets 5 x 3, 640x360 7 x 4, 480x480
+  # 5 x 6. The window hangs 8 px under the menu bar, centred across.
+  # Worked out at start-up and again when the desktop's size changes
+  # (on_resize); four integers, nothing kept in the pool.
+  LNC_CELL_W = LAUNCHER_ICON_W + LAUNCHER_ICON_PAD_X
+  # Left padding, then the scrollbar (LNC_SB_W, 10) and the frame (6): 4
+  # columns make 300 px.
+  LNC_SIDE_W = LAUNCHER_ICON_PAD_X + 16
+  LNC_MIN_COLS = 4
+  LNC_MIN_ROWS = 3
+  LNC_TOP_GAP = 8
+
+  def launcher_layout
+    row_h = LAUNCHER_ICON_H + LAUNCHER_ICON_PAD_Y
+    fixed_h = LAUNCHER_TOP_H + LAUNCHER_ICON_PAD_Y
+    sw = @window_width
+    area_h = @window_height - self.class::MENU_BAR_HEIGHT
+    cols = (sw * 4 / 5 - LNC_SIDE_W + LNC_CELL_W / 2) / LNC_CELL_W
+    cols = LNC_MIN_COLS if cols < LNC_MIN_COLS
+    most = (sw - 2 * LNC_TOP_GAP - LNC_SIDE_W) / LNC_CELL_W
+    cols = most if cols > most
+    cols = 1 if cols < 1
+    rows = (area_h * 4 / 5 - fixed_h + row_h / 2) / row_h
+    rows = LNC_MIN_ROWS if rows < LNC_MIN_ROWS
+    # Only the gap above counts here: a NARYA v3's 318x224 Retro screen has
+    # its three rows end on the last line.
+    most = (area_h - LNC_TOP_GAP - fixed_h) / row_h
+    rows = most if rows > most
+    rows = 1 if rows < 1
+    @lnc_cols = cols
+    @lnc_w = LNC_SIDE_W + cols * LNC_CELL_W
+    @lnc_h = fixed_h + rows * row_h
+    @lnc_tabs_w = @lnc_w - 2 * LNC_TABS_X
+    lx = (sw - @lnc_w) / 2
+    @launcher_x = lx > 0 ? lx : 0
+    @launcher_y = self.class::MENU_BAR_HEIGHT + LNC_TOP_GAP
+    # The tab row's room changed: where it is scrolled to is worked out again.
+    @lnc_tab_off = 0
+    nil
+  end
+
   # ---- Launcher metrics ----
 
   def launcher_content_h
-    LAUNCHER_H - LAUNCHER_TOP_H - LAUNCHER_ICON_PAD_Y
+    @lnc_h - LAUNCHER_TOP_H - LAUNCHER_ICON_PAD_Y
   end
 
   def launcher_row_h
@@ -812,7 +856,7 @@ module LauncherMixin
   end
 
   def launcher_total_rows
-    (lnc_count + LAUNCHER_ICON_COLS - 1) / LAUNCHER_ICON_COLS
+    (lnc_count + @lnc_cols - 1) / @lnc_cols
   end
 
   # ---- Launcher drawing ----
@@ -846,8 +890,8 @@ module LauncherMixin
     content_y = @launcher_y + LAUNCHER_TOP_H
     # Clear the content area: cell labels draw transparently, so stale
     # glyphs must be wiped before repainting over them.
-    @gfx.fill_rect(x + 1, content_y, LAUNCHER_W - sb_w - 2,
-                   LAUNCHER_H - LAUNCHER_TOP_H - 1, LAUNCHER_BG)
+    @gfx.fill_rect(x + 1, content_y, @lnc_w - sb_w - 2,
+                   @lnc_h - LAUNCHER_TOP_H - 1, LAUNCHER_BG)
     draw_launcher_cells
     update_scrollbar_thumb
     @gfx.present
@@ -862,8 +906,8 @@ module LauncherMixin
     vis = launcher_visible_rows
     return if total <= vis
     bar_y = @launcher_y + LAUNCHER_TOP_H
-    bar_h = LAUNCHER_H - LAUNCHER_TOP_H
-    w = LAUNCHER_W - 1
+    bar_h = @lnc_h - LAUNCHER_TOP_H
+    w = @lnc_w - 1
     sb_w = FmrbApp::SCROLLBAR_W
     btn_h = FmrbApp::SCROLLBAR_BTN_H
     bar_x = @launcher_x + w - sb_w
@@ -883,55 +927,66 @@ module LauncherMixin
   def draw_launcher_frame
     x = @launcher_x
     y = @launcher_y
-    @gfx.fill_rect(x, y, LAUNCHER_W, LAUNCHER_H, LAUNCHER_BG)
-    @gfx.draw_rect(x, y, LAUNCHER_W, LAUNCHER_H, FmrbConst::THEME_BORDER)
-    @gfx.fill_rect(x + 1, y + 1, LAUNCHER_W - 2, LAUNCHER_TITLE_H - 1, LAUNCHER_TITLE_BG)
+    @gfx.fill_rect(x, y, @lnc_w, @lnc_h, LAUNCHER_BG)
+    @gfx.draw_rect(x, y, @lnc_w, @lnc_h, FmrbConst::THEME_BORDER)
+    @gfx.fill_rect(x + 1, y + 1, @lnc_w - 2, LAUNCHER_TITLE_H - 1, LAUNCHER_TITLE_BG)
     title = @lnc_linux ? "#{FmrbI18n.t(:launcher)} / Linux" : FmrbI18n.t(:launcher)
     @gfx.draw_text(x + 4, y + 3, title, FmrbConst::THEME_TEXT_LIGHT, LAUNCHER_TITLE_BG, mixed: true)
     draw_launcher_tabs
     bar_y = y + LAUNCHER_TOP_H
-    bar_h = LAUNCHER_H - LAUNCHER_TOP_H
+    bar_h = @lnc_h - LAUNCHER_TOP_H
     # The launcher is a grid, but it scrolls by row, so the bar sees the same
     # three integers everything else does.
-    @ui.move(:lnc_sb, x + LAUNCHER_W - 1 - LNC_SB_W, bar_y, LNC_SB_W, bar_h)
+    @ui.move(:lnc_sb, x + @lnc_w - 1 - LNC_SB_W, bar_y, LNC_SB_W, bar_h)
     @ui.set_range(:lnc_sb, launcher_total_rows, launcher_visible_rows)
     @ui.set_value(:lnc_sb, @launcher_scroll)
     @ui.set_visible(:lnc_sb, true)
-    # Reload at the right end of the title bar, left of the close button.
-    @ui.move(:lnc_reload, x + LAUNCHER_W - LNC_RELOAD_RIGHT - LNC_RELOAD_W, y + 1,
-             LNC_RELOAD_W, LAUNCHER_TITLE_H - 2)
-    @ui.set_visible(:lnc_reload, true)
+    draw_launcher_reload_icon
     # Close button: the small filled circle every window has (file manager,
     # app windows), at the same place and with the same hit square.
-    @gfx.fill_circle(x + LAUNCHER_W - LNC_CLOSE_INSET, y + LAUNCHER_TITLE_H / 2, 3,
+    @gfx.fill_circle(x + @lnc_w - LNC_CLOSE_INSET, y + LAUNCHER_TITLE_H / 2, 3,
                      FmrbConst::THEME_TEXT_LIGHT)
     @ui.invalidate_all
   end
 
   LNC_SB_W = 10
-  # "Reload (F5)" is 11 Font0 characters (66 px); the Japanese label is
-  # narrower. The close button's hit square ends 2 px from the frame and
-  # starts 12 px in, so the button stops 14 px from the right edge.
-  LNC_RELOAD_W = 72
-  LNC_RELOAD_RIGHT = 14
+  # The close button's hit square ends 2 px from the frame and starts 12 px
+  # in. The Reload icon sits left of it with the same 5 px hit square around
+  # its centre, 2 px clear of the close button's.
   LNC_CLOSE_INSET = 7
   LNC_CLOSE_HIT = 5
+  LNC_RELOAD_INSET = 20
+  LNC_RELOAD_R = 4
+
+  # Reload in the title bar: a round arrow, an open ring of line with its
+  # head at the top pointing clockwise, so it does not read as a second
+  # close button (a filled dot). The ring is a circle with its upper right
+  # eighth wiped out, the head a small triangle at the gap.
+  def draw_launcher_reload_icon
+    cx = @launcher_x + @lnc_w - LNC_RELOAD_INSET
+    cy = @launcher_y + LAUNCHER_TITLE_H / 2
+    fg = FmrbConst::THEME_TEXT_LIGHT
+    r = LNC_RELOAD_R
+    @gfx.draw_circle(cx, cy, r, fg)
+    @gfx.fill_rect(cx + 1, cy - r, r, 3, LAUNCHER_TITLE_BG)
+    @gfx.fill_triangle(cx + 3, cy - r, cx, cy - r - 2, cx, cy - r + 2, fg)
+    nil
+  end
+
+  def hit_launcher_reload?(x, y)
+    rcx = @launcher_x + @lnc_w - LNC_RELOAD_INSET
+    rcy = @launcher_y + LAUNCHER_TITLE_H / 2
+    x >= rcx - LNC_CLOSE_HIT && x <= rcx + LNC_CLOSE_HIT &&
+      y >= rcy - LNC_CLOSE_HIT && y <= rcy + LNC_CLOSE_HIT
+  end
 
   def build_launcher_widgets
     @ui.scrollbar(:lnc_sb, 0, 0, LNC_SB_W, 40, 0, 1)
     @ui.set_visible(:lnc_sb, false)
-    @ui.button(:lnc_reload, 0, 0, LNC_RELOAD_W, LAUNCHER_TITLE_H - 2,
-               "#{FmrbI18n.t(:lnc_reload)} (F5)")
-    @ui.set_visible(:lnc_reload, false)
     nil
   end
 
   def handle_launcher_widget(id)
-    if id == :lnc_reload
-      lnc_close_menu if @lnc_ctx_open
-      launcher_request_rescan
-      return nil
-    end
     return nil unless id == :lnc_sb
     @ui.value(:lnc_sb) > @launcher_scroll ? launcher_scroll_down : launcher_scroll_up
     nil
@@ -955,8 +1010,8 @@ module LauncherMixin
   # cached by file). Every view but the Linux one ends with "+ Store", which
   # opens the App Store.
   #
-  # The row does not hold all nine tabs on the launcher's 300 px (the same
-  # on every screen), so it has a < and a > button at its ends and shows the
+  # The row does not hold all nine tabs on a narrow launcher (300 px on a
+  # Retro screen), so it has a < and a > button at its ends and shows the
   # tabs from @lnc_tab_off on, moved along so that the one chosen is in
   # view. The buttons go to the tab before / after (round, like PageUp /
   # PageDown) and are drawn faint when no tab is hidden on their side.
@@ -980,7 +1035,6 @@ module LauncherMixin
   # the tabs are shown in (from the launcher's left).
   LNC_ARROW_W = 12
   LNC_TABS_X = LNC_ARROW_W + 4
-  LNC_TABS_W = LAUNCHER_W - 2 * LNC_TABS_X
   LNC_ARROW_FAINT = FmrbConst::THEME_BORDER
   S_APP_ROOT = "/app/"
   # The entry at the end of the list, and the list's only way to the App
@@ -1157,10 +1211,10 @@ module LauncherMixin
     off = @lnc_tab_off
     off = e[LNC_TAB_COUNT] if off > e[LNC_TAB_COUNT]
     off = e[t] if e[t] < off
-    if e[t + 1] - off > LNC_TABS_W
+    if e[t + 1] - off > @lnc_tabs_w
       i = 0
       while i < LNC_TAB_COUNT
-        if e[i + 1] > e[i] && e[i] >= e[t + 1] - LNC_TABS_W
+        if e[i + 1] > e[i] && e[i] >= e[t + 1] - @lnc_tabs_w
           off = e[i]
           break
         end
@@ -1168,10 +1222,10 @@ module LauncherMixin
       end
     end
     # No room wasted at the right end while there are tabs to the left.
-    if off > 0 && e[LNC_TAB_COUNT] - off < LNC_TABS_W
+    if off > 0 && e[LNC_TAB_COUNT] - off < @lnc_tabs_w
       i = 0
       while i < LNC_TAB_COUNT
-        if e[i + 1] > e[i] && e[LNC_TAB_COUNT] - e[i] <= LNC_TABS_W
+        if e[i + 1] > e[i] && e[LNC_TAB_COUNT] - e[i] <= @lnc_tabs_w
           off = e[i] if e[i] < off
           break
         end
@@ -1185,8 +1239,8 @@ module LauncherMixin
   def draw_launcher_tabs
     lx = @launcher_x
     y = @launcher_y + LAUNCHER_TITLE_H
-    @gfx.fill_rect(lx + 1, y, LAUNCHER_W - 2, LAUNCHER_TAB_H, LAUNCHER_BG)
-    @gfx.fill_rect(lx + 1, y + LAUNCHER_TAB_H - 1, LAUNCHER_W - 2, 1, FmrbConst::THEME_BORDER)
+    @gfx.fill_rect(lx + 1, y, @lnc_w - 2, LAUNCHER_TAB_H, LAUNCHER_BG)
+    @gfx.fill_rect(lx + 1, y + LAUNCHER_TAB_H - 1, @lnc_w - 2, 1, FmrbConst::THEME_BORDER)
     lnc_reveal_tab(@lnc_tab)
     edges = lnc_tab_edges
     off = @lnc_tab_off
@@ -1195,7 +1249,7 @@ module LauncherMixin
     while i < LNC_TAB_COUNT
       x0 = edges[i] - off
       tw = edges[i + 1] - edges[i] - 2
-      if tw > 0 && x0 >= 0 && x0 + tw <= LNC_TABS_W
+      if tw > 0 && x0 >= 0 && x0 + tw <= @lnc_tabs_w
         tx = left + x0
         if i == @lnc_tab && !@lnc_linux
           @gfx.fill_rect(tx, y + 1, tw, LAUNCHER_TAB_H - 1, LAUNCHER_ICON_SEL)
@@ -1210,8 +1264,8 @@ module LauncherMixin
     ax = lx + 2
     color = off > 0 ? LAUNCHER_TEXT : LNC_ARROW_FAINT
     @gfx.fill_triangle(ax + 3, cy, ax + 8, cy - 4, ax + 8, cy + 4, color)
-    ax = lx + LAUNCHER_W - 2 - LNC_ARROW_W
-    color = edges[LNC_TAB_COUNT] - off > LNC_TABS_W ? LAUNCHER_TEXT : LNC_ARROW_FAINT
+    ax = lx + @lnc_w - 2 - LNC_ARROW_W
+    color = edges[LNC_TAB_COUNT] - off > @lnc_tabs_w ? LAUNCHER_TEXT : LNC_ARROW_FAINT
     @gfx.fill_triangle(ax + 8, cy, ax + 3, cy - 4, ax + 3, cy + 4, color)
     nil
   end
@@ -1226,7 +1280,7 @@ module LauncherMixin
     return -1 if y < ty || y >= ty + LAUNCHER_TAB_H
     rx = x - @launcher_x
     return LNC_HIT_PREV if rx < LNC_TABS_X
-    return LNC_HIT_NEXT if rx >= LNC_TABS_X + LNC_TABS_W
+    return LNC_HIT_NEXT if rx >= LNC_TABS_X + @lnc_tabs_w
     edges = lnc_tab_edges
     vx = rx - LNC_TABS_X + @lnc_tab_off
     i = 0
@@ -1351,9 +1405,9 @@ module LauncherMixin
     @lnc_ctx_target = target
     h = LNC_CTX_ITEM_H * lnc_ctx_items.size + 2
     min_x = @launcher_x + 1
-    max_x = @launcher_x + LAUNCHER_W - LNC_SB_W - 1 - LNC_CTX_W
+    max_x = @launcher_x + @lnc_w - LNC_SB_W - 1 - LNC_CTX_W
     min_y = @launcher_y + LAUNCHER_TOP_H
-    max_y = @launcher_y + LAUNCHER_H - 1 - h
+    max_y = @launcher_y + @lnc_h - 1 - h
     x = max_x if x > max_x
     x = min_x if x < min_x
     y = max_y if y > max_y
@@ -1402,15 +1456,15 @@ module LauncherMixin
   # Hide the visible icon sprites that overlap the rectangle.
   def lnc_hide_sprites_under(rx, ry, rw, rh)
     return nil unless @icon_sprite_instances
-    start_idx = @launcher_scroll * LAUNCHER_ICON_COLS
-    vis_end = start_idx + launcher_visible_rows * LAUNCHER_ICON_COLS
+    start_idx = @launcher_scroll * @lnc_cols
+    vis_end = start_idx + launcher_visible_rows * @lnc_cols
     content_y = @launcher_y + LAUNCHER_TOP_H + LAUNCHER_ICON_PAD_Y
     i = start_idx
     while i < vis_end && i < @icon_sprite_instances.length
       inst = @icon_sprite_instances[i]
       if inst
-        col = (i - start_idx) % LAUNCHER_ICON_COLS
-        vrow = (i - start_idx) / LAUNCHER_ICON_COLS
+        col = (i - start_idx) % @lnc_cols
+        vrow = (i - start_idx) / @lnc_cols
         bx = @launcher_x + LAUNCHER_ICON_PAD_X + col * (LAUNCHER_ICON_W + LAUNCHER_ICON_PAD_X) +
              (LAUNCHER_ICON_W - ICON_SPRITE_W) / 2
         by = content_y + vrow * (LAUNCHER_ICON_H + LAUNCHER_ICON_PAD_Y) +
@@ -1566,8 +1620,8 @@ module LauncherMixin
     y = @launcher_y
     vis_rows = launcher_visible_rows
     content_y = y + LAUNCHER_TOP_H + LAUNCHER_ICON_PAD_Y
-    start_idx = @launcher_scroll * LAUNCHER_ICON_COLS
-    vis_end = start_idx + vis_rows * LAUNCHER_ICON_COLS
+    start_idx = @launcher_scroll * @lnc_cols
+    vis_end = start_idx + vis_rows * @lnc_cols
     # The sprites of the cells in view, made as they come into view: the
     # Linux list, and a tab, which starts with none (lnc_select_tab).
     ensure_icon_sprites_range(start_idx, vis_end)
@@ -1588,15 +1642,15 @@ module LauncherMixin
     vrow = 0
     while vrow < vis_rows
       col = -1
-      while (col += 1) < LAUNCHER_ICON_COLS
-        i = start_idx + vrow * LAUNCHER_ICON_COLS + col
+      while (col += 1) < @lnc_cols
+        i = start_idx + vrow * @lnc_cols + col
         break if i >= lnc_count
 
         app = lnc_at(i)
         icon_x = x + LAUNCHER_ICON_PAD_X + col * (LAUNCHER_ICON_W + LAUNCHER_ICON_PAD_X)
         icon_y = content_y + vrow * (LAUNCHER_ICON_H + LAUNCHER_ICON_PAD_Y)
 
-        if icon_y + LAUNCHER_ICON_H > y + LAUNCHER_H
+        if icon_y + LAUNCHER_ICON_H > y + @lnc_h
           inst = @icon_sprite_instances ? @icon_sprite_instances[i] : nil
           inst.visible = false if inst
           next
@@ -1683,12 +1737,12 @@ module LauncherMixin
   # fallback-character apps (no sprite) we redraw the character.
   def redraw_launcher_icon(idx, bg)
     return if idx < 0 || idx >= lnc_count
-    start_idx = @launcher_scroll * LAUNCHER_ICON_COLS
-    vis_end = start_idx + launcher_visible_rows * LAUNCHER_ICON_COLS
+    start_idx = @launcher_scroll * @lnc_cols
+    vis_end = start_idx + launcher_visible_rows * @lnc_cols
     return if idx < start_idx || idx >= vis_end
 
-    vrow = (idx - start_idx) / LAUNCHER_ICON_COLS
-    col  = (idx - start_idx) % LAUNCHER_ICON_COLS
+    vrow = (idx - start_idx) / @lnc_cols
+    col  = (idx - start_idx) % @lnc_cols
     content_y = @launcher_y + LAUNCHER_TOP_H + LAUNCHER_ICON_PAD_Y
     icon_x = @launcher_x + LAUNCHER_ICON_PAD_X + col * (LAUNCHER_ICON_W + LAUNCHER_ICON_PAD_X)
     icon_y = content_y + vrow * (LAUNCHER_ICON_H + LAUNCHER_ICON_PAD_Y)
@@ -1724,7 +1778,7 @@ module LauncherMixin
     @lnc_ctx_open = false
 
     # Notify kernel: overlay covers launcher area
-    notify_overlay_state(true, @launcher_x, @launcher_y, LAUNCHER_W, LAUNCHER_H)
+    notify_overlay_state(true, @launcher_x, @launcher_y, @lnc_w, @lnc_h)
     update_composite_regions
     draw_foreground
     if @launcher_stale
@@ -1760,9 +1814,9 @@ module LauncherMixin
 
   # The first y at or below y that clears the sprite of icon idx.
   def lnc_below_icon_sprite(idx, y)
-    start_idx = @launcher_scroll * LAUNCHER_ICON_COLS
+    start_idx = @launcher_scroll * @lnc_cols
     return y if idx < start_idx
-    vrow = (idx - start_idx) / LAUNCHER_ICON_COLS
+    vrow = (idx - start_idx) / @lnc_cols
     icon_y = @launcher_y + LAUNCHER_TOP_H + LAUNCHER_ICON_PAD_Y +
              vrow * (LAUNCHER_ICON_H + LAUNCHER_ICON_PAD_Y)
     bottom = icon_y + (LAUNCHER_ICON_H - 18 - ICON_SPRITE_H) / 2 + ICON_SPRITE_H
@@ -1809,7 +1863,7 @@ module LauncherMixin
   def draw_launcher_status(text, color = FmrbGfx::YELLOW)
     x = @launcher_x
     y = @launcher_y
-    @gfx.fill_rect(x + 1, y + 1, LAUNCHER_W - LNC_RELOAD_RIGHT - LNC_RELOAD_W - 2,
+    @gfx.fill_rect(x + 1, y + 1, @lnc_w - LNC_RELOAD_INSET - LNC_CLOSE_HIT - 2,
                    LAUNCHER_TITLE_H - 1, LAUNCHER_TITLE_BG)
     @gfx.draw_text(x + 4, y + 3, text, color, LAUNCHER_TITLE_BG, mixed: true)
     @gfx.present
@@ -1915,7 +1969,6 @@ module LauncherMixin
     @lnc_ctx_open = false
     # Hidden before the repaint, like every other overlay's widgets.
     @ui.set_visible(:lnc_sb, false)
-    @ui.set_visible(:lnc_reload, false)
     @ui.flush
     hide_all_icon_sprites
     linux_leave
@@ -1927,8 +1980,8 @@ module LauncherMixin
   # ---- Launcher hit testing ----
 
   def hit_launcher?(x, y)
-    x >= @launcher_x && x < @launcher_x + LAUNCHER_W &&
-      y >= @launcher_y && y < @launcher_y + LAUNCHER_H
+    x >= @launcher_x && x < @launcher_x + @lnc_w &&
+      y >= @launcher_y && y < @launcher_y + @lnc_h
   end
 
   def handle_launcher_click(x, y)
@@ -1944,11 +1997,15 @@ module LauncherMixin
     end
 
     # Close button hit square, around the circle draw_launcher_frame draws.
-    ccx = @launcher_x + LAUNCHER_W - LNC_CLOSE_INSET
+    ccx = @launcher_x + @lnc_w - LNC_CLOSE_INSET
     ccy = @launcher_y + LAUNCHER_TITLE_H / 2
     if x >= ccx - LNC_CLOSE_HIT && x <= ccx + LNC_CLOSE_HIT &&
        y >= ccy - LNC_CLOSE_HIT && y <= ccy + LNC_CLOSE_HIT
       close_launcher
+      return nil
+    end
+    if hit_launcher_reload?(x, y)
+      launcher_request_rescan
       return nil
     end
 
@@ -1997,14 +2054,14 @@ module LauncherMixin
   end
 
   def find_icon_at(x, y, content_y)
-    start_idx = @launcher_scroll * LAUNCHER_ICON_COLS
+    start_idx = @launcher_scroll * @lnc_cols
     vis_rows = launcher_visible_rows
 
     vrow = 0
     while vrow < vis_rows
       col = 0
-      while col < LAUNCHER_ICON_COLS
-        i = start_idx + vrow * LAUNCHER_ICON_COLS + col
+      while col < @lnc_cols
+        i = start_idx + vrow * @lnc_cols + col
         return -1 if i >= lnc_count
 
         icon_x = @launcher_x + LAUNCHER_ICON_PAD_X + col * (LAUNCHER_ICON_W + LAUNCHER_ICON_PAD_X)
@@ -2069,8 +2126,8 @@ module LauncherMixin
       return true
     end
     case keycode
-    when FmrbConst::KEY_UP    then launcher_move_selection(-LAUNCHER_ICON_COLS)
-    when FmrbConst::KEY_DOWN  then launcher_move_selection(LAUNCHER_ICON_COLS)
+    when FmrbConst::KEY_UP    then launcher_move_selection(-@lnc_cols)
+    when FmrbConst::KEY_DOWN  then launcher_move_selection(@lnc_cols)
     when FmrbConst::KEY_LEFT  then launcher_move_selection(-1)
     when FmrbConst::KEY_RIGHT then launcher_move_selection(1)
     else
@@ -2093,7 +2150,7 @@ module LauncherMixin
 
     prev = @launcher_selected
     @launcher_selected = idx
-    row = idx / LAUNCHER_ICON_COLS
+    row = idx / @lnc_cols
     vis = launcher_visible_rows
     if row < @launcher_scroll || row >= @launcher_scroll + vis
       # Selection left the visible range: scroll to it and repaint the grid
@@ -2115,10 +2172,10 @@ module LauncherMixin
     sel = -1 if sel >= lnc_count
     x = @launcher_x + LAUNCHER_ICON_PAD_X
     y = @launcher_y + LAUNCHER_TOP_H + LAUNCHER_ICON_PAD_Y
-    start_idx = @launcher_scroll * LAUNCHER_ICON_COLS
+    start_idx = @launcher_scroll * @lnc_cols
     if sel >= start_idx
-      col = (sel - start_idx) % LAUNCHER_ICON_COLS
-      vrow = (sel - start_idx) / LAUNCHER_ICON_COLS
+      col = (sel - start_idx) % @lnc_cols
+      vrow = (sel - start_idx) / @lnc_cols
       x += col * (LAUNCHER_ICON_W + LAUNCHER_ICON_PAD_X)
       y += vrow * (LAUNCHER_ICON_H + LAUNCHER_ICON_PAD_Y) + LAUNCHER_ICON_H
     end
