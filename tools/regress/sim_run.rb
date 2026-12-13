@@ -106,8 +106,8 @@ module Regress
         /app/debug/spinel_hello.app.rb
       ]],
       ["running_langs", %w[
-        /app/lua/lua.app.lua
-        /app/python/python.app.py
+        /app/lua/tour.app.lua
+        /app/python/tour.app.py
         /app/tinygo/tour.app.wasm
       ]],
       ["running_tools", %w[

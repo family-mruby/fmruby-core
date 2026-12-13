@@ -130,7 +130,7 @@ module Regress
         @rb = rb
         lua = File.join(apps, "w6lua")
         FileUtils.mkdir_p(lua)
-        FileUtils.cp(File.join(T::CORE, "flash/app/lua/lua.app.lua"), File.join(lua, "w6lua.app.lua"))
+        FileUtils.cp(File.join(T::CORE, "flash/app/lua/tour.app.lua"), File.join(lua, "w6lua.app.lua"))
         File.write(File.join(lua, "w6lua.app.toml"), "app_screen_name = \"W6 Lua\"\ndefault_window_mode = \"window\"\n")
         @lua = lua
         bad = File.join(apps, "w6bad")

@@ -13,7 +13,7 @@
 # network, sensor or input: mruby (kamon, the picoruby demo) and Lua.
 
 Regress::Screens.scene "apps", on: %w[modern modern-480 retro web native modern-mruby retro-mruby] do |s|
-  paths = %w[/app/demo/kamon.app.rb /app/demo/picoruby.app.rb /app/lua/lua.app.lua]
+  paths = %w[/app/demo/kamon.app.rb /app/demo/picoruby.app.rb /app/lua/tour.app.lua]
   pids = paths.map { |path| [path, s.open_app_checked(path)] }
   # Still there once all are open (none quit or died on the way).
   s.pause 1000

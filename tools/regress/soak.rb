@@ -8,7 +8,7 @@
 #   ruby tools/regress/soak.rb                      # Retro and Modern sim, 10 rounds each
 #   ruby tools/regress/soak.rb --rounds 6 --only modern
 #   ruby tools/regress/soak.rb --group running_langs   # one of regress:run's groups alone
-#   ruby tools/regress/soak.rb --group /app/lua/lua.app.lua,/app/python/python.app.py
+#   ruby tools/regress/soak.rb --group /app/lua/tour.app.lua,/app/python/tour.app.py
 #   ruby tools/regress/soak.rb --split              # the whole set, then each group alone (one build)
 #   ruby tools/regress/soak.rb --no-build           # the Linux build in build/ as it is
 #   ruby tools/regress/soak.rb --spinel             # also the Spinel heaps' counters (gdb, sim only)

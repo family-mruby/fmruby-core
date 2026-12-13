@@ -169,7 +169,7 @@ ruby tools/regress/size.rb --restore   # 途中で殺したときに、退避し
 - Retro (NARYAv3) と Modern (TAB5) の Linux ビルドを作り、3 つのコンテナを headless で起こして台本を流す: 起動 → デスクトップの「Boot complete」→ 控え (idle) → 下の組ごとに、アプリを順に起動 → 控え (組の名前) → 閉じる → 最後に控え (closed)。控えは、まず debug server の gc で全アプリに完全な GC をかけ (各アプリの task が次のメッセージ待ちで自分のエンジンの GC を回す。Spinel の VM は文字列の掃除も若い世代・古い世代の両方を行う (2026-11-16 から、report/soak.md 6 章)。全部が終わるまで最大 5 秒待ち、間に合わないアプリがあれば落ちる)、そのあと debug server の ps (sim_app ps と同じ): アプリごとの VM プールの使用量とタスクのスタックの空きの最小。ほかにログから mruby のアプリごとの「コンパイル直後のプール」(使用量と最大)。
 - **測るアプリは代表の組** (`tools/regress/sim_run.rb` の `SCENARIO`)。全部のアプリでなく、エンジンの種類ごとに 1 つと、ファームの中に自分の道を持つ種類のアプリを 1 つずつ、手で選んだ。どれもネットワーク・センサー・入力なしで起きる。sim が同時に受けるユーザのアプリは 5 つ (Modern ではサービスホストが 1 つ使う) なので、4 つまでの組に分け、組ごとに起動して控え、閉じてから次の組へ。
   - `running`: picoruby の FmrbUI のアプリ (kamon)・MML の再生 (音)、Spinel のプログラム (Spinel Hello)。2026-11-16 からの台本の組から StackChan Remote を抜いた (2026-12-11、ストアへ移した。doc/archive/launcher_curation L6)。
-  - `running_langs`: ほかのエンジン。Lua (`/app/lua/lua.app.lua`)・MicroPython (`/app/python/python.app.py`)・wasm (`/app/tinygo/tour.app.wasm`、WAMR。2026-12-10 に hello から付け替え)。wasm のアプリのメモリは WAMR のもので VM プールの外なので、ps の使用量は 0 で、比べるのはスタックの空き (と、ほかの VM への影響)。
+  - `running_langs`: ほかのエンジン。Lua (`/app/lua/tour.app.lua`)・MicroPython (`/app/python/tour.app.py`。どちらも 2026-12-13 にデモから tour へ付け替え)・wasm (`/app/tinygo/tour.app.wasm`、WAMR。2026-12-10 に hello から付け替え)。wasm のアプリのメモリは WAMR のもので VM プールの外なので、ps の使用量は 0 で、比べるのはスタックの空き (と、ほかの VM への影響)。
   - `running_tools`: エディタ (`default/editor`、Spinel、組込みで一番使うアプリ) とゲーム (`/app/game/flappy.app.rb`、BMP のスプライト)。
   - `running_transfer`: 転送のアプリ (`/usr/share/transfer/transfer.app.rb`、画面なし・Asterism・大きい方のプール。doc/remote_shell R2 で足した)。sim の /home (flash/home) に Asterism の設定が無ければつながらずに起き、receive.toml でリモートシェルを入れていなければ切の形で測る (どちらも置かずに流す)。基準はまだ無い (次の `regress:run` で new と出る)。
   - 種類ごとに、その端末の storage に載るアプリだけを流す (`targets.rb` の `carries?`、storage_exclude の一覧): Retro は wasm のアプリを外す (S3 には WAMR が無い)。
@@ -592,7 +592,7 @@ FMRB_ROOT=/path/root rake regress:screens ONLY=native
 rake regress:soak                          # sim (Retro・Modern)、代表の組を 10 回 (1 種類 7 分ほど + ビルド)
 rake regress:soak ONLY=modern ROUNDS=20    # 片方、回数を変える (WARMUP=3 が既定の慣らし)
 rake regress:soak GROUP=running_langs      # regress:run の組の 1 つだけ (カンマで複数)
-rake regress:soak GROUP=/app/lua/lua.app.lua   # アプリのパスを直に (カンマで複数、1 つの組として)
+rake regress:soak GROUP=/app/lua/tour.app.lua  # アプリのパスを直に (カンマで複数、1 つの組として)
 rake regress:soak SPLIT=1                  # 全部の組を流した後、同じビルドで組ごとにも流す (増えるときの切り分け)
 rake regress:soak NO_BUILD=1 ONLY=modern   # build-linux/ にある Linux のビルドをそのまま使う (種類が合わなければ止まる)
 rake regress:soak NO_BUILD=1 ONLY=retro GROUP=running SPINEL=1   # Spinel の VM の内側の数も (下)
