@@ -24,10 +24,9 @@
 # (see the colour constants below); only the ADD blend page keeps a black
 # stage, because adding light to white saturates.
 #
-# The twin of flash/app/python/python.app.py: the middle four sections are the
-# same five topics in the same order, so the two languages can be put side by
-# side. Replaces the separate graphics / shapes / ja_text / p5_test / mruby
-# demos.
+# Replaces the separate graphics / shapes / ja_text / p5_test / mruby demos.
+# The same functions in every language, page for page, are the tour samples
+# (flash/app/mruby/tour.app.rb is the Ruby one).
 
 require "/app/demo/picoruby_status"
 
@@ -562,7 +561,7 @@ class PicoRubyDemoApp < FmrbApp
     @uptime = Machine.board_millis - @started_at
     # The rows come from picoruby_status.rb, required at the top of this file:
     # an app can be split across files, and the required one shares this
-    # namespace (where a Python module would not -- see python.app.py).
+    # namespace (where a Python module would not).
     PicoRubyStatus.rows(self).each_with_index do |entry, i|
       @gfx.draw_text(x, y + i * 11, entry[0], INK_SUB, PAPER)
       @gfx.draw_text(x + 92, y + i * 11, entry[1], INK, PAPER)

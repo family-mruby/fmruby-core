@@ -47,9 +47,8 @@ app/game/board
 app/game/mahjong
 usr/share/sounds/voice/mahjong/default   # the mahjong table's bundled voices
 
-# The RPG demo, but for the three pictures the PicoRuby demo and the Python
-# demo borrow from its folder (RPG_DIR in demo/picoruby.app.rb and
-# python/python.app.py). Without its .app.toml the folder is no app, so the
+# The RPG demo, but for the three pictures the PicoRuby demo borrows from its
+# folder (RPG_DIR in demo/picoruby.app.rb). Without its .app.toml the folder is no app, so the
 # launcher does not list it.
 app/game/rpg_demo/rpg_demo.app.rb
 app/game/rpg_demo/rpg_demo.app.toml
