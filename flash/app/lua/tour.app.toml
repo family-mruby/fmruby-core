@@ -1,0 +1,11 @@
+# The tour sample in Lua (the SDK's docs/tour.md is the common specification
+# every language's tour follows; flash/app/c/tour.app.wasm is the C one).
+app_screen_name = "Lua tour"
+app_category = "language"
+language = "lua"
+icon = "usr/share/icon/lua.icon"
+default_window_mode = "window"
+default_window_width = 230
+default_window_height = 175
+default_window_pos_x = 45
+default_window_pos_y = 30
