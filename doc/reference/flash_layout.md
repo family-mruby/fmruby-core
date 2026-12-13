@@ -146,7 +146,7 @@ NoMemoryError になり、起動しなくなった (VM プール 800 KB)。一�
 (doc/picoruby_sync/report/y4d.md) のに合わせ、窓を開くアプリとそれだけが使う物を像から外した
 (`boards/atoms3r/storage_exclude.txt`・`boards/sticks3/`): `app/tool` の画面のツール (gpio_viewer・image_viewer・nsf_player・
 picorabbit・receiving・serial_terminal・smf_player・sprite_editor)、`app/rust`・`zig`・`c`・`basic`・`python`・`lua`・
-`modern`、`usr/share/basic`・`imu`・`sprites`・`picorabbit`。この 2 機種はデスクトップが無く startup_app だけを動かす
+`mruby` (2026-12-13 に足した tour)・`modern`、`usr/share/basic`・`imu`・`sprites`・`picorabbit`。この 2 機種はデスクトップが無く startup_app だけを動かす
 ので、窓を開くアプリはもともと開けない。起動アプリの `app/tool/welcome.app.rb` は残す。/home の空きは約 200 KB から
 約 680 KB に戻った (git の木と生成物で 448 ブロック中 277、y4d と同じ数え方)。
 

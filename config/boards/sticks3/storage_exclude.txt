@@ -78,6 +78,7 @@ app/c
 app/basic
 app/python
 app/lua
+app/mruby
 app/modern
 usr/share/basic
 usr/share/imu

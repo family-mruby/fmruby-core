@@ -1,0 +1,16 @@
+# The tour sample in Ruby, run by mruby (the SDK's docs/tour.md is the common
+# specification every language's tour follows; flash/app/c/tour.app.wasm is
+# the C one).
+app_screen_name = "mruby tour"
+app_category = "language"
+language = "ruby"
+icon = "usr/share/icon/ruby.icon"
+default_window_mode = "window"
+default_window_width = 230
+default_window_height = 175
+default_window_pos_x = 45
+default_window_pos_y = 30
+# The whole tour is one file: compiling it peaks at about 820 KB of the sim's
+# pool (64-bit), more than Retro's ordinary pool holds; the larger pool, as
+# for the PicoRuby demo.
+large_memory = 1
