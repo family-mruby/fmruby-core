@@ -37,6 +37,9 @@ class ImageViewerApp < FmrbApp
     @hits = FmrbUI::HitAreas.new
     @bar_bg = FmrbColors.shade(FmrbConst::THEME_MENU_BG, theme_bg)
     @bar_fg = theme_fg_light
+    # a word that cannot be pressed now: a step from the bar's text, still
+    # readable on the bar (theme_border nearly vanished into it)
+    @bar_dim = FmrbColors.shade(@bar_fg, @bar_bg)
     @path = nil
     @iw = 0
     @ih = 0
@@ -209,7 +212,7 @@ class ImageViewerApp < FmrbApp
   end
 
   def bar_word(x, label, on)
-    @gfx.draw_text(x + 5, 2, label, on ? @bar_fg : theme_border)
+    @gfx.draw_text(x + 5, 2, label, on ? @bar_fg : @bar_dim)
   end
 
   def draw_picture
