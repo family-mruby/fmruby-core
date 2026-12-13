@@ -73,10 +73,6 @@ module DesktopIconsMixin
   DICON_PLATE    = FmrbConst::THEME_WINDOW_BG
   DICON_PLATE_SEL = FmrbConst::THEME_HIGHLIGHT
   DICON_TEXT     = FmrbConst::THEME_TEXT
-  # Clicks on the same icon within this many desktop ticks (on_update runs
-  # every 500 ms) are a double-click: the launcher and the file manager count
-  # the same way, so a double-tap is equally forgiving everywhere.
-  DICON_DOUBLE_TICKS = 5
 
   DI_QUOTE = '"'
   DI_CLOSE = "]"
@@ -557,8 +553,8 @@ module DesktopIconsMixin
       select_desktop_icon(-1)
       return nil
     end
-    now = @counter
-    if idx == @dicon_last_idx && (now - @dicon_last_time) < DICON_DOUBLE_TICKS
+    now = click_ms
+    if idx == @dicon_last_idx && (now - @dicon_last_time) < DOUBLE_CLICK_MS
       @dicon_last_idx = -1
       select_desktop_icon(-1)
       app = @dicon_items[idx][:app]

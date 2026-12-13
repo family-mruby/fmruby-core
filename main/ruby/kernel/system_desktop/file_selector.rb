@@ -338,8 +338,8 @@ module FileSelectorMixin
         # a single click meant a double-click (the reflex, and what the launcher
         # trains) entered a directory and then immediately acted on whatever row
         # sat under the pointer in the new listing, usually "..".
-        now = @counter
-        double = (idx == @fsel_click_idx) && ((now - @fsel_click_time) < 5)
+        now = click_ms
+        double = (idx == @fsel_click_idx) && ((now - @fsel_click_time) < DOUBLE_CLICK_MS)
         @fsel_click_idx = idx
         @fsel_click_time = now
 

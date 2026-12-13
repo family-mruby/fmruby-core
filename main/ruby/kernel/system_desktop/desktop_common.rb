@@ -6,8 +6,21 @@
 #                        declare about screens and the pointer
 #   spawn_app            ask the kernel to start an app (and hand it a file)
 #   read_conf_string     one top-level string of system_conf
+#   click_ms             the clock double-clicks are measured on
 
 module DesktopCommonMixin
+  # Two clicks on the same item less than this many milliseconds apart are a
+  # double-click: the desktop icons, the launcher, the file manager and the
+  # file selector all use it (click_ms), so a double-tap is equally
+  # forgiving everywhere. Before, they counted desktop ticks (500 ms each),
+  # which took two clicks up to 2.5 s apart as one double-click.
+  DOUBLE_CLICK_MS = 500
+
+  # Milliseconds since boot, for DOUBLE_CLICK_MS.
+  def click_ms
+    Machine.uptime_us / 1000
+  end
+
   # The built-ins' declarations live here, beside their names and icons:
   # a desktop is what offers them to the user, and nothing else reads these.
   # The same two keys an app's .app.toml carries:
