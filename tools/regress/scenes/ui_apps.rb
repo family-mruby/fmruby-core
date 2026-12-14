@@ -37,10 +37,14 @@ module UiScenes
       ["tetris", "0.9.1", "Blocks", "ブロック", "Falling blocks", "落ちものパズル", "game"]
     ]
     apps.each do |a|
+      # thumb_path and thumb_size are empty since the store shows no
+      # thumbnail (doc/store_pictures); the pictures are I lines.
       rows << (["A"] + a + ["author-a", "retro,modern,web", "200", "150", "100", "120", "0" * 64, "apps/#{a[0]}/",
-                            "thumb.png", "100"]).join("\t")
+                            "", ""]).join("\t")
       rows << ["F", "#{a[0]}.app.rb", "1234"].join("\t")
       rows << ["F", "#{a[0]}.app.toml", "120"].join("\t")
+      rows << ["I", "#{a[0]}.png", "100"].join("\t")
+      rows << ["I", "#{a[0]}_2.png", "100"].join("\t") if a[0] == "clock"
     end
     rows.join("\n") + "\n"
   end
@@ -135,17 +139,17 @@ Regress.app "appstore", "main/ruby/default_app/appstore.app.rb" do
   def self.web(s)
     base = "https://raw.githubusercontent.com/family-mruby/family-mruby-apps/main/"
     s.env.extra[:http] = { "#{base}registry.tsv" => UiScenes.registry }
-    %w[clock a_rather_long_app_identifier tetris].each do |id|
-      s.env.extra[:http]["#{base}apps/#{id}/thumb.png"] = UiScenes.png(32, 24)
-    end
+    # A picture larger than any store window (shrunk to fit) and one that
+    # fits (shown as it is).
+    s.env.extra[:http]["#{base}apps/clock/clock.png"] = UiScenes.png(640, 360)
+    s.env.extra[:http]["#{base}apps/clock/clock_2.png"] = UiScenes.png(120, 60)
   end
 
-  # The picture is asked for once the selection has rested (THUMB_REST_MS),
-  # so a few more updates than the list needs.
+  # Nothing is fetched but the list: the pictures wait for Space.
   scene "find" do |s|
     web(s)
     s.start
-    s.update(6)
+    s.update(2)
   end
 
   scene "find_long", lang: "ja" do |s|
@@ -153,7 +157,21 @@ Regress.app "appstore", "main/ruby/default_app/appstore.app.rb" do
     s.start
     s.update(2)
     s.key :down
-    s.update(6)
+    s.update(2)
+  end
+
+  # Space opens the selected app's pictures, right turns to the second, Esc
+  # closes. On Retro Space does nothing (no pictures there).
+  scene "pictures" do |s|
+    web(s)
+    s.start
+    s.update(2)
+    s.key :space
+    s.update(2)
+    s.key :right
+    s.update(2)
+    s.key :esc
+    s.update
   end
 
   scene "installed_and_offline" do |s|

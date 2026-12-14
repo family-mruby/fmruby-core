@@ -53,12 +53,14 @@ class AppStoreApp < FmrbApp
   CACHE_PATH = "/var/cache/launcher_index"
 
   ROW_H = 11
-  THUMB_W = 32
-  THUMB_H = 24
   TAB_H = 16
   # Somewhere the display side can be handed a file. /cache is what the rest
   # of the system uses for exactly this.
-  THUMB_DIR = "/cache/app/appstore"
+  PIC_DIR = "/cache/app/appstore"
+  # The largest picture file the store takes from a list (what the official
+  # list's validate allows, doc/store_pictures). It is held in the VM pool
+  # while it is written out, and no display side reads a larger one.
+  PIC_MAX_BYTES = 65536
 
   # What each machine gives an app, from fmrb_mem_config.h and the display
   # settings. The store has to know these to answer "does this fit here".
@@ -145,10 +147,9 @@ class AppStoreApp < FmrbApp
     a["src"] == base
   end
 
-  # One picture, of whatever is selected, in a fixed place. Not one per row:
-  # a 26 px row halves how many apps fit, every row costs a PNG decode on
-  # redraw (about 75 ms on a board), and the display side's pictures are
-  # few for the whole machine.
+  # No pictures in the list (doc/store_pictures, 2026-12-15): the selected
+  # app's pictures are shown at their size over the window, one at a time,
+  # when Space or Pictures asks for them -- and fetched only then.
   #
   # Retro has none at all. Its display is on the far side of a UART and every
   # picture has to cross it before it can be drawn, which is not worth it to
@@ -174,14 +175,11 @@ class AppStoreApp < FmrbApp
     @queue = []                # the apps to install after @job (dependencies first)
     @installed = []            # the apps of this install that are already in
     @confirm = nil             # the removal waiting for Yes or No
-    @thumbs = {}               # app id -> local path, or :none once given up
-    @thumb_at = 0              # when the selection last moved (0 = picture asked for)
-    @thumb_req = nil           # [id, request] -- one at a time
+    @pic = nil                 # the pictures being shown (open_pictures)
     @inst = {}                 # app id -> [version, list URL] or false
     @src_sel = 0               # the selected row of the "lists" face
     @url_head = ""             # what the bar's field has scrolled off its left
     sweep_leftovers
-    sweep_thumbs
     @ui = FmrbUI.new(self)
     build_ui
     start_fetch
@@ -214,6 +212,8 @@ class AppStoreApp < FmrbApp
   # Read every list again, from the first. The lists and the dev setting are
   # read again too: Config may have changed the setting since.
   def start_fetch
+    # The pictures kept from the lists read before may be out of date now.
+    sweep_pictures
     @sources = load_sources
     @show_dev = read_show_dev
     @apps = []
@@ -360,6 +360,8 @@ class AppStoreApp < FmrbApp
     # read as three unrelated buttons.
     @ui.button(:b_go, 0, BAR_TOP, BTN_W, BAR_H, "Install")
     @ui.button(:b_del, col2, BAR_TOP, BTN_W, BAR_H, "Remove")
+    # The selected app's pictures, as Space does. Not on Retro.
+    @ui.button(:b_pic, 2 * col2, BAR_TOP, BTN_W, BAR_H, "Pictures")
     # The "lists" face: a URL to add on the bar, and what to do with the
     # selected list where the details of an app would be.
     @ui.text_field(:s_url, 0, BAR_TOP, w - BTN_W - BTN_GAP, BAR_H, "", max: 120)
@@ -382,6 +384,7 @@ class AppStoreApp < FmrbApp
     lists = (@face == :sources)
     @ui.set_visible(:b_go, !lists)
     @ui.set_visible(:b_del, !lists)
+    @ui.set_visible(:b_pic, !lists && pictures?)
     @ui.set_visible(:s_url, lists)
     @ui.set_visible(:s_add, lists)
     @ui.set_visible(:s_del, lists)
@@ -393,6 +396,13 @@ class AppStoreApp < FmrbApp
 
   def draw_screen
     clear_user_area
+    if @pic
+      # Over the whole window, so the widgets are not flushed under it.
+      draw_pictures
+      draw_window_frame
+      @gfx.present
+      return
+    end
     if @face == :sources
       draw_sources
       draw_rules
@@ -405,9 +415,6 @@ class AppStoreApp < FmrbApp
     draw_list
     draw_rules
     draw_detail
-    a = current
-    draw_thumb(a)
-    thumb_later
     draw_window_frame
     if @confirm
       # The panel over everything, then its two buttons over the panel: the
@@ -550,76 +557,6 @@ class AppStoreApp < FmrbApp
     end
   end
 
-  # The picture of whatever is selected, drawn in the corner of the detail
-  # area. One at a time, in a fixed place. FmrbGfx's picture store keeps the
-  # last few read on the display side (a read is about 75 ms on a board), so
-  # moving back to an app already looked at costs a draw and nothing else,
-  # and they go with the app.
-  def draw_thumb(a)
-    return unless pictures?
-    x = @user_area_width - THUMB_W - 2
-    y = detail_y
-    @gfx.fill_rect(x, y, THUMB_W, THUMB_H, theme_bg)
-    path = a ? @thumbs[thumb_key(a)] : nil
-    if path.nil? || path == :none
-      @gfx.draw_rect(x, y, THUMB_W, THUMB_H, theme_border)
-      return
-    end
-    unless @gfx.draw_picture(path, x, y)
-      Log.warn("appstore: thumb #{a['id']}: #{@gfx.picture_error}")
-      @thumbs[thumb_key(a)] = :none
-    end
-  end
-
-  # The same id in two lists is two pictures.
-  def thumb_key(a)
-    "#{a['src_i']}_#{a['id']}"
-  end
-
-  # Ask for the selected app's picture, if it has one and we have not got it.
-  # One at a time, and never while an install is using the network.
-  # Starting a request takes the board 0.3-1 s (it opens the connection
-  # before it returns), so asking for the picture of every row the
-  # selection passes made each step of the cursor that slow. The picture is
-  # asked for once the selection has rested THUMB_REST_MS (on_update).
-  THUMB_REST_MS = 200
-
-  def thumb_later
-    @thumb_at = Machine.board_millis
-  end
-
-  def want_thumb(a)
-    return unless pictures?
-    return if a.nil?
-    return if @job
-    return if @thumb_req
-    id = thumb_key(a)
-    return if @thumbs.key?(id)
-    path = a["thumb_path"]
-    return if path.nil? || path.empty?
-    @thumbs[id] = :none          # claimed, so the next redraw does not re-ask
-    @thumb_req = [id, FmrbNet.request(a["src"].to_s + a["base"].to_s + path)]
-  end
-
-  def step_thumb
-    return false unless @thumb_req
-    req = @thumb_req[1]
-    return false unless req.done?
-    id = @thumb_req[0]
-    @thumb_req = nil
-    return true unless req.ok?
-    begin
-      Dir.mkdir("/cache/app") unless Dir.exist?("/cache/app")
-      Dir.mkdir(THUMB_DIR) unless Dir.exist?(THUMB_DIR)
-      path = "#{THUMB_DIR}/#{id}.png"
-      File.open(path, "w") { |f| f.write(req.body) }
-      @thumbs[id] = path
-    rescue => e
-      Log.warn("appstore: could not keep #{id}.png: #{e.message}")
-    end
-    true
-  end
-
   def draw_list
     items = shown
     x = 0
@@ -714,14 +651,12 @@ class AppStoreApp < FmrbApp
     x = 0
     y = detail_y
     w = area_w
-    # Leave the corner alone: the selected app's picture lives there.
-    w -= (THUMB_W + 4) if pictures?
     cols = w / 6
     # The last rows reach the bottom-right corner of the window, which belongs
-    # to the resize mark and the kernel's resize grab (resize_corner). With a
-    # picture the corner is already left alone; without one (Retro) those rows
-    # stop short of it, and so does the note's second line, which runs there.
-    corner = pictures? ? 0 : resize_corner
+    # to the resize mark and the kernel's resize grab (resize_corner): those
+    # rows stop short of it, and so does the note's second line, which runs
+    # there.
+    corner = resize_corner
     top = 40 - corner
     @gfx.fill_rect(x, y, w, top, theme_bg)
     @gfx.fill_rect(x, y + top, w - corner, corner, theme_bg) if corner > 0
@@ -742,9 +677,10 @@ class AppStoreApp < FmrbApp
       # Not checked here is a note, not a stop: it says nobody has run it on
       # this kind of machine yet, not that it fails. Shown before the
       # description in the same dim colour; Install still works.
-      line = why || (unchecked_here?(a) ? "not checked on #{@env}: #{a['description']}" : a["description"])
-      @gfx.draw_text(x + 2, y + 10, line.to_s[0, cols].to_s,
-                     (why || unchecked_here?(a)) ? theme_border : theme_fg, theme_bg)
+      desc = description(a)
+      line = why || (unchecked_here?(a) ? "not checked on #{@env}: #{desc}" : desc)
+      @gfx.draw_text(x + 2, y + 10, fit_text(line.to_s, w - 4),
+                     (why || unchecked_here?(a)) ? theme_border : theme_fg, theme_bg, mixed: true)
     end
     # Two lines for the note: the useful ones are failures, and a failure
     # explains itself in more characters than a 280 px window holds.
@@ -753,6 +689,35 @@ class AppStoreApp < FmrbApp
     last_cols = (w - corner - 2) / 6
     rest = note.length > cols ? note[cols, last_cols].to_s : ""
     @gfx.draw_text(x + 2, y + 30, rest, theme_fg, theme_bg)
+  end
+
+  # The app's one line in the language shown: description_ja when the
+  # language is Japanese and the list has one, else description.
+  def description(a)
+    if FmrbApp.language.to_s == "ja"
+      ja = a["description_ja"].to_s
+      return ja unless ja.empty?
+    end
+    a["description"].to_s
+  end
+
+  # As much of text as fits in px pixels, drawn mixed (ASCII 6 px, other
+  # characters as wide as FmrbI18n says). Cut by characters, never inside one.
+  def fit_text(text, px)
+    return text if FmrbI18n.text_width(text) <= px
+    out = ""
+    used = 0
+    i = 0
+    n = text.length
+    while i < n
+      ch = text[i].to_s
+      cw = FmrbI18n.text_width(ch)
+      break if used + cw > px
+      out << ch
+      used += cw
+      i += 1
+    end
+    out
   end
 
   # ---- the list -----------------------------------------------------------
@@ -933,6 +898,193 @@ class AppStoreApp < FmrbApp
     entry = app_by_id(other)
     listed = entry ? entry["requires"] : nil
     listed.is_a?(Array) && listed.include?(id)
+  end
+
+  # ---- the pictures -------------------------------------------------------
+  #
+  # The selected app's pictures over the whole window, one at a time: left
+  # and right turn them, Esc or Space closes. A click on the left or right
+  # quarter turns them too (a touch screen has no arrow keys), anywhere else
+  # closes. The rest of the window does not answer while they are open.
+  #
+  # Each picture is fetched the first time it is shown and kept in PIC_DIR
+  # until the lists are read again, so turning back costs no fetch. The
+  # display side holds only the one being shown (create_image; its image
+  # store has 8 places for the whole machine): turning to another lets it go
+  # first, and closing lets it go. Not draw_picture: that refuses a picture
+  # past 65,536 pixels, which a 426x240 capture already is, and shrinks only
+  # by whole steps. draw_image shrinks by any factor, so a picture larger
+  # than the window is shrunk to fit it, and one that fits is shown as it is.
+
+  PIC_MAX_COUNT = 4
+  PIC_FOOT = 12
+
+  def open_pictures
+    a = current
+    return if a.nil? || !pictures?
+    imgs = a["images"] || []
+    if imgs.empty?
+      @note = "#{a['name']} has no pictures"
+      return
+    end
+    if @job
+      @note = "pictures after the install"
+      return
+    end
+    @pic = { app: a, i: 0, n: imgs.size, ask: false, req: nil, img: nil, w: 0, h: 0, err: nil }
+    show_picture
+  end
+
+  def close_pictures
+    drop_picture_image
+    @pic = nil
+    # The widgets were not drawn while the pictures covered them.
+    @ui.invalidate_all
+  end
+
+  def turn_picture(d)
+    pic = @pic
+    i = pic[:i] + d
+    return false if i < 0 || i >= pic[:n]
+    return false if pic[:req] || pic[:ask]
+    pic[:i] = i
+    show_picture
+    true
+  end
+
+  def picture_file(pic)
+    a = pic[:app]
+    "#{PIC_DIR}/#{a['src_i']}_#{a['id']}_#{pic[:i]}.png"
+  end
+
+  # The picture pic[:i]: from PIC_DIR when it was fetched before, otherwise
+  # asked for from on_update (step_picture), so that "loading..." is on the
+  # screen first -- on a board the request holds the app until it is answered.
+  def show_picture
+    pic = @pic
+    drop_picture_image
+    pic[:err] = nil
+    path = picture_file(pic)
+    if File.exist?(path)
+      load_picture(path)
+      return
+    end
+    pic[:ask] = true
+  end
+
+  # true when the picture asked for has come (or failed), to be drawn.
+  def step_picture
+    pic = @pic
+    return false if pic.nil?
+    if pic[:ask]
+      pic[:ask] = false
+      a = pic[:app]
+      f = a["images"][pic[:i]]
+      pic[:req] = FmrbNet.request(a["src"].to_s + a["base"].to_s + f["path"].to_s)
+    end
+    req = pic[:req]
+    return false if req.nil?
+    return false unless req.done?
+    pic[:req] = nil
+    unless req.ok?
+      pic[:err] = req.error || "status #{req.status}"
+      return true
+    end
+    body = req.body.to_s
+    if body.bytesize > PIC_MAX_BYTES
+      pic[:err] = "#{body.bytesize} bytes, more than #{PIC_MAX_BYTES}"
+      return true
+    end
+    path = picture_file(pic)
+    begin
+      Dir.mkdir("/cache/app") unless Dir.exist?("/cache/app")
+      Dir.mkdir(PIC_DIR) unless Dir.exist?(PIC_DIR)
+      File.open(path, "w") { |f| f.write(body) }
+    rescue => e
+      pic[:err] = "cannot keep it: #{e.message}"
+      return true
+    end
+    load_picture(path)
+    true
+  end
+
+  # Onto the display side: the size from the file's head (the simulator's
+  # display answers a picture larger than its screen with the screen's size),
+  # then the one image.
+  def load_picture(path)
+    pic = @pic
+    info = @gfx.picture_info(path)
+    if info.nil?
+      pic[:err] = "not a picture"
+      return
+    end
+    @gfx.sync_file(path)
+    img = @gfx.create_image(path)
+    if img.nil?
+      pic[:err] = "the display could not read it"
+      return
+    end
+    pic[:img] = img[:id]
+    pic[:w] = info[:width].to_i
+    pic[:h] = info[:height].to_i
+    Log.info("appstore: picture #{pic[:i] + 1}/#{pic[:n]} of #{pic[:app]['id']}, #{pic[:w]}x#{pic[:h]}")
+  end
+
+  def drop_picture_image
+    pic = @pic
+    return if pic.nil? || pic[:img].nil?
+    @gfx.delete_image(pic[:img])
+    pic[:img] = nil
+  end
+
+  def draw_pictures
+    pic = @pic
+    w = area_w
+    h = area_h - PIC_FOOT
+    @gfx.fill_rect(0, 0, w, area_h, theme_bg)
+    if pic[:img]
+      s = 1.0
+      sx = w.to_f / pic[:w]
+      sy = h.to_f / pic[:h]
+      s = sx if sx < s
+      s = sy if sy < s
+      dw = (pic[:w] * s).to_i
+      dh = (pic[:h] * s).to_i
+      @gfx.draw_image(pic[:img], x: (w - dw) / 2, y: (h - dh) / 2, scale_x: s)
+    else
+      line = pic[:err] ? "could not load it: #{pic[:err]}" : "loading..."
+      @gfx.draw_text(4, h / 2 - 4, fit_text(line, w - 8), pic[:err] ? theme_border : theme_fg, theme_bg)
+    end
+    fy = area_h - PIC_FOOT + 2
+    count = "#{pic[:i] + 1}/#{pic[:n]}"
+    cx = w - resize_corner - 2 - count.length * 6
+    hint = pic[:n] > 1 ? "#{pic[:app]['name']}  <- -> Esc" : "#{pic[:app]['name']}  Esc"
+    @gfx.draw_text(2, fy, fit_text(hint, cx - 8), theme_fg, theme_bg)
+    @gfx.draw_text(cx, fy, count, theme_fg, theme_bg)
+  end
+
+  def picture_event(ev)
+    t = ev[:type]
+    if t == :key_down
+      sc = ev[:scancode]
+      if sc == FmrbConst::KEY_ESC || sc == FmrbConst::KEY_SPACE
+        close_pictures
+        draw_screen
+      elsif sc == FmrbConst::KEY_LEFT || sc == FmrbConst::KEY_RIGHT
+        draw_screen if turn_picture(sc == FmrbConst::KEY_LEFT ? -1 : 1)
+      end
+      return
+    end
+    return unless t == :mouse_up && ev[:button] == 1
+    x = ev[:x].to_i
+    if x < area_w / 4
+      draw_screen if turn_picture(-1)
+    elsif x >= area_w - area_w / 4
+      draw_screen if turn_picture(1)
+    else
+      close_pictures
+      draw_screen
+    end
   end
 
   # ---- the confirm --------------------------------------------------------
@@ -1200,20 +1352,20 @@ class AppStoreApp < FmrbApp
     Log.warn("appstore: cleaning #{INSTALL_ROOT}: #{e.message}")
   end
 
-  # The pictures a store that ran before left behind. Nothing reads them
-  # again -- @thumbs starts empty, so every picture is fetched afresh -- and
-  # the names changed in L5s (<id>.png became <list>_<id>.png), which left the
-  # old ones there for good. So the folder is emptied when the store opens.
-  def sweep_thumbs
-    return unless Dir.exist?(THUMB_DIR)
-    names = Dir.children(THUMB_DIR)
+  # The pictures fetched before: by a store that ran before (and the 32x24
+  # thumbnails of the stores before 2026-12), or from the lists as they were
+  # before they were read again. A list may have changed a picture under the
+  # same name, so the folder is emptied whenever the lists are read.
+  def sweep_pictures
+    return unless Dir.exist?(PIC_DIR)
+    names = Dir.children(PIC_DIR)
     i = 0
     while i < names.size
-      File.delete("#{THUMB_DIR}/#{names[i]}")
+      File.delete("#{PIC_DIR}/#{names[i]}")
       i += 1
     end
   rescue => e
-    Log.warn("appstore: cleaning #{THUMB_DIR}: #{e.message}")
+    Log.warn("appstore: cleaning #{PIC_DIR}: #{e.message}")
   end
 
   # ".<id><suffix>" -> id, or nil when n is not that shape.
@@ -1496,6 +1648,7 @@ class AppStoreApp < FmrbApp
 
   def on_event(ev)
     return confirm_event(ev) if @confirm
+    return picture_event(ev) if @pic
     id = @ui.handle(ev)
     if id
       case id
@@ -1504,6 +1657,7 @@ class AppStoreApp < FmrbApp
       when :f_src      then set_face(:sources)
       when :b_go       then a = current; start_install(a) if a
       when :b_del      then a = current; remove_app(a) if a
+      when :b_pic      then open_pictures
       when :b_refresh  then start_fetch
       when :s_url, :s_add then add_source
       when :s_del      then remove_source
@@ -1533,6 +1687,10 @@ class AppStoreApp < FmrbApp
         sc = ev[:scancode]
         move_sel(-1) if sc == FmrbConst::KEY_UP
         move_sel(1) if sc == FmrbConst::KEY_DOWN
+        if sc == FmrbConst::KEY_SPACE && pictures?
+          open_pictures
+          draw_screen
+        end
         return
       end
       if t == :mouse_wheel
@@ -1572,8 +1730,6 @@ class AppStoreApp < FmrbApp
       # the tabs, the buttons and the frame did not move.
       draw_list
       draw_detail
-      draw_thumb(items[idx])
-      thumb_later
       @gfx.present
     else
       select(idx, items)
@@ -1679,7 +1835,6 @@ class AppStoreApp < FmrbApp
   # The list of apps follows the lists at once, so going back to Find shows
   # what they hold.
   def refetch_keeping_note(note)
-    @thumbs = {}
     start_fetch
     @note = note
   end
@@ -1709,16 +1864,14 @@ class AppStoreApp < FmrbApp
   end
 
   # Moving the selection repaints two rows and the detail area, not the
-  # window. A full redraw is 300-440 ms on a board (most of it decoding the
-  # pictures again), and that wait is what looked like a flicker.
+  # window. A full redraw was 300-440 ms on a board while the list had its
+  # thumbnails, and that wait is what looked like a flicker.
   def select(idx, items)
     was = @sel
     @sel = idx
     draw_row(items[was], 0, row_y(was), false) if row_visible?(was) && items[was]
     draw_row(items[idx], 0, row_y(idx), true)
     draw_detail
-    draw_thumb(items[idx])
-    thumb_later
     @gfx.present
   end
 
@@ -1739,17 +1892,7 @@ class AppStoreApp < FmrbApp
       step_install
       draw_screen if @job.nil? || @job[:idx] != before
     end
-    if step_thumb && @confirm.nil?
-      a = current
-      draw_thumb(a)
-      @gfx.present
-      # The selection may have moved on while that one came in.
-      thumb_later
-    end
-    if @thumb_at > 0 && @thumb_req.nil? && Machine.board_millis - @thumb_at >= THUMB_REST_MS
-      @thumb_at = 0
-      want_thumb(current)
-    end
+    draw_screen if step_picture
     80
   end
 
@@ -1764,6 +1907,7 @@ class AppStoreApp < FmrbApp
   #   1                              the format version, on its own line
   #   A <TAB> id ... thumb_size      one app, fields in a fixed order
   #   F <TAB> path <TAB> size        a file of the app above it
+  #   I <TAB> path <TAB> size        a picture of the app above it
   #
   # A line whose first field is not known is skipped, so a later version can
   # add records without breaking this.
@@ -1772,7 +1916,9 @@ class AppStoreApp < FmrbApp
   # requires and min_os came later, at the end of the line, so an older store
   # reads the rest as before; a line without them leaves them off (empty).
   # stage came after those, the same way ("dev" for an app still being
-  # made).
+  # made). thumb_path and thumb_size are empty since the 32x24 thumbnail went
+  # (2026-12); they keep their places so the fields after them do not move
+  # for the stores that read them by position.
   A_FIELDS = %w[id version name name_ja description description_ja
                 category author env min_width min_height
                 heap_esp32 heap_linux sha256 base thumb_path thumb_size
@@ -1863,11 +2009,29 @@ class AppStoreApp < FmrbApp
         current["env"] = current["env"].split(",")
         current["requires"] = current["requires"].empty? ? [] : current["requires"].split(",")
         current["files"] = []
+        current["images"] = []
         apps << current
       elsif kind == "F" && current
         current["files"] << { "path" => f[1].to_s, "size" => f[2].to_i }
+      elsif kind == "I" && current
+        current["images"] << { "path" => f[1].to_s, "size" => f[2].to_i } if current["images"].size < PIC_MAX_COUNT
       end
     end
+    old_list_pictures(apps)
     apps
+  end
+
+  # A list from before the I lines names only the thumbnail, <name>.thumb.png,
+  # made from the app's picture <name>.png: that one is its picture.
+  def old_list_pictures(apps)
+    i = 0
+    while i < apps.size
+      a = apps[i]
+      i += 1
+      next unless a["images"].empty?
+      t = a["thumb_path"].to_s
+      next unless t.end_with?(".thumb.png")
+      a["images"] << { "path" => t[0, t.length - 10].to_s + ".png", "size" => 0 }
+    end
   end
 end
