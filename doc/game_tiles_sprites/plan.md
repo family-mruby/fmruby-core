@@ -18,6 +18,10 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
 - 描画の境界の命令 (fmrb_link_protocol.h) を足す・変えるものは、命令の大きさと
   描画側の記憶を見積もってから決める
 - 回り道で動いているアプリ (rpg_demo) を壊さない。直ったら、アプリは回り道を外す
+- 描画の実装は 2 つある。sim・Retro は fmruby-graphics-audio (RGB332 の絵、`main/graphics/`)、
+  Modern の ESP32 (P4) は fmruby-core の `main/drivers/display_local/` (RGB565 の絵)。
+  スプライトとタイルの直しは両方に入れ、両方で確かめる (マスクの解放・BLEND_RECT と同じ形)。
+  上限の値も実装ごとに違う
 
 ## 見つかったことと案
 
@@ -26,7 +30,9 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
 - 現象: `SpriteImage.new(..., transparent_color: 0x01, use_transparent: true)` の絵を
   SpriteInstance で置くと、0x01 の画素が濃い青 (0,0,85) のまま出る。`load_bmp` で読んでも
   (PNG の透ける画素は 0x01 になる)、`set_transparent(0x01, true)` をしても同じ。
-  `transparent_color: 0` の絵だけが抜ける。Linux sim (実行環境) で確かめた。実機は未確認
+  `transparent_color: 0` の絵だけが抜ける。Linux sim (実行環境) で確かめた。実機は未確認。
+  P4 は絵を RGB565 で持ち、合成も別のコード (display_local_sprite.cpp) なので、
+  原因も直す場所も sim と同じとは限らない。P4 でも同じ 2 枚で確かめる
 - 同じ絵でも `draw_tile_raw` では 0x01 が抜ける。透過の canvas (`create_canvas_gfx(transparent: true,
   transparent_color: 0x01)`) も 0x01 が抜ける
 - 根拠の候補: fmruby-graphics-audio `main/graphics/sprite_manager.cpp` の
@@ -40,14 +46,18 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
 
 ### S2. スプライトの絵が描画側の全体で 64 枚まで、1 体のコマが 8 枚まで
 
-- 現状: `SPRITE_MAX_IMAGES` 64 (sprite_manager.h、全アプリとデスクトップで共有)。
+- 現状: sim・Retro は `SPRITE_MAX_IMAGES` 64 (graphics-audio の sprite_manager.h、全アプリとデスクトップで共有)。
+  P4 は `DISPLAY_LOCAL_MAX_SPRITE_IMAGES` 160・`DISPLAY_LOCAL_MAX_SPRITE_INSTANCES` 320
+  (fmruby-core の display_local_sprite.h)。
   `FMRB_SPRITE_MAX_FRAMES` 8 (fmrb_link_protocol.h。CREATE_SPRITE_INSTANCE の命令に絵の番号を並べて送る)
 - 困ること: 人 1 種が 4 向き × 2 歩 = 8 枚。仲間 4 人で 32 枚、町の人の見た目を 4 種足すと 64 枚に届く。
   歩きを 4 コマにする、攻撃や倒れのコマを足す、もできない。9 枚以上渡すと `argument out of range`
   とだけ出て、原因が分からない (.rbs にも上限が書いてない)
 - 案 A (推奨): スプライトに「1 枚の絵のうち、どの矩形を出すか」を持たせる命令を足す
   (例: `SpriteInstance#source_rect = [x, y, w, h]`、命令 SET_SPRITE_SOURCE)。人の絵は 1 枚のシートの
-  ままで済み、絵の数もコマの数も制限にならない。合成は矩形の分だけ pushSprite の元をずらす
+  ままで済み、絵の数もコマの数も制限にならない。合成は矩形の分だけ pushSprite の元をずらす。
+  命令を足すので、描画側 2 つ (graphics-audio の sprite_manager と P4 の display_local) に加えて、
+  境界の生成器 (tools/boundary/gen.rb) から Lua・MicroPython・WASM の包みにも届く
 - 案 B: 上限を上げる (絵 256・コマ 16)。命令が 16 バイト大きくなり、描画側の表も増える
 - どちらにしても、上限を超えたときのエラーに数を入れ、.rbs に上限を書く
 
