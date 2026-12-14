@@ -2026,7 +2026,7 @@ module LauncherMixin
     if icon_idx >= 0 && icon_idx < lnc_count
       # Double-click detection
       now = click_ms
-      if icon_idx == @last_click_idx && (now - @last_click_time) < DOUBLE_CLICK_MS
+      if icon_idx == @last_click_idx && (now - @last_click_time) < DesktopCommonMixin::DOUBLE_CLICK_MS
         # Double click - launch app
         launcher_activate(lnc_at(icon_idx)[:app])
       else

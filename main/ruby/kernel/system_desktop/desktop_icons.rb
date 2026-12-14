@@ -554,7 +554,7 @@ module DesktopIconsMixin
       return nil
     end
     now = click_ms
-    if idx == @dicon_last_idx && (now - @dicon_last_time) < DOUBLE_CLICK_MS
+    if idx == @dicon_last_idx && (now - @dicon_last_time) < DesktopCommonMixin::DOUBLE_CLICK_MS
       @dicon_last_idx = -1
       select_desktop_icon(-1)
       app = @dicon_items[idx][:app]

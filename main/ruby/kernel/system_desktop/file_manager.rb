@@ -478,7 +478,7 @@ module FileManagerMixin
         # reflex double-click entered the directory and then acted on whatever
         # row happened to sit under the pointer in the fresh listing.
         now = click_ms
-        double = (idx == @fmgr_last_click_idx) && ((now - @fmgr_last_click_time) < DOUBLE_CLICK_MS)
+        double = (idx == @fmgr_last_click_idx) && ((now - @fmgr_last_click_time) < DesktopCommonMixin::DOUBLE_CLICK_MS)
         @fmgr_last_click_idx = idx
         @fmgr_last_click_time = now
         fmgr_select(idx)
