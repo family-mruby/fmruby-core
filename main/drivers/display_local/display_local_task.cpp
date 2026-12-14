@@ -3407,9 +3407,49 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
         return 0;
     }
 
-    // --- Blend / output-level (no-op stubs for API completeness) ---
+    // blend_rect (the same arithmetic as graphics-audio's graphics_handler):
+    // the canvases here are RGB565, so each pixel is brought to RGB332, added
+    // to (saturating) or XORed with the command's RGB332 colour, and drawn
+    // back as RGB332 -- the result is the same colour graphics-audio gives.
+    // Clipped to the canvas (readPixelValue does not check bounds).
+    case FMRB_LINK_GFX_BLEND_RECT: {
+        if (size < sizeof(fmrb_link_graphics_blend_rect_t)) break;
+        const auto *cmd = (const fmrb_link_graphics_blend_rect_t *)data;
+        auto *s = get_sprite(cmd->canvas_id);
+        if (!s) return 0;
+        int32_t x0 = cmd->x < 0 ? 0 : cmd->x;
+        int32_t y0 = cmd->y < 0 ? 0 : cmd->y;
+        int32_t x_end = (int32_t)cmd->x + cmd->width;
+        int32_t y_end = (int32_t)cmd->y + cmd->height;
+        if (x_end > s->width()) x_end = s->width();
+        if (y_end > s->height()) y_end = s->height();
+        if (x0 >= x_end || y0 >= y_end) return 0;
+        mark_sprite_rows(cmd->canvas_id, s, y0, y_end);
+        const uint8_t c = cmd->color;
+        const uint8_t add_r = (c >> 5) & 0x07, add_g = (c >> 2) & 0x07, add_b = c & 0x03;
+        for (int32_t py = y0; py < y_end; py++) {
+            for (int32_t px = x0; px < x_end; px++) {
+                const uint16_t v = (uint16_t)s->readPixelValue(px, py);
+                const uint8_t pix = (uint8_t)((((v >> 11) & 0x1f) >> 2) << 5 |
+                                              (((v >> 5) & 0x3f) >> 3) << 2 |
+                                              ((v & 0x1f) >> 3));
+                uint8_t out;
+                if (cmd->mode == FMRB_BLEND_MODE_XOR) {
+                    out = pix ^ c;
+                } else {
+                    uint8_t r = ((pix >> 5) & 0x07) + add_r;
+                    uint8_t g = ((pix >> 2) & 0x07) + add_g;
+                    uint8_t b = (pix & 0x03) + add_b;
+                    out = (uint8_t)((r > 7 ? 7 : r) << 5 | (g > 7 ? 7 : g) << 2 | (b > 3 ? 3 : b));
+                }
+                s->drawPixel(px, py, out);
+            }
+        }
+        return 0;
+    }
 
-    case FMRB_LINK_GFX_BLEND_RECT:
+    // --- Output level (no-op stubs for API completeness) ---
+
     case FMRB_LINK_GFX_SET_OUTPUT_LEVEL:
     case FMRB_LINK_GFX_SET_CHROMA_LEVEL:
     case FMRB_LINK_GFX_SET_COMPOSITE_REGIONS:
