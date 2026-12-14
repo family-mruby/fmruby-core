@@ -36,7 +36,7 @@ class TourApp < FmrbApp
 
   CACHE = "/cache/app/tour/"
   PICTURE = "/usr/share/asterism/icon.png"
-  SHEET_SRC = "/usr/share/sprites/test/tilesheet.png"
+  SHEET_SRC = "/usr/share/sprites/flappy/tilesheet.png"
   TUNE_SRC = "/usr/share/music/korobeiniki.fmsq"
   VOICE = "/usr/share/sounds/voice/mahjong/default/pon.wav"
   DIR = "/home/tour"
@@ -81,10 +81,10 @@ class TourApp < FmrbApp
   SCALE = [262, 294, 330, 349, 392, 440, 494, 523]
   SPRITE_FILES = ["bird_up", "bird_down"]
   TILE_MAP = [
-    "............",
-    "........33..",
-    "..0.1...22..",
-    "444455554444",
+    "........3...",
+    "..0.3...2...",
+    "....2...2.1.",
+    "444444444444",
   ]
   FONT_MODES = ["default font", "ja font", "mixed (ascii + ja)"]
   TUNE_STATES = ["stopped", "playing", "cannot load"]

@@ -24,7 +24,7 @@ local Y0 = 14 -- the top of a page's body
 
 local CACHE = "/cache/app/tour/"
 local PICTURE = "/usr/share/asterism/icon.png"
-local SHEET_SRC = "/usr/share/sprites/test/tilesheet.png"
+local SHEET_SRC = "/usr/share/sprites/flappy/tilesheet.png"
 local TUNE_SRC = "/usr/share/music/korobeiniki.fmsq"
 local VOICE = "/usr/share/sounds/voice/mahjong/default/pon.wav"
 local DIR = "/home/tour"
@@ -50,10 +50,10 @@ local KEYS = {
 local SCALE = { 262, 294, 330, 349, 392, 440, 494, 523 }
 local SPRITE_FILES = { "bird_up", "bird_down" }
 local TILE_MAP = {
-  "............",
-  "........33..",
-  "..0.1...22..",
-  "444455554444",
+  "........3...",
+  "..0.3...2...",
+  "....2...2.1.",
+  "444444444444",
 }
 local MAX_POINTS = 256
 
