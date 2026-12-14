@@ -132,17 +132,22 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
   地図の上にウィンドウを重ねるのに要る
 - スプライトの上限 (S2、実装ごとの値) と、直るまでの透過色の扱い (S1、鍵は 0 にする)
 
-### S3. スプライトの重なりの順 (z) を後から変えられない (rpg_demo 第2段、2026-12-14)
+### S3. スプライトの重なりの順 (z) を後から変えられない (rpg_demo 第2段、2026-12-14) — 済
 
 - 現状: z は `create_sprite_instance` で決まり、変える命令が無い。人が縦に並ぶと、下の人の頭が上の人の足の後ろになる
 - 決定 (2026-12-14 ユーザ): 足す。`FmrbGfx#set_sprite_z(instance_id, z)` と `SpriteInstance#z=`。
   描画側 2 つ (graphics-audio・display_local) と境界の生成器 (Lua・MicroPython・WASM) に入れる。指示書は instruction_s3c1.md
+- 結果 (report/s3c1.md): 命令 SET_SPRITE_Z、通信プロトコルのバージョン 9 → 10。sim の Retro・Modern、Linux 版、
+  P4-Nano で z の入れ替えを確認。同じ z どうしの順は決まっていない (並べ替えが安定でない) と .rbs に書いた
 
-### C1. 1 つのアプリの追加の canvas が 2 枚まで (rpg_demo 第2段、2026-12-14)
+### C1. 1 つのアプリの追加の canvas が 2 枚まで (rpg_demo 第2段、2026-12-14) — 済
 
 - 現状: `FMRB_APP_MAX_EXTRA_CANVAS` 2 (fmrb_app.h)。3 枚目は `Extra canvas limit reached (2)`。
   rpg_demo は地図の canvas と、窓をまとめた canvas で 2 枚を使い切っている
 - 決定 (2026-12-14 ユーザ): Modern だけ 4 枚に。Retro は 2 枚のまま (WROVER は canvas 1 枚ごとに画面分の画素を 2 つ持つ)
+- 結果 (report/s3c1.md): 文脈の枠の数はチップで、作れる数は機種で分けた (機種の印は一部の部品にしか付かないため)。
+  画面全体の canvas は P4 で 8 → 10、graphics-audio の Linux 版は Modern のとき 10 (Retro の sim と WROVER は 8)。
+  文脈の表は PSRAM。P4-Nano で 4 枚作れることを確認
 
 ### J1. JSON.parse が日本語を含む文字列で遅い (参考、上流) — 上流で解消済み
 
