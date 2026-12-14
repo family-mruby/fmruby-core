@@ -136,6 +136,9 @@ namespace :wasm do
       # only).
       common += %w[app/tool/gpio_viewer.app.rb app/tool/gpio_viewer.app.toml
                    app/tool/serial_terminal.app.rb app/tool/serial_terminal.app.toml]
+      # The old RPG demo is in no published bundle: the App Store has its
+      # successor (family-mruby-apps rpg_demo).
+      common << "app/game/rpg_demo"
       files = files.reject do |f|
         rel = f.sub(%r{\Aflash/}, "")
         common.any? { |e| rel == e || rel.start_with?("#{e}/") }

@@ -470,6 +470,19 @@ namespace :native do
           "#{NATIVE_RELEASE_CONF_KEYS.join(', ')} (only in release: #{extra.inspect}, only in development: #{missing.inspect})"
   end
 
+# The files of the apps whose .app.toml says app_category = "iot": for
+# app/x/name.app.toml, every app/x/name.* and the directory app/x/name/.
+def native_iot_apps(files)
+  out = []
+  files.each do |f|
+    next unless f.end_with?(".app.toml")
+    next unless File.read(File.join(ROOT_DIR, f)) =~ /^app_category\s*=\s*"iot"/
+    stem = f.sub(/\.app\.toml\z/, "")
+    out << "#{stem}." << "#{stem}/"
+  end
+  out
+end
+
   desc "Stage the package's distribution tree (git-tracked flash/ + generated etc, machines, help)"
   task :root => [:etc, "ti:help"] do
     root = File.join(NATIVE_DEB_DIR, "root")
@@ -487,6 +500,16 @@ namespace :native do
     # The test apps (flash/app/test) are for development and the regression
     # tools, which run the development build, not the package.
     files = files.reject { |f| f.start_with?("flash/app/test/") }
+    # The old RPG demo is in no package: the App Store has its successor
+    # (family-mruby-apps rpg_demo). Its files stay in git for the tile tests.
+    files = files.reject { |f| f.start_with?("flash/app/game/rpg_demo/") }
+    # A PC (amd64) has none of what the Devices apps (app_category "iot")
+    # drive: the IMU, I2C, the LED matrix, the board's pins. The arm64
+    # package (Cardputer Zero) keeps them.
+    if native_deb_arch == "amd64"
+      gone = native_iot_apps(files)
+      files = files.reject { |f| gone.any? { |g| f == g || f.start_with?(g) } }
+    end
     files.each do |f|
       dest = File.join(root, f.sub(%r{\Aflash/}, ""))
       mkdir_p File.dirname(dest)
