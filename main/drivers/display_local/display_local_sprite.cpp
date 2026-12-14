@@ -280,8 +280,12 @@ void display_local_sprite_composite(uint16_t canvas_id,
         int16_t dx = inst->x + offset_x;
         int16_t dy = inst->y + offset_y;
         if (img->use_transparent) {
-            img->sprite->pushSprite(target, dx, dy,
-                                    (uint32_t)img->transparent_color);
+            // The key is an RGB332 value, as the pixels were written; passed
+            // as uint32_t LovyanGFX would read it as RGB888, so 0x01 became
+            // (0,0,1) -- black in RGB565 -- and black went through instead.
+            lgfx::rgb332_t key;
+            key.raw = img->transparent_color;
+            img->sprite->pushSprite(target, dx, dy, key);
         } else {
             img->sprite->pushSprite(target, dx, dy);
         }

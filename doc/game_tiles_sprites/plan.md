@@ -25,9 +25,8 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
 
 ### 進める順 (2026-12-14)
 
-1. S1 透過色: 先に確かめる (0x01・0x49 の鍵の絵と真っ黒を含む絵を、sim と P4 に置く)。
-   P4 は鍵を `lgfx::rgb332_t` か `uint8_t` で渡す 1 行の直し。sim は確かめてから原因を決める。
-   ついでに display_local で鍵を `(uint32_t)` で渡す所 (透過の canvas の present など) を洗う
+1. S1 透過色: 済 (2026-12-14)。原因は display_local だけで、sim (graphics-audio) には無かった。
+   下の S1 の「確かめた結果」
 2. T1〜T4: `fmrb-tilemap.rb` だけで済み、描画の実装に触らないので、sim と P4 で同じに効く。
    rpg_demo の回り道がそのまま消える
 3. D1: 2 のついでに .rbs を直す。コマの上限を超えたときのエラーに数を入れる
@@ -40,7 +39,17 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
 
 ## 見つかったことと案
 
-### S1. スプライトが絵の透過色を使わない (色 0 しか抜けない)
+### S1. スプライトが絵の透過色を使わない (色 0 しか抜けない) — 済
+
+- 確かめた結果 (2026-12-14、試験 `flash/app/test/sprite_key.app.rb`: 0x00・0x01・0x49 の帯の絵を
+  それぞれの鍵で置き、PNG の透ける画素を鍵 0x01 で読む行も置く):
+  - sim (graphics-audio) は、どの鍵も、PNG を読んだ絵も正しく抜けた。直すことは無い
+  - 「実行環境」は family-mruby-apps の runtime、つまり Linux 版 (.deb) で、P4 と同じ display_local で描く。
+    直す前の Linux 版 (native) で、下の P4 の見立てどおりになった: 鍵 0x01 は 0x01 が濃い青で残り黒が抜け、
+    鍵 0x49 は何も抜けない
+  - 直し: `display_local_sprite.cpp` の合成で、鍵を `lgfx::rgb332_t` で渡す。Linux 版と P4-Nano で、
+    sim と同じ見え方になった。display_local で鍵を `uint32_t` で渡す所はここだけだった
+  - アプリの回り道 (鍵 0) は、直したリリースが runtime に入るまで要る。それまで app-guide の項目は残す
 
 - 現象: `SpriteImage.new(..., transparent_color: 0x01, use_transparent: true)` の絵を
   SpriteInstance で置くと、0x01 の画素が濃い青 (0,0,85) のまま出る。`load_bmp` で読んでも

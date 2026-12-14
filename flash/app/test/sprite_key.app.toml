@@ -1,0 +1,13 @@
+app_handle_name = "sprite_key"
+app_screen_name = "Sprite key"
+default_window_mode = "window"
+default_window_width = 200
+default_window_height = 130
+default_window_pos_x = 10
+default_window_pos_y = 20
+launcher_visible = false
+# Check of the sprite colour key (doc/game_tiles_sprites S1). Each row is a
+# sprite of three 16 px bands -- colour 0x00, 0x01, 0x49 -- over white, keyed
+# with the colour named on the left. The keyed band must show white and the
+# other two their colour. The last row loads sprite_key.png, whose middle
+# band is see-through (0x01), keyed 0x01: black, white, red.
