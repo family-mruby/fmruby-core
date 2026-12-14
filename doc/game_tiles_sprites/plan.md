@@ -33,7 +33,7 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
    (P4 の `display_local_sprite.cpp` と graphics-audio の両方)
 4. S2: 案 A と案 B の両方をやる (2026-12-14 ユーザ決定)。案 B で上限を上げるのは Modern だけで、
    Retro は今の 64 枚・8 コマのまま。指示書は instruction_s2.md
-5. J1: `doc/reference/picoruby_upstream_pr_candidates.md` に 1 項目足すだけ
+5. J1: 済 (2026-12-14)。上流で解消済みだった。下の J1
 
 ## 見つかったことと案
 
@@ -132,17 +132,20 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
   地図の上にウィンドウを重ねるのに要る
 - スプライトの上限 (S2、実装ごとの値) と、直るまでの透過色の扱い (S1、鍵は 0 にする)
 
-### J1. JSON.parse が日本語を含む文字列で遅い (参考、上流)
+### J1. JSON.parse が日本語を含む文字列で遅い (参考、上流) — 上流で解消済み
 
 - 現状: picoruby-json (picoruby の mrbgem、Ruby で書かれている) は `String#[]` で 1 文字ずつ進む。
   日本語があると毎回先頭から文字を数え、長さの 2 乗で遅くなる。dungeon_tale の 8.6 KB で約 21 秒 (P4-Nano)
 - 回り道: ノヴァ戦線・dungeon_tale・rpg_demo が、`getbyte` と `byteslice` で進む読み手を写して持っている
-- 案: picoruby-json の読みを byte 単位に直し、上流へ出す
-  (doc/reference/picoruby_upstream_pr_candidates.md に足す)
+- 確かめた結果 (2026-12-14、コードを読んだだけ。速さは測っていない): 上流の picoruby-json は、手元が追従した
+  39c6c132 の時点で Parser も Digger も `getbyte` / `byteslice` で byte 単位に進む (`String#[]` で進む所は無い)。
+  手元の写し (lib/upstream/patch/picoruby-json) も同じで、2026-12-08 の追従から入り、3.5.0 で公開された。
+  上流に出すものは無い。21 秒はそれより前のファームでの値の見込み
+- アプリ: 写した読み手は、`app_min_os = "3.5.0"` 以上にするなら外せる。外す前に P4 で 1 回測る
 
 ## スコープ
 
-- 含む: S1・S2・T1〜T4・D1。J1 は上流への提案を書くところまで
+- 含む: S1・S2・T1〜T4・D1・J1 (J1 は上流で解消済みと確かめた)
 - 含まない (別の企画の構想として残す): アプリが動く機械の条件を .app.toml で言う属性。
   今あるのは `app_env = ["retro", "modern"]` (ストアのアプリが書き、ストアが機種で絞る) と
   `large_memory = 1`。足す候補は、要る解像度 (Modern の 640x360 が要る、など) と要るヒープの大きさ。
