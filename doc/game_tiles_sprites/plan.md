@@ -132,6 +132,18 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
   地図の上にウィンドウを重ねるのに要る
 - スプライトの上限 (S2、実装ごとの値) と、直るまでの透過色の扱い (S1、鍵は 0 にする)
 
+### S3. スプライトの重なりの順 (z) を後から変えられない (rpg_demo 第2段、2026-12-14)
+
+- 現状: z は `create_sprite_instance` で決まり、変える命令が無い。人が縦に並ぶと、下の人の頭が上の人の足の後ろになる
+- 決定 (2026-12-14 ユーザ): 足す。`FmrbGfx#set_sprite_z(instance_id, z)` と `SpriteInstance#z=`。
+  描画側 2 つ (graphics-audio・display_local) と境界の生成器 (Lua・MicroPython・WASM) に入れる。指示書は instruction_s3c1.md
+
+### C1. 1 つのアプリの追加の canvas が 2 枚まで (rpg_demo 第2段、2026-12-14)
+
+- 現状: `FMRB_APP_MAX_EXTRA_CANVAS` 2 (fmrb_app.h)。3 枚目は `Extra canvas limit reached (2)`。
+  rpg_demo は地図の canvas と、窓をまとめた canvas で 2 枚を使い切っている
+- 決定 (2026-12-14 ユーザ): Modern だけ 4 枚に。Retro は 2 枚のまま (WROVER は canvas 1 枚ごとに画面分の画素を 2 つ持つ)
+
 ### J1. JSON.parse が日本語を含む文字列で遅い (参考、上流) — 上流で解消済み
 
 - 現状: picoruby-json (picoruby の mrbgem、Ruby で書かれている) は `String#[]` で 1 文字ずつ進む。
@@ -145,7 +157,7 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
 
 ## スコープ
 
-- 含む: S1・S2・T1〜T4・D1・J1 (J1 は上流で解消済みと確かめた)
+- 含む: S1・S2・S3・T1〜T4・C1・D1・J1 (J1 は上流で解消済みと確かめた)
 - 含まない: TileMap の形式の変更 (詰めた形の版 1 のまま)、地図エディタ
 
 ## 受け入れ条件
