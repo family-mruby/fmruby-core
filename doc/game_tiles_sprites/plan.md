@@ -31,10 +31,8 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
    rpg_demo の回り道がそのまま消える
 3. D1: 2 のついでに .rbs を直す。コマの上限を超えたときのエラーに数を入れる
    (P4 の `display_local_sprite.cpp` と graphics-audio の両方)
-4. S2: 案 A か案 B かを決めてから。つなぎとして、graphics-audio の `SPRITE_MAX_IMAGES` を
-   P4 と同じ 160 に上げる案がある (表の 1 行は小さく、画素は絵ごとに取る)。
-   Retro も同じ graphics-audio なので、Retro の記憶で確かめてから。
-   上げると、実行環境で作るアプリが P4 より先に 64 枚に当たる食い違いが消える
+4. S2: 案 A と案 B の両方をやる (2026-12-14 ユーザ決定)。案 B で上限を上げるのは Modern だけで、
+   Retro は今の 64 枚・8 コマのまま。指示書は instruction_s2.md
 5. J1: `doc/reference/picoruby_upstream_pr_candidates.md` に 1 項目足すだけ
 
 ## 見つかったことと案
@@ -75,6 +73,8 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
   (36,0,0) にしている。直れば、絵の黒をそのまま使える
 
 ### S2. スプライトの絵の数 (sim・Retro は全体で 64 枚、P4 は 160 枚) と、1 体のコマが 8 枚まで
+
+- 決定 (2026-12-14 ユーザ): 案 A と案 B の両方。案 B は Modern だけ (Retro は今のまま)
 
 - 現状: sim・Retro は `SPRITE_MAX_IMAGES` 64 (graphics-audio の sprite_manager.h、全アプリとデスクトップで共有)。
   P4 は `DISPLAY_LOCAL_MAX_SPRITE_IMAGES` 160・`DISPLAY_LOCAL_MAX_SPRITE_INSTANCES` 320
@@ -143,6 +143,10 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
 ## スコープ
 
 - 含む: S1・S2・T1〜T4・D1。J1 は上流への提案を書くところまで
+- 含まない (別の企画の構想として残す): アプリが動く機械の条件を .app.toml で言う属性。
+  今あるのは `app_env = ["retro", "modern"]` (ストアのアプリが書き、ストアが機種で絞る) と
+  `large_memory = 1`。足す候補は、要る解像度 (Modern の 640x360 が要る、など) と要るヒープの大きさ。
+  S2 で上限が機種ごとに違うようになるので、「Modern の上限に頼るアプリ」を言える形があるとよい
 - 含まない: TileMap の形式の変更 (詰めた形の版 1 のまま)、地図エディタ
 
 ## 受け入れ条件
@@ -154,6 +158,4 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
 
 ## 未確定事項
 
-- S2 を案 A (矩形) にするか案 B (上限を上げる) にするか。つなぎで sim・Retro の上限を 160 に上げるか
-- S1 の原因 (色の型の変換か、ほかか) は、確かめてから決める
 - TileRing の `clear_color` を既定で入れるか (入れると、押すたびに塗りの命令が 1 つ増える)
