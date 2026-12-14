@@ -2488,6 +2488,7 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
         if (size < sizeof(fmrb_link_graphics_delete_canvas_t)) break;
         const auto *cmd = (const fmrb_link_graphics_delete_canvas_t *)data;
         display_local_video_canvas_gone(cmd->canvas_id);
+        display_local_mask_free_canvas(cmd->canvas_id);
         p4_canvas_t *c = canvas_find(cmd->canvas_id);
         if (c) canvas_free(c);
         // An app that dies in the high-resolution mode takes its canvas with

@@ -376,6 +376,21 @@ void display_local_mask_delete(uint16_t mask_id) {
     mask_destroy(mask_find(mask_id));
 }
 
+// Every mask made for a canvas goes with the canvas (as graphics-audio's
+// mask_store_free_for_canvas): an app that exits without delete_mask would
+// otherwise keep its slots, and after a few runs the pool of
+// DISPLAY_LOCAL_MAX_MASKS is full and create_mask fails.
+int display_local_mask_free_canvas(uint16_t canvas_id) {
+    int n = 0;
+    for (int i = 0; i < DISPLAY_LOCAL_MAX_MASKS; i++) {
+        if (g_masks[i].in_use && g_masks[i].canvas_id == canvas_id) {
+            mask_destroy(&g_masks[i]);
+            n++;
+        }
+    }
+    return n;
+}
+
 void display_local_mask_blit(uint16_t mask_id,
                            lgfx::LGFX_Sprite *src_sprite,
                            lgfx::LGFX_Sprite *dst_sprite,

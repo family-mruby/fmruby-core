@@ -94,6 +94,8 @@ void display_local_mask_data(uint16_t mask_id,
                            uint32_t offset);
 
 void display_local_mask_delete(uint16_t mask_id);
+/* Free every mask made for canvas_id (the canvas is going away); how many. */
+int display_local_mask_free_canvas(uint16_t canvas_id);
 
 // Blit src_sprite → dst_sprite at (x, y) using the 1bpp mask.
 void display_local_mask_blit(uint16_t mask_id,
