@@ -96,7 +96,7 @@ draw_line 1 145 278 145 #60
 fill_rect 1 148 278 31 #FF
 fill_rect 1 179 269 9 #FF
 text 3 148 "v1.2.0 tool" #00 bg=#FF defaultx1
-text 3 158 "A clock with an alarm" #00 bg=#FF defaultx1
+textm 3 158 "目覚まし付きの時計" #00 bg=#FF x1
 text 3 168 "3 apps - retro" #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
@@ -115,12 +115,8 @@ text 21 68 "An application with a very long name indee" #00 bg=#FF defaultx1
 fill_rect 1 148 278 31 #FF
 fill_rect 1 179 269 9 #FF
 text 3 148 "v10.20.30 game" #00 bg=#FF defaultx1
-text 3 158 "A description that goes on and on past the edg" #00 bg=#FF defaultx1
+textm 3 158 "Window の端を越えてずっと続く説明文がここに入ります" #00 bg=#FF x1
 text 3 168 "3 apps - retro" #00 bg=#FF defaultx1
 present
-== update 1/6
-== update 2/6
-== update 3/6
-== update 4/6
-== update 5/6
-== update 6/6
+== update 1/2
+== update 2/2

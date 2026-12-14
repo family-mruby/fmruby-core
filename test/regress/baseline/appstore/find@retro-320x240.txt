@@ -54,7 +54,7 @@ fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
 gfxblock 2 again
 present
-== update 1/6
+== update 1/2
 fill_rect 1 11 278 178 #FF
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
@@ -96,14 +96,10 @@ draw_line 1 145 278 145 #60
 fill_rect 1 148 278 31 #FF
 fill_rect 1 179 269 9 #FF
 text 3 148 "v1.2.0 tool" #00 bg=#FF defaultx1
-text 3 158 "A clock with an alarm" #00 bg=#FF defaultx1
+textm 3 158 "A clock with an alarm" #00 bg=#FF x1
 text 3 168 "3 apps - retro" #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
 gfxblock 2 again
 present
-== update 2/6
-== update 3/6
-== update 4/6
-== update 5/6
-== update 6/6
+== update 2/2

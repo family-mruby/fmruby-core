@@ -88,7 +88,7 @@ draw_line 1 145 278 145 #60
 fill_rect 1 148 278 31 #FF
 fill_rect 1 179 269 9 #FF
 text 3 148 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
-text 3 158 "An app in directories" #00 bg=#FF defaultx1
+textm 3 158 "An app in directories" #00 bg=#FF x1
 text 3 168 "1 apps - retro" #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
@@ -128,7 +128,7 @@ draw_line 1 145 278 145 #60
 fill_rect 1 148 278 31 #FF
 fill_rect 1 179 269 9 #FF
 text 3 148 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
-text 3 158 "An app in directories" #00 bg=#FF defaultx1
+textm 3 158 "An app in directories" #00 bg=#FF x1
 text 3 168 "getting 1/5..." #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
@@ -169,7 +169,7 @@ draw_line 1 145 278 145 #60
 fill_rect 1 148 278 31 #FF
 fill_rect 1 179 269 9 #FF
 text 3 148 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
-text 3 158 "An app in directories" #00 bg=#FF defaultx1
+textm 3 158 "An app in directories" #00 bg=#FF x1
 text 3 168 "getting 2/5..." #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
@@ -210,7 +210,7 @@ draw_line 1 145 278 145 #60
 fill_rect 1 148 278 31 #FF
 fill_rect 1 179 269 9 #FF
 text 3 148 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
-text 3 158 "An app in directories" #00 bg=#FF defaultx1
+textm 3 158 "An app in directories" #00 bg=#FF x1
 text 3 168 "getting 3/5..." #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
@@ -251,7 +251,7 @@ draw_line 1 145 278 145 #60
 fill_rect 1 148 278 31 #FF
 fill_rect 1 179 269 9 #FF
 text 3 148 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
-text 3 158 "An app in directories" #00 bg=#FF defaultx1
+textm 3 158 "An app in directories" #00 bg=#FF x1
 text 3 168 "getting 4/5..." #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
@@ -292,7 +292,7 @@ draw_line 1 145 278 145 #60
 fill_rect 1 148 278 31 #FF
 fill_rect 1 179 269 9 #FF
 text 3 148 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
-text 3 158 "An app in directories" #00 bg=#FF defaultx1
+textm 3 158 "An app in directories" #00 bg=#FF x1
 text 3 168 "getting 5/5..." #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
@@ -333,7 +333,7 @@ draw_line 1 145 278 145 #60
 fill_rect 1 148 278 31 #FF
 fill_rect 1 179 269 9 #FF
 text 3 148 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
-text 3 158 "An app in directories" #00 bg=#FF defaultx1
+textm 3 158 "An app in directories" #00 bg=#FF x1
 text 3 168 "the files do not match the list (e9611787 vs 0" #00 bg=#FF defaultx1
 text 3 178 "0000000)" #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
