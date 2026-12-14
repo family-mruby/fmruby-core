@@ -93,7 +93,7 @@ Ruby (および Lua / BASIC / MicroPython) で書いたアプリを、Web で公
 | `app_id` | 要 | 一覧の中で一意。`[a-z0-9_]{1,31}`。変更不可 |
 | `app_version` | 要 | `<数>.<数>.<数>` |
 | `app_author` | 要 | 作者 |
-| `app_description` | 要 | 一行の説明 |
+| `app_description` | 要 | 説明 (店は 2 行に折り返して出し、入らない分は切る) |
 | `app_description_ja` | — | 日本語の説明 |
 | `app_category` | 要 | `game` `tool` `demo` `education` `media` `iot` `other` |
 | `app_env` | 要 | 動くと分かっている環境 (7 節) |

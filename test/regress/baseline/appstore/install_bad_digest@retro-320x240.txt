@@ -43,11 +43,11 @@ fill_rect 71 31 66 16 #60
 draw_rect 71 31 66 16 #60
 textm 86 35 "Remove" #FF x1
 present
-fill_rect 1 56 278 87 #FF
+fill_rect 1 56 278 77 #FF
 text 3 58 "(nothing yet)" #00 defaultx1
 draw_line 1 51 278 51 #60
-draw_line 1 145 278 145 #60
-fill_rect 1 148 278 31 #FF
+draw_line 1 135 278 135 #60
+fill_rect 1 138 278 41 #FF
 fill_rect 1 179 269 9 #FF
 text 3 168 "fetching the list..." #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
@@ -82,13 +82,13 @@ fill_rect 1 56 278 11 #FF
 text 3 57 ">" #00 bg=#FF defaultx1
 text 11 57 "^" #00 bg=#FF defaultx1
 text 21 57 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 67 278 76 #FF
+fill_rect 1 67 278 66 #FF
 draw_line 1 51 278 51 #60
-draw_line 1 145 278 145 #60
-fill_rect 1 148 278 31 #FF
+draw_line 1 135 278 135 #60
+fill_rect 1 138 278 41 #FF
 fill_rect 1 179 269 9 #FF
-text 3 148 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
-textm 3 158 "An app in directories" #00 bg=#FF x1
+text 3 138 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
+textm 3 148 "An app in directories" #00 bg=#FF x1
 text 3 168 "1 apps - retro" #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
@@ -122,13 +122,13 @@ fill_rect 1 56 278 11 #FF
 text 3 57 ">" #00 bg=#FF defaultx1
 text 11 57 "^" #00 bg=#FF defaultx1
 text 21 57 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 67 278 76 #FF
+fill_rect 1 67 278 66 #FF
 draw_line 1 51 278 51 #60
-draw_line 1 145 278 145 #60
-fill_rect 1 148 278 31 #FF
+draw_line 1 135 278 135 #60
+fill_rect 1 138 278 41 #FF
 fill_rect 1 179 269 9 #FF
-text 3 148 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
-textm 3 158 "An app in directories" #00 bg=#FF x1
+text 3 138 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
+textm 3 148 "An app in directories" #00 bg=#FF x1
 text 3 168 "getting 1/5..." #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
@@ -163,13 +163,13 @@ fill_rect 1 56 278 11 #FF
 text 3 57 ">" #00 bg=#FF defaultx1
 text 11 57 "^" #00 bg=#FF defaultx1
 text 21 57 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 67 278 76 #FF
+fill_rect 1 67 278 66 #FF
 draw_line 1 51 278 51 #60
-draw_line 1 145 278 145 #60
-fill_rect 1 148 278 31 #FF
+draw_line 1 135 278 135 #60
+fill_rect 1 138 278 41 #FF
 fill_rect 1 179 269 9 #FF
-text 3 148 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
-textm 3 158 "An app in directories" #00 bg=#FF x1
+text 3 138 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
+textm 3 148 "An app in directories" #00 bg=#FF x1
 text 3 168 "getting 2/5..." #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
@@ -204,13 +204,13 @@ fill_rect 1 56 278 11 #FF
 text 3 57 ">" #00 bg=#FF defaultx1
 text 11 57 "^" #00 bg=#FF defaultx1
 text 21 57 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 67 278 76 #FF
+fill_rect 1 67 278 66 #FF
 draw_line 1 51 278 51 #60
-draw_line 1 145 278 145 #60
-fill_rect 1 148 278 31 #FF
+draw_line 1 135 278 135 #60
+fill_rect 1 138 278 41 #FF
 fill_rect 1 179 269 9 #FF
-text 3 148 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
-textm 3 158 "An app in directories" #00 bg=#FF x1
+text 3 138 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
+textm 3 148 "An app in directories" #00 bg=#FF x1
 text 3 168 "getting 3/5..." #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
@@ -245,13 +245,13 @@ fill_rect 1 56 278 11 #FF
 text 3 57 ">" #00 bg=#FF defaultx1
 text 11 57 "^" #00 bg=#FF defaultx1
 text 21 57 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 67 278 76 #FF
+fill_rect 1 67 278 66 #FF
 draw_line 1 51 278 51 #60
-draw_line 1 145 278 145 #60
-fill_rect 1 148 278 31 #FF
+draw_line 1 135 278 135 #60
+fill_rect 1 138 278 41 #FF
 fill_rect 1 179 269 9 #FF
-text 3 148 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
-textm 3 158 "An app in directories" #00 bg=#FF x1
+text 3 138 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
+textm 3 148 "An app in directories" #00 bg=#FF x1
 text 3 168 "getting 4/5..." #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
@@ -286,13 +286,13 @@ fill_rect 1 56 278 11 #FF
 text 3 57 ">" #00 bg=#FF defaultx1
 text 11 57 "^" #00 bg=#FF defaultx1
 text 21 57 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 67 278 76 #FF
+fill_rect 1 67 278 66 #FF
 draw_line 1 51 278 51 #60
-draw_line 1 145 278 145 #60
-fill_rect 1 148 278 31 #FF
+draw_line 1 135 278 135 #60
+fill_rect 1 138 278 41 #FF
 fill_rect 1 179 269 9 #FF
-text 3 148 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
-textm 3 158 "An app in directories" #00 bg=#FF x1
+text 3 138 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
+textm 3 148 "An app in directories" #00 bg=#FF x1
 text 3 168 "getting 5/5..." #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
@@ -327,13 +327,13 @@ fill_rect 1 56 278 11 #FF
 text 3 57 ">" #00 bg=#FF defaultx1
 text 11 57 "^" #00 bg=#FF defaultx1
 text 21 57 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 67 278 76 #FF
+fill_rect 1 67 278 66 #FF
 draw_line 1 51 278 51 #60
-draw_line 1 145 278 145 #60
-fill_rect 1 148 278 31 #FF
+draw_line 1 135 278 135 #60
+fill_rect 1 138 278 41 #FF
 fill_rect 1 179 269 9 #FF
-text 3 148 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
-textm 3 158 "An app in directories" #00 bg=#FF x1
+text 3 138 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
+textm 3 148 "An app in directories" #00 bg=#FF x1
 text 3 168 "the files do not match the list (e9611787 vs 0" #00 bg=#FF defaultx1
 text 3 178 "0000000)" #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5

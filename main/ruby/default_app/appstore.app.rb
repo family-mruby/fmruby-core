@@ -322,8 +322,17 @@ class AppStoreApp < FmrbApp
     top_rule_y + 5
   end
 
+  # The area under the list: a head line, the description on two lines and
+  # the note on two.
+  DETAIL_H = 51
+
   def detail_y
-    @user_area_height - 41
+    @user_area_height - DETAIL_H
+  end
+
+  # Where the note's two lines start, on the list and on the sources face.
+  def note_y
+    detail_y + 30
   end
 
   # A rule between the list and what is written about the selection, so the
@@ -484,7 +493,7 @@ class AppStoreApp < FmrbApp
     draw_url_lines
     cols = area_w / 6
     note = @note.to_s
-    dy = detail_y + 20
+    dy = note_y
     @gfx.fill_rect(0, dy, w - resize_corner, 20, theme_bg)
     @gfx.draw_text(2, dy, note[0, cols].to_s, theme_fg, theme_bg)
     rest = note.length > cols ? note[cols, (w - resize_corner - 2) / 6].to_s : ""
@@ -657,7 +666,7 @@ class AppStoreApp < FmrbApp
     # rows stop short of it, and so does the note's second line, which runs
     # there.
     corner = resize_corner
-    top = 40 - corner
+    top = DETAIL_H - 1 - corner
     @gfx.fill_rect(x, y, w, top, theme_bg)
     @gfx.fill_rect(x, y + top, w - corner, corner, theme_bg) if corner > 0
     a = current
@@ -679,16 +688,18 @@ class AppStoreApp < FmrbApp
       # description in the same dim colour; Install still works.
       desc = description(a)
       line = why || (unchecked_here?(a) ? "not checked on #{@env}: #{desc}" : desc)
-      @gfx.draw_text(x + 2, y + 10, fit_text(line.to_s, w - 4),
-                     (why || unchecked_here?(a)) ? theme_border : theme_fg, theme_bg, mixed: true)
+      colour = (why || unchecked_here?(a)) ? theme_border : theme_fg
+      first, second = wrap_text(line.to_s, w - 4)
+      @gfx.draw_text(x + 2, y + 10, first, colour, theme_bg, mixed: true)
+      @gfx.draw_text(x + 2, y + 20, second, colour, theme_bg, mixed: true)
     end
     # Two lines for the note: the useful ones are failures, and a failure
     # explains itself in more characters than a 280 px window holds.
     note = @note.to_s
-    @gfx.draw_text(x + 2, y + 20, note[0, cols].to_s, theme_fg, theme_bg)
+    @gfx.draw_text(x + 2, note_y, note[0, cols].to_s, theme_fg, theme_bg)
     last_cols = (w - corner - 2) / 6
     rest = note.length > cols ? note[cols, last_cols].to_s : ""
-    @gfx.draw_text(x + 2, y + 30, rest, theme_fg, theme_bg)
+    @gfx.draw_text(x + 2, note_y + 10, rest, theme_fg, theme_bg)
   end
 
   # The app's one line in the language shown: description_ja when the
@@ -699,6 +710,19 @@ class AppStoreApp < FmrbApp
       return ja unless ja.empty?
     end
     a["description"].to_s
+  end
+
+  # text on two lines of px pixels. ASCII text breaks after a space when one
+  # is in the first line's second half (between words); text with Japanese
+  # in it breaks where the line is full, as Japanese is written. The second
+  # line is cut where it is full.
+  def wrap_text(text, px)
+    first = fit_text(text, px)
+    return [first, ""] if first.length >= text.length
+    cut = first.length
+    sp = text.bytesize == text.length ? first.rindex(" ") : nil
+    cut = sp + 1 if sp && sp >= first.length / 2
+    [text[0, cut].to_s.rstrip, fit_text(text[cut, text.length - cut].to_s.lstrip, px)]
   end
 
   # As much of text as fits in px pixels, drawn mixed (ASCII 6 px, other

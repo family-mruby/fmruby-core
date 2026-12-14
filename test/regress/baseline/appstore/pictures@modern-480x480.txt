@@ -46,11 +46,11 @@ fill_rect 141 31 66 16 #60
 draw_rect 141 31 66 16 #60
 textm 150 35 "Pictures" #FF x1
 present
-fill_rect 1 56 278 87 #FF
+fill_rect 1 56 278 77 #FF
 text 3 58 "(nothing yet)" #00 defaultx1
 draw_line 1 51 278 51 #60
-draw_line 1 145 278 145 #60
-fill_rect 1 148 278 31 #FF
+draw_line 1 135 278 135 #60
+fill_rect 1 138 278 41 #FF
 fill_rect 1 179 269 9 #FF
 text 3 168 "fetching the list..." #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
@@ -96,13 +96,13 @@ fill_rect 1 78 278 11 #FF
 text 3 79 " " #00 bg=#FF defaultx1
 text 11 79 " " #00 bg=#FF defaultx1
 text 21 79 "Blocks v0.9.1" #00 bg=#FF defaultx1
-fill_rect 1 89 278 54 #FF
+fill_rect 1 89 278 44 #FF
 draw_line 1 51 278 51 #60
-draw_line 1 145 278 145 #60
-fill_rect 1 148 278 31 #FF
+draw_line 1 135 278 135 #60
+fill_rect 1 138 278 41 #FF
 fill_rect 1 179 269 9 #FF
-text 3 148 "v1.2.0 tool" #00 bg=#FF defaultx1
-textm 3 158 "A clock with an alarm" #00 bg=#FF x1
+text 3 138 "v1.2.0 tool" #00 bg=#FF defaultx1
+textm 3 148 "A clock with an alarm" #00 bg=#FF x1
 text 3 168 "3 apps - modern" #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
@@ -206,13 +206,13 @@ fill_rect 1 78 278 11 #FF
 text 3 79 " " #00 bg=#FF defaultx1
 text 11 79 " " #00 bg=#FF defaultx1
 text 21 79 "Blocks v0.9.1" #00 bg=#FF defaultx1
-fill_rect 1 89 278 54 #FF
+fill_rect 1 89 278 44 #FF
 draw_line 1 51 278 51 #60
-draw_line 1 145 278 145 #60
-fill_rect 1 148 278 31 #FF
+draw_line 1 135 278 135 #60
+fill_rect 1 138 278 41 #FF
 fill_rect 1 179 269 9 #FF
-text 3 148 "v1.2.0 tool" #00 bg=#FF defaultx1
-textm 3 158 "A clock with an alarm" #00 bg=#FF x1
+text 3 138 "v1.2.0 tool" #00 bg=#FF defaultx1
+textm 3 148 "A clock with an alarm" #00 bg=#FF x1
 text 3 168 "3 apps - modern" #00 bg=#FF defaultx1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
