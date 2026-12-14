@@ -1,6 +1,6 @@
 # ゲーム向けのタイルとスプライトの改善
 
-> 状態: 構想 | 更新: 2026-12-14 | 見下ろし型 RPG (family-mruby-apps の rpg_demo) を TileMap・TileRing・スプライトで作って当たった本体の制限と、その改善案
+> 状態: 進行中 | 更新: 2026-12-14 | 見下ろし型 RPG (family-mruby-apps の rpg_demo) を TileMap・TileRing・スプライトで作って当たった本体の制限と、その改善案
 
 ## 目的
 
@@ -27,12 +27,11 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
 
 1. S1 透過色: 済 (2026-12-14)。原因は display_local だけで、sim (graphics-audio) には無かった。
    下の S1 の「確かめた結果」
-2. T1〜T4: `fmrb-tilemap.rb` だけで済み、描画の実装に触らないので、sim と P4 で同じに効く。
-   rpg_demo の回り道がそのまま消える
-3. D1: 2 のついでに .rbs を直す。コマの上限を超えたときのエラーに数を入れる
-   (P4 の `display_local_sprite.cpp` と graphics-audio の両方)
-4. S2: 案 A と案 B の両方をやる (2026-12-14 ユーザ決定)。案 B で上限を上げるのは Modern だけで、
-   Retro は今の 64 枚・8 コマのまま。指示書は instruction_s2.md
+2. T1〜T4: 済 (2026-12-14、report/t.md)。sim の Modern と P4-Nano で試験アプリ tile_ring_redraw を確認。
+   TileRing の `clear_color` は既定 0 で塗る (費用は 1 マス約 0.044 ms、見え方の変わるアプリは無かった)
+3. D1: 済 (同)。ただし `set_viewport` は Linux の sim (graphics-audio) では効かないと分かった。
+   効くのは display_local (Modern の ESP32・Linux 版・ブラウザ版)。sim で試せるようにするかは未確定事項
+4. S2: 済 (2026-12-14、report/s2.md)。案 A と案 B の両方、案 B は Modern だけ (ユーザ決定)
 5. J1: 済 (2026-12-14)。上流で解消済みだった。下の J1
 
 ## 見つかったことと案
@@ -157,4 +156,9 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
 
 ## 未確定事項
 
-- TileRing の `clear_color` を既定で入れるか (入れると、押すたびに塗りの命令が 1 つ増える)
+- `set_viewport` を Linux の sim でも効かせるか。graphics-audio に SET_CANVAS_VIEWPORT を足すか、
+  描画側の能力 (`fmrb_host_display_caps`) を FmrbConst に出してアプリが分けられるようにするか (report/t.md)
+- 「実行環境」の取り違え: family-mruby-apps の runtime は Linux 版 (display_local) で、fmruby-core の sim
+  (graphics-audio) ではない。上の S1 と D1 の見立てはどちらもこれで外れた。スプライトの絵の上限も、
+  runtime は P4 と同じ (3.5.3 で 160 枚)
+- report/t.md の残件: sim を上げた直後の最初の 1 回だけ、輪 A の 1 マスが前の絵のままだった (再現せず)
