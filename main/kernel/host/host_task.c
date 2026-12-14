@@ -313,7 +313,14 @@ static int init_gfx_audio(void)
             .height = conf->display_height,
             .color_depth = 8,  // RGB332
             .margin_x = conf->display_margin_x,
-            .margin_y = conf->display_margin_y
+            .margin_y = conf->display_margin_y,
+            // The display side picks the sprite limits of this family
+            // (graphics-audio's Linux build serves both simulators).
+#if defined(FMRB_HW_FAMILY_MODERN)
+            .flags = FMRB_LINK_DISPLAY_INIT_MODERN
+#else
+            .flags = 0
+#endif
         };
 
         FMRB_LOGI(TAG, "Sending display initialization to host: %dx%d, %d-bit",
@@ -858,6 +865,18 @@ static int gfx_cmd_to_batch_entry(const gfx_cmd_t *cmd,
                 .frame_index = cmd->params.sprite_instance_set_frame.frame_index
             };
             *sub_cmd_out = FMRB_LINK_GFX_SPRITE_INSTANCE_SET_FRAME;
+            memcpy(payload_buf, &c, sizeof(c));
+            return sizeof(c);
+        }
+        case GFX_CMD_SET_SPRITE_SOURCE: {
+            fmrb_link_graphics_set_sprite_source_t c = {
+                .instance_id = cmd->params.set_sprite_source.instance_id,
+                .x = cmd->params.set_sprite_source.x,
+                .y = cmd->params.set_sprite_source.y,
+                .w = cmd->params.set_sprite_source.w,
+                .h = cmd->params.set_sprite_source.h
+            };
+            *sub_cmd_out = FMRB_LINK_GFX_SET_SPRITE_SOURCE;
             memcpy(payload_buf, &c, sizeof(c));
             return sizeof(c);
         }

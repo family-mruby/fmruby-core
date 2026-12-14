@@ -536,6 +536,20 @@ void fmrb_gfx_cmd_sprite_instance_set_frame(gfx_cmd_t *cmd,
     cmd->params.sprite_instance_set_frame.frame_index = frame_index;
 }
 
+void fmrb_gfx_cmd_set_sprite_source(gfx_cmd_t *cmd,
+                                    fmrb_canvas_handle_t canvas_id,
+                                    uint16_t instance_id,
+                                    int16_t x, int16_t y,
+                                    uint16_t w, uint16_t h)
+{
+    cmd_begin(cmd, GFX_CMD_SET_SPRITE_SOURCE, canvas_id);
+    cmd->params.set_sprite_source.instance_id = instance_id;
+    cmd->params.set_sprite_source.x = x;
+    cmd->params.set_sprite_source.y = y;
+    cmd->params.set_sprite_source.w = w;
+    cmd->params.set_sprite_source.h = h;
+}
+
 void fmrb_gfx_cmd_delete_all_sprites(gfx_cmd_t *cmd,
                                      fmrb_canvas_handle_t canvas_id)
 {

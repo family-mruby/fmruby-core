@@ -5,6 +5,7 @@
 #include "fmrb_msg.h"
 #include "fmrb_gfx.h"
 #include "fmrb_rtos.h"
+#include "fmrb_link_protocol.h"  // FMRB_SPRITE_MAX_FRAMES
 
 #ifdef __cplusplus
 extern "C" {
@@ -91,7 +92,9 @@ typedef enum {
     // before and after it that read the image.
     GFX_CMD_SPRITE_IMAGE_DATA,   // Async
     // A sprite image's colour key set again after it was made.
-    GFX_CMD_SET_SPRITE_IMAGE_TRANSPARENT  // Async
+    GFX_CMD_SET_SPRITE_IMAGE_TRANSPARENT, // Async
+    // Which rect of its image a sprite instance shows (w or h 0: all of it).
+    GFX_CMD_SET_SPRITE_SOURCE             // Async
 } gfx_cmd_type_t;
 
 // Graphics command structure
@@ -245,10 +248,15 @@ typedef struct {
             uint16_t instance_id;
             uint8_t frame_index;
         } sprite_instance_set_frame;
+        struct {
+            uint16_t instance_id;
+            int16_t x, y;
+            uint16_t w, h;
+        } set_sprite_source;
         // delete_all_sprites uses cmd->canvas_id only — no extra params.
         struct {
             uint8_t frame_count;
-            uint16_t image_ids[8];
+            uint16_t image_ids[FMRB_SPRITE_MAX_FRAMES];
             int16_t x, y;
             int16_t z_order;
         } create_sprite_instance;

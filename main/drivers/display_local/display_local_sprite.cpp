@@ -54,7 +54,7 @@ uint16_t display_local_sprite_image_create(uint16_t canvas_id,
         if (!g_images[i].in_use) { slot = &g_images[i]; break; }
     }
     if (!slot) {
-        FMRB_LOGE(TAG, "Sprite image pool full");
+        FMRB_LOGE(TAG, "Sprite image pool full (%d images)", DISPLAY_LOCAL_MAX_SPRITE_IMAGES);
         return 0;
     }
 
@@ -151,6 +151,9 @@ typedef struct {
     int16_t  x, y;
     int16_t  z_order;
     bool     visible;
+    // The rect of the image shown (SET_SPRITE_SOURCE); src_w 0: the whole image.
+    int16_t  src_x, src_y;
+    uint16_t src_w, src_h;
 } p4_sprite_instance_t;
 
 FMRB_EXT_RAM_BSS_ATTR static p4_sprite_instance_t g_instances[DISPLAY_LOCAL_MAX_SPRITE_INSTANCES];
@@ -178,7 +181,8 @@ uint16_t display_local_sprite_instance_create(uint16_t canvas_id,
                                             int16_t x, int16_t y,
                                             int16_t z_order) {
     if (frame_count == 0 || frame_count > FMRB_SPRITE_MAX_FRAMES) {
-        FMRB_LOGE(TAG, "Instance create: invalid frame_count=%u", frame_count);
+        FMRB_LOGE(TAG, "Instance create: frame_count %u not in 1..%d", frame_count,
+                  FMRB_SPRITE_MAX_FRAMES);
         return 0;
     }
 
@@ -187,7 +191,7 @@ uint16_t display_local_sprite_instance_create(uint16_t canvas_id,
         if (!g_instances[i].in_use) { slot = &g_instances[i]; break; }
     }
     if (!slot) {
-        FMRB_LOGE(TAG, "Sprite instance pool full");
+        FMRB_LOGE(TAG, "Sprite instance pool full (%d instances)", DISPLAY_LOCAL_MAX_SPRITE_INSTANCES);
         return 0;
     }
 
@@ -203,6 +207,8 @@ uint16_t display_local_sprite_instance_create(uint16_t canvas_id,
     slot->y             = y;
     slot->z_order       = z_order;
     slot->visible       = true;
+    slot->src_x = slot->src_y = 0;
+    slot->src_w = slot->src_h = 0;
     memcpy(slot->image_ids, image_ids, sizeof(uint16_t) * frame_count);
 
     // One line per sprite instance, and a game makes them by the dozen while
@@ -233,6 +239,17 @@ void display_local_sprite_instance_set_visible(uint16_t instance_id, bool visibl
 void display_local_sprite_instance_set_frame(uint16_t instance_id, uint8_t frame_index) {
     p4_sprite_instance_t *inst = instance_find(instance_id);
     if (inst && frame_index < inst->frame_count) inst->current_frame = frame_index;
+}
+
+void display_local_sprite_instance_set_source(uint16_t instance_id, int16_t x, int16_t y,
+                                              uint16_t w, uint16_t h) {
+    p4_sprite_instance_t *inst = instance_find(instance_id);
+    if (!inst) return;
+    bool whole = (w == 0 || h == 0);
+    inst->src_x = whole ? 0 : x;
+    inst->src_y = whole ? 0 : y;
+    inst->src_w = whole ? 0 : w;
+    inst->src_h = whole ? 0 : h;
 }
 
 void display_local_sprite_delete_all_for_canvas(uint16_t canvas_id) {
@@ -277,8 +294,35 @@ void display_local_sprite_composite(uint16_t canvas_id,
         p4_sprite_image_t *img = image_find(inst->image_ids[inst->current_frame]);
         if (!img || !img->sprite) continue;
 
-        int16_t dx = inst->x + offset_x;
-        int16_t dy = inst->y + offset_y;
+        int32_t dx = inst->x + offset_x;
+        int32_t dy = inst->y + offset_y;
+
+        // A source rect: the image is pushed so that the rect's top-left
+        // lands on the instance position, under a clip of the rect (cut to
+        // the image) within the clip the caller set. pushSprite clips before
+        // it copies, so only the rect's pixels are read.
+        bool sub = (inst->src_w > 0 && inst->src_h > 0);
+        int32_t ox = 0, oy = 0, ow = 0, oh = 0;
+        if (sub) {
+            int32_t sx0 = inst->src_x, sy0 = inst->src_y;
+            int32_t sx1 = sx0 + inst->src_w, sy1 = sy0 + inst->src_h;
+            if (sx0 < 0) sx0 = 0;
+            if (sy0 < 0) sy0 = 0;
+            if (sx1 > img->width) sx1 = img->width;
+            if (sy1 > img->height) sy1 = img->height;
+            if (sx1 <= sx0 || sy1 <= sy0) continue;  // nothing of the image in it
+            int32_t px = dx - inst->src_x, py = dy - inst->src_y;  // where the image goes
+            int32_t cx0 = px + sx0, cy0 = py + sy0, cx1 = px + sx1, cy1 = py + sy1;
+            target->getClipRect(&ox, &oy, &ow, &oh);
+            if (cx0 < ox) cx0 = ox;
+            if (cy0 < oy) cy0 = oy;
+            if (cx1 > ox + ow) cx1 = ox + ow;
+            if (cy1 > oy + oh) cy1 = oy + oh;
+            if (cx1 <= cx0 || cy1 <= cy0) continue;  // all of it outside the clip
+            target->setClipRect(cx0, cy0, cx1 - cx0, cy1 - cy0);
+            dx = px;
+            dy = py;
+        }
         if (img->use_transparent) {
             // The key is an RGB332 value, as the pixels were written; passed
             // as uint32_t LovyanGFX would read it as RGB888, so 0x01 became
@@ -289,6 +333,7 @@ void display_local_sprite_composite(uint16_t canvas_id,
         } else {
             img->sprite->pushSprite(target, dx, dy);
         }
+        if (sub) target->setClipRect(ox, oy, ow, oh);
     }
 }
 

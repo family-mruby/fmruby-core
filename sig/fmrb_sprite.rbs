@@ -41,6 +41,10 @@ class SpriteImage
   # 絵を作る (大きさはドット) <<en>> Make an image (the size is in pixels)
   #
   # **キーワード引数で呼ぶ** (上の形は型推論の都合)。
+  # 絵の数は端末全体で Modern 256 枚・Retro 64 枚まで (デスクトップとほかの
+  # アプリも合わせて。sim は模した機種の数)。作れないと RuntimeError で、
+  # 文に上限の数が出る。たくさんの絵は 1 枚のシートにまとめ、
+  # `SpriteInstance#source_rect=` で矩形を選ぶ。
   # ```ruby
   # img = SpriteImage.new(gfx,
   #       width: 16, height: 16,
@@ -49,7 +53,11 @@ class SpriteImage
   # ```
   # <<en>>
   # **Takes keyword arguments**; the signature is positional because the type
-  # engine has none.
+  # engine has none. The whole machine holds at most 256 images on Modern and
+  # 64 on Retro (the desktop and the other apps too; the simulator: those of
+  # the machine it stands in for). When one cannot be made it raises
+  # RuntimeError, whose message gives the limit. Put many pictures on one
+  # sheet and choose the rect with `SpriteInstance#source_rect=`.
   # ```ruby
   # img = SpriteImage.new(gfx,
   #       width: 16, height: 16,
@@ -201,7 +209,9 @@ class SpriteInstance
   #
   # images には SpriteImage を一枚渡すか、パラパラ漫画のように
   # 配列で何枚も渡します。何枚も渡したときは `frame=` で何枚目を
-  # 見せるかを決められます。
+  # 見せるかを決められます。こまは Modern 16 枚・Retro 8 枚まで
+  # (sim は模した機種の数)。超えると ArgumentError
+  # (`frame_count 9 > 8 (Retro)`)。
   #
   # ```ruby
   # img = SpriteImage.new(gfx, width: 16, height: 16)
@@ -211,7 +221,9 @@ class SpriteInstance
   # ```
   # <<en>>
   # Give images one SpriteImage, or an array of them like the frames of a
-  # flip book. With several, `frame=` says which one is shown.
+  # flip book. With several, `frame=` says which one is shown. Up to 16
+  # frames on Modern and 8 on Retro (the simulator: those of the machine it
+  # stands in for); more raise ArgumentError (`frame_count 9 > 8 (Retro)`).
   #
   # ```ruby
   # img = SpriteImage.new(gfx, width: 16, height: 16)
@@ -263,6 +275,41 @@ class SpriteInstance
   # ```
   def frame=: (Integer index) -> void
 
+  # 絵の一部の矩形だけを出す (nil で全体) <<en>> Show only a rect of the image (nil: all of it)
+  #
+  # [x, y, w, h] を渡すと、今のこまの絵のうちその矩形だけを、置いた位置に
+  # 出す。人の 4 向き × 2 歩を 1 枚のシートに並べ、歩くたびに矩形を替える
+  # と、絵 1 枚・こま 1 枚で済む (絵とこまの上限に当たらない)。矩形は絵の
+  # 中に切る。nil で絵の全体に戻る。`width`・`height` は矩形の大きさになる。
+  # 合成は次の `gfx.present` で走る。
+  # ```ruby
+  # sp = SpriteInstance.new(gfx, sheet,
+  #        x: 40, y: 80)
+  # sp.source_rect = [16 * step,
+  #   16 * dir, 16, 16]
+  # ```
+  # <<en>>
+  # Given [x, y, w, h], shows only that rect of the current frame's image, at
+  # the placed position. Lay a person's four directions by two steps on one
+  # sheet and change the rect at each step: one image and one frame (no limit
+  # is met). The rect is cut to the image. nil shows the whole image again.
+  # `width` and `height` become the rect's size. The compositing happens at
+  # the next `gfx.present`.
+  # ```ruby
+  # sp = SpriteInstance.new(gfx, sheet,
+  #        x: 40, y: 80)
+  # sp.source_rect = [16 * step,
+  #   16 * dir, 16, 16]
+  # ```
+  def source_rect=: (Array[Integer]? rect) -> void
+
+  # 出している矩形 (無ければ nil) <<en>> The rect shown, or nil
+  #
+  # ```ruby
+  # r = sp.source_rect
+  # ```
+  def source_rect: () -> Array[Integer]?
+
   # 見えているか <<en>> Whether it is shown
   #
   # ```ruby
@@ -284,14 +331,14 @@ class SpriteInstance
   # ```
   def y: () -> Integer
 
-  # 幅 (1 枚目の絵) <<en>> Width (of the first image)
+  # 幅 (1 枚目の絵か、出している矩形) <<en>> Width (of the first image, or the rect shown)
   #
   # ```ruby
   # right = sp.x + sp.width
   # ```
   def width: () -> Integer
 
-  # 高さ (1 枚目の絵) <<en>> Height (of the first image)
+  # 高さ (1 枚目の絵か、出している矩形) <<en>> Height (of the first image, or the rect shown)
   #
   # ```ruby
   # bottom = sp.y + sp.height

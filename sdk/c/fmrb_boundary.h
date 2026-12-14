@@ -51,7 +51,7 @@ extern "C" {
  * refuses an app that imports a function it lacks, before the app starts.
  */
 /** Hash of the function list and records; changes whenever one of them changes. */
-#define FMRB_ABI_HASH 0xe87c989au
+#define FMRB_ABI_HASH 0xf340f801u
 
 #define FMRB_BOUNDARY_ERR_FAILED (-1)
 #define FMRB_BOUNDARY_ERR_ARG    (-2)
@@ -1460,6 +1460,16 @@ int32_t fmrb_gfx_set_sprite_visible(int32_t gfx, int32_t instance_id, int32_t vi
  */
 FMRB_IMPORT("gfx_set_sprite_frame")
 int32_t fmrb_gfx_set_sprite_frame(int32_t gfx, int32_t instance_id, int32_t frame);
+
+/**
+ * 置いた絵に、絵の一部の矩形だけを出させる
+ * Show only a rect of a placed sprite's image
+ *
+ * Ruby: FmrbGfx#set_sprite_source(instance_id, x, y, w, h)
+ * @param gfx the FmrbGfx receiver number
+ */
+FMRB_IMPORT("gfx_set_sprite_source")
+int32_t fmrb_gfx_set_sprite_source(int32_t gfx, int32_t instance_id, int32_t x, int32_t y, int32_t w, int32_t h);
 
 /**
  * この canvas のスプライトを全部片づける

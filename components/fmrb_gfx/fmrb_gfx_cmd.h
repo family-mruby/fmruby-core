@@ -326,6 +326,13 @@ void fmrb_gfx_cmd_sprite_instance_set_frame(gfx_cmd_t *cmd,
                                             uint16_t instance_id,
                                             uint8_t frame_index);
 
+/** @brief Show only the rect (x, y, w, h) of a sprite instance's image (w or h 0: all of it). */
+void fmrb_gfx_cmd_set_sprite_source(gfx_cmd_t *cmd,
+                                    fmrb_canvas_handle_t canvas_id,
+                                    uint16_t instance_id,
+                                    int16_t x, int16_t y,
+                                    uint16_t w, uint16_t h);
+
 /** @brief Free every sprite instance on the canvas. */
 void fmrb_gfx_cmd_delete_all_sprites(gfx_cmd_t *cmd,
                                      fmrb_canvas_handle_t canvas_id);

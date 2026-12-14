@@ -3001,9 +3001,11 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
     case FMRB_LINK_GFX_CREATE_SPRITE_INSTANCE: {
         if (size < sizeof(fmrb_link_graphics_create_sprite_instance_t)) break;
         const auto *cmd = (const fmrb_link_graphics_create_sprite_instance_t *)data;
-        // Copy image_ids to avoid taking address of packed member
+        // Copy image_ids to avoid taking address of packed member; a count
+        // past the slots is refused by the create below.
         uint16_t local_image_ids[FMRB_SPRITE_MAX_FRAMES];
-        memcpy(local_image_ids, cmd->image_ids, sizeof(uint16_t) * cmd->frame_count);
+        uint8_t n_ids = cmd->frame_count <= FMRB_SPRITE_MAX_FRAMES ? cmd->frame_count : 0;
+        memcpy(local_image_ids, cmd->image_ids, sizeof(uint16_t) * n_ids);
         uint16_t inst_id = display_local_sprite_instance_create(
             cmd->canvas_id, local_image_ids, cmd->frame_count,
             cmd->x, cmd->y, cmd->z_order);
@@ -3041,6 +3043,13 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
         if (size < sizeof(fmrb_link_graphics_sprite_instance_set_frame_t)) break;
         const auto *cmd = (const fmrb_link_graphics_sprite_instance_set_frame_t *)data;
         display_local_sprite_instance_set_frame(cmd->instance_id, cmd->frame_index);
+        return 0;
+    }
+
+    case FMRB_LINK_GFX_SET_SPRITE_SOURCE: {
+        if (size < sizeof(fmrb_link_graphics_set_sprite_source_t)) break;
+        const auto *cmd = (const fmrb_link_graphics_set_sprite_source_t *)data;
+        display_local_sprite_instance_set_source(cmd->instance_id, cmd->x, cmd->y, cmd->w, cmd->h);
         return 0;
     }
 

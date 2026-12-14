@@ -1,0 +1,15 @@
+app_handle_name = "sprite_sheet"
+app_screen_name = "Sprite sheet"
+default_window_mode = "window"
+default_window_width = 240
+default_window_height = 150
+default_window_pos_x = 10
+default_window_pos_y = 20
+launcher_visible = false
+# Check of sprite source rects and the frame limits (doc/game_tiles_sprites
+# S2). Top row: four people walking, all four from one 32x64 sheet (four
+# directions by two steps, 16x16 cells, keyed 0x01) through
+# SpriteInstance#source_rect=; the fifth ("cut") asks for a rect that runs
+# off the sheet's right edge and must show only the half inside. Below: an
+# instance of 9 frames and one of 16, each "ok" with its frames cycling, or
+# the ArgumentError with the numbers (Retro: "frame_count 9 > 8 (Retro)").

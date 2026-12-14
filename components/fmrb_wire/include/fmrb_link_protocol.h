@@ -70,7 +70,16 @@ typedef struct __attribute__((packed)) {
     uint8_t color_depth;     // 8 for RGB332
     uint8_t margin_x;       // Horizontal margin (left+right) in pixels
     uint8_t margin_y;       // Vertical margin (top+bottom) in pixels
+    uint8_t flags;          // FMRB_LINK_DISPLAY_INIT_* (below)
 } fmrb_control_init_display_t;
+
+// INIT_DISPLAY flags: what the core is, for the display side that serves
+// both families (graphics-audio's Linux build is the simulator of either).
+// MODERN: the core is a Modern machine (or stands in for one), so the
+// Modern sprite limits apply (FMRB_SPRITE_MAX_IMAGES_MODERN). Without it the
+// Retro ones do, so an app made in the Retro simulator meets the Retro
+// machine's limits there first.
+#define FMRB_LINK_DISPLAY_INIT_MODERN 0x01
 
 // INIT_DISPLAY's ACK payload is [status] (0 = ready), optionally followed by
 // one byte of display capabilities. A display that sends only the status byte
@@ -149,6 +158,9 @@ typedef enum {
     // A sprite image's colour key changed after it was made (async): which
     // colour is skipped when it is placed, stamped or masked, or none.
     FMRB_LINK_GFX_SET_SPRITE_IMAGE_TRANSPARENT = 0x43,
+    // Which rectangle of its image a sprite instance shows (async), or the
+    // whole image again.
+    FMRB_LINK_GFX_SET_SPRITE_SOURCE = 0x44,
 
     // Canvas management (LovyanGFX sprite-based)
     FMRB_LINK_GFX_CREATE_CANVAS = 0x50,
@@ -598,7 +610,20 @@ typedef struct __attribute__((packed)) {
 } fmrb_link_graphics_delete_image_t;
 
 // Sprite management structures
-#define FMRB_SPRITE_MAX_FRAMES 8
+//
+// The limits differ per family (doc/game_tiles_sprites/ S2). The wire always
+// carries FMRB_SPRITE_MAX_FRAMES frame slots; Retro's display side (the
+// WROVER) keeps tables of the Retro size, and the core refuses more frames
+// than its family takes before anything is sent.
+//   frames of one instance:   Modern 16, Retro 8
+//   images on the machine:    Modern 256, Retro 64 (shared by every app and
+//                             the desktop)
+//   instances on the machine: per display side (display_local 320,
+//                             graphics-audio 128)
+#define FMRB_SPRITE_MAX_FRAMES         16
+#define FMRB_SPRITE_MAX_FRAMES_RETRO    8
+#define FMRB_SPRITE_MAX_IMAGES_MODERN 256
+#define FMRB_SPRITE_MAX_IMAGES_RETRO   64
 
 typedef struct __attribute__((packed)) {
     uint16_t canvas_id;       // Parent window
@@ -767,6 +792,17 @@ typedef struct __attribute__((packed)) {
     uint16_t instance_id;
     uint8_t frame_index;
 } fmrb_link_graphics_sprite_instance_set_frame_t;
+
+// SET_SPRITE_SOURCE: the instance shows only the rect (x, y, w, h) of its
+// current frame's image, with the rect's top-left at the instance position.
+// The rect is cut to the image (what lies outside is not drawn; the rest
+// stays where it would be). w == 0 or h == 0 shows the whole image again
+// (the default). The colour key applies as before.
+typedef struct __attribute__((packed)) {
+    uint16_t instance_id;
+    int16_t x, y;
+    uint16_t w, h;
+} fmrb_link_graphics_set_sprite_source_t;
 
 typedef struct __attribute__((packed)) {
     uint16_t canvas_id;       // Delete all sprites belonging to this window

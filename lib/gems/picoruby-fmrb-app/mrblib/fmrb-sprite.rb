@@ -3,6 +3,16 @@
 # which keep the numbers. The same file is spliced into the Spinel programs
 # (tools/spinel/gen_app_combined.rb).
 
+# The sprite limits of this machine's family (fmrb_link_protocol.h, where the
+# display sides take theirs): images on the whole machine, frames of one
+# instance. The simulator takes those of the machine it stands in for.
+module FmrbSpriteLimits
+  MODERN = FmrbConst::HW_FAMILY == "modern"
+  FAMILY = MODERN ? "Modern" : "Retro"
+  MAX_IMAGES = MODERN ? 256 : 64
+  MAX_FRAMES = MODERN ? 16 : 8
+end
+
 # SpriteImage - Sprite image buffer (reusable pixel data)
 # Tied to a parent FmrbGfx instance. Destroyed when #destroy is called or GC'd.
 class SpriteImage
@@ -19,8 +29,14 @@ class SpriteImage
     @height = height
     @transparent_color = transparent_color
     @use_transparent = use_transparent ? true : false
-    @id = gfx.create_sprite_image(width, height, transparent_color,
-                                  @use_transparent)
+    @id = nil
+    begin
+      @id = gfx.create_sprite_image(width, height, transparent_color,
+                                    @use_transparent)
+    rescue RuntimeError
+      # The display side answers 0 both for a full table and for no memory.
+      raise RuntimeError.new("sprite image #{width}x#{height} not made: at most #{FmrbSpriteLimits::MAX_IMAGES} images on the machine (#{FmrbSpriteLimits::FAMILY}), or no memory")
+    end
   end
 
   # The colour key: which RGB332 colour is left out where this image is
@@ -109,12 +125,19 @@ class SpriteInstance
   def initialize(gfx, images, x:, y:, z: 0)
     @gfx = gfx
     image_list = images.is_a?(Array) ? images : [images]
+    n = image_list.size
+    if n > FmrbSpriteLimits::MAX_FRAMES
+      raise ArgumentError.new("frame_count #{n} > #{FmrbSpriteLimits::MAX_FRAMES} (#{FmrbSpriteLimits::FAMILY})")
+    end
     image_ids = image_list.map { |img| img.id }
     @id = gfx.create_sprite_instance(image_ids, x, y, z)
     @x = x
     @y = y
-    @width = image_list[0].width
-    @height = image_list[0].height
+    @image_w = image_list[0].width
+    @image_h = image_list[0].height
+    @width = @image_w
+    @height = @image_h
+    @source_rect = nil
     @visible = true
     # Marked by FmrbApp#add_hit_sprite: part of a frameless window's hit
     # shape, moved along with the sprite (doc/frameless_window/ W3b).
@@ -145,6 +168,24 @@ class SpriteInstance
   def frame=(index)
     @gfx.set_sprite_frame(@id, index)
   end
+
+  # Show only the rect [x, y, w, h] of the current frame's image (cut to the
+  # image), or the whole image again with nil. width/height follow the rect.
+  def source_rect=(rect)
+    if rect
+      @source_rect = rect
+      @width = rect[2]
+      @height = rect[3]
+      @gfx.set_sprite_source(@id, rect[0], rect[1], rect[2], rect[3])
+    else
+      @source_rect = nil
+      @width = @image_w
+      @height = @image_h
+      @gfx.set_sprite_source(@id, 0, 0, 0, 0)
+    end
+  end
+
+  attr_reader :source_rect
 
   # Destroy this sprite instance
   def destroy

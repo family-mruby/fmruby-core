@@ -12,13 +12,16 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include "fmrb_link_protocol.h"
 
-// Pool limits. Modern has abundant PSRAM, so these are ~10x the old
-// values (the WROVER retro backend keeps its own smaller limits). The
+// Pool limits. Modern has abundant PSRAM, so these are well above the
+// Retro ones (the WROVER backend keeps its own smaller tables). The
 // desktop launcher alone holds 25 instances, so the previous limit of
 // 32 starved windowed apps (FlappyDemo needed 8 more and failed).
+// Images and frames are Modern's (fmrb_link_protocol.h,
+// doc/game_tiles_sprites/ S2); the instances are this side's own.
 // The pools live in PSRAM (EXT_RAM_BSS_ATTR in display_local_sprite.cpp).
-#define DISPLAY_LOCAL_MAX_SPRITE_IMAGES    160
+#define DISPLAY_LOCAL_MAX_SPRITE_IMAGES    FMRB_SPRITE_MAX_IMAGES_MODERN
 #define DISPLAY_LOCAL_MAX_SPRITE_INSTANCES 320
 #define DISPLAY_LOCAL_MAX_MASKS             8
 
@@ -71,6 +74,9 @@ void display_local_sprite_instance_delete(uint16_t instance_id);
 void display_local_sprite_instance_move(uint16_t instance_id, int16_t x, int16_t y);
 void display_local_sprite_instance_set_visible(uint16_t instance_id, bool visible);
 void display_local_sprite_instance_set_frame(uint16_t instance_id, uint8_t frame_index);
+// Show only the rect (x, y, w, h) of the instance's image; w or h 0: all of it.
+void display_local_sprite_instance_set_source(uint16_t instance_id, int16_t x, int16_t y,
+                                              uint16_t w, uint16_t h);
 
 // Composite visible instances for canvas_id onto the destination LGFX_Sprite,
 // sorted by z_order.  Instance positions are offset by (offset_x, offset_y)

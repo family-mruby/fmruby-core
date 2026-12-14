@@ -1556,6 +1556,9 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
   #
   # 描画側に width x height の絵を作り、番号を返す。use_transparent が真なら
   # transparent_color の画素は抜ける。包みは SpriteImage.new。
+  # 絵の数は端末全体で (デスクトップとほかのアプリも合わせて) Modern 256 枚・
+  # Retro 64 枚まで (sim は模した機種の数)。多くの絵は 1 枚のシートにまとめて、
+  # set_sprite_source で矩形を選ぶとよい。
   # ```ruby
   # id = gfx.create_sprite_image(16, 16,
   #                              0x00, true)
@@ -1564,7 +1567,10 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
   # Makes a width x height image on the graphics side and returns its
   # number. With use_transparent,
   # the pixels of transparent_color are see-through. The wrapper is
-  # SpriteImage.new.
+  # SpriteImage.new. The whole machine (the desktop and the other apps too)
+  # holds at most 256 images on Modern and 64 on Retro (the simulator: those
+  # of the machine it stands in for). Many pictures fit one sheet, with
+  # set_sprite_source choosing the rect.
   # ```ruby
   # id = gfx.create_sprite_image(16, 16,
   #                              0x00, true)
@@ -1672,7 +1678,8 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
 
   # スプライトの絵を画面に置く <<en>> Place sprite images on the canvas
   #
-  # 置いた絵の番号を返す。image_ids はパラパラ漫画の絵の番号 (1〜8 枚)。座標は原点から (絵に
+  # 置いた絵の番号を返す。image_ids はパラパラ漫画の絵の番号で、Modern は 1〜16 枚、
+  # Retro は 1〜8 枚 (sim は模した機種の数。超えると ArgumentError)。座標は原点から (絵に
   # 描いている間も)。z が大きいほど手前。包みは SpriteInstance.new。
   # ```ruby
   # sp = gfx.create_sprite_instance(
@@ -1680,7 +1687,8 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
   # ```
   # <<en>>
   # Returns the placed sprite's number. image_ids are the frames of a flip
-  # book (1 to 8). The position is from
+  # book: 1 to 16 on Modern, 1 to 8 on Retro (the simulator: those of the
+  # machine it stands in for; more raise ArgumentError). The position is from
   # the origin, also while drawing into a sprite image; a larger z is nearer.
   # The wrapper is SpriteInstance.new.
   # ```ruby
@@ -1745,6 +1753,29 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
   # gfx.set_sprite_frame(sp, 1)
   # ```
   def set_sprite_frame: (Integer instance_id, Integer frame) -> FmrbGfx
+
+  # 置いた絵に、絵の一部の矩形だけを出させる <<en>> Show only a rect of a placed sprite's image
+  #
+  # 今のこまの絵のうち (x, y, w, h) の矩形だけを、置いた位置に出す。人の 4 向き
+  # × 2 歩を 1 枚のシートに並べ、歩くたびに矩形を替える、という使い方。
+  # w か h が 0 なら絵の全体に戻る。矩形は絵の中に切る (はみ出した所は描かない)。
+  # 透ける色は絵のまま。包みは SpriteInstance#source_rect=。
+  # ```ruby
+  # gfx.set_sprite_source(sp,
+  #   16, 0, 16, 16)
+  # ```
+  # <<en>>
+  # Shows only the rect (x, y, w, h) of the current frame's image, at the
+  # placed position: four directions by two steps of a person on one sheet,
+  # with the rect changed at each step. w or h of 0 shows the whole image
+  # again. The rect is cut to the image (what lies outside is not drawn). The
+  # image's see-through colour applies. The wrapper is
+  # SpriteInstance#source_rect=.
+  # ```ruby
+  # gfx.set_sprite_source(sp,
+  #   16, 0, 16, 16)
+  # ```
+  def set_sprite_source: (Integer instance_id, Integer x, Integer y, Integer w, Integer h) -> FmrbGfx
 
   # この canvas のスプライトを全部片づける <<en>> Let go of every sprite on this canvas
   #

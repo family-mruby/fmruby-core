@@ -1099,10 +1099,18 @@ int32_t fmrb_bnd_gfx_set_sprite_image_transparent(int32_t gfx, int32_t image_id,
     return submit(&t, &cmd);
 }
 
+// The frames one sprite instance may have on this family (fmrb_link_protocol.h):
+// the simulator takes the limits of the machine it stands in for.
+#if defined(FMRB_HW_FAMILY_MODERN)
+#define GFX_SPRITE_FRAMES_MAX FMRB_SPRITE_MAX_FRAMES
+#else
+#define GFX_SPRITE_FRAMES_MAX FMRB_SPRITE_MAX_FRAMES_RETRO
+#endif
+
 int32_t fmrb_bnd_gfx_create_sprite_instance(int32_t gfx, const uint16_t *image_ids, int32_t image_ids_count,
                                             int32_t x, int32_t y, int32_t z)
 {
-    if (!image_ids || image_ids_count <= 0 || image_ids_count > FMRB_SPRITE_MAX_FRAMES) {
+    if (!image_ids || image_ids_count <= 0 || image_ids_count > GFX_SPRITE_FRAMES_MAX) {
         return ERR_ARG;
     }
     TARGET(gfx, t);
@@ -1145,6 +1153,20 @@ int32_t fmrb_bnd_gfx_set_sprite_frame(int32_t gfx, int32_t instance_id, int32_t 
     TARGET(gfx, t);
     gfx_cmd_t cmd;
     fmrb_gfx_cmd_sprite_instance_set_frame(&cmd, t.canvas, (uint16_t)instance_id, (uint8_t)frame);
+    return submit(&t, &cmd);
+}
+
+int32_t fmrb_bnd_gfx_set_sprite_source(int32_t gfx, int32_t instance_id, int32_t x, int32_t y, int32_t w,
+                                       int32_t h)
+{
+    if (instance_id <= 0 || instance_id > 0xFFFF || x < INT16_MIN || x > INT16_MAX || y < INT16_MIN ||
+        y > INT16_MAX || w < 0 || w > 0xFFFF || h < 0 || h > 0xFFFF) {
+        return ERR_ARG;
+    }
+    TARGET(gfx, t);
+    gfx_cmd_t cmd;
+    fmrb_gfx_cmd_set_sprite_source(&cmd, t.canvas, (uint16_t)instance_id, (int16_t)x, (int16_t)y,
+                                   (uint16_t)w, (uint16_t)h);
     return submit(&t, &cmd);
 }
 
