@@ -23,6 +23,21 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
   スプライトとタイルの直しは両方に入れ、両方で確かめる (マスクの解放・BLEND_RECT と同じ形)。
   上限の値も実装ごとに違う
 
+### 進める順 (2026-12-14)
+
+1. S1 透過色: 先に確かめる (0x01・0x49 の鍵の絵と真っ黒を含む絵を、sim と P4 に置く)。
+   P4 は鍵を `lgfx::rgb332_t` か `uint8_t` で渡す 1 行の直し。sim は確かめてから原因を決める。
+   ついでに display_local で鍵を `(uint32_t)` で渡す所 (透過の canvas の present など) を洗う
+2. T1〜T4: `fmrb-tilemap.rb` だけで済み、描画の実装に触らないので、sim と P4 で同じに効く。
+   rpg_demo の回り道がそのまま消える
+3. D1: 2 のついでに .rbs を直す。コマの上限を超えたときのエラーに数を入れる
+   (P4 の `display_local_sprite.cpp` と graphics-audio の両方)
+4. S2: 案 A か案 B かを決めてから。つなぎとして、graphics-audio の `SPRITE_MAX_IMAGES` を
+   P4 と同じ 160 に上げる案がある (表の 1 行は小さく、画素は絵ごとに取る)。
+   Retro も同じ graphics-audio なので、Retro の記憶で確かめてから。
+   上げると、実行環境で作るアプリが P4 より先に 64 枚に当たる食い違いが消える
+5. J1: `doc/reference/picoruby_upstream_pr_candidates.md` に 1 項目足すだけ
+
 ## 見つかったことと案
 
 ### S1. スプライトが絵の透過色を使わない (色 0 しか抜けない)
@@ -130,6 +145,6 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
 
 ## 未確定事項
 
-- S2 を案 A (矩形) にするか案 B (上限を上げる) にするか
+- S2 を案 A (矩形) にするか案 B (上限を上げる) にするか。つなぎで sim・Retro の上限を 160 に上げるか
 - S1 の原因 (色の型の変換か、ほかか) は、確かめてから決める
 - TileRing の `clear_color` を既定で入れるか (入れると、押すたびに塗りの命令が 1 つ増える)
