@@ -40,17 +40,24 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
   抜ける 2 つの道は、DRAW_TILE が生の画素値をそのまま比べ (`graphics_handler.cpp` の
   FMRB_LINK_GFX_DRAW_TILE)、canvas の push が `uint8_t` を渡している。色の型の変換で、
   0 以外の鍵がずれている見込み。**まず 0x01 と 0x49 の絵を 1 つずつ置いて確かめる**
-- 案: 合成の鍵を、canvas の push と同じ渡し方にそろえる (または DRAW_TILE と同じく生の値で比べる)
+- P4 (読んだだけ、未確認): `display_local_sprite.cpp` の合成は `pushSprite(target, dx, dy,
+  (uint32_t)img->transparent_color)` と渡す。LovyanGFX は `uint32_t` の色を RGB888 と読む
+  (`colortype.hpp` の `convert(uint32_t)` → `convert_rgb888`)。鍵 0x01 は (0,0,1) になり、RGB565 では
+  真っ黒 0x0000 になる。つまり P4 では、鍵 0x01 の絵は 0x01 の画素が残り、代わりに真っ黒の画素が抜ける見込み。
+  鍵 0 は 0 のままなので、色 0 の約束 (下の回り道) は P4 でも効く。sim とは原因が違うので、直す場所も別
+- 案: 合成の鍵を、canvas の push と同じ渡し方にそろえる (または DRAW_TILE と同じく生の値で比べる)。
+  P4 は鍵を `uint8_t` (RGB332 と読まれる) か `lgfx::rgb332_t` で渡す
 - 回り道 (rpg_demo): 透ける色を 0 に決め、PC の焼き込みで、透ける画素を真っ黒、元から黒い画素を
   (36,0,0) にしている。直れば、絵の黒をそのまま使える
 
-### S2. スプライトの絵が描画側の全体で 64 枚まで、1 体のコマが 8 枚まで
+### S2. スプライトの絵の数 (sim・Retro は全体で 64 枚、P4 は 160 枚) と、1 体のコマが 8 枚まで
 
 - 現状: sim・Retro は `SPRITE_MAX_IMAGES` 64 (graphics-audio の sprite_manager.h、全アプリとデスクトップで共有)。
   P4 は `DISPLAY_LOCAL_MAX_SPRITE_IMAGES` 160・`DISPLAY_LOCAL_MAX_SPRITE_INSTANCES` 320
   (fmruby-core の display_local_sprite.h)。
   `FMRB_SPRITE_MAX_FRAMES` 8 (fmrb_link_protocol.h。CREATE_SPRITE_INSTANCE の命令に絵の番号を並べて送る)
-- 困ること: 人 1 種が 4 向き × 2 歩 = 8 枚。仲間 4 人で 32 枚、町の人の見た目を 4 種足すと 64 枚に届く。
+- 困ること: 人 1 種が 4 向き × 2 歩 = 8 枚。仲間 4 人で 32 枚、町の人の見た目を 4 種足すと sim・Retro の
+  64 枚に届く (P4 の 160 枚なら 20 種)。アプリは実行環境 (sim) で作るので、P4 向けのアプリでも 64 枚が先に効く。
   歩きを 4 コマにする、攻撃や倒れのコマを足す、もできない。9 枚以上渡すと `argument out of range`
   とだけ出て、原因が分からない (.rbs にも上限が書いてない)
 - 案 A (推奨): スプライトに「1 枚の絵のうち、どの矩形を出すか」を持たせる命令を足す
@@ -99,7 +106,7 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
   (古い rpg_demo がそうなっていた)。効く環境を並べ、分け方の例を直す
 - `create_canvas_gfx` の `z_offset:`・`transparent:`・`transparent_color:` が .rbs の説明にない。
   地図の上にウィンドウを重ねるのに要る
-- スプライトの上限 (S2) と、直るまでの透過色の扱い (S1)
+- スプライトの上限 (S2、実装ごとの値) と、直るまでの透過色の扱い (S1、鍵は 0 にする)
 
 ### J1. JSON.parse が日本語を含む文字列で遅い (参考、上流)
 
