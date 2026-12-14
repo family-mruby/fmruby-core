@@ -96,7 +96,10 @@ typedef enum {
     // Which rect of its image a sprite instance shows (w or h 0: all of it).
     GFX_CMD_SET_SPRITE_SOURCE,            // Async
     // A sprite instance's z after it was placed.
-    GFX_CMD_SET_SPRITE_Z                  // Async
+    GFX_CMD_SET_SPRITE_Z,                 // Async
+    // An app's extra canvas shown or hidden (FmrbGfx#set_visible), in order
+    // with the presents around it.
+    GFX_CMD_SET_CANVAS_VISIBLE            // Async
 } gfx_cmd_type_t;
 
 // Graphics command structure
@@ -259,6 +262,9 @@ typedef struct {
             uint16_t instance_id;
             int16_t z;
         } set_sprite_z;
+        struct {
+            uint8_t visible;
+        } set_canvas_visible;
         // delete_all_sprites uses cmd->canvas_id only — no extra params.
         struct {
             uint8_t frame_count;

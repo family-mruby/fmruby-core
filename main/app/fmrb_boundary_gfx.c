@@ -42,6 +42,7 @@
 #include "fmrb_kernel.h"
 #include "fmrb_theme.h"
 #include "fmrb_picture332.h"
+#include "fmrb_app_canvas.h"
 #ifndef CONFIG_IDF_TARGET_LINUX
 #include "esp_heap_caps.h"
 #endif
@@ -104,6 +105,18 @@ void fmrb_gfx_drawer_close(int32_t drawer)
     if (d) {
         d->used = 0;
     }
+}
+
+void fmrb_gfx_drawer_destroy(int32_t drawer)
+{
+    fmrb_app_task_context_t *ctx = fmrb_current();
+    fmrb_gfx_drawer_t *d = drawer_in(ctx, drawer);
+    if (!d) {
+        return;
+    }
+    // NOT_FOUND for the window's or the wallpaper's: those stay.
+    fmrb_app_canvas_delete_extra(ctx, (fmrb_canvas_handle_t)d->canvas);
+    d->used = 0;
 }
 
 int32_t fmrb_gfx_drawer_set_origin(int32_t drawer, int32_t x, int32_t y, int32_t w, int32_t h)
@@ -717,11 +730,41 @@ static void restamp_frame_outline(const gfx_target_t *t, int32_t gfx)
 int32_t fmrb_bnd_gfx_present_raw(int32_t gfx, int32_t x, int32_t y, int32_t positioned)
 {
     TARGET(gfx, t);  // (a drawer was found: t.ctx is the app's context)
+    // An extra canvas the app hid stays hidden: both drawing sides show a
+    // canvas on every present (the kernel's kanji line relies on that), so
+    // its presents are not sent. What it shows again is what was presented
+    // last; the next present after set_visible(true) brings it up to date.
+    if (fmrb_app_canvas_extra_hidden(t.ctx, t.canvas) == 1) {
+        return 0;
+    }
     restamp_frame_outline(&t, gfx);
     gfx_cmd_t cmd;  // 0xFF = no transparency
     fmrb_gfx_cmd_present(&cmd, t.canvas, positioned ? (int16_t)x : (int16_t)t.ctx->window_pos_x,
                          positioned ? (int16_t)y : (int16_t)t.ctx->window_pos_y, 0xFF);
     return submit(&t, &cmd);
+}
+
+// Only an extra canvas of the app (create_canvas_gfx): the window and the
+// wallpaper are the window manager's to show, and the kernel's suspend and
+// resume would undo it. The choice is kept on the context, so the kernel's
+// resume leaves a hidden one hidden. Queued with the drawing, so it stays in
+// order with the presents around it.
+int32_t fmrb_bnd_gfx_set_visible(int32_t gfx, int32_t visible)
+{
+    TARGET(gfx, t);
+    if (fmrb_app_canvas_set_extra_hidden(t.ctx, t.canvas, !visible) != FMRB_OK) {
+        return ERR_ARG;
+    }
+    gfx_cmd_t cmd;
+    fmrb_gfx_cmd_set_canvas_visible(&cmd, t.canvas, visible != 0);
+    return submit(&t, &cmd);
+}
+
+// What set_visible chose; the app's other canvases are always shown to it.
+int32_t fmrb_bnd_gfx_visible(int32_t gfx)
+{
+    TARGET(gfx, t);
+    return fmrb_app_canvas_extra_hidden(t.ctx, t.canvas) == 1 ? 0 : 1;
 }
 
 // The composite source viewport (the hardware scroll register; Modern only,

@@ -52,8 +52,24 @@ static const luaL_Reg gfx_methods[] = {
     {NULL, NULL}
 };
 
+// FmrbGfx._adopt(drawer, width, height): an FmrbGfx on a drawer the app
+// boundary opened (FmrbApp.create_canvas_gfx_raw). The prelude's
+// FmrbApp.create_canvas_gfx is the way in.
+static int lua_gfx_adopt(lua_State *L)
+{
+    lua_Integer d = luaL_checkinteger(L, 1);
+    lua_gfx_data *data = (lua_gfx_data *)lua_newuserdatauv(L, sizeof(lua_gfx_data), 0);
+    memset(data, 0, sizeof(*data));
+    data->drawer = (int32_t)d;
+    data->ctx = fmrb_gfx_get_global_context();
+    luaL_getmetatable(L, "FmrbGfx");
+    lua_setmetatable(L, -2);
+    return 1;
+}
+
 static const luaL_Reg gfx_functions[] = {
     FMRB_GEN_LUA_FmrbGfx_FUNCTIONS
+    {"_adopt", lua_gfx_adopt},
     {NULL, NULL}
 };
 
@@ -130,6 +146,11 @@ static const char app_prelude[] =
     "function FmrbApp.clear_user_area(color) return FmrbApp.clear_user_area_raw(color or -1) end\n"
     "function FmrbApp.request_file_select(mode) return FmrbApp.request_file_select_raw(mode or 'open') end\n"
     "function FmrbApp.request_run(path, prev_pid) return FmrbApp.request_run_raw(path, prev_pid or -1) end\n"
+    "function FmrbApp.create_canvas_gfx(width, height, z_offset, transparent, transparent_color)\n"
+    "  local d = FmrbApp.create_canvas_gfx_raw(width, height, z_offset or 1,\n"
+    "                                          transparent or false, transparent_color or 0)\n"
+    "  return FmrbGfx._adopt(d)\n"
+    "end\n"
     "function FmrbApp.notify(summary, body) return FmrbApp.notify_raw(summary, body or '') end\n"
     "function FmrbFile.list(dir)\n"
     "  local s = FmrbFile.list_raw(dir)\n"
@@ -153,12 +174,27 @@ static int lua_app_sleep(lua_State* L) {
     return 0;
 }
 
+// FmrbApp.delete_canvas_gfx(g): the extra canvas of an FmrbGfx of
+// create_canvas_gfx deleted, and the object left drawing on nothing.
+static int lua_app_delete_canvas_gfx(lua_State *L)
+{
+    lua_gfx_data *data = (lua_gfx_data *)luaL_checkudata(L, 1, "FmrbGfx");
+    if (!data->ctx || data->drawer < 0 ||
+        fmrb_bnd_app_delete_canvas_gfx_raw(data->drawer) < 0) {
+        return luaL_error(L, "not an extra canvas of this app");
+    }
+    data->drawer = -1;
+    data->ctx = NULL;
+    return 0;
+}
+
 // FmrbApp: sleep is Lua's own; the rest is the app boundary's (generated):
 // the window's sizes and state as functions (FmrbApp.user_area_width()),
 // stop, draw_window_frame, the requests, the machine's state.
 // FmrbApp table with helper functions
 static const luaL_Reg app_functions[] = {
     {"sleep", lua_app_sleep},
+    {"delete_canvas_gfx", lua_app_delete_canvas_gfx},
     FMRB_GEN_LUA_FmrbApp_FUNCTIONS
     {NULL, NULL}
 };

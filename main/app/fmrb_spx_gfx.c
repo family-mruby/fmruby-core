@@ -50,9 +50,9 @@ int fmrb_spx_gfx_drawer_set_origin(int drawer, int x, int y, int w, int h)
     return (int)fmrb_gfx_drawer_set_origin(drawer, x, y, w, h);
 }
 
-int fmrb_spx_gfx_drawer_close(int drawer)
+int fmrb_spx_gfx_destroy(int drawer)
 {
-    fmrb_gfx_drawer_close(drawer);
+    fmrb_gfx_drawer_destroy(drawer);
     return 0;
 }
 

@@ -54,6 +54,7 @@ typedef struct {
     uint8_t ckpt_role;               // GFX_CKPT_ROLE_*; 0 for one made here
     uint8_t ckpt_transparent;
     uint8_t ckpt_key;
+    uint8_t ckpt_hidden;             // the app had hidden it (set_visible)
     int16_t ckpt_z_offset;
     uint16_t ckpt_width;
     uint16_t ckpt_height;
@@ -190,7 +191,12 @@ static mrb_value mrb_gfx_destroy(mrb_state *mrb, mrb_value self)
     mrb_gfx_data *data = (mrb_gfx_data *)mrb_data_get_ptr(mrb, self, &mrb_gfx_data_type);
     if (data && data->ctx) {
         data->ctx = NULL;
-        gfx_drawer_release(data);
+        // An extra canvas goes with it (slot freed); the app's own stay.
+        if (data->drawer >= 0 && data->owner && data->owner == fmrb_current()) {
+            fmrb_gfx_drawer_destroy(data->drawer);
+        }
+        data->drawer = -1;
+        data->owner = NULL;
     }
     return mrb_nil_value();
 }
@@ -309,12 +315,13 @@ static mrb_int gfx_iv_int(mrb_state *mrb, mrb_value obj, const char *name, mrb_i
 }
 
 // version u8, role u8, then for an extra canvas: width u16, height u16,
-// z offset i16, transparent u8, colour key u8 (big-endian)
+// z offset i16, transparent u8, colour key u8 (big-endian), hidden u8 (C2:
+// an image without it reads as shown, and a build before it ignores it)
 static int gfx_ckpt_dump(mrb_state *mrb, mrb_value obj, mrb_checkpoint_buf *out)
 {
     mrb_gfx_data *d = (mrb_gfx_data *)DATA_PTR(obj);
     fmrb_app_task_context_t *ctx = fmrb_current();
-    uint8_t b[10];
+    uint8_t b[11];
     size_t n = 0;
     uint8_t role = GFX_CKPT_ROLE_DEAD;
     b[n++] = GFX_CKPT_VERSION;
@@ -348,6 +355,7 @@ static int gfx_ckpt_dump(mrb_state *mrb, mrb_value obj, mrb_checkpoint_buf *out)
         b[n++] = (uint8_t)((uint16_t)z >> 8); b[n++] = (uint8_t)z;
         b[n++] = (uint8_t)(t ? 1 : 0);
         b[n++] = (uint8_t)k;
+        b[n++] = (uint8_t)(fmrb_app_canvas_extra_hidden(ctx, canvas) == 1 ? 1 : 0);
     }
     mrb_checkpoint_buf_bytes(mrb, out, b, n);
     return 0;
@@ -372,6 +380,7 @@ static void *gfx_ckpt_restore(mrb_state *mrb, const uint8_t *p, size_t len)
             d->ckpt_z_offset = (int16_t)((p[6] << 8) | p[7]);
             d->ckpt_transparent = p[8];
             d->ckpt_key = p[9];
+            d->ckpt_hidden = (len >= 11) ? p[10] : 0;
         }
     }
     return d;
@@ -400,6 +409,10 @@ static mrb_value mrb_gfx_checkpoint_rebind(mrb_state *mrb, mrb_value self)
             if (fmrb_app_canvas_create_extra(ctx, d->ckpt_width, d->ckpt_height, d->ckpt_z_offset,
                                              d->ckpt_transparent != 0, d->ckpt_key, &id) != FMRB_OK) {
                 id = FMRB_CANVAS_SCREEN;
+            } else if (d->ckpt_hidden) {
+                // A new canvas is not shown until presented, and a hidden
+                // one's presents are not sent: the record is enough.
+                fmrb_app_canvas_set_extra_hidden(ctx, id, true);
             }
             break;
         default: break;

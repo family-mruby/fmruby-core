@@ -6,7 +6,7 @@
 # variables (self.gfx, self.window_width, self.user_area_width, ...).
 #
 # Deliberately absent rather than stubbed, so calling one raises AttributeError
-# instead of quietly doing nothing: extra canvases, scrollbars and GfxBlock.
+# instead of quietly doing nothing: scrollbars and GfxBlock.
 
 # fmrb_gfx.py is concatenated ahead of this file (see the order in the
 # micropython:prelude rake task) and both run in the app's global namespace, so
@@ -492,6 +492,17 @@ class FmrbApp(_FmrbAppBoundary):
     # the next one itself. They are checked once per turn of the app loop and
     # again inside each wait (C calls _run_timers from _fmrb.spin), so a timer
     # still fires while the app is parked waiting for a message.
+
+    # Another canvas of the app's own, as Ruby's create_canvas_gfx: an FmrbGfx
+    # on the drawer the firmware opened for it. Hide and show it with
+    # set_visible; delete_canvas_gfx lets it go (the app's end does too).
+    def create_canvas_gfx(self, width, height, z_offset=1, transparent=False, transparent_color=0):
+        d = self.create_canvas_gfx_raw(width, height, z_offset, transparent, transparent_color)
+        return FmrbGfx(None, width, height, drawer=d)
+
+    def delete_canvas_gfx(self, gfx):
+        self.delete_canvas_gfx_raw(gfx._drawer)
+        gfx._drawer = -1
 
     def set_timer(self, interval_ms, callback):
         self._timer_seq += 1

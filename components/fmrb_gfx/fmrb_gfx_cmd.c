@@ -559,6 +559,14 @@ void fmrb_gfx_cmd_set_sprite_z(gfx_cmd_t *cmd,
     cmd->params.set_sprite_z.z = z;
 }
 
+void fmrb_gfx_cmd_set_canvas_visible(gfx_cmd_t *cmd,
+                                     fmrb_canvas_handle_t canvas_id,
+                                     bool visible)
+{
+    cmd_begin(cmd, GFX_CMD_SET_CANVAS_VISIBLE, canvas_id);
+    cmd->params.set_canvas_visible.visible = visible ? 1 : 0;
+}
+
 void fmrb_gfx_cmd_delete_all_sprites(gfx_cmd_t *cmd,
                                      fmrb_canvas_handle_t canvas_id)
 {

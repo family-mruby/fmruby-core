@@ -175,6 +175,7 @@ fmrb_err_t fmrb_app_canvas_create_extra(fmrb_app_task_context_t *ctx,
     }
 
     ctx->extra_canvas_ids[slot] = canvas_id;
+    ctx->extra_canvas_hidden &= (uint8_t)~(1u << slot);   // a new one is shown
     if (out_canvas) {
         *out_canvas = canvas_id;
     }
@@ -195,6 +196,7 @@ fmrb_err_t fmrb_app_canvas_delete_extra(fmrb_app_task_context_t *ctx,
             continue;
         }
         ctx->extra_canvas_ids[i] = 0;
+        ctx->extra_canvas_hidden &= (uint8_t)~(1u << i);
         delete_canvas(ctx, "extra", canvas_id);
         return FMRB_OK;
     }
@@ -221,6 +223,7 @@ void fmrb_app_canvas_release_all(fmrb_app_task_context_t *ctx)
         delete_canvas(ctx, "background", bg_id);
     }
 
+    ctx->extra_canvas_hidden = 0;
     for (int i = 0; i < FMRB_APP_EXTRA_CANVAS_SLOTS; i++) {
         if (ctx->extra_canvas_ids[i] == 0) {
             continue;
@@ -229,4 +232,44 @@ void fmrb_app_canvas_release_all(fmrb_app_task_context_t *ctx)
         ctx->extra_canvas_ids[i] = 0;
         delete_canvas(ctx, "extra", extra_id);
     }
+}
+
+// The slot of an extra canvas of the app, or -1.
+static int extra_slot(const fmrb_app_task_context_t *ctx, fmrb_canvas_handle_t canvas_id)
+{
+    if (!ctx || canvas_id == FMRB_CANVAS_SCREEN) {
+        return -1;
+    }
+    for (int i = 0; i < FMRB_APP_EXTRA_CANVAS_SLOTS; i++) {
+        if (ctx->extra_canvas_ids[i] == canvas_id) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int fmrb_app_canvas_extra_hidden(const fmrb_app_task_context_t *ctx,
+                                 fmrb_canvas_handle_t canvas_id)
+{
+    int slot = extra_slot(ctx, canvas_id);
+    if (slot < 0) {
+        return -1;
+    }
+    return (ctx->extra_canvas_hidden >> slot) & 1;
+}
+
+fmrb_err_t fmrb_app_canvas_set_extra_hidden(fmrb_app_task_context_t *ctx,
+                                            fmrb_canvas_handle_t canvas_id,
+                                            bool hidden)
+{
+    int slot = extra_slot(ctx, canvas_id);
+    if (slot < 0) {
+        return FMRB_ERR_NOT_FOUND;
+    }
+    if (hidden) {
+        ctx->extra_canvas_hidden |= (uint8_t)(1u << slot);
+    } else {
+        ctx->extra_canvas_hidden &= (uint8_t)~(1u << slot);
+    }
+    return FMRB_OK;
 }

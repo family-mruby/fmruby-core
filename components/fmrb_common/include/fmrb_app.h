@@ -93,9 +93,13 @@ typedef enum {
 #ifdef __cplusplus
 static_assert(FMRB_APP_MAX_EXTRA_CANVAS <= FMRB_APP_EXTRA_CANVAS_SLOTS,
               "the family's extra canvases must fit the context's slots");
+static_assert(FMRB_APP_EXTRA_CANVAS_SLOTS <= 8,
+              "extra_canvas_hidden keeps one bit per slot");
 #else
 _Static_assert(FMRB_APP_MAX_EXTRA_CANVAS <= FMRB_APP_EXTRA_CANVAS_SLOTS,
                "the family's extra canvases must fit the context's slots");
+_Static_assert(FMRB_APP_EXTRA_CANVAS_SLOTS <= 8,
+               "extra_canvas_hidden keeps one bit per slot");
 #endif
 
 // Type-safe app task context
@@ -192,6 +196,11 @@ typedef struct fmrb_app_task_context_s {
     // FMRB_WINDOW_DRAG_*. Resolved at spawn: a framed window defaults to
     // TITLE, a frameless one to ANYWHERE.
     uint8_t               window_drag;
+    // The extra canvases the app hid (FmrbGfx#set_visible(false)), one bit
+    // per slot of extra_canvas_ids. The kernel's resume shows only the others,
+    // so a canvas the app hid stays hidden across a suspend. It sits in what
+    // was padding before load_mode, so the context does not grow.
+    uint8_t               extra_canvas_hidden;
 
     // Load mode and data (replaces encoded user_data pointer tagging)
     fmrb_load_mode_t      load_mode;         // How to load the script

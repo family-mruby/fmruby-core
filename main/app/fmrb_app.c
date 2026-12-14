@@ -1168,6 +1168,8 @@ bool fmrb_app_resume(int32_t id) {
     uint16_t bg_canvas_id = ctx->bg_canvas_id;
     uint16_t extra_ids[FMRB_APP_EXTRA_CANVAS_SLOTS];
     memcpy(extra_ids, ctx->extra_canvas_ids, sizeof(extra_ids));
+    // The ones the app hid itself stay hidden (FmrbGfx#set_visible).
+    uint8_t extra_hidden = ctx->extra_canvas_hidden;
     bool has_bg = ctx->has_background_canvas;
     bool headless = ctx->headless;
     fmrb_semaphore_give(g_ctx_lock);
@@ -1200,7 +1202,7 @@ bool fmrb_app_resume(int32_t id) {
                 );
             }
             for (int i = 0; i < FMRB_APP_EXTRA_CANVAS_SLOTS; i++) {
-                if (extra_ids[i] == 0) continue;
+                if (extra_ids[i] == 0 || (extra_hidden & (1u << i))) continue;
                 cmd.canvas_id = extra_ids[i];
                 fmrb_transport_send(
                     FMRB_LINK_TYPE_GRAPHICS,

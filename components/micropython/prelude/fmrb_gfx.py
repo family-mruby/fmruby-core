@@ -36,13 +36,17 @@ class FmrbGfx(_FmrbGfxBoundary):
     CHAR_W = 6
     LINE_H = 8
 
-    def __init__(self, canvas_id, width=0, height=0):
+    def __init__(self, canvas_id, width=0, height=0, drawer=None):
         # The firmware's drawer on that canvas. Its drawing origin and the
         # size of its area (doc/codebase_tidy T4) start at (0, 0) and the
         # canvas size; FmrbApp gives the app's gfx the area inside the frame
         # (_layout_user_area). canvas_id, origin_x, origin_y, area_width and
         # area_height read them back (properties over the boundary).
-        self._drawer = _fmrb.gfx_drawer_open(canvas_id, width, height)
+        # drawer: one the firmware already opened (FmrbApp.create_canvas_gfx).
+        if drawer is None:
+            self._drawer = _fmrb.gfx_drawer_open(canvas_id, width, height)
+        else:
+            self._drawer = drawer
         self.canvas_width = width
         self.canvas_height = height
         # What set_font last selected, so a caller that has to draw in another

@@ -518,5 +518,9 @@ class FmrbApp
 
   def delete_canvas_gfx(gfx)
     _delete_canvas(gfx.canvas_id)
+    # Its drawer goes too, so a later destroy cannot reach a canvas that was
+    # given the same id since.
+    gfx.destroy
+    nil
   end
 end

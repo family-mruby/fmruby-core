@@ -54,6 +54,14 @@ int32_t fmrb_gfx_drawer_open(int32_t canvas, int32_t area_w, int32_t area_h);
 /** @brief Close a drawer of the calling app (a number that is not open is ignored) */
 void fmrb_gfx_drawer_close(int32_t drawer);
 
+/**
+ * @brief FmrbGfx#destroy: close a drawer of the calling app, and when it draws
+ *        on an extra canvas of the app (create_canvas_gfx), delete that canvas
+ *        and free its slot as FmrbApp#delete_canvas_gfx does. The app's own
+ *        canvases (window, wallpaper) stay: only the drawer goes.
+ */
+void fmrb_gfx_drawer_destroy(int32_t drawer);
+
 /** @brief The area a drawer draws in: its top-left on the canvas and its size */
 int32_t fmrb_gfx_drawer_set_origin(int32_t drawer, int32_t x, int32_t y, int32_t w, int32_t h);
 

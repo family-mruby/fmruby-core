@@ -889,6 +889,15 @@ static int gfx_cmd_to_batch_entry(const gfx_cmd_t *cmd,
             memcpy(payload_buf, &c, sizeof(c));
             return sizeof(c);
         }
+        case GFX_CMD_SET_CANVAS_VISIBLE: {
+            fmrb_link_graphics_set_canvas_visible_t c = {
+                .canvas_id = cmd->canvas_id,
+                .visible = cmd->params.set_canvas_visible.visible
+            };
+            *sub_cmd_out = FMRB_LINK_GFX_SET_CANVAS_VISIBLE;
+            memcpy(payload_buf, &c, sizeof(c));
+            return sizeof(c);
+        }
         case GFX_CMD_DELETE_ALL_SPRITES: {
             fmrb_link_graphics_delete_all_sprites_t c = {
                 .canvas_id = cmd->canvas_id

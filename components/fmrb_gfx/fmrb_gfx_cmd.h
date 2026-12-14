@@ -338,6 +338,11 @@ void fmrb_gfx_cmd_set_sprite_z(gfx_cmd_t *cmd,
                                fmrb_canvas_handle_t canvas_id,
                                uint16_t instance_id, int16_t z);
 
+/** @brief Show or hide a canvas (an app's extra canvas, FmrbGfx#set_visible). */
+void fmrb_gfx_cmd_set_canvas_visible(gfx_cmd_t *cmd,
+                                     fmrb_canvas_handle_t canvas_id,
+                                     bool visible);
+
 /** @brief Free every sprite instance on the canvas. */
 void fmrb_gfx_cmd_delete_all_sprites(gfx_cmd_t *cmd,
                                      fmrb_canvas_handle_t canvas_id);

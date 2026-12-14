@@ -23,6 +23,9 @@
 #include "fmrb_boundary_msg.h"
 #include "fmrb_app.h"
 #include "fmrb_app_shell.h"
+#include "fmrb_app_canvas.h"
+#include "fmrb_gfx_drawer.h"
+#include "fmrb_log.h"
 #include "fmrb_clipboard.h"
 #include "fmrb_err.h"
 #include "fmrb_hal_time.h"
@@ -615,4 +618,57 @@ int32_t fmrb_bnd_app_crt_state(char *out, int32_t out_size)
 int32_t fmrb_bnd_app_linux_available(void)
 {
     return fmrb_platform_sys_proc_available() ? 1 : 0;
+}
+
+/* ---- extra canvases (doc/game_tiles_sprites C2) -------------------------- */
+
+/* The boundary's form of create_canvas_gfx, for the engines whose FmrbGfx is
+   a drawer number (Lua, MicroPython, wasm): the canvas is made and registered
+   on the context as the Ruby wrappers' _create_canvas does, and a drawer is
+   opened on it, whose number is the result. The Ruby engines keep
+   _create_canvas (the canvas id): their FmrbGfx opens its own drawer and
+   closes it when it is collected. */
+int32_t fmrb_bnd_app_create_canvas_gfx_raw(int32_t width, int32_t height, int32_t z_offset,
+                                           int32_t transparent, int32_t transparent_color)
+{
+    if (width <= 0 || height <= 0 || width > 4096 || height > 4096 ||
+        z_offset < INT16_MIN || z_offset > INT16_MAX ||
+        transparent_color < 0 || transparent_color > 0xFF) {
+        return ERR_ARG;
+    }
+    fmrb_app_task_context_t *ctx = fmrb_current();
+    if (!ctx || ctx->headless) {
+        return ERR_FAILED;
+    }
+    fmrb_canvas_handle_t canvas = FMRB_CANVAS_SCREEN;
+    fmrb_err_t ret = fmrb_app_canvas_create_extra(ctx, (uint16_t)width, (uint16_t)height,
+                                                  (int16_t)z_offset, transparent != 0,
+                                                  (uint8_t)transparent_color, &canvas);
+    if (ret != FMRB_OK) {
+        return ERR_FAILED;   // the log says which (the limit names the family)
+    }
+    int32_t d = fmrb_gfx_drawer_open((int32_t)canvas, width, height);
+    if (d < 0) {
+        FMRB_LOGE(TAG, "[%s] no drawer for extra canvas %u (%d at most)", ctx->app_name,
+                  canvas, (int)FMRB_GFX_DRAWERS_MAX);
+        fmrb_app_canvas_delete_extra(ctx, canvas);
+        return ERR_FAILED;
+    }
+    return d;
+}
+
+/* Deletes the extra canvas a drawer of create_canvas_gfx_raw draws on, and
+   closes the drawer. A drawer on any other canvas is a bad argument. */
+int32_t fmrb_bnd_app_delete_canvas_gfx_raw(int32_t gfx)
+{
+    fmrb_app_task_context_t *ctx = fmrb_current();
+    const fmrb_gfx_drawer_t *d = fmrb_gfx_drawer_get(gfx);
+    if (!ctx || !d) {
+        return ERR_ARG;
+    }
+    if (fmrb_app_canvas_delete_extra(ctx, (fmrb_canvas_handle_t)d->canvas) != FMRB_OK) {
+        return ERR_ARG;
+    }
+    fmrb_gfx_drawer_close(gfx);
+    return 0;
 }

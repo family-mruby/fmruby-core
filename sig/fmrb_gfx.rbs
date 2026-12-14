@@ -1394,7 +1394,9 @@ def present_raw: (Integer x, Integer y, bool positioned) -> FmrbGfx
   # この画面を片づける <<en>> Let go of this canvas
   #
   # 自分で作った canvas を片づける。アプリの終了時には自動で消えるので、
-  # 途中で要らなくなったときだけ呼ぶ。
+  # 途中で要らなくなったときだけ呼ぶ。`create_canvas_gfx` の canvas は消え、
+  # 枠が空く (`delete_canvas_gfx` と同じ)。アプリ本体の canvas (`gfx`・
+  # `window_gfx`・壁紙) では、この FmrbGfx が使えなくなるだけで canvas は残る。
   # ```ruby
   # g = create_canvas_gfx(width: 64,
   #                      height: 64)
@@ -1402,7 +1404,10 @@ def present_raw: (Integer x, Integer y, bool positioned) -> FmrbGfx
   # ```
   # <<en>>
   # Throws away a canvas made by the app. They go on their own when the
-  # app ends, so this is for one that is finished with early.
+  # app ends, so this is for one that is finished with early. A canvas of
+  # `create_canvas_gfx` is deleted and its slot freed (as by
+  # `delete_canvas_gfx`). On the app's own canvases (`gfx`, `window_gfx`,
+  # the wallpaper) only this FmrbGfx stops working; the canvas stays.
   # ```ruby
   # g = create_canvas_gfx(width: 64,
   #                      height: 64)
@@ -1468,6 +1473,49 @@ def present_raw: (Integer x, Integer y, bool positioned) -> FmrbGfx
   # @map_gfx.clear_viewport
   # ```
   def clear_viewport: () -> FmrbGfx
+
+  # 追加の canvas を見せる・隠す <<en>> Show or hide an extra canvas
+  #
+  # `create_canvas_gfx` で作った canvas だけに効く。隠しても中身は残り、
+  # `set_visible(true)` で、隠す前に最後に present した絵がそのまま出る。
+  # 隠している間の present は画面に出さない (絵も写さない) ので、隠した
+  # まま描き続けてよい。見せた後の次の present で新しい絵になる。
+  # 一時停止 (Ctrl+Tab で裏へ回す) から戻っても、隠した canvas は隠れたまま。
+  # アプリ本体の canvas (`gfx`・`window_gfx`・壁紙) に呼ぶと ArgumentError:
+  # Window の見え方は Window の管理側が決めるため。
+  # ```ruby
+  # @menu.set_visible(false)
+  # @menu.set_visible(true)
+  # ```
+  # <<en>>
+  # Only for a canvas made with `create_canvas_gfx`. Hiding keeps what is on
+  # it: `set_visible(true)` shows again what was presented last before it
+  # was hidden. Presents while hidden do not reach the screen (nor copy the
+  # picture), so the app may go on drawing; the first present after showing
+  # brings the picture up to date. A hidden canvas stays hidden when the app
+  # comes back from being suspended (Ctrl+Tab). On the app's own canvases
+  # (`gfx`, `window_gfx`, the wallpaper) it raises ArgumentError: how a
+  # window is shown is the window manager's to decide.
+  # ```ruby
+  # @menu.set_visible(false)
+  # @menu.set_visible(true)
+  # ```
+  def set_visible: (bool visible) -> FmrbGfx
+
+  # 見せているか <<en>> Whether it is shown
+  #
+  # `set_visible` で決めた値。作ったばかりの canvas と、アプリ本体の canvas は
+  # true。一時停止で隠れている間も、アプリが決めた値を返す。
+  # ```ruby
+  # @menu.set_visible(!@menu.visible?)
+  # ```
+  # <<en>>
+  # What `set_visible` chose. A new canvas and the app's own canvases are
+  # true. While the app is suspended it still answers what the app chose.
+  # ```ruby
+  # @menu.set_visible(!@menu.visible?)
+  # ```
+  def visible?: () -> bool
 
   # 重ねて見せる場所を決める <<en>> Set the regions that are composited
   #

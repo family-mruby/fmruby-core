@@ -34,7 +34,7 @@ module FmrbSpxGfx
   # --- the drawer: FmrbGfx.new, _set_origin, destroy ---
   ffi_func :fmrb_spx_gfx_drawer_open, [:int, :int, :int], :int
   ffi_func :fmrb_spx_gfx_drawer_set_origin, [:int, :int, :int, :int, :int], :int
-  ffi_func :fmrb_spx_gfx_drawer_close, [:int], :int
+  ffi_func :fmrb_spx_gfx_destroy, [:int], :int
 end
 
 module FmrbSpxApp

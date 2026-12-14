@@ -51,7 +51,7 @@ extern "C" {
  * refuses an app that imports a function it lacks, before the app starts.
  */
 /** Hash of the function list and records; changes whenever one of them changes. */
-#define FMRB_ABI_HASH 0x1f43a8b5u
+#define FMRB_ABI_HASH 0xa0bbb04eu
 
 #define FMRB_BOUNDARY_ERR_FAILED (-1)
 #define FMRB_BOUNDARY_ERR_ARG    (-2)
@@ -432,6 +432,25 @@ int32_t fmrb_app_request_fullscreen(int32_t on);
  */
 FMRB_IMPORT("app_toggle_fullscreen")
 int32_t fmrb_app_toggle_fullscreen(void);
+
+/**
+ * 自分用の画面を作る (省略なしの形)
+ * Make an extra canvas (all arguments)
+ *
+ * Ruby: FmrbApp#create_canvas_gfx_raw(width, height, z_offset, transparent, transparent_color)
+ * @return the value
+ */
+FMRB_IMPORT("app_create_canvas_gfx_raw")
+int32_t fmrb_app_create_canvas_gfx_raw(int32_t width, int32_t height, int32_t z_offset, int32_t transparent, int32_t transparent_color);
+
+/**
+ * 作った画面を片づける (省略なしの形)
+ * Let go of an extra canvas (all arguments)
+ *
+ * Ruby: FmrbApp#delete_canvas_gfx_raw(gfx)
+ */
+FMRB_IMPORT("app_delete_canvas_gfx_raw")
+int32_t fmrb_app_delete_canvas_gfx_raw(int32_t gfx);
 
 /**
  * request_file_select の省略なしの形
@@ -1318,6 +1337,27 @@ int32_t fmrb_gfx_set_viewport(int32_t gfx, int32_t src_x, int32_t src_y, int32_t
  */
 FMRB_IMPORT("gfx_clear_viewport")
 int32_t fmrb_gfx_clear_viewport(int32_t gfx);
+
+/**
+ * 追加の canvas を見せる・隠す
+ * Show or hide an extra canvas
+ *
+ * Ruby: FmrbGfx#set_visible(visible)
+ * @param gfx the FmrbGfx receiver number
+ */
+FMRB_IMPORT("gfx_set_visible")
+int32_t fmrb_gfx_set_visible(int32_t gfx, int32_t visible);
+
+/**
+ * 見せているか
+ * Whether it is shown
+ *
+ * Ruby: FmrbGfx#visible?()
+ * @param gfx the FmrbGfx receiver number
+ * @return the answer, 1 or 0
+ */
+FMRB_IMPORT("gfx_visible")
+int32_t fmrb_gfx_visible(int32_t gfx);
 
 /**
  * set_composite_regions の省略なしの形

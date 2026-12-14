@@ -91,6 +91,25 @@ fmrb_err_t fmrb_app_canvas_delete_extra(fmrb_app_task_context_t *ctx,
                                         fmrb_canvas_handle_t canvas_id);
 
 /**
+ * @brief Whether the app hid one of its extra canvases (FmrbGfx#set_visible).
+ * @return 1 hidden, 0 shown, -1 when the id is not an extra canvas of the app.
+ */
+int fmrb_app_canvas_extra_hidden(const fmrb_app_task_context_t *ctx,
+                                 fmrb_canvas_handle_t canvas_id);
+
+/**
+ * @brief Record that the app hid or showed one of its extra canvases.
+ *
+ * Only the record on the context (extra_canvas_hidden): the caller sends the
+ * command. The kernel's resume reads the record and leaves a hidden one
+ * hidden. A new extra canvas starts shown.
+ * @return FMRB_OK, or FMRB_ERR_NOT_FOUND when the id is not an extra canvas.
+ */
+fmrb_err_t fmrb_app_canvas_set_extra_hidden(fmrb_app_task_context_t *ctx,
+                                            fmrb_canvas_handle_t canvas_id,
+                                            bool hidden);
+
+/**
  * @brief Release every canvas the app owns and clear the context fields.
  *
  * Idempotent: the fields are zeroed as they are deleted, so the binding's

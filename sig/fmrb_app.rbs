@@ -1242,6 +1242,9 @@ class FmrbApp
   #
   # **全画面のアプリ向け**です。Window のアプリで使うと、フォーカスが移ったとき
   # に Window の管理側が追いかけてくれません。
+  #
+  # 見せる・隠すは返った FmrbGfx の `set_visible`。包みでない形は
+  # `create_canvas_gfx_raw` (Lua・Python・wasm 向け)。
   # <<en>>
   # Makes another canvas owned by this app and returns an FmrbGfx bound to
   # it. It is deleted when the app ends, a crash included. Up to four per
@@ -1270,6 +1273,9 @@ class FmrbApp
   #
   # **Meant for fullscreen apps.** The window manager does not follow extra
   # canvases across a change of focus.
+  #
+  # Show and hide it with `set_visible` on the FmrbGfx returned. The form
+  # without the wrapper is `create_canvas_gfx_raw` (for Lua, Python, wasm).
   %a{fmrb.internal}
   def create_canvas_gfx: (width: Integer, height: Integer, ?z_offset: Integer, ?transparent: bool, ?transparent_color: Integer) -> FmrbGfx
 
@@ -1280,6 +1286,46 @@ class FmrbApp
   # ```
   %a{fmrb.internal}
   def delete_canvas_gfx: (FmrbGfx gfx) -> void
+
+  # 自分用の画面を作る (省略なしの形) <<en>> Make an extra canvas (all arguments)
+  #
+  # 包みは create_canvas_gfx (Ruby はそちらを使う)。返すのは描き手の番号で、
+  # Lua・Python・wasm ではそのまま FmrbGfx の受け手になる (Lua と Python の
+  # 包みは FmrbGfx を返す)。transparent は bool、transparent_color は RGB332。
+  # 枚数は create_canvas_gfx と同じ (Modern は 4 枚、Retro は 2 枚。超えると
+  # 失敗)。Window のアプリでは、フォーカスが移っても Window の管理側が追いかけない。
+  # ```ruby
+  # d = create_canvas_gfx_raw(
+  #   192, 192, 1, false, 0)
+  # ```
+  # <<en>>
+  # The wrapper is create_canvas_gfx (Ruby uses that). The result is a
+  # drawer number, which in Lua, Python and wasm is the receiver of FmrbGfx
+  # as it is (the Lua and Python wrappers return an FmrbGfx). transparent is
+  # a bool, transparent_color RGB332. As many as create_canvas_gfx allows
+  # (four on Modern, two on Retro; past that it fails). In a window app the
+  # window manager does not follow it across a change of focus.
+  # ```ruby
+  # d = create_canvas_gfx_raw(
+  #   192, 192, 1, false, 0)
+  # ```
+  def create_canvas_gfx_raw: (Integer width, Integer height, Integer z_offset, bool transparent, Integer transparent_color) -> Integer
+
+  # 作った画面を片づける (省略なしの形) <<en>> Let go of an extra canvas (all arguments)
+  #
+  # create_canvas_gfx_raw の番号を渡す。canvas を消し、番号も閉じる。
+  # 追加の canvas でない番号は ArgumentError。包みは delete_canvas_gfx。
+  # ```ruby
+  # delete_canvas_gfx_raw(d)
+  # ```
+  # <<en>>
+  # Takes the number create_canvas_gfx_raw returned: deletes the canvas and
+  # closes the number. One that is not on an extra canvas is an
+  # ArgumentError. The wrapper is delete_canvas_gfx.
+  # ```ruby
+  # delete_canvas_gfx_raw(d)
+  # ```
+  def delete_canvas_gfx_raw: (Integer gfx) -> void
 
   # ---- 設定と覚えておくこと ----
 

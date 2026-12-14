@@ -472,10 +472,10 @@ class FmrbGfx
     FmrbBoundary.fmrb_bnd_gfx_create_sprite_instance(@d, buf, n, x, y, z)
   end
 
-  # Lets the drawer go (the canvas is owned by the app context and freed in
-  # _cleanup; the app's drawers go with the app too).
+  # Lets the drawer go, and an extra canvas (create_canvas_gfx) with it, its
+  # slot freed. The app's own canvases are freed in _cleanup.
   def destroy
-    FmrbSpxGfx.fmrb_spx_gfx_drawer_close(@d)
+    FmrbSpxGfx.fmrb_spx_gfx_destroy(@d)
     @d = -1
     nil
   end

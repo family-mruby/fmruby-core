@@ -47,7 +47,7 @@ extern "C" {
 /** A drawer of the app on a canvas: its number, or negative when none is left. */
 int fmrb_spx_gfx_drawer_open(int canvas_id, int width, int height);
 int fmrb_spx_gfx_drawer_set_origin(int drawer, int x, int y, int w, int h);
-int fmrb_spx_gfx_drawer_close(int drawer);
+int fmrb_spx_gfx_destroy(int drawer);
 
 #ifdef __cplusplus
 }
