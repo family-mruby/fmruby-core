@@ -1,0 +1,118 @@
+# ゲーム向けのタイルとスプライトの改善
+
+> 状態: 構想 | 更新: 2026-12-14 | 見下ろし型 RPG (family-mruby-apps の rpg_demo) を TileMap・TileRing・スプライトで作って当たった本体の制限と、その改善案
+
+## 目的
+
+family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして作り直している (2026-12-14 から)。
+地図は本体の TileMap・TileSheet・TileRing と `set_viewport` で描き、人はスプライトにした。
+この形で歩けるところまでできたが、本体の制限をいくつか回り道でしのいでいる。
+ここに、見つかった制限・その根拠・改善案・アプリの側で消せる回り道を残す。
+
+アプリ側の記録は family-mruby-apps の `apps/rpg_demo/doc/notes.md` (第1段) にある。
+
+## 方針
+
+- 先に、アプリが今まさに困るもの (スプライトの透過色、スプライトの絵の数) を直す。
+  説明の直しと、Ruby だけで済むもの (fmrb-tilemap.rb) は小さいので同じ頃にまとめる
+- 描画の境界の命令 (fmrb_link_protocol.h) を足す・変えるものは、命令の大きさと
+  描画側の記憶を見積もってから決める
+- 回り道で動いているアプリ (rpg_demo) を壊さない。直ったら、アプリは回り道を外す
+
+## 見つかったことと案
+
+### S1. スプライトが絵の透過色を使わない (色 0 しか抜けない)
+
+- 現象: `SpriteImage.new(..., transparent_color: 0x01, use_transparent: true)` の絵を
+  SpriteInstance で置くと、0x01 の画素が濃い青 (0,0,85) のまま出る。`load_bmp` で読んでも
+  (PNG の透ける画素は 0x01 になる)、`set_transparent(0x01, true)` をしても同じ。
+  `transparent_color: 0` の絵だけが抜ける。Linux sim (実行環境) で確かめた。実機は未確認
+- 同じ絵でも `draw_tile_raw` では 0x01 が抜ける。透過の canvas (`create_canvas_gfx(transparent: true,
+  transparent_color: 0x01)`) も 0x01 が抜ける
+- 根拠の候補: fmruby-graphics-audio `main/graphics/sprite_manager.cpp` の
+  `sprite_manager_composite()` は `lgfx::rgb332_t` を作って `pushSprite(render_buf, x, y, trans_color)` に渡す。
+  抜ける 2 つの道は、DRAW_TILE が生の画素値をそのまま比べ (`graphics_handler.cpp` の
+  FMRB_LINK_GFX_DRAW_TILE)、canvas の push が `uint8_t` を渡している。色の型の変換で、
+  0 以外の鍵がずれている見込み。**まず 0x01 と 0x49 の絵を 1 つずつ置いて確かめる**
+- 案: 合成の鍵を、canvas の push と同じ渡し方にそろえる (または DRAW_TILE と同じく生の値で比べる)
+- 回り道 (rpg_demo): 透ける色を 0 に決め、PC の焼き込みで、透ける画素を真っ黒、元から黒い画素を
+  (36,0,0) にしている。直れば、絵の黒をそのまま使える
+
+### S2. スプライトの絵が描画側の全体で 64 枚まで、1 体のコマが 8 枚まで
+
+- 現状: `SPRITE_MAX_IMAGES` 64 (sprite_manager.h、全アプリとデスクトップで共有)。
+  `FMRB_SPRITE_MAX_FRAMES` 8 (fmrb_link_protocol.h。CREATE_SPRITE_INSTANCE の命令に絵の番号を並べて送る)
+- 困ること: 人 1 種が 4 向き × 2 歩 = 8 枚。仲間 4 人で 32 枚、町の人の見た目を 4 種足すと 64 枚に届く。
+  歩きを 4 コマにする、攻撃や倒れのコマを足す、もできない。9 枚以上渡すと `argument out of range`
+  とだけ出て、原因が分からない (.rbs にも上限が書いてない)
+- 案 A (推奨): スプライトに「1 枚の絵のうち、どの矩形を出すか」を持たせる命令を足す
+  (例: `SpriteInstance#source_rect = [x, y, w, h]`、命令 SET_SPRITE_SOURCE)。人の絵は 1 枚のシートの
+  ままで済み、絵の数もコマの数も制限にならない。合成は矩形の分だけ pushSprite の元をずらす
+- 案 B: 上限を上げる (絵 256・コマ 16)。命令が 16 バイト大きくなり、描画側の表も増える
+- どちらにしても、上限を超えたときのエラーに数を入れ、.rbs に上限を書く
+
+### T1. TileMap を文字列から作れない
+
+- 現状: `TileMap.new(path)` はファイルを `File.read` するだけ (fmrb-tilemap.rb)
+- 困ること: 1 つのファイルに地図とほかの表 (通れるか・出口) を入れると、TileMap に渡せない
+- 案: `TileMap.from_bytes(str)` (詰めた形と JSON のどちらも)。中身は今の `load_packed` / `load_json`
+- 回り道 (rpg_demo): `class RdTileMap < TileMap` が private の `load_packed` を呼んでいる
+
+### T2. TileSheet の透過色が 0 に決まっている
+
+- 現状: `TileSheet#initialize` が `SpriteImage.new(..., transparent_color: 0, use_transparent: true)` で作る
+- 案: `TileSheet.new(..., transparent_color: 0)` を足す (既定は今のまま 0)
+
+### T3. TileRing がマスを消さずに押す / 描き直しを頼めない
+
+- 現状: `ensure_view` は新しく見えたマスに層を順に押すだけで、先に消さない (コードの NOTE のとおり)。
+  見えている範囲が前と同じなら何もしない。マスの中身が変わったことを伝える口がない
+- 困ること: 地面の層に透ける画素や空のマス (地図の外) があると、前の絵が残る。
+  水のアニメ・開いた宝箱・開いた扉のように地図が変わっても、描き直せない
+- 案:
+  - `TileRing.new(..., clear_color: nil)`: 色を渡すと、押す前にそのマスを塗る
+  - `TileRing#invalidate(x, y)` と `#invalidate_all`: 次の `ensure_view` で押し直す
+    (今の `@stamped` の印を -1 に戻すだけ)
+  - TileMap に `set_tile(x, y, id, layer:)` (詰めた形なら setbyte)
+- 回り道 (rpg_demo): 地図のまわりに縁を足し、見える所にいつもタイルがあるようにしている。地図の変化はまだ扱っていない
+
+### T4. `walkable?` が速いのはタイル番号 30 未満だけ
+
+- 現状: `build_walkable_mask` が 30 以上の番号でビットの表をあきらめ、`index` の線形探索に落ちる
+- 案: 256 バイトの String を表にして `getbyte` で引く
+- 回り道 (rpg_demo): 使わず、マスごとの印を自前の表で持つ
+
+### D1. 説明 (.rbs・ガイド) の直し
+
+- `set_viewport` / `clear_viewport`: 「Modern (ESP32-P4) だけ、`CHIP_MODEL == "ESP32-P4"` で分ける」とあるが、
+  Linux sim (`CHIP_MODEL` は "linux") でも効く。この書き方どおりに分けると sim で試せない
+  (古い rpg_demo がそうなっていた)。効く環境を並べ、分け方の例を直す
+- `create_canvas_gfx` の `z_offset:`・`transparent:`・`transparent_color:` が .rbs の説明にない。
+  地図の上にウィンドウを重ねるのに要る
+- スプライトの上限 (S2) と、直るまでの透過色の扱い (S1)
+
+### J1. JSON.parse が日本語を含む文字列で遅い (参考、上流)
+
+- 現状: picoruby-json (picoruby の mrbgem、Ruby で書かれている) は `String#[]` で 1 文字ずつ進む。
+  日本語があると毎回先頭から文字を数え、長さの 2 乗で遅くなる。dungeon_tale の 8.6 KB で約 21 秒 (P4-Nano)
+- 回り道: ノヴァ戦線・dungeon_tale・rpg_demo が、`getbyte` と `byteslice` で進む読み手を写して持っている
+- 案: picoruby-json の読みを byte 単位に直し、上流へ出す
+  (doc/reference/picoruby_upstream_pr_candidates.md に足す)
+
+## スコープ
+
+- 含む: S1・S2・T1〜T4・D1。J1 は上流への提案を書くところまで
+- 含まない: TileMap の形式の変更 (詰めた形の版 1 のまま)、地図エディタ
+
+## 受け入れ条件
+
+- S1: 0x01 の鍵の絵が、スプライトで抜ける (sim と P4 の実機)
+- S2: 1 枚のシートの矩形を出すスプライトで、人 10 種 × 8 コマを同時に出せる。上限のエラーに数が出る
+- T1〜T3: rpg_demo が回り道 (RdTileMap の子クラス、地図の縁の水増し) なしで同じに動く
+- D1: .rbs の説明が上のとおりになっている
+
+## 未確定事項
+
+- S2 を案 A (矩形) にするか案 B (上限を上げる) にするか
+- S1 の原因 (色の型の変換か、ほかか) は、確かめてから決める
+- TileRing の `clear_color` を既定で入れるか (入れると、押すたびに塗りの命令が 1 つ増える)
