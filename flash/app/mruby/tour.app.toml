@@ -10,7 +10,7 @@ default_window_width = 230
 default_window_height = 175
 default_window_pos_x = 45
 default_window_pos_y = 30
-# The whole tour is one file: compiling it peaks at about 820 KB of the sim's
-# pool (64-bit), more than Retro's ordinary pool holds; the larger pool, as
-# for the PicoRuby demo.
+# The whole tour is one file: compiling it peaks at about 980 KB of the sim's
+# pool (64-bit), more than Retro's ordinary pool holds, so it takes the larger
+# pool.
 large_memory = 1

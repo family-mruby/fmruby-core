@@ -7,6 +7,11 @@
 # languages can be compared line by line; the common specification is the
 # SDK's docs/tour.md.
 #
+# After page 10 come four pages only this tour has (what the Ruby side has
+# beyond the common boundary): Japanese text, the P5 layer's shapes and
+# transforms, its blending and pixel readback, and pub/sub with a timer.
+# They are reached by the arrows and the click.
+#
 #   click, arrows, 1-9, 0   change page
 #   q                       quit
 #   the page's own keys are listed at its bottom
@@ -48,9 +53,15 @@ class TourApp < FmrbApp
   P_INPUT = 7
   P_SYSTEM = 8
   P_SYSTEM_PLUS = 9
-  N_PAGES = 10
+  # pages only the mruby tour has
+  P_JAPANESE = 10
+  P_P5_SHAPES = 11
+  P_P5_PIXELS = 12
+  P_PUBSUB = 13
+  N_COMMON = 10 # the pages of the common specification
+  N_PAGES = 14
   PAGES = ["Shapes", "Text", "Image", "Sprites", "Tiles", "Sound", "Files", "Input",
-           "System", "System+"]
+           "System", "System+", "Japanese", "P5 shapes", "P5 pixels", "Pub/Sub"]
   KEYS = [
     "click, arrows, 1-9, 0: pages  q: quit",
     "T: font",
@@ -62,6 +73,10 @@ class TourApp < FmrbApp
     "drag: draw  type  BS: clear",
     "arrows: pages  q: quit",
     "C: clipboard  U: try UART2",
+    "arrows: pages  q: quit",
+    "arrows: pages  q: quit",
+    "arrows: pages  q: quit",
+    "R: run PubDemo  P: publish",
   ]
   SCALE = [262, 294, 330, 349, 392, 440, 494, 523]
   SPRITE_FILES = ["enemy1_a", "enemy1_b", "enemy2_a", "enemy2_b"]
@@ -79,6 +94,9 @@ class TourApp < FmrbApp
   TUNE_PLAYING = 1
   TUNE_CANNOT_LOAD = 2
   MAX_POINTS = 256
+  TOPIC = "demo" # the topic PubDemo publishes on
+  PUBLISHER = "/app/demo/pub_demo.app.rb"
+  BLACK_STAGE = 0x00
 
   def on_create
     @audio = FmrbAudio.new(self)
@@ -123,6 +141,17 @@ class TourApp < FmrbApp
     @py = []
     @p_start = [] # the first point of a stroke
     @typed = ""
+    # the pages after 10
+    @p5 = nil
+    @t = 0.0 # the P5 page's angle
+    @masked = nil # the gradient picture and its masks, made once
+    @masks = nil
+    @sent = 0
+    @received = nil
+    @pub_pid = nil
+    @timer_armed = false
+    @ticks = 0
+    subscribe(TOPIC)
     Log.info("tour: started on #{platform}")
     draw_page
   end
@@ -735,6 +764,220 @@ class TourApp < FmrbApp
     Log.info("tour: UART2 #{@uart}")
   end
 
+  # ---- page 11 (mruby only): Japanese text
+
+  # The two Japanese fonts, one of them drawing ASCII as well, ASCII and
+  # Japanese mixed in one call, and a font at twice its size.
+  def draw_japanese
+    g = @gfx
+    text(6, Y0 + 2, "set_font(:ja, 8) and (:ja, 12)", INK_SUB)
+    g.set_font(:ja, 8)
+    text(6, Y0 + 14, "8px: こんにちは、世界！ ABC 123", INK)
+    g.set_font(:ja, 12)
+    text(6, Y0 + 26, "12px: ひらがなカタカナ漢字", C_TEAL)
+    g.set_font(:default)
+    text(6, Y0 + 46, "the ja font draws ASCII too", INK_SUB)
+    g.set_font(:ja, 8)
+    text(6, Y0 + 58, "Score: 1234 点  残り 60秒", C_RED)
+    g.set_font(:default)
+    text(6, Y0 + 74, "draw_text(mixed: true)", INK_SUB)
+    g.draw_text(6, Y0 + 86, "puts 'こんにちは' ＡＢＣ", C_GREEN, PAPER, mixed: true)
+    text(6, Y0 + 102, "set_text_size(2)", INK_SUB)
+    g.set_font(:ja, 8)
+    g.set_text_size(2)
+    text(6, Y0 + 114, "x2: あいう漢字", C_ORANGE)
+    g.set_text_size(1)
+    g.set_font(:default)
+  end
+
+  # ---- page 12 (mruby only): P5 shapes and transforms
+
+  def p5
+    @p5 ||= P5.new(@gfx)
+  end
+
+  # The P5 layer keeps a fill, a stroke and a matrix, as Processing does; its
+  # origin here is the top of the page's body.
+  def draw_p5_shapes
+    q = p5
+    q.reset_matrix
+    q.translate(0, Y0)
+    text(6, Y0 + 2, "rect circle ellipse triangle", INK_SUB)
+    q.fill(C_RED); q.stroke(INK); q.stroke_weight(1)
+    q.rect(6, 12, 44, 28)
+    q.fill(C_ORANGE); q.no_stroke
+    q.circle(76, 26, 14)
+    q.no_fill; q.stroke(C_TEAL); q.stroke_weight(2)
+    q.ellipse(126, 26, 22, 12)
+    q.fill(C_GREEN); q.stroke(INK); q.stroke_weight(1)
+    q.triangle(160, 40, 190, 12, 220, 40)
+    text(6, Y0 + 46, "rotate / scale", INK_SUB)
+    q.push_matrix
+    q.translate(46, 84)
+    q.rotate(@t)
+    q.fill(C_TEAL); q.stroke(INK)
+    q.rect(-24, -14, 48, 28)
+    q.pop_matrix
+    q.push_matrix
+    q.translate(116, 84)
+    q.scale(1.0 + Math.sin(@t) * 0.5, 1.0)
+    q.fill(C_ORANGE); q.no_stroke
+    q.circle(0, 0, 14)
+    q.pop_matrix
+    text(150, Y0 + 46, "bezier/curve", INK_SUB)
+    q.no_fill
+    q.stroke(C_GREEN); q.stroke_weight(2)
+    q.bezier(150, 130, 160, 60, 210, 140, 222, 64)
+    q.stroke(C_BLUE); q.stroke_weight(1)
+    q.curve(140, 140, 152, 80, 222, 110, 230, 60)
+    q.reset_matrix
+  end
+
+  # ---- page 13 (mruby only): P5 blending, pixel readback, masks
+
+  # A 1bpp mask, MSB first, 1 for a drawn pixel: a circle, or a five pointed
+  # star (radius against angle).
+  def make_mask(size, star)
+    row_bytes = (size + 7) / 8
+    buf = "\x00" * (row_bytes * size)
+    c = size / 2
+    rmax = size / 2 - 1
+    y = 0
+    while y < size
+      dy = y - c
+      x = 0
+      while x < size
+        dx = x - c
+        d = Math.sqrt(dx * dx + dy * dy)
+        lim = star ? rmax * (0.55 + 0.45 * Math.cos(5 * Math.atan2(dy, dx))) : c
+        if d <= lim
+          i = y * row_bytes + (x >> 3)
+          buf.setbyte(i, buf.getbyte(i) | (0x80 >> (x & 7)))
+        end
+        x += 1
+      end
+      y += 1
+    end
+    buf
+  end
+
+  # A 48 x 48 picture drawn from Ruby (a gradient in 6 x 6 blocks), and the
+  # masks it is cut with; made the first time the page is shown.
+  def setup_masks
+    img = SpriteImage.new(@gfx, width: 48, height: 48)
+    img.set_target
+    by = 0
+    while by < 8
+      bx = 0
+      while bx < 8
+        @gfx.fill_rect(bx * 6, by * 6, 6, 6, (by << 5) | (bx << 2) | 0x02)
+        bx += 1
+      end
+      by += 1
+    end
+    img.reset_target
+    @masked = img
+    @masks = [@gfx.create_mask(48, 48, make_mask(48, false)),
+              @gfx.create_mask(48, 48, make_mask(48, true)),
+              @gfx.create_mask(32, 32, make_mask(32, false))]
+  end
+
+  def draw_p5_pixels
+    q = p5
+    q.reset_matrix
+    q.no_stroke
+    text(6, Y0 + 2, "blend_mode(ADD)", INK_SUB)
+    # ADD saturates against white, so it adds onto a black stage
+    q.fill(BLACK_STAGE)
+    q.rect(6, Y0 + 12, 100, 60)
+    # full red and full blue, so the sum (magenta) shows
+    q.fill(P5::RED)
+    q.rect(12, Y0 + 16, 52, 34)
+    q.blend_mode(P5::ADD)
+    q.fill(P5::BLUE)
+    q.rect(40, Y0 + 32, 56, 34)
+    q.blend_mode(P5::REPLACE)
+    text(116, Y0 + 2, "get_pixel", INK_SUB)
+    colors = [C_RED, C_GREEN, C_TEAL]
+    i = 0
+    while i < 3
+      y = Y0 + 14 + i * 18
+      q.fill(colors[i])
+      q.rect(116, y, 16, 12)
+      # a synchronous read: the queued draws are flushed on its way
+      v = @gfx.get_pixel(124, y + 6)
+      text(138, y + 2, format("0x%02X -> 0x%02X", colors[i], v), INK)
+      i += 1
+    end
+    text(6, Y0 + 78, "draw_image_masked: circle, star", INK_SUB)
+    setup_masks unless @masked
+    @gfx.fill_rect(0, Y0 + 88, @gfx.area_width, 50, C_PANEL)
+    id = @masked.id
+    @gfx.draw_image_masked(id, @masks[0], x: 20, y: Y0 + 89)
+    @gfx.draw_image_masked(id, @masks[1], x: 90, y: Y0 + 89)
+    @gfx.draw_image_masked(id, @masks[2], x: 170, y: Y0 + 97)
+  end
+
+  # ---- page 14 (mruby only): pub/sub and a timer
+
+  def draw_pubsub
+    got = @received
+    labels = ["topic", "published", "received", "from", "PubDemo", "timer"]
+    v = [
+      TOPIC,
+      @sent.to_s,
+      got ? got["n"].to_s : "-",
+      got ? got["msg"].to_s : "-",
+      @pub_pid ? "pid #{@pub_pid}" : "-",
+      "#{@ticks} ticks",
+    ]
+    i = 0
+    while i < 6
+      row(6, 76, Y0 + 6 + i * 11, labels[i], v[i])
+      i += 1
+    end
+    # the kernel does not hand a message back to the app that published it
+    text(6, Y0 + 76, "P goes to the other subscribers;", INK_SUB)
+    text(6, Y0 + 87, "PubDemo's button comes here", INK_SUB)
+    @gfx.fill_circle(@gfx.area_width - 10, Y0 + 8, 3, C_GREEN) if @ticks % 2 == 1
+  end
+
+  def pubsub_key(sc)
+    if sc == 0x15 # R
+      # an app cannot start another one: the kernel is asked to (and stops
+      # the one an earlier request started); the pid comes to on_control
+      request_run(PUBLISHER, @pub_pid)
+    elsif sc == 0x13 # P
+      @sent += 1
+      publish(TOPIC, { "msg" => "tour", "n" => @sent })
+    end
+  end
+
+  # A one-shot timer; its callback arms the next one while the page is shown.
+  def arm_timer
+    return if @timer_armed
+    @timer_armed = true
+    set_timer(500) { timer_tick }
+  end
+
+  def timer_tick
+    @timer_armed = false
+    return unless @page == P_PUBSUB
+    @ticks += 1
+    draw_page
+    arm_timer
+  end
+
+  def on_control(msg)
+    if msg["cmd"] == "topic_data" && msg["topic"] == TOPIC
+      @received = msg["data"]
+      draw_page if @page == P_PUBSUB
+    elsif msg["cmd"] == "run_result"
+      @pub_pid = msg["pid"]
+      draw_page if @page == P_PUBSUB
+    end
+  end
+
   # ---- the page frame
 
   def draw_page
@@ -742,7 +985,11 @@ class TourApp < FmrbApp
     w = g.area_width
     h = g.area_height
     g.fill_rect(0, 0, w, h, PAPER)
-    text(4, 2, "#{@page + 1}/10 #{PAGES[@page]}", INK)
+    if @page < N_COMMON
+      text(4, 2, "#{@page + 1}/10 #{PAGES[@page]}", INK)
+    else
+      text(4, 2, "#{@page + 1} #{PAGES[@page]} (mruby only)", INK)
+    end
     case @page
     when P_SHAPES then draw_shapes
     when P_TEXT then draw_text_page
@@ -753,7 +1000,11 @@ class TourApp < FmrbApp
     when P_FILES then draw_files
     when P_INPUT then draw_input
     when P_SYSTEM then draw_system
-    else draw_system_plus
+    when P_SYSTEM_PLUS then draw_system_plus
+    when P_JAPANESE then draw_japanese
+    when P_P5_SHAPES then draw_p5_shapes
+    when P_P5_PIXELS then draw_p5_pixels
+    else draw_pubsub
     end
     text(4, h - 10, KEYS[@page], INK_SUB)
     g.present
@@ -775,6 +1026,8 @@ class TourApp < FmrbApp
     elsif p == P_FILES
       setup_files
       @file_last = 0
+    elsif p == P_PUBSUB
+      arm_timer
     end
     draw_page
   end
@@ -782,6 +1035,7 @@ class TourApp < FmrbApp
   # ---- the hooks
 
   def on_destroy
+    unsubscribe(TOPIC)
     @audio.note_off(0)
     @audio.note_off(1)
     @audio.stop
@@ -807,6 +1061,10 @@ class TourApp < FmrbApp
     if now / 1000 != @second
       @second = now / 1000
       draw_page if @page == P_SYSTEM_PLUS
+    end
+    if @page == P_P5_SHAPES
+      @t += 0.15
+      draw_page
     end
     100
   end
@@ -877,6 +1135,8 @@ class TourApp < FmrbApp
       elsif sc == 0x18 # U
         try_uart
       end
+    when P_PUBSUB
+      pubsub_key(sc)
     end
     draw_page
   end
