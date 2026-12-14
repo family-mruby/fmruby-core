@@ -30,7 +30,8 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
 2. T1〜T4: 済 (2026-12-14、report/t.md)。sim の Modern と P4-Nano で試験アプリ tile_ring_redraw を確認。
    TileRing の `clear_color` は既定 0 で塗る (費用は 1 マス約 0.044 ms、見え方の変わるアプリは無かった)
 3. D1: 済 (同)。ただし `set_viewport` は Linux の sim (graphics-audio) では効かないと分かった。
-   効くのは display_local (Modern の ESP32・Linux 版・ブラウザ版)。sim で試せるようにするかは未確定事項
+   効くのは display_local (Modern の ESP32・Linux 版・ブラウザ版)。sim には足さない (2026-12-14 ユーザ決定:
+   アプリは runtime = Linux 版で作るので困らない)。.rbs の分け方 (HW_FAMILY と BOARD・NATIVE) のまま
 4. S2: 済 (2026-12-14、report/s2.md)。案 A と案 B の両方、案 B は Modern だけ (ユーザ決定)
 5. J1: 済 (2026-12-14)。上流で解消済みだった。下の J1
 
@@ -156,8 +157,6 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
 
 ## 未確定事項
 
-- `set_viewport` を Linux の sim でも効かせるか。graphics-audio に SET_CANVAS_VIEWPORT を足すか、
-  描画側の能力 (`fmrb_host_display_caps`) を FmrbConst に出してアプリが分けられるようにするか (report/t.md)
 - 「実行環境」の取り違え: family-mruby-apps の runtime は Linux 版 (display_local) で、fmruby-core の sim
   (graphics-audio) ではない。上の S1 と D1 の見立てはどちらもこれで外れた。スプライトの絵の上限も、
   runtime は P4 と同じ (3.5.3 で 160 枚)
