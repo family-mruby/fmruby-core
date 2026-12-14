@@ -460,20 +460,18 @@ Regress.app "picorabbit", "flash/app/tool/picorabbit.app.rb" do
   end
 end
 
-Regress.app "picoruby_demo", "flash/app/demo/picoruby.app.rb" do
-  scene "pages" do |s|
+# The mruby tour's pages after 10 (only this tour has them): left from page 1
+# is page 14, Pub/Sub, then 13 to 11 (P5 pixels, P5 shapes, Japanese).
+Regress.app "mruby_tour", "flash/app/mruby/tour.app.rb" do
+  scene "extra_pages" do |s|
     s.start
     s.update
-    4.times do
-      s.tap(:next)
+    s.key :left
+    s.key "p"
+    s.update(2)
+    3.times do
+      s.key :left
       s.update(2)
     end
-  end
-
-  scene "pages_ja", lang: "ja" do |s|
-    s.start
-    s.update
-    s.key :right
-    s.update(2)
   end
 end

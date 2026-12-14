@@ -1,0 +1,430 @@
+# scene mruby_tour/extra_pages
+# profile retro-320x240
+# window 230x175 lang en
+== start
+sprite_clip 1 11 228 163
+composite_regions [0,0,0,0,4,4,1,226,0,226,0,4,4,1,0,171,0,171,4,4,1,226,171,226,171,4,4,1,4,0,4,0,222,4,0,4,171,4,171,222,4,0,0,4,0,4,230,167,0]
+fill_rect 1 11 228 163 #FF
+text 5 13 "1/10 Shapes" #00 bg=#FF defaultx1
+fill_rect 11 33 57 25 #02
+fill_round_rect 11 65 57 25 6 #0F
+fill_ellipse 39 109 28 12 #E8
+fill_triangle 11 153 67 153 39 129 #C0
+draw_circle 115 93 8 #C0
+draw_circle 115 93 16 #E8
+draw_circle 115 93 24 #0F
+draw_circle 115 93 32 #02
+fill_circle 115 93 3 #C0
+draw_line 191 61 191 125 #0F
+draw_line 219 77 163 109 #0F
+draw_line 219 109 163 77 #0F
+draw_circle 191 93 26 #E8
+draw_line 191 61 219 77 #02
+draw_line 219 77 219 109 #02
+draw_line 219 109 191 125 #02
+draw_line 191 125 163 109 #02
+draw_line 163 109 163 77 #02
+draw_line 163 77 191 61 #02
+fill_circle 191 93 3 #C0
+text 5 164 "click, arrows, 1-9, 0: pages  q: quit" #49 bg=#FF defaultx1
+present
+msg 1 {cmd:"subscribe",topic:"demo"}
+== update
+== key left
+fill_rect 1 11 228 163 #FF
+text 5 13 "14 Pub/Sub (mruby only)" #00 bg=#FF defaultx1
+text 7 31 "topic" #49 bg=#FF defaultx1
+text 77 31 "demo" #00 bg=#FF defaultx1
+text 7 42 "published" #49 bg=#FF defaultx1
+text 77 42 "0" #00 bg=#FF defaultx1
+text 7 53 "received" #49 bg=#FF defaultx1
+text 77 53 "-" #00 bg=#FF defaultx1
+text 7 64 "from" #49 bg=#FF defaultx1
+text 77 64 "-" #00 bg=#FF defaultx1
+text 7 75 "PubDemo" #49 bg=#FF defaultx1
+text 77 75 "-" #00 bg=#FF defaultx1
+text 7 86 "timer" #49 bg=#FF defaultx1
+text 77 86 "0 ticks" #00 bg=#FF defaultx1
+text 7 101 "P goes to the other subscribers;" #49 bg=#FF defaultx1
+text 7 112 "PubDemo's button comes here" #49 bg=#FF defaultx1
+text 5 164 "R: run PubDemo  P: publish" #49 bg=#FF defaultx1
+present
+== key "p"
+fill_rect 1 11 228 163 #FF
+text 5 13 "14 Pub/Sub (mruby only)" #00 bg=#FF defaultx1
+text 7 31 "topic" #49 bg=#FF defaultx1
+text 77 31 "demo" #00 bg=#FF defaultx1
+text 7 42 "published" #49 bg=#FF defaultx1
+text 77 42 "1" #00 bg=#FF defaultx1
+text 7 53 "received" #49 bg=#FF defaultx1
+text 77 53 "-" #00 bg=#FF defaultx1
+text 7 64 "from" #49 bg=#FF defaultx1
+text 77 64 "-" #00 bg=#FF defaultx1
+text 7 75 "PubDemo" #49 bg=#FF defaultx1
+text 77 75 "-" #00 bg=#FF defaultx1
+text 7 86 "timer" #49 bg=#FF defaultx1
+text 77 86 "0 ticks" #00 bg=#FF defaultx1
+text 7 101 "P goes to the other subscribers;" #49 bg=#FF defaultx1
+text 7 112 "PubDemo's button comes here" #49 bg=#FF defaultx1
+text 5 164 "R: run PubDemo  P: publish" #49 bg=#FF defaultx1
+present
+msg 1 {cmd:"publish",topic:"demo",data:{msg:"tour",n:1}}
+== update 1/2
+== update 2/2
+== key left
+fill_rect 1 11 228 163 #FF
+text 5 13 "13 P5 pixels (mruby only)" #00 bg=#FF defaultx1
+text 7 27 "blend_mode(ADD)" #49 bg=#FF defaultx1
+fill_rect 7 37 100 60 #00
+fill_rect 13 41 52 34 #E0
+blend_rect 41 57 56 34 3 0
+text 117 27 "get_pixel" #49 bg=#FF defaultx1
+fill_rect 117 39 16 12 #C0
+text 139 41 "0xC0 -> 0x00" #00 bg=#FF defaultx1
+fill_rect 117 57 16 12 #0C
+text 139 59 "0x0C -> 0x00" #00 bg=#FF defaultx1
+fill_rect 117 75 16 12 #0F
+text 139 77 "0x0F -> 0x00" #00 bg=#FF defaultx1
+text 7 103 "draw_image_masked: circle, star" #49 bg=#FF defaultx1
+sprite_image 101 48 48 0 0
+sprite_target 101
+fill_rect 0 0 6 6 #02
+fill_rect 6 0 6 6 #06
+fill_rect 12 0 6 6 #0A
+fill_rect 18 0 6 6 #0E
+fill_rect 24 0 6 6 #12
+fill_rect 30 0 6 6 #16
+fill_rect 36 0 6 6 #1A
+fill_rect 42 0 6 6 #1E
+fill_rect 0 6 6 6 #22
+fill_rect 6 6 6 6 #26
+fill_rect 12 6 6 6 #2A
+fill_rect 18 6 6 6 #2E
+fill_rect 24 6 6 6 #32
+fill_rect 30 6 6 6 #36
+fill_rect 36 6 6 6 #3A
+fill_rect 42 6 6 6 #3E
+fill_rect 0 12 6 6 #42
+fill_rect 6 12 6 6 #46
+fill_rect 12 12 6 6 #4A
+fill_rect 18 12 6 6 #4E
+fill_rect 24 12 6 6 #52
+fill_rect 30 12 6 6 #56
+fill_rect 36 12 6 6 #5A
+fill_rect 42 12 6 6 #5E
+fill_rect 0 18 6 6 #62
+fill_rect 6 18 6 6 #66
+fill_rect 12 18 6 6 #6A
+fill_rect 18 18 6 6 #6E
+fill_rect 24 18 6 6 #72
+fill_rect 30 18 6 6 #76
+fill_rect 36 18 6 6 #7A
+fill_rect 42 18 6 6 #7E
+fill_rect 0 24 6 6 #82
+fill_rect 6 24 6 6 #86
+fill_rect 12 24 6 6 #8A
+fill_rect 18 24 6 6 #8E
+fill_rect 24 24 6 6 #92
+fill_rect 30 24 6 6 #96
+fill_rect 36 24 6 6 #9A
+fill_rect 42 24 6 6 #9E
+fill_rect 0 30 6 6 #A2
+fill_rect 6 30 6 6 #A6
+fill_rect 12 30 6 6 #AA
+fill_rect 18 30 6 6 #AE
+fill_rect 24 30 6 6 #B2
+fill_rect 30 30 6 6 #B6
+fill_rect 36 30 6 6 #BA
+fill_rect 42 30 6 6 #BE
+fill_rect 0 36 6 6 #C2
+fill_rect 6 36 6 6 #C6
+fill_rect 12 36 6 6 #CA
+fill_rect 18 36 6 6 #CE
+fill_rect 24 36 6 6 #D2
+fill_rect 30 36 6 6 #D6
+fill_rect 36 36 6 6 #DA
+fill_rect 42 36 6 6 #DE
+fill_rect 0 42 6 6 #E2
+fill_rect 6 42 6 6 #E6
+fill_rect 12 42 6 6 #EA
+fill_rect 18 42 6 6 #EE
+fill_rect 24 42 6 6 #F2
+fill_rect 30 42 6 6 #F6
+fill_rect 36 42 6 6 #FA
+fill_rect 42 42 6 6 #FE
+sprite_target 0
+create_mask 102 48 48
+create_mask 103 48 48
+create_mask 104 32 32
+fill_rect 1 113 228 50 #B6
+draw_image_masked 101 102 21 114
+draw_image_masked 101 103 91 114
+draw_image_masked 101 104 171 122
+text 5 164 "arrows: pages  q: quit" #49 bg=#FF defaultx1
+present
+== update 1/2
+== update 2/2
+== key left
+fill_rect 1 11 228 163 #FF
+text 5 13 "12 P5 shapes (mruby only)" #00 bg=#FF defaultx1
+text 7 27 "rect circle ellipse triangle" #49 bg=#FF defaultx1
+fill_rect 7 37 44 28 #C0
+draw_rect 7 37 44 28 #00
+fill_circle 77 51 14 #E8
+draw_ellipse 127 51 22 12 #0F
+draw_ellipse 127 51 23 13 #0F
+fill_triangle 161 65 191 37 221 65 #0C
+draw_line 161 65 191 37 #00
+draw_line 191 37 221 65 #00
+draw_line 221 65 161 65 #00
+text 7 71 "rotate / scale" #49 bg=#FF defaultx1
+fill_rect 23 95 48 28 #0F
+draw_rect 23 95 48 28 #00
+fill_circle 117 109 14 #E8
+text 151 71 "bezier/curve" #49 bg=#FF defaultx1
+draw_line 151 155 153 146 #0C
+draw_line 152 155 154 146 #0C
+draw_line 153 146 155 138 #0C
+draw_line 154 146 156 138 #0C
+draw_line 155 138 158 133 #0C
+draw_line 156 139 159 134 #0C
+draw_line 158 133 161 129 #0C
+draw_line 159 134 162 130 #0C
+draw_line 161 129 165 126 #0C
+draw_line 162 130 166 127 #0C
+draw_line 165 126 169 124 #0C
+draw_line 165 127 169 125 #0C
+draw_line 169 124 173 124 #0C
+draw_line 169 125 173 125 #0C
+draw_line 173 124 177 123 #0C
+draw_line 173 125 177 124 #0C
+draw_line 177 123 182 124 #0C
+draw_line 177 124 182 125 #0C
+draw_line 182 124 186 124 #0C
+draw_line 182 125 186 125 #0C
+draw_line 186 124 191 125 #0C
+draw_line 186 125 191 126 #0C
+draw_line 191 125 195 125 #0C
+draw_line 191 126 195 126 #0C
+draw_line 195 125 200 125 #0C
+draw_line 195 126 200 126 #0C
+draw_line 200 125 204 124 #0C
+draw_line 200 126 204 125 #0C
+draw_line 204 124 208 122 #0C
+draw_line 204 125 208 123 #0C
+draw_line 208 122 212 118 #0C
+draw_line 209 123 213 119 #0C
+draw_line 212 118 215 114 #0C
+draw_line 213 119 216 115 #0C
+draw_line 215 114 218 107 #0C
+draw_line 216 114 219 107 #0C
+draw_line 218 107 221 99 #0C
+draw_line 219 107 222 99 #0C
+draw_line 221 99 223 89 #0C
+draw_line 222 99 224 89 #0C
+draw_line 153 105 155 105 #02
+draw_line 155 105 158 105 #02
+draw_line 158 105 161 105 #02
+draw_line 161 105 164 107 #02
+draw_line 164 107 168 108 #02
+draw_line 168 108 172 110 #02
+draw_line 172 110 176 112 #02
+draw_line 176 112 180 114 #02
+draw_line 180 114 184 117 #02
+draw_line 184 117 188 119 #02
+draw_line 188 119 192 122 #02
+draw_line 192 122 197 124 #02
+draw_line 197 124 201 127 #02
+draw_line 201 127 205 129 #02
+draw_line 205 129 209 131 #02
+draw_line 209 131 212 133 #02
+draw_line 212 133 215 134 #02
+draw_line 215 134 218 135 #02
+draw_line 218 135 221 135 #02
+draw_line 221 135 223 135 #02
+text 5 164 "arrows: pages  q: quit" #49 bg=#FF defaultx1
+present
+== update 1/2
+fill_rect 1 11 228 163 #FF
+text 5 13 "12 P5 shapes (mruby only)" #00 bg=#FF defaultx1
+text 7 27 "rect circle ellipse triangle" #49 bg=#FF defaultx1
+fill_rect 7 37 44 28 #C0
+draw_rect 7 37 44 28 #00
+fill_circle 77 51 14 #E8
+draw_ellipse 127 51 22 12 #0F
+draw_ellipse 127 51 23 13 #0F
+fill_triangle 161 65 191 37 221 65 #0C
+draw_line 161 65 191 37 #00
+draw_line 191 37 221 65 #00
+draw_line 221 65 161 65 #00
+text 7 71 "rotate / scale" #49 bg=#FF defaultx1
+fill_triangle 25 92 73 99 69 126 #0F
+fill_triangle 25 92 69 126 21 119 #0F
+draw_line 25 92 73 99 #00
+draw_line 73 99 69 126 #00
+draw_line 69 126 21 119 #00
+draw_line 21 119 25 92 #00
+fill_ellipse 117 109 15 14 #E8
+text 151 71 "bezier/curve" #49 bg=#FF defaultx1
+draw_line 151 155 153 146 #0C
+draw_line 152 155 154 146 #0C
+draw_line 153 146 155 138 #0C
+draw_line 154 146 156 138 #0C
+draw_line 155 138 158 133 #0C
+draw_line 156 139 159 134 #0C
+draw_line 158 133 161 129 #0C
+draw_line 159 134 162 130 #0C
+draw_line 161 129 165 126 #0C
+draw_line 162 130 166 127 #0C
+draw_line 165 126 169 124 #0C
+draw_line 165 127 169 125 #0C
+draw_line 169 124 173 124 #0C
+draw_line 169 125 173 125 #0C
+draw_line 173 124 177 123 #0C
+draw_line 173 125 177 124 #0C
+draw_line 177 123 182 124 #0C
+draw_line 177 124 182 125 #0C
+draw_line 182 124 186 124 #0C
+draw_line 182 125 186 125 #0C
+draw_line 186 124 191 125 #0C
+draw_line 186 125 191 126 #0C
+draw_line 191 125 195 125 #0C
+draw_line 191 126 195 126 #0C
+draw_line 195 125 200 125 #0C
+draw_line 195 126 200 126 #0C
+draw_line 200 125 204 124 #0C
+draw_line 200 126 204 125 #0C
+draw_line 204 124 208 122 #0C
+draw_line 204 125 208 123 #0C
+draw_line 208 122 212 118 #0C
+draw_line 209 123 213 119 #0C
+draw_line 212 118 215 114 #0C
+draw_line 213 119 216 115 #0C
+draw_line 215 114 218 107 #0C
+draw_line 216 114 219 107 #0C
+draw_line 218 107 221 99 #0C
+draw_line 219 107 222 99 #0C
+draw_line 221 99 223 89 #0C
+draw_line 222 99 224 89 #0C
+draw_line 153 105 155 105 #02
+draw_line 155 105 158 105 #02
+draw_line 158 105 161 105 #02
+draw_line 161 105 164 107 #02
+draw_line 164 107 168 108 #02
+draw_line 168 108 172 110 #02
+draw_line 172 110 176 112 #02
+draw_line 176 112 180 114 #02
+draw_line 180 114 184 117 #02
+draw_line 184 117 188 119 #02
+draw_line 188 119 192 122 #02
+draw_line 192 122 197 124 #02
+draw_line 197 124 201 127 #02
+draw_line 201 127 205 129 #02
+draw_line 205 129 209 131 #02
+draw_line 209 131 212 133 #02
+draw_line 212 133 215 134 #02
+draw_line 215 134 218 135 #02
+draw_line 218 135 221 135 #02
+draw_line 221 135 223 135 #02
+text 5 164 "arrows: pages  q: quit" #49 bg=#FF defaultx1
+present
+== update 2/2
+fill_rect 1 11 228 163 #FF
+text 5 13 "12 P5 shapes (mruby only)" #00 bg=#FF defaultx1
+text 7 27 "rect circle ellipse triangle" #49 bg=#FF defaultx1
+fill_rect 7 37 44 28 #C0
+draw_rect 7 37 44 28 #00
+fill_circle 77 51 14 #E8
+draw_ellipse 127 51 22 12 #0F
+draw_ellipse 127 51 23 13 #0F
+fill_triangle 161 65 191 37 221 65 #0C
+draw_line 161 65 191 37 #00
+draw_line 191 37 221 65 #00
+draw_line 221 65 161 65 #00
+text 7 71 "rotate / scale" #49 bg=#FF defaultx1
+fill_triangle 28 89 74 103 66 129 #0F
+fill_triangle 28 89 66 129 20 115 #0F
+draw_line 28 89 74 103 #00
+draw_line 74 103 66 129 #00
+draw_line 66 129 20 115 #00
+draw_line 20 115 28 89 #00
+fill_ellipse 117 109 16 14 #E8
+text 151 71 "bezier/curve" #49 bg=#FF defaultx1
+draw_line 151 155 153 146 #0C
+draw_line 152 155 154 146 #0C
+draw_line 153 146 155 138 #0C
+draw_line 154 146 156 138 #0C
+draw_line 155 138 158 133 #0C
+draw_line 156 139 159 134 #0C
+draw_line 158 133 161 129 #0C
+draw_line 159 134 162 130 #0C
+draw_line 161 129 165 126 #0C
+draw_line 162 130 166 127 #0C
+draw_line 165 126 169 124 #0C
+draw_line 165 127 169 125 #0C
+draw_line 169 124 173 124 #0C
+draw_line 169 125 173 125 #0C
+draw_line 173 124 177 123 #0C
+draw_line 173 125 177 124 #0C
+draw_line 177 123 182 124 #0C
+draw_line 177 124 182 125 #0C
+draw_line 182 124 186 124 #0C
+draw_line 182 125 186 125 #0C
+draw_line 186 124 191 125 #0C
+draw_line 186 125 191 126 #0C
+draw_line 191 125 195 125 #0C
+draw_line 191 126 195 126 #0C
+draw_line 195 125 200 125 #0C
+draw_line 195 126 200 126 #0C
+draw_line 200 125 204 124 #0C
+draw_line 200 126 204 125 #0C
+draw_line 204 124 208 122 #0C
+draw_line 204 125 208 123 #0C
+draw_line 208 122 212 118 #0C
+draw_line 209 123 213 119 #0C
+draw_line 212 118 215 114 #0C
+draw_line 213 119 216 115 #0C
+draw_line 215 114 218 107 #0C
+draw_line 216 114 219 107 #0C
+draw_line 218 107 221 99 #0C
+draw_line 219 107 222 99 #0C
+draw_line 221 99 223 89 #0C
+draw_line 222 99 224 89 #0C
+draw_line 153 105 155 105 #02
+draw_line 155 105 158 105 #02
+draw_line 158 105 161 105 #02
+draw_line 161 105 164 107 #02
+draw_line 164 107 168 108 #02
+draw_line 168 108 172 110 #02
+draw_line 172 110 176 112 #02
+draw_line 176 112 180 114 #02
+draw_line 180 114 184 117 #02
+draw_line 184 117 188 119 #02
+draw_line 188 119 192 122 #02
+draw_line 192 122 197 124 #02
+draw_line 197 124 201 127 #02
+draw_line 201 127 205 129 #02
+draw_line 205 129 209 131 #02
+draw_line 209 131 212 133 #02
+draw_line 212 133 215 134 #02
+draw_line 215 134 218 135 #02
+draw_line 218 135 221 135 #02
+draw_line 221 135 223 135 #02
+text 5 164 "arrows: pages  q: quit" #49 bg=#FF defaultx1
+present
+== key left
+fill_rect 1 11 228 163 #FF
+text 5 13 "11 Japanese (mruby only)" #00 bg=#FF defaultx1
+text 7 27 "set_font(:ja, 8) and (:ja, 12)" #49 bg=#FF defaultx1
+text 7 39 "8px: こんにちは、世界！ ABC 123" #00 bg=#FF ja8x1
+text 7 51 "12px: ひらがなカタカナ漢字" #0F bg=#FF ja12x1
+text 7 71 "the ja font draws ASCII too" #49 bg=#FF defaultx1
+text 7 83 "Score: 1234 点  残り 60秒" #C0 bg=#FF ja8x1
+text 7 99 "draw_text(mixed: true)" #49 bg=#FF defaultx1
+textm 7 111 "puts 'こんにちは' ＡＢＣ" #0C bg=#FF x1
+text 7 127 "set_text_size(2)" #49 bg=#FF defaultx1
+text 7 139 "x2: あいう漢字" #E8 bg=#FF ja8x2
+text 5 164 "arrows: pages  q: quit" #49 bg=#FF defaultx1
+present
+== update 1/2
+== update 2/2

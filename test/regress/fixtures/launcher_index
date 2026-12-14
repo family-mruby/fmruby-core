@@ -7,7 +7,7 @@ C tour	/app/c/tour.app.wasm	6
 Hide Jong	/app/game/mahjong/mahjong.app.rb	3	app/game/mahjong/mahjong.icon
 Kamon	/app/demo/kamon.app.rb	7	usr/share/icon/ruby.icon
 Lua tour	/app/lua/tour.app.lua	6	usr/share/icon/lua.icon
+mruby tour	/app/mruby/tour.app.rb	6	usr/share/icon/ruby.icon
 NSF Player	/app/tool/nsf_player.app.rb	4	app/tool/nsf_player.icon
 Othello (table)	/app/game/othello/othello.app.rb	3	app/test/othello.icon
-PicoRuby demo	/app/demo/picoruby.app.rb	7	usr/share/icon/ruby.icon
 Piano	/app/demo/piano.app.rb	4	usr/share/icon/ruby.icon

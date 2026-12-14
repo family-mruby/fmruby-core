@@ -47,24 +47,8 @@ app/game/board
 app/game/mahjong
 usr/share/sounds/voice/mahjong/default   # the mahjong table's bundled voices
 
-# The RPG demo, but for the three pictures the PicoRuby demo borrows from its
-# folder (RPG_DIR in demo/picoruby.app.rb). Without its .app.toml the folder is no app, so the
-# launcher does not list it.
-app/game/rpg_demo/rpg_demo.app.rb
-app/game/rpg_demo/rpg_demo.app.toml
-app/game/rpg_demo/bgm.fmsq
-app/game/rpg_demo/generate_bgm.rb
-app/game/rpg_demo/generate_player_sheet.rb
-app/game/rpg_demo/generate_tiles.rb
-app/game/rpg_demo/generate_world.rb
-app/game/rpg_demo/player_left_0.png
-app/game/rpg_demo/player_left_1.png
-app/game/rpg_demo/player_right_0.png
-app/game/rpg_demo/player_right_1.png
-app/game/rpg_demo/player_up_0.png
-app/game/rpg_demo/player_up_1.png
-app/game/rpg_demo/world.map.bin
-app/game/rpg_demo/world.map.json
+# The RPG demo (installed from the App Store).
+app/game/rpg_demo
 
 # BASIC samples (Maze, sample_12, stays)
 app/basic/sample_11_shoot.app.bas

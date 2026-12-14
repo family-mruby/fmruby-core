@@ -341,7 +341,7 @@ module FmrbMic
   def self.read(*) = nil
 end
 
-# require of a board path ("/app/demo/picoruby_status") reads the file from
+# require of a board path ("/app/game/mahjong/mahjong_panels") reads the file from
 # the fake file system once, as the firmware does; a library CRuby does not
 # have (a picoruby gem) is false, as an already-loaded one would be.
 module Kernel
