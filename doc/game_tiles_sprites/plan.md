@@ -149,13 +149,16 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
   画面全体の canvas は P4 で 8 → 10、graphics-audio の Linux 版は Modern のとき 10 (Retro の sim と WROVER は 8)。
   文脈の表は PSRAM。P4-Nano で 4 枚作れることを確認
 
-### C2. 追加の canvas を見せる・隠す、ほかの言語からも作る (2026-12-14)
+### C2. 追加の canvas を見せる・隠す、ほかの言語からも作る (2026-12-14) — 済
 
 - 現状: canvas を見せる・隠す命令 (SET_CANVAS_VISIBLE) はあるが、使うのはカーネルの一時停止・再開だけで、
   アプリの API が無い。`create_canvas_gfx`・`delete_canvas_gfx` はキーワード引数の包みなので
   `%a{fmrb.internal}` (境界に載らない) で、Ruby のアプリからは使えるが Lua・MicroPython・WASM からは作れない
 - 決定 (2026-12-14 ユーザ): 見せる・隠すを足す。作る・消すも境界に載せ、アプリから使える印にする。
   指示書は instruction_c2.md
+- 結果 (report/c2.md): `FmrbGfx#set_visible`・`visible?`、境界に `create_canvas_gfx_raw`・`delete_canvas_gfx_raw`
+  (Lua・MicroPython・wasm・SDK)。隠した canvas は再開でも隠れたまま。本体の canvas は ArgumentError。
+  通信プロトコルは変えていない。`FmrbGfx#destroy` は追加の canvas を消して枠を空ける。sim の Retro と Linux 版で確認
 
 ### J1. JSON.parse が日本語を含む文字列で遅い (参考、上流) — 上流で解消済み
 
