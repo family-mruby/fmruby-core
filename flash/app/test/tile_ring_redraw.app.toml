@@ -1,0 +1,16 @@
+app_handle_name = "tile_ring_redraw"
+app_screen_name = "Tile ring redraw"
+default_window_mode = "fullscreen"
+launcher_visible = false
+# Check of the tile tools (doc/game_tiles_sprites T1-T4). A 10x6 map made
+# with TileMap.from_bytes (and the same map as JSON, compared square by
+# square) is shown through two TileRings of 6x4 tiles, A (clear_color 0, the
+# default) at the top right and B (clear_color: nil) below it. Both rings are
+# moved from map columns 0-4 to 6-10; column 10 is off the map and lands in
+# slot 4, which held column 4: A shows it black, B keeps column 4 (a tree on
+# top). Slot 5 and the bottom row were never drawn. On A the square (7, 1)
+# was changed to sand with set_tile + invalidate. The trees come from a
+# TileSheet keyed on 0xE3 (magenta): grass shows round them, no magenta.
+# The lines on the left say ok for the checks. Key v asks ring A for a
+# 48x32 viewport (only where set_viewport works); key t times 50 restamps
+# of the ring with and without the fill.

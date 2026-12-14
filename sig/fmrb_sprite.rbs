@@ -45,6 +45,11 @@ class SpriteImage
   # アプリも合わせて。sim は模した機種の数)。作れないと RuntimeError で、
   # 文に上限の数が出る。たくさんの絵は 1 枚のシートにまとめ、
   # `SpriteInstance#source_rect=` で矩形を選ぶ。
+  #
+  # `transparent_color:` の色の画素が抜ける。**0 以外の色**は、Modern の
+  # ESP32・Linux 版・ブラウザ版では 3.5.3 より後のファームで効き、それまでは
+  # 0 しか抜けない (sim と Retro は前から効く)。0 以外を使うアプリは
+  # .app.toml の `app_min_os` を 3.5.3 より後の版にする。
   # ```ruby
   # img = SpriteImage.new(gfx,
   #       width: 16, height: 16,
@@ -58,6 +63,12 @@ class SpriteImage
   # the machine it stands in for). When one cannot be made it raises
   # RuntimeError, whose message gives the limit. Put many pictures on one
   # sheet and choose the rect with `SpriteInstance#source_rect=`.
+  #
+  # Pixels of `transparent_color:` are left out. **A colour other than 0**
+  # works on the Modern ESP32, the Linux program and the browser from the
+  # firmware after 3.5.3; before that only 0 is left out there (the
+  # simulator and Retro always did). An app keyed on another colour sets
+  # `app_min_os` in its .app.toml to a version after 3.5.3.
   # ```ruby
   # img = SpriteImage.new(gfx,
   #       width: 16, height: 16,
@@ -89,7 +100,8 @@ class SpriteImage
   # 透ける色を替える <<en>> Change the see-through colour
   #
   # これから置く・押すとき color の画素が抜ける。use に false を渡すと
-  # 全部の画素を描く。前に頼んだ描画は前の色のまま。
+  # 全部の画素を描く。前に頼んだ描画は前の色のまま。0 以外の色が
+  # スプライトで効く版は `SpriteImage.new` の説明。
   # ```ruby
   # img.set_transparent(0xE3)
   # img.set_transparent(0, false)
@@ -97,7 +109,8 @@ class SpriteImage
   # <<en>>
   # From now on the pixels of color are left out where the image is placed
   # or stamped; use false draws every pixel. Drawing asked for earlier keeps
-  # the old colour.
+  # the old colour. Which firmware leaves out a colour other than 0 on a
+  # sprite: see `SpriteImage.new`.
   # ```ruby
   # img.set_transparent(0xE3)
   # img.set_transparent(0, false)

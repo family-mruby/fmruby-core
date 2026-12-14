@@ -14,7 +14,7 @@
 # Wraps one SpriteImage, loaded from a picture, that holds a grid of tiles.
 class TileSheet
   TILE = 16
-  attr_reader :image, :cols, :rows, :tile_size
+  attr_reader :image, :cols, :rows, :tile_size, :gfx
 
   # @param gfx       [FmrbGfx]
   # @param path      [String]  graphics-side picture path (already transferred)
@@ -27,7 +27,9 @@ class TileSheet
   # @param tile_size [Integer] pixel size of one tile (default 16)
   # @param source    [String]  this side's copy of the picture (the one sent
   #                            with sync_file), read for its height
-  def initialize(gfx, path, cols:, rows: nil, tile_size: TILE, source: nil)
+  # @param transparent_color [Integer] RGB332 colour left out when a tile is
+  #                            stamped (default 0)
+  def initialize(gfx, path, cols:, rows: nil, tile_size: TILE, source: nil, transparent_color: 0)
     @gfx = gfx
     @tile_size = tile_size
     @cols = cols
@@ -53,7 +55,7 @@ class TileSheet
 
     @image = SpriteImage.new(gfx,
                              width: width, height: height,
-                             transparent_color: 0, use_transparent: true)
+                             transparent_color: transparent_color, use_transparent: true)
     @image.load_bmp(path)
   end
 
@@ -154,7 +156,21 @@ class TileMap
   # @param path [String] core-side path readable by File.open, either the
   #                      packed .map.bin or the .map.json it came from
   def initialize(path)
-    data = File.read(path)
+    _load(File.read(path)) if path
+  end
+
+  # A map from the bytes of a .map.bin or the text of a .map.json, for a map
+  # kept inside another file. A packed String is used as it is (not copied):
+  # set_tile writes into it.
+  def self.from_bytes(data)
+    raise ArgumentError, "TileMap.from_bytes: a String is needed" unless data.is_a?(String)
+    map = new(nil)
+    map._load(data)
+    map
+  end
+
+  # Internal: read either form (TileMap.new and TileMap.from_bytes).
+  def _load(data)
     if packed?(data)
       load_packed(data)
     else
@@ -183,15 +199,37 @@ class TileMap
     end
   end
 
+  # Change the tile at (x, y) on the given layer; nil empties the square.
+  # A TileRing showing the map is not told: call its invalidate(x, y).
+  def set_tile(x, y, id, layer: 0)
+    if x < 0 || y < 0 || x >= @width || y >= @height
+      raise ArgumentError, "TileMap#set_tile: (#{x}, #{y}) is outside the #{@width}x#{@height} map"
+    end
+    if layer < 0 || layer >= @layer_count
+      raise ArgumentError, "TileMap#set_tile: layer #{layer} of #{@layer_count}"
+    end
+    if @packed
+      v = id.nil? ? EMPTY : id
+      unless v.is_a?(Integer) && v >= 0 && v <= EMPTY
+        raise ArgumentError, "TileMap#set_tile: tile #{id} does not fit a .map.bin (0..254)"
+      end
+      @packed.setbyte(@layer_offsets[layer] + y * @width + x, v)
+    else
+      @layers[layer]["data"][y][x] = id
+    end
+    nil
+  end
+
   # True if the tile at (x, y) is in walkable_tiles. Out-of-range = false.
   def walkable?(x, y)
     t = tile_at(x, y)
     return false if t.nil?
-    # A bit per tile id rather than walkable_tiles.include?: include? is
+    # A byte per tile id rather than walkable_tiles.include?: include? is
     # Enumerable's Ruby version here (a block call per element, ~0.4 ms each),
     # and this is asked on every attempted step.
-    if @walkable_mask
-      ((@walkable_mask >> t) & 1) == 1
+    if @walkable_table
+      return false if t < 0 || t > 255
+      @walkable_table.getbyte(t) == 1
     else
       @walkable_tiles.index(t) ? true : false
     end
@@ -320,7 +358,7 @@ class TileMap
       i += 1
     end
     off += walkable_count
-    build_walkable_mask
+    build_walkable_table
 
     # The tiles are left in the String: a layer is just an offset into it.
     plane = @width * @height
@@ -368,32 +406,35 @@ class TileMap
     @layer_count    = @layers.size
     @events         = obj["events"] || []
     @walkable_tiles = obj["walkable_tiles"] || []
-    build_walkable_mask
+    build_walkable_table
     sp = obj["spawn"] || {}
     @spawn_x = (sp["x"] || 0).to_i
     @spawn_y = (sp["y"] || 0).to_i
   end
 
-  # One bit per walkable tile id, so walkable? is a shift and a mask. Ids that
-  # do not fit leave the mask unset and walkable? falls back to a scan.
-  private def build_walkable_mask
-    mask = 0
+  # A 256-byte table, 1 for a walkable tile id, so walkable? is one getbyte
+  # (a packed map's ids are bytes). An id outside 0..255 (JSON only) leaves
+  # the table unset and walkable? falls back to a scan.
+  private def build_walkable_table
+    table = "\0" * 256
     i = 0
     while i < @walkable_tiles.size
       t = @walkable_tiles[i]
-      unless t.is_a?(Integer) && t >= 0 && t < 30
-        @walkable_mask = nil
+      unless t.is_a?(Integer) && t >= 0 && t <= 255
+        @walkable_table = nil
         return
       end
-      mask |= (1 << t)
+      table.setbyte(t, 1)
       i += 1
     end
-    @walkable_mask = mask
+    @walkable_table = table
   end
 end
 
-# Ring-buffer tile renderer for the hardware-scrolled canvas viewport
-# (FmrbGfx#set_viewport, Modern/P4 only).
+# Ring-buffer tile renderer for the scrolled canvas viewport
+# (FmrbGfx#set_viewport; drawn where the display is the core's own: Modern
+# ESP32, the Linux program and the browser. The Linux simulator and Retro
+# ignore the viewport).
 #
 # The backing canvas is a small torus (viewport + 1 tile of margin, e.g.
 # 12x12 tiles for a 176x176 viewport). Each world tile column/row maps to
@@ -415,21 +456,56 @@ class TileRing
   # @param sheet   [TileSheet] tilesheet bound to the ring canvas gfx
   # @param tiles_w [Integer]   buffer width in tiles (>= visible tiles + 1)
   # @param tiles_h [Integer]   buffer height in tiles
-  def initialize(map, sheet, tiles_w:, tiles_h:)
+  # @param clear_color [Integer, nil] RGB332 colour a slot is filled with
+  #   before its layers are stamped, so see-through pixels and empty squares
+  #   (outside the map, nil tiles) do not show the tile the slot held before.
+  #   0 is what a new canvas holds. nil stamps without filling.
+  def initialize(map, sheet, tiles_w:, tiles_h:, clear_color: 0)
     @map = map
     @sheet = sheet
+    @gfx = sheet.gfx
     @tw = tiles_w
     @th = tiles_h
     @ts = map.tile_size
     @buf_w = @tw * @ts
     @buf_h = @th * @ts
+    @clear_color = clear_color
     # stamped[slot_y][slot_x] = world tile key currently in that slot (-1 = empty)
     @stamped = Array.new(@th) { Array.new(@tw, -1) }
+    @dirty = false
+  end
+
+  # Stamp the square at map tile (x, y) again on the next ensure_view, if it
+  # is in the ring (after TileMap#set_tile, for one).
+  def invalidate(x, y)
+    row = @stamped[y % @th]
+    sx = x % @tw
+    if row[sx] == y * @map.width + x
+      row[sx] = -1
+      @dirty = true
+    end
+    nil
+  end
+
+  # Stamp every square in view again on the next ensure_view.
+  def invalidate_all
+    y = 0
+    while y < @th
+      row = @stamped[y]
+      x = 0
+      while x < @tw
+        row[x] = -1
+        x += 1
+      end
+      y += 1
+    end
+    @dirty = true
+    nil
   end
 
   # Stamp any missing tiles for the world-pixel rect (view_x, view_y, w, h).
   # Cheap when nothing changed: skips entirely while the visible tile range
-  # stays the same as the previous call.
+  # stays the same as the previous call and nothing was invalidated.
   #
   # Returns true when it drew something. The caller MUST present the ring
   # canvas in that case: the canvas is committed on present (the compositor
@@ -443,15 +519,18 @@ class TileRing
     ty0 = view_y / ts
     tx1 = (view_x + view_w - 1) / ts
     ty1 = (view_y + view_h - 1) / ts
-    return false if tx0 == @last_tx0 && ty0 == @last_ty0 &&
+    return false if !@dirty &&
+                    tx0 == @last_tx0 && ty0 == @last_ty0 &&
                     tx1 == @last_tx1 && ty1 == @last_ty1
     @last_tx0 = tx0
     @last_ty0 = ty0
     @last_tx1 = tx1
     @last_ty1 = ty1
+    @dirty = false
 
     map_w = @map.width
     layer_count = @map.layer_count
+    clear = @clear_color
     drew = false
     ty = ty0
     while ty <= ty1
@@ -462,9 +541,7 @@ class TileRing
         key = ty * map_w + tx
         sx = tx % @tw
         if row[sx] != key
-          # Stamp every layer in order. NOTE: a slot is not cleared first,
-          # so maps whose bottom layer has empty (nil) cells would leave
-          # stale pixels; fmrb_map ground layers are fully populated.
+          @gfx.fill_rect(sx * ts, dst_y, ts, ts, clear) if clear
           li = 0
           while li < layer_count
             @sheet.stamp(@map.tile_at(tx, ty, layer: li),

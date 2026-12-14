@@ -14,7 +14,9 @@ class TileSheet
   # 並んだ絵を 1 枚の PNG (か BMP) から読む。**キーワード引数で呼ぶ**
   # (cols: は必須、`tile_size:` は省略すると 16)。path は描画側のパスで、先に
   # sync_file で送る。rows: を省くなら source: に core の側の元の絵を渡す
-  # (頭から高さを読む)。
+  # (頭から高さを読む)。`transparent_color:` (RGB332、省略すると 0) の色の
+  # 画素は押すときに抜ける (どの描画側でも)。この引数は 3.5.3 より後の
+  # ファームから (それまでは 0 に決まっている)。
   # ```ruby
   # gfx.sync_file(src, dest: dst)
   # sheet = TileSheet.new(gfx, dst,
@@ -25,13 +27,22 @@ class TileSheet
   # **Takes keyword arguments** (cols: is required; `tile_size:` is 16 when left
   # out). path is on the graphics side: send it with
   # sync_file first. Without rows:, give source: the picture on this side,
-  # whose header has the height.
+  # whose header has the height. Pixels of `transparent_color:` (RGB332, 0
+  # when left out) are left out when stamped, on every display. The keyword
+  # is there from the firmware after 3.5.3 (always 0 before).
   # ```ruby
   # gfx.sync_file(src, dest: dst)
   # sheet = TileSheet.new(gfx, dst,
   #   cols: 8, source: src)
   # ```
-  def self.new: (FmrbGfx gfx, String path, cols: Integer, ?rows: Integer, ?tile_size: Integer, ?source: String) -> TileSheet
+  def self.new: (FmrbGfx gfx, String path, cols: Integer, ?rows: Integer, ?tile_size: Integer, ?source: String, ?transparent_color: Integer) -> TileSheet
+
+  # 押す先の画面 <<en>> The canvas it stamps on
+  #
+  # ```ruby
+  # g = sheet.gfx
+  # ```
+  def gfx: () -> FmrbGfx
 
   # 中で使っているうごく絵 <<en>> The sprite image behind it
   #
@@ -124,6 +135,27 @@ class TileMap
   # map = TileMap.new("/app/img/world.map.bin")
   # ```
   def self.new: (String json_path) -> TileMap
+
+  # 文字列から地図を作る <<en>> Make a map from a String
+  #
+  # `.map.bin` の中身 (バイト列) でも `.map.json` の文字列でもよい。
+  # 地図をほかの表と 1 つのファイルに入れたとき、切り出して渡す。
+  # `.map.bin` の文字列は**写さずにそのまま使う**ので、`set_tile` は
+  # その文字列を書き換える。
+  # ```ruby
+  # bin = File.read(path)
+  # map = TileMap.from_bytes(bin)
+  # ```
+  # <<en>>
+  # Either the bytes of a `.map.bin` or the text of a `.map.json`. For a map
+  # kept in one file with other tables: cut it out and hand it here. A
+  # `.map.bin` String is **used as it is, not copied**, so `set_tile` writes
+  # into it.
+  # ```ruby
+  # bin = File.read(path)
+  # map = TileMap.from_bytes(bin)
+  # ```
+  def self.from_bytes: (String data) -> TileMap
 
   # 地図の横のマス数 <<en>> The map's width in tiles
   #
@@ -233,6 +265,26 @@ class TileMap
   # ```
   def tile_at: (Integer x, Integer y, ?layer: Integer) -> Integer?
 
+  # そのマスのタイル番号を変える <<en>> Change the tile number at that square
+  #
+  # 開いた宝箱・開いた扉など。**升目の座標**。nil で空のマスにする。
+  # `.map.bin` の地図では番号は 0〜254。地図の外・無い段は ArgumentError。
+  # **TileRing には伝わらない**: 見せているなら `ring.invalidate(x, y)` を呼ぶ。
+  # ```ruby
+  # map.set_tile(x, y, OPEN_CHEST)
+  # ring.invalidate(x, y)
+  # ```
+  # <<en>>
+  # An opened chest, an opened door. The coordinates are **tiles**; nil
+  # empties the square. On a `.map.bin` map the number is 0 to 254. Outside
+  # the map or a missing layer raises ArgumentError. **A TileRing is not
+  # told**: when one shows the map, call `ring.invalidate(x, y)`.
+  # ```ruby
+  # map.set_tile(x, y, OPEN_CHEST)
+  # ring.invalidate(x, y)
+  # ```
+  def set_tile: (Integer x, Integer y, Integer? id, ?layer: Integer) -> void
+
   # そのマスを歩けるかどうか <<en>> Whether that square can be walked on
   #
   # ```ruby
@@ -299,21 +351,31 @@ class TileRing
   # 動かすための入れ物を作る <<en>> Make the ring buffer that scrolls
   #
   # 画面より少し大きい canvas を輪のように使い、**新しく見えた列だけ**を
-  # 描き足して広い世界をずらす。**Modern 専用**。
+  # 描き足して広い世界をずらす。見せるのは `FmrbGfx#set_viewport` で、
+  # **それが効く所だけで使う** (効く所と分け方は set_viewport の説明)。
   # **`tiles_w:` と `tiles_h:` は必須** (輪にする canvas の大きさ。タイルの数で、見える数 + 1 以上にする)。
+  # マスを押す前に `clear_color:` (RGB332、省略すると 0 = 作ったばかりの
+  # canvas の色) で塗るので、透ける画素や地図の外のマスに前の絵が残らない。
+  # nil で塗らない (押す命令が 1 マスに 1 つ減る)。
   # ```ruby
   # ring = TileRing.new(map, sheet,
   #   tiles_w: 12, tiles_h: 12)
   # ```
   # <<en>>
   # Uses a canvas a little larger than the view as a ring, stamping only the
-  # columns that have just come into sight. **Modern only.**
+  # columns that have just come into sight. It is shown with
+  # `FmrbGfx#set_viewport`, so **use it only where that works** (where, and
+  # how to tell, is in set_viewport's help).
   # **`tiles_w:` and `tiles_h:` are required** (the size of the ring canvas in tiles, at least the visible tiles + 1).
+  # Each square is filled with `clear_color:` (RGB332, 0 when left out --
+  # what a new canvas holds) before it is stamped, so see-through pixels and
+  # squares outside the map do not keep the old picture. nil does not fill
+  # (one command less per square).
   # ```ruby
   # ring = TileRing.new(map, sheet,
   #   tiles_w: 12, tiles_h: 12)
   # ```
-  def self.new: (TileMap map, TileSheet sheet, tiles_w: Integer, tiles_h: Integer) -> TileRing
+  def self.new: (TileMap map, TileSheet sheet, tiles_w: Integer, tiles_h: Integer, ?clear_color: Integer?) -> TileRing
 
   # 入れ物の横幅 (ドット) <<en>> The buffer's width in pixels
   #
@@ -348,4 +410,38 @@ class TileRing
   #                  320, 240)
   # ```
   def ensure_view: (Integer view_x, Integer view_y, Integer view_w, Integer view_h) -> bool
+
+  # そのマスを次に押し直す <<en>> Stamp that square again next time
+  #
+  # **升目の座標** (地図のマス)。`TileMap#set_tile` の後に呼ぶ。次の
+  # `ensure_view` が、見えていればそのマスを押し直して true を返す
+  # (そのとき present する)。輪に無いマスなら何もしない。
+  # ```ruby
+  # map.set_tile(x, y, DOOR_OPEN)
+  # ring.invalidate(x, y)
+  # ```
+  # <<en>>
+  # The coordinates are map **tiles**. Call it after `TileMap#set_tile`. The
+  # next `ensure_view` stamps the square again if it is in view and returns
+  # true (present then). A square not in the ring is left alone.
+  # ```ruby
+  # map.set_tile(x, y, DOOR_OPEN)
+  # ring.invalidate(x, y)
+  # ```
+  def invalidate: (Integer x, Integer y) -> void
+
+  # 見えているマスを全部押し直す <<en>> Stamp every square in view again
+  #
+  # 水の絵を替えたときなど、多くのマスが変わったときに。次の `ensure_view` で
+  # 見えている全部を押す。
+  # ```ruby
+  # ring.invalidate_all
+  # ```
+  # <<en>>
+  # For when many squares changed (the water's frame, say). The next
+  # `ensure_view` stamps all that is in view.
+  # ```ruby
+  # ring.invalidate_all
+  # ```
+  def invalidate_all: () -> void
 end

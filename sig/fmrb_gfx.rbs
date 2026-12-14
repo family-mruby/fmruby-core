@@ -1417,9 +1417,16 @@ def present_raw: (Integer x, Integer y, bool positioned) -> FmrbGfx
   # 元の四角は端で回り込む。表示範囲より少し大きい canvas を用意し、動いた分だけ
   # 新しく見えるところにタイルを描き足せば、大きな地図を描き直さずに流せる。
   #
-  # Modern (ESP32-P4) だけの機能で、Retro の描画側はこの命令を無視する。
-  # FmrbConst::CHIP_MODEL == "ESP32-P4" で分ける。
+  # 効くのは core が自分で描く所: Modern の ESP32、Linux 版、ブラウザ版。
+  # Retro の ESP32 と Linux の sim (Retro・Modern とも) の描画側はこの命令を
+  # 無視し、canvas 全体が出る。HW_FAMILY だけでは Modern の sim が入るので、
+  # BOARD と NATIVE も見て分ける。sim では効かないので、輪の道は
+  # Linux 版かブラウザ版で試す。
   # ```ruby
+  # @scroll =
+  #   FmrbConst::HW_FAMILY == "modern" &&
+  #   (FmrbConst::BOARD != "linux" ||
+  #    FmrbConst::NATIVE)
   # @map_gfx.set_viewport(vx % bw, vy % bh,
   #                       160, 120)
   # ```
@@ -1429,9 +1436,17 @@ def present_raw: (Integer x, Integer y, bool positioned) -> FmrbGfx
   # little larger than the viewport, stamping only the newly exposed tiles as
   # it moves scrolls an arbitrarily large world without redrawing it.
   #
-  # Modern (ESP32-P4) only; the Retro backend ignores the command. Gate it on
-  # FmrbConst::CHIP_MODEL == "ESP32-P4".
+  # It works where the core draws by itself: the Modern ESP32, the Linux
+  # program and the browser. The Retro ESP32 and the Linux simulator (Retro
+  # and Modern alike) ignore the command and show the whole canvas. HW_FAMILY
+  # alone takes the Modern simulator in, so look at BOARD and NATIVE too.
+  # It does not work in the simulator: try the ring in the Linux program or
+  # the browser.
   # ```ruby
+  # @scroll =
+  #   FmrbConst::HW_FAMILY == "modern" &&
+  #   (FmrbConst::BOARD != "linux" ||
+  #    FmrbConst::NATIVE)
   # @map_gfx.set_viewport(vx % bw, vy % bh,
   #                       160, 120)
   # ```
@@ -1440,14 +1455,14 @@ def present_raw: (Integer x, Integer y, bool positioned) -> FmrbGfx
   # ずらした場所を元に戻す <<en>> Put the shown part back
   #
   # set_viewport で決めた切り出しをやめ、canvas 全体を合成に戻す。
-  # set_viewport と同じく Modern (ESP32-P4) だけで効く。
+  # 効く所は set_viewport と同じ (Modern の ESP32、Linux 版、ブラウザ版)。
   # ```ruby
   # @map_gfx.set_viewport(8, 0, 160, 120)
   # @map_gfx.clear_viewport
   # ```
   # <<en>>
-  # Undo set_viewport: the whole canvas is composited again. Modern
-  # (ESP32-P4) only, as set_viewport is.
+  # Undo set_viewport: the whole canvas is composited again. It works where
+  # set_viewport does (the Modern ESP32, the Linux program, the browser).
   # ```ruby
   # @map_gfx.set_viewport(8, 0, 160, 120)
   # @map_gfx.clear_viewport

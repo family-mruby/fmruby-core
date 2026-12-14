@@ -1218,35 +1218,57 @@ class FmrbApp
   #
   # このアプリの持ちものとして canvas をもう 1 枚作り、それに結び付いた
   # FmrbGfx を返します。終了時 (異常終了も含む) に自動で消えます。
+  # 1 つのアプリで 2 枚まで (超えると RuntimeError)。
   #
-  # **呼び方はキーワード引数です** — 上のシグネチャは型推論の都合で
-  # 位置引数の形に直してあります。実際にはこう書きます:
+  # **キーワード引数で呼ぶ** (width: と height: は必須)。
+  #
+  # - `z_offset:` (省略すると 1): 重なりの順。アプリの canvas の順に足した
+  #   所に置く。1 ならアプリの canvas の上、-1 なら下
+  # - `transparent:` (省略すると false): true にすると `transparent_color:`
+  #   の画素が抜け、下の canvas が見える。地図の上に Window を重ねるとき、
+  #   上に置く canvas をこれにする
+  # - `transparent_color:` (RGB332、省略すると 0): 抜ける色。
+  #   作ったばかりの canvas は全部 0 なので、0 なら描くまで透けている
   #
   # ```ruby
-  # g = create_canvas_gfx(
-  #   width: 200, height: 100)
-  # g.present(20, 40)
+  # map = create_canvas_gfx(
+  #   width: 192, height: 192)
+  # ui = create_canvas_gfx(
+  #   width: 320, height: 240,
+  #   z_offset: 2, transparent: true,
+  #   transparent_color: 0)
   # ```
   #
   # **全画面のアプリ向け**です。Window のアプリで使うと、フォーカスが移ったとき
   # に Window の管理側が追いかけてくれません。
   # <<en>>
   # Makes another canvas owned by this app and returns an FmrbGfx bound to
-  # it. It is deleted when the app ends, a crash included.
+  # it. It is deleted when the app ends, a crash included. Two per app at
+  # most (RuntimeError past that).
   #
-  # **It takes keyword arguments** -- the signature above is written
-  # positionally because the type engine has no keywords. The real call is:
+  # **Takes keyword arguments** (width: and height: are required).
+  #
+  # - `z_offset:` (1 when left out): the stacking order, added to the app's
+  #   own canvas's. 1 is above the app's canvas, -1 below
+  # - `transparent:` (false when left out): true leaves out the pixels of
+  #   `transparent_color:` so the canvas below shows. For a window over a
+  #   map, make the upper canvas this way
+  # - `transparent_color:` (RGB332, 0 when left out): the colour left out.
+  #   A new canvas is all 0, so with 0 it is see-through until drawn on
   #
   # ```ruby
-  # g = create_canvas_gfx(
-  #   width: 200, height: 100)
-  # g.present(20, 40)
+  # map = create_canvas_gfx(
+  #   width: 192, height: 192)
+  # ui = create_canvas_gfx(
+  #   width: 320, height: 240,
+  #   z_offset: 2, transparent: true,
+  #   transparent_color: 0)
   # ```
   #
   # **Meant for fullscreen apps.** The window manager does not follow extra
   # canvases across a change of focus.
   %a{fmrb.internal}
-  def create_canvas_gfx: (Integer width, Integer height) -> FmrbGfx
+  def create_canvas_gfx: (width: Integer, height: Integer, ?z_offset: Integer, ?transparent: bool, ?transparent_color: Integer) -> FmrbGfx
 
   # 作った画面を片づける <<en>> Let go of a canvas it made
   #
