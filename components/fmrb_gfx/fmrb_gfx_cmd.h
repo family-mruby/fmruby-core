@@ -333,6 +333,11 @@ void fmrb_gfx_cmd_set_sprite_source(gfx_cmd_t *cmd,
                                     int16_t x, int16_t y,
                                     uint16_t w, uint16_t h);
 
+/** @brief Change a sprite instance's z (a larger z is nearer). */
+void fmrb_gfx_cmd_set_sprite_z(gfx_cmd_t *cmd,
+                               fmrb_canvas_handle_t canvas_id,
+                               uint16_t instance_id, int16_t z);
+
 /** @brief Free every sprite instance on the canvas. */
 void fmrb_gfx_cmd_delete_all_sprites(gfx_cmd_t *cmd,
                                      fmrb_canvas_handle_t canvas_id);

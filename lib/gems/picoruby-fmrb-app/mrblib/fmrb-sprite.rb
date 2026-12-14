@@ -115,7 +115,8 @@ end
 # References one or more SpriteImage frames for animation.
 class SpriteInstance
   # x, y: window-local position. width, height: the first frame's size.
-  attr_reader :id, :x, :y, :width, :height
+  # z: the stacking order (a larger z is nearer).
+  attr_reader :id, :x, :y, :z, :width, :height
 
   # @param gfx [FmrbGfx] Parent graphics context
   # @param images [SpriteImage, Array<SpriteImage>] Single image or animation frames
@@ -133,6 +134,7 @@ class SpriteInstance
     @id = gfx.create_sprite_instance(image_ids, x, y, z)
     @x = x
     @y = y
+    @z = z
     @image_w = image_list[0].width
     @image_h = image_list[0].height
     @width = @image_w
@@ -186,6 +188,13 @@ class SpriteInstance
   end
 
   attr_reader :source_rect
+
+  # Change the stacking order (a larger z is nearer) from the next present.
+  # The order among sprites of the same z is not defined.
+  def z=(z)
+    @gfx.set_sprite_z(@id, z)
+    @z = z
+  end
 
   # Destroy this sprite instance
   def destroy

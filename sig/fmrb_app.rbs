@@ -1218,7 +1218,8 @@ class FmrbApp
   #
   # このアプリの持ちものとして canvas をもう 1 枚作り、それに結び付いた
   # FmrbGfx を返します。終了時 (異常終了も含む) に自動で消えます。
-  # 1 つのアプリで 2 枚まで (超えると RuntimeError)。
+  # 1 つのアプリで Modern は 4 枚、Retro は 2 枚まで (sim は模した機種の数。
+  # 超えると RuntimeError `Extra canvas limit reached (2, Retro)`)。
   #
   # **キーワード引数で呼ぶ** (width: と height: は必須)。
   #
@@ -1243,8 +1244,10 @@ class FmrbApp
   # に Window の管理側が追いかけてくれません。
   # <<en>>
   # Makes another canvas owned by this app and returns an FmrbGfx bound to
-  # it. It is deleted when the app ends, a crash included. Two per app at
-  # most (RuntimeError past that).
+  # it. It is deleted when the app ends, a crash included. Up to four per
+  # app on Modern and two on Retro (the simulator: those of the machine it
+  # stands in for); past that a RuntimeError, `Extra canvas limit reached
+  # (2, Retro)`.
   #
   # **Takes keyword arguments** (width: and height: are required).
   #

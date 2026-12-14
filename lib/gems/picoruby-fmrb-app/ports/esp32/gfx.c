@@ -325,7 +325,7 @@ static int gfx_ckpt_dump(mrb_state *mrb, mrb_value obj, mrb_checkpoint_buf *out)
         } else if (canvas == ctx->bg_canvas_id) {
             role = GFX_CKPT_ROLE_WALLPAPER;
         } else {
-            for (int i = 0; i < FMRB_APP_MAX_EXTRA_CANVAS; i++) {
+            for (int i = 0; i < FMRB_APP_EXTRA_CANVAS_SLOTS; i++) {
                 if (ctx->extra_canvas_ids[i] == canvas) role = GFX_CKPT_ROLE_EXTRA;
             }
         }

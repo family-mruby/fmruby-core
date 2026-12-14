@@ -252,6 +252,11 @@ void display_local_sprite_instance_set_source(uint16_t instance_id, int16_t x, i
     inst->src_h = whole ? 0 : h;
 }
 
+void display_local_sprite_instance_set_z(uint16_t instance_id, int16_t z_order) {
+    p4_sprite_instance_t *inst = instance_find(instance_id);
+    if (inst) inst->z_order = z_order;
+}
+
 void display_local_sprite_delete_all_for_canvas(uint16_t canvas_id) {
     int ni = 0, nm = 0;
     for (int i = 0; i < DISPLAY_LOCAL_MAX_SPRITE_INSTANCES; i++) {

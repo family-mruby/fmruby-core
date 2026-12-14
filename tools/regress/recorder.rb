@@ -249,6 +249,7 @@ class FmrbGfx
   def set_sprite_visible(id, v) = (__rec(:sprite_visible, id, v); self)
   def set_sprite_frame(id, i) = (__rec(:sprite_frame, id, i); self)
   def set_sprite_source(id, x, y, w, h) = (__rec(:sprite_source, id, x, y, w, h); self)
+  def set_sprite_z(id, z) = (__rec(:sprite_z, id, z); self)
   def delete_all_sprites = (__rec(:delete_all_sprites); self)
 end
 

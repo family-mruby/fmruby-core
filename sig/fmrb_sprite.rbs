@@ -323,6 +323,35 @@ class SpriteInstance
   # ```
   def source_rect: () -> Array[Integer]?
 
+  # 重なりの順 (z) を変える。大きいほど手前 <<en>> Change the z; a larger z is nearer
+  #
+  # 置いたときの `z:` を後から変える。次の `gfx.present` の合成から新しい順で
+  # 重なる。見下ろしの地図で人の足元の y を z にすると、下にいる人が手前に
+  # なる。同じ z どうしの順は決まっていない (重なる物には違う z を)。
+  # z は -32768〜32767 (外れると ArgumentError)。
+  # ```ruby
+  # sp.z = sp.y + sp.height
+  # gfx.present
+  # ```
+  # <<en>>
+  # Changes the `z:` it was placed with. Sprites are stacked by the new z
+  # from the next `gfx.present`'s compositing on. On a top-down map, the y of
+  # a person's feet as z puts the lower person in front. The order among
+  # sprites of the same z is not defined (give overlapping ones different
+  # z). z is -32768 to 32767 (ArgumentError outside).
+  # ```ruby
+  # sp.z = sp.y + sp.height
+  # gfx.present
+  # ```
+  def z=: (Integer z) -> void
+
+  # 今の z <<en>> The z now
+  #
+  # ```ruby
+  # sp.z = sp.z + 1
+  # ```
+  def z: () -> Integer
+
   # 見えているか <<en>> Whether it is shown
   #
   # ```ruby

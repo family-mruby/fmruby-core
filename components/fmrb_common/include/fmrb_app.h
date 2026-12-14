@@ -57,6 +57,47 @@ typedef enum {
 // FreeRTOS TLS slot index for app context
 #define FMRB_APP_TLS_INDEX 1
 
+// Extra canvases of one app (FmrbApp#create_canvas_gfx), doc/game_tiles_sprites
+// C1: Modern 4, Retro (and the mini boards) 2.
+//
+// FMRB_APP_EXTRA_CANVAS_SLOTS sizes the slots in the context below, so it must
+// be the same in every component of a build: it follows the chip, from
+// sdkconfig.h, and never FMRB_HW_FAMILY_MODERN, which only the components
+// that call fmrb_add_hw_defines() see. The ESP32-S3 (Retro and the mini
+// boards) keeps the 2 slots it had, so its context pool does not grow; the
+// P4, the simulator of either family and the hosted builds have 4.
+//
+// FMRB_APP_MAX_EXTRA_CANVAS is how many an app may make on this family; only
+// code that gets the family macros may use it (fmrb_app_canvas.c, the app
+// ports). Loops over the slots use FMRB_APP_EXTRA_CANVAS_SLOTS.
+#if defined(__has_include)
+#if __has_include("sdkconfig.h")
+#include "sdkconfig.h"
+#endif
+#endif
+#if defined(CONFIG_IDF_TARGET_ESP32S3)
+#define FMRB_APP_EXTRA_CANVAS_SLOTS 2
+#else
+#define FMRB_APP_EXTRA_CANVAS_SLOTS 4
+#endif
+#if defined(FMRB_HW_FAMILY_MODERN)
+#define FMRB_APP_MAX_EXTRA_CANVAS 4
+#define FMRB_APP_EXTRA_CANVAS_FAMILY "Modern"
+#elif defined(FMRB_HW_FAMILY_MINI)
+#define FMRB_APP_MAX_EXTRA_CANVAS 2
+#define FMRB_APP_EXTRA_CANVAS_FAMILY "Mini"
+#else
+#define FMRB_APP_MAX_EXTRA_CANVAS 2
+#define FMRB_APP_EXTRA_CANVAS_FAMILY "Retro"
+#endif
+#ifdef __cplusplus
+static_assert(FMRB_APP_MAX_EXTRA_CANVAS <= FMRB_APP_EXTRA_CANVAS_SLOTS,
+              "the family's extra canvases must fit the context's slots");
+#else
+_Static_assert(FMRB_APP_MAX_EXTRA_CANVAS <= FMRB_APP_EXTRA_CANVAS_SLOTS,
+               "the family's extra canvases must fit the context's slots");
+#endif
+
 // Type-safe app task context
 typedef struct fmrb_app_task_context_s {
     fmrb_proc_id_t        app_id;
@@ -122,9 +163,10 @@ typedef struct fmrb_app_task_context_s {
     // Extra canvases created by the app at runtime (FmrbApp#create_canvas_gfx,
     // e.g. a hardware-scrolled map layer). Registered here so the kernel's
     // suspend/resume visibility control and the C-level cleanup on kill/crash
-    // cover them like the main canvas (0 = empty slot).
-#define FMRB_APP_MAX_EXTRA_CANVAS 2
-    uint16_t              extra_canvas_ids[FMRB_APP_MAX_EXTRA_CANVAS];
+    // cover them like the main canvas (0 = empty slot). The slots are
+    // FMRB_APP_EXTRA_CANVAS_SLOTS (above the struct), how many an app may
+    // take is FMRB_APP_MAX_EXTRA_CANVAS.
+    uint16_t              extra_canvas_ids[FMRB_APP_EXTRA_CANVAS_SLOTS];
     bool                  fullscreen;        // Fullscreen app flag
     // App consents to being parked by Ctrl+Tab: suspended with canvases
     // hidden (fmrb_app_suspend does both; pixels and state are preserved),

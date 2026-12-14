@@ -1695,7 +1695,8 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
   #
   # 置いた絵の番号を返す。image_ids はパラパラ漫画の絵の番号で、Modern は 1〜16 枚、
   # Retro は 1〜8 枚 (sim は模した機種の数。超えると ArgumentError)。座標は原点から (絵に
-  # 描いている間も)。z が大きいほど手前。包みは SpriteInstance.new。
+  # 描いている間も)。z が大きいほど手前 (同じ z どうしの順は決まっていない。
+  # 後から変えるのは set_sprite_z)。包みは SpriteInstance.new。
   # ```ruby
   # sp = gfx.create_sprite_instance(
   #   [id1, id2], 40, 80, 0)
@@ -1704,7 +1705,8 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
   # Returns the placed sprite's number. image_ids are the frames of a flip
   # book: 1 to 16 on Modern, 1 to 8 on Retro (the simulator: those of the
   # machine it stands in for; more raise ArgumentError). The position is from
-  # the origin, also while drawing into a sprite image; a larger z is nearer.
+  # the origin, also while drawing into a sprite image; a larger z is nearer
+  # (the order within one z is not defined; set_sprite_z changes it later).
   # The wrapper is SpriteInstance.new.
   # ```ruby
   # sp = gfx.create_sprite_instance(
@@ -1791,6 +1793,28 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
   #   16, 0, 16, 16)
   # ```
   def set_sprite_source: (Integer instance_id, Integer x, Integer y, Integer w, Integer h) -> FmrbGfx
+
+  # 置いた絵の重なりの順 (z) を変える <<en>> Change a placed sprite's z
+  #
+  # z が大きいほど手前 (create_sprite_instance の z と同じ)。次の present の
+  # 合成から新しい順で重なる。同じ z どうしの順は決まっていない (重なる物には
+  # 違う z を)。z は -32768〜32767 (外れると ArgumentError)。
+  # 包みは SpriteInstance#z=。
+  # ```ruby
+  # gfx.set_sprite_z(sp, 120)
+  # gfx.present
+  # ```
+  # <<en>>
+  # A larger z is nearer (as create_sprite_instance's z). Sprites are stacked
+  # by the new z from the next present's compositing on. The order among
+  # sprites of the same z is not defined (give overlapping ones different
+  # z). z is -32768 to 32767 (ArgumentError outside). The wrapper is
+  # SpriteInstance#z=.
+  # ```ruby
+  # gfx.set_sprite_z(sp, 120)
+  # gfx.present
+  # ```
+  def set_sprite_z: (Integer instance_id, Integer z) -> FmrbGfx
 
   # この canvas のスプライトを全部片づける <<en>> Let go of every sprite on this canvas
   #

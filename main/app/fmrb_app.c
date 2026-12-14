@@ -1096,7 +1096,7 @@ bool fmrb_app_suspend(int32_t id) {
     fmrb_task_handle_t task = ctx->task;
     uint16_t canvas_id = ctx->canvas_id;
     uint16_t bg_canvas_id = ctx->bg_canvas_id;
-    uint16_t extra_ids[FMRB_APP_MAX_EXTRA_CANVAS];
+    uint16_t extra_ids[FMRB_APP_EXTRA_CANVAS_SLOTS];
     memcpy(extra_ids, ctx->extra_canvas_ids, sizeof(extra_ids));
     bool has_bg = ctx->has_background_canvas;
     bool headless = ctx->headless;
@@ -1129,7 +1129,7 @@ bool fmrb_app_suspend(int32_t id) {
                     FMRB_TRANSPORT_TIMEOUT_DEFAULT
                 );
             }
-            for (int i = 0; i < FMRB_APP_MAX_EXTRA_CANVAS; i++) {
+            for (int i = 0; i < FMRB_APP_EXTRA_CANVAS_SLOTS; i++) {
                 if (extra_ids[i] == 0) continue;
                 cmd.canvas_id = extra_ids[i];
                 fmrb_transport_send(
@@ -1166,7 +1166,7 @@ bool fmrb_app_resume(int32_t id) {
     fmrb_task_handle_t task = ctx->task;
     uint16_t canvas_id = ctx->canvas_id;
     uint16_t bg_canvas_id = ctx->bg_canvas_id;
-    uint16_t extra_ids[FMRB_APP_MAX_EXTRA_CANVAS];
+    uint16_t extra_ids[FMRB_APP_EXTRA_CANVAS_SLOTS];
     memcpy(extra_ids, ctx->extra_canvas_ids, sizeof(extra_ids));
     bool has_bg = ctx->has_background_canvas;
     bool headless = ctx->headless;
@@ -1199,7 +1199,7 @@ bool fmrb_app_resume(int32_t id) {
                     FMRB_TRANSPORT_TIMEOUT_DEFAULT
                 );
             }
-            for (int i = 0; i < FMRB_APP_MAX_EXTRA_CANVAS; i++) {
+            for (int i = 0; i < FMRB_APP_EXTRA_CANVAS_SLOTS; i++) {
                 if (extra_ids[i] == 0) continue;
                 cmd.canvas_id = extra_ids[i];
                 fmrb_transport_send(

@@ -121,10 +121,18 @@ FMRB_EXT_RAM_BSS_ATTR static uint8_t g_recv_buf[DISPLAY_LOCAL_RECV_BUF_SIZE];
 // One canvas per windowed app plus the desktop, so this is the real ceiling on
 // how many app windows can be on screen at once -- FMRB_MAX_APPS above it means
 // nothing. Each canvas costs two framebuffer-sized RGB332 buffers of PSRAM
-// (~200 KB a piece at 426x240), which is why the device targets stop at 8; the
-// web build raises it alongside its app ceiling (wasm/CMakeLists.txt).
+// (~200 KB a piece at 426x240), allocated when it is made; the table here is
+// all that is held up front (PSRAM too). Modern devices take 10: an app there
+// may make four extra canvases (FMRB_APP_MAX_EXTRA_CANVAS, doc/game_tiles_sprites
+// C1), so the desktop's two and such an app's five leave three for other
+// windows, as two extra canvases did with 8. The mini boards (one app) stay
+// at 8; the web build raises it alongside its app ceiling (hosted/hosted.cmake).
 #ifndef DISPLAY_LOCAL_MAX_CANVAS
+#if defined(FMRB_HW_FAMILY_MODERN)
+#define DISPLAY_LOCAL_MAX_CANVAS    10
+#else
 #define DISPLAY_LOCAL_MAX_CANVAS    8
+#endif
 #endif
 #define DISPLAY_LOCAL_CANVAS_SCREEN  ((uint16_t)0x0000)
 #define DISPLAY_LOCAL_CANVAS_RENDER  ((uint16_t)0xFFF0)
@@ -3050,6 +3058,13 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
         if (size < sizeof(fmrb_link_graphics_set_sprite_source_t)) break;
         const auto *cmd = (const fmrb_link_graphics_set_sprite_source_t *)data;
         display_local_sprite_instance_set_source(cmd->instance_id, cmd->x, cmd->y, cmd->w, cmd->h);
+        return 0;
+    }
+
+    case FMRB_LINK_GFX_SET_SPRITE_Z: {
+        if (size < sizeof(fmrb_link_graphics_set_sprite_z_t)) break;
+        const auto *cmd = (const fmrb_link_graphics_set_sprite_z_t *)data;
+        display_local_sprite_instance_set_z(cmd->instance_id, cmd->z);
         return 0;
     }
 

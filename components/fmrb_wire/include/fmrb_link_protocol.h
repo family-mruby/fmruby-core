@@ -161,6 +161,9 @@ typedef enum {
     // Which rectangle of its image a sprite instance shows (async), or the
     // whole image again.
     FMRB_LINK_GFX_SET_SPRITE_SOURCE = 0x44,
+    // A sprite instance's z changed after it was placed (async): it is
+    // stacked by the new z from the next compositing on.
+    FMRB_LINK_GFX_SET_SPRITE_Z = 0x45,
 
     // Canvas management (LovyanGFX sprite-based)
     FMRB_LINK_GFX_CREATE_CANVAS = 0x50,
@@ -803,6 +806,14 @@ typedef struct __attribute__((packed)) {
     int16_t x, y;
     uint16_t w, h;
 } fmrb_link_graphics_set_sprite_source_t;
+
+// SET_SPRITE_Z: the instance's z, as CREATE_SPRITE_INSTANCE's z_order (a
+// larger z is nearer). The order among instances of the same z is not
+// defined (the compositor sorts with qsort, which is not stable).
+typedef struct __attribute__((packed)) {
+    uint16_t instance_id;
+    int16_t z;
+} fmrb_link_graphics_set_sprite_z_t;
 
 typedef struct __attribute__((packed)) {
     uint16_t canvas_id;       // Delete all sprites belonging to this window

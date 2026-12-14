@@ -1,0 +1,4 @@
+app_handle_name = "sprite_z_canvas"
+app_screen_name = "Sprite z and canvases"
+default_window_mode = "fullscreen"
+launcher_visible = false

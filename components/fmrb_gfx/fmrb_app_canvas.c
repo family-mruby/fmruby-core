@@ -151,6 +151,7 @@ fmrb_err_t fmrb_app_canvas_create_extra(fmrb_app_task_context_t *ctx,
         return FMRB_ERR_INVALID_PARAM;
     }
 
+    // Only the family's share of the slots (fmrb_app.h).
     int slot = -1;
     for (int i = 0; i < FMRB_APP_MAX_EXTRA_CANVAS; i++) {
         if (ctx->extra_canvas_ids[i] == 0) {
@@ -159,8 +160,8 @@ fmrb_err_t fmrb_app_canvas_create_extra(fmrb_app_task_context_t *ctx,
         }
     }
     if (slot < 0) {
-        FMRB_LOGE(TAG, "[%s] Extra canvas limit reached (%d)", ctx->app_name,
-                  FMRB_APP_MAX_EXTRA_CANVAS);
+        FMRB_LOGE(TAG, "[%s] Extra canvas limit reached (%d, %s)", ctx->app_name,
+                  FMRB_APP_MAX_EXTRA_CANVAS, FMRB_APP_EXTRA_CANVAS_FAMILY);
         return FMRB_ERR_NO_RESOURCE;
     }
 
@@ -189,7 +190,7 @@ fmrb_err_t fmrb_app_canvas_delete_extra(fmrb_app_task_context_t *ctx,
         return FMRB_ERR_INVALID_PARAM;
     }
 
-    for (int i = 0; i < FMRB_APP_MAX_EXTRA_CANVAS; i++) {
+    for (int i = 0; i < FMRB_APP_EXTRA_CANVAS_SLOTS; i++) {
         if (ctx->extra_canvas_ids[i] != canvas_id) {
             continue;
         }
@@ -220,7 +221,7 @@ void fmrb_app_canvas_release_all(fmrb_app_task_context_t *ctx)
         delete_canvas(ctx, "background", bg_id);
     }
 
-    for (int i = 0; i < FMRB_APP_MAX_EXTRA_CANVAS; i++) {
+    for (int i = 0; i < FMRB_APP_EXTRA_CANVAS_SLOTS; i++) {
         if (ctx->extra_canvas_ids[i] == 0) {
             continue;
         }

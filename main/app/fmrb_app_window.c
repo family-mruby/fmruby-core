@@ -796,7 +796,7 @@ bool fmrb_app_canvas_extra_of(uint16_t main_canvas_id, uint16_t canvas_id)
     for (int i = 0; i < FMRB_MAX_APPS; i++) {
         const volatile fmrb_app_task_context_t *ctx = &g_ctx_pool[i];
         if (ctx->state == PROC_STATE_FREE || ctx->canvas_id != main_canvas_id) continue;
-        for (int k = 0; k < FMRB_APP_MAX_EXTRA_CANVAS; k++) {
+        for (int k = 0; k < FMRB_APP_EXTRA_CANVAS_SLOTS; k++) {
             if (ctx->extra_canvas_ids[k] == canvas_id) return true;
         }
         return false;

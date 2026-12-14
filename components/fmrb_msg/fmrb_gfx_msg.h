@@ -94,7 +94,9 @@ typedef enum {
     // A sprite image's colour key set again after it was made.
     GFX_CMD_SET_SPRITE_IMAGE_TRANSPARENT, // Async
     // Which rect of its image a sprite instance shows (w or h 0: all of it).
-    GFX_CMD_SET_SPRITE_SOURCE             // Async
+    GFX_CMD_SET_SPRITE_SOURCE,            // Async
+    // A sprite instance's z after it was placed.
+    GFX_CMD_SET_SPRITE_Z                  // Async
 } gfx_cmd_type_t;
 
 // Graphics command structure
@@ -253,6 +255,10 @@ typedef struct {
             int16_t x, y;
             uint16_t w, h;
         } set_sprite_source;
+        struct {
+            uint16_t instance_id;
+            int16_t z;
+        } set_sprite_z;
         // delete_all_sprites uses cmd->canvas_id only — no extra params.
         struct {
             uint8_t frame_count;

@@ -73,7 +73,8 @@ fmrb_err_t fmrb_app_canvas_create_main(fmrb_app_task_context_t *ctx,
  *
  * @param z_offset Added to ctx->z_order, so a canvas stays with its window.
  * @return FMRB_OK, FMRB_ERR_NO_RESOURCE when all
- *         FMRB_APP_MAX_EXTRA_CANVAS slots are taken, or as above.
+ *         FMRB_APP_MAX_EXTRA_CANVAS (the family's share, fmrb_app.h) are
+ *         taken, or as above.
  */
 fmrb_err_t fmrb_app_canvas_create_extra(fmrb_app_task_context_t *ctx,
                                         uint16_t width, uint16_t height,

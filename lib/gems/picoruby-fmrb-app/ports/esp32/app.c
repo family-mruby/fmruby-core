@@ -859,8 +859,8 @@ static mrb_value mrb_fmrb_app_create_canvas(mrb_state *mrb, mrb_value self)
         ctx, (uint16_t)w, (uint16_t)h, (int16_t)z_offset, use_transparent != 0,
         (uint8_t)transparent_color, &canvas_id);
     if (ret == FMRB_ERR_NO_RESOURCE) {
-        mrb_raisef(mrb, E_RUNTIME_ERROR, "Extra canvas limit reached (%d)",
-                   FMRB_APP_MAX_EXTRA_CANVAS);
+        mrb_raisef(mrb, E_RUNTIME_ERROR, "Extra canvas limit reached (%d, %s)",
+                   FMRB_APP_MAX_EXTRA_CANVAS, FMRB_APP_EXTRA_CANVAS_FAMILY);
     }
     if (ret != FMRB_OK) {
         mrb_raisef(mrb, E_RUNTIME_ERROR, "Failed to create canvas: %d", ret);

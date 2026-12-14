@@ -51,7 +51,7 @@ extern "C" {
  * refuses an app that imports a function it lacks, before the app starts.
  */
 /** Hash of the function list and records; changes whenever one of them changes. */
-#define FMRB_ABI_HASH 0xf340f801u
+#define FMRB_ABI_HASH 0x1f43a8b5u
 
 #define FMRB_BOUNDARY_ERR_FAILED (-1)
 #define FMRB_BOUNDARY_ERR_ARG    (-2)
@@ -1470,6 +1470,16 @@ int32_t fmrb_gfx_set_sprite_frame(int32_t gfx, int32_t instance_id, int32_t fram
  */
 FMRB_IMPORT("gfx_set_sprite_source")
 int32_t fmrb_gfx_set_sprite_source(int32_t gfx, int32_t instance_id, int32_t x, int32_t y, int32_t w, int32_t h);
+
+/**
+ * 置いた絵の重なりの順 (z) を変える
+ * Change a placed sprite's z
+ *
+ * Ruby: FmrbGfx#set_sprite_z(instance_id, z)
+ * @param gfx the FmrbGfx receiver number
+ */
+FMRB_IMPORT("gfx_set_sprite_z")
+int32_t fmrb_gfx_set_sprite_z(int32_t gfx, int32_t instance_id, int32_t z);
 
 /**
  * この canvas のスプライトを全部片づける

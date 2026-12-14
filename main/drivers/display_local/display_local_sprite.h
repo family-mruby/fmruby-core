@@ -77,9 +77,11 @@ void display_local_sprite_instance_set_frame(uint16_t instance_id, uint8_t frame
 // Show only the rect (x, y, w, h) of the instance's image; w or h 0: all of it.
 void display_local_sprite_instance_set_source(uint16_t instance_id, int16_t x, int16_t y,
                                               uint16_t w, uint16_t h);
+// Change the instance's z (stacked by it from the next composite on).
+void display_local_sprite_instance_set_z(uint16_t instance_id, int16_t z_order);
 
 // Composite visible instances for canvas_id onto the destination LGFX_Sprite,
-// sorted by z_order.  Instance positions are offset by (offset_x, offset_y)
+// sorted by z_order (the order within one z is not defined: qsort).  Instance positions are offset by (offset_x, offset_y)
 // so that sprites placed relative to a canvas origin can be composited onto
 // a shared framebuffer at the canvas's screen position.
 void display_local_sprite_composite(uint16_t canvas_id,

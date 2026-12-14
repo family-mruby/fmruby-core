@@ -425,6 +425,7 @@ QDEF1(MP_QSTR_gfx_set_sprite_image_target, 161, 27, "gfx_set_sprite_image_target
 QDEF1(MP_QSTR_gfx_set_sprite_image_transparent, 118, 32, "gfx_set_sprite_image_transparent")
 QDEF1(MP_QSTR_gfx_set_sprite_source, 117, 21, "gfx_set_sprite_source")
 QDEF1(MP_QSTR_gfx_set_sprite_visible, 166, 22, "gfx_set_sprite_visible")
+QDEF1(MP_QSTR_gfx_set_sprite_z, 114, 16, "gfx_set_sprite_z")
 QDEF1(MP_QSTR_gfx_set_text_size_raw, 162, 21, "gfx_set_text_size_raw")
 QDEF1(MP_QSTR_gfx_set_viewport, 42, 16, "gfx_set_viewport")
 QDEF1(MP_QSTR_gfx_sync_file_raw, 198, 17, "gfx_sync_file_raw")

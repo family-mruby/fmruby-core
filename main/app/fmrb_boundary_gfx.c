@@ -1170,6 +1170,17 @@ int32_t fmrb_bnd_gfx_set_sprite_source(int32_t gfx, int32_t instance_id, int32_t
     return submit(&t, &cmd);
 }
 
+int32_t fmrb_bnd_gfx_set_sprite_z(int32_t gfx, int32_t instance_id, int32_t z)
+{
+    if (instance_id <= 0 || instance_id > 0xFFFF || z < INT16_MIN || z > INT16_MAX) {
+        return ERR_ARG;
+    }
+    TARGET(gfx, t);
+    gfx_cmd_t cmd;
+    fmrb_gfx_cmd_set_sprite_z(&cmd, t.canvas, (uint16_t)instance_id, (int16_t)z);
+    return submit(&t, &cmd);
+}
+
 int32_t fmrb_bnd_gfx_delete_all_sprites(int32_t gfx)
 {
     TARGET(gfx, t);

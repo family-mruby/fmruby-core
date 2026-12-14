@@ -5,6 +5,7 @@
 // the version handshake and refuse to pair on a mismatch, so bump it when a
 // command or a struct changes in a way an older peer would misread.
 //
+//  10  SET_SPRITE_Z (0x45): a sprite instance's z after it was placed
 //   9  sprites: SET_SPRITE_SOURCE (0x44), 16 frame slots in
 //      CREATE_SPRITE_INSTANCE, and INIT_DISPLAY's flags (the Modern limits)
 //   8  SET_SPRITE_IMAGE_TARGET names its canvas (the target is per canvas)
@@ -14,4 +15,4 @@
 //   6  mute and volume at the last output stage (SET_MAIN_VOLUME and the
 //      per-APU mute/volume)
 //   5  SET_SPRITE_CLIP (0x58)
-#define FMRB_LINK_VERSION 9
+#define FMRB_LINK_VERSION 10

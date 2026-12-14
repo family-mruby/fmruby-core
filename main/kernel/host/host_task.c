@@ -880,6 +880,15 @@ static int gfx_cmd_to_batch_entry(const gfx_cmd_t *cmd,
             memcpy(payload_buf, &c, sizeof(c));
             return sizeof(c);
         }
+        case GFX_CMD_SET_SPRITE_Z: {
+            fmrb_link_graphics_set_sprite_z_t c = {
+                .instance_id = cmd->params.set_sprite_z.instance_id,
+                .z = cmd->params.set_sprite_z.z
+            };
+            *sub_cmd_out = FMRB_LINK_GFX_SET_SPRITE_Z;
+            memcpy(payload_buf, &c, sizeof(c));
+            return sizeof(c);
+        }
         case GFX_CMD_DELETE_ALL_SPRITES: {
             fmrb_link_graphics_delete_all_sprites_t c = {
                 .canvas_id = cmd->canvas_id
