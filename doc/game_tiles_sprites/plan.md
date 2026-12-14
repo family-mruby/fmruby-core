@@ -137,7 +137,7 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
 - 現状: z は `create_sprite_instance` で決まり、変える命令が無い。人が縦に並ぶと、下の人の頭が上の人の足の後ろになる
 - 決定 (2026-12-14 ユーザ): 足す。`FmrbGfx#set_sprite_z(instance_id, z)` と `SpriteInstance#z=`。
   描画側 2 つ (graphics-audio・display_local) と境界の生成器 (Lua・MicroPython・WASM) に入れる。指示書は instruction_s3c1.md
-- 結果 (report/s3c1.md): 命令 SET_SPRITE_Z、通信プロトコルのバージョン 9 → 10。sim の Retro・Modern、Linux 版、
+- 結果 (report/s3c1.md): 命令 SET_SPRITE_Z、通信プロトコルのバージョンは S2 で上げた 9 のまま (リリースごとに 1 つ、2026-12-14 ユーザ)。sim の Retro・Modern、Linux 版、
   P4-Nano で z の入れ替えを確認。同じ z どうしの順は決まっていない (並べ替えが安定でない) と .rbs に書いた
 
 ### C1. 1 つのアプリの追加の canvas が 2 枚まで (rpg_demo 第2段、2026-12-14) — 済
