@@ -79,7 +79,7 @@ class TourApp < FmrbApp
     "R: run PubDemo  P: publish",
   ]
   SCALE = [262, 294, 330, 349, 392, 440, 494, 523]
-  SPRITE_FILES = ["enemy1_a", "enemy1_b", "enemy2_a", "enemy2_b"]
+  SPRITE_FILES = ["bird_up", "bird_down"]
   TILE_MAP = [
     "............",
     "........33..",
@@ -322,9 +322,9 @@ class TourApp < FmrbApp
     @spr_tried = true
     imgs = []
     i = 0
-    while i < 4
+    while i < 2
       name = SPRITE_FILES[i]
-      id = load_sprite("/usr/share/sprites/shooter/#{name}.png", "#{name}.png", 16, 12)
+      id = load_sprite("/usr/share/sprites/flappy/#{name}.png", "#{name}.png", 16, 16)
       if id <= 0
         Log.warn("tour: no sprite #{name}")
         return
@@ -336,8 +336,7 @@ class TourApp < FmrbApp
     while k < 4
       @sx[k] = 16 + 52 * k
       @sy[k] = Y0 + 24 + 20 * k
-      frames = k % 2 == 0 ? [imgs[0], imgs[1]] : [imgs[2], imgs[3]]
-      sp = @gfx.create_sprite_instance(frames, @sx[k], @sy[k], k)
+      sp = @gfx.create_sprite_instance(imgs, @sx[k], @sy[k], k)
       if sp <= 0
         Log.warn("tour: cannot place a sprite")
         return
@@ -390,8 +389,8 @@ class TourApp < FmrbApp
       if @sy[k] < Y0 + 17
         @sy[k] = Y0 + 17
         @dy[k] = -@dy[k]
-      elsif @sy[k] > Y0 + 107
-        @sy[k] = Y0 + 107
+      elsif @sy[k] > Y0 + 103
+        @sy[k] = Y0 + 103
         @dy[k] = -@dy[k]
       end
       @gfx.move_sprite(@sprites[k], @sx[k], @sy[k])

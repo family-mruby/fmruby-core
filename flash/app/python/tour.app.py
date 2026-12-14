@@ -59,7 +59,7 @@ KEYS = (
     "C: clipboard  U: try UART2",
 )
 SCALE = (262, 294, 330, 349, 392, 440, 494, 523)
-SPRITE_FILES = ("enemy1_a", "enemy1_b", "enemy2_a", "enemy2_b")
+SPRITE_FILES = ("bird_up", "bird_down")
 TILE_MAP = (
     "............",
     "........33..",
@@ -295,8 +295,8 @@ class TourApp(FmrbApp):
         self.spr_tried = True
         imgs = []
         for name in SPRITE_FILES:
-            sid = self.load_sprite("/usr/share/sprites/shooter/" + name + ".png",
-                                   name + ".png", 16, 12)
+            sid = self.load_sprite("/usr/share/sprites/flappy/" + name + ".png",
+                                   name + ".png", 16, 16)
             if not sid:
                 Log.warn("tour: no sprite " + name)
                 return
@@ -304,9 +304,8 @@ class TourApp(FmrbApp):
         for k in range(4):
             self.sx[k] = 16 + 52 * k
             self.sy[k] = Y0 + 24 + 20 * k
-            frames = imgs[2:4] if k % 2 else imgs[0:2]
             try:
-                sp = self.gfx.create_sprite_instance(frames, self.sx[k], self.sy[k], k)
+                sp = self.gfx.create_sprite_instance(imgs, self.sx[k], self.sy[k], k)
             except Exception:
                 sp = 0
             if sp <= 0:
@@ -342,7 +341,7 @@ class TourApp(FmrbApp):
         g = self.gfx
         for k in range(4):
             self.sx[k], self.dx[k] = bounce(self.sx[k], self.dx[k], 7, 205)
-            self.sy[k], self.dy[k] = bounce(self.sy[k], self.dy[k], Y0 + 17, Y0 + 107)
+            self.sy[k], self.dy[k] = bounce(self.sy[k], self.dy[k], Y0 + 17, Y0 + 103)
             g.move_sprite(self.sprites[k], self.sx[k], self.sy[k])
         self.step += 1
         if self.step % 4 == 0:

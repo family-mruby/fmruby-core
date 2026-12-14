@@ -48,7 +48,7 @@ local KEYS = {
   "C: clipboard  U: try UART2",
 }
 local SCALE = { 262, 294, 330, 349, 392, 440, 494, 523 }
-local SPRITE_FILES = { "enemy1_a", "enemy1_b", "enemy2_a", "enemy2_b" }
+local SPRITE_FILES = { "bird_up", "bird_down" }
 local TILE_MAP = {
   "............",
   "........33..",
@@ -212,9 +212,9 @@ end
 local function setup_sprites()
   spr_tried = true
   local imgs = {}
-  for i = 1, 4 do
+  for i = 1, 2 do
     local name = SPRITE_FILES[i]
-    local id = load_sprite("/usr/share/sprites/shooter/" .. name .. ".png", name .. ".png", 16, 12)
+    local id = load_sprite("/usr/share/sprites/flappy/" .. name .. ".png", name .. ".png", 16, 16)
     if not id then
       Log.warn("tour: no sprite " .. name)
       return
@@ -224,8 +224,7 @@ local function setup_sprites()
   for k = 0, 3 do
     sx[k] = 16 + 52 * k
     sy[k] = Y0 + 24 + 20 * k
-    local frames = (k % 2 == 0) and { imgs[1], imgs[2] } or { imgs[3], imgs[4] }
-    local ok, sp = pcall(gfx.create_sprite_instance, gfx, frames, sx[k], sy[k], k)
+    local ok, sp = pcall(gfx.create_sprite_instance, gfx, { imgs[1], imgs[2] }, sx[k], sy[k], k)
     if not ok or sp <= 0 then
       Log.warn("tour: cannot place a sprite")
       return
@@ -269,7 +268,7 @@ local function step_sprites()
   if not spr_ok or paused then return end
   for k = 0, 3 do
     sx[k], dx[k + 1] = bounce(sx[k], dx[k + 1], 7, 205)
-    sy[k], dy[k + 1] = bounce(sy[k], dy[k + 1], Y0 + 17, Y0 + 107)
+    sy[k], dy[k + 1] = bounce(sy[k], dy[k + 1], Y0 + 17, Y0 + 103)
     gfx:move_sprite(sprites[k], sx[k], sy[k])
   end
   step = step + 1
