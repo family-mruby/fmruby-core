@@ -67,7 +67,7 @@
   `app_requires_min = { paint_pad = "1.1.0" }` を足した一覧から weather を入れた。詳細は
   `v1.0.1 also updates Paint Pad to 1.1.0`、取りに行った順は paint_pad の 2 本 → weather の 2 本、
   終わって paint_pad の .app.toml は 1.1.0、note は `installed with Paint Pad.`。
-  画面の写しは導入前と導入後の 2 枚 (gmktec の共有の fmrb_screenshots/2026-12-15_app_requires_min/)。
+  画面の写しは導入前と導入後の 2 枚 (手元の共有に置いた。リポジトリには入れない)。
   試しに置いたものは消し、sim は下ろした。
 
 ## 見立てと違った事実
