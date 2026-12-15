@@ -19,7 +19,8 @@ extern "C" {
  *
  * Whoever started the server owns it; this only adds routes. It needs
  * nineteen free URI handler slots (httpd_config_t::max_uri_handlers), three
- * more with the checkpoint gem. A release build arms the guard here
+ * more with the checkpoint gem, and the server must match with
+ * httpd_uri_match_wildcard (one GET route serves both audio readings). A release build arms the guard here
  * (fmrb_remote_guard.h): every route but /pair and /auth asks for a token.
  */
 fmrb_err_t devctl_http_register(httpd_handle_t server);
@@ -62,6 +63,9 @@ bool devctl_guard_admit(httpd_req_t *req);
  * @return the length written (out is always terminated)
  */
 size_t devctl_status_ident(char *out, size_t cap);
+
+/** @brief The board's name as /status gives it (FmrbConst::BOARD's spelling). */
+const char *devctl_board_name(void);
 
 #ifdef __cplusplus
 }

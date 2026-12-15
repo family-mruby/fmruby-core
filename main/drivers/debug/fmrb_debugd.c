@@ -93,7 +93,11 @@ static void handle_ps(const fmrb_dbg_req_t *req) {
     fmrb_dbg_pack_key(&w.pk, "apps");
     msgpack_pack_array(&w.pk, n);
     for (int32_t i = 0; i < n; i++) {
-        msgpack_pack_map(&w.pk, 9);
+        /* Read only when asked: the pool's peak and largest free block (the
+           remote control's /app/list gives the same, doc/device_info) */
+        fmrb_app_usage_t u;
+        if (!fmrb_app_usage(list[i].app_id, list[i].gen, &u)) memset(&u, 0, sizeof(u));
+        msgpack_pack_map(&w.pk, 12);
         fmrb_dbg_pack_kv_int(&w.pk, "pid",       list[i].app_id);
         fmrb_dbg_pack_kv_str(&w.pk, "name",      list[i].app_name);
         fmrb_dbg_pack_kv_int(&w.pk, "state",     list[i].state);
@@ -104,6 +108,9 @@ static void handle_ps(const fmrb_dbg_req_t *req) {
         /* Spinel begin/catch depth high-waters (0 for non-NATIVE VMs) */
         fmrb_dbg_pack_kv_int(&w.pk, "exc_hw",    list[i].exc_hw);
         fmrb_dbg_pack_kv_int(&w.pk, "catch_hw",  list[i].catch_hw);
+        fmrb_dbg_pack_kv_str(&w.pk, "engine",    fmrb_vm_type_name(list[i].vm_type));
+        fmrb_dbg_pack_kv_int(&w.pk, "mem_peak",  (int64_t)u.mem_peak);
+        fmrb_dbg_pack_kv_int(&w.pk, "mem_largest", (int64_t)u.mem_largest);
     }
     send_writer(&w);
     fmrb_dbg_writer_destroy(&w);

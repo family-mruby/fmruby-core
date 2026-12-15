@@ -6,6 +6,7 @@
 //   GET  /fs/list?path=      GET  /fs/get?path=   PUT  /fs/put?path=
 //   DELETE /fs/del?path=     POST /fs/mkdir?path=     GET /fs/md5?path=
 //   POST /sys/reboot         POST /sys/gc[?pid=][&max=ms]
+//   GET  /sys/info[?fs=1]    (the machine's memory, versions, storage)
 //   POST /app/rescan         (the launcher reads /app again)
 //   GET  /audio/mute         POST /audio/mute?on=0|1
 //   GET  /audio/volume       POST /audio/volume?level=0-10
@@ -44,6 +45,7 @@
 // non-ASCII name has to be encoded (doc/checkpoint/report/font_pct.md).
 
 #include "devctl_http.h"
+#include "devctl_info.h"
 
 #include "fmrb_app.h"
 #include "fmrb_log.h"
@@ -437,44 +439,6 @@ static esp_err_t kill_handler(httpd_req_t *req)
                     ok ? "{\"ok\":true}" : "{\"ok\":false,\"err\":\"no such app\"}");
 }
 
-static const char *ctl_state_name(fmrb_proc_state_t s)
-{
-    switch (s) {
-    case PROC_STATE_FREE:      return "FREE";
-    case PROC_STATE_INIT:      return "INIT";
-    case PROC_STATE_RUNNING:   return "RUNNING";
-    case PROC_STATE_SUSPENDED: return "SUSPENDED";
-    case PROC_STATE_STOPPING:  return "STOPPING";
-    default:                   return "UNKNOWN";
-    }
-}
-
-static esp_err_t list_handler(httpd_req_t *req)
-{
-    fmrb_app_info_t list[FMRB_MAX_APPS];
-    int32_t n = fmrb_app_ps(list, FMRB_MAX_APPS);
-    if (n < 0) {
-        n = 0;
-    }
-
-    // Room for every slot; the write is bounded anyway so a longer name than
-    // expected truncates the document rather than the stack.
-    char body[768];
-    size_t off = 0;
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "{\"apps\":[");
-    for (int32_t i = 0; i < n && off < sizeof(body); i++) {
-        off += (size_t)snprintf(body + off, sizeof(body) - off,
-                                "%s{\"pid\":%d,\"name\":\"%s\",\"state\":\"%s\"}",
-                                i ? "," : "", (int)list[i].app_id,
-                                list[i].app_name, ctl_state_name(list[i].state));
-    }
-    if (off < sizeof(body)) {
-        off += (size_t)snprintf(body + off, sizeof(body) - off, "]}");
-    }
-    body[sizeof(body) - 1] = '\0';
-    return ctl_json(req, "200 OK", body);
-}
-
 // ---------------------------------------------------------------
 // Development file access: /fs/list, /fs/get, /fs/put, /fs/del, /fs/mkdir
 //
@@ -834,6 +798,30 @@ static esp_err_t fs_df_handler(httpd_req_t *req)
     return ctl_json(req, "200 OK", body);
 }
 
+// The apps (pid, name, state, as ever) and each one's engine, pool and stack; and the machine as a whole (doc/device_info/plan.md). Both
+// documents are built in the transfer buffer: this server runs one handler at
+// a time, so nothing else is using it, and the stack stays as it was. The
+// figures are the serial dumps' and cost a few hundred microseconds; the
+// filesystems' sizes walk their metadata and come only with ?fs=1 (took_us and
+// fs_took_us say how long each answer took).
+static esp_err_t list_handler(httpd_req_t *req)
+{
+    char *body = (char *)s_fs_buf;
+    size_t n = devctl_info_apps_json(body, RD_FS_BUF_SIZE);
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_send(req, body, (ssize_t)n);
+}
+
+static esp_err_t sys_info_handler(httpd_req_t *req)
+{
+    char val[8];
+    bool with_fs = ctl_query_value(req, "fs", val, sizeof(val)) && strcmp(val, "1") == 0;
+    char *body = (char *)s_fs_buf;
+    size_t n = devctl_info_sys_json(body, RD_FS_BUF_SIZE, with_fs);
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_send(req, body, (ssize_t)n);
+}
+
 // Restart the board, as FmrbSystem.reboot does: after /home is written back
 // (rake flash:keep_home) the WiFi settings and the keys are read again only at
 // boot. The answer goes out first; the reset follows a moment later.
@@ -916,24 +904,29 @@ static esp_err_t app_rescan_handler(httpd_req_t *req)
     return ctl_json(req, "200 OK", "{\"ok\":true}");
 }
 
+const char *devctl_board_name(void)
+{
+#if defined(FMRB_HW_TAB5)
+    return "tab5";
+#elif defined(FMRB_HW_NARYAV4)
+    return "naryav4";
+#elif defined(FMRB_HW_COREP4X)
+    return "corep4x";
+#elif defined(FMRB_HW_ATOM_DISPLAY)
+    return "atom_display";
+#elif defined(FMRB_HW_ATOMS3R)
+    return "atoms3r";
+#elif defined(FMRB_HW_STICKS3)
+    return "sticks3";
+#else
+    return "narya_v3";
+#endif
+}
+
 size_t devctl_status_ident(char *out, size_t cap)
 {
     if (!out || cap == 0) return 0;
-#if defined(FMRB_HW_TAB5)
-    const char *board = "tab5";
-#elif defined(FMRB_HW_NARYAV4)
-    const char *board = "naryav4";
-#elif defined(FMRB_HW_COREP4X)
-    const char *board = "corep4x";
-#elif defined(FMRB_HW_ATOM_DISPLAY)
-    const char *board = "atom_display";
-#elif defined(FMRB_HW_ATOMS3R)
-    const char *board = "atoms3r";
-#elif defined(FMRB_HW_STICKS3)
-    const char *board = "sticks3";
-#else
-    const char *board = "narya_v3";
-#endif
+    const char *board = devctl_board_name();
     char host[40];
     wifi_get_hostname(host, sizeof(host));
     // guard: "free" (a development build: no pairing), "closed" or "open"
@@ -1148,12 +1141,16 @@ fmrb_err_t devctl_http_register(httpd_handle_t server)
         .uri = "/sys/gc", .method = HTTP_POST, .handler = sys_gc_handler };
     static const httpd_uri_t uri_app_rescan = {
         .uri = "/app/rescan", .method = HTTP_POST, .handler = app_rescan_handler };
-    static const httpd_uri_t uri_audio_mute_get = {
-        .uri = "/audio/mute", .method = HTTP_GET, .handler = audio_get_handler };
+    static const httpd_uri_t uri_sys_info = {
+        .uri = "/sys/info", .method = HTTP_GET, .handler = sys_info_handler };
+    // GET /audio/mute and GET /audio/volume give the same answer, so one
+    // wildcard route serves both (the servers match with
+    // httpd_uri_match_wildcard): /sys/info came in without taking another
+    // route, and each route is an allocation of internal RAM.
+    static const httpd_uri_t uri_audio_get = {
+        .uri = "/audio/*", .method = HTTP_GET, .handler = audio_get_handler };
     static const httpd_uri_t uri_audio_mute_post = {
         .uri = "/audio/mute", .method = HTTP_POST, .handler = audio_mute_post_handler };
-    static const httpd_uri_t uri_audio_volume_get = {
-        .uri = "/audio/volume", .method = HTTP_GET, .handler = audio_get_handler };
     static const httpd_uri_t uri_audio_volume_post = {
         .uri = "/audio/volume", .method = HTTP_POST, .handler = audio_volume_post_handler };
     // Open to everyone: how a PC gets its token, and how it checks one.
@@ -1179,9 +1176,9 @@ fmrb_err_t devctl_http_register(httpd_handle_t server)
     devctl_register_uri(server, &uri_sys_reboot);
     devctl_register_uri(server, &uri_sys_gc);
     devctl_register_uri(server, &uri_app_rescan);
-    devctl_register_uri(server, &uri_audio_mute_get);
+    devctl_register_uri(server, &uri_sys_info);
+    devctl_register_uri(server, &uri_audio_get);
     devctl_register_uri(server, &uri_audio_mute_post);
-    devctl_register_uri(server, &uri_audio_volume_get);
     devctl_register_uri(server, &uri_audio_volume_post);
 #ifdef FMRB_HAVE_CHECKPOINT
     static const httpd_uri_t uri_ckpt_post = {
@@ -1195,7 +1192,7 @@ fmrb_err_t devctl_http_register(httpd_handle_t server)
     devctl_register_uri(server, &uri_move);
 #endif
     if (devctl_fs_unrestricted()) {
-        FMRB_LOGW(TAG, "development remote control is enabled (/app/launch, /app/kill, /app/list, /app/rescan, /fs/*, /audio/*, /sys/reboot, /sys/gc); "
+        FMRB_LOGW(TAG, "development remote control is enabled (/app/launch, /app/kill, /app/list, /app/rescan, /fs/*, /audio/*, /sys/reboot, /sys/gc, /sys/info); "
                   "the file endpoints reach every path, keys included");
     } else {
         FMRB_LOGI(TAG, "remote control is %s (Config > Remote control, %d PCs paired); "

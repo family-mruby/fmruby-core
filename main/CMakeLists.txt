@@ -367,7 +367,7 @@ if(NOT IDF_TARGET STREQUAL "linux")
         # The endpoints moved out of rd_http.c so Retro can have them too;
         # the viewer's server registers them from here. Every build: a
         # release build has them behind the guard (doc/remote_guard G2).
-        list(APPEND COMPONENT_SRCS "drivers/devctl/devctl_http.c")
+        list(APPEND COMPONENT_SRCS "drivers/devctl/devctl_http.c" "drivers/devctl/devctl_info.c")
         # Touch panel and the Tab5 Keyboard accessory are Tab5 hardware.
         # NARYA v4 has neither -- its input comes over USB -- and leaving them
         # in would do more than log failures: tab5_keyboard claims I2C_NUM_0,
@@ -430,7 +430,7 @@ if(NOT IDF_TARGET STREQUAL "linux")
             # own small server. esp_http_server comes with it, and only on a
             # board that has WiFi at all. Every build: a release build has it
             # behind the guard (doc/remote_guard G2).
-            list(APPEND COMPONENT_SRCS "drivers/devctl/devctl_http.c"
+            list(APPEND COMPONENT_SRCS "drivers/devctl/devctl_http.c" "drivers/devctl/devctl_info.c"
                                        "drivers/devctl/devctl_task.c")
             # mbedtls: the guard keeps SHA-256 of the tokens (already linked
             # for WiFi; this only adds its headers).

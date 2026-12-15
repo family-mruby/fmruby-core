@@ -328,6 +328,45 @@ int32_t fmrb_app_ps(fmrb_app_info_t* list, int32_t max_count) {
     return count;
 }
 
+bool fmrb_app_usage(int32_t id, uint32_t gen, fmrb_app_usage_t *out)
+{
+    if (!out || id < 0 || id >= FMRB_MAX_APPS) return false;
+    memset(out, 0, sizeof(*out));
+    fmrb_semaphore_take(g_ctx_lock, FMRB_TICK_MAX);
+    fmrb_app_task_context_t *ctx = &g_ctx_pool[id];
+    bool ok = ctx->state != PROC_STATE_FREE && ctx->gen == gen;
+    if (ok) {
+        // The same pools fmrb_app_dump_vm_pools reads: an mruby VM or a
+        // Spinel instance on estalloc. The other engines keep no peak.
+        if (ctx->est && (ctx->vm_type == FMRB_VM_TYPE_MRUBY ||
+                         ctx->vm_type == FMRB_VM_TYPE_NATIVE)) {
+            size_t peak = 0, largest = 0, last_fail = 0, fails = 0;
+            if (mrb_get_estalloc_usage(ctx->est, &peak, &largest, &last_fail, &fails) == 0) {
+                out->mem_peak = peak;
+                out->mem_largest = largest;
+            }
+        }
+        for (int i = 0; i < FMRB_APP_EXTRA_CANVAS_SLOTS; i++) {
+            if (ctx->extra_canvas_ids[i] != 0) out->extra_canvases++;
+        }
+    }
+    fmrb_semaphore_give(g_ctx_lock);
+    return ok;
+}
+
+const char *fmrb_vm_type_name(fmrb_vm_type_t t)
+{
+    switch (t) {
+    case FMRB_VM_TYPE_MRUBY:       return "mruby";
+    case FMRB_VM_TYPE_LUA:         return "lua";
+    case FMRB_VM_TYPE_BASIC:       return "basic";
+    case FMRB_VM_TYPE_NATIVE:      return "spinel";
+    case FMRB_VM_TYPE_MICROPYTHON: return "micropython";
+    case FMRB_VM_TYPE_WASM:        return "wasm";
+    default:                       return "unknown";
+    }
+}
+
 /**
  * Get context by ID
  */

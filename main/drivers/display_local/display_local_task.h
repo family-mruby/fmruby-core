@@ -126,6 +126,23 @@ void display_local_cursor_stamp(void);
 void display_local_cursor_unstamp(void);
 void display_local_cursor_send_time(uint32_t us);
 
+/** How many of the display's tables are taken, against their sizes. */
+typedef struct {
+    uint16_t canvases, canvases_max;
+    uint16_t images, images_max;                     // PNG images (FmrbGfx image)
+    uint16_t sprite_images, sprite_images_max;
+    uint16_t sprite_instances, sprite_instances_max;
+} display_local_usage_t;
+
+/**
+ * @brief Count the taken entries of the canvas, image and sprite tables.
+ *
+ * Called from another task (the remote control's /sys/info) without the
+ * display task's lock: each count is a walk over flags, so a figure may be
+ * one off while an app is making or freeing something, never unsafe.
+ */
+void display_local_usage(display_local_usage_t *out);
+
 #ifdef __cplusplus
 }
 #endif

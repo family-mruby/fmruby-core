@@ -170,6 +170,14 @@ doc/remote_guard/plan.md の方針)。リリースのビルド (`FMRB_RELEASE=1 
   `rake regress:soak BOARD=` が使う。doc/regression/report/soak.md 6 章)。`POST /app/rescan` (2026-11-17: デスクトップに
 ランチャーの読み直しを頼む。sync が送った後に使う。doc/reference/TODO.md)。`/status` は開発のビルドで
   `"board"` (FmrbConst::BOARD の綴り) と `"host"` (mDNS 名 fmruby-XXXXXX) も返す。
+- 端末の状態 (2026-12-15、doc/device_info): `GET /app/list` の各アプリに `engine`・`mem_total`・`mem_used`・
+  `mem_peak`・`mem_largest`・`mem_frag`・`stack_free` (バイト)・`exc_hw`・`catch_hw`・`extra_canvases` と、
+  答え全体に `took_us` を足した (pid・name・state はそのまま)。`GET /sys/info[?fs=1]` は端末全体 (版・ボード・
+  起動からの時間・内蔵 RAM と PSRAM・アプリの数と上限・描画の表の使用数・WiFi の RSSI、`fs=1` で storage と
+  SD の大きさと空き)。どちらも頼まれたときだけ作り、秘密 (SSID・アドレス・ホスト名・鍵) は返さない。認証は
+  ほかの口と同じ (リリースのビルドは保護の下)。経路の数を増やさないため、`GET /audio/mute` と
+  `GET /audio/volume` は 1 本のワイルドカード `GET /audio/*` にまとめ、サーバは
+  `httpd_uri_match_wildcard` で照合する。
 
 ### /home の退避と書き戻し、焼くときの流れ
 

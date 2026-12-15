@@ -122,6 +122,9 @@ fmrb_err_t devctl_start(void)
     // start (the /fb registration below says so in the log).
     // With mruby-checkpoint (doc/checkpoint F6) three more: /app/checkpoint
     // (POST and GET) and /app/move (devctl_http.c).
+    // /sys/info (doc/device_info) shares the count with the two audio
+    // readings, which became one wildcard route (devctl_http.c).
+    cfg.uri_match_fn = httpd_uri_match_wildcard;
 #ifdef FMRB_HAVE_CHECKPOINT
     cfg.max_uri_handlers = 24;
 #else

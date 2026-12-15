@@ -59,6 +59,9 @@ void display_local_sprite_image_delete(uint16_t image_id);
 // Delete all images and instances belonging to canvas_id.
 void display_local_sprite_delete_all_for_canvas(uint16_t canvas_id);
 
+// How many images and instances are taken (display_local_usage).
+void display_local_sprite_counts(uint16_t *images, uint16_t *instances);
+
 // ---------------------------------------------------------------------------
 // SpriteInstance
 // ---------------------------------------------------------------------------

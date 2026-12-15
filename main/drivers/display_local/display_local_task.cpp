@@ -267,6 +267,21 @@ static void resolve_vfs_path(const char *p, int pl, char *out, size_t out_len) {
     fmrb_hal_file_resolve_path(vpath, out, out_len);
 }
 
+extern "C" void display_local_usage(display_local_usage_t *out) {
+    if (!out) return;
+    out->canvases = (uint16_t)g_canvas_count;
+    out->canvases_max = DISPLAY_LOCAL_MAX_CANVAS;
+    uint16_t n = 0;
+    for (int i = 0; i < DISPLAY_LOCAL_MAX_IMAGES; i++) {
+        if (g_images_store[i].in_use) n++;
+    }
+    out->images = n;
+    out->images_max = DISPLAY_LOCAL_MAX_IMAGES;
+    display_local_sprite_counts(&out->sprite_images, &out->sprite_instances);
+    out->sprite_images_max = DISPLAY_LOCAL_MAX_SPRITE_IMAGES;
+    out->sprite_instances_max = DISPLAY_LOCAL_MAX_SPRITE_INSTANCES;
+}
+
 static p4_image_t* image_store_find(uint16_t id) {
     for (int i = 0; i < DISPLAY_LOCAL_MAX_IMAGES; i++) {
         if (g_images_store[i].in_use && g_images_store[i].image_id == id)

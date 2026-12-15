@@ -469,6 +469,25 @@ bool fmrb_app_suspend(int32_t id);
 bool fmrb_app_resume(int32_t id);
 int32_t fmrb_app_ps(fmrb_app_info_t* list, int32_t max_count);
 
+// What fmrb_app_ps leaves out, for one app: read only when asked (the remote
+// control's /app/list, the debug server's ps) from what the pool already
+// keeps, so nothing is kept or updated for it.
+typedef struct {
+    size_t   mem_peak;       // The pool's high-water mark (mruby, Spinel; 0 otherwise)
+    size_t   mem_largest;    // The largest free block of the pool (mruby, Spinel; 0 otherwise)
+    uint8_t  extra_canvases; // Canvases made with FmrbApp#create_canvas_gfx
+} fmrb_app_usage_t;
+
+/**
+ * @brief The figures of fmrb_app_usage_t for app id, if its slot holds the
+ *        generation gen (the one fmrb_app_ps gave).
+ * @return false when the slot is free or was taken by another app since.
+ */
+bool fmrb_app_usage(int32_t id, uint32_t gen, fmrb_app_usage_t *out);
+
+/** @brief The engine of a VM type as a short name ("mruby", "spinel", "lua", ...). */
+const char *fmrb_vm_type_name(fmrb_vm_type_t t);
+
 // fmrb_app_gc_request / fmrb_app_gc_poll results
 #define FMRB_APP_GC_DONE      0   // collected
 #define FMRB_APP_GC_PENDING   1   // asked, not collected yet

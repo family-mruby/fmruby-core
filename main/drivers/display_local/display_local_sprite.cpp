@@ -257,6 +257,18 @@ void display_local_sprite_instance_set_z(uint16_t instance_id, int16_t z_order) 
     if (inst) inst->z_order = z_order;
 }
 
+void display_local_sprite_counts(uint16_t *images, uint16_t *instances) {
+    uint16_t ni = 0, nn = 0;
+    for (int i = 0; i < DISPLAY_LOCAL_MAX_SPRITE_IMAGES; i++) {
+        if (g_images[i].in_use) ni++;
+    }
+    for (int i = 0; i < DISPLAY_LOCAL_MAX_SPRITE_INSTANCES; i++) {
+        if (g_instances[i].in_use) nn++;
+    }
+    if (images) *images = ni;
+    if (instances) *instances = nn;
+}
+
 void display_local_sprite_delete_all_for_canvas(uint16_t canvas_id) {
     int ni = 0, nm = 0;
     for (int i = 0; i < DISPLAY_LOCAL_MAX_SPRITE_INSTANCES; i++) {
