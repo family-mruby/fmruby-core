@@ -1,0 +1,10 @@
+app_handle_name = "viewport_scroll"
+app_screen_name = "Viewport scroll"
+default_window_mode = "fullscreen"
+launcher_visible = false
+# The scroll of the RPG demo's castle (doc/game_tiles_sprites W1): a black
+# ring canvas of 28x16 squares (448x256) seen through a 426x240 viewport that
+# moves up two pixels a frame, stamped and presented the way TileRing does
+# it. The one slot of the ring no row in sight uses is filled white, so any
+# white on the screen is a row that was not meant to be seen. Key d moves
+# it down instead, s stops it, u moves it up again.
