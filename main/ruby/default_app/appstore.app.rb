@@ -676,8 +676,8 @@ class AppStoreApp < FmrbApp
       # What installing it also puts in takes the category's place: it is
       # what the user has to know before pressing Install, and the line
       # is too short on Retro for both.
-      with = dependency_names(a)
-      kind = with ? "also installs #{with}" : a["category"].to_s
+      with = dependency_note(a)
+      kind = with ? with : a["category"].to_s
       from = source_name(a["src"])
       kind = "from #{from}, #{kind}" unless from.empty?
       head = have ? "v#{ver} (have #{have}) #{kind}" : "v#{ver} #{kind}"
@@ -840,6 +840,12 @@ class AppStoreApp < FmrbApp
   # in the ones that are missing first, without asking; the details say so
   # beforehand. Removing it leaves them. Removing one of them asks first when
   # an installed app still uses it (doc/area512_compat A5, 2026-12-06).
+  #
+  # The list may also say the oldest version of a dependency the app works
+  # with (its Q lines, requires_min). An installed copy older than that is
+  # updated first, the same way; a list whose copy is older than that cannot
+  # give the app what it needs, and installing stops with the reason
+  # (doc/app_requires_version).
 
   # The row for id: the one of list src when that list has it, otherwise
   # the first (the main list's when it has one).
@@ -857,7 +863,8 @@ class AppStoreApp < FmrbApp
   end
 
   # [the apps to install before a, dependencies of dependencies first], or a
-  # String saying why it cannot be done. Only the ones not installed yet.
+  # String saying why it cannot be done. Only the ones not installed yet, and
+  # the installed ones older than the lowest version a asks for.
   def install_plan(a)
     plan = []
     why = add_dependencies(a, plan, [a["id"].to_s])
@@ -873,9 +880,14 @@ class AppStoreApp < FmrbApp
       i += 1
       next if id.empty? || seen.include?(id)
       seen << id
-      next if installed_version(id)
+      want = min_version(a, id)
+      have = installed_version(id)
+      next if have && (want.empty? || version_cmp(have, want) >= 0)
       dep = app_by_id(id, a["src"])
       return "needs #{id}, which the list does not have" unless dep
+      if !want.empty? && version_cmp(dep["version"].to_s, want) < 0
+        return "needs #{dep['name']} #{want}+, the list has #{dep['version']}"
+      end
       why = blocked_reason(dep)
       return "needs #{dep['name']}: #{why}" if why
       why = add_dependencies(dep, plan, seen)
@@ -885,19 +897,42 @@ class AppStoreApp < FmrbApp
     nil
   end
 
-  # The names of what installing a would also put in, or nil when nothing.
-  def dependency_names(a)
+  # The lowest version of id that a works with, or "" when it names none.
+  def min_version(a, id)
+    mins = a["requires_min"]
+    return "" unless mins.is_a?(Array)
+    i = 0
+    while i < mins.size
+      m = mins[i]
+      i += 1
+      return m["version"].to_s if m["id"] == id
+    end
+    ""
+  end
+
+  # What installing a would also put in, as the details say it ("also
+  # installs X, Y" and "also updates Z to 1.2.0"), or nil when nothing.
+  def dependency_note(a)
     reqs = a["requires"]
     return nil unless reqs.is_a?(Array) && !reqs.empty?
     plan = install_plan(a)
     return nil unless plan.is_a?(Array) && !plan.empty?
-    names = []
+    adds = []
+    ups = []
     i = 0
     while i < plan.size
-      names << plan[i]["name"].to_s
+      dep = plan[i]
       i += 1
+      if installed_version(dep["id"].to_s)
+        ups << "#{dep['name']} to #{dep['version']}"
+      else
+        adds << dep["name"].to_s
+      end
     end
-    names.join(", ")
+    parts = []
+    parts << "also installs #{adds.join(', ')}" unless adds.empty?
+    parts << "also updates #{ups.join(', ')}" unless ups.empty?
+    parts.join(", ")
   end
 
   # The names of the installed apps that need id: their own .app.toml says so
@@ -1940,7 +1975,8 @@ class AppStoreApp < FmrbApp
   # requires and min_os came later, at the end of the line, so an older store
   # reads the rest as before; a line without them leaves them off (empty).
   # stage came after those, the same way ("dev" for an app still being
-  # made). thumb_path and thumb_size are empty since the 32x24 thumbnail went
+  # made). A Q line (id, version) after an app's lines is the oldest version
+  # of that dependency the app works with; a store before them skipped them. thumb_path and thumb_size are empty since the 32x24 thumbnail went
   # (2026-12); they keep their places so the fields after them do not move
   # for the stores that read them by position.
   A_FIELDS = %w[id version name name_ja description description_ja
@@ -2034,11 +2070,14 @@ class AppStoreApp < FmrbApp
         current["requires"] = current["requires"].empty? ? [] : current["requires"].split(",")
         current["files"] = []
         current["images"] = []
+        current["requires_min"] = []
         apps << current
       elsif kind == "F" && current
         current["files"] << { "path" => f[1].to_s, "size" => f[2].to_i }
       elsif kind == "I" && current
         current["images"] << { "path" => f[1].to_s, "size" => f[2].to_i } if current["images"].size < PIC_MAX_COUNT
+      elsif kind == "Q" && current
+        current["requires_min"] << { "id" => f[1].to_s, "version" => f[2].to_s }
       end
     end
     old_list_pictures(apps)

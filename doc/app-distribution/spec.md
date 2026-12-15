@@ -106,6 +106,20 @@ Ruby (および Lua / BASIC / MicroPython) で書いたアプリを、Web で公
 | `app_license` | — | SPDX の識別子。省略時はリポジトリの LICENSE (11.1 節) |
 | `app_source` | — | ソースの URL |
 | `app_files` | — | 束のときの同梱ファイル。省略時は `.app.toml` と同名の本体 1 つ |
+| `app_requires` | — | 一緒に入っている必要のあるアプリの `app_id` の配列。店が先に入れる |
+| `app_requires_min` | — | `app_requires` のうち版の下限のあるもの。`{ rd_engine = "1.2.0" }` (下の注) |
+| `app_min_os` | — | 動く最も古いファームの版 (`<数>.<数>.<数>`)。古い端末の店は入れない |
+
+`app_requires_min` だけはインラインテーブル (1 行の `{ 名前 = "版" }`) で書く
+(doc/app_requires_version)。`app_requires = ["rd_engine>=1.2"]` の形にしないのは、
+3.5.3 までの店がその文字列を名前として読み「一覧に無い」と止まるため。1 行なので
+`[表]` と違い行ごとの読み手を乱さず、端末の TOML 解析器 (tomlc99) は読めて、
+spawner とランチャーのメタデータの読み (fmrb_app_meta の値の一覧) は表の値を
+飛ばす。書いた名前は `app_requires` にも無ければならない (validate が止める)。
+店は、入っている依存の版が下限より古ければ、その依存を一覧の版へ先に更新し
+(詳細に `also updates <名前> to <版>`)、一覧の依存が下限より古ければ導入を止めて
+理由を出す。3.5.3 までの店は下限を知らず名前だけで入れるので、下限の要るアプリは
+`app_min_os` をこの機能の入った版にする。
 
 `app_id` はファイル名と一致させる。ランチャーは `<base>.toml` に対して
 `<base>.rb` / `.lua` / `.bas` / `.py` を探す規則なので (`launcher.rb:327,461`)、
@@ -275,7 +289,13 @@ for each file in files order:
 A <TAB> id ... thumb_size      アプリ 1 件、欄の順は固定
 F <TAB> path <TAB> size        直前のアプリのファイル
 I <TAB> path <TAB> size        直前のアプリの絵 (最大 4 行、F 行の後)
+Q <TAB> id <TAB> version       直前のアプリの依存 id の版の下限 (I 行の後)
 ```
+
+`Q` 行は `app_requires_min` の 1 項目に 1 行 (registry.json ではアプリの欄の
+`requires_min`、名前 → 版)。3.5.3 までの店は知らない字の行として読み飛ばす
+(`ruby tools/store_tsv_compat.rb [--ref 3.5.3] registry.tsv` が、その版の店の
+`parse_tsv` で一覧を読んで確認する)。
 
 `thumb_path`・`thumb_size` の欄は空で残す (2026-12-15、doc/store_pictures)。
 欄は位置で読むので、消すと後ろの `requires` 以降がずれる。3.5.3 までの店は
