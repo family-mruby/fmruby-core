@@ -160,6 +160,18 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
   (Lua・MicroPython・wasm・SDK)。隠した canvas は再開でも隠れたまま。本体の canvas は ArgumentError。
   通信プロトコルは変えていない。`FmrbGfx#destroy` は追加の canvas を消して枠を空ける。sim の Retro と Linux 版で確認
 
+### W1. 画面の一番下に一瞬白い線が出る (rpg_demo 第8段、2026-12-15)
+
+- 出方: 周りが黒い地図で上へスクロールすると、画面の一番下に一瞬白い横線。GPD (Linux 版) と P4-Nano の両方。
+  実行環境の画面取りには写らない (取りこぼしがあるので、合成に無いとは言えない)。rpg_demo の notes.md が詳しい
+- 指示書は instruction_w1v1.md
+
+### V1. viewport を動かすだけで合成が走る (rpg_demo 第8段、2026-12-15)
+
+- 現状: SET_CANVAS_VIEWPORT が合成を求めるので、アプリが present する前の絵 (背景だけ動いて人が前の位置) が出る。
+  rpg_demo は viewport を present の直前に動かして避けた
+- 決定 (2026-12-15 ユーザ): viewport の変更は次の present で効かせる。指示書は instruction_w1v1.md
+
 ### J1. JSON.parse が日本語を含む文字列で遅い (参考、上流) — 上流で解消済み
 
 - 現状: picoruby-json (picoruby の mrbgem、Ruby で書かれている) は `String#[]` で 1 文字ずつ進む。
