@@ -1,6 +1,6 @@
 # ゲーム向けのタイルとスプライトの改善
 
-> 状態: 進行中 | 更新: 2026-12-14 | 見下ろし型 RPG (family-mruby-apps の rpg_demo) を TileMap・TileRing・スプライトで作って当たった本体の制限と、その改善案
+> 状態: 進行中 | 更新: 2026-12-15 | 見下ろし型 RPG (family-mruby-apps の rpg_demo) を TileMap・TileRing・スプライトで作って当たった本体の制限と、その改善案
 
 ## 目的
 
@@ -165,12 +165,18 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
 - 出方: 周りが黒い地図で上へスクロールすると、画面の一番下に一瞬白い横線。GPD (Linux 版) と P4-Nano の両方。
   実行環境の画面取りには写らない (取りこぼしがあるので、合成に無いとは言えない)。rpg_demo の notes.md が詳しい
 - 指示書は instruction_w1v1.md
+- 調べた結果 (2026-12-15、report/w1v1.md): 未解決。native (426x240 と 640x360) で試験アプリ viewport_scroll と
+  rpg_demo を動かし、合成した絵の一番下の行を数えたが白は 0 回。拡大して送る段階にも白を作る所は無い。
+  押し続けて歩く場面と P4 実機が残り。432x240 は JPEG の符号器の幅そろえ (別物)
 
 ### V1. viewport を動かすだけで合成が走る (rpg_demo 第8段、2026-12-15)
 
 - 現状: SET_CANVAS_VIEWPORT が合成を求めるので、アプリが present する前の絵 (背景だけ動いて人が前の位置) が出る。
   rpg_demo は viewport を present の直前に動かして避けた
 - 決定 (2026-12-15 ユーザ): viewport の変更は次の present で効かせる。指示書は instruction_w1v1.md
+- 止めた (2026-12-15、report/w1v1.md): 2 つの rpg_demo と TileRing の説明の形は、輪の canvas を present せず
+  `set_viewport` のあと主の canvas を present する。「その canvas の次の present」では地図が 1 マスごとにしか
+  動かなくなる。案は「同じアプリのどれかの canvas の次の present」(推奨) ほか。決め待ち
 
 ### J1. JSON.parse が日本語を含む文字列で遅い (参考、上流) — 上流で解消済み
 
