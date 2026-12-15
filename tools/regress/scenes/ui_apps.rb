@@ -241,6 +241,35 @@ Regress.app "appstore", "main/ruby/default_app/appstore.app.rb" do
     StoreDirs.show(s)
   end
 
+  # An app that needs deep 2.0.0 or newer (its Q line) over deep 1.0.0:
+  # the details say deep is updated too, and Install puts deep 2.0.0 in
+  # before the app (doc/app_requires_version).
+  scene "install_updates_dep", on: retro do |s|
+    StoreDirs.setup_user(s, "2.0.0")
+    StoreDirs.seed_v1(s)
+    s.start
+    s.update
+    s.key :down
+    s.update
+    s.tap(:b_go)
+    s.update(20)
+    StoreDirs.show(s)
+  end
+
+  # The same app needing deep 3.0.0, which the list does not have: nothing
+  # is installed and the note says why.
+  scene "install_dep_too_old", on: retro do |s|
+    StoreDirs.setup_user(s, "3.0.0")
+    StoreDirs.seed_v1(s)
+    s.start
+    s.update
+    s.key :down
+    s.update
+    s.tap(:b_go)
+    s.update(4)
+    StoreDirs.show(s)
+  end
+
   # What an install cut short leaves: a staging directory goes, a retired
   # app whose place is empty goes back, one whose place is taken goes, and
   # the transfer app's part file is not the store's to touch.
@@ -295,6 +324,21 @@ module StoreDirs
         def finish = @d.digest
       end)
     end
+  end
+
+  # deep (FILES) and "user", which requires deep with min as its lowest
+  # version (a Q line after its other lines).
+  def setup_user(s, min)
+    setup(s, FILES)
+    toml = "app_id = \"user\"\napp_version = \"1.0.0\"\napp_requires = [\"deep\"]\n" \
+           "app_requires_min = { deep = \"#{min}\" }\n"
+    files = [["user.app.toml", toml], ["user.app.rb", "class UserApp < FmrbApp\nend\n"]]
+    row = ["A", "user", "1.0.0", "User", "", "An app that needs deep", "", "game", "author-a", "retro,modern,web",
+           "", "", "", "", digest(files), "apps/user/", "", "", "deep"]
+    http = s.env.extra[:http]
+    http["#{BASE}registry.tsv"] += "#{row.join("\t")}\n" + files.map { |n, b| "F\t#{n}\t#{b.bytesize}\n" }.join +
+                                   "Q\tdeep\t#{min}\n"
+    files.each { |n, b| http["#{BASE}apps/user/#{n}"] = b }
   end
 
   def seed_v1(s)
