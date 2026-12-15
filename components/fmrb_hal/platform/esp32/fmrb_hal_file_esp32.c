@@ -1262,8 +1262,12 @@ fmrb_err_t fmrb_hal_file_statfs(const char *path, uint64_t *total_bytes, uint64_
     // own mutex, so they run under the HAL lock like everything else.
     LOCK();
     if (strncmp(full_path, SDCARD_PATH, strlen(SDCARD_PATH)) == 0) {
-        // SD card (FAT) - esp_vfs_fat_info uses uint64_t*
-        ret = esp_vfs_fat_info(SDCARD_PATH, &total, &used);
+        // SD card (FAT). esp_vfs_fat_info gives the total and the FREE bytes
+        // (uint64_t*), unlike esp_littlefs_info below, which gives the used
+        // bytes; reading the second as used reported the used space as free.
+        uint64_t free_fat = 0;
+        ret = esp_vfs_fat_info(SDCARD_PATH, &total, &free_fat);
+        used = (free_fat <= total) ? total - free_fat : 0;
     } else {
         // LittleFS - esp_littlefs_info uses size_t*
         size_t total_lfs = 0, used_lfs = 0;
