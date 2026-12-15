@@ -178,6 +178,10 @@ family-mruby-apps の rpg_demo を、見下ろし型の JRPG のデモとして�
   `set_viewport` のあと主の canvas を present する。「その canvas の次の present」では地図が 1 マスごとにしか
   動かなくなる。案は「同じアプリのどれかの canvas の次の present」(推奨) ほか。決め待ち
 
+- 結果 (2026-12-15): 案①に決定 (ユーザ)。SET_CANVAS_VIEWPORT は値を覚えるだけにし、どれかの canvas の次の present
+  (PUSH_CANVAS で画面へ) で取り込む。canvas は持ち主のアプリを覚えていないので、ほかのアプリの present でも取り込まれる。
+  アプリも説明も直さずに済んだ (どれも viewport のあとに主の canvas か地図の canvas を present する)
+
 ### J1. JSON.parse が日本語を含む文字列で遅い (参考、上流) — 上流で解消済み
 
 - 現状: picoruby-json (picoruby の mrbgem、Ruby で書かれている) は `String#[]` で 1 文字ずつ進む。

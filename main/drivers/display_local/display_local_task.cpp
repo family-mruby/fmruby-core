@@ -181,6 +181,13 @@ typedef struct {
     // turning a large canvas into a hardware-scrolled surface.
     uint16_t     view_x, view_y;
     uint16_t     view_w, view_h;
+    // A viewport SET_CANVAS_VIEWPORT asked for, waiting for the next
+    // present of a canvas (doc/game_tiles_sprites V1): an app moves its viewport and
+    // then draws and presents the rest of the frame (the people over the
+    // map), so the move shows in the same composite as the rest. Applied to
+    // view_* when view_pending is set.
+    uint16_t     pend_x, pend_y, pend_w, pend_h;
+    bool         view_pending;
     // Sprite compositing clip (SET_SPRITE_CLIP). clip_w == 0 means no clip:
     // sprites are bounded by the canvas footprint only (default). Sprites are
     // composited above everything the canvas drew, so a windowed app sets this
@@ -373,6 +380,22 @@ FMRB_EXT_RAM_BSS_ATTR static screen_mode_state_t g_smode;
 // How the composited frame reaches the panel (the scale, the rotation into
 // the panel's native portrait orientation, and the DSI framebuffer itself) is
 // the output backend's business: display_backend_ppa.cpp.
+
+// The viewports moved since the last present (SET_CANVAS_VIEWPORT keeps
+// them in pend_*) take effect, at a canvas's present, in the composite that
+// present asks for. Any canvas's present takes them all: the canvases do not
+// record their app here, and the moving app is the one presenting.
+static void viewports_take_pending(void) {
+    for (size_t i = 0; i < g_canvas_count; i++) {
+        p4_canvas_t *pc = &g_canvases[i];
+        if (!pc->view_pending) continue;
+        pc->view_x = pc->pend_x;
+        pc->view_y = pc->pend_y;
+        pc->view_w = pc->pend_w;
+        pc->view_h = pc->pend_h;
+        pc->view_pending = false;
+    }
+}
 
 static p4_canvas_t* canvas_find(uint16_t canvas_id) {
     for (size_t i = 0; i < g_canvas_count; i++) {
@@ -600,6 +623,7 @@ static p4_canvas_t* canvas_alloc(uint16_t canvas_id,
     c->view_y                   = 0;
     c->view_w                   = 0;   // 0 = no viewport (full composite)
     c->view_h                   = 0;
+    c->view_pending             = false;
     c->clip_x                   = 0;
     c->clip_y                   = 0;
     c->clip_w                   = 0;   // 0 = no sprite clip (canvas footprint)
@@ -2599,6 +2623,7 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
             src->transparent_color = cmd->transparent_color;
             src->use_transparency  = (bool)cmd->use_transparency;
             src->is_visible        = true;
+            viewports_take_pending();
             // The owner's frame counts only once it has handled its resize
             // (owner_resize_unacked); until then it is laid out for the old size.
             if (src->canvas_id != g_smode.owner || !g_smode.owner_resize_unacked) {
@@ -2673,19 +2698,23 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
             FMRB_LOGW(TAG, "SET_CANVAS_VIEWPORT: canvas %u not found", cmd->canvas_id);
             return 0;
         }
+        // Kept until the next present of a canvas (view_pending,
+        // viewports_take_pending), which composites it
+        // together with what the app draws after the move; a composite for
+        // anything else in between still shows the old viewport.
         if (cmd->view_w == 0 || cmd->view_h == 0) {
-            c->view_x = c->view_y = c->view_w = c->view_h = 0;
+            c->pend_x = c->pend_y = c->pend_w = c->pend_h = 0;
         } else {
             // Torus addressing: the source origin wraps around the canvas,
             // so a ring-buffer canvas barely larger than the viewport can
             // scroll an arbitrarily large world. Only the view size is
             // clamped (it cannot exceed the canvas).
-            c->view_x = cmd->src_x % c->width;
-            c->view_y = cmd->src_y % c->height;
-            c->view_w = (cmd->view_w < c->width)  ? cmd->view_w : c->width;
-            c->view_h = (cmd->view_h < c->height) ? cmd->view_h : c->height;
+            c->pend_x = cmd->src_x % c->width;
+            c->pend_y = cmd->src_y % c->height;
+            c->pend_w = (cmd->view_w < c->width)  ? cmd->view_w : c->width;
+            c->pend_h = (cmd->view_h < c->height) ? cmd->view_h : c->height;
         }
-        g_needs_render = true;
+        c->view_pending = true;
         return 0;
     }
 

@@ -1422,6 +1422,11 @@ def present_raw: (Integer x, Integer y, bool positioned) -> FmrbGfx
   # 元の四角は端で回り込む。表示範囲より少し大きい canvas を用意し、動いた分だけ
   # 新しく見えるところにタイルを描き足せば、大きな地図を描き直さずに流せる。
   #
+  # 動かした表示範囲が画面に出るのは、次にどれかの canvas を present したとき
+  # (その present と同じ 1 こまで)。地図の上に人などを描くなら、表示範囲を
+  # 動かし、人を置いてから present すれば、背景と人がずれずに動く。地図の
+  # canvas そのものを present しなくてよい。
+  #
   # 効くのは core が自分で描く所: Modern の ESP32、Linux 版、ブラウザ版。
   # Retro の ESP32 と Linux の sim (Retro・Modern とも) の描画側はこの命令を
   # 無視し、canvas 全体が出る。HW_FAMILY だけでは Modern の sim が入るので、
@@ -1440,6 +1445,11 @@ def present_raw: (Integer x, Integer y, bool positioned) -> FmrbGfx
   # as a torus, so the source rectangle wraps at the edges: with a canvas a
   # little larger than the viewport, stamping only the newly exposed tiles as
   # it moves scrolls an arbitrarily large world without redrawing it.
+  #
+  # The moved viewport shows at the next present of any canvas, in the frame
+  # that present makes. To move a map with people over it, move the
+  # viewport, place the people, then present: background and people move
+  # together. The map's canvas itself need not be presented.
   #
   # It works where the core draws by itself: the Modern ESP32, the Linux
   # program and the browser. The Retro ESP32 and the Linux simulator (Retro
