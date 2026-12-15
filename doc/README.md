@@ -77,7 +77,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - `app_exit/` [アプリの終了の後始末 (mrb_close と、同じ Spinel アプリの同時起動)](app_exit/plan.md) — **進行中** (2026-10-03) E1 (mrb_close) と終了時の競合の修正は完了。E2 で入れた同じ Spinel アプリの同時起動の制限は、ユーザ未確認の仕様の変更 (退行) だったので E3 で外す。根本の直し (Spinel の変数をインスタンスごとに) は doc/spinel_multi_instance で計画 〔5 files〕
 - `app_framework_split/` [fmrb_app.c を分ける (アプリの土台の C の整理)](app_framework_split/plan.md) — **進行中** (2026-12-12) S1 済 (fmrb_app.c を 6 ファイル + 内部ヘッダ、report/s1.md、内蔵 RAM +0)。次は S2: task を実行系ごとに分け、main/app をサブディレクトリに整える 〔3 files〕
 - `app_model/` [FmrbApp の基底クラスを締める (計画)](app_model/plan.md) — **完了** (2026-09-26) 継承は変えない。契約 1 つと予約名 15 個を 〔3 files〕
-- `app_requires_version/` [依存のアプリに版の下限を書けるようにする](app_requires_version/plan.md) — **計画済** (2026-12-15) `app_requires` は名前のまま、別の欄で下限。店は古い依存を先に更新する 〔1 files〕
+- `app_requires_version/` [依存のアプリに版の下限を書けるようにする](app_requires_version/plan.md) — **完了** (2026-12-15) `app_requires_min = { id = "x.y.z" }`、TSV の Q 行、店は古い依存を先に更新 (report.md) 〔3 files〕
 - `app_state/` [アプリの状態を覚える共通の口](app_state/plan.md) — **完了** (2026-10-29) S1 検収済 (20c8bae6)。 アプリが小さな状態 (最後に開いたフォルダなど) を覚える共通の API。最初の利用者は File Manager。置き場所はどの端末でも /tmp/<アプリ>.state.toml 〔3 files〕
 - `app_theme/` [Window の枠とアプリ配色をテーマに繋ぐ](app_theme/plan.md) — **完了** (2026-09-02) A・B・C + D 実装済。Window の枠は 4 か所あり Python と Lua も繋いだ (report/guest_languages.md)。壁紙はテーマ追従 + パス指定 (report/wallpaper.md) 〔3 files〕
 - `app_uart/` [アプリから使える UART (doc/hw_resources の H5 を先に)](app_uart/plan.md) — **進行中** (2026-11-26) 上流の PicoRuby と同じ書き方の `UART` クラスを自前で持ち、ピンの台帳を通してアプリに開放する。ESP32 の全機種、実機の確認は Tab5 と P4-Nano。見本にシリアルのターミナルのアプリ。できたら 3.1.0 としてリリースする。段は U0〜U4、U0 (調査)・U1 (API)・U2 (見本と文書) 済 (report/u1.md)、次は U3 (実機) 〔4 files〕
