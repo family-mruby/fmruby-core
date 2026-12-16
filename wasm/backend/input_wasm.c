@@ -168,6 +168,8 @@ static void input_wasm_task(void *arg)
         }
         /* An app the driven page asked to open by its path (launch_wasm.c). */
         fmrb_wasm_launch_poll();
+        /* ... and an app it asked to stop. */
+        fmrb_wasm_kill_poll();
         fmrb_task_delay_ms(10);
     }
 }

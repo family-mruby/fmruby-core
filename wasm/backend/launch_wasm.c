@@ -11,6 +11,10 @@
  * The slot is a path, a request sequence the page bumps after writing it and
  * an answer (the sequence it answers, the pid and the error) the task writes
  * back. One request at a time: the page waits for the answer before the next.
+ *
+ * A second slot of the same shape stops an app (the `kill` command), so a
+ * tool can put new files and open the app again without reloading the page.
+ * It keeps to the user app slots, as devctl's /app/kill does on the boards.
  */
 #include <stdint.h>
 #include <string.h>
@@ -20,6 +24,7 @@
 #include "fmrb_app.h"
 #include "fmrb_err.h"
 #include "fmrb_log.h"
+#include "fmrb_task_config.h"
 #include "launch_wasm.h"
 
 static const char *TAG = "launch_wasm";
@@ -58,4 +63,32 @@ void fmrb_wasm_launch_poll(void)
     __atomic_store_n(&s_pid, pid, __ATOMIC_SEQ_CST);
     __atomic_store_n(&s_err, (int32_t)err, __ATOMIC_SEQ_CST);
     __atomic_store_n(&s_done_seq, req, __ATOMIC_SEQ_CST);
+}
+
+static volatile int32_t s_kill_pid;
+static volatile uint32_t s_kill_req_seq;
+static volatile uint32_t s_kill_done_seq;
+static volatile int32_t s_kill_ok;
+
+EMSCRIPTEN_KEEPALIVE volatile int32_t *fmrb_wasm_kill_pid_ptr(void) { return &s_kill_pid; }
+EMSCRIPTEN_KEEPALIVE volatile uint32_t *fmrb_wasm_kill_req_ptr(void) { return &s_kill_req_seq; }
+EMSCRIPTEN_KEEPALIVE volatile uint32_t *fmrb_wasm_kill_done_ptr(void) { return &s_kill_done_seq; }
+EMSCRIPTEN_KEEPALIVE volatile int32_t *fmrb_wasm_kill_ok_ptr(void) { return &s_kill_ok; }
+
+void fmrb_wasm_kill_poll(void)
+{
+    uint32_t req = __atomic_load_n(&s_kill_req_seq, __ATOMIC_SEQ_CST);
+    if (req == __atomic_load_n(&s_kill_done_seq, __ATOMIC_SEQ_CST)) return;
+
+    int32_t pid = __atomic_load_n(&s_kill_pid, __ATOMIC_SEQ_CST);
+    int32_t ok = 0;
+    if (pid >= PROC_ID_USER_APP0 && pid < PROC_ID_USER_APP_END) {
+        ok = fmrb_app_kill(pid) ? 1 : 0;
+        FMRB_LOGI(TAG, "kill pid %d -> %s", (int)pid, ok ? "ok" : "failed");
+    } else {
+        FMRB_LOGW(TAG, "kill pid %d refused: user app pids only", (int)pid);
+        ok = -1;
+    }
+    __atomic_store_n(&s_kill_ok, ok, __ATOMIC_SEQ_CST);
+    __atomic_store_n(&s_kill_done_seq, req, __ATOMIC_SEQ_CST);
 }

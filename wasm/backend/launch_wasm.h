@@ -12,6 +12,9 @@ extern "C" {
  * from the input poller task. */
 void fmrb_wasm_launch_poll(void);
 
+/* Take a kill the page asked for (a user app's pid), if there is one. */
+void fmrb_wasm_kill_poll(void);
+
 #ifdef __cplusplus
 }
 #endif

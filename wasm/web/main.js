@@ -3253,6 +3253,30 @@ async function driveLaunch(path, timeoutMs) {
   return { pid: Atomics.load(heap32, M._fmrb_wasm_launch_pid_ptr() >> 2) };
 }
 
+// Stop a user app by its pid (`kill`): the second slot in launch_wasm.c,
+// answered by the same input task. ok 1 = stopped, 0 = no such app,
+// -1 = not a user app's pid.
+async function driveKill(pid, timeoutMs) {
+  if (!M || !M._fmrb_wasm_kill_pid_ptr) throw new Error('this build has no kill');
+  const heap32 = new Int32Array(M.HEAPU8.buffer);
+  const reqIdx = M._fmrb_wasm_kill_req_ptr() >> 2;
+  const doneIdx = M._fmrb_wasm_kill_done_ptr() >> 2;
+  if (Atomics.load(heap32, reqIdx) !== Atomics.load(heap32, doneIdx)) {
+    throw new Error('a kill is still being answered');
+  }
+  Atomics.store(heap32, M._fmrb_wasm_kill_pid_ptr() >> 2, pid);
+  const req = Atomics.add(heap32, reqIdx, 1) + 1;
+  const deadline = performance.now() + timeoutMs;
+  while (Atomics.load(heap32, doneIdx) !== req) {
+    if (performance.now() > deadline) throw new Error('no answer to kill ' + pid);
+    await driveSleep(20);
+  }
+  const ok = Atomics.load(heap32, M._fmrb_wasm_kill_ok_ptr() >> 2);
+  if (ok < 0) throw new Error('kill ' + pid + ': user app pids only');
+  if (ok === 0) throw new Error('kill ' + pid + ': no such app');
+  return { killed: pid };
+}
+
 // One turn of the event loop for the latency probe below. setTimeout, not a
 // MessageChannel ping-pong: the machine's file calls are proxied to this
 // thread, and a tight MessageChannel loop starved them (measured: the whole
@@ -3507,6 +3531,8 @@ async function runDriveCommand(cmd) {
     }
     case 'launch':
       return await driveLaunch(String(cmd.path || ''), (cmd.timeout || 25) * 1000);
+    case 'kill':
+      return await driveKill(Number(cmd.pid) | 0, (cmd.timeout || 25) * 1000);
     case 'seed': {
       // Replace the files put down at every boot (an empty set clears them);
       // they take effect from the next reload.
