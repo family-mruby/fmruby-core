@@ -24,6 +24,10 @@ Family mruby のブラウザ版 (doc/wasm) が「端末の機械をまるごと�
 - **上流には出さない**。fork もしない。上流の PicoRuby と Funicular は変えずに、fmruby-core の今の仕組み
   (`rake setup` の `setup_patch` と `setup_copy`、lib/upstream/) で差分を載せ、新しい部品は自分の gem として lib/gems/ に置く。
   Funicular の中心を何か所も書き換える必要が出たら、そのときに fork を考え直す
+- **環境の開発は fmruby-core で行う** (2026-12-16 決定)。PicoRuby の木・gem の組み合わせ・Funicular・ブラウザ用の
+  picoruby.wasm の生成はここに置く。Funicular は PicoRuby の木の submodule (`mrbgems/picoruby-funicular`) を初期化して、
+  PicoRuby が決めているコミットのものを使う (fmruby-core が PicoRuby を追従すると一緒に進む)。初期化は `rake setup` に
+  載せ、手で行わない。エディタ (アプリ) は family-mruby-apps に置いたまま
 - **重い処理は Worker**: 中身の VM は Web Worker で動かし、画面の VM (Funicular) とはメッセージでつなぐ。今のエディタの
   画面と中身の境目 (`api()` の JSON) をそのままメッセージにする
 
@@ -101,9 +105,6 @@ W3 で一度、今の JS の画面のまま動かすのは、Funicular で書き
 
 ## 未確定事項
 
-- **Funicular の取り込み方**: fmruby-core の PicoRuby では Funicular は submodule として参照されているだけで中身を取り込んで
-  いない。picoruby.wasm を作るときに Funicular をどこから持ってくるか (submodule を初期化するか、setup で取るか)
-- **ブラウザ用の picoruby.wasm を作る場所**: fmruby-core の中に置くか (Family mruby のブラウザ版とは別の生成物)
 - **焼いた PNG のバイト一致**: ブラウザでも今と同じバイトにするなら zlib を wasm に入れる (CompressionStream は圧縮の
   強さを選べない)。一致を求めるかどうか
 - **乱数**: 戦闘バランスの表は CRuby と mruby で乱数の列が違う見込み。「同じ種なら同じ表」は VM ごとでよいか
