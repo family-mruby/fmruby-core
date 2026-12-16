@@ -140,6 +140,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - `p5/` [P5 — Processing/p5.js 互換描画 API](p5/README.md) — - 〔2 files〕
 - `picorabbit/` [PicoRabbit (Tab5) の拡張計画](picorabbit/plan.md) — **完了** (2026-09-26) P0-P4・P6-P9 完了 (P8 = 動画 .mjpg、Tab5/wasm/sim 検収済。P9 = 背景 PNG + 行サイズ、Tab5 実機も確認済)。P5 (見せ場) は任意として残す 〔19 files〕
 - `picoruby_sync/` [上流の picoruby・mruby に追従する](picoruby_sync/plan.md) — **進行中** (2026-12-10) Y1〜Y6 済、3.5.0 で公開 (2026-12-09)。Y7 (3.5.1): Prism 2 でアプリのコンパイルがスタックを溢れさせた件を直して公開。一連で得た知見は「追従で得た知見」の章。残件 (低優先度) は末尾 〔35 files〕
+- `picoruby_web/` [PicoRuby で、ブラウザだけで完結する環境](picoruby_web/plan.md) — **計画済** (2026-12-16) PicoRuby.wasm + Funicular で、CRuby で書いた道具をブラウザだけで動かす環境を作る。最初の実物は RPG エディタ。W0 (下見) から 〔1 files〕
 - `pictures/` [絵の扱いの汎用化 (読む・書き直す・拡大して描く・置き場の管理)](pictures/plan.md) — **進行中** (2026-11-21) アプリごとに書かれている絵の処理を、描画側・絵の gem・FmrbGfx の 3 つの層の汎用の部品に移した。P0〜P4 済 (透明を 0x01 に、拡大と縮小の命令、画素からスプライトの絵、`BMP332.info`・`to_png`、`draw_picture` の置き場、チャット・ビューワー・スプライトエディタ・App Store を移した。link 7・GA 3.2.0)。develop に取り込み。残りは実機 (Retro は S3 と WROVER の焼き直しが要る) と、アプリの書き方の skill への追記 〔10 files〕
 - `raycast_spinel/` [Raycaster の計算を Spinel gem 化する実装計画](raycast_spinel/plan.md) — - 〔2 files〕
 - `rbs_types/` [RBS で型情報を言語と端末の間で共有する 構想](rbs_types/plan.md) — **構想** (2026-11-14) RBS の型定義を、端末の中の言語の間 (境界のバイト列)、端末の間 (Asterism の型の宣言)、ROS 2 の型に共通の元にする。整数と小数の幅の別名は決定済み。最初の試作 (RBS の記録型から Asterism の宣言、C の解析器) が通った。次の段は未定 〔1 files〕
