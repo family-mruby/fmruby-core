@@ -13,7 +13,12 @@
 # network, sensor or input: mruby (kamon, the mruby tour) and Lua.
 
 Regress::Screens.scene "apps", on: %w[modern modern-480 retro web native modern-mruby retro-mruby] do |s|
-  paths = %w[/app/demo/kamon.app.rb /app/mruby/tour.app.rb /app/lua/tour.app.lua]
+  # Each app is checked by the region where a new Window shows changing
+  # from the screen before it. The two tours open the same Window (same
+  # .app.toml place and size) with the same first page, so one tour right
+  # after the other changes nothing in that region: kamon, whose Window
+  # covers the region with a picture of its own, goes between them.
+  paths = %w[/app/lua/tour.app.lua /app/demo/kamon.app.rb /app/mruby/tour.app.rb]
   pids = paths.map { |path| [path, s.open_app_checked(path)] }
   # Still there once all are open (none quit or died on the way).
   s.pause 1000
