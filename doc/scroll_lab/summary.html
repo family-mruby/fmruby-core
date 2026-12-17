@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>スクロールのかくつきの調査</title>
+<meta name="claude:search" content="Family mruby のスクロールと RPG の歩きのかくつきを調べた記録。原因が表示の側の拍、ブラウザ版の待ち、RPG エンジンの描き方の 3 層に重なっていたことを、層の図とフレームの並び、前後の数字で示す。調査の経緯と、次に似た調査をするときの手順もまとめた技術レポート。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--sub:light-dark(#666,#9a9a9a);--line:light-dark(#111,#ddd);--grey:light-dark(#ececec,#222);--red:#e4002b;--ok:light-dark(#111,#fff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px);border-top:6px solid var(--line)}
+.w{max-width:1240px;margin:0 auto}
+h1,h2,.num{font-family:"Archivo","Noto Sans JP",sans-serif;font-stretch:112%;font-weight:800;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(24px,3vw,34px);margin-bottom:18px}
+h3{font-size:18px;margin:0 0 6px}
+p{max-width:70ch;margin:0 0 12px}
+.lead{font-size:18px;margin-top:14px}
+.sub{color:var(--sub);font-size:14px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+/* layer stack */
+.stack-d{display:grid;gap:6px}
+.layer{display:grid;grid-template-columns:7.5em minmax(0,1fr);border:2px solid var(--line)}
+.layer .nm{background:var(--line);color:var(--bg);font-weight:700;padding:10px 12px;font-size:15px}
+.layer .bd{padding:10px 14px;font-size:15px}
+.layer.hit{border-color:var(--red)}.layer.hit .nm{background:var(--red);color:#fff}
+.tag{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:13px;padding:0 7px;margin-right:6px}
+.arrow{text-align:center;color:var(--sub);font-size:14px;line-height:1}
+/* frame strips */
+.strip{display:flex;gap:3px;margin:6px 0 2px;flex-wrap:wrap}
+.f{width:22px;height:34px;display:flex;align-items:flex-end;justify-content:center;font-size:12px;font-weight:700;background:var(--grey)}
+.f.z{background:transparent;border:2px dashed var(--red);color:var(--red)}
+.f.j{background:var(--red);color:#fff}
+.f.n{background:var(--line);color:var(--bg)}
+/* causes */
+.causes{display:grid;gap:clamp(24px,3vw,40px)}
+.cause{display:grid;grid-template-columns:5.5rem minmax(0,1fr);gap:clamp(12px,2vw,28px);border-top:2px solid var(--line);padding-top:16px}
+.cause .num{font-size:clamp(44px,6vw,72px);color:var(--red)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 28px;margin-top:8px}
+.k{font-weight:700;font-size:14px;color:var(--sub);margin-bottom:2px}
+.bars{display:grid;gap:8px;margin-top:10px}
+.bar{display:grid;grid-template-columns:9em minmax(0,1fr) 7em;gap:10px;align-items:center;font-size:14px}
+.bar .tr{background:var(--grey);height:16px}
+.bar .tr i{display:block;height:100%;background:var(--line)}
+.bar.b .tr i{background:var(--red)}
+.bar .v{font-weight:700;text-align:right}
+/* stages */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0;border-left:2px solid var(--line)}
+.step{border-right:2px solid var(--line);border-top:2px solid var(--line);border-bottom:2px solid var(--line);padding:12px 14px}
+.step b{font-family:Archivo,sans-serif;font-stretch:112%;font-size:22px;display:block}
+.step.fx b{color:var(--red)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--grey);vertical-align:top}
+th{border-bottom:2px solid var(--line)}
+.scroll{overflow-x:auto}
+ul{margin:0;padding-left:1.2em}li{margin-bottom:6px;max-width:70ch}
+code{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--sub)}.stack td:empty{display:none}.cause{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:7em minmax(0,1fr) 5.5em}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band" style="border-top:0">
+<div class="w top">
+  <div>
+    <p class="sub">2026-12-17 · Family mruby · doc/scroll_lab</p>
+    <h1>スクロールのかくつきは、3 つの層に重なっていた</h1>
+    <p class="lead">端末でもブラウザでも、直すたびに良くなるが完全には消えなかったスクロールの引っ掛かりを、1 日で層ごとに切り分けて直した。原因は 4 つあり、表示の側・下回り・アプリの 3 層に分かれていた。直した後、P4-Nano でもブラウザ版でも、ユーザの目で「ほとんど気にならない」になった。</p>
+    <p>1 つ直しても、別の層の原因が同じ「かくつき」に見え続ける。これが、長く決着しなかった理由だった。</p>
+  </div>
+  <div class="stack-d" aria-label="原因の層">
+    <div class="layer hit"><div class="nm">アプリ</div><div class="bd"><span class="tag">3</span>RPG エンジンが 1 マスの終わりで絵を出さない<br><span class="tag">4</span>P4 で、新しい列を丸ごと描くフレームが重い</div></div>
+    <div class="arrow">present (絵を送る)</div>
+    <div class="layer hit"><div class="nm">下回り</div><div class="bd"><span class="tag">2</span>ブラウザ版で、アプリの待ちが 10ms 以上遅れて起きる</div></div>
+    <div class="arrow">描画の命令</div>
+    <div class="layer hit"><div class="nm">表示の側</div><div class="bd"><span class="tag">1</span>アプリと別の 33ms の時計で合成し、拍がうなる</div></div>
+    <div class="arrow">合成</div>
+    <div class="layer"><div class="nm">画面</div><div class="bd">sim・S3 (NTSC)・P4 のパネル・ブラウザ</div></div>
+  </div>
+</div>
+</section>
+
+<section class="band">
+<div class="w">
+  <h2>見え方: 出た絵ごとに、地図が何 px 動いたか</h2>
+  <p>理想は、どの絵も同じだけ動くこと (下の 2 は 2px)。アプリの側の間隔がきれいに揃っていても、画面に出た絵はこう乱れていた。</p>
+  <div class="cols">
+    <div>
+      <div class="k">原因 1: 拍のうなり (sim、1 秒ほどの区間)</div>
+      <div class="strip" id="s1"></div>
+      <div class="sub">止まり (0) と飛び (2 倍) が交互に出る</div>
+    </div>
+    <div>
+      <div class="k">原因 3・4: 1 マスごと (RPG、272ms ごと)</div>
+      <div class="strip" id="s2"></div>
+      <div class="sub">マスの境目で 1 枚止まって、次に 4px 跳ぶ</div>
+    </div>
+    <div>
+      <div class="k">直した後</div>
+      <div class="strip" id="s3"></div>
+      <div class="sub">どの絵も同じだけ動く</div>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band">
+<div class="w">
+  <h2>原因と直し</h2>
+  <div class="causes">
+
+    <div class="cause"><div class="num">1</div><div>
+      <h3>表示の側の拍のうなり</h3>
+      <div class="cols">
+        <div><div class="k">仕組み</div><p>アプリは自分の時計で 33ms ごとに present し、graphics-audio と display_local は別の時計で 33ms ごとに合成していた。2 つの位相が重なる時期に ±1ms の揺れで「1 回の合成に 2 枚」と「1 枚も来ない」が交互に起きる。アプリの数には出ず、画面の数にだけ出る。</p></div>
+        <div><div class="k">直し (F1)</div><p>表示の側が、present が届いて 2ms 後に合成する形にした (最短 25ms)。届かなければ今までどおり 33ms で合成する。通信プロトコルは変えず、内蔵 RAM も増えない。効く所: sim・S3 (graphics-audio)、P4・ネイティブ版・ブラウザ版 (display_local)。</p></div>
+      </div>
+      <div class="bars" id="b1"></div>
+    </div></div>
+
+    <div class="cause"><div class="num">2</div><div>
+      <h3>ブラウザ版で、アプリの待ちが遅れて起きる</h3>
+      <div class="cols">
+        <div><div class="k">仕組み</div><p>wasm の下回りは、全部のタスクが眠っている間「1ms 眠る」を繰り返す。ブラウザではこの眠りが平均 2.5ms、PC によっては毎回 15.6ms かかり、その間は時計が進まない。時刻で待つものが全部遅れて起きる。</p></div>
+        <div><div class="k">直し (F1)</div><p>アプリの待ちが切れる直前 (眠りの実測 + 3ms) だけ、眠らずに時計を見る。それ以外は今どおり眠るので、何もしていない時の CPU は変わらない。</p></div>
+      </div>
+      <div class="bars" id="b2"></div>
+    </div></div>
+
+    <div class="cause"><div class="num">3</div><div>
+      <h3>RPG エンジンが、1 マスの終わりのフレームで絵を出さない</h3>
+      <div class="cols">
+        <div><div class="k">仕組み</div><p>押し続けて歩くと、1 歩 (16px、272ms) の終わりのフレームで「歩いていない」と判定され、描く条件に当たらず present を出していなかった。次の 1 歩は前の終わりの時刻から続くので、次のフレームで 4px 跳ぶ。人に塞がれて立った後の 1 歩も 6px 跳んでいた。</p></div>
+        <div><div class="k">直し (R1、rd_engine 1.3.2)</div><p>1 歩が終わったフレームも描く。立ち止まった後の 1 歩は、その時から歩き始める。歩く速さと操作は変えていない。</p></div>
+      </div>
+      <div class="bars" id="b3"></div>
+    </div></div>
+
+    <div class="cause"><div class="num">4</div><div>
+      <h3>P4 で、新しい列を丸ごと描くフレームが重い</h3>
+      <div class="cols">
+        <div><div class="k">仕組み</div><p>1 歩の 3 枚目で新しい列が見えてくると、TileRing が列を丸ごと描いていた。そのフレームの仕事は P4-Nano で 26〜34ms (ほかは 3ms)。present が遅れて「62ms 空いて、次は 10ms」になる。PC では 2〜5ms で済むので、ブラウザ版やネイティブ版では見えなかった。</p></div>
+        <div><div class="k">直し (R2、rd_engine 1.3.3)</div><p>見える範囲のまわり 1 マスを、1 フレームに 5 マスずつ前もって描いておく。ring を 30x18 マスに広げたが、canvas の buffer は元から 640x360 なのでメモリは増えない。</p></div>
+      </div>
+      <div class="bars" id="b4"></div>
+    </div></div>
+
+  </div>
+</div>
+</section>
+
+<section class="band">
+<div class="w">
+  <h2>経緯: 6 段で原因に着いた</h2>
+  <div class="steps" id="steps"></div>
+  <p class="sub" style="margin-top:12px">S は測る段、F と R は直す段。どの段も、直した後にユーザの目で見比べてから次へ進んだ。</p>
+</div>
+</section>
+
+<section class="band">
+<div class="w top">
+  <div>
+    <h2>性能の判定 (P4-Nano)</h2>
+    <p><b>34ms のフレームで、つまずかずに歩ける。</b>歩いている間の重いフレームの仕事は p95 で 11〜13ms、持ち時間 34ms に対して 20ms ほど余る。</p>
+    <p>ただし 34ms より短いフレームにはできない。display_local の合成が 1 回 23.5ms かかるため。</p>
+  </div>
+  <div>
+    <h2>残っていること</h2>
+    <ul>
+      <li>P4 で、約 1 秒に 1 回、アプリの目覚めが約 35ms 遅れる (1 フレームの止まり)。core 1 を他のタスクに取られている見込み。未着手</li>
+      <li>デスクトップの VM の使用量が、ゲームを起動して閉じるたびに 20〜40KB 増える。調査中 (doc/desktop_vm_growth)</li>
+      <li>sim の graphics-audio は canvas の viewport を描かないので、RPG の地図は sim では黒い</li>
+      <li>アプリが 40・50ms で present すると、間に控えの合成が入り、合成の回数が増える。S3 の WROVER での重さは未確認</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<section class="band">
+<div class="w">
+  <h2>次に似た調査をするとき</h2>
+  <div class="cols">
+    <div><div class="k">場面を決める</div><p>ユーザが見た機種・アプリ・画面・操作をそのまま的にする。出方 (一定の間隔か、不規則か) を聞く。</p></div>
+    <div><div class="k">出た絵を数える</div><p>アプリの間隔だけでは見えない。scroll_probe・<code>shown:</code> で出た絵を数え、アプリの記録と時刻で並べ、周期の中の位置ごとに集計する。</p></div>
+    <div><div class="k">症状の出る端末で</div><p>PC で 2ms の処理が ESP32 では 10 倍以上重い。端末だけの症状は端末で測る。計装したアプリを送れば焼き直しは要らない。</p></div>
+    <div><div class="k">重なりを前提に</div><p>1 つ直すたびにユーザの目で見比べ、残りを次の段にする。</p></div>
+  </div>
+  <p class="sub">手順の全文: doc/reference/smoothness_investigation.md。道具: tools/scroll_probe.rb、flash/app/test/scroll_lab.app.rb。各段の報告: doc/scroll_lab/report/。</p>
+</div>
+</section>
+
+<section class="band">
+<div class="w">
+  <h2>コミット</h2>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>リポジトリ</th><th>コミット</th><th>中身</th></tr></thead>
+    <tbody id="commits"></tbody>
+  </table>
+  </div>
+  <p class="sub" style="margin-top:10px">2026-12-17 の時点で、どれも push していない。</p>
+</div>
+</section>
+
+<script>
+{
+  const strip = (id, xs) => {
+    document.getElementById(id).innerHTML = xs.map(x =>
+      `<div class="f ${x === 0 ? 'z' : x > 2 ? 'j' : 'n'}">${x}</div>`).join('');
+  };
+  strip('s1', [2,2,2,0,4,0,4,2,0,4,2,2]);
+  strip('s2', [2,2,0,4,2,2,2,2,2,2,0,4]);
+  strip('s3', [2,2,2,2,2,2,2,2,2,2,2,2]);
+
+  const bars = (id, max, unit, rows) => {
+    document.getElementById(id).innerHTML = rows.map(([label, v, txt, bad]) =>
+      `<div class="bar ${bad ? 'b' : ''}"><span>${label}</span><span class="tr"><i style="width:${Math.max(1, v / max * 100)}%"></i></span><span class="v">${txt}</span></div>`).join('');
+  };
+  bars('b1', 24, '', [
+    ['前: 飛び (30 秒)', 24, '18〜24 枚', 1],
+    ['後: 飛び', 0, '0 枚'],
+    ['前: 止まり', 14, '10〜14 枚', 1],
+    ['後: 止まり', 3, '0〜3 枚'],
+  ]);
+  bars('b2', 14, '', [
+    ['前: 遅れ p95', 14, '11〜14ms', 1],
+    ['後: 遅れ p95', 1, '0.6〜1.0ms'],
+  ]);
+  bars('b3', 68, '', [
+    ['前: 間隔 p95', 68, '68ms', 1],
+    ['後: 間隔 p95', 37, '36〜37ms'],
+  ]);
+  bars('b4', 62, '', [
+    ['前: 3 枚目の間隔', 62, '62ms', 1],
+    ['後: どの位置も', 38, '33〜38ms'],
+    ['前: 仕事 p95', 31.7, '31.7ms', 1],
+    ['後: 仕事 p95', 13, '11〜13ms'],
+  ]);
+
+  const steps = [
+    ['S0', '', 'sim の画面に出た絵を数え、アプリの間隔が揃っていても止まりと飛びが出ることを見つけた'],
+    ['S1', '', '目標の間隔を 33・40・50ms に変え、止まりが周期の比どおりに出ることでうなりと確かめた。ブラウザ版の待ちの遅れの元も特定'],
+    ['F1', 'fx', '表示の側を present で合成する形に。ブラウザ版は待ちの直前だけ眠らない。ブラウザはほぼ直ったが、RPG でつまずきが残った'],
+    ['R1', 'fx', '実際の RPG を押し続けて歩かせて測り、1 マスの終わりで絵を出していないのを見つけて直した。P4 にだけ残った'],
+    ['R2', 'fx', 'P4-Nano の上で測り、列を丸ごと描くフレームが重いのを見つけて直した。P4 も気にならなくなった'],
+  ];
+  document.getElementById('steps').innerHTML = steps.map(([n, c, t]) =>
+    `<div class="step ${c}"><b>${n}</b>${t}</div>`).join('');
+
+  const commits = [
+    ['fmruby-graphics-audio', 'f497719', 'present が届いたら合成する (控えは 33ms)'],
+    ['fmruby-core', '77a946d2', 'display_local: 1 フレームの present の直後に描く'],
+    ['fmruby-core', '15eb0523', 'wasm: 絵が流れている間、アプリの待ちを ms で起こす'],
+    ['fmruby-core', '32f92436 ほか', '試験のアプリ scroll_lab、tools/scroll_probe.rb、shown: の行'],
+    ['RPG エディタの作業ブランチ', '05935b6', 'rd_engine 1.3.2: 1 歩の終わりのフレームも描く'],
+    ['RPG エディタの作業ブランチ', 'bec8419', 'rd_engine 1.3.3: 見える範囲のまわりを前もって少しずつ描く'],
+  ];
+  document.getElementById('commits').innerHTML = commits.map(r =>
+    `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+}
+</script>
+</body>
+</html>
