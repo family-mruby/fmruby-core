@@ -16,6 +16,7 @@ typedef struct {
     size_t free_size;
     int32_t used_blocks;
     int32_t free_blocks;
+    size_t largest_free;   // biggest single free block: what one malloc can get
 } fmrb_pool_stats_t;
 
 // Memory pool management functions

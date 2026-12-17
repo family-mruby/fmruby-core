@@ -65,13 +65,15 @@ extern void fmrb_prism_set_scratch_allocator(fmrb_prism_alloc_fn fn);
    below it. */
 #define ET_MAX_SOURCE_BYTES (32 * 1024)
 
-/* Room a request asks for, per source byte. Pointers are twice as wide on the
-   64-bit Linux build, so the same document needs twice the tree there. Both
-   numbers sit above what ordinary code measures and below the worst dense
-   literals -- the point is to ask for enough, not to guarantee it, since
-   running out is handled. */
-#define ET_SCRATCH_PER_BYTE ((sizeof(void *) >= 8) ? 32u : 16u)
-#define ET_SCRATCH_SLACK    (64 * 1024)
+/* The scratch heap a request borrows. What a parse needs follows the source
+   but not by one ratio: ordinary app code measures 8-10x its size on the
+   32-bit boards and 10-14x on the 64-bit Linux build, while text that is
+   errors from end to end (half-typed lines, one after another) reaches 25x
+   and 33-40x (doc/editor_overflow/report/e2.md). Rather than guess, a request
+   takes what the document pool can lend: the pool belongs to the editor, the
+   block goes back the moment the request ends, and an unused part costs
+   nothing. Below the floor the parse would fail so often that asking is a
+   waste. */
 #define ET_SCRATCH_MIN      (96 * 1024)
 
 #define ET_MAX_SUGGESTIONS  TI_SUGGESTION_CAPACITY
@@ -299,29 +301,30 @@ static int et_begin(et_run_t *r, int slot, int y, int x)
     r->src = et_serialize(slot, y, x, total, &r->cursor);
     if (!r->src) { et_end(r); return EC_ERR_NOMEM; }
 
-    /* Ask for what the parse is likely to need, but never for so much that the
-       document itself has nowhere to grow. */
+    /* Lend the parse what the pool can spare: three quarters of what is free,
+       so that a document open elsewhere still has room to grow meanwhile, and
+       never more than the biggest single free block. The pool's free space
+       is rarely one piece -- line buffers and the answer tables settle in the
+       hole the last request left -- so asking for the total and halving on
+       failure would land on half of what is there. Just under the biggest
+       block, since the allocator rounds a request up to its size class. */
     fmrb_pool_stats_t st;
     if (fmrb_mem_get_stats(r->handle, &st) != 0) { et_end(r); return EC_ERR_NOMEM; }
-    size_t want = (size_t)total * ET_SCRATCH_PER_BYTE + ET_SCRATCH_SLACK;
-    if (want < ET_SCRATCH_MIN) want = ET_SCRATCH_MIN;
-    size_t room = st.free_size / 4 * 3;
-    if (want > room) want = room;
+    size_t want = st.free_size / 4 * 3;
+    size_t one_piece = st.largest_free - st.largest_free / 16;
+    if (want > one_piece) want = one_piece;
     if (want < ET_SCRATCH_MIN) {
-        /* Only when the pool itself is nearly full -- a small document asks
-           for the floor, not for its own size. */
-        FMRB_LOGW(TAG, "no room for a parse: %zu bytes free in the document pool",
-                  st.free_size);
+        FMRB_LOGW(TAG, "no room for a parse: %zu bytes free in the document pool "
+                  "(largest block %zu)", st.free_size, st.largest_free);
         et_end(r);
         return EC_ERR_NOMEM;
     }
 
-    /* Fragmentation can refuse one big block while smaller ones are there.
-       Halve, but never past the floor -- below it the parse would fail so
-       often that asking is a waste. */
+    /* Should the block still be refused, step down an eighth at a time to the
+       floor rather than halving away what is there. */
     r->block = fmrb_malloc(r->handle, want);
-    while (!r->block && want / 2 >= ET_SCRATCH_MIN) {
-        want /= 2;
+    while (!r->block && want - want / 8 >= ET_SCRATCH_MIN) {
+        want -= want / 8;
         r->block = fmrb_malloc(r->handle, want);
     }
     if (!r->block) { et_end(r); return EC_ERR_NOMEM; }

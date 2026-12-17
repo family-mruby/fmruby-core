@@ -50,6 +50,28 @@ int main(void)
         if (failures > 10) break;
     }
 
+    /* largest_free: the biggest one piece, which is what the editor sizes its
+       scratch block by once a small allocation has split the free space. */
+    {
+        fmrb_pool_stats_t st0;
+        CHECK(fmrb_mem_get_stats(doc_h, &st0) == 0, "stats of the empty doc pool");
+        CHECK(st0.largest_free == st0.free_size, "empty pool is one piece: largest %zu of %zu",
+              st0.largest_free, st0.free_size);
+        void *a = fmrb_malloc(doc_h, 100 * 1024);
+        void *b = fmrb_malloc(doc_h, 64);
+        CHECK(a && b, "two blocks");
+        fmrb_free(doc_h, a);
+        fmrb_pool_stats_t st1;
+        CHECK(fmrb_mem_get_stats(doc_h, &st1) == 0, "stats of the split pool");
+        CHECK(st1.free_blocks == 2 && st1.largest_free < st1.free_size,
+              "split pool: %d free blocks, largest %zu of %zu",
+              (int)st1.free_blocks, st1.largest_free, st1.free_size);
+        void *c = fmrb_malloc(doc_h, st1.largest_free - st1.largest_free / 16);
+        CHECK(c != NULL, "just under the largest block (%zu) is granted", st1.largest_free);
+        fmrb_free(doc_h, c);
+        fmrb_free(doc_h, b);
+    }
+
     /* Every handle taken: creation fails cleanly and leaves the list alone. */
     enum { N = 200 };
     static unsigned char many[N][16 * 1024] __attribute__((aligned(8)));

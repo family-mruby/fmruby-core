@@ -304,6 +304,7 @@ static void fmrb_count_blocks(void* ptr, size_t size, int used, void* user) {
     } else {
         stats->free_size += size;
         stats->free_blocks++;
+        if (size > stats->largest_free) stats->largest_free = size;
     }
     stats->total_size += size;
 }
