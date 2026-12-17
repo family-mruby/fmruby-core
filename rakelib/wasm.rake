@@ -330,6 +330,13 @@ namespace :wasm do
     d.hexdigest[0, 12]
   end
 
+  # The OS version the page says it is (?receive= answers it): FMRB_OS_VERSION
+  # of fmrb.h, the one the firmware itself reports.
+  def wasm_os_version
+    h = File.read(File.join(ROOT_DIR, "components/fmrb_common/include/fmrb.h"))
+    h[/^#define FMRB_OS_VERSION "([^"]+)"/, 1] or abort "wasm:dist: no FMRB_OS_VERSION in fmrb.h"
+  end
+
   desc "Assemble a self-contained, publishable directory in wasm/build/dist"
   task :dist => [:web, :scan] do
     dist = File.join(WASM_BUILD_DIR, "dist")
@@ -358,6 +365,7 @@ namespace :wasm do
       %q{src="main.js"}                         => %Q{src="main.js?v=#{version}"},
       %q{window.FMRB_WASM_BASE = '../build/';}  => %q{window.FMRB_WASM_BASE = '';},
       %q{window.FMRB_WASM_VER = '';}            => %Q{window.FMRB_WASM_VER = '?v=#{version}';},
+      %q{window.FMRB_OS_VERSION = '';}          => %Q{window.FMRB_OS_VERSION = '#{wasm_os_version}';},
     }.each do |from, to|
       abort "wasm:dist: anchor not found in index.html: #{from}" unless html.include?(from)
       html = html.sub(from, to)

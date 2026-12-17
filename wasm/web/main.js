@@ -3618,6 +3618,73 @@ async function driveLoop() {
 }
 if (DRIVE) driveLoop();
 
+// ---- ?receive=NAME: a page of the same origin sends an app and starts it --
+//
+// Another page served from this origin (the RPG editor in the browser) talks
+// to this one over a BroadcastChannel named by the parameter: it asks what
+// this build is (hello: the OS version and this mouth's version), puts the
+// files of an app where the App Store puts them, and launches or stops it.
+// The same commands as ?drive=1, a few of them only, and files only under
+// /flash/app/usr/ and /flash/home/. A BroadcastChannel reaches the pages of
+// this origin only, and the name is the sender's own (one per editor tab).
+//
+// Message in: {id, cmd: {op, ...}}; answer: {re: id, result} or {re: id, error}.
+// Not on the load coi-serviceworker is about to replace (that page is gone
+// before it could answer; the sender asks again).
+const RECEIVE = new URLSearchParams(location.search).get('receive');
+// The mouth's own version: what a sender checks besides the OS version.
+// 1: hello, status, fs (ls/cat/put/rm), launch, kill, reload.
+const RECEIVE_VERSION = 1;
+const RECEIVE_OPS = ['hello', 'status', 'fs', 'launch', 'kill', 'reload'];
+const RECEIVE_FS = ['/flash/app/usr/', '/flash/home/'];
+
+function receivePathOk(path) {
+  const p = String(path || '');
+  return !p.split('/').includes('..') && RECEIVE_FS.some((d) => p.startsWith(d) || p + '/' === d);
+}
+
+async function runReceiveCommand(cmd) {
+  switch (cmd.op) {
+    case 'hello':
+      return { os_version: window.FMRB_OS_VERSION || null, receive: RECEIVE_VERSION, ops: RECEIVE_OPS,
+               bundle: (window.FMRB_WASM_VER || '').replace(/^[?]v=/, '') || null };
+    case 'status':
+    case 'reload':
+      return runDriveCommand({ op: cmd.op });
+    case 'fs':
+      if (!['ls', 'cat', 'put', 'rm'].includes(cmd.action)) throw new Error('not here: fs ' + cmd.action);
+      if (!receivePathOk(cmd.path)) throw new Error('not here: ' + cmd.path);
+      return runDriveCommand({ op: 'fs', action: cmd.action, path: cmd.path, base64: cmd.base64 });
+    case 'launch':
+      if (!String(cmd.path || '').startsWith('/app/usr/') || String(cmd.path).split('/').includes('..')) {
+        throw new Error('not here: ' + cmd.path);
+      }
+      return runDriveCommand({ op: 'launch', path: cmd.path, timeout: cmd.timeout });
+    case 'kill':
+      return runDriveCommand({ op: 'kill', pid: cmd.pid, timeout: cmd.timeout });
+    default:
+      throw new Error('unknown op: ' + cmd.op);
+  }
+}
+
+if (RECEIVE && typeof BroadcastChannel !== 'undefined' &&
+    !(typeof crossOriginIsolated !== 'undefined' && !crossOriginIsolated)) {
+  const ch = new BroadcastChannel(RECEIVE);
+  let chain = Promise.resolve();
+  ch.onmessage = (ev) => {
+    const m = ev.data;
+    if (!m || m.id === undefined || !m.cmd) return;
+    // One at a time, in the order they came (as the drive loop does).
+    chain = chain.then(async () => {
+      try {
+        ch.postMessage({ re: m.id, result: await runReceiveCommand(m.cmd) });
+      } catch (e) {
+        ch.postMessage({ re: m.id, error: String(e && e.message ? e.message : e) });
+      }
+    });
+  };
+}
+
 // The pass, taken for this page now (see "pass claim" at the top). Not
 // on the load that coi-serviceworker is about to replace: that page would
 // take the pass with a key the reloaded page does not have.

@@ -534,6 +534,9 @@
   // self-contained directory (base "", version "?v=<build stamp>").
   window.FMRB_WASM_BASE = '../build/';
   window.FMRB_WASM_VER = '';
+  // The OS version (FMRB_OS_VERSION of fmrb.h), filled in by `rake wasm:dist`;
+  // a page of the same origin asks for it before sending an app (?receive=).
+  window.FMRB_OS_VERSION = '';
 </script>
 <script src="../build/core_web.js"></script>
 <script src="crt.js"></script>
