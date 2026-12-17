@@ -56,6 +56,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - [画面の小物の使い分け (FmrbGfx・FmrbText・FmrbUI)](reference/screen_helpers.md) — **完了** (2026-10-25) アプリが Window の中を描くときの 3 つの道具の分け方。FmrbGfx = 描く (文字の詰め FmrbText とボタンの絵 draw_button を含む)、FmrbUI = 操作 (作ったら残る部品と、毎回描く画面の押せる範囲 HitAreas)。経緯は app_refactor の R5・R6
 - [sig の書き方と数え方](reference/sig_writing_and_coverage.md)
 - [Linux sim がまれに固まる: ログロックの優先度逆転](reference/sim_log_deadlock.md)
+- [動きの滑らかさ (かくつき・つまずき) を調べる手順](reference/smoothness_investigation.md)
 - [stdio Design Limitation: Global $stdout/$stdin in Sandbox Execution](reference/stdio_design_limitation.md)
 - [ESP32-P4対応指針](reference/support_esp32p4.md)
 - [Tab5 内部 I2C バスの制約と設計ルール](reference/tab5_i2c_bus_notes.md)
