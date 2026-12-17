@@ -4,24 +4,24 @@
       "points": {
         "idle": {
           "fmrb_kernel": {
-            "used": 129792,
+            "used": 129832,
             "total": 1048576,
             "stack_free": 14623
           },
           "system_desktop": {
-            "used": 294432,
+            "used": 294672,
             "total": 1572864,
             "stack_free": 22613
           }
         },
         "running": {
           "fmrb_kernel": {
-            "used": 133280,
+            "used": 133336,
             "total": 1048576,
             "stack_free": 14623
           },
           "system_desktop": {
-            "used": 294136,
+            "used": 294384,
             "total": 1572864,
             "stack_free": 22410
           },
@@ -38,12 +38,12 @@
         },
         "running_langs": {
           "fmrb_kernel": {
-            "used": 138232,
+            "used": 139488,
             "total": 1048576,
             "stack_free": 14623
           },
           "system_desktop": {
-            "used": 290760,
+            "used": 291000,
             "total": 1572864,
             "stack_free": 22367
           },
@@ -55,22 +55,22 @@
           "Python tour": {
             "used": 262144,
             "total": 1566256,
-            "stack_free": 14930
+            "stack_free": 15025
           },
           "TinyGo tour": {
             "used": 0,
             "total": 0,
-            "stack_free": 15013
+            "stack_free": 15007
           }
         },
         "running_tools": {
           "fmrb_kernel": {
-            "used": 140624,
+            "used": 139304,
             "total": 1048576,
             "stack_free": 14623
           },
           "system_desktop": {
-            "used": 286368,
+            "used": 286608,
             "total": 1572864,
             "stack_free": 22367
           },
@@ -80,36 +80,36 @@
             "stack_free": 22849
           },
           "FlappyDemo": {
-            "used": 509736,
+            "used": 508568,
             "total": 1572864,
-            "stack_free": 14402
+            "stack_free": 14396
           }
         },
         "running_transfer": {
           "fmrb_kernel": {
-            "used": 135344,
+            "used": 135336,
             "total": 1048576,
             "stack_free": 14623
           },
           "system_desktop": {
-            "used": 283632,
+            "used": 283872,
             "total": 1572864,
             "stack_free": 22367
           },
           "Transfer": {
             "used": 801000,
             "total": 3145728,
-            "stack_free": 13063
+            "stack_free": 13057
           }
         },
         "closed": {
           "fmrb_kernel": {
-            "used": 134352,
+            "used": 134416,
             "total": 1048576,
             "stack_free": 14623
           },
           "system_desktop": {
-            "used": 283200,
+            "used": 283440,
             "total": 1572864,
             "stack_free": 22367
           }
@@ -131,7 +131,7 @@
       },
       "family": "retro",
       "board": "NARYAv3",
-      "commit": "77211701",
+      "commit": "9c7fb4c5",
       "tolerance": {
         "app_used": [
           0.0,
@@ -165,12 +165,12 @@
       "points": {
         "idle": {
           "fmrb_kernel": {
-            "used": 141856,
+            "used": 141736,
             "total": 1048576,
             "stack_free": 14623
           },
           "system_desktop": {
-            "used": 294736,
+            "used": 294968,
             "total": 1572864,
             "stack_free": 22559
           },
@@ -182,12 +182,12 @@
         },
         "running": {
           "fmrb_kernel": {
-            "used": 138704,
+            "used": 138712,
             "total": 1048576,
             "stack_free": 14623
           },
           "system_desktop": {
-            "used": 293768,
+            "used": 294008,
             "total": 1572864,
             "stack_free": 22474
           },
@@ -214,12 +214,12 @@
         },
         "running_langs": {
           "fmrb_kernel": {
-            "used": 143992,
+            "used": 143528,
             "total": 1048576,
             "stack_free": 14623
           },
           "system_desktop": {
-            "used": 289424,
+            "used": 289656,
             "total": 1572864,
             "stack_free": 22431
           },
@@ -246,12 +246,12 @@
         },
         "running_tools": {
           "fmrb_kernel": {
-            "used": 142096,
+            "used": 141960,
             "total": 1048576,
             "stack_free": 14623
           },
           "system_desktop": {
-            "used": 284936,
+            "used": 285096,
             "total": 1572864,
             "stack_free": 22431
           },
@@ -261,24 +261,24 @@
             "stack_free": 17669
           },
           "FM-Editor": {
-            "used": 220528,
+            "used": 220416,
             "total": 1572864,
             "stack_free": 22849
           },
           "FlappyDemo": {
-            "used": 509736,
+            "used": 508568,
             "total": 1572864,
             "stack_free": 14396
           }
         },
         "running_transfer": {
           "fmrb_kernel": {
-            "used": 143312,
+            "used": 143168,
             "total": 1048576,
             "stack_free": 14623
           },
           "system_desktop": {
-            "used": 282384,
+            "used": 282616,
             "total": 1572864,
             "stack_free": 22431
           },
@@ -295,12 +295,12 @@
         },
         "closed": {
           "fmrb_kernel": {
-            "used": 141112,
+            "used": 142784,
             "total": 1048576,
             "stack_free": 14623
           },
           "system_desktop": {
-            "used": 281688,
+            "used": 282064,
             "total": 1572864,
             "stack_free": 22431
           },
@@ -331,7 +331,7 @@
       },
       "family": "modern",
       "board": "TAB5",
-      "commit": "77211701",
+      "commit": "9c7fb4c5",
       "tolerance": {
         "app_used": [
           0.0,
