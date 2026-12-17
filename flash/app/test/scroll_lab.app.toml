@@ -1,0 +1,5 @@
+app_handle_name = "scroll_lab"
+app_screen_name = "Scroll lab"
+app_screen_name_ja = "スクロール計測"
+default_window_mode = "fullscreen"
+launcher_visible = false
