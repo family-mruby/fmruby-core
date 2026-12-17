@@ -17,7 +17,7 @@
 5. **直す**: 原因が分かり、見た目と動きを変えずに直せるなら直す。直した後に 20 回以上で一定の範囲に収まることを示す
 6. sim で再現しない場合は P4-Nano で同じことを測る (P4-Nano は自由に使ってよい。鍵とパスワード (/home/asterism、
    /etc/wifi.toml、secrets) は消さない。音を出す前に tab5_audio で mute。焼くなら
-   `FMRB_HW_TARGET=NARYAv4 FMRB_IMU=1 BUSID=3-2.3.4 HOST=<tab5_ip の答え> rake flash:app_sync`。MCP の flash は既定の機種が
+   `FMRB_HW_TARGET=NARYAv4 FMRB_IMU=1 BUSID=<busid> HOST=<tab5_ip の答え> rake flash:app_sync`。MCP の flash は既定の機種が
    違うので使えない。storage の空きはほぼ無い)
 
 ## 受け入れ条件

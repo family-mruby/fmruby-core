@@ -16,7 +16,7 @@ P4-Nano には rd_engine 1.3.2 と star_well を /app/usr に送ってある (�
 ## やること
 
 1. **P4-Nano で測る**
-   - シリアル: MCP の serial_start (`port: "usbhost:3-2.3.4"`。P4-Nano は USB ホスト PC にローカルで挿してある)、serial_log で読む
+   - シリアル: MCP の serial_start (`port: "usbhost:<busid>"`。P4-Nano は USB ホスト PC にローカルで挿してある)、serial_log で読む
    - 操作: MCP の tab5_app (`board: "naryav4"`) で /app/usr/star_well/star_well.app.rb を起動。タイトルから村まで進め、
      tools/fmrb_rd_input.rb の `keydown right sleep 5000 keyup right` などで押し続けて歩かせる (MCP の tab5_input が keydown を
      渡せるならそれで)
@@ -24,7 +24,7 @@ P4-Nano には rd_engine 1.3.2 と star_well を /app/usr に送ってある (�
      描画・present)・待ち・位置・マスの境目か) を rd_engine に入れ、tab5_fs で送る。ログはシリアルへ (量が多すぎるなら
      マスの境目の前後だけ)。計装はコミットしない。終わったら 1.3.2 の元のファイルを送り直す
    - 表示の側: display_local の `shown:` の行 (F1 で足した、5 秒ごと) と `frame:`・`render:` の行。足りなければ一時の計装
-     (ファームを焼き直すなら app_sync。`FMRB_HW_TARGET=NARYAv4 FMRB_IMU=1 BUSID=3-2.3.4 HOST=<tab5_ip の答え> rake flash:app_sync`
+     (ファームを焼き直すなら app_sync。`FMRB_HW_TARGET=NARYAv4 FMRB_IMU=1 BUSID=<busid> HOST=<tab5_ip の答え> rake flash:app_sync`
      ── MCP の flash は既定の機種が違うので使えない。計装はコミットしない。終わったら develop のファームを焼き戻す)
 2. **見立て**: マスの境目のフレームで何が何 ms かかっているか、画面に出た絵の間隔がどう伸びているかを数で示す
 3. **直す**: rd_engine の中で、見た目と遊び方 (歩く速さ・操作) を変えずに直せるなら直す (apps の worktree、`rd_engine: ...`、
