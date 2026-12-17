@@ -96,6 +96,13 @@ add_library(freertos_hosted STATIC
   ${FMRB_HOSTED_DIR}/stub/heap_hosted.c
 )
 
+# tasks.c takes in the port's additions (port/freertos_tasks_c_additions.h,
+# found ahead of ESP-IDF's of the same name). A tree configured before that
+# file existed recorded ESP-IDF's in its dependencies and would not rebuild
+# tasks.c for it; naming it here does.
+set_source_files_properties(${FREERTOS_DIR}/tasks.c PROPERTIES
+  OBJECT_DEPENDS ${FMRB_HOSTED_DIR}/port/freertos_tasks_c_additions.h)
+
 target_include_directories(freertos_hosted PUBLIC
   ${FMRB_HOSTED_DIR}/port
   ${FMRB_HOSTED_DIR}/stub/include
