@@ -20,7 +20,7 @@
 # live there with the code they test.
 desc "Run all native host test suites (FmrbUI + FmrbText/HitAreas + FmrbToml + receive.toml + the remote shell + the app package (W6) + the kernel's msgpack + services + assoc + desktop icons + Asterism link and table client + WAV + the sprite editor's PNG + NSF end of a song + tts + native backends + secret files + the debug server's TCP transport + saved Wi-Fi networks + CA bundle + mahjong screen overflow and voices + BMI270 and step detector + boot log reader and calibration + the browser CRT look's curve + the browser page's router pass + the kanji dictionary + the font partition image + the shared wire headers + no FmrbSystem call left on FmrbApp + both app bases against sig + the sig coverage tool + the F1 help files + the API fixes found while writing sig (File.path, JSON, MIDI) + File.read / write / readlines / foreach / gets + the core methods from sig and Integer#round(-n) + an app's UART (ring, pins, the UART class) + files over serial (the board's protocol and the PC's tool) + the ESP32 build option guard + picoruby-ti + BASIC + MicroPython)"
 task :test => ["ui:test", "text:test", "toml:test", "receive_conf:test", "rshell:test", "app_package:test", "msgpack:test", "services:test", "assoc:test", "desktop_icons:test", "asterism:link_test", "asterism:table_test", "wav:test", "png332:test", "nsf:test", "tts:test", "native:test",
-               "secret:test", "remote_guard:test", "debug_tcp:test", "wificonf:test", "certs:test", "mahjong:overflow", "voice:test", "imu:test", "regress:boot:test", "webcrt:test", "web_pass:test", "kanji:test", "font_ja:test", "wire:check", "system:check", "boundary:check", "app_base:check", "sig:test", "api_fixes:test", "file_helpers:test", "core_ext:test", "app_uart:test", "serial_fs:test", "lean_printf:test", "build_options:test", "ti:site:test", "ti:help:test", "ti:test", "basic:test", "micropython:smoke"]
+               "secret:test", "remote_guard:test", "debug_tcp:test", "wificonf:test", "certs:test", "mahjong:overflow", "voice:test", "imu:test", "regress:boot:test", "webcrt:test", "web_pass:test", "kanji:test", "font_ja:test", "wire:check", "system:check", "boundary:check", "app_base:check", "sig:test", "api_fixes:test", "file_helpers:test", "core_ext:test", "app_uart:test", "serial_fs:test", "lean_printf:test", "fmrb_mem:test", "build_options:test", "ti:site:test", "ti:help:test", "ti:test", "basic:test", "micropython:smoke"]
 
 namespace :web_pass do
   # The browser page's router pass (wasm/web/main.js): taken once at load with
@@ -99,6 +99,15 @@ namespace :lean_printf do
   desc "Small-stack printf against the host libc (host, no docker)"
   task :test do
     sh "ruby test/lean_printf/run.rb"
+  end
+end
+
+namespace :fmrb_mem do
+  # The pool handles of components/fmrb_mem (doc/editor_overflow): many pools
+  # made and destroyed, handles never negative nor shared (C, gcc, ASan).
+  desc "Pool handles of fmrb_mem under churn (host, no docker)"
+  task :test do
+    sh "ruby test/fmrb_mem/run.rb"
   end
 end
 

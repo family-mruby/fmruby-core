@@ -62,6 +62,27 @@ static fmrb_pool_node_t* find_pool_node(fmrb_mem_handle_t handle) {
     return NULL;
 }
 
+// The next handle no live pool holds, in 1..FMRB_MEM_HANDLE_MAX. Handles are
+// int8_t and some pools are made and destroyed per request (the editor's type
+// inference makes one per completion/hover/signature/diagnose), so a plain
+// counter runs past 127 within minutes of typing: it went negative, the caller
+// took the pool for a failure and freed its memory while the node was still
+// on the list, and the next allocation there overwrote the list. Handing out
+// only handles that are free also keeps a wrapped counter from giving a new
+// pool the handle of a live one. The counter rotates, so a handle just
+// destroyed is not given again at once. Call with g_list_mutex held.
+#define FMRB_MEM_HANDLE_MAX INT8_MAX
+static fmrb_mem_handle_t take_free_handle(void) {
+    for (int tries = 0; tries < FMRB_MEM_HANDLE_MAX; tries++) {
+        fmrb_mem_handle_t h = g_next_handle;
+        g_next_handle = (h >= FMRB_MEM_HANDLE_MAX) ? 1 : (fmrb_mem_handle_t)(h + 1);
+        if (find_pool_node(h) == NULL) {
+            return h;
+        }
+    }
+    return -1;
+}
+
 // Create a new memory pool and return its handle
 static fmrb_mem_handle_t create_handle_impl(void* pool, size_t size, enum FMRB_MEM_POOL_ID mem_pool_id, bool quiet) {
     if (pool == NULL || size == 0) {
@@ -104,8 +125,15 @@ static fmrb_mem_handle_t create_handle_impl(void* pool, size_t size, enum FMRB_M
 
     // Assign handle and add to list
     MUTEX_LOCK(g_list_mutex);
-    node->handle = g_next_handle;
-    g_next_handle++;
+    fmrb_mem_handle_t handle = take_free_handle();
+    if (handle < 0) {
+        MUTEX_UNLOCK(g_list_mutex);
+        MUTEX_DESTROY(node->mutex);
+        tlsf_destroy(node->tlsf);
+        FMRB_LOGE(TAG, "No free pool handle: pool_id=%d", mem_pool_id);
+        return -1;
+    }
+    node->handle = handle;
     node->next = g_pool_list;
     g_pool_list = node;
     MUTEX_UNLOCK(g_list_mutex);
