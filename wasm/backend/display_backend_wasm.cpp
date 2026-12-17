@@ -13,6 +13,7 @@
 #include "display_backend.h"
 
 #include "fmrb_log.h"
+#include "port_hosted.h"
 
 #include <emscripten/emscripten.h>
 #include <stdlib.h>
@@ -102,6 +103,8 @@ static void wasm_present(LGFX_Sprite *fb, size_t fb_size)
     }
     convert_rect(pixels, 0, 0, s_fb_w, s_fb_h);
     s_frame_seq++;
+    /* Frames are flowing: let the idle task wake apps on the millisecond. */
+    vPortHostedNoteFrame();
 }
 
 static void wasm_present_patch(const uint16_t *block, int x0, int y0, int w, int h,

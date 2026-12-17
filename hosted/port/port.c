@@ -88,6 +88,68 @@
     #define portHOSTED_IDLE_SLEEP_MS    ( 1.0 )
 #endif
 
+/*
+ * How close the next timeout must be for the idle task to stop sleeping and
+ * watch the clock instead (0: always sleep). In the browser a 1 ms sleep
+ * lasts as long as the host's timer granularity allows: 2-3 ms on average
+ * with the odd 10-17 ms while some program holds the system timer fine, a
+ * steady ~15.6 ms (Windows' default tick) when none does. Every timed wait
+ * came due that much late (doc/scroll_lab S1: an app's 33 ms frame started
+ * 11 ms late at the 95th percentile). Watching the clock only in the last
+ * stretch before a timeout puts the wake back on the millisecond; the rest
+ * of an idle stretch still sleeps as before. The stretch is the longer of
+ * this and what a sleep has lately taken (prvIdleSleep): a sleep started
+ * further out than that wakes in time. A POSIX sleep is accurate, so the
+ * native build keeps sleeping throughout.
+ */
+#ifndef portHOSTED_IDLE_SPIN_MS
+    #ifdef __EMSCRIPTEN__
+        #define portHOSTED_IDLE_SPIN_MS    ( 3.0 )
+    #else
+        #define portHOSTED_IDLE_SPIN_MS    ( 0.0 )
+    #endif
+#endif
+
+/*
+ * Only a task at or below this priority is worth watching the clock for: the
+ * apps (Family mruby runs them at 1-3, fmrb_task_config.h), whose frames are
+ * paced by timed waits. The system's pollers sit above (the browser's input
+ * task wakes every 10 ms at 5): watching the clock before each of those kept
+ * the idle Worker busy a third of the time for nothing, and they are often
+ * the first to wake, so the app's timeout is looked up past them.
+ */
+#ifndef portHOSTED_IDLE_SPIN_MAX_PRIORITY
+    #define portHOSTED_IDLE_SPIN_MAX_PRIORITY    ( 3 )
+#endif
+
+/*
+ * ... and only this long after a frame went to the screen
+ * (vPortHostedNoteFrame): an app that animates presents every few tens of
+ * ms, while a machine at rest still has app tasks waking on timeouts (the
+ * desktop's own loop among them) and watching the clock for those cost the
+ * idle Worker CPU for nothing.
+ */
+#ifndef portHOSTED_IDLE_SPIN_AFTER_FRAME_MS
+    #define portHOSTED_IDLE_SPIN_AFTER_FRAME_MS    ( 100.0 )
+#endif
+
+/* What a sleep may take beyond its average (measured, doc/scroll_lab F1: with
+ * 1 ms the 95th percentile of an app's lateness was 2.9 ms on a 15.6 ms
+ * timer). */
+#ifndef portHOSTED_IDLE_SPIN_MARGIN_MS
+    #define portHOSTED_IDLE_SPIN_MARGIN_MS    ( 3.0 )
+#endif
+
+/* Upper bound of that stretch: a sleep longer than this is a stall (a hidden
+ * tab, the machine busy), not the timer's granularity. */
+#ifndef portHOSTED_IDLE_SPIN_MAX_MS
+    #define portHOSTED_IDLE_SPIN_MAX_MS    ( 20.0 )
+#endif
+
+/* freertos_tasks_c_additions.h (this directory) */
+BaseType_t xPortHostedNextTimeoutAtOrBelow( UBaseType_t uxMaxPriority,
+                                            TickType_t * pxTick );
+
 typedef struct THREAD
 {
     pthread_t pthread;
@@ -122,6 +184,14 @@ static struct event * pxSchedulerEndEvent;
 static double dTickBaseMs;
 static uint64_t ullTicksFed;
 static BaseType_t xInCatchUp = pdFALSE;
+
+/* The idle task's clock watch (portHOSTED_IDLE_SPIN_MS): the average length
+ * of an idle sleep, and the stretch before a timeout that is watched. */
+static double dIdleSleepAvgMs = portHOSTED_IDLE_SLEEP_MS;
+static double dIdleSpinMs = portHOSTED_IDLE_SPIN_MS;
+/* When the last frame went to the screen (vPortHostedNoteFrame). Written by
+ * the display task, read by idle; the port runs one task at a time. */
+static double dLastFrameMs = -1.0e9;
 
 /* Observability for the PoC and for later diagnosis; see wasm_port.h. */
 static uint32_t ulMaxTickBurst;
@@ -226,6 +296,11 @@ BaseType_t xPortHostedTaskMayBlock( void )
     return ( xTaskGetCurrentTaskHandle() != xTaskGetIdleTaskHandle() ) ? pdTRUE : pdFALSE;
 }
 
+void vPortHostedNoteFrame( void )
+{
+    dLastFrameMs = dPortClockNowMs();
+}
+
 uint32_t ulPortGetMaxTickBurst( void )
 {
     return ulMaxTickBurst;
@@ -244,6 +319,77 @@ uint64_t ullPortGetTickCatchUpCalls( void )
 /*-----------------------------------------------------------*/
 
 /*
+ * Whether an app's timeout (portHOSTED_IDLE_SPIN_MAX_PRIORITY) is closer
+ * than a sleep would reliably wake for, while frames are flowing.
+ */
+static BaseType_t prvNextTimeoutIsNear( void )
+{
+    TickType_t xNext;
+    TickType_t xAhead;
+    double dDueMs;
+
+    if( ( dPortClockNowMs() - dLastFrameMs ) > portHOSTED_IDLE_SPIN_AFTER_FRAME_MS )
+    {
+        return pdFALSE;
+    }
+
+    if( xPortHostedNextTimeoutAtOrBelow( portHOSTED_IDLE_SPIN_MAX_PRIORITY, &xNext ) == pdFALSE )
+    {
+        return pdFALSE;
+    }
+
+    /* Ticks still to feed before the timeout, counted from the ticks fed so
+     * far (xTickCount is ullTicksFed as the kernel holds it). Due already:
+     * do not sleep, catch up at once. */
+    xAhead = xNext - xTaskGetTickCount();
+
+    if( ( xAhead == 0 ) || ( xAhead > ( portMAX_DELAY / 2 ) ) )
+    {
+        return pdTRUE;
+    }
+
+    dDueMs = dTickBaseMs + ( double ) ( ullTicksFed + ( uint64_t ) xAhead ) * ( double ) portTICK_PERIOD_MS;
+    return ( ( dDueMs - dPortClockNowMs() ) <= dIdleSpinMs ) ? pdTRUE : pdFALSE;
+}
+
+/*
+ * Sleep the idle task and keep a running average of how long a sleep really
+ * takes; the stretch watched before a timeout is that plus
+ * portHOSTED_IDLE_SPIN_MARGIN_MS, never less than portHOSTED_IDLE_SPIN_MS.
+ */
+static void prvIdleSleep( void )
+{
+    double dStart = dPortClockNowMs();
+    double dTook;
+
+    vPortClockSleepMs( portHOSTED_IDLE_SLEEP_MS );
+
+    if( portHOSTED_IDLE_SPIN_MS <= 0.0 )
+    {
+        return;
+    }
+
+    dTook = dPortClockNowMs() - dStart;
+
+    if( dTook > portHOSTED_IDLE_SPIN_MAX_MS )
+    {
+        dTook = portHOSTED_IDLE_SPIN_MAX_MS;
+    }
+
+    dIdleSleepAvgMs += ( dTook - dIdleSleepAvgMs ) / 16.0;
+    dIdleSpinMs = dIdleSleepAvgMs + portHOSTED_IDLE_SPIN_MARGIN_MS;
+
+    if( dIdleSpinMs < portHOSTED_IDLE_SPIN_MS )
+    {
+        dIdleSpinMs = portHOSTED_IDLE_SPIN_MS;
+    }
+    else if( dIdleSpinMs > portHOSTED_IDLE_SPIN_MAX_MS )
+    {
+        dIdleSpinMs = portHOSTED_IDLE_SPIN_MAX_MS;
+    }
+}
+
+/*
  * The idle hook is this port's clock. It only runs when no task is ready, which
  * is exactly when nothing else would advance the tick.
  *
@@ -252,7 +398,12 @@ uint64_t ullPortGetTickCatchUpCalls( void )
  */
 void esp_vApplicationIdleHook( void )
 {
-    vPortClockSleepMs( portHOSTED_IDLE_SLEEP_MS );
+    /* The idle task runs this again at once, so not sleeping is a loop on the
+     * clock until the timeout's tick is fed. */
+    if( ( portHOSTED_IDLE_SPIN_MS <= 0.0 ) || ( prvNextTimeoutIsNear() == pdFALSE ) )
+    {
+        prvIdleSleep();
+    }
 
     if( prvCatchUpTicks() != pdFALSE )
     {

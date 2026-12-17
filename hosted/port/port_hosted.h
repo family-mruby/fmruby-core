@@ -44,6 +44,12 @@ BaseType_t xPortHostedTaskMayBlock( void );
 uint32_t ulPortGetMaxTickBurst( void );
 void vPortResetMaxTickBurst( void );
 
+/* A frame went to the screen. For a short while after one, the idle task
+ * watches the clock before an app's timeout instead of oversleeping it
+ * (portHOSTED_IDLE_SPIN_MS in port.c): only while something is animating,
+ * so a machine at rest sleeps as before. Call from a FreeRTOS task. */
+void vPortHostedNoteFrame( void );
+
 #ifdef __cplusplus
 }
 #endif
