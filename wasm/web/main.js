@@ -206,6 +206,40 @@ let M = null;          // the emscripten module instance
 let lastSeq = -1;
 let imageData = null;
 
+// Shown frames (doc/scroll_lab S1): a frame is shown at the first animation
+// frame that finds a new frame_seq. Over 5 s: the intervals between shown
+// frames, the animation frames between them (1 = every vsync), and the frames
+// the machine made that no animation frame painted (seq jumped by more than
+// 1). Logged to the console as one "shown:" line and kept for the drive's
+// status (shown). Counting only; the painting is unchanged.
+const shownStats = { t0: 0, last: 0, iv: [], ticks: {}, lost: 0, rafs: 0 };
+let shownLine = '';
+
+function shownNote(now, seq) {
+  const st = shownStats;
+  if (st.last) {
+    st.iv.push(now - st.last);
+    st.ticks[st.rafs] = (st.ticks[st.rafs] || 0) + 1;
+    if (lastSeq >= 0 && seq - lastSeq > 1) st.lost += seq - lastSeq - 1;
+  } else {
+    st.t0 = now;
+  }
+  st.last = now;
+  st.rafs = 0;
+  if (now - st.t0 >= 5000 && st.iv.length) {
+    const s = st.iv.slice().sort((a, b) => a - b);
+    const at = (p) => s[Math.max(0, Math.ceil(s.length * p / 100) - 1)].toFixed(1);
+    const ticks = Object.keys(st.ticks).sort((a, b) => a - b).map((k) => `${k}:${st.ticks[k]}`).join(',');
+    shownLine = `shown: n=${s.length} iv_ms median=${at(50)} p95=${at(95)} max=${s[s.length - 1].toFixed(1)} ` +
+                `rafs=${ticks} unpainted=${st.lost}`;
+    console.log(shownLine);
+    st.t0 = now;
+    st.iv = [];
+    st.ticks = {};
+    st.lost = 0;
+  }
+}
+
 // The CRT look (crt.js, doc/web_crt/): the WebGL2 view over #screen while it
 // is on, null while the page draws plain pixels.
 const crtCanvas = document.getElementById('crt-view');
@@ -236,10 +270,12 @@ function paint() {
   if (M._fmrb_wasm_clip_out_seq_ptr) clipPollOut();
   if (M._fmrb_wasm_text_cursor) imePollCursor();
   const seq = M._fmrb_wasm_frame_seq();
+  shownStats.rafs++;
   if (seq === lastSeq) {
     if (crt) crt.flush();   // a resize or a setting; nothing when neither
     return;
   }
+  shownNote(performance.now(), seq);
   lastSeq = seq;
   const w = M._fmrb_wasm_frame_width();
   const h = M._fmrb_wasm_frame_height();
@@ -3487,6 +3523,7 @@ async function runDriveCommand(cmd) {
         running: !!M,
         width: canvas.width, height: canvas.height,
         frame: M ? M._fmrb_wasm_frame_seq() : 0,
+        shown: shownLine,
         home: homeStore,
         durable: storageDurable,
         node: nodeId,

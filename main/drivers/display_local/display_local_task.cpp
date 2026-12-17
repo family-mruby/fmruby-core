@@ -849,6 +849,59 @@ struct frame_timing_t {
 };
 FMRB_EXT_RAM_BSS_ATTR static frame_timing_t s_ft;
 
+// Shown frames (doc/scroll_lab S1): when each render went out, and how many
+// canvas commits (presents) it took in. Over the 5-second window: the
+// intervals between renders (median / p95 / max) and how many renders took
+// 1, 2 or 3+ commits -- an app that presents once a frame and has two of its
+// frames in one render lost one (a skip); an interval of two app frames is a
+// still. Logged as one "shown:" line beside the render line. Reading the
+// clock is the only cost. PSRAM, display task only.
+#define SHOWN_RING 512
+struct shown_stats_t {
+    uint64_t last_us;
+    uint32_t n;                     // intervals stored (capped at SHOWN_RING)
+    uint32_t iv_us[SHOWN_RING];
+    uint32_t commits_pending;       // commits since the last render
+    uint32_t per_render[4];         // renders with 0, 1, 2, 3+ commits
+};
+FMRB_EXT_RAM_BSS_ATTR static shown_stats_t s_shown;
+
+static int shown_cmp_u32(const void *a, const void *b) {
+    uint32_t x = *(const uint32_t *)a, y = *(const uint32_t *)b;
+    return (x > y) - (x < y);
+}
+
+static void shown_note_render(void) {
+    uint64_t now = fmrb_hal_time_get_us();
+    if (s_shown.last_us != 0 && s_shown.n < SHOWN_RING) {
+        s_shown.iv_us[s_shown.n++] = (uint32_t)(now - s_shown.last_us);
+    }
+    s_shown.last_us = now;
+    uint32_t c = s_shown.commits_pending;
+    s_shown.per_render[c > 3 ? 3 : c]++;
+    s_shown.commits_pending = 0;
+}
+
+static void shown_log(void) {
+    uint32_t n = s_shown.n;
+    if (n > 0) {
+        qsort(s_shown.iv_us, n, sizeof(uint32_t), shown_cmp_u32);
+        uint32_t med = s_shown.iv_us[(n - 1) / 2];
+        uint32_t p95 = s_shown.iv_us[(n * 95 + 99) / 100 - 1];
+        uint32_t mx = s_shown.iv_us[n - 1];
+        FMRB_LOGI(TAG, "shown: n=%lu iv_ms median=%lu.%lu p95=%lu.%lu max=%lu.%lu "
+                  "commits/render 0:%lu 1:%lu 2:%lu 3+:%lu",
+                  (unsigned long)n,
+                  (unsigned long)(med / 1000), (unsigned long)(med % 1000 / 100),
+                  (unsigned long)(p95 / 1000), (unsigned long)(p95 % 1000 / 100),
+                  (unsigned long)(mx / 1000), (unsigned long)(mx % 1000 / 100),
+                  (unsigned long)s_shown.per_render[0], (unsigned long)s_shown.per_render[1],
+                  (unsigned long)s_shown.per_render[2], (unsigned long)s_shown.per_render[3]);
+    }
+    s_shown.n = 0;
+    memset(s_shown.per_render, 0, sizeof(s_shown.per_render));
+}
+
 static inline void frame_timing_add(int section, uint32_t us) {
     s_ft.sum_us[section] += us;
     if (us > s_ft.max_us[section]) s_ft.max_us[section] = us;
@@ -1907,6 +1960,7 @@ static void send_ack(uint8_t msg_type, uint8_t seq, const uint8_t *data, size_t 
 static void note_render(uint32_t start_ms) {
     uint32_t render_ms =
         (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS) - start_ms;
+    shown_note_render();
     g_stat_frames++;
     g_stat_render_ms_total += render_ms;
     if (s_cst.msgs_since_render > s_cst.msgs_per_render_max)
@@ -1920,6 +1974,7 @@ static void note_render(uint32_t start_ms) {
                   (unsigned long)g_stat_render_ms_max);
         cursor_stats_log();
         frame_timing_log();
+        shown_log();
         flash_probe_log();
         g_stat_frames = 0;
         g_stat_render_ms_total = 0;
@@ -2628,6 +2683,7 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
                         canvas_commit_rows(src, (const uint16_t *)sb, (uint16_t *)rb);
                     const uint32_t us = (uint32_t)(fmrb_hal_time_get_us() - t0);
                     s_ft.commits++;
+                    s_shown.commits_pending++;
                     s_ft.commit_us += us;
                     s_ft.commit_bytes += len;
                     if (us > s_ft.commit_max_us) s_ft.commit_max_us = us;
