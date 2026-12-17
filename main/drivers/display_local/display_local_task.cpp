@@ -766,13 +766,26 @@ static int          g_cursor_drawn_y = 0;
 static bool         g_cursor_drawn   = false;
 
 // Deferred rendering: PRESENT (and composition changes) set g_needs_render; the
-// task loop renders when it is set, paced to at most one frame per
-// RENDER_MIN_INTERVAL_MS (coalescing bursts, ~30fps cap). This is safe against
+// task loop renders when it is set, paced by render_wait_us() below. This is
+// safe against
 // multiple concurrent apps because render_frame composites each canvas's
 // COMMITTED buffer (render_sprite), filled only at that canvas's own present --
 // a render can never catch another app's canvas mid-draw (that lives in the
 // working sprite). Cursor moves bypass this via cursor_overlay_update().
-#define RENDER_MIN_INTERVAL_MS 33
+//
+// Pacing (doc/scroll_lab F1). A render a present asked for follows the
+// present: it goes out PRESENT_SETTLE_US after the last present of a burst
+// (so the presents of one app frame, several canvases, are shown together),
+// but no sooner than PRESENT_MIN_INTERVAL_US after the last render a present
+// asked for (at most 40 a second; well under 33 ms, so a 30 fps app's jitter
+// never holds its present back into the next frame). The old gate -- 33 ms
+// after the last render, checked on the ms tick every 5 ms -- beat against
+// an app's own 33 ms and split or merged its frames (S1). A render asked for
+// by anything else (a composition change, the capture, video) keeps the old
+// spacing, RENDER_MIN_INTERVAL_US after the last render.
+#define RENDER_MIN_INTERVAL_US  33000u
+#define PRESENT_SETTLE_US        2000u
+#define PRESENT_MIN_INTERVAL_US 25000u
 // After each render the loop reads every command already queued, for up to
 // this long, before it may render again (doc/archive/p4_cursor_lag/). Reading one
 // command per pass let a ~35 ms render follow every present: commands got a
@@ -782,7 +795,51 @@ static bool         g_cursor_drawn   = false;
 // so it is a reading window rather than a sleep.
 #define CMD_DRAIN_BUDGET_MS 30
 static bool     g_needs_render   = false;
-static uint32_t g_last_render_ms = 0;
+// PSRAM: the internal RAM budget has no room for new statics; read once a
+// loop pass.
+struct render_pace_t {
+    uint32_t last_render_us;          // any render
+    uint32_t last_present_render_us;  // the last render a present asked for
+    uint32_t last_present_us;         // the last present (canvas commit)
+    bool     by_present;              // a present is waiting to be shown
+};
+FMRB_EXT_RAM_BSS_ATTR static render_pace_t s_pace;
+
+static uint32_t pace_now_us(void) {
+    return (uint32_t)fmrb_hal_time_get_us();
+}
+
+// A present (a canvas commit to the screen): ask for a render that follows it.
+static void note_present(void) {
+    g_needs_render = true;
+    s_pace.by_present = true;
+    s_pace.last_present_us = pace_now_us();
+}
+
+// How long the pending render must still wait, in microseconds (0 = now).
+static uint32_t render_wait_us(uint32_t now) {
+    uint32_t wait = 0;
+    if (s_pace.by_present) {
+        uint32_t since_present = now - s_pace.last_present_us;
+        uint32_t since_last = now - s_pace.last_present_render_us;
+        if (since_present < PRESENT_SETTLE_US) wait = PRESENT_SETTLE_US - since_present;
+        if (since_last < PRESENT_MIN_INTERVAL_US &&
+            PRESENT_MIN_INTERVAL_US - since_last > wait) {
+            wait = PRESENT_MIN_INTERVAL_US - since_last;
+        }
+    } else {
+        uint32_t since = now - s_pace.last_render_us;
+        if (since < RENDER_MIN_INTERVAL_US) wait = RENDER_MIN_INTERVAL_US - since;
+    }
+    return wait;
+}
+
+// Account a render that started at now (us) for the pacing.
+static void pace_rendered(uint32_t now) {
+    s_pace.last_render_us = now;
+    if (s_pace.by_present) s_pace.last_present_render_us = now;
+    s_pace.by_present = false;
+}
 
 // Render throughput stats (logged every 5 s). File-scope; the render happens in
 // one place (the task loop's paced render) and note_render() accounts it there.
@@ -1597,7 +1654,10 @@ static uint32_t now_ms(void) {
 // pacing interval: a switch has to be followed by a whole frame at once.
 static void render_asap(void) {
     g_needs_render = true;
-    g_last_render_ms = now_ms() - RENDER_MIN_INTERVAL_MS;
+    uint32_t now = pace_now_us();
+    s_pace.last_render_us = now - RENDER_MIN_INTERVAL_US;
+    s_pace.last_present_render_us = now - PRESENT_MIN_INTERVAL_US;
+    s_pace.last_present_us = now - PRESENT_SETTLE_US;
 }
 
 // Whether w x h is the alternate screen for this base: 640x360 from a base
@@ -2105,7 +2165,7 @@ static bool export_frame_jpeg(const char *path)
     if (g_needs_render && screen_mode_can_render()) {
         g_needs_render = false;
         render_frame();
-        g_last_render_ms = (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS);
+        pace_rendered(pace_now_us());
     }
 
     // The encoder owns one staging and one output buffer, shared with the
@@ -2700,7 +2760,7 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
             if (src->canvas_id != g_smode.owner || !g_smode.owner_resize_unacked) {
                 src->committed_fresh = true;
             }
-            g_needs_render = true;
+            note_present();
             if (src->canvas_id == g_smode.owner) screen_mode_try_complete();
             else screen_mode_late_present(src->canvas_id);
         } else {
@@ -2758,7 +2818,7 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
     }
 
     case FMRB_LINK_GFX_PRESENT:
-        g_needs_render = true;
+        note_present();
         return 0;
 
     case FMRB_LINK_GFX_SET_CANVAS_VIEWPORT: {
@@ -4585,22 +4645,27 @@ static void display_local_task(void *arg) {
         // to render, so a new frame joins this render instead of the next one.
         video_service();
 
-        // Render when a present (or composition change) requested it, paced to
-        // RENDER_MIN_INTERVAL_MS so bursts coalesce into one frame (~30fps cap).
+        // Render when a present (or composition change) requested it, paced by
+        // render_wait_us() so the presents of one frame go out together.
         // Safe to run here regardless of what any app is doing: render_frame
         // reads only committed buffers, so it never composites a canvas mid-draw.
         // A screen-mode switch that waited too long for its owner goes ahead.
         screen_mode_poll();
+        uint32_t render_wait = 0;
         if (g_needs_render) {
-            uint32_t now = (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS);
-            if ((uint32_t)(now - g_last_render_ms) >= RENDER_MIN_INTERVAL_MS) {
+            uint32_t now = pace_now_us();
+            render_wait = render_wait_us(now);
+            if (render_wait == 0) {
                 g_needs_render = false;
                 // Held while a screen-mode switch is pending (the previous
                 // picture stays); whatever ends the wait asks for a render.
                 if (screen_mode_can_render()) {
+                    uint32_t start_ms = now_ms();
                     render_frame();
-                    g_last_render_ms = now;
-                    note_render(now);
+                    pace_rendered(now);
+                    note_render(start_ms);
+                } else {
+                    s_pace.by_present = false;
                 }
             }
         }
@@ -4609,11 +4674,16 @@ static void display_local_task(void *arg) {
             .data = g_recv_buf,
             .size = sizeof(g_recv_buf),
         };
-        // Short receive timeout while a render is pending so the pacing deadline
-        // is honored even if no further commands arrive. Video playback needs
-        // the same short loop: its frames arrive without any command traffic.
-        uint32_t timeout_ms = (g_needs_render || g_smode.pending ||
-                               display_local_video_is_active()) ? 5 : 100;
+        // While a render is pending, wait for commands only until it is due
+        // (rounded up to the ms), so the pacing deadline is honored even if
+        // no further commands arrive. Video playback and a pending screen
+        // switch need a short loop too: they move without command traffic.
+        uint32_t timeout_ms = (g_smode.pending || display_local_video_is_active()) ? 5 : 100;
+        if (g_needs_render) {
+            uint32_t due_ms = (render_wait + 999u) / 1000u;
+            if (due_ms == 0) due_ms = 1;
+            if (due_ms < timeout_ms) timeout_ms = due_ms;
+        }
         fmrb_err_t err = fmrb_hal_link_local_receive_cmd(
             FMRB_LINK_CHANNEL_DEFAULT, &msg, timeout_ms);
         // Then everything else already queued, within the budget: a present
