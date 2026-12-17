@@ -135,16 +135,13 @@ class SpriteInstance
     @x = x
     @y = y
     @z = z
-    @image_w = image_list[0].width
-    @image_h = image_list[0].height
-    @width = @image_w
-    @height = @image_h
-    @source_rect = nil
+    @width = image_list[0].width
+    @height = image_list[0].height
     @visible = true
-    # Marked by FmrbApp#add_hit_sprite: part of a frameless window's hit
-    # shape, moved along with the sprite (doc/frameless_window/ W3b).
-    @_hit = false
-    @_hit_mask = nil
+    # @source_rect, @image_w/@image_h (source_rect=) and @_hit/@_hit_mask
+    # (_hit_mark: FmrbApp#add_hit_sprite marks a sprite as part of a frameless
+    # window's hit shape, doc/frameless_window/ W3b) are set only when used;
+    # unset they read as nil.
   end
 
   # Move sprite to new position
@@ -175,14 +172,23 @@ class SpriteInstance
   # image), or the whole image again with nil. width/height follow the rect.
   def source_rect=(rect)
     if rect
+      # The whole image's size, kept from the first rect on: an instance
+      # that never has one carries no ivars for it (each ivar is a slot in
+      # every instance, and the desktop's launcher keeps one per icon).
+      unless @source_rect
+        @image_w = @width
+        @image_h = @height
+      end
       @source_rect = rect
       @width = rect[2]
       @height = rect[3]
       @gfx.set_sprite_source(@id, rect[0], rect[1], rect[2], rect[3])
     else
-      @source_rect = nil
-      @width = @image_w
-      @height = @image_h
+      if @source_rect
+        @source_rect = nil
+        @width = @image_w
+        @height = @image_h
+      end
       @gfx.set_sprite_source(@id, 0, 0, 0, 0)
     end
   end
