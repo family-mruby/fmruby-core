@@ -60,6 +60,14 @@ end
 # Put after every built-in app's own code (see compile_ruby_to_bytecode.cmake).
 HOSTED_AUTOSTART_RB = File.join(ROOT_DIR, "main/ruby/autostart.rb")
 
+# mrbc -g records the file name it was given in the debug info, and that goes
+# out with the browser bundle: given from the root of this checkout it is
+# main/ruby/..., not the path of the PC that built it (user name included).
+def hosted_mrbc!(mrbc, name, out_c, src)
+  rel = src.delete_prefix(ROOT_DIR + "/")
+  sh "cd #{ROOT_DIR} && #{mrbc} -g -B#{name}_irep -o#{out_c} #{rel}"
+end
+
 def hosted_regen_mrb!(label, mruby_build, mruby_task)
   lib_a = File.join(ROOT_DIR, "components/picoruby-esp32/picoruby/build",
                     mruby_build, "lib/libmruby.a")
@@ -107,9 +115,9 @@ def hosted_regen_mrb!(label, mruby_build, mruby_task)
         combined = File.join(dir, "mrb", "#{name}_combined.rb")
         map = File.join(dir, "mrb", "#{name}_combined.map.json")
         sh "python3 #{gen} #{combined} #{map} #{(sources + tail).join(' ')}"
-        sh "#{mrbc} -g -B#{name}_irep -o#{out_c} #{combined}"
+        hosted_mrbc!(mrbc, name, out_c, combined)
       else
-        sh "#{mrbc} -g -B#{name}_irep -o#{out_c} #{rb}"
+        hosted_mrbc!(mrbc, name, out_c, rb)
       end
       puts "#{label}: #{name} rebuilt"
     end

@@ -23,6 +23,12 @@ endif()
 
 set(CMAKE_C_STANDARD 11)
 
+# The published bundle must not carry the path of the PC that built it:
+# __FILE__ (asserts, logs) would otherwise be absolute, user name included.
+# Paths below the directory holding this checkout come out as fmruby-core/...
+get_filename_component(FMRB_SRC_PARENT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+add_compile_options("-ffile-prefix-map=${FMRB_SRC_PARENT}=.")
+
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
