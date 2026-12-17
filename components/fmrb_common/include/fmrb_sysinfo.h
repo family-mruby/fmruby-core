@@ -33,6 +33,16 @@ void fmrb_sysinfo_set_bt_mac(const uint8_t mac[6]);
  */
 bool fmrb_sysinfo_bt_mac_str(char *buf, size_t len);
 
+/**
+ * @brief The OS version as shown to people: FMRB_OS_VERSION, and on a
+ *        development build of the browser studio "3.5.3 (dev <commit>)".
+ *
+ * The mark comes from FMRB_OS_BUILD_MARK, a define only the browser build
+ * sets (rake wasm:dist with FMRB_WEB_DEV=1). Every other build returns
+ * FMRB_OS_VERSION unchanged. Version checks keep using FMRB_OS_VERSION.
+ */
+const char *fmrb_sysinfo_os_version_label(void);
+
 #ifdef __cplusplus
 }
 #endif

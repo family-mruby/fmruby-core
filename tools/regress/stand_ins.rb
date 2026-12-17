@@ -101,6 +101,7 @@ module Regress
       m.const_set("THEME_#{k.upcase}", theme[k])
     end
     m.define_singleton_method(:bt_mac) { "02:00:00:A1:B2:C4" }
+    m.define_singleton_method(:os_version_label) { m::OS_VERSION }
     m.define_singleton_method(:const_missing) { |n| raise NameError, "FmrbConst::#{n} is not in the stand-in (tools/regress/stand_ins.rb)" }
     Object.const_set(:FmrbConst, m)
   end

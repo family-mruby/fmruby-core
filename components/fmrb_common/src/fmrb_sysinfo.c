@@ -1,4 +1,5 @@
 #include "fmrb_sysinfo.h"
+#include "fmrb.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -48,4 +49,13 @@ bool fmrb_sysinfo_bt_mac_str(char *buf, size_t len)
 
     snprintf(buf, len, "-");
     return false;
+}
+
+const char *fmrb_sysinfo_os_version_label(void)
+{
+#ifdef FMRB_OS_BUILD_MARK
+    return FMRB_OS_VERSION " (dev " FMRB_OS_BUILD_MARK ")";
+#else
+    return FMRB_OS_VERSION;
+#endif
 }

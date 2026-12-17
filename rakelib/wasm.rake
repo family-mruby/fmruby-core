@@ -13,7 +13,24 @@ WASM_MRUBY_BUILD = "family-mruby-wasm"
 # same commit beside the one a page has open, to compare the two).
 WASM_BUILD_DIR = ENV["FMRB_WASM_BUILD_DIR"].to_s.empty? ? File.join(WASM_DIR, "build")
                                                          : File.expand_path(ENV["FMRB_WASM_BUILD_DIR"], ROOT_DIR)
-WASM_CMAKE_ARGS = "-DCMAKE_BUILD_TYPE=Release"
+WASM_CMAKE_ARGS_BASE = "-DCMAKE_BUILD_TYPE=Release"
+
+# FMRB_WEB_DEV=1 makes a trial studio: the page and the OS version it shows
+# say "dev <short commit of this checkout>" (FMRB_OS_VERSION itself does not
+# change, so the version checks of the editor and the play page still pass).
+# wasm:site and wasm:deploy, the published builds, turn it off.
+def wasm_dev_mark
+  return "" unless ENV["FMRB_WEB_DEV"] == "1"
+  sha = `git -C #{ROOT_DIR} rev-parse --short=8 HEAD 2>/dev/null`.strip
+  abort "FMRB_WEB_DEV=1: no git commit in #{ROOT_DIR}" if sha.empty?
+  sha
+end
+
+# Passed on every configure (the mark is a cached CMake variable, and an empty
+# value is what turns it off again).
+def wasm_cmake_args
+  "#{WASM_CMAKE_ARGS_BASE} -DFMRB_OS_BUILD_MARK=#{wasm_dev_mark}"
+end
 
 # Pinned so the numbers in doc/wasm/report/p1.md stay reproducible. Newer
 # toolchains are likely fine; when one is adopted, re-run rake wasm:poc five
@@ -43,7 +60,7 @@ namespace :wasm do
   desc "Build the wasm FreeRTOS port and its proof of concept (emscripten)"
   task :build do
     emcmake = wasm_emcmake!
-    sh "#{emcmake} cmake -S #{WASM_DIR} -B #{WASM_BUILD_DIR} #{WASM_CMAKE_ARGS}"
+    sh "#{emcmake} cmake -S #{WASM_DIR} -B #{WASM_BUILD_DIR} #{wasm_cmake_args}"
     sh "cmake --build #{WASM_BUILD_DIR} -j#{ENV['JOBS'] || 4} --target poc freertos_hosted"
   end
 
@@ -87,7 +104,7 @@ namespace :wasm do
     # The Spinel programs, into gen/hosted (shared with the native program).
     spinel_gen!("hosted")
     emcmake = wasm_emcmake!
-    sh "#{emcmake} cmake -S #{WASM_DIR} -B #{WASM_BUILD_DIR} #{WASM_CMAKE_ARGS}"
+    sh "#{emcmake} cmake -S #{WASM_DIR} -B #{WASM_BUILD_DIR} #{wasm_cmake_args}"
     sh "cmake --build #{WASM_BUILD_DIR} -j#{ENV['JOBS'] || 4} --target core"
   end
 
@@ -98,7 +115,7 @@ namespace :wasm do
   desc "Build the Zenoh probe page (zenoh-pico over WebSocket, needs wasm:mruby)"
   task :zenoh_probe do
     emcmake = wasm_emcmake!
-    sh "#{emcmake} cmake -S #{WASM_DIR} -B #{WASM_BUILD_DIR} #{WASM_CMAKE_ARGS}"
+    sh "#{emcmake} cmake -S #{WASM_DIR} -B #{WASM_BUILD_DIR} #{wasm_cmake_args}"
     sh "cmake --build #{WASM_BUILD_DIR} -j#{ENV['JOBS'] || 4} --target zenoh_probe"
   end
 
@@ -221,7 +238,7 @@ namespace :wasm do
     # wasm:serve and web_up (tools/build_stamp.rb).
     stamp_state = FmrbBuildStamp.state(ROOT_DIR, :web)
     emcmake = wasm_emcmake!
-    sh "#{emcmake} cmake -S #{WASM_DIR} -B #{WASM_BUILD_DIR} #{WASM_CMAKE_ARGS}"
+    sh "#{emcmake} cmake -S #{WASM_DIR} -B #{WASM_BUILD_DIR} #{wasm_cmake_args}"
     # The packed .data is produced at link time; the staging just changed, so
     # force the link step to run again.
     rm_f Dir[File.join(WASM_BUILD_DIR, "core_web.{js,wasm,data}")]
@@ -366,6 +383,7 @@ namespace :wasm do
       %q{window.FMRB_WASM_BASE = '../build/';}  => %q{window.FMRB_WASM_BASE = '';},
       %q{window.FMRB_WASM_VER = '';}            => %Q{window.FMRB_WASM_VER = '?v=#{version}';},
       %q{window.FMRB_OS_VERSION = '';}          => %Q{window.FMRB_OS_VERSION = '#{wasm_os_version}';},
+      %q{window.FMRB_DEV_MARK = '';}            => %Q{window.FMRB_DEV_MARK = '#{wasm_dev_mark}';},
     }.each do |from, to|
       abort "wasm:dist: anchor not found in index.html: #{from}" unless html.include?(from)
       html = html.sub(from, to)
@@ -373,7 +391,9 @@ namespace :wasm do
     File.write(File.join(dist, "index.html"), html)
 
     total = Dir.glob(File.join(dist, "*")).sum { |f| File.size(f) }
-    puts "wasm:dist: #{dist} (version #{version}, #{(total / 1024.0 / 1024).round(2)} MB)"
+    mark = wasm_dev_mark
+    puts "wasm:dist: #{dist} (version #{version}, #{(total / 1024.0 / 1024).round(2)} MB" +
+         (mark.empty? ? ")" : ", trial build: dev #{mark})")
     puts "  serve it with any static server, e.g.:"
     puts "    (cd #{dist} && python3 -m http.server 8007)"
     puts "  coi-serviceworker supplies the cross-origin isolation, so no headers are needed."
@@ -404,8 +424,14 @@ namespace :wasm do
     ENV["FMRB_RELEASE"] = "1"
   end
 
+  # The published studio never carries the trial mark (FMRB_WEB_DEV), even
+  # when the shell that publishes it still has it set.
+  task :no_dev_mark do
+    ENV.delete("FMRB_WEB_DEV")
+  end
+
   desc "Stage the bundle into the docs site for GitHub Pages (FMRB_SITE_DIR=path to family-mruby.github.io)"
-  task :site => [:release_bundle, :dist] do
+  task :site => [:no_dev_mark, :release_bundle, :dist] do
     # Where the site is checked out. tmp/ first: that is the working clone
     # inside this tree, and it is the one being published from; the sibling of
     # family-mruby is the other place it turns up. FMRB_SITE_DIR beats both.
@@ -429,7 +455,7 @@ namespace :wasm do
   end
 
   desc "Copy the built bundle to a host that serves it (FMRB_WEB_DEST=user@host:/path)"
-  task :deploy => [:release_bundle, :dist] do
+  task :deploy => [:no_dev_mark, :release_bundle, :dist] do
     dest = ENV["FMRB_WEB_DEST"] or
       abort "set FMRB_WEB_DEST, e.g. FMRB_WEB_DEST=host:/var/www/fmrb-web/ rake wasm:deploy"
     dist = File.join(WASM_BUILD_DIR, "dist")

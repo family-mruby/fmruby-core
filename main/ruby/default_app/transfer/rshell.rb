@@ -956,7 +956,7 @@ module RShell
     end
 
     def cmd_ver
-      out = "Family mruby #{FmrbConst::OS_VERSION} (graphics-audio #{FmrbConst::GA_VERSION}, link #{FmrbConst::LINK_VERSION})\n"
+      out = "Family mruby #{FmrbConst.os_version_label} (graphics-audio #{FmrbConst::GA_VERSION}, link #{FmrbConst::LINK_VERSION})\n"
       out << "board: #{FmrbConst::BOARD} (#{FmrbConst::HW_FAMILY}), chip #{FmrbConst::CHIP_MODEL}\n"
       out << "built: #{FmrbConst::BUILD_DATE}, ESP-IDF #{FmrbConst::IDF_VERSION}\n"
       out << "remote shell: #{PROTO}\n"

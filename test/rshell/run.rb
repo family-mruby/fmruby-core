@@ -161,6 +161,7 @@ module Box
     IDF_VERSION = "-"
     PROC_ID_KERNEL = 0
     MSG_TYPE_APP_CONTROL = 1
+    def self.os_version_label = OS_VERSION
   end
 
   module Machine

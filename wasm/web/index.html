@@ -16,6 +16,10 @@
   }
   body { display: flex; flex-direction: column; align-items: center; }
   h1 { font-size: 16px; margin: 12px 0 8px; }
+  #dev-mark {
+    margin: -4px 0 8px; padding: 2px 8px; font-size: 13px;
+    color: #1a1a22; background: #e8b84a; border-radius: 3px;
+  }
   #screen-box { position: relative; line-height: 0; max-width: 100%; }
   /* Full screen: the box fills the display and the canvas is centred on
      black, so the zoom calculation has the whole screen to work with. */
@@ -274,6 +278,7 @@
 </head>
 <body>
 <h1>Family mruby Web Studio</h1>
+<p id="dev-mark" hidden></p>
 <div id="frame">
   <div class="bezel">
     <div class="glass">
@@ -537,6 +542,9 @@
   // The OS version (FMRB_OS_VERSION of fmrb.h), filled in by `rake wasm:dist`;
   // a page of the same origin asks for it before sending an app (?receive=).
   window.FMRB_OS_VERSION = '';
+  // A trial build's mark (the short commit; rake wasm:dist with
+  // FMRB_WEB_DEV=1), shown in the title and under the heading. Empty: none.
+  window.FMRB_DEV_MARK = '';
 </script>
 <script src="../build/core_web.js"></script>
 <script src="crt.js"></script>

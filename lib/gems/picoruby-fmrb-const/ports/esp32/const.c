@@ -345,6 +345,15 @@ static mrb_value mrb_fmrb_const_bt_mac(mrb_state *mrb, mrb_value self)
     return mrb_str_new_cstr(mrb, buf);
 }
 
+// FmrbConst.os_version_label -> OS_VERSION as shown to people. A trial
+// build of the browser studio adds "(dev <commit>)"; everything else returns
+// OS_VERSION itself. Checks against a version keep using OS_VERSION.
+static mrb_value mrb_fmrb_const_os_version_label(mrb_state *mrb, mrb_value self)
+{
+    (void)self;
+    return mrb_str_new_cstr(mrb, fmrb_sysinfo_os_version_label());
+}
+
 void mrb_picoruby_fmrb_const_init_impl(mrb_state *mrb)
 {
     // Define FmrbConst module
@@ -353,6 +362,8 @@ void mrb_picoruby_fmrb_const_init_impl(mrb_state *mrb)
     // Bluetooth address is not known until BLE syncs, which is well after this
     // runs. MAC_ADDRESS below is what efuse could tell at start-up.
     mrb_define_module_function(mrb, const_module, "bt_mac", mrb_fmrb_const_bt_mac, MRB_ARGS_NONE());
+    mrb_define_module_function(mrb, const_module, "os_version_label",
+                               mrb_fmrb_const_os_version_label, MRB_ARGS_NONE());
 
     // Platform constants
 #ifdef CONFIG_IDF_TARGET_LINUX

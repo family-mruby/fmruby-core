@@ -142,6 +142,13 @@ module FmrbConst
   def self.bt_mac
     FmrbSpxApp.fmrb_spx_app_bt_mac
   end
+
+  # OS_VERSION as shown to people: a trial build of the browser studio adds
+  # "(dev <commit>)". From the C side, since the generated constants are
+  # shared by the native program and the browser build.
+  def self.os_version_label
+    FmrbSpxApp.fmrb_spx_app_os_version_label
+  end
 end
 
 # Per-app colour overrides: /home/colors.toml. The format and the module's

@@ -60,9 +60,9 @@ extern int mrb_get_estalloc_stats(void *est_ptr, size_t *total, size_t *used,
 #include "fmrb_attr.h"
 #define FMRB_SPX_BSS_ATTR FMRB_EXT_RAM_BSS_ATTR
 
+#include "fmrb_sysinfo.h"
 #if !defined(CONFIG_IDF_TARGET_LINUX)
 #include "ble_task.h"
-#include "fmrb_sysinfo.h"
 #endif
 
 static const char *TAG = "spxapp";
@@ -857,6 +857,13 @@ const char *fmrb_spx_app_bt_mac(void)
 #endif
     *sp_ctx_ffi_bin_len() = (int)strlen(buf);
     return buf;
+}
+
+const char *fmrb_spx_app_os_version_label(void)
+{
+    const char *s = fmrb_sysinfo_os_version_label();
+    *sp_ctx_ffi_bin_len() = (int)strlen(s);
+    return s;
 }
 
 /* ---- class: network / usb ----------------------------------------------- */

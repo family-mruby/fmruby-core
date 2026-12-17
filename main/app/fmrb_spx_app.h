@@ -193,6 +193,8 @@ int fmrb_spx_app_remote_access_paired(void);     /**< FmrbSystem.remote_access_p
 int fmrb_spx_app_revoke_remote_access(void);     /**< FmrbSystem.revoke_remote_access: 1 when saved */
 /** @brief FmrbConst.bt_mac: "AA:BB:CC:DD:EE:FF" :binstr, or "-" until known. */
 const char *fmrb_spx_app_bt_mac(void);
+/** @brief FmrbConst.os_version_label: OS_VERSION, with "(dev <commit>)" on a trial browser build. :binstr */
+const char *fmrb_spx_app_os_version_label(void);
 
 /* ---- class: network / usb ----------------------------------------------- */
 

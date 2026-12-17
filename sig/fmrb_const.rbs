@@ -398,4 +398,17 @@ module FmrbConst
   # FmrbConst.bt_mac   #=> "AA:BB:CC:DD:EE:FF"
   # ```
   def self.bt_mac: () -> String
+
+  # 表示用の OS の版 (試し版は dev 付き) <<en>> OS version for display (dev mark on a trial build)
+  #
+  # 試し版のブラウザ版では "3.5.3 (dev 1a2b3c4d)"。版の比べには `OS_VERSION` を使う。
+  # ```ruby
+  # FmrbConst.os_version_label   #=> "3.5.3"
+  # ```
+  # <<en>>
+  # A trial browser build says "3.5.3 (dev 1a2b3c4d)". Compare versions with `OS_VERSION`.
+  # ```ruby
+  # FmrbConst.os_version_label   #=> "3.5.3"
+  # ```
+  def self.os_version_label: () -> String
 end

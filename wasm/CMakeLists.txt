@@ -29,6 +29,11 @@ set(CMAKE_C_STANDARD 11)
 get_filename_component(FMRB_SRC_PARENT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 add_compile_options("-ffile-prefix-map=${FMRB_SRC_PARENT}=.")
 
+# A trial build of the studio (rake wasm:dist with FMRB_WEB_DEV=1) says so in
+# the OS version it shows: FMRB_OS_BUILD_MARK is the short commit. Passed on
+# every configure, so an empty value turns it off again.
+set(FMRB_OS_BUILD_MARK "" CACHE STRING "development mark shown after the OS version (empty: none)")
+
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
@@ -152,6 +157,12 @@ fmrb_hosted_core_objs(core_objs)
 target_sources(core_objs PRIVATE ${WASM_BACKEND_SRCS})
 target_include_directories(core_objs PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/backend)
 target_compile_definitions(core_objs PRIVATE FMRB_PLATFORM_WASM=1)
+if(FMRB_OS_BUILD_MARK)
+  if(NOT FMRB_OS_BUILD_MARK MATCHES "^[0-9A-Za-z._-]+$")
+    message(FATAL_ERROR "FMRB_OS_BUILD_MARK: letters, digits, '.', '_' and '-' only (${FMRB_OS_BUILD_MARK})")
+  endif()
+  target_compile_definitions(core_objs PRIVATE "FMRB_OS_BUILD_MARK=\"${FMRB_OS_BUILD_MARK}\"")
+endif()
 # The glue that moves an app and the HAL's tick state it carries, as on the
 # native program (native/CMakeLists.txt). Not an ABI define.
 target_compile_definitions(core_objs PRIVATE FMRB_HAVE_CHECKPOINT)

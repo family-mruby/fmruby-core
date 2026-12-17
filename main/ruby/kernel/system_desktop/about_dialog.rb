@@ -52,7 +52,7 @@ module AboutDialogMixin
     ty = y + 20
     line_h = ABOUT_LINE_H
     chip = "#{FmrbConst::CHIP_MODEL} #{FmrbConst::CHIP_REVISION} (#{FmrbConst::CHIP_CORES}c)"
-    draw_about_row(x, ty,              "Core",     FmrbConst::OS_VERSION)
+    draw_about_row(x, ty,              "Core",     FmrbConst.os_version_label)
     draw_about_row(x, ty + line_h,     "GfxAudio", FmrbConst::GA_VERSION)
     draw_about_row(x, ty + line_h * 2, "Protocol", FmrbConst::LINK_VERSION.to_s)
     draw_about_row(x, ty + line_h * 3, "Platform", FmrbConst::PLATFORM)

@@ -7,6 +7,20 @@
 // memory, so the page needs cross-origin isolation (rake wasm:serve).
 'use strict';
 
+// A trial build (rake wasm:dist with FMRB_WEB_DEV=1) says so: the OS version
+// does not change (the senders check it), so the page and the About box of
+// the desktop carry "dev <commit>" instead.
+(() => {
+  const mark = String(window.FMRB_DEV_MARK || '');
+  if (!/^[0-9A-Za-z._-]+$/.test(mark)) return;
+  const ver = String(window.FMRB_OS_VERSION || '');
+  const text = '\u958b\u767a\u7248 / development build: Family mruby ' + (ver ? ver + ' ' : '') +
+               '(develop ' + mark + ')';
+  document.title += ' (\u958b\u767a\u7248 ' + mark + ')';
+  const el = document.getElementById('dev-mark');
+  if (el) { el.textContent = text; el.hidden = false; }
+})();
+
 // The router door's pass (doc/ruby_asterism, G1), read from the URL
 // (#zenoh_pass=, or the older ?zenoh_pass=) and taken out of the address bar
 // by the first script of index.html, before anything else runs. Kept only

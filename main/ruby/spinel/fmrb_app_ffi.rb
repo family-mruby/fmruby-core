@@ -94,6 +94,7 @@ module FmrbSpxApp
   ffi_func :fmrb_spx_app_remote_access_paired, [], :int
   ffi_func :fmrb_spx_app_revoke_remote_access, [], :int
   ffi_func :fmrb_spx_app_bt_mac, [], :binstr
+  ffi_func :fmrb_spx_app_os_version_label, [], :binstr
 
   # --- class: network / usb ---
   ffi_func :fmrb_spx_app_wifi_info, [], :binstr
