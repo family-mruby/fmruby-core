@@ -948,7 +948,15 @@ SP_TLS long sp_polyarr_pool_count = 0;
 #else
 #define SP_POLYARR_POOL_MAX 65536
 #endif
-#define SP_POLYARR_POOL_KEEP_CAP 64   /* don't retain unusually large buffers */
+/* Only an array still on its inline elements goes back on the list. One
+   that grew is freed whole, payload and all: kept, the list (which only the
+   no-slab path uses, an embedded host's fixed pool) held its 17- and
+   35-element payloads for good, and as recycled arrays grew again it swapped
+   small ones for larger ones until each entry carried the largest it had
+   seen. Override it with -D to keep grown payloads up to a capacity. */
+#ifndef SP_POLYARR_POOL_KEEP_CAP
+#define SP_POLYARR_POOL_KEEP_CAP SP_POLYARR_INLINE
+#endif
 void sp_PolyArray_pool_recycle(sp_gc_hdr *h) {
   sp_PolyArray *a = (sp_PolyArray *)((char *)h + sizeof(sp_gc_hdr));
   if (sp_polyarr_pool_count >= SP_POLYARR_POOL_MAX || a->cap > SP_POLYARR_POOL_KEEP_CAP) {

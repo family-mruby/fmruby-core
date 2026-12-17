@@ -9,4 +9,4 @@
 #   can never quietly come from somewhere other than the one pinned here.
 repo: https://github.com/kishima/spinel.git
 branch: fmrb-ext
-commit: 18d9e992b5e714e939da691505f1197f73aad1f2
+commit: 2de6fb41c1385c6ebacfb50eaf9363a0e901461b
