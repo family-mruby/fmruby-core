@@ -11,5 +11,5 @@
 #   lives on fmrb-inheritance). To update: push the fork, bump the commit
 #   here, re-run `rake ti:setup`.
 repo: https://github.com/kishima/picoruby-ti.git
-branch: prism2
-commit: 278f52529fc83f992ad6a507016705b776fb93f3
+branch: fmrb-dev
+commit: b0291806aa4ae26eb553ae7439c1b474ba995589
