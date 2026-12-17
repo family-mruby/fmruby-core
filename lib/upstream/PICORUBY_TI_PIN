@@ -12,4 +12,4 @@
 #   here, re-run `rake ti:setup`.
 repo: https://github.com/kishima/picoruby-ti.git
 branch: fmrb-dev
-commit: b0291806aa4ae26eb553ae7439c1b474ba995589
+commit: 144f392b920c5e5b69da27f3d10d9699f095214a
