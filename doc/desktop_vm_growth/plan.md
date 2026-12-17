@@ -1,6 +1,6 @@
 # デスクトップの VM がアプリの起動・終了ごとに増える
 
-> 状態: 進行中 | 更新: 2026-12-17 | 漏れではなく上限のある育ち 2 つ (GC 前の約 33KB/回のごみ、Spinel の PolyArray の使い回しのリストが大きい payload を持ち続ける約 +28KB で頭打ち)。直し方 (fork の KEEP_CAP) をユーザに聞く
+> 状態: 進行中 | 更新: 2026-12-17 | 案 A (PolyArray の使い回しは要素 8 個まで) を M2 で入れた。デスクトップの GC 後の値は一定、速さは実アプリで 3% 以内。残りは fork の push、戻るたびの約 33KB のごみの出どころ
 
 ## 目的
 
@@ -27,6 +27,14 @@ star_well を起こして閉じるたびに 20〜40KB 増えた (358KB → 438 �
   (sp_alloc.c) の PolyArray の使い回しのリストが、伸びた payload を持ち続ける (`SP_POLYARR_POOL_KEEP_CAP 64`) ため
 - 直し方の候補は fork (kishima/spinel の fmrb-ext) の変更になる (spinel_rt は写しで手で直さない): KEEP_CAP を 8 に (sim で
   一定に収まり、起動直後も 8〜24KB 小さい) / 入れるときに payload を返す / 何もしない
+
+## M2 で決まったこと (2026-12-17、report/m2.md)
+
+- ユーザの決定: 速さに問題がなければ案 A。fork (fmrb-ext-gc 2de6fb41c1、fmrb-ext も同じ所へ) で `SP_POLYARR_POOL_KEEP_CAP` を
+  `SP_POLYARR_INLINE` (8) に。fmruby-core に取り込み (77211701)
+- 速さ: デスクトップのランチャー -0.6%、エディタの描画 +1.2% (どちらも揺れの中)。配列を作って捨てるだけの最悪のベンチは +55%
+- メモリ: デスクトップの GC 後の値は 12 回で幅 208 バイトに収まる。起動直後も kernel 約 -17KB
+- regress:run の基準を更新 (bd3e85ef)。この変更と関係のない +0.5〜1.4KB (Kamon・MML・Lua tour ほか) も基準に入った
 
 ## 未確定事項
 
