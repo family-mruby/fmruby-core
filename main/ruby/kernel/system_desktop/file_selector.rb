@@ -149,12 +149,8 @@ module FileSelectorMixin
     x = @fsel_x
     y = @fsel_y
 
-    # Window
-    @gfx.fill_rect(x, y, fsel_w, fsel_h, FSEL_BG)
-    @gfx.draw_rect(x, y, fsel_w, fsel_h, FmrbConst::THEME_BORDER)
-
-    # Title bar
-    @gfx.fill_rect(x + 1, y + 1, fsel_w - 2, FSEL_TITLE_H - 1, FSEL_TITLE_BG)
+    # Window and title bar, rounded like an app's window
+    draw_panel_frame(x, y, fsel_w, fsel_h, FSEL_TITLE_H, FSEL_BG, FSEL_TITLE_BG)
     # The dialog does two jobs and looked like one: the title said "Open" while
     # the Save button and the name field sat below it.
     verb = @file_selector_mode == "save" ? "Save" : "Open"

@@ -1691,9 +1691,13 @@ class SystemDesktopApp < FmrbApp
     send_message(FmrbConst::PROC_ID_KERNEL, FmrbConst::MSG_TYPE_APP_CONTROL, data)
   end
 
+  # What the compositor takes in one list (FMRB_LINK_MAX_COMPOSITE_REGIONS).
+  MAX_COMPOSITE_REGIONS = 8
+
   # Rebuild the desktop canvas composite region list from the current UI
   # state. Called after every open_*/close_* (paired with notify_overlay_state).
-  # Sends one opaque region per visible UI element; everything else on the
+  # Sends one opaque region per visible UI element (three for a rounded
+  # panel, round_panel_regions); everything else on the
   # canvas is left as color-key 0x01 and skipped by the compositor.
   #
   # The fmgr right-click context menu is positioned inside the file manager
@@ -1732,12 +1736,11 @@ class SystemDesktopApp < FmrbApp
       regions << { dst_x: dropdown_x, dst_y: DROPDOWN_Y, w: DROPDOWN_W, h: dropdown_h, transparent: false }
     end
     if @launcher_open
-      regions << { dst_x: @launcher_x, dst_y: @launcher_y,
-                   w: @lnc_w, h: @lnc_h, transparent: false }
+      round_panel_regions(regions, @launcher_x, @launcher_y, @lnc_w, @lnc_h)
     end
     if @file_selector_open
-      regions << { dst_x: @fsel_x, dst_y: @fsel_y,
-                   w: FileSelectorMixin::FSEL_W, h: FileSelectorMixin::FSEL_H, transparent: false }
+      round_panel_regions(regions, @fsel_x, @fsel_y,
+                          FileSelectorMixin::FSEL_W, FileSelectorMixin::FSEL_H)
     end
     if @file_manager_open
       regions << { dst_x: @fmgr_x, dst_y: @fmgr_y,
@@ -1782,7 +1785,51 @@ class SystemDesktopApp < FmrbApp
 
     window_menu_regions(regions)
     notice_regions(regions)
+    # More than the compositor takes (FMRB_LINK_MAX_COMPOSITE_REGIONS) would
+    # be cut off there, and what is cut off is not shown at all: fall back
+    # to the whole canvas, colour-keyed, which shows everything.
+    if regions.size > MAX_COMPOSITE_REGIONS
+      @gfx.set_composite_regions(nil)
+      return
+    end
     @gfx.set_composite_regions(regions)
+  end
+
+  # A panel the desktop draws with rounded corners (draw_panel_frame), as
+  # three regions: the CORNER_R rows at the top and at the bottom compare
+  # against the colour key, so the wallpaper shows outside the arcs, and
+  # the middle is copied as it is. Per-pixel work on 2 * CORNER_R rows only.
+  def round_panel_regions(regions, x, y, w, h)
+    c = FmrbApp::CORNER_R
+    regions << { dst_x: x, dst_y: y, w: w, h: c, transparent: true }
+    regions << { dst_x: x, dst_y: y + c, w: w, h: h - 2 * c, transparent: false }
+    regions << { dst_x: x, dst_y: y + h - c, w: w, h: c, transparent: true }
+    nil
+  end
+
+  # A desktop panel (the launcher, the file selector) framed the way an
+  # app's window is (fmrb-app.rb _build_frame_block): a title bar with
+  # rounded top corners, the rounded border over it, and the five pixels
+  # outside each r=4 arc put back to the colour key (the corner clear block).
+  def draw_panel_frame(x, y, w, h, title_h, bg, title_bg)
+    c = FmrbApp::CORNER_R
+    g = @gfx
+    g.fill_rect(x, y, w, h, bg)
+    g.fill_round_rect(x, y, w, title_h, c, title_bg)
+    g.fill_rect(x, y + c, w, title_h - c, title_bg)
+    g.draw_round_rect(x, y, w, h, c, FmrbConst::THEME_BORDER)
+    t = FmrbApp::TRANSPARENT_COLOR
+    r = x + w - 1
+    b = y + h - 1
+    g.draw_line(x,     y,     x + 2, y,     t)
+    g.draw_line(x,     y + 1, x,     y + 2, t)
+    g.draw_line(r - 2, y,     r,     y,     t)
+    g.draw_line(r,     y + 1, r,     y + 2, t)
+    g.draw_line(x,     b - 2, x,     b,     t)
+    g.draw_line(x + 1, b,     x + 2, b,     t)
+    g.draw_line(r,     b - 2, r,     b,     t)
+    g.draw_line(r - 2, b,     r - 1, b,     t)
+    nil
   end
 
   # FmrbUI's bg_painter: paint the ground where a widget used to be.

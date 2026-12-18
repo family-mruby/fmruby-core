@@ -890,8 +890,11 @@ module LauncherMixin
     content_y = @launcher_y + LAUNCHER_TOP_H
     # Clear the content area: cell labels draw transparently, so stale
     # glyphs must be wiped before repainting over them.
+    # Down to the corner rows only: below them is the bottom-left arc of the
+    # rounded frame, and nothing in the cells reaches there (the last row
+    # ends a pad above the bottom).
     @gfx.fill_rect(x + 1, content_y, @lnc_w - sb_w - 2,
-                   @lnc_h - LAUNCHER_TOP_H - 1, LAUNCHER_BG)
+                   @lnc_h - LAUNCHER_TOP_H - FmrbApp::CORNER_R, LAUNCHER_BG)
     draw_launcher_cells
     update_scrollbar_thumb
     @gfx.present
@@ -907,7 +910,7 @@ module LauncherMixin
     vis = launcher_visible_rows
     return if total <= vis
     bar_y = @launcher_y + LAUNCHER_TOP_H
-    bar_h = @lnc_h - LAUNCHER_TOP_H
+    bar_h = launcher_bar_h
     w = @lnc_w - 1
     sb_w = FmrbApp::SCROLLBAR_W
     btn_h = FmrbApp::SCROLLBAR_BTN_H
@@ -928,17 +931,25 @@ module LauncherMixin
   def draw_launcher_frame
     x = @launcher_x
     y = @launcher_y
-    @gfx.fill_rect(x, y, @lnc_w, @lnc_h, LAUNCHER_BG)
-    @gfx.draw_rect(x, y, @lnc_w, @lnc_h, FmrbConst::THEME_BORDER)
-    @gfx.fill_rect(x + 1, y + 1, @lnc_w - 2, LAUNCHER_TITLE_H - 1, LAUNCHER_TITLE_BG)
+    # Rounded like an app's window; the corners outside the arcs are the
+    # colour key, and update_composite_regions lets the wallpaper through.
+    draw_panel_frame(x, y, @lnc_w, @lnc_h, LAUNCHER_TITLE_H, LAUNCHER_BG,
+                     LAUNCHER_TITLE_BG)
     title = @lnc_linux ? "#{FmrbI18n.t(:launcher)} / Linux" : FmrbI18n.t(:launcher)
     @gfx.draw_text(x + 4, y + 3, title, FmrbConst::THEME_TEXT_LIGHT, LAUNCHER_TITLE_BG, mixed: true)
     draw_launcher_tabs
     bar_y = y + LAUNCHER_TOP_H
-    bar_h = @lnc_h - LAUNCHER_TOP_H
+    bar_h = launcher_bar_h
+    bar_x = x + @lnc_w - 1 - LNC_SB_W
     # The launcher is a grid, but it scrolls by row, so the bar sees the same
     # three integers everything else does.
-    @ui.move(:lnc_sb, x + @lnc_w - 1 - LNC_SB_W, bar_y, LNC_SB_W, bar_h)
+    @ui.move(:lnc_sb, bar_x, bar_y, LNC_SB_W, bar_h)
+    # The bar stops above the bottom-right arc; its left line goes on down
+    # to the border, so the bar does not look open at the bottom.
+    if launcher_total_rows > launcher_visible_rows
+      @gfx.draw_line(bar_x, bar_y + bar_h, bar_x, y + @lnc_h - 2,
+                     FmrbConst::THEME_BORDER)
+    end
     @ui.set_range(:lnc_sb, launcher_total_rows, launcher_visible_rows)
     @ui.set_value(:lnc_sb, @launcher_scroll)
     @ui.set_visible(:lnc_sb, true)
@@ -951,6 +962,13 @@ module LauncherMixin
   end
 
   LNC_SB_W = 10
+
+  # The scrollbar runs from under the tabs to just above the rows of the
+  # bottom-right arc (the arc is inside the border, and the bar's ground
+  # would paint over it).
+  def launcher_bar_h
+    @lnc_h - LAUNCHER_TOP_H - FmrbApp::CORNER_R + 1
+  end
   # The close button's hit square ends 2 px from the frame and starts 12 px
   # in. The Reload icon sits left of it with the same 5 px hit square around
   # its centre, 2 px clear of the close button's.

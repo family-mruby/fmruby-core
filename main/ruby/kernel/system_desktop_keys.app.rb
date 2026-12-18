@@ -145,6 +145,16 @@ class KeysDesktopApp < FmrbApp
   def fsel_w; @window_width; end
   def fsel_h; @window_height - BAR_H; end
 
+  # The file selector's frame (file_selector.rb). Square here: it fills the
+  # area under the bar like a full-screen app, which has no rounded corners
+  # either. The mouse desktop rounds its windows (system_desktop.app.rb).
+  def draw_panel_frame(x, y, w, h, title_h, bg, title_bg)
+    @gfx.fill_rect(x, y, w, h, bg)
+    @gfx.draw_rect(x, y, w, h, FmrbConst::THEME_BORDER)
+    @gfx.fill_rect(x + 1, y + 1, w - 2, title_h - 1, title_bg)
+    nil
+  end
+
   # Nothing of these on this desktop; the shared panels close them on open.
   def close_launcher; nil; end
   def close_dropdown; nil; end
