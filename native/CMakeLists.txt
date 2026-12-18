@@ -19,6 +19,18 @@ project(fmruby_native C CXX)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 
+# The packaged program must not carry the path of the PC that built it:
+# __FILE__ (asserts, logs) would otherwise be absolute, user name included.
+# Paths below this checkout come out as fmruby-core/... The package is built
+# in a container that sees the checkout at another place, while the Spinel
+# programs are generated on the host and name the host's place in their
+# #line directives: rake native:cross passes that one as FMRB_HOST_ROOT.
+get_filename_component(FMRB_SRC_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+add_compile_options("-ffile-prefix-map=${FMRB_SRC_ROOT}=fmruby-core")
+if(FMRB_HOST_ROOT AND NOT FMRB_HOST_ROOT STREQUAL FMRB_SRC_ROOT)
+  add_compile_options("-ffile-prefix-map=${FMRB_HOST_ROOT}=fmruby-core")
+endif()
+
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE RelWithDebInfo)
 endif()

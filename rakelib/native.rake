@@ -72,7 +72,7 @@ def native_regen_apps_mrb!
     combined = File.join(dir, "mrb", "#{name}_combined.rb")
     map = File.join(dir, "mrb", "#{name}_combined.map.json")
     sh "python3 #{gen} #{combined} #{map} #{(mixins + [rb, HOSTED_AUTOSTART_RB]).join(' ')}"
-    sh "#{mrbc} -g -B#{name}_irep -o#{out_c} #{combined}"
+    hosted_mrbc!(mrbc, name, out_c, combined)
     puts "native:mrb: #{name} rebuilt"
   end
 end
@@ -444,7 +444,8 @@ namespace :native do
       cmake -S native -B #{rel}/cmake #{toolchain} -DCMAKE_BUILD_TYPE=RelWithDebInfo \
         #{native_engine_defines} -DNATIVE_PACKAGE=ON \
         -DNATIVE_PACKAGE_DATA_REL=#{lay[:data_rel]} '-DNATIVE_LAUNCHERS=#{launchers}' \
-        -DFMRB_HOSTED_MRUBY_DIR=/src/#{rel}/mruby/family-mruby-native
+        -DFMRB_HOSTED_MRUBY_DIR=/src/#{rel}/mruby/family-mruby-native \
+        -DFMRB_HOST_ROOT=#{ROOT_DIR}
       cmake --build #{rel}/cmake -j#{ENV['JOBS'] || 8} --target #{targets.join(' ')}
       file #{rel}/cmake/fmruby-native
     SH
@@ -743,7 +744,8 @@ namespace :native do
                     "MRUBY_CONFIG" => "/src/lib/upstream/family_mruby_native.rb" }, arch: "amd64")
     native_docker(<<~SH, {}, arch: "amd64")
       cmake -S native -B #{crel} -DCMAKE_BUILD_TYPE=RelWithDebInfo #{native_engine_defines} \
-        -DFMRB_HOSTED_MRUBY_DIR=/src/#{rel}/mruby/family-mruby-native
+        -DFMRB_HOSTED_MRUBY_DIR=/src/#{rel}/mruby/family-mruby-native \
+        -DFMRB_HOST_ROOT=#{ROOT_DIR}
       cmake --build #{crel} -j#{ENV['JOBS'] || 8} --target fmruby-native
     SH
     puts "native:wl: #{native_wl_binary}"
