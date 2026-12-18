@@ -14,7 +14,8 @@
  * Also here, for the fmrb runtime: mrb_get_estalloc_stats and
  * mrb_get_estalloc_usage (a given VM's figures, read from any task) and
  * picorb_abi_mrb_state_size (the rake/CMake sizeof(mrb_state) check), and
- * the trim of the method tables after mrb_open (trim_method_tables).
+ * the trim of the method tables after mrb_open (trim_method_tables) and after
+ * a gem initialized on demand (mrb_fmrb_trim_method_tables).
  *
  * Whole-file copy: refresh it when the picoruby submodule moves.
  */
@@ -103,6 +104,16 @@ mrb_open_with_custom_alloc(void *mem, size_t bytes)
     mrb_gc_each_live_object(mrb, trim_method_tables, NULL);
   }
   return mrb;
+}
+
+/* family-mruby: the same trim in a VM that has run, after it initialized a
+ * gem on demand (doc/lazy_gem_init: picoruby-fmrb-app's src/lazy_mrblib.c).
+ * Walks the live objects of the heap as above; safe during an incremental
+ * GC (an object the sweep has not reached yet is told dead from live). */
+void
+mrb_fmrb_trim_method_tables(mrb_state *mrb)
+{
+  mrb_gc_each_live_object(mrb, trim_method_tables, NULL);
 }
 
 void

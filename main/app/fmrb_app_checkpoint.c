@@ -1004,12 +1004,19 @@ static void dump_names(fmrb_app_task_context_t *ctx)
 // takes the baseline as before.
 extern const mrb_checkpoint_table fmrb_checkpoint_table __attribute__((weak));
 
+// picoruby-fmrb-app (src/lazy_mrblib.c)
+void fmrb_lazy_gems_init_all(mrb_state *mrb);
+
 // What a VM set up for checkpoints has before its baseline, beyond what
-// mrb_open made: the gem's Checkpoint module, the C data types it carries and
-// the receiving side's methods. The table maker (tools/ckpt_table/) calls
-// this too, so that its baseline is the one the firmware's VMs take.
+// mrb_open made: every gem the build initializes on demand (doc/lazy_gem_init:
+// the baseline and the table name what an app may use, and both sides of a
+// move have the same gems set up, so the image needs nothing of them), the
+// gem's Checkpoint module, the C data types it carries and the receiving
+// side's methods. The table maker (tools/ckpt_table/) calls this too, so that
+// its baseline is the one the firmware's VMs take.
 void fmrb_app_checkpoint_prepare_vm(mrb_state *mrb)
 {
+    fmrb_lazy_gems_init_all(mrb);
     mrb_checkpoint_open(mrb);
     fmrb_gfx_checkpoint_register(mrb);
     define_receiving_methods(mrb);

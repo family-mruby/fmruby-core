@@ -1,3 +1,33 @@
+# The gems a build leaves out of mrb_open() and initializes in a VM only
+# when an app first names them (mruby #8066, lib/upstream/patch/mruby/
+# mruby-lazy-gem-init.patch; doc/lazy_gem_init). Most apps use none of them,
+# and together they were about half of a small app's VM. The names that set
+# each one up are in picoruby-fmrb-app's src/lazy_mrblib.c; a gem added here
+# needs its names there too. Marked by name for every build that takes this
+# gembox (the devices, the simulation, the native program, the browser build
+# and the checkpoint tables), whichever file adds the gem: the networking and
+# Asterism gems come from the build's own file, picoruby-mbedtls as a
+# dependency.
+FMRB_LAZY_GEMS = %w[
+  picoruby-asterism-zenoh picoruby-asterism picoruby-fmrb-asterism
+  picoruby-midi picoruby-midi-mml picoruby-fmrb-midi
+  picoruby-mbedtls picoruby-socket picoruby-uri picoruby-net-http picoruby-net-websocket
+  picoruby-fmrb-picorabbit picoruby-json
+  picoruby-fmrb-fft picoruby-fmrb-raycast picoruby-fmrb-spinel-hello
+].freeze unless defined?(FMRB_LAZY_GEMS)
+
+unless defined?(FmrbLazyGems)
+  module FmrbLazyGems
+    def lazy_init
+      super || (build.instance_variable_get(:@fmrb_lazy_gems) || []).include?(name)
+    end
+  end
+  MRuby::Gem::Specification.prepend(FmrbLazyGems)
+end
+# self is the build here (MRuby::Build#gembox instance_evals this file; the
+# block below gets a proxy instead)
+instance_variable_set(:@fmrb_lazy_gems, FMRB_LAZY_GEMS)
+
 MRuby::GemBox.new do |conf|
   # Compiler must be included for runtime compilation (sandbox, eval)
   conf.gem core: 'mruby-compiler'

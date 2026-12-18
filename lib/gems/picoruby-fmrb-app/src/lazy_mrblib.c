@@ -1,15 +1,38 @@
-// The mrblib groups a VM loads when it first names one of their constants
-// (mrbgem.rake's lazy_groups): the sprites and the tile maps. Module#const_missing
-// is where a name that is not there arrives from any scope (a constant in a
-// method, Foo::TileMap, Object.const_get), so it loads the group of a name of
-// ours and answers the constant; any other name goes on to mruby's NameError.
+// What a VM sets up only when an app first names it (doc/lazy_gem_init,
+// doc/followups_2026_12 X2):
+//
+// - the gems the build marks lazy_init (lib/upstream/family_mruby.gembox):
+//   left out of mrb_open() and initialized by mrb_gem_init_by_name() when a
+//   name of theirs is first looked up
+// - the mrblib groups of this gem (mrbgem.rake's lazy_groups): the sprites
+//   and the tile maps, loaded from their read-only ireps
+//
+// Module#const_missing is where a name that is not there arrives from any
+// scope (a constant in a method, Foo::TileMap, Object.const_get), so it sets
+// up what the name belongs to and answers the constant; any other name goes
+// on to mruby's NameError. A nested name (Asterism::ROS, MIDI::MML,
+// Fmrb::Fft) is reached through its outer name, which is one of the table's.
 //
 // What an app sees: the constants work as before from the first use on.
-// Before it, defined?(TileMap) is nil and Object.const_defined?(:TileMap)
-// false (no app asks).
+// Before it, defined?(Asterism) is nil (no app asks), and
+// Object.const_defined?(:Asterism) is true: it sets up the gems of a lazy
+// gem's name and answers again (the shell, avatar and the transfer pieces
+// ask that before they use Asterism and MbedTLS). Of the sprite and tile map
+// names it says whether they are loaded, as it did (FmrbApp asks that of
+// SpriteImage when an app is restored, without loading it).
+//
+// One gem is first used through a method: picoruby-json defines to_json for
+// every object (Object includes JSON::GeneratorMethods). Kernel#to_json
+// stands for it until then: it initializes the gem, whose module then comes
+// before Kernel in every object's lookup, and calls the real one.
 
+#include <string.h>
 #include <mruby.h>
+#include <mruby/array.h>
 #include <mruby/class.h>
+#include <mruby/error.h>
+#include <mruby/proc.h>
+#include <mruby/string.h>
 #include <mruby/variable.h>
 #include <mruby/presym.h>
 #include <mruby/internal.h>
@@ -17,6 +40,7 @@
 void fmrb_lazy_mrblib_sprite(mrb_state *mrb);
 void fmrb_lazy_mrblib_tilemap(mrb_state *mrb);
 void fmrb_lazy_mrblib_init(mrb_state *mrb);
+void fmrb_lazy_gems_init_all(mrb_state *mrb);
 
 typedef void (*lazy_loader_t)(mrb_state *mrb);
 
@@ -36,18 +60,129 @@ static lazy_loader_t lazy_loader(mrb_sym name)
     }
 }
 
+// The lazy gems, as their names are in the build. A gem the build does not
+// have (no WiFi, no Asterism) is not found by mrb_gem_init_by_name, and its
+// names stay missing.
+enum {
+    G_ZENOH, G_ASTERISM, G_FMRB_ASTERISM,
+    G_MIDI, G_MIDI_MML, G_FMRB_MIDI,
+    G_MBEDTLS, G_SOCKET, G_URI, G_NET_HTTP, G_NET_WEBSOCKET,
+    G_PICORABBIT, G_JSON, G_FFT, G_RAYCAST, G_SPINEL_HELLO,
+    G_COUNT
+};
+
+static const char *const lazy_gem_names[G_COUNT] = {
+    "picoruby-asterism-zenoh", "picoruby-asterism", "picoruby-fmrb-asterism",
+    "picoruby-midi", "picoruby-midi-mml", "picoruby-fmrb-midi",
+    "picoruby-mbedtls", "picoruby-socket", "picoruby-uri", "picoruby-net-http", "picoruby-net-websocket",
+    "picoruby-fmrb-picorabbit", "picoruby-json", "picoruby-fmrb-fft", "picoruby-fmrb-raycast",
+    "picoruby-fmrb-spinel-hello",
+};
+
+#define GEM(g) (1u << (g))
+
+// The gems a top-level name needs: every gem that defines something under
+// it (Asterism is zenoh's C and asterism's mrblib, Net is net-http's and
+// net-websocket's, Fmrb is three gems' modules). Each gem brings the lazy
+// gems it depends on (asterism brings zenoh, net-http socket and uri).
+static uint32_t lazy_gems_of(mrb_sym name)
+{
+    switch (name) {
+    case MRB_SYM(Asterism):
+        return GEM(G_ZENOH) | GEM(G_ASTERISM);
+    case MRB_SYM(FmrbAsterism):
+        return GEM(G_FMRB_ASTERISM);
+    case MRB_SYM(MIDI):
+        return GEM(G_MIDI) | GEM(G_MIDI_MML) | GEM(G_FMRB_MIDI);
+    case MRB_SYM(FmrbMidi):
+        return GEM(G_FMRB_MIDI);
+    case MRB_SYM(MbedTLS):
+        return GEM(G_MBEDTLS);
+    case MRB_SYM(BasicSocket):
+    case MRB_SYM(Socket):
+    case MRB_SYM(TCPSocket):
+    case MRB_SYM(UDPSocket):
+    case MRB_SYM(TCPServer):
+    case MRB_SYM(SSLSocket):
+    case MRB_SYM(SSLContext):
+    case MRB_SYM(Addrinfo):
+    case MRB_SYM(SocketError):
+    case MRB_SYM(EOFError):
+        return GEM(G_SOCKET);
+    case MRB_SYM(URI):
+        return GEM(G_URI);
+    case MRB_SYM(Net):
+        return GEM(G_NET_HTTP) | GEM(G_NET_WEBSOCKET);
+    case MRB_SYM(PicoRabbit):
+        return GEM(G_PICORABBIT);
+    case MRB_SYM(JSON):
+        return GEM(G_JSON);
+    case MRB_SYM(Fmrb):
+        return GEM(G_FFT) | GEM(G_RAYCAST) | GEM(G_SPINEL_HELLO);
+    case MRB_SYM(FftCore):
+    case MRB_SYM(FftCoreQ15):
+    case MRB_SYM(FftNative):
+        return GEM(G_FFT);
+    case MRB_SYM(RaycastCore):
+    case MRB_SYM(RaycastNative):
+        return GEM(G_RAYCAST);
+    case MRB_SYM(SpinelHelloCore):
+    case MRB_SYM(SpinelHelloNative):
+        return GEM(G_SPINEL_HELLO);
+    default:
+        return 0;
+    }
+}
+
+// picoruby-machine's alloc.c (lib/upstream/patch): the trim of the method
+// tables mrb_open_with_custom_alloc does after the boot's gems. Weak: a build
+// of this gem without that allocator only keeps the tables as they grew.
+void mrb_fmrb_trim_method_tables(mrb_state *mrb) __attribute__((weak));
+
+// How many lazy gems the VM has initialized (mrb_gem_init_by_name's record).
+static mrb_int lazy_gems_done(mrb_state *mrb)
+{
+    mrb_value rec = mrb_obj_iv_get(mrb, (struct RObject *)mrb->object_class, mrb_intern_lit(mrb, "__mrbgems_lazy__"));
+    return mrb_array_p(rec) ? RARRAY_LEN(rec) : 0;
+}
+
+// Initializes the gems of the mask (each once a VM; raises what a gem's
+// initialization raises). FALSE when the build has none of them. A gem
+// grows its classes' method tables by doubling, as at boot: they are trimmed
+// to their size afterwards, as mrb_open's are.
+static mrb_bool lazy_gems_init(mrb_state *mrb, uint32_t gems)
+{
+    mrb_bool any = FALSE;
+    mrb_int before = lazy_gems_done(mrb);
+    for (int g = 0; g < G_COUNT; g++) {
+        if (gems & GEM(g)) {
+            if (mrb_gem_init_by_name(mrb, lazy_gem_names[g])) any = TRUE;
+        }
+    }
+    if (lazy_gems_done(mrb) != before && mrb_fmrb_trim_method_tables) mrb_fmrb_trim_method_tables(mrb);
+    return any;
+}
+
 static mrb_value lazy_const_missing(mrb_state *mrb, mrb_value mod)
 {
     mrb_sym name;
     mrb_get_args(mrb, "n", &name);
+    mrb_value object = mrb_obj_value(mrb->object_class);
     lazy_loader_t load = lazy_loader(name);
-    if (load) {
-        mrb_value object = mrb_obj_value(mrb->object_class);
-        // Loaded once: a name the group defines is in Object from then on,
-        // and only a name gone since (remove_const) comes here again.
+    uint32_t gems = load ? 0 : lazy_gems_of(name);
+    if (load || gems) {
+        // Set up once: a name it defines is in Object from then on, and only
+        // a name gone since (remove_const) comes here again.
         if (!mrb_const_defined_at(mrb, object, name)) {
+            // The loading runs over this frame's registers (keep_call):
+            // the receiver is held for the NameError below
+            mrb_gc_protect(mrb, mod);
             int ai = mrb_gc_arena_save(mrb);
-            load(mrb);
+            if (load) {
+                load(mrb);
+            } else {
+                lazy_gems_init(mrb, gems);
+            }
             mrb_gc_arena_restore(mrb, ai);
         }
         if (mrb_const_defined_at(mrb, object, name)) {
@@ -59,8 +194,111 @@ static mrb_value lazy_const_missing(mrb_state *mrb, mrb_value mod)
     return mrb_const_missing(mrb, mod, name);
 }
 
+// The first name of a const_defined? argument (a Symbol, or a String path
+// "A::B", "::A::B"), when it is a lazy gem's: the gems it needs, else 0.
+static uint32_t lazy_gems_of_path(mrb_state *mrb, mrb_value path)
+{
+    if (mrb_symbol_p(path)) return lazy_gems_of(mrb_symbol(path));
+    if (!mrb_string_p(path)) return 0;
+    const char *p = RSTRING_PTR(path);
+    mrb_int len = RSTRING_LEN(path);
+    if (len >= 2 && p[0] == ':' && p[1] == ':') {
+        p += 2;
+        len -= 2;
+    }
+    mrb_int n = 0;
+    while (n < len && p[n] != ':') n++;
+    // A name no symbol has yet is no name of the table
+    mrb_sym sym = mrb_intern_check(mrb, p, n);
+    return sym ? lazy_gems_of(sym) : 0;
+}
+
+// A gem's initialization runs its mrblib on the frame of the C method that
+// asked for it (mrb_load_proc), over that frame's registers: the receiver
+// and the arguments there are neither readable afterwards nor kept from the
+// GC meanwhile. A method that needs them after the initialization takes them
+// out first, into an Array the GC arena holds: [receiver, block, args...].
+static mrb_value keep_call(mrb_state *mrb, mrb_value self, mrb_value blk, mrb_int argc, const mrb_value *argv)
+{
+    mrb_value keep = mrb_ary_new_capa(mrb, argc + 2);
+    mrb_ary_push(mrb, keep, self);
+    mrb_ary_push(mrb, keep, blk);
+    for (mrb_int i = 0; i < argc; i++) mrb_ary_push(mrb, keep, argv[i]);
+    return keep;
+}
+
+#define KEPT_ARGC(keep) (RARRAY_LEN(keep) - 2)
+#define KEPT_ARGV(keep) (RARRAY_PTR(keep) + 2)
+
+// Module#const_defined?: mruby's (kept as __const_defined_at_boot?), and
+// when it says false of a lazy gem's name that would be looked up in
+// Object, the gems are set up and it is asked again.
+static mrb_value lazy_const_defined(mrb_state *mrb, mrb_value mod)
+{
+    const mrb_value *argv;
+    mrb_int argc;
+    mrb_get_args(mrb, "*", &argv, &argc);
+    mrb_sym orig = MRB_SYM_Q(__const_defined_at_boot);
+    mrb_value r = mrb_funcall_argv(mrb, mod, orig, argc, argv);
+    if (mrb_test(r) || argc < 1) return r;
+    mrb_bool inherit = argc < 2 || mrb_test(argv[1]);
+    if (!inherit && mrb_obj_ptr(mod) != (struct RObject *)mrb->object_class) return r;
+    uint32_t gems = lazy_gems_of_path(mrb, argv[0]);
+    if (!gems) return r;
+    mrb_value keep = keep_call(mrb, mod, mrb_nil_value(), argc, argv);
+    int ai = mrb_gc_arena_save(mrb);
+    mrb_bool any = lazy_gems_init(mrb, gems);
+    mrb_gc_arena_restore(mrb, ai);
+    if (!any) return r;
+    return mrb_funcall_argv(mrb, RARRAY_PTR(keep)[0], orig, KEPT_ARGC(keep), KEPT_ARGV(keep));
+}
+
+// Kernel#to_json until picoruby-json is initialized (see the top).
+static mrb_value lazy_to_json(mrb_state *mrb, mrb_value self)
+{
+    const mrb_value *argv;
+    mrb_int argc;
+    mrb_value blk;
+    mrb_get_args(mrb, "*&", &argv, &argc, &blk);
+    mrb_value keep = keep_call(mrb, self, blk, argc, argv);
+    lazy_gems_init(mrb, GEM(G_JSON));
+    self = RARRAY_PTR(keep)[0];
+    blk = RARRAY_PTR(keep)[1];
+    // The gem's to_json comes first now; this one again would loop
+    struct RClass *c = mrb_class(mrb, self);
+    mrb_method_t m = mrb_method_search_vm(mrb, &c, MRB_SYM(to_json));
+    if (MRB_METHOD_UNDEF_P(m) || (MRB_METHOD_CFUNC_P(m) && MRB_METHOD_CFUNC(m) == lazy_to_json)) {
+        mrb_raisef(mrb, E_NOMETHOD_ERROR, "undefined method 'to_json' for %T", self);
+    }
+    return mrb_funcall_with_block(mrb, self, MRB_SYM(to_json), KEPT_ARGC(keep), KEPT_ARGV(keep), blk);
+}
+
+static mrb_value init_all_body(mrb_state *mrb, void *ud)
+{
+    (void)ud;
+    lazy_gems_init(mrb, (1u << G_COUNT) - 1);
+    return mrb_nil_value();
+}
+
+// Every lazy gem of the build, now: for a VM set up for checkpoints, whose
+// baseline (and the build's checkpoint table, made the same way) has to hold
+// what any app may use (main/app/fmrb_app_checkpoint.c). An error is left in
+// mrb->exc, as mrb_open() leaves one of a gem's initialization.
+void fmrb_lazy_gems_init_all(mrb_state *mrb)
+{
+    mrb_bool error = FALSE;
+    mrb_value r = mrb_protect_error(mrb, init_all_body, NULL, &error);
+    if (error) mrb->exc = mrb_obj_ptr(r);
+}
+
 void fmrb_lazy_mrblib_init(mrb_state *mrb)
 {
-    mrb_define_method_id(mrb, mrb->module_class, MRB_SYM(const_missing), lazy_const_missing,
-                         MRB_ARGS_REQ(1));
+    struct RClass *module = mrb->module_class;
+    mrb_define_method_id(mrb, module, MRB_SYM(const_missing), lazy_const_missing, MRB_ARGS_REQ(1));
+    mrb_alias_method(mrb, module, MRB_SYM_Q(__const_defined_at_boot), MRB_SYM_Q(const_defined));
+    mrb_define_method_id(mrb, module, MRB_SYM_Q(const_defined), lazy_const_defined, MRB_ARGS_ARG(1, 1));
+    // Only while JSON is lazy: an eager one has included its module by now
+    if (!mrb_const_defined_at(mrb, mrb_obj_value(mrb->object_class), MRB_SYM(JSON))) {
+        mrb_define_method_id(mrb, mrb->kernel_module, MRB_SYM(to_json), lazy_to_json, MRB_ARGS_ANY());
+    }
 }

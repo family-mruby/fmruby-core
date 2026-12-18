@@ -169,6 +169,12 @@ int main(int argc, char **argv)
     }
     if (strcmp(argv[1], "--measure") == 0) return measure(mrb);
     fmrb_app_checkpoint_prepare_vm(mrb);
+    // The same for a gem it initializes on demand (doc/lazy_gem_init)
+    if (mrb->exc) {
+        mrb_print_error(mrb);
+        fprintf(stderr, "ckpt_table_gen: initializing the lazy gems raised\n");
+        return 1;
+    }
     mrb_checkpoint_prepare_table(mrb);
     mrb_checkpoint_baseline(mrb);
     FILE *out = fopen(argv[1], "w");
