@@ -317,12 +317,16 @@ task :setup do
   #   MRB_OPSYM(errinfo), so an irep symbol table with `$!` stays const
   #   (doc/picoruby_sync/report/y3.md). Goes with mruby-compiler-cdump.patch;
   #   drop the two once upstream mruby names `$!` itself.
+  # - mruby-lazy-gem-init.patch: mruby/mruby#8066, a gem with lazy_init is
+  #   left out of mrb_open() and initialized by mrb_gem_init_by_name()
+  #   (doc/lazy_gem_init/plan.md). Drop it once the submodule has the PR.
   setup_overlay "lib/upstream/patch/picoruby-mruby", "#{mrbgem_path}/picoruby-mruby"
   setup_patch "lib/upstream/patch/mruby/picoruby-mruby.patch", picoruby_dir
   setup_patch "lib/upstream/patch/mruby/mruby-core.patch", mruby_dir
   setup_patch "lib/upstream/patch/mruby/mruby-task.patch", mruby_dir
   setup_patch "lib/upstream/patch/mruby/mruby-dir.patch", mruby_dir
   setup_patch "lib/upstream/patch/mruby/mruby-presym.patch", mruby_dir
+  setup_patch "lib/upstream/patch/mruby/mruby-lazy-gem-init.patch", mruby_dir
 
   # littleFS: no component on the Linux target
   setup_patch "lib/upstream/patch/esp_littlefs/CMakeLists.patch", "components/esp_littlefs"
