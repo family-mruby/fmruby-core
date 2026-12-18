@@ -682,26 +682,51 @@ class FmrbUI
   class Scrollbar < Widget
     BTN_H = 10       # arrow button height, top and bottom
     MIN_THUMB = 6
+    THUMB_R = 3      # corner radius of the thumb
+    # No corner to keep free: further than any user area reaches.
+    NO_CORNER = 0x3fffffff
 
     attr_reader :value, :total, :visible_count
 
-    def initialize(id, x, y, w, h, total, visible, scroll, gfx, text_size)
+    # corner_x, corner_y: where the window's resize corner starts in the
+    # user area (FmrbUI passes area - resize_corner), NO_CORNER when the
+    # window has none. A bar that runs into that square is drawn and hit
+    # only above it, so the frame's resize mark shows and the kernel's
+    # resize grab is not under the down arrow.
+    def initialize(id, x, y, w, h, total, visible, scroll, corner_x, corner_y,
+                   gfx, text_size)
       super(id, x, y, w, h, text_size)
       @total = total
       @visible_count = visible
       @value = clamp(scroll)
       @dir = 0
+      @corner_x = corner_x
+      @corner_y = corner_y
+      @bh = h
+      relayout
+    end
+
+    # The height the bar uses: all of h, or what is left above the resize
+    # corner when the bar reaches into it. An app that already stopped the
+    # bar above the corner (the log viewer) is not cut a second time.
+    def relayout
+      bh = @h
+      if @x + @w > @corner_x && @y + @h > @corner_y && @corner_y > @y
+        bh = @corner_y - @y
+      end
+      @bh = bh
+      nil
     end
 
     # Nothing to show while everything fits, and nothing to click either --
     # the list underneath should get the event.
     def active?
-      @total > @visible_count && @h > BTN_H * 2 + 4
+      @total > @visible_count && @bh > BTN_H * 2 + 4
     end
 
     def hit?(px, py)
       return false unless active?
-      super(px, py)
+      px >= @x && px < @x + @w && py >= @y && py < @y + @bh
     end
 
     def fires_on_press?; true; end
@@ -743,20 +768,22 @@ class FmrbUI
       set_value(@value + @dir)
     end
 
+    # One line on the left, two filled arrows and a rounded thumb, with no
+    # boxes: a box's right edge sat next to the window border and read as a
+    # two-pixel line. The square cut off for the resize corner is left to
+    # the frame. The whole bar is repainted, so nothing of the old look or
+    # the old thumb position stays behind.
     def draw_widget(gfx)
       unless active?
-        gfx.fill_rect(@x, @y, @w, @h, @bg)
+        gfx.fill_rect(@x, @y, @w, @bh, @bg)
         return nil
       end
-      gfx.draw_line(@x, @y, @x, @y + @h - 1, C_BORDER)
+      bh = @bh
+      gfx.fill_rect(@x + 1, @y, @w - 1, bh, @bg)
+      gfx.draw_line(@x, @y, @x, @y + bh - 1, C_BORDER)
       draw_arrow(gfx, @y, true, @dir < 0)
-      draw_arrow(gfx, @y + @h - BTN_H, false, @dir > 0)
-      ty = track_y
-      th = track_h
-      gfx.fill_rect(@x + 1, ty, @w - 1, th, @bg)
-      hh = thumb_h
-      gfx.fill_rect(@x + 2, thumb_y, @w - 4, hh, C_BUTTON)
-      gfx.draw_rect(@x + 2, thumb_y, @w - 4, hh, C_BORDER)
+      draw_arrow(gfx, @y + bh - BTN_H, false, @dir > 0)
+      FmrbUI.draw_scroll_thumb(gfx, @x, @w, thumb_y, thumb_h)
       nil
     end
 
@@ -772,7 +799,7 @@ class FmrbUI
     end
 
     private def track_y; @y + BTN_H; end
-    private def track_h; @h - BTN_H * 2; end
+    private def track_h; @bh - BTN_H * 2; end
 
     private def thumb_h
       t = track_h * @visible_count / @total
@@ -788,7 +815,7 @@ class FmrbUI
     # Above the thumb scrolls up, below it scrolls down, same as the arrows.
     private def press_dir(py)
       return -1 if py < track_y
-      return 1 if py >= @y + @h - BTN_H
+      return 1 if py >= @y + @bh - BTN_H
       ty = thumb_y
       return -1 if py < ty
       return 1 if py >= ty + thumb_h
@@ -798,23 +825,31 @@ class FmrbUI
     # Held arrows fill with the highlight, not with C_TEXT_LIGHT: the app's
     # background is usually the theme's window colour, which IS C_TEXT_LIGHT,
     # and an arrow that goes from white to white says nothing. The highlight
-    # reads against a light background and a dark one both.
+    # reads against a light background and a dark one both. Only the button's
+    # area right of the line is filled; the line stays.
     private def draw_arrow(gfx, ay, up, pressed)
-      bg = pressed ? C_HIGHLIGHT : @bg
-      gfx.fill_rect(@x, ay, @w, BTN_H, bg)
-      gfx.draw_rect(@x, ay, @w, BTN_H, C_BORDER)
-      cx = @x + @w / 2
+      gfx.fill_rect(@x + 1, ay, @w - 1, BTN_H, C_HIGHLIGHT) if pressed
+      cx = @x + 1 + (@w - 1) / 2
       if up
-        gfx.draw_line(cx, ay + 2, cx - 3, ay + 7, C_BORDER)
-        gfx.draw_line(cx, ay + 2, cx + 3, ay + 7, C_BORDER)
-        gfx.draw_line(cx - 3, ay + 7, cx + 3, ay + 7, C_BORDER)
+        gfx.fill_triangle(cx, ay + 2, cx - 3, ay + 6, cx + 3, ay + 6, C_BORDER)
       else
-        gfx.draw_line(cx, ay + 7, cx - 3, ay + 2, C_BORDER)
-        gfx.draw_line(cx, ay + 7, cx + 3, ay + 2, C_BORDER)
-        gfx.draw_line(cx - 3, ay + 2, cx + 3, ay + 2, C_BORDER)
+        gfx.fill_triangle(cx, ay + 7, cx - 3, ay + 3, cx + 3, ay + 3, C_BORDER)
       end
       nil
     end
+  end
+
+  # The thumb of a scrollbar whose left line is at x and which is w wide:
+  # a rounded fill with no outline, one pixel clear of the line and of the
+  # right edge. A class method so the desktop's thumb-only fast path
+  # (launcher) draws exactly what the widget draws.
+  def self.draw_scroll_thumb(gfx, x, w, ty, th)
+    tw = w - 3
+    r = Scrollbar::THUMB_R
+    r = tw / 2 if r > tw / 2
+    r = th / 2 if r > th / 2
+    gfx.fill_round_rect(x + 2, ty, tw, th, r, C_BORDER)
+    nil
   end
 
   # One line of typed text. Clicking it takes the focus; typing goes to
@@ -1102,6 +1137,9 @@ class FmrbUI
     # used to just draw somewhere wrong and say nothing.
     @area_w = app.user_area_width
     @area_h = app.user_area_height
+    # The resize corner a scrollbar keeps clear of (Scrollbar#relayout).
+    # Read once: an app whose window resizes builds its FmrbUI again.
+    @corner = app.resize_corner
     @widgets = []
     @pressed = nil
     @focus = nil
@@ -1151,9 +1189,16 @@ class FmrbUI
   end
 
   # x, y, w, h are the bar itself. Ten pixels wide is what the rest of the
-  # system uses.
+  # system uses. In a resizable window the bar stops short of the resize
+  # corner by itself when it reaches it (Scrollbar#relayout).
   def scrollbar(id, x, y, w, h, total, visible, scroll = 0)
-    add(Scrollbar.new(id, x, y, w, h, total, visible, scroll,
+    cx = Scrollbar::NO_CORNER
+    cy = Scrollbar::NO_CORNER
+    if @corner > 0
+      cx = @area_w - @corner
+      cy = @area_h - @corner
+    end
+    add(Scrollbar.new(id, x, y, w, h, total, visible, scroll, cx, cy,
                       @gfx, @ts))
   end
 

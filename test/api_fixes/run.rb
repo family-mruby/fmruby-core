@@ -325,6 +325,7 @@ class StubApp
   def gfx = (@gfx ||= StubGfx.new)
   def user_area_width = 320
   def user_area_height = 200
+  def resize_corner = 0
   def attach_ui(_ui) = nil
 end
 

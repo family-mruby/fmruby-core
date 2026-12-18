@@ -466,14 +466,62 @@ sb.set_range(50, 10)
 g10.log.clear
 sb.dirty = true
 ui10.flush
-check("the bar draws arrows and a thumb", g10.count(:fill) >= 3 && g10.count(:line) >= 7, true)
+check("the bar draws two arrows and a thumb",
+      [g10.count(:tri), g10.count(:rrect), g10.count(:line), g10.count(:rect)], [2, 1, 1, 0])
+# The thumb keeps one pixel clear on both sides: the line is at x 1 (user
+# area 0), the track is x 2..10, the thumb x 3..9.
+check("the thumb is centred inside the line",
+      g10.log.find { |e| e[0] == :rrect }.values_at(1, 3, 5), [3, 7, 3])
+check("the arrows are centred on it too",
+      g10.log.select { |e| e[0] == :tri }.map { |e| e[1] }, [6, 6])
 sb.set_range(5, 10)
 g10.log.clear
 sb.dirty = true
 ui10.flush
 check("and only the background when it fits", g10.count(:fill), 1)
-check("with no arrows", g10.count(:line), 0)
+check("with no arrows", g10.count(:line) + g10.count(:tri), 0)
 sb.set_range(50, 10)
+
+# A held arrow lights the button right of the line, not the line itself.
+g10.log.clear
+ui10.handle(ev(:mouse_down, 5, 105))
+ui10.flush
+check("a held arrow lights right of the line",
+      g10.log.include?([:fill, 2, 101, 9, 10, FmrbConst::THEME_HIGHLIGHT]), true)
+ui10.handle(ev(:mouse_up, 5, 105))
+
+# In a resizable window a bar that runs into the bottom-right corner stops
+# above it (the resize mark and the kernel's grab are there); one the app
+# already stopped short is not cut again. FakeApp 320x240 at (1, 11): the
+# user area is 318x228, the corner 9, so it starts at (309, 219).
+gc = FakeGfx.new(1)
+appc = FakeApp.new(gc)
+appc.resize_corner = 9
+uic = FmrbUI.new(appc)
+full = uic.scrollbar(:full, 308, 0, 10, 228, 50, 10)
+short = uic.scrollbar(:short, 308, 0, 10, 219, 50, 10)
+left = uic.scrollbar(:left, 0, 0, 10, 228, 50, 10)
+uic.flush
+downs = gc.log.select { |e| e[0] == :tri && e[2] > e[4] }.map { |e| [e[1], e[2]] }
+check("the down arrow sits above the corner, once cut",
+      downs, [[314, 11 + 219 - 3], [314, 11 + 219 - 3], [6, 11 + 228 - 3]])
+check("nothing is drawn in the corner",
+      gc.log.any? { |e| e[1].is_a?(Integer) && e[1] >= 310 && e[2].is_a?(Integer) && e[2] >= 230 && e[0] != :present }, false)
+# Presses, on a bar of its own (the three above overlap). Window y 230 is
+# user y 219, the first row of the corner.
+appp = FakeApp.new(FakeGfx.new(1))
+appp.resize_corner = 9
+uicp = FmrbUI.new(appp)
+barp = uicp.scrollbar(:sb, 308, 0, 10, 228, 50, 10)
+check("a press in the corner is not the bar's", uicp.handle(ev(:mouse_down, 313, 235)), nil)
+check("nor held", barp.direction, 0)
+uicp.handle(ev(:mouse_up, 313, 235))
+check("the arrow above it is", (uicp.handle(ev(:mouse_down, 313, 225)); barp.direction), 1)
+uicp.handle(ev(:mouse_up, 313, 225))
+check("a fixed window keeps the whole height",
+      (gf = FakeGfx.new(1); uf = FmrbUI.new(FakeApp.new(gf));
+       uf.scrollbar(:sb, 308, 0, 10, 228, 50, 10); uf.flush;
+       gf.log.select { |e| e[0] == :tri }.map { |e| e[2] }.max), 11 + 228 - 3)
 
 # One click is one step. The release must not act again: the press already
 # did, and doing both scrolled twice per click.

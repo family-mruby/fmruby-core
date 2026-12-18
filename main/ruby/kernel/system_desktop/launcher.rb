@@ -898,9 +898,10 @@ module LauncherMixin
   end
 
   # Thumb-only scrollbar update for the scroll path. Mirrors the geometry
-  # of the framework's draw_scrollbar / _build_scrollbar_block (which own
-  # the full redraw on open); only the track is cleared and the thumb
-  # refilled, two direct fill_rects, allocation-free.
+  # of FmrbUI::Scrollbar (which owns the full redraw on open); only the
+  # track is cleared and the thumb drawn again with the widget's own
+  # FmrbUI.draw_scroll_thumb, so both paths give the same shape.
+  # Allocation-free.
   def update_scrollbar_thumb
     total = launcher_total_rows
     vis = launcher_visible_rows
@@ -919,7 +920,7 @@ module LauncherMixin
     max_scroll = total - vis
     thumb_y = track_y + (max_scroll > 0 ? (track_h - thumb_h) * @launcher_scroll / max_scroll : 0)
     @gfx.fill_rect(bar_x + 1, track_y, sb_w - 1, track_h, FmrbConst::THEME_WINDOW_BG)
-    @gfx.fill_rect(bar_x + 2, thumb_y, sb_w - 3, thumb_h, FmrbConst::THEME_BORDER)
+    FmrbUI.draw_scroll_thumb(@gfx, bar_x, sb_w, thumb_y, thumb_h)
   end
 
   # Window frame, title bar, scrollbar. Also paints the full launcher rect with

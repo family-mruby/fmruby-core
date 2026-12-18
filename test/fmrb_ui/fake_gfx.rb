@@ -52,6 +52,11 @@ class FakeGfx
   def draw_line(x0, y0, x1, y1, c); @log << [:line, x0 + @ox, y0 + @oy, x1 + @ox, y1 + @oy, c]; self; end
   def fill_rect(x, y, *a); @log << [:fill, x + @ox, y + @oy, *a]; self; end
   def draw_rect(x, y, *a); @log << [:rect, x + @ox, y + @oy, *a]; self; end
+  def fill_round_rect(x, y, *a); @log << [:rrect, x + @ox, y + @oy, *a]; self; end
+  def fill_triangle(x0, y0, x1, y1, x2, y2, c)
+    @log << [:tri, x0 + @ox, y0 + @oy, x1 + @ox, y1 + @oy, x2 + @ox, y2 + @oy, c]
+    self
+  end
   def draw_text_mixed(x, y, s, color, _bg = nil)
     @log << [:text, x + @ox, y + @oy, s, @current_text_size, color]
     self
@@ -99,6 +104,9 @@ end
 class FakeApp
   attr_reader :gfx, :user_area_width, :user_area_height, :window_width, :window_height
   attr_reader :attached_uis
+  # The resize corner the real base reports (FmrbApp#resize_corner): 0 for a
+  # window that cannot be resized, which is what most tests want.
+  attr_accessor :resize_corner
 
   def initialize(gfx, x0 = 1, y0 = 11, w = 320, h = 240)
     @gfx = gfx
@@ -109,6 +117,7 @@ class FakeApp
     @window_width = w
     @window_height = h
     @attached_uis = []
+    @resize_corner = 0
   end
 
   # The real base keeps these so clear_user_area can redraw them; here it is
