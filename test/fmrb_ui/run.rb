@@ -507,6 +507,26 @@ check("the down arrow sits above the corner, once cut",
       downs, [[314, 11 + 219 - 3], [314, 11 + 219 - 3], [6, 11 + 228 - 3]])
 check("nothing is drawn in the corner",
       gc.log.any? { |e| e[1].is_a?(Integer) && e[1] >= 310 && e[2].is_a?(Integer) && e[2] >= 230 && e[0] != :present }, false)
+# The left line goes on down to the bottom of the area under a bar that
+# stops on the corner, cut there or placed there; nothing else does. A bar
+# that ends higher up (the shell's, above its prompt) keeps its own end.
+lines = gc.log.select { |e| e[0] == :line }.map { |e| [e[1], e[2], e[4]] }
+check("the left line runs to the bottom past the corner",
+      lines, [[309, 11, 11 + 227], [309, 11, 11 + 227], [1, 11, 11 + 227]])
+gh = FakeGfx.new(1)
+apph = FakeApp.new(gh)
+apph.resize_corner = 9
+uih = FmrbUI.new(apph)
+hb = uih.scrollbar(:sb, 308, 0, 10, 200, 50, 10)
+uih.flush
+check("a bar ending above the corner keeps its end",
+      gh.log.select { |e| e[0] == :line }.map { |e| e[4] }, [11 + 199])
+# With everything fitting, the line below is painted out with the bar.
+gc.log.clear
+short.set_range(5, 10)
+uic.flush
+check("an idle bar paints its line below out too",
+      gc.log.include?([:fill, 309, 11 + 219, 1, 9, uic.instance_variable_get(:@bg)]), true)
 # Presses, on a bar of its own (the three above overlap). Window y 230 is
 # user y 219, the first row of the corner.
 appp = FakeApp.new(FakeGfx.new(1))

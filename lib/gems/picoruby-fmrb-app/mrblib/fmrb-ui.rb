@@ -692,9 +692,12 @@ class FmrbUI
     # user area (FmrbUI passes area - resize_corner), NO_CORNER when the
     # window has none. A bar that runs into that square is drawn and hit
     # only above it, so the frame's resize mark shows and the kernel's
-    # resize grab is not under the down arrow.
+    # resize grab is not under the down arrow. corner_b is the bottom of
+    # the user area (NO_CORNER with no corner): a bar that stops on the top
+    # of the corner -- cut there, or placed there by the app -- carries its
+    # left line on down to it, so the bar does not look open at the bottom.
     def initialize(id, x, y, w, h, total, visible, scroll, corner_x, corner_y,
-                   gfx, text_size)
+                   corner_b, gfx, text_size)
       super(id, x, y, w, h, text_size)
       @total = total
       @visible_count = visible
@@ -702,6 +705,7 @@ class FmrbUI
       @dir = 0
       @corner_x = corner_x
       @corner_y = corner_y
+      @corner_b = corner_b
       @bh = h
       relayout
     end
@@ -771,20 +775,32 @@ class FmrbUI
     # One line on the left, two filled arrows and a rounded thumb, with no
     # boxes: a box's right edge sat next to the window border and read as a
     # two-pixel line. The square cut off for the resize corner is left to
-    # the frame. The whole bar is repainted, so nothing of the old look or
+    # the frame, but for the left line (corner_line_ext). The whole bar is repainted, so nothing of the old look or
     # the old thumb position stays behind.
     def draw_widget(gfx)
+      bh = @bh
+      ext = corner_line_ext
       unless active?
-        gfx.fill_rect(@x, @y, @w, @bh, @bg)
+        gfx.fill_rect(@x, @y, @w, bh, @bg)
+        gfx.fill_rect(@x, @y + bh, 1, ext, @bg) if ext > 0
         return nil
       end
-      bh = @bh
       gfx.fill_rect(@x + 1, @y, @w - 1, bh, @bg)
-      gfx.draw_line(@x, @y, @x, @y + bh - 1, C_BORDER)
+      gfx.draw_line(@x, @y, @x, @y + bh + ext - 1, C_BORDER)
       draw_arrow(gfx, @y, true, @dir < 0)
       draw_arrow(gfx, @y + bh - BTN_H, false, @dir > 0)
       FmrbUI.draw_scroll_thumb(gfx, @x, @w, thumb_y, thumb_h)
       nil
+    end
+
+    # How far the left line goes on below the bar: down to the bottom of the
+    # user area when the bar ends on the top of the resize corner and sits
+    # over it, 0 otherwise. Only the line: the arrow, the thumb and the hits
+    # stay above the corner, and the line is left of the resize mark.
+    private def corner_line_ext
+      return 0 unless @y + @bh == @corner_y && @x + @w > @corner_x
+      e = @corner_b - @corner_y
+      e > 0 ? e : 0
     end
 
     private def max_scroll
@@ -1194,11 +1210,13 @@ class FmrbUI
   def scrollbar(id, x, y, w, h, total, visible, scroll = 0)
     cx = Scrollbar::NO_CORNER
     cy = Scrollbar::NO_CORNER
+    cb = Scrollbar::NO_CORNER
     if @corner > 0
       cx = @area_w - @corner
       cy = @area_h - @corner
+      cb = @area_h
     end
-    add(Scrollbar.new(id, x, y, w, h, total, visible, scroll, cx, cy,
+    add(Scrollbar.new(id, x, y, w, h, total, visible, scroll, cx, cy, cb,
                       @gfx, @ts))
   end
 
