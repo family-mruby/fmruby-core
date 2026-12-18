@@ -1,6 +1,6 @@
 # gem の初期化を使うときまで遅らせる (mruby #8066 の取り込み)
 
-> 状態: 計画済 | 更新: 2026-12-18 | 上流 mruby の PR #8066 (gem の lazy_init と mrb_gem_init_by_name、2026-12-17 マージ) を取り込み、使うアプリが限られる gem の初期化を VM の起動から外す。ねらいは小さなアプリの起動時の VM の量を減らすこと。効き目と、あとから割り当てる端数の影響を、ブログで紹介できる形の数字で残す
+> 状態: 進行中 | 更新: 2026-12-18 | L1 済: #8066 を patch で取り込み (a06d337b)、gem ごとの起動時の費用を測った。最小のアプリは 450,720 B のうち gem が約 350KB。候補 16 gem を遅らせた試しで 218,352 B (−51.6%)。L2 で候補を全部遅らせる (ユーザ決定)
 
 ## 目的
 
@@ -35,7 +35,12 @@
 - 既存のアプリ (flash/app・family-mruby-apps) が書き換え無しで前と同じに動く。checkpoint の試験が通る
 - 内蔵 RAM +0
 
+## L1 で決まったこと (2026-12-18、report/l1.md・numbers.md)
+
+- 取り込みは picoruby の中の mruby に lib/upstream/patch/mruby/mruby-lazy-gem-init.patch で当てる (コードの 4 ファイルだけ)
+- 遅らせるのは候補の 16 gem 全部 (ユーザ決定): Asterism 3・MIDI 3・ネット 5・PicoRabbit・JSON・fft・raycast・spinel-hello。
+  JSON は `to_json` もきっかけにする小さな入り口を置く
+
 ## 未確定事項
 
-- どの gem を遅らせるか (L1 の後)
 - 使うアプリで増える端数をどこまで受け入れるか (L2 の数字を見てユーザが決める)
