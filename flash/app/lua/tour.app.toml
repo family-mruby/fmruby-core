@@ -7,5 +7,5 @@ icon = "usr/share/icon/lua.icon"
 default_window_mode = "window"
 default_window_width = 230
 default_window_height = 175
-default_window_pos_x = 69
-default_window_pos_y = 46
+default_window_pos_x = 45
+default_window_pos_y = 30

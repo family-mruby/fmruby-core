@@ -14,11 +14,10 @@
 
 Regress::Screens.scene "apps", on: %w[modern modern-480 retro web native modern-mruby retro-mruby] do |s|
   # Each app is checked by the region where a new Window shows changing
-  # from the screen before it. The two tours open their Windows at places
-  # of their own (the Lua one lower right of the mruby one) but with the
-  # same first page, so much of that region would still look the same:
-  # kamon, whose Window covers the region with a picture of its own, goes
-  # between them.
+  # from the screen before it. The two tours open the same Window (same
+  # .app.toml place and size) with the same first page, so one tour right
+  # after the other changes nothing in that region: kamon, whose Window
+  # covers the region with a picture of its own, goes between them.
   paths = %w[/app/lua/tour.app.lua /app/demo/kamon.app.rb /app/mruby/tour.app.rb]
   pids = paths.map { |path| [path, s.open_app_checked(path)] }
   # Still there once all are open (none quit or died on the way).
