@@ -45,50 +45,63 @@
 
 void fmrb_lazy_mrblib_sprite(mrb_state *mrb);
 void fmrb_lazy_mrblib_tilemap(mrb_state *mrb);
+// Each group's top-level proc (generated beside its loader, mrbgem.rake)
+extern const struct RProc *const fmrb_lazy_mrblib_sprite_top;
+extern const struct RProc *const fmrb_lazy_mrblib_tilemap_top;
 void fmrb_lazy_mrblib_init(mrb_state *mrb);
 void fmrb_lazy_gems_init_all(mrb_state *mrb);
 void mrb_fmrb_lazy_define(mrb_state *mrb, mrb_sym name);
 
 typedef void (*lazy_loader_t)(mrb_state *mrb);
 
-// The mrblib groups, by the bit each has in the VM's record of them.
+// The mrblib groups.
 enum { L_SPRITE, L_TILEMAP, L_COUNT, L_NONE = -1 };
 
 static const lazy_loader_t lazy_loaders[L_COUNT] = {
     fmrb_lazy_mrblib_sprite, fmrb_lazy_mrblib_tilemap,
 };
 
+// The names each group defines in Object
+#define L_NAMES 3
+static mrb_sym lazy_group_name(int group, int i)
+{
+    static const mrb_sym names[L_COUNT][L_NAMES] = {
+        { MRB_SYM(FmrbSpriteLimits), MRB_SYM(SpriteImage), MRB_SYM(SpriteInstance) },
+        { MRB_SYM(TileSheet), MRB_SYM(TileMap), MRB_SYM(TileRing) },
+    };
+    return names[group][i];
+}
+
 static int lazy_group_of(mrb_sym name)
 {
-    switch (name) {
-    case MRB_SYM(FmrbSpriteLimits):
-    case MRB_SYM(SpriteImage):
-    case MRB_SYM(SpriteInstance):
-        return L_SPRITE;
-    case MRB_SYM(TileSheet):
-    case MRB_SYM(TileMap):
-    case MRB_SYM(TileRing):
-        return L_TILEMAP;
-    default:
-        return L_NONE;
+    for (int g = 0; g < L_COUNT; g++) {
+        for (int i = 0; i < L_NAMES; i++) {
+            if (lazy_group_name(g, i) == name) return g;
+        }
     }
+    return L_NONE;
 }
 
-// The groups a VM has loaded: bits in an ivar of Object that Ruby code
-// cannot name (no `@`), as mrb_gem_init_by_name keeps its record. Set before
-// a group loads: its own `class SpriteImage` (mrb_fmrb_lazy_define below)
-// then finds it loading and does not load it again.
-static mrb_int lazy_groups_loaded(mrb_state *mrb)
+// Whether a group needs loading for `class X` of one of its names (X not
+// there): not while it is loading -- its own `module FmrbSpriteLimits` and
+// `class SpriteImage` come here then, from its top-level proc on the VM's
+// call stack -- and not once it has loaded (another of its names is there:
+// only remove_const took X away). Read from the VM as it is rather than
+// kept in a record: a hidden ivar of Object (as before) is one more entry
+// in Object's table of constants, and an app at a power of two (FlappyDemo:
+// 128) paid a doubled table for it (2,560 B on the native build,
+// doc/lazy_gem_init/report/l4b.md).
+static mrb_bool lazy_group_wanted(mrb_state *mrb, int group)
 {
-    mrb_value v = mrb_obj_iv_get(mrb, (struct RObject *)mrb->object_class, mrb_intern_lit(mrb, "__fmrb_lazy_mrblib__"));
-    return mrb_integer_p(v) ? mrb_integer(v) : 0;
-}
-
-static void lazy_group_load(mrb_state *mrb, int group)
-{
-    mrb_int bits = lazy_groups_loaded(mrb) | ((mrb_int)1 << group);
-    mrb_obj_iv_set(mrb, (struct RObject *)mrb->object_class, mrb_intern_lit(mrb, "__fmrb_lazy_mrblib__"), mrb_int_value(mrb, bits));
-    lazy_loaders[group](mrb);
+    const struct RProc *top = group == L_SPRITE ? fmrb_lazy_mrblib_sprite_top : fmrb_lazy_mrblib_tilemap_top;
+    for (const mrb_callinfo *ci = mrb->c->ci; ci >= mrb->c->cibase; ci--) {
+        if (ci->proc == top) return FALSE;
+    }
+    mrb_value object = mrb_obj_value(mrb->object_class);
+    for (int i = 0; i < L_NAMES; i++) {
+        if (mrb_const_defined_at(mrb, object, lazy_group_name(group, i))) return FALSE;
+    }
+    return TRUE;
 }
 
 // The lazy gems, as their names are in the build. A gem the build does not
@@ -210,7 +223,7 @@ static mrb_value lazy_const_missing(mrb_state *mrb, mrb_value mod)
             mrb_gc_protect(mrb, mod);
             int ai = mrb_gc_arena_save(mrb);
             if (group != L_NONE) {
-                lazy_group_load(mrb, group);
+                lazy_loaders[group](mrb);
             } else {
                 lazy_gems_init(mrb, gems);
             }
@@ -321,8 +334,7 @@ static mrb_value lazy_define_body(mrb_state *mrb, mrb_value self)
     if (mrb_const_defined_at(mrb, mrb_obj_value(mrb->object_class), name)) return mrb_nil_value();
     int group = lazy_group_of(name);
     if (group != L_NONE) {
-        // A group's own definitions come here while it loads
-        if (!(lazy_groups_loaded(mrb) & ((mrb_int)1 << group))) lazy_group_load(mrb, group);
+        if (lazy_group_wanted(mrb, group)) lazy_loaders[group](mrb);
     } else {
         // A gem's own definitions come here while it initializes: it is
         // recorded by then, and mrb_gem_init_by_name does nothing
