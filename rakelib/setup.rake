@@ -320,6 +320,9 @@ task :setup do
   # - mruby-lazy-gem-init.patch: mruby/mruby#8066, a gem with lazy_init is
   #   left out of mrb_open() and initialized by mrb_gem_init_by_name()
   #   (doc/lazy_gem_init/plan.md). Drop it once the submodule has the PR.
+  # - mruby-lazy-define.patch: class.c, `class X`/`module X` in Object sets
+  #   X up first when it is a name the program sets up on first use (a weak
+  #   hook, picoruby-fmrb-app's lazy_mrblib.c; doc/lazy_gem_init/report/l4.md).
   setup_overlay "lib/upstream/patch/picoruby-mruby", "#{mrbgem_path}/picoruby-mruby"
   setup_patch "lib/upstream/patch/mruby/picoruby-mruby.patch", picoruby_dir
   setup_patch "lib/upstream/patch/mruby/mruby-core.patch", mruby_dir
@@ -327,6 +330,7 @@ task :setup do
   setup_patch "lib/upstream/patch/mruby/mruby-dir.patch", mruby_dir
   setup_patch "lib/upstream/patch/mruby/mruby-presym.patch", mruby_dir
   setup_patch "lib/upstream/patch/mruby/mruby-lazy-gem-init.patch", mruby_dir
+  setup_patch "lib/upstream/patch/mruby/mruby-lazy-define.patch", mruby_dir
 
   # littleFS: no component on the Linux target
   setup_patch "lib/upstream/patch/esp_littlefs/CMakeLists.patch", "components/esp_littlefs"

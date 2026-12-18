@@ -1,0 +1,60 @@
+mruby (picoruby-mruby's lib/mruby submodule): src/class.c. `class X` and
+`module X` in Object ask the program first whether X is a name it sets up on
+first use (mrb_fmrb_lazy_define, weak: nothing changes without it). Family
+mruby's picoruby-fmrb-app defines it (src/lazy_mrblib.c): a lazy gem's name
+(Asterism, JSON, ...) or a lazily loaded mrblib's (SpriteImage, TileMap, ...)
+reopened before its first use initializes the gem first, instead of making a
+new, empty module that hides it (doc/lazy_gem_init/report/l4.md).
+Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule/mrbgems/picoruby-mruby/lib/mruby.
+Made with git diff against the pinned submodule.
+
+diff --git a/src/class.c b/src/class.c
+index 1136b827b..3ce8b09f7 100644
+--- a/src/class.c
++++ b/src/class.c
+@@ -489,13 +489,35 @@ mrb_define_module(mrb_state *mrb, const char *name)
+   return define_module(mrb, mrb_intern_cstr(mrb, name), mrb->object_class);
+ }
+ 
++/* fmrb: lazy gems (Family mruby's doc/lazy_gem_init). A program may set up
++   some top-level names only when they are first used (a gem left out of
++   mrb_open(), a part of a gem's mrblib), from Module#const_missing. `class X`
++   and `module X` do not go through const_missing: without this, reopening
++   such a name before its first use would make a new, empty X, and what
++   should have set X up would never run. The program's hook sets up `id` if
++   it is one of those names (a VM call of its own, so it may run Ruby code);
++   weak, so that a program without it defines as upstream does. */
++void mrb_fmrb_lazy_define(mrb_state *mrb, mrb_sym id) __attribute__((weak));
++
++/* The constant `class`/`module` reopens: as mrb_const_lookup_at() (an
++   autoload pending for it is loaded), and in Object, a name the program
++   sets up lazily is set up first. */
++static mrb_bool
++define_lookup(mrb_state *mrb, struct RClass *outer, mrb_sym id, mrb_value *old)
++{
++  if (mrb_const_lookup_at(mrb, outer, id, old, TRUE)) return TRUE;
++  if (!mrb_fmrb_lazy_define || outer != mrb->object_class) return FALSE;
++  mrb_fmrb_lazy_define(mrb, id);
++  return mrb_const_lookup_at(mrb, outer, id, old, TRUE);
++}
++
+ struct RClass*
+ mrb_vm_define_module(mrb_state *mrb, mrb_value outer, mrb_sym id)
+ {
+   check_if_class_or_module(mrb, outer);
+   /* `module X` with an autoload pending for X loads it first, as in CRuby */
+   mrb_value old;
+-  if (mrb_const_lookup_at(mrb, mrb_class_ptr(outer), id, &old, TRUE)) {
++  if (define_lookup(mrb, mrb_class_ptr(outer), id, &old)) {
+     if (!mrb_module_p(old)) {
+       mrb_raisef(mrb, E_TYPE_ERROR, "%!v is not a module", old);
+     }
+@@ -653,7 +675,7 @@ mrb_vm_define_class(mrb_state *mrb, mrb_value outer, mrb_value super, mrb_sym id
+   }
+   check_if_class_or_module(mrb, outer);
+   mrb_value old;
+-  if (mrb_const_lookup_at(mrb, mrb_class_ptr(outer), id, &old, TRUE)) {
++  if (define_lookup(mrb, mrb_class_ptr(outer), id, &old)) {
+     if (!mrb_class_p(old)) {
+       mrb_raisef(mrb, E_TYPE_ERROR, "%!v is not a class", old);
+     }

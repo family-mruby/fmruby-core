@@ -13,6 +13,12 @@
 // on to mruby's NameError. A nested name (Asterism::ROS, MIDI::MML,
 // Fmrb::Fft) is reached through its outer name, which is one of the table's.
 //
+// `module Asterism` / `class SpriteImage` in Object does not look the name
+// up through const_missing: mruby asks mrb_fmrb_lazy_define first
+// (lib/upstream/patch/mruby/mruby-lazy-define.patch), which sets the name up
+// the same way, so the app reopens the gem's module instead of making an
+// empty one that hides it.
+//
 // What an app sees: the constants work as before from the first use on.
 // Before it, defined?(Asterism) is nil (no app asks), and
 // Object.const_defined?(:Asterism) is true: it sets up the gems of a lazy
@@ -41,23 +47,48 @@ void fmrb_lazy_mrblib_sprite(mrb_state *mrb);
 void fmrb_lazy_mrblib_tilemap(mrb_state *mrb);
 void fmrb_lazy_mrblib_init(mrb_state *mrb);
 void fmrb_lazy_gems_init_all(mrb_state *mrb);
+void mrb_fmrb_lazy_define(mrb_state *mrb, mrb_sym name);
 
 typedef void (*lazy_loader_t)(mrb_state *mrb);
 
-static lazy_loader_t lazy_loader(mrb_sym name)
+// The mrblib groups, by the bit each has in the VM's record of them.
+enum { L_SPRITE, L_TILEMAP, L_COUNT, L_NONE = -1 };
+
+static const lazy_loader_t lazy_loaders[L_COUNT] = {
+    fmrb_lazy_mrblib_sprite, fmrb_lazy_mrblib_tilemap,
+};
+
+static int lazy_group_of(mrb_sym name)
 {
     switch (name) {
     case MRB_SYM(FmrbSpriteLimits):
     case MRB_SYM(SpriteImage):
     case MRB_SYM(SpriteInstance):
-        return fmrb_lazy_mrblib_sprite;
+        return L_SPRITE;
     case MRB_SYM(TileSheet):
     case MRB_SYM(TileMap):
     case MRB_SYM(TileRing):
-        return fmrb_lazy_mrblib_tilemap;
+        return L_TILEMAP;
     default:
-        return NULL;
+        return L_NONE;
     }
+}
+
+// The groups a VM has loaded: bits in an ivar of Object that Ruby code
+// cannot name (no `@`), as mrb_gem_init_by_name keeps its record. Set before
+// a group loads: its own `class SpriteImage` (mrb_fmrb_lazy_define below)
+// then finds it loading and does not load it again.
+static mrb_int lazy_groups_loaded(mrb_state *mrb)
+{
+    mrb_value v = mrb_obj_iv_get(mrb, (struct RObject *)mrb->object_class, mrb_intern_lit(mrb, "__fmrb_lazy_mrblib__"));
+    return mrb_integer_p(v) ? mrb_integer(v) : 0;
+}
+
+static void lazy_group_load(mrb_state *mrb, int group)
+{
+    mrb_int bits = lazy_groups_loaded(mrb) | ((mrb_int)1 << group);
+    mrb_obj_iv_set(mrb, (struct RObject *)mrb->object_class, mrb_intern_lit(mrb, "__fmrb_lazy_mrblib__"), mrb_int_value(mrb, bits));
+    lazy_loaders[group](mrb);
 }
 
 // The lazy gems, as their names are in the build. A gem the build does not
@@ -168,9 +199,9 @@ static mrb_value lazy_const_missing(mrb_state *mrb, mrb_value mod)
     mrb_sym name;
     mrb_get_args(mrb, "n", &name);
     mrb_value object = mrb_obj_value(mrb->object_class);
-    lazy_loader_t load = lazy_loader(name);
-    uint32_t gems = load ? 0 : lazy_gems_of(name);
-    if (load || gems) {
+    int group = lazy_group_of(name);
+    uint32_t gems = group != L_NONE ? 0 : lazy_gems_of(name);
+    if (group != L_NONE || gems) {
         // Set up once: a name it defines is in Object from then on, and only
         // a name gone since (remove_const) comes here again.
         if (!mrb_const_defined_at(mrb, object, name)) {
@@ -178,8 +209,8 @@ static mrb_value lazy_const_missing(mrb_state *mrb, mrb_value mod)
             // the receiver is held for the NameError below
             mrb_gc_protect(mrb, mod);
             int ai = mrb_gc_arena_save(mrb);
-            if (load) {
-                load(mrb);
+            if (group != L_NONE) {
+                lazy_group_load(mrb, group);
             } else {
                 lazy_gems_init(mrb, gems);
             }
@@ -271,6 +302,43 @@ static mrb_value lazy_to_json(mrb_state *mrb, mrb_value self)
         mrb_raisef(mrb, E_NOMETHOD_ERROR, "undefined method 'to_json' for %T", self);
     }
     return mrb_funcall_with_block(mrb, self, MRB_SYM(to_json), KEPT_ARGC(keep), KEPT_ARGV(keep), blk);
+}
+
+// What `class X` / `module X` in Object asks before it makes a new X
+// (lib/upstream/patch/mruby/mruby-lazy-define.patch): an app that reopens a
+// lazy name before its first use (transfer.rb's `module Asterism`, an app's
+// `class SpriteImage`) gets the gem's X, as before the names were lazy, not
+// a new, empty X that hides it. The setting up runs in a C function called
+// as a block: from the VM's own frame (the `class` instruction), a gem's
+// initialization would run over that frame's registers (keep_call), and a
+// call puts it above them. A name that stays missing (the build has no such
+// gem) is left to the definition, as before.
+static mrb_value lazy_define_body(mrb_state *mrb, mrb_value self)
+{
+    (void)self;
+    mrb_sym name;
+    mrb_get_args(mrb, "n", &name);
+    if (mrb_const_defined_at(mrb, mrb_obj_value(mrb->object_class), name)) return mrb_nil_value();
+    int group = lazy_group_of(name);
+    if (group != L_NONE) {
+        // A group's own definitions come here while it loads
+        if (!(lazy_groups_loaded(mrb) & ((mrb_int)1 << group))) lazy_group_load(mrb, group);
+    } else {
+        // A gem's own definitions come here while it initializes: it is
+        // recorded by then, and mrb_gem_init_by_name does nothing
+        lazy_gems_init(mrb, lazy_gems_of(name));
+    }
+    return mrb_nil_value();
+}
+
+void mrb_fmrb_lazy_define(mrb_state *mrb, mrb_sym name)
+{
+    if (lazy_group_of(name) == L_NONE && !lazy_gems_of(name)) return;
+    int ai = mrb_gc_arena_save(mrb);
+    struct RProc *body = mrb_proc_new_cfunc(mrb, lazy_define_body);
+    mrb_value arg = mrb_symbol_value(name);
+    mrb_yield_with_class(mrb, mrb_obj_value(body), 1, &arg, mrb_obj_value(mrb->object_class), mrb->object_class);
+    mrb_gc_arena_restore(mrb, ai);
 }
 
 static mrb_value init_all_body(mrb_state *mrb, void *ud)
