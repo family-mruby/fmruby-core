@@ -65,20 +65,11 @@ textm 201 84 ">" #FF x1
 fill_rect 5 101 150 12 #FF
 draw_rect 5 101 150 12 #60
 textm 7 103 "なまえ" #00 x1
+fill_rect 252 41 9 120 #FF
 draw_line 251 41 251 160 #60
-fill_rect 251 41 10 10 #FF
-draw_rect 251 41 10 10 #60
-draw_line 256 43 253 48 #60
-draw_line 256 43 259 48 #60
-draw_line 253 48 259 48 #60
-fill_rect 251 151 10 10 #FF
-draw_rect 251 151 10 10 #60
-draw_line 256 158 253 153 #60
-draw_line 256 158 259 153 #60
-draw_line 253 153 259 153 #60
-fill_rect 252 51 9 100 #FF
-fill_rect 253 63 6 25 #60
-draw_rect 253 63 6 25 #60
+fill_triangle 256 43 253 47 259 47 #60
+fill_triangle 256 158 253 154 259 154 #60
+fill_round_rect 253 63 7 25 3 #60
 fill_rect 5 121 70 16 #60
 draw_rect 5 121 70 16 #60
 textm 32 125 "決定" #AD x1

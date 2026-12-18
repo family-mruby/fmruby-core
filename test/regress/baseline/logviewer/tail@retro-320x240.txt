@@ -51,20 +51,11 @@ draw_line 0 197 0 199 #01
 draw_line 1 199 2 199 #01
 draw_line 299 197 299 199 #01
 draw_line 297 199 298 199 #01
+fill_rect 290 25 9 165 #FF
 draw_line 289 25 289 189 #60
-fill_rect 289 25 10 10 #FF
-draw_rect 289 25 10 10 #60
-draw_line 294 27 291 32 #60
-draw_line 294 27 297 32 #60
-draw_line 291 32 297 32 #60
-fill_rect 289 180 10 10 #FF
-draw_rect 289 180 10 10 #60
-draw_line 294 187 291 182 #60
-draw_line 294 187 297 182 #60
-draw_line 291 182 297 182 #60
-fill_rect 290 35 9 145 #FF
-fill_rect 291 108 6 72 #60
-draw_rect 291 108 6 72 #60
+fill_triangle 294 27 291 31 297 31 #60
+fill_triangle 294 187 291 183 297 183 #60
+fill_round_rect 291 108 7 72 3 #60
 present
 == update
 fill_rect 1 11 298 188 #FF
@@ -98,18 +89,9 @@ text 3 186 "[E] app: something failed at step 39" #E0 bg=#FF defaultx1
 fill_triangle 298 191 298 198 291 198 #C5
 gfxblock 1 again
 gfxblock 2 again
+fill_rect 290 25 9 165 #FF
 draw_line 289 25 289 189 #60
-fill_rect 289 25 10 10 #FF
-draw_rect 289 25 10 10 #60
-draw_line 294 27 291 32 #60
-draw_line 294 27 297 32 #60
-draw_line 291 32 297 32 #60
-fill_rect 289 180 10 10 #FF
-draw_rect 289 180 10 10 #60
-draw_line 294 187 291 182 #60
-draw_line 294 187 297 182 #60
-draw_line 291 182 297 182 #60
-fill_rect 290 35 9 145 #FF
-fill_rect 291 108 6 72 #60
-draw_rect 291 108 6 72 #60
+fill_triangle 294 27 291 31 297 31 #60
+fill_triangle 294 187 291 183 297 183 #60
+fill_round_rect 291 108 7 72 3 #60
 present
