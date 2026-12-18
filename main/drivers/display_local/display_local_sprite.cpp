@@ -18,6 +18,20 @@
 
 static const char *TAG = "display_local_spr";
 
+// Ids count up in a uint16_t and go round after 65,535 creations. Take the
+// next one that is not 0 (the error value) and not held by a live entry, so
+// a long-running app never gets an id that still names another one. The
+// pools are far smaller than the id space, so a free id comes within a few
+// steps; 0 only if every id were taken.
+template <typename Taken>
+static uint16_t take_free_id(uint16_t *next, Taken taken) {
+    for (uint32_t tries = 0; tries < 0x10000u; tries++) {
+        uint16_t id = (*next)++;
+        if (id != 0 && !taken(id)) return id;
+    }
+    return 0;
+}
+
 // ============================================================
 // SpriteImage pool
 // ============================================================
@@ -80,8 +94,8 @@ uint16_t display_local_sprite_image_create(uint16_t canvas_id,
     spr->setColorDepth(lgfx::rgb565_nonswapped);
     spr->setBuffer(buf, width, height);
 
-    uint16_t id = g_next_image_id++;
-    if (id == 0) id = g_next_image_id++;
+    uint16_t id = take_free_id(&g_next_image_id,
+                               [](uint16_t i) { return image_find(i) != nullptr; });
 
     slot->in_use           = true;
     slot->image_id         = id;
@@ -195,8 +209,8 @@ uint16_t display_local_sprite_instance_create(uint16_t canvas_id,
         return 0;
     }
 
-    uint16_t id = g_next_instance_id++;
-    if (id == 0) id = g_next_instance_id++;
+    uint16_t id = take_free_id(&g_next_instance_id,
+                               [](uint16_t i) { return instance_find(i) != nullptr; });
 
     slot->in_use        = true;
     slot->instance_id   = id;
@@ -409,8 +423,8 @@ uint16_t display_local_mask_create(uint16_t canvas_id,
     }
     memset(buf, 0, data_len);
 
-    uint16_t id = g_next_mask_id++;
-    if (id == 0) id = g_next_mask_id++;
+    uint16_t id = take_free_id(&g_next_mask_id,
+                               [](uint16_t i) { return mask_find(i) != nullptr; });
 
     slot->in_use   = true;
     slot->mask_id  = id;

@@ -452,8 +452,14 @@ static int process_gfx_command(uint8_t msg_type, uint8_t cmd_type, uint8_t seq, 
         if (size < sizeof(fmrb_link_graphics_create_canvas_t)) break;
         const auto* cmd = (const fmrb_link_graphics_create_canvas_t*)data;
 
-        uint16_t cid = g_next_canvas_id++;
-        if (cid == FMRB_CANVAS_INVALID) cid = g_next_canvas_id++;
+        // Ids go round after 65,535 canvases: skip 0 (the screen), the
+        // invalid value and any id a live canvas still holds. At most
+        // MAX_CANVAS_COUNT are live, so this ends within a few steps.
+        uint16_t cid;
+        do {
+            cid = g_next_canvas_id++;
+        } while (cid == FMRB_CANVAS_SCREEN || cid == FMRB_CANVAS_INVALID ||
+                 canvas_find(cid) != nullptr);
 
         canvas_state_t* c = canvas_alloc(cid, cmd->width, cmd->height);
         if (!c) return -1;

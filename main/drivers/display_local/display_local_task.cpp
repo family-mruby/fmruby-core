@@ -282,6 +282,20 @@ extern "C" void display_local_usage(display_local_usage_t *out) {
     out->sprite_instances_max = DISPLAY_LOCAL_MAX_SPRITE_INSTANCES;
 }
 
+// Ids count up in a uint16_t and go round after 65,535 creations. Take the
+// next one that is not 0 (the screen / the error value) and not held by a
+// live entry, so a long-running app never gets an id that still names
+// another one. The tables are far smaller than the id space, so a free id
+// comes within a few steps; 0 only if every id were taken.
+template <typename Taken>
+static uint16_t take_free_id(uint16_t *next, Taken taken) {
+    for (uint32_t tries = 0; tries < 0x10000u; tries++) {
+        uint16_t id = (*next)++;
+        if (id != 0 && !taken(id)) return id;
+    }
+    return 0;
+}
+
 static p4_image_t* image_store_find(uint16_t id) {
     for (int i = 0; i < DISPLAY_LOCAL_MAX_IMAGES; i++) {
         if (g_images_store[i].in_use && g_images_store[i].image_id == id)
@@ -2627,8 +2641,9 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
         if (size < sizeof(fmrb_link_graphics_create_canvas_t)) break;
         const auto *cmd = (const fmrb_link_graphics_create_canvas_t *)data;
 
-        uint16_t cid = g_next_canvas_id++;
-        if (cid == DISPLAY_LOCAL_CANVAS_INVALID) cid = g_next_canvas_id++;
+        uint16_t cid = take_free_id(&g_next_canvas_id, [](uint16_t i) {
+            return i == DISPLAY_LOCAL_CANVAS_INVALID || canvas_find(i) != nullptr;
+        });
 
         p4_canvas_t *c = canvas_alloc(cid,
                                       (uint16_t)cmd->width, (uint16_t)cmd->height,
@@ -3327,8 +3342,9 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
             }
             display_local_jpeg_free_output(pix);
 
-            uint16_t jid = g_next_image_store_id++;
-            if (jid == 0) jid = g_next_image_store_id++;
+            uint16_t jid = take_free_id(&g_next_image_store_id, [](uint16_t i) {
+                return image_store_find(i) != nullptr;
+            });
             slot->in_use   = true;
             slot->image_id = jid;
             slot->sprite   = jspr;
@@ -3376,8 +3392,9 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
         spr->drawPng(buf, (size_t)fsz, 0, 0);
         fmrb_sys_free(buf);
 
-        uint16_t id = g_next_image_store_id++;
-        if (id == 0) id = g_next_image_store_id++;
+        uint16_t id = take_free_id(&g_next_image_store_id, [](uint16_t i) {
+            return image_store_find(i) != nullptr;
+        });
 
         slot->in_use   = true;
         slot->image_id = id;
