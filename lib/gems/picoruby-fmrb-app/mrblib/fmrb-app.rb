@@ -483,9 +483,12 @@ class FmrbApp
       # Sprites live on the display side under ids of the writing program,
       # which may name another app's here: forget them (destroy does nothing,
       # a move raises) for on_restore to make them again.
+      # (No sprite classes yet: the app never named them, src/lazy_mrblib.c.)
       sprites = []
-      ObjectSpace.each_object(SpriteImage) { |o| sprites << o }
-      ObjectSpace.each_object(SpriteInstance) { |o| sprites << o }
+      if Object.const_defined?(:SpriteImage)
+        ObjectSpace.each_object(SpriteImage) { |o| sprites << o }
+        ObjectSpace.each_object(SpriteInstance) { |o| sprites << o }
+      end
       i = 0
       while i < sprites.size
         sprites[i]._checkpoint_forget
