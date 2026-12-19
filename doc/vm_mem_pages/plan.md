@@ -1,6 +1,6 @@
 # アプリの VM のメモリを 1 MB のページで配り、走っている途中でも足す
 
-> 状態: 進行中 | 更新: 2026-12-19 | P1・P2 済 (sim、Modern はビルドまで)。 Modern のアプリのプール (1 MB / 2 MB の決め打ち) を、PSRAM の 1 MB のページを配る簡単な割り当てに置き換え、足りなくなったら途中でもページを足す
+> 状態: 進行中 | 更新: 2026-12-19 | P1・P2・P3 済 (sim、Modern はビルドまで)。 Modern のアプリのプール (1 MB / 2 MB の決め打ち) を、PSRAM の 1 MB のページを配る簡単な割り当てに置き換え、足りなくなったら途中でもページを足す
 
 ## 目的
 
@@ -67,7 +67,8 @@ Modern (P4) は PSRAM が 32 MB あるのに、ユーザのアプリの VM は 1
     estalloc の (a)/(b) を試して決める
   - **P2**: estalloc の VM (mruby・Spinel) で、途中でページを足す。GC との順番、表示 (10 秒ごとの fmrb_app:、ps)、
     checkpoint の pool_peak などを、ページの合計で見るように直す
-  - **P3**: TLSF の VM (Lua・BASIC・MicroPython・WASM) で、途中でページを足す
+  - **P3**: TLSF の VM (Lua・BASIC・MicroPython・WASM) で、途中でページを足す (済、report/p3.md。
+    Lua は緊急の GC の後、MicroPython は split heap で GC の後。WASM の linear memory は 1 ページまで)
   - **P4**: 上限の決め、regress:run の基準、文書 (reference と、.app.toml の書き方)。sim で 6 MB ほど使う Ruby
     (本物の rack・Sinatra を読むもの、fmruby-web の R5 とつなぐ) が動くことを確かめる
 - 対象外: Retro の静的なプール、システムのプール (SYSTEM・KERNEL・SYSTEM_APP など)、エディタの文書・tmpfs の領域、
