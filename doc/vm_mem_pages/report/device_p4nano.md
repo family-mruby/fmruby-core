@@ -42,3 +42,18 @@ report は doc/rack_server/report/n2.md
   /cache/app (ビルドの写しで、同期で戻る)、古い像の残り 17 個 (/cache/launcher の png、prune)
 - 残したもの: /home の鍵・設定・音楽・保存、/app/usr の lottery と piano、/etc/system_conf.toml
 - 結果: 同期 (app_sync と同じ) が最後まで通り、空き 1,204 KB。/app/web の見本も入った
+
+## 追記: /tmp を 8 MB から 2 MB へ (2026-12-19、ユーザ「tmpfs は削ってよい」、2 MB を選んだ)
+
+90692a16。同じ P4-Nano に焼き直して測った。
+
+| | /tmp 8 MB | /tmp 2 MB |
+|---|---|---|
+| 起動後の PSRAM free | 5,621,316 | 12,611,220 |
+| page_grow_lua | 2.5 MB で止まる (PSRAM を 2 MB 残す決まり) | 3.5 MB、上限の 6 ページで止まる |
+| page_grow_py | 3.0 MB で止まる (同上) | 4 MB を持てて check ok |
+
+- 起動直後の空きは 6 MB 以上増えた (起動直後の値は他のタスクの取り方で 1 MB ほど揺れる)
+- /tmp は `1984 KB of 2048 KB pool` で上がった。tts の取り置きは約 10 句。入らない句は作り直すだけ
+- これで 1 本のアプリが上限の 6 ページまで使える。Lua が 6 ページで 3.5 MB しか持てないのは、ページをまたげない大きな塊の細切れのため
+- hello の Web アプリは焼き直し後も LAN から 200 (0.12 s)。crash の印 0 件
