@@ -151,15 +151,17 @@ typedef int8_t fmrb_mem_handle_t;
 // /tmp RAM filesystem. 512KB is what the S3 can spare: PSRAM headroom there is
 // 3.2MB and the editor document arena already claims 1MB of it.
 //
-// Modern gets 8MB. The workload that asked for it is spoken audio: the tts
+// Modern gets 2MB. The workload that asked for it is spoken audio: the tts
 // service caches what it has said, and a couple of seconds of speech is
 // 200KB. That belongs in RAM rather than on the flash -- a machine that talks
 // would otherwise rewrite its filesystem all day, and the internal flash is
-// both small and finite. Of the P4's 32MB this is still a small share, and it
-// holds about forty phrases.
+// both small and finite. 2MB holds about ten phrases; a phrase that no longer
+// fits is synthesised again. It was 8MB until the app pages
+// (doc/vm_mem_pages) needed the PSRAM: an app that grows takes its pages from
+// what is left, and the 6MB given back lets one app reach its page limit.
 #ifdef FMRB_HW_FAMILY_MODERN
-#define FMRB_MEM_POOL_SIZE_TMPFS (8192*1024)
-#define FMRB_TMPFS_CAPACITY_BYTES (8064*1024)
+#define FMRB_MEM_POOL_SIZE_TMPFS (2048*1024)
+#define FMRB_TMPFS_CAPACITY_BYTES (1984*1024)
 #else
 #define FMRB_MEM_POOL_SIZE_TMPFS (512*1024)
 #define FMRB_TMPFS_CAPACITY_BYTES (448*1024)

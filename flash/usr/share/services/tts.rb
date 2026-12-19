@@ -72,8 +72,8 @@ class TtsService
   # In RAM, not on the flash. A couple of seconds of speech is 200KB, and a
   # machine that talks would rewrite its filesystem all day for no good reason
   # -- the internal flash is small and its write cycles are finite. /tmp is a
-  # PSRAM filesystem, so the cost of a cached phrase is memory the Modern
-  # machine has in abundance (4MB of /tmp, about twenty phrases).
+  # PSRAM filesystem, so the cost of a cached phrase is memory, not flash wear
+  # (2MB of /tmp on Modern, about ten phrases).
   #
   # The trade is that the cache does not survive a reboot: a phrase is
   # synthesised once per session rather than once ever. That is the right way
