@@ -1,6 +1,6 @@
 # 端末で Rack の Web アプリを配る (fmruby-web の R5)
 
-> 状態: 進行中 | 更新: 2026-12-19 | N1 済 (sim・ネイティブ版で config.ru を配る、report/n1.md)。 Modern の端末で config.ru と public/ のまとまりを配り、同じ LAN のブラウザで開けるようにする。まず sim で作り、実機はユーザが戻ってから
+> 状態: 進行中 | 更新: 2026-12-20 | N1・N2 済、N3 (本物の rack・Sinatra) 中。N1 済 (sim・ネイティブ版で config.ru を配る、report/n1.md)。 Modern の端末で config.ru と public/ のまとまりを配り、同じ LAN のブラウザで開けるようにする。まず sim で作り、実機はユーザが戻ってから
 
 ## 目的
 
@@ -44,7 +44,11 @@ fmruby-web で、本物の rack・WEBrick・Sinatra がブラウザの擬似サ�
 - 内蔵 RAM が増えない (`regress:size`)。既存のアプリの動きが変わらない (`regress:run`・`regress:screens`)
 - 実機で LAN のブラウザから開ける (N2、ユーザが確認)
 
+## N3 の決定 (2026-12-20 ユーザ)
+
+- VM を CRuby に寄せる補いの gem (picoruby-cruby-compat) は **fmruby-core の lib/gems を正にする**。fmruby-web は隣の fmruby-core から取る
+- rack・Sinatra ほかの gem 本体は **SD に任意で入れる** (storage の像には入れない)
+
 ## 未確定事項
 
-- Rack の層を fmruby-web と共有する置き方 (gem として lib/gems に置き、fmruby-web が取り込む、など)
-- ポートの既定
+- Rack の層 (picoruby-fmrb-rack の env_for) を fmruby-web と共有する置き方
