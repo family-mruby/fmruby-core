@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
+#include <stdbool.h>
 #include "fmrb_mempage.h"
 
 static int failures = 0;
@@ -58,40 +60,60 @@ static void test_basics(void)
 }
 
 /* The app pools as fmrb_mempool.c lays them on the arena: 5 app slots, an
-   ordinary pool is one page taken from the back, a large one (at most 2 at a
-   time) two pages from the front, and the arena is the sum of every pool,
-   9 pages. Whatever order apps come and go in, a spawn the pool ids allow
-   must find its pages. */
+   ordinary pool is one page, a large one (at most 2 at a time) two pages,
+   and the arena is the sum of every pool, 9 pages. Whatever order apps come
+   and go in, a spawn the pool ids allow must find its pages. Every reachable
+   arrangement is visited (a state is the pages in use plus where the large
+   runs start); with single pages from the back it holds, and the test
+   checks that it does not with everything from the front -- three ordinary
+   apps on pages 0, 2 and 4 and a large one on 6-7 leave no run of two. */
+enum { MIX_SLOTS = 5, MIX_LARGE_MAX = 2, MIX_PAGES = 9 };
+static unsigned char g_seen[1 << (2 * MIX_PAGES)];
+
+/* Returns the number of states visited, or -1 when a spawn was refused. */
+static int explore(uint32_t used, uint32_t large_at, bool singles_from_back)
+{
+    const uint32_t key = used | (large_at << MIX_PAGES);
+    if (g_seen[key]) return 0;
+    g_seen[key] = 1;
+    const int nl = __builtin_popcount(large_at);
+    const int apps = __builtin_popcount(used) - nl;
+    int count = 1;
+    if (apps < MIX_SLOTS) {
+        for (int n = 1; n <= 2; n++) {
+            if (n == 2 && nl >= MIX_LARGE_MAX) continue;
+            fmrb_mempage_arena_t a;
+            fmrb_mempage_init(&a, g_arena, 64, MIX_PAGES);
+            a.used = used;
+            const int f = fmrb_mempage_alloc(&a, n, singles_from_back && n == 1);
+            if (f < 0) return -1;
+            const int c = explore(a.used, n == 2 ? (large_at | (1u << f)) : large_at, singles_from_back);
+            if (c < 0) return -1;
+            count += c;
+        }
+    }
+    for (int i = 0; i < MIX_PAGES; i++) {
+        if (large_at & (1u << i)) {
+            const int c = explore(used & ~(3u << i), large_at & ~(1u << i), singles_from_back);
+            if (c < 0) return -1;
+            count += c;
+        } else if ((used & (1u << i)) && !(i > 0 && (large_at & (1u << (i - 1))))) {
+            const int c = explore(used & ~(1u << i), large_at, singles_from_back);
+            if (c < 0) return -1;
+            count += c;
+        }
+    }
+    return count;
+}
+
 static void test_app_pool_mix(void)
 {
-    enum { SLOTS = 5, LARGE_MAX = 2, PAGES = 9 };
-    fmrb_mempage_arena_t a;
-    CHECK(fmrb_mempage_init(&a, g_arena, 64, PAGES), "init 9");
-    int first[SLOTS], npages[SLOTS];
-    for (int i = 0; i < SLOTS; i++) first[i] = -1;
-    unsigned seed = 12345;
-    int spawned = 0;
-    for (int step = 0; step < 200000; step++) {
-        seed = seed * 1103515245u + 12345u;
-        int slot = (int)((seed >> 16) % SLOTS);
-        if (first[slot] >= 0) {
-            CHECK(fmrb_mempage_free(&a, first[slot], npages[slot]), "step %d: free", step);
-            first[slot] = -1;
-            continue;
-        }
-        int large_now = 0;
-        for (int i = 0; i < SLOTS; i++) if (first[i] >= 0 && npages[i] == 2) large_now++;
-        bool large = ((seed >> 8) & 1) && large_now < LARGE_MAX;
-        int n = large ? 2 : 1;
-        int got = fmrb_mempage_alloc(&a, n, !large);
-        CHECK(got >= 0, "step %d: %s spawn refused with %d pages in use",
-              step, large ? "large" : "ordinary", fmrb_mempage_used_count(&a));
-        if (got < 0) break;
-        first[slot] = got;
-        npages[slot] = n;
-        spawned++;
-    }
-    CHECK(spawned > 50000, "only %d spawns", spawned);
+    memset(g_seen, 0, sizeof(g_seen));
+    const int states = explore(0, 0, true);
+    CHECK(states > 0, "a spawn the pool ids allow was refused (singles from the back)");
+    memset(g_seen, 0, sizeof(g_seen));
+    CHECK(explore(0, 0, false) < 0, "everything from the front never refused: the test lost its teeth");
+    printf("fmrb_mem page_test: %d arrangements of the app pools, none refused\n", states);
 }
 
 int main(void)
