@@ -178,9 +178,14 @@ static void mjpeg_stream_task(void *arg)
         // The frame carries its own size: the fullscreen high-resolution
         // mode switches the display between 426x240 and 640x360 while the
         // stream runs, and the encoder follows it frame by frame.
+        // This is also where the encoder comes up, for the first client
+        // (rd_http_start leaves it down). The quality is passed per frame:
+        // the encoder keeps the one its first user asked for, and that may
+        // have been EXPORT_FRAME.
         err = rd_encoder_jpeg_init(frame.width, frame.height, s_cfg.jpeg_quality);
         if (err == FMRB_OK) {
-            err = rd_encoder_jpeg_encode(frame.pixels, &jpeg, &jpeg_len);
+            err = rd_encoder_jpeg_encode_q(frame.pixels, s_cfg.jpeg_quality,
+                                           &jpeg, &jpeg_len);
         }
         display_local_capture_release();
         if (err != FMRB_OK) {
@@ -343,7 +348,9 @@ static esp_err_t ws_handler(httpd_req_t *req)
                          "\"encw\":%u,\"h264\":%s}",
                          sw, sh, conf ? (int)conf->display_width : sw,
                          conf ? (int)conf->display_height : sh,
-                         (unsigned)rd_encoder_jpeg_width(),
+                         // The width the encoder pads this screen to (a
+                         // multiple of 16), known before it is up.
+                         (unsigned)((sw + 15) & ~15),
                          s_cfg.h264_enable ? "true" : "false");
         httpd_ws_frame_t f = {
             .type = HTTPD_WS_TYPE_TEXT,
@@ -537,20 +544,10 @@ fmrb_err_t rd_http_start(const rd_http_config_t *cfg)
     atomic_store(&s_stop, false);
     for (int i = 0; i < RD_WS_MAX_CLIENTS; i++) s_ws_fds[i] = -1;
 
-    // Bracketed like every other use of the encoder: EXPORT_FRAME brings it
-    // up on demand when the remote desktop was never started, so start and
-    // stop are no longer the only ones touching it.
-    fmrb_err_t ferr = rd_encoder_jpeg_lock(2000);
-    if (ferr != FMRB_OK) return ferr;
-    // At the screen's size now (either Modern resolution, or the
-    // high-resolution mode); every frame re-inits it at the frame's own size
-    // anyway, so this only saves the first frame a re-init.
-    int sw = 0, sh = 0;
-    fmrb_host_get_screen_size(&sw, &sh);
-    if (sw <= 0 || sh <= 0) { sw = FMRB_MODERN_STD_W; sh = FMRB_MODERN_STD_H; }
-    ferr = rd_encoder_jpeg_init((uint16_t)sw, (uint16_t)sh, s_cfg.jpeg_quality);
-    rd_encoder_jpeg_unlock();
-    if (ferr != FMRB_OK) return ferr;
+    // The JPEG encoder is not brought up here: its two buffers are about
+    // 0.7 MB of PSRAM that a machine nobody watches never needs. The stream
+    // brings it up for its first frame (every frame re-inits it at the
+    // frame's own size anyway), and keeps it until rd_http_stop.
 
     httpd_config_t hcfg = HTTPD_DEFAULT_CONFIG();
     hcfg.core_id = FMRB_RD_HTTPD_TASK_CORE;

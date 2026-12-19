@@ -116,11 +116,6 @@ fmrb_err_t rd_encoder_jpeg_init(uint16_t src_w, uint16_t src_h, uint8_t quality)
 
 void rd_encoder_jpeg_deinit(void) {}
 
-uint16_t rd_encoder_jpeg_width(void)
-{
-    return 0;
-}
-
 fmrb_err_t rd_encoder_jpeg_encode(const uint16_t *pixels,
                                   const uint8_t **out_buf, size_t *out_len)
 {

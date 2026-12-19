@@ -153,11 +153,6 @@ void rd_encoder_jpeg_deinit(void)
     s_src_w = s_src_h = s_pad_w = 0;
 }
 
-uint16_t rd_encoder_jpeg_width(void)
-{
-    return s_pad_w;
-}
-
 fmrb_err_t rd_encoder_jpeg_encode(const uint16_t *pixels,
                                   const uint8_t **out_buf, size_t *out_len)
 {

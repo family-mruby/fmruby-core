@@ -25,9 +25,6 @@ extern "C" {
 fmrb_err_t rd_encoder_jpeg_init(uint16_t src_w, uint16_t src_h, uint8_t quality);
 void       rd_encoder_jpeg_deinit(void);
 
-/** Encoded output width (source width padded up to a multiple of 16). */
-uint16_t rd_encoder_jpeg_width(void);
-
 /**
  * @brief Encode one RGB565 frame to JPEG.
  * @param pixels   Source RGB565 pixels (src_w x src_h, packed rows)
