@@ -1,0 +1,48 @@
+# 端末で Rack の Web アプリを配る (fmruby-web の R5)
+
+> 状態: 計画済 | 更新: 2026-12-19 | Modern の端末で config.ru と public/ のまとまりを配り、同じ LAN のブラウザで開けるようにする。まず sim で作り、実機はユーザが戻ってから
+
+## 目的
+
+fmruby-web で、本物の rack・WEBrick・Sinatra がブラウザの擬似サーバで動くようになった (fmruby-web の doc/report/r1〜r3)。
+同じ config.ru を、Family mruby の端末で本物の Web サーバとして動かす。看板は「端末の Web アプリを、ブラウザで作って試して、
+そのまま端末へ」(fmruby-web の doc/plan.md、2026-12-19 ユーザ)。
+
+## 方針
+
+- **小さな config.ru から始める** (2026-12-19 ユーザ「その進め方で」): Rack の取り決め (`call(env)` と `[status, headers, body]`、
+  run・use・map) だけの小さな層で、今の VM プール (Modern 1〜2 MB) で動くもの。本物の rack・Sinatra を端末に載せるのは、
+  doc/vm_mem_pages (VM のメモリを 1 MB のページで配る) が入ってから
+- **サーバ**: picoruby-socket の TCPServer の上に、要求を読んで Rack の env に直し、config.ru に渡す小さな HTTP サーバを Ruby で書く。
+  要求は 1 つずつ (VM が 1 本)。本物の WEBrick の待ち受けは端末のソケットの待ち方と合わない見込み (fmruby-web の report/r0.md) なので、
+  使わない
+- **ソースは 1 つ**: Rack の層 (env の組み立て、Builder の小さな版) は、fmruby-web と写しを作らずに使う置き方を決める
+  (fmruby-web の report/r1.md の残り: RackApp の env の組み立ては FmrbWeb に頼っていない)
+- **アプリとして動く**: config.ru と public/ のまとまりを 1 つのアプリとして起動し、待ち受けを続ける。ポートは遠隔操作の
+  HTTP サーバ (main/drivers/remote_desktop) と分ける (例 8080)。止めるとソケットを閉じる
+- **対象**: Modern (Tab5・P4-Nano・CoreP4X) と sim・ネイティブ版 (どれも picoruby-socket がある)。Retro とブラウザ版は対象外
+  (Retro はネットワークの gem が限られ、ブラウザ版にはソケットが無い)
+
+## スコープ
+
+- **N1 (sim)**: 小さな Rack の層と HTTP サーバ、見本の config.ru (fmruby-web の見本のうち本物の gem を要らないもの、と TODO の API)
+  を、sim とネイティブ版で動かし、ホストから curl とブラウザ (headless の Chromium) で開く。CSS・JS・画像を並べて取りに来たときの
+  時間、VM の量を測る
+- **N2 (実機)**: Tab5 か P4-Nano で動かし、同じ LAN の PC から `http://<端末の名前>.local:8080/` で開く。ユーザが戻ってから
+  (2026-12-21 夜以降。ボードは電源を落としてある)
+- **N3**: VM のページ (doc/vm_mem_pages) が入った後、本物の rack・Sinatra を端末に載せる
+- 対象外: https、同時に複数の要求、外からの公開 (Asterism でどこからでも、は fmruby-web の R6)
+
+## 受け入れ条件
+
+- sim で、見本の config.ru に curl とブラウザから要求を投げ、fmruby-web の 3 か所の比べと同じ答えが返る (N1)
+- アプリを止めるとポートが閉じ、もう一度起こせる
+- 内蔵 RAM が増えない (`regress:size`)。既存のアプリの動きが変わらない (`regress:run`・`regress:screens`)
+- 実機で LAN のブラウザから開ける (N2、ユーザが確認)
+
+## 未確定事項
+
+- Rack の層を fmruby-web と共有する置き方 (gem として lib/gems に置き、fmruby-web が取り込む、など)
+- アプリのまとまりの形 (.app.toml に config.ru を指す項目を足すか、専用の起動のアプリを作るか)。**アプリの書き方を新しく決めることになるので、
+  形はユーザが選ぶ**
+- ポートの既定
