@@ -326,6 +326,8 @@ class LogViewerApp < FmrbApp
     if ev[:type] == :mouse_up
       # Stop scroll hold
       @scroll_hold = 0
+      # The widget took the release above; show its arrow unlit now.
+      @ui.flush
 
       # Toolbar click: the two buttons, measured the way they are drawn.
       if y >= 0 && y < TOOLBAR_H
