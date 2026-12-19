@@ -124,6 +124,12 @@ typedef struct fmrb_app_task_context_s {
     };
 
     void*                 est;               // Estalloc Pointer
+    // The request the mruby VM's allocator last failed and left to the
+    // collector (fmrb_est_grow_mruby): mruby collects and asks again with the
+    // same pointer and size, and a second failure of it adds a page. Written
+    // only by the app's own task.
+    const void*           grow_wait_ptr;
+    size_t                grow_wait_size;
     // Spinel only: the program this app runs (its init function), while its
     // instance is up. A generated Spinel program keeps part of its state in
     // file-scope statics -- the exception stack among them -- so two instances

@@ -329,6 +329,7 @@ list(APPEND FMRB_HOSTED_CORE_SRCS
   ${FMRB_ROOT}/main/boot/boot.c
   ${FMRB_ROOT}/main/app/fmrb_app.c
   ${FMRB_ROOT}/main/app/fmrb_app_pool.c
+  ${FMRB_ROOT}/main/app/fmrb_app_grow.c
   ${FMRB_ROOT}/main/app/fmrb_app_task.c
   ${FMRB_ROOT}/main/app/fmrb_app_error.c
   ${FMRB_ROOT}/main/app/fmrb_app_window.c

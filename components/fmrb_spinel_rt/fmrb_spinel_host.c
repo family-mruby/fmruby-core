@@ -18,8 +18,24 @@ extern void *est_realloc(void *est, void *ptr, unsigned int size);
 extern void  est_free(void *est, void *ptr);
 extern void  est_cleanup(void *est);
 
-static void *est_alloc_hook(void *ud, size_t n)            { return est_calloc(ud, 1u, (unsigned int)n); }
-static void *est_realloc_hook(void *ud, void *p, size_t n) { return est_realloc(ud, p, (unsigned int)n); }
+/* The instance's heap is full: the fmrb runtime may add a page of the app's
+   pool to it (main/app/fmrb_app_grow.c, doc/vm_mem_pages). Nonzero when it
+   did. Asked here because the runtime ends the program (sp_oom_die) when a
+   hook returns NULL; only an instance on a user app's own pool can grow, so
+   for the kernel, the desktop, the editor and the gems' instances it says no
+   and the end is as before. */
+extern int fmrb_est_grow(void *est, size_t size);
+
+static void *est_alloc_hook(void *ud, size_t n) {
+    void *p = est_calloc(ud, 1u, (unsigned int)n);
+    if (!p && fmrb_est_grow(ud, n)) p = est_calloc(ud, 1u, (unsigned int)n);
+    return p;
+}
+static void *est_realloc_hook(void *ud, void *p, size_t n) {
+    void *r = est_realloc(ud, p, (unsigned int)n);
+    if (!r && n && fmrb_est_grow(ud, n)) r = est_realloc(ud, p, (unsigned int)n);
+    return r;
+}
 static void  est_free_hook(void *ud, void *p)             { est_free(ud, p); }
 
 /* ---- I/O backend: route Spinel File/Dir through the fmrb HAL (VFS) ----

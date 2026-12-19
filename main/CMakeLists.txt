@@ -10,6 +10,8 @@ set(COMPONENT_SRCS
     "boot/boot.c"
     "app/fmrb_app.c"
     "app/fmrb_app_pool.c"
+    # A running app's VM pool grows by a page (doc/vm_mem_pages).
+    "app/fmrb_app_grow.c"
     "app/fmrb_app_task.c"
     "app/fmrb_app_error.c"
     "app/fmrb_app_window.c"

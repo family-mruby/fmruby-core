@@ -198,9 +198,8 @@ typedef int8_t fmrb_mem_handle_t;
 // (or has Send to on) keeps the transfer app up from boot, and with a single
 // large pool every other large_memory app (the mahjong table, the shooter)
 // was then refused with FMRB_ERR_FAILED. So Modern and the simulation have
-// two; the second costs its 2 MB only once two large apps have run side by
-// side. (The simulation has the same pools, but as pages of one arena: see
-// the end of this file.) The hosted builds (the native program
+// two. (Modern and the simulation have them as pages of one arena, where the
+// static counts below do not apply: see the end of this file.) The hosted builds (the native program
 // and the browser one) run on a machine whose memory is not the limit, so
 // there every app slot may have a large pool.
 #if !defined(CONFIG_IDF_TARGET_LINUX) && !defined(FMRB_HW_FAMILY_MODERN)
@@ -219,25 +218,43 @@ typedef int8_t fmrb_mem_handle_t;
 #define FMRB_USER_APP_LARGE_STATIC_POOL_COUNT 1
 #endif
 
-// Paged app pools (doc/vm_mem_pages). The user app pools of the simulation
-// are not memory of their own: each is a run of pages of one arena, taken
-// when an app is given the pool and handed back when its slot is free again
-// (components/fmrb_mem/fmrb_mempool.c, fmrb_mempage.c). An ordinary pool is
-// one page and a large one two, so the sizes and the number of apps are what
-// they were; the arena is every pool at once (9 pages), which is what the
-// on-demand pools came to after a while anyway.
+// Paged app pools (doc/vm_mem_pages). The user app pools of Modern and the
+// simulation are not memory of their own: each is a run of pages of one
+// arena, taken when an app is given the pool and handed back when its slot is
+// free again (components/fmrb_mem/fmrb_mempool.c, fmrb_mempage.c). An
+// ordinary pool is one page and a large one two, so the sizes and the number
+// of apps are what they were; the arena is every pool at once (9 pages),
+// which on Modern is 4 MB more at boot than the 5 MB of static pools it
+// replaces -- what the on-demand pools came to after a while anyway
+// (doc/vm_mem_pages/report/p2.md).
 //
-// The page is 1.5 MB here, the 64-bit counterpart of the 1 MB a Modern board
-// would use, so that a page count means the same on both. Modern is not paged
-// yet: its arena would be 9 MB of PSRAM at boot where the static pools are
-// 5 MB now (the other 4 MB come on demand), and that trade is the user's to
-// make (doc/vm_mem_pages/report/p1.md). The hosted builds keep a large pool
-// per slot and are not paged either.
-#if defined(CONFIG_IDF_TARGET_LINUX) && !defined(FMRB_PLATFORM_HOSTED)
+// A running mruby or Spinel VM that has run out of its pool, after its
+// collector has had its go, is given one more page (fmrb_mempool_grow), up to
+// FMRB_MEM_APP_MAX_PAGES. A page leaves the arena only while the free pages
+// still hold every app the free slots could start (two pages for each free
+// large pool); otherwise, and when the arena is short of a run at a launch,
+// a page is taken from PSRAM (the host's heap) and kept, up to
+// FMRB_MEM_MAX_PAGES and while PSRAM keeps FMRB_MEM_PSRAM_KEEP for the rest
+// of the machine. One allocation is still at most a page (the VM's own pool).
+// The limits are provisional; the user sets them (report/p2.md).
+//
+// The page is 1.5 MB in the simulation, the 64-bit counterpart of Modern's
+// 1 MB, so that a page count means the same on both. The hosted builds keep a
+// large pool per slot and are not paged, nor are the S3 boards (Retro).
+#if (defined(CONFIG_IDF_TARGET_LINUX) && !defined(FMRB_PLATFORM_HOSTED)) || \
+    (!defined(CONFIG_IDF_TARGET_LINUX) && defined(FMRB_HW_FAMILY_MODERN))
 #define FMRB_MEM_PAGED_APP_POOLS 1
+#ifdef CONFIG_IDF_TARGET_LINUX
 #define FMRB_MEM_PAGE_SIZE (1536*1024)
+#else
+#define FMRB_MEM_PAGE_SIZE (1024*1024)
+#endif
 #define FMRB_USER_APP_PAGES 1
 #define FMRB_USER_APP_LARGE_PAGES 2
 #define FMRB_MEM_ARENA_PAGES (FMRB_USER_APP_POOL_COUNT * FMRB_USER_APP_PAGES + \
                               FMRB_USER_APP_LARGE_POOL_COUNT * FMRB_USER_APP_LARGE_PAGES)
+// Provisional limits (doc/vm_mem_pages/report/p2.md).
+#define FMRB_MEM_MAX_PAGES 16
+#define FMRB_MEM_APP_MAX_PAGES 6
+#define FMRB_MEM_PSRAM_KEEP (2048*1024)
 #endif

@@ -116,6 +116,7 @@ void fmrb_app_dump_vm_pools(void)
         unsigned used, free_bytes, total, peak, largest;
         int frag;
         char exc_hw[12];
+        int pages;
     } rows[FMRB_MAX_APPS];
     int count = 0;
 
@@ -152,6 +153,9 @@ void fmrb_app_dump_vm_pools(void)
         }
         rows[count].peak = (unsigned)peak;
         rows[count].largest = (unsigned)largest;
+        // Pages of a paged app pool (doc/vm_mem_pages): Total above is
+        // their sum, grown pages included. 0 for a pool that is not paged.
+        rows[count].pages = fmrb_mempool_page_count(ctx->mempool_id);
         rows[count].exc_hw[0] = '-';
         rows[count].exc_hw[1] = '\0';
 #ifdef FMRB_HAVE_SPINEL_HOST
@@ -170,19 +174,29 @@ void fmrb_app_dump_vm_pools(void)
     }
 
     FMRB_LOGI(TAG, "--- VM Pools ---");
-    FMRB_LOGI(TAG, "%-16s %4s %8s %8s %8s %8s %8s %5s %6s",
-              "Name", "VM", "Used", "Free", "Total", "Peak", "Largest", "Frag", "ExcHW");
+    FMRB_LOGI(TAG, "%-16s %4s %8s %8s %8s %8s %8s %5s %6s %5s",
+              "Name", "VM", "Used", "Free", "Total", "Peak", "Largest", "Frag", "ExcHW", "Pages");
     for (int i = 0; i < count; i++) {
-        FMRB_LOGI(TAG, "%-16s %4s %8u %8u %8u %8u %8u %4d%% %6s",
+        char pages[8] = "-";
+        if (rows[i].pages > 0) {
+            fmrb_snprintf(pages, sizeof(pages), "%d", rows[i].pages);
+        }
+        FMRB_LOGI(TAG, "%-16s %4s %8u %8u %8u %8u %8u %4d%% %6s %5s",
                   rows[i].name, rows[i].vm,
                   rows[i].used, rows[i].free_bytes, rows[i].total,
                   rows[i].peak, rows[i].largest, rows[i].frag,
-                  rows[i].exc_hw);
+                  rows[i].exc_hw, pages);
         /* See fmrb_task_dump_status: one line of synchronous UART is a few
            ms above every app's priority; yield so they run between lines. */
         fmrb_task_delay_ms(1);
     }
     FMRB_LOGI(TAG, "----------------");
+#ifdef FMRB_MEM_PAGED_APP_POOLS
+    int pages_used = 0, pages_total = 0;
+    fmrb_mempool_page_usage(&pages_used, &pages_total);
+    FMRB_LOGI(TAG, "App pages: %d of %d in use (%d KB each)", pages_used, pages_total,
+              (int)(FMRB_MEM_PAGE_SIZE / 1024));
+#endif
 #ifdef FMRB_HAVE_WASM
     /* The wasm runtime's shared pool and each wasm app's linear memory are
        not in the VM pools above. */

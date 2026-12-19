@@ -47,6 +47,24 @@ bool fmrb_mempool_reserve(int32_t id);
 void fmrb_mempool_release(int32_t id);
 
 /**
+ * @brief One more page for a running app's pool (doc/vm_mem_pages P2).
+ *
+ * For a paged user app pool that holds its pages: takes a free page (from the
+ * arena while its free pages still hold every launch the free slots could
+ * make, else one from PSRAM, kept), adds it to the pool's pages and returns
+ * its address, with its size in *size. NULL when the pool is not paged, is at
+ * FMRB_MEM_APP_MAX_PAGES, or no page can be had. The page goes back with the
+ * rest in fmrb_mempool_release. Called under the app slot lock.
+ */
+void *fmrb_mempool_grow(int32_t id, size_t *size);
+
+/** @brief Pages a user app pool holds now (0 for a pool that is not paged). */
+int fmrb_mempool_page_count(int32_t id);
+
+/** @brief Pages in use and pages in the table (0 and 0 when nothing is paged). */
+void fmrb_mempool_page_usage(int *used, int *total);
+
+/**
  * @brief Whether a pool id is one of this build's large user app pools
  *        (the ones an app with large_memory = 1 runs in).
  */

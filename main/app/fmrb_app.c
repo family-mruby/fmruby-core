@@ -432,6 +432,8 @@ fmrb_err_t fmrb_app_spawn(const fmrb_spawn_attr_t* attr, int32_t* out_id) {
     // Assign memory pool based on task type to avoid conflicts
     ctx->mem_handle = -1; //invalid
     ctx->est = NULL;      // never inherit a previous occupant's est handle
+    ctx->grow_wait_ptr = NULL;
+    ctx->grow_wait_size = 0;
     switch (attr->type) {
         case APP_TYPE_KERNEL:
             ctx->mempool_id = POOL_ID_KERNEL;

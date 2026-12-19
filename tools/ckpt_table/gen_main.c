@@ -78,6 +78,8 @@ fmrb_err_t fmrb_hal_file_getcwd(char *buffer, size_t size)
 static void *current_est;
 void *fmrb_get_current_est(void) { return current_est; }
 void fmrb_set_current_est(void *est) { current_est = est; }
+/* The generator's VM does not grow its pool (main/app/fmrb_app_grow.c). */
+int fmrb_est_grow_mruby(void *est, const void *ptr, size_t size) { (void)est; (void)ptr; (void)size; return 0; }
 
 static void write_text(const char *text, size_t len, void *ud)
 {

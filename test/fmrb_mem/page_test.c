@@ -116,10 +116,57 @@ static void test_app_pool_mix(void)
     printf("fmrb_mem page_test: %d arrangements of the app pools, none refused\n", states);
 }
 
+/* Pages added after the arena (doc/vm_mem_pages P2): they get the next
+   indices, start free, are found by address, and form a run only with pages
+   added in the same call. */
+static void test_added_pages(void)
+{
+    static unsigned char arena[3 * 64] __attribute__((aligned(8)));
+    static unsigned char one[64] __attribute__((aligned(8)));
+    static unsigned char two[2 * 64] __attribute__((aligned(8)));
+    static void *table[FMRB_MEMPAGE_MAX_PAGES];
+    fmrb_mempage_arena_t a;
+    CHECK(fmrb_mempage_init(&a, arena, 64, 3), "init 3");
+    CHECK(fmrb_mempage_alloc(&a, 3, false) == 0, "whole arena");
+    CHECK(fmrb_mempage_alloc(&a, 1, true) == -1, "page from a full arena");
+    CHECK(fmrb_mempage_free_count(&a) == 0, "free count of a full arena");
+
+    CHECK(fmrb_mempage_add(&a, table, one, 1) == 3, "added page not index 3");
+    CHECK(fmrb_mempage_add(&a, table, two, 2) == 4, "added pair not index 4");
+    CHECK(fmrb_mempage_free_count(&a) == 3, "free count after adding 3: %d", fmrb_mempage_free_count(&a));
+    CHECK(fmrb_mempage_addr(&a, 3) == one, "address of page 3");
+    CHECK(fmrb_mempage_addr(&a, 5) == two + 64, "address of page 5");
+    CHECK(fmrb_mempage_index_of(&a, two + 64 + 10) == 5, "index of a byte of page 5");
+    CHECK(fmrb_mempage_index_of(&a, one + 63) == 3, "index of the last byte of page 3");
+    CHECK(fmrb_mempage_index_of(&a, arena + 2 * 64) == 2, "arena still found");
+
+    /* 3 and 4 are next to each other in the table but not in memory (unless
+       the linker happened to put them so); 4-5 is one block. */
+    const bool lucky = (one + 64 == two);
+    int r = fmrb_mempage_alloc(&a, 2, false);
+    CHECK(r == (lucky ? 3 : 4), "run of 2 among added pages at %d", r);
+    if (r >= 0) fmrb_mempage_free(&a, r, 2);
+    CHECK(fmrb_mempage_alloc(&a, 1, true) == 5, "single from the back not the last added");
+    CHECK(fmrb_mempage_free(&a, 5, 1), "give back an added page");
+    CHECK(fmrb_mempage_free(&a, 1, 1), "give back an arena page");
+    /* Free now: 1 in the arena, 3, and the pair 4-5. A run of 3 does not
+       join pages that are apart in memory. */
+    CHECK(fmrb_mempage_alloc(&a, 3, false) == -1 || lucky, "run of 3 across separate blocks");
+
+    /* The word is the limit for added pages too. */
+    fmrb_mempage_arena_t b;
+    static unsigned char big[30 * 8] __attribute__((aligned(8)));
+    static unsigned char more[4 * 8] __attribute__((aligned(8)));
+    CHECK(fmrb_mempage_init(&b, big, 8, 30), "init 30");
+    CHECK(fmrb_mempage_add(&b, table, more, 3) == -1, "33 pages accepted");
+    CHECK(fmrb_mempage_add(&b, table, more, 2) == 30, "32 pages refused");
+}
+
 int main(void)
 {
     test_basics();
     test_app_pool_mix();
+    test_added_pages();
     if (failures) {
         printf("fmrb_mem page_test: %d failure(s)\n", failures);
         return 1;

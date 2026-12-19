@@ -17,11 +17,16 @@ extern "C" {
 // The most pages an arena can have (the width of the in-use word).
 #define FMRB_MEMPAGE_MAX_PAGES 32
 
+// Pages 0..arena_pages-1 are the arena, one block at base. Pages added later
+// (fmrb_mempage_add) come after them and may lie anywhere; their addresses
+// are in the caller's table.
 typedef struct {
     unsigned char *base;
     size_t page_size;
+    void **added;         // addresses of the added pages, NULL until one is added
     uint32_t used;        // bit i: page i is handed out
-    uint8_t page_count;
+    uint8_t page_count;   // the arena's pages and the added ones
+    uint8_t arena_pages;
 } fmrb_mempage_arena_t;
 
 /**
@@ -32,11 +37,23 @@ typedef struct {
 bool fmrb_mempage_init(fmrb_mempage_arena_t *a, void *base, size_t page_size, int page_count);
 
 /**
- * @brief Take a run of n free pages in a row.
+ * @brief Add n pages of memory at mem (n * page_size bytes in one block, kept
+ *        by the caller) after the pages the arena has. They start free.
+ *
+ * table is the caller's array of FMRB_MEMPAGE_MAX_PAGES addresses, the same
+ * one on every call; it holds the added pages' addresses. Returns the index of
+ * the first added page, or -1 when the in-use word has no room for n more.
+ */
+int fmrb_mempage_add(fmrb_mempage_arena_t *a, void **table, void *mem, int n);
+
+/**
+ * @brief Take a run of n free pages in a row, one block of memory.
  *
  * First fit: from the front, the lowest run that fits; with from_back, the
- * highest. Returns the index of the run's first page, or -1 when no run of n
- * free pages exists.
+ * highest. A run is pages next to each other in the table and in memory: in
+ * the arena always, among added pages only inside one fmrb_mempage_add.
+ * Returns the index of the run's first page, or -1 when no run of n free
+ * pages exists.
  */
 int fmrb_mempage_alloc(fmrb_mempage_arena_t *a, int n, bool from_back);
 
@@ -55,6 +72,9 @@ int fmrb_mempage_index_of(const fmrb_mempage_arena_t *a, const void *p);
 
 /** @brief Number of pages in use. */
 int fmrb_mempage_used_count(const fmrb_mempage_arena_t *a);
+
+/** @brief Number of free pages (the arena's and the added ones). */
+int fmrb_mempage_free_count(const fmrb_mempage_arena_t *a);
 
 #ifdef __cplusplus
 }

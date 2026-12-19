@@ -367,12 +367,16 @@ static fmrb_err_t write_file(const char *path, const void *buf, size_t len)
 // the ordinary one is busy, and only then could it have outgrown one. Saying
 // large for every app that merely ran in a large pool made the destination
 // refuse it whenever its own large pool was taken (the transfer app holds one).
+// An app whose pool grew by pages (doc/vm_mem_pages) can have outgrown an
+// ordinary pool too: its peak counts all of them, as the pool's statistics do.
 static size_t pool_peak(const fmrb_app_task_context_t *ctx);
 
 static bool image_needs_large(const fmrb_app_task_context_t *ctx)
 {
     if (ctx->large_memory) return true;
-    if (!fmrb_mempool_is_user_large(ctx->mempool_id)) return false;
+    // An ordinary pool is one page (0 where pools are not paged).
+    if (!fmrb_mempool_is_user_large(ctx->mempool_id) &&
+        fmrb_mempool_page_count(ctx->mempool_id) <= 1) return false;
     return pool_peak(ctx) > fmrb_get_mempool_size(POOL_ID_USER_APP0);
 }
 

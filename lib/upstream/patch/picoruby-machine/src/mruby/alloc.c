@@ -11,6 +11,10 @@
  * functions of src/heap.c are left as upstream has them; nothing in Family
  * mruby's builds calls them (picoruby-uart and the rp2040 heap wrappers do).
  *
+ * A request the heap cannot satisfy goes to fmrb_est_grow_mruby, which may
+ * add a page to the heap (est_add_region) once mruby's collector has had its
+ * go (doc/vm_mem_pages).
+ *
  * Also here, for the fmrb runtime: mrb_get_estalloc_stats and
  * mrb_get_estalloc_usage (a given VM's figures, read from any task) and
  * picorb_abi_mrb_state_size (the rake/CMake sizeof(mrb_state) check), and
@@ -29,6 +33,11 @@
 
 extern void* fmrb_get_current_est(void);
 extern void  fmrb_set_current_est(void*);
+/* family-mruby: the heap could not satisfy a request. Returns nonzero when
+ * it added memory to the heap (a page of the app's pool, doc/vm_mem_pages);
+ * zero leaves the failure to mruby, which collects and asks again. Provided
+ * by the fmrb runtime (main/app/fmrb_app_grow.c). */
+extern int fmrb_est_grow_mruby(void *est, const void *ptr, size_t size);
 
 void *
 mrb_basic_alloc_func(void *ptr, size_t size)
@@ -40,7 +49,11 @@ mrb_basic_alloc_func(void *ptr, size_t size)
     return NULL;
   }
   /* `ralloc(NULL, size)` works as `malloc(size)` */
-  return est_realloc(est, ptr, size);
+  void *p = est_realloc(est, ptr, size);
+  if (p == NULL && fmrb_est_grow_mruby(est, ptr, size)) {
+    p = est_realloc(est, ptr, size);
+  }
+  return p;
 }
 
 mrb_value
