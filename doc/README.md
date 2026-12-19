@@ -148,7 +148,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - `picoruby_sync/` [上流の picoruby・mruby に追従する](picoruby_sync/plan.md) — **進行中** (2026-12-10) Y1〜Y6 済、3.5.0 で公開 (2026-12-09)。Y7 (3.5.1): Prism 2 でアプリのコンパイルがスタックを溢れさせた件を直して公開。一連で得た知見は「追従で得た知見」の章。残件 (低優先度) は末尾 〔35 files〕
 - `picoruby_web/` [PicoRuby で、ブラウザだけで完結する環境](picoruby_web/README.md) — **凍結** (2026-12-16) 別のリポジトリ fmruby-web (同じ family-mruby の下、手元は ~/fmrb/family-mruby/fmruby-web) へ移した。計画はそちらの doc/plan.md 〔1 files〕
 - `pictures/` [絵の扱いの汎用化 (読む・書き直す・拡大して描く・置き場の管理)](pictures/plan.md) — **進行中** (2026-11-21) アプリごとに書かれている絵の処理を、描画側・絵の gem・FmrbGfx の 3 つの層の汎用の部品に移した。P0〜P4 済 (透明を 0x01 に、拡大と縮小の命令、画素からスプライトの絵、`BMP332.info`・`to_png`、`draw_picture` の置き場、チャット・ビューワー・スプライトエディタ・App Store を移した。link 7・GA 3.2.0)。develop に取り込み。残りは実機 (Retro は S3 と WROVER の焼き直しが要る) と、アプリの書き方の skill への追記 〔10 files〕
-- `psram_lazy/` [PSRAM を使うときに取る](psram_lazy/plan.md) — **進行中** (2026-12-19) Window の描画面・遠隔の JPEG・/tmp・エディタの文書を、使うときに使う分だけ取る 〔2 files〕
+- `psram_lazy/` [PSRAM を使うときに取る](psram_lazy/plan.md) — **進行中** (2026-12-19) Window の描画面・遠隔の JPEG・/tmp・エディタの文書を、使うときに使う分だけ取る 〔3 files〕
 - `rack_server/` [端末で Rack の Web アプリを配る (fmruby-web の R5)](rack_server/plan.md) — **進行中** (2026-12-19) N1 済 (sim・ネイティブ版で config.ru を配る、report/n1.md)。 Modern の端末で config.ru と public/ のまとまりを配り、同じ LAN のブラウザで開けるようにする。まず sim で作り、実機はユーザが戻ってから 〔4 files〕
 - `raycast_spinel/` [Raycaster の計算を Spinel gem 化する実装計画](raycast_spinel/plan.md) — - 〔2 files〕
 - `rbs_types/` [RBS で型情報を言語と端末の間で共有する 構想](rbs_types/plan.md) — **構想** (2026-11-14) RBS の型定義を、端末の中の言語の間 (境界のバイト列)、端末の間 (Asterism の型の宣言)、ROS 2 の型に共通の元にする。整数と小数の幅の別名は決定済み。最初の試作 (RBS の記録型から Asterism の宣言、C の解析器) が通った。次の段は未定 〔1 files〕
