@@ -32,3 +32,13 @@ crash の印 (Guru・abort) は 0 件。
 ## Web アプリ (rack_server の N2 の一部)
 
 report は doc/rack_server/report/n2.md
+
+## 追記: P4-Nano の storage を整理した (2026-12-19、ユーザ「鍵情報以外は整理してよい」)
+
+- 満杯の原因: 区画 5,824 KB に対し、ビルドの storage の木だけで 4 KB のブロック単位で約 4.5 MB + ディレクトリ 124 個 (約 1 MB)。
+  ほぼ区画いっぱいで、端末側に足した物 (ストアのアプリ・/home) を置く余地がほとんど無い (flash_layout の計画の話)
+- 消したもの: ストアの AREA512 のアプリ 11 本 (/app/usr/area512_*。ストアから入れ直せる)、その遊びの保存 /home/area512、
+  RPG の開発で送ったアプリ 4 本 (/app/usr の rd_engine・rpg_demo・star_well・nova_front。`.fmrb_dev_push` の印つき、送り直せる)、
+  /cache/app (ビルドの写しで、同期で戻る)、古い像の残り 17 個 (/cache/launcher の png、prune)
+- 残したもの: /home の鍵・設定・音楽・保存、/app/usr の lottery と piano、/etc/system_conf.toml
+- 結果: 同期 (app_sync と同じ) が最後まで通り、空き 1,204 KB。/app/web の見本も入った
