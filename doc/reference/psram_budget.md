@@ -20,7 +20,6 @@
 | 静的: editor_doc (エディタの文書) | 1,048,576 | 同上 |
 | 静的: overlay・system・kernel 各 500 KB | 1,536,000 | 同上。kernel の最大は 132 KB |
 | 静的: log・clipboard ほか小物 | 572,456 | |
-| heap に入らない上端 | 約 2,097,152 | IDF 側。原因は未確認 (heap_caps_print_heap_info で確定できる) |
 | HDMI の走査バッファ 1280x720 RGB888 | 2,764,800 | main/drivers/display_local/board/naryav4/lgfx_naryav4.hpp (640x360 を 2 倍) |
 | 画面の framebuffer 640x360 RGB565 | 460,800 | display_local_task.cpp (INIT_DISPLAY) |
 | desktop の canvas 2 枚 (前面・背景) | 約 1,846,080 | display_local_task.cpp の canvas_alloc。1 枚 = 作業用 + 確定用の 2 面 |
@@ -29,11 +28,15 @@
 | 小物 (littlefs・host_task・kanji ほか) | 約 150,000 | |
 | **残り (起動後の空き)** | 約 9.8 MB (/tmp 8 MB のとき 5.6 MB → 2 MB で 12.6 MB の測りから、Window の無い状態) | |
 
-## 削る候補 (未決定)
+## heap に入る量
+
+起動ログ `esp_psram: Adding pool of 17396K` = 32 MiB - 静的 15,739,944。取りこぼしは無い
+(3.6.0 の起動ログの 15361K は、そのビルドの静的 (/tmp 8 MB ほか) が大きかったため)。
+
+## 削る候補
 
 1. Window の canvas を Window の大きさで取る (拡大の canvas_grow はある)。小さな Window 1 枚で約 0.7 MB
 2. ページの領域 9 MB を減らし、足りない分は途中で取る (仕組みはある)
 3. JPEG を最初のクライアントが来るまで取らない。0.69 MB
 4. /tmp・エディタの文書を使うときに取る。最大 3 MB
 5. HDMI の走査バッファ。LT8912B は RGB888 だけ、720p 未満は 2 倍の整数倍にならず危険度が高い。最大約 1.7 MB
-6. 上端の 2 MiB が heap に入らない理由を確かめる
