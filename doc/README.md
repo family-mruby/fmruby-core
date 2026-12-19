@@ -51,6 +51,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - [高速な PicoRuby アプリを書くための知見](reference/picoruby_performance_notes.md)
 - [picoruby 上流PR候補メモ (ネットワークAPI検証で発見したバグ)](reference/picoruby_upstream_pr_candidates.md)
 - [ESP32-P4 PPA と LovyanGFX の RGB565 描画パイプライン知見](reference/ppa_lgfx_notes.md)
+- [P4-Nano (NARYAv4) の PSRAM 32 MiB の内訳](reference/psram_budget.md)
 - [置き場の名前の変更の対応表](reference/renamed_paths.md) — **完了** (2026-12-12) doc/codebase_tidy の T6 (2026-11-15) で置き場の名前を変えた。今の文書・CLAUDE.md・skill・memory は新しいパスに直したが、doc/archive/ と各企画の report/ は当時の記録なので古いパスのまま。読むときはこの表で読み替える
 - [Ruby ネットワークAPI 設計書 (Net::HTTP / WebSocket / TLS)](reference/ruby_network_api_design.md)
 - [画面の小物の使い分け (FmrbGfx・FmrbText・FmrbUI)](reference/screen_helpers.md) — **完了** (2026-10-25) アプリが Window の中を描くときの 3 つの道具の分け方。FmrbGfx = 描く (文字の詰め FmrbText とボタンの絵 draw_button を含む)、FmrbUI = 操作 (作ったら残る部品と、毎回描く画面の押せる範囲 HitAreas)。経緯は app_refactor の R5・R6
