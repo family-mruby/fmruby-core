@@ -37,7 +37,7 @@
 # entries again. Closing the launcher goes back to the Family mruby apps.
 # Everywhere else FmrbSystem.linux_apps answers "" and there is no such entry.
 #
-# The files: LauncherMixin is one module in six files (doc/desktop_split D2).
+# The files: LauncherMixin is one module in six files (doc/archive/desktop_split D2).
 # This one holds the module's constants, the built-in entries and the Linux
 # apps; launcher_scan.rb walks /app and keeps the index cache,
 # launcher_draw.rb sizes and draws the window and its icons, launcher_tabs.rb
