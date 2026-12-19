@@ -1,6 +1,6 @@
 # P4-Nano (NARYAv4) の PSRAM 32 MiB の内訳
 
-> 2026-12-19 調べ。コードの定数と実機のブートログ (M1 行・Canvas alloc の行) の突き合わせ。/tmp 2 MB にした後のファーム
+> 2026-12-19 調べ。下の表は doc/psram_lazy の前の値。後: /tmp・エディタの文書は使うときに heap から、JPEG は最初の接続で、Window は大きさの分だけ。起動直後の free 12.6 → 15.8 MB。コードの定数と実機のブートログ (M1 行・Canvas alloc の行) の突き合わせ。/tmp 2 MB にした後のファーム
 
 ## 前提
 
