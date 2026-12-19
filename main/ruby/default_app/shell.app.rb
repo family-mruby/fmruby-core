@@ -515,6 +515,9 @@ class ShellApp < FmrbApp
       end
     elsif ev[:type] == :mouse_up
       @scroll_hold = 0
+      # The release goes to the widget too, or the arrow stays lit.
+      @ui.handle(ev)
+      @ui.flush
     end
 
     if ev[:type] == :key_down
