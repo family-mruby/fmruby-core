@@ -35,7 +35,6 @@ module NetworkDialogMixin
   NET_TEXT    = FmrbConst::THEME_TEXT
   NET_HEADER  = FmrbConst::THEME_MENU_BG
   NET_BTN     = FmrbConst::THEME_BUTTON
-  NET_BORDER  = FmrbConst::THEME_BORDER
   NET_OK      = 0x1C  # green-ish: connected
   NET_WARN    = 0xE0  # red-ish: not connected
   NET_DOOR_FILE = "/tmp/.asterism_door"
@@ -102,9 +101,7 @@ module NetworkDialogMixin
     return unless @net_open
     x = @net_x
     y = @net_y
-    @gfx.fill_rect(x, y, NET_W, NET_H, NET_BG)
-    @gfx.draw_rect(x, y, NET_W, NET_H, NET_BORDER)
-    @gfx.fill_rect(x + 1, y + 1, NET_W - 2, NET_TITLE_H - 1, NET_HEADER)
+    draw_panel_frame(x, y, NET_W, NET_H, NET_TITLE_H, NET_BG, NET_HEADER)
     @gfx.draw_text(x + 4, y + 3, FmrbI18n.t(:network), FmrbConst::THEME_TEXT_LIGHT, NET_HEADER, mixed: true)
 
     body_y = y + NET_TITLE_H + 6

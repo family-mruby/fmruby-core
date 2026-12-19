@@ -170,7 +170,7 @@ module NoticesMixin
     i = 0
     while i < rects.size
       r = rects[i]
-      regions << { dst_x: r[0], dst_y: r[1], w: r[2], h: r[3], transparent: false }
+      round_panel_regions(regions, r[0], r[1], r[2], r[3])
       i += 1
     end
   end
@@ -190,11 +190,11 @@ module NoticesMixin
     y = r[1]
     w = r[2]
     h = r[3]
-    @gfx.fill_rect(x, y, w, h, NTC_BG)
-    @gfx.draw_rect(x, y, w, h, NTC_BORDER)
+    # Rounded like an app's window; the head, when there is one, is its
+    # title bar.
+    draw_panel_frame(x, y, w, h, item[1] ? NTC_LINE + NTC_PAD : 0, NTC_BG, NTC_HEAD_BG)
     ty = y + NTC_PAD
     if item[1]
-      @gfx.fill_rect(x + 1, y + 1, w - 2, NTC_LINE + NTC_PAD - 1, NTC_HEAD_BG)
       @gfx.draw_text(x + NTC_PAD + 1, ty, item[1], NTC_HEAD_TEXT, NTC_HEAD_BG, mixed: true)
       ty += NTC_LINE + 1
     end

@@ -7,7 +7,6 @@ module ShortcutsDialogMixin
   SKEY_W = 236
   SKEY_LINE_H = 10
   SKEY_BG = FmrbConst::THEME_WINDOW_BG
-  SKEY_BORDER = FmrbConst::THEME_BORDER
   SKEY_TITLE_BG = FmrbConst::THEME_MENU_BG
   SKEY_TITLE_TEXT = FmrbConst::THEME_TEXT_LIGHT
   SKEY_TEXT = FmrbConst::THEME_TEXT
@@ -84,9 +83,7 @@ module ShortcutsDialogMixin
     y = @skey_y
     h = @skey_h
 
-    @gfx.fill_rect(x, y, SKEY_W, h, SKEY_BG)
-    @gfx.draw_rect(x, y, SKEY_W, h, SKEY_BORDER)
-    @gfx.fill_rect(x + 1, y + 1, SKEY_W - 2, 13, SKEY_TITLE_BG)
+    draw_panel_frame(x, y, SKEY_W, h, 14, SKEY_BG, SKEY_TITLE_BG)
     @gfx.draw_text(x + 6, y + 3, FmrbI18n.t(:shortcuts).to_s, SKEY_TITLE_TEXT, SKEY_TITLE_BG,
                    mixed: true)
 

@@ -20,7 +20,6 @@ module StorageDialogMixin
   STR_BTN     = FmrbConst::THEME_BUTTON
   STR_BTN_H   = 16
   STR_BTN_WARN= 0xE0
-  STR_BORDER  = FmrbConst::THEME_BORDER
 
   CACHE_ROOT = "/cache"
 
@@ -64,9 +63,7 @@ module StorageDialogMixin
     return unless @str_open
     x = @str_x
     y = @str_y
-    @gfx.fill_rect(x, y, STR_W, STR_H, STR_BG)
-    @gfx.draw_rect(x, y, STR_W, STR_H, STR_BORDER)
-    @gfx.fill_rect(x + 1, y + 1, STR_W - 2, STR_TITLE_H - 1, STR_HEADER)
+    draw_panel_frame(x, y, STR_W, STR_H, STR_TITLE_H, STR_BG, STR_HEADER)
     @gfx.draw_text(x + 4, y + 3, FmrbI18n.t(:storage), FmrbConst::THEME_TEXT_LIGHT, STR_HEADER, mixed: true)
 
     # Body line: clarify the target lives on WROVER (/flash/cache there),

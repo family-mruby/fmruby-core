@@ -8,7 +8,6 @@ module AboutDialogMixin
   ABOUT_H_BASE = 156
   ABOUT_LINE_H = 10
   ABOUT_BG = FmrbConst::THEME_WINDOW_BG
-  ABOUT_BORDER = FmrbConst::THEME_BORDER
   ABOUT_TITLE_BG = FmrbConst::THEME_MENU_BG
   ABOUT_TITLE_TEXT = FmrbConst::THEME_TEXT_LIGHT
   ABOUT_TEXT = FmrbConst::THEME_TEXT
@@ -44,9 +43,7 @@ module AboutDialogMixin
     y = @about_y
     h = @about_h
 
-    @gfx.fill_rect(x, y, ABOUT_W, h, ABOUT_BG)
-    @gfx.draw_rect(x, y, ABOUT_W, h, ABOUT_BORDER)
-    @gfx.fill_rect(x + 1, y + 1, ABOUT_W - 2, 13, ABOUT_TITLE_BG)
+    draw_panel_frame(x, y, ABOUT_W, h, 14, ABOUT_BG, ABOUT_TITLE_BG)
     @gfx.draw_text(x + 6, y + 3, "About Family mruby", ABOUT_TITLE_TEXT, ABOUT_TITLE_BG)
 
     ty = y + 20

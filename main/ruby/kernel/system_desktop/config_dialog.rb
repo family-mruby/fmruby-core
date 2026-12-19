@@ -636,9 +636,7 @@ module ConfigDialogMixin
     return unless @cfg_open
     x = @cfg_x
     y = @cfg_y
-    @gfx.fill_rect(x, y, CFG_W, @cfg_h, CFG_BG)
-    @gfx.draw_rect(x, y, CFG_W, @cfg_h, CFG_BORDER)
-    @gfx.fill_rect(x + 1, y + 1, CFG_W - 2, CFG_TITLE_H - 1, CFG_HEADER)
+    draw_panel_frame(x, y, CFG_W, @cfg_h, CFG_TITLE_H, CFG_BG, CFG_HEADER)
     @gfx.draw_text(x + 4, y + 3, FmrbI18n.t(:config), FmrbConst::THEME_TEXT_LIGHT, CFG_HEADER, mixed: true)
     cfg_draw_tabs
     @cfg_rows.each_with_index { |s, i| cfg_draw_row(i, s) }
@@ -816,7 +814,9 @@ module ConfigDialogMixin
     # row, which left the buttons looking as though they sat outside the
     # window: the last frame line anyone could see was the separator above
     # them.
-    @gfx.fill_rect(x + 1, y + 1, w - 2, CFG_FOOTER_H - 2, CFG_BG)
+    # Not the last two rows either: the bottom arcs of the rounded frame
+    # pass through them, and nothing in the footer reaches there.
+    @gfx.fill_rect(x + 1, y + 1, w - 2, CFG_FOOTER_H - 4, CFG_BG)
     @gfx.draw_line(x + 1, y, x + w - 2, y, CFG_BORDER)
 
     btn_y = y + 4

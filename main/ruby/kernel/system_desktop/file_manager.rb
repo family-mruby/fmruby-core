@@ -204,12 +204,9 @@ module FileManagerMixin
     x = @fmgr_x
     y = @fmgr_y
 
-    # Window frame
-    @gfx.fill_rect(x, y, fmgr_w, fmgr_h, FMGR_BG)
-    @gfx.draw_rect(x, y, fmgr_w, fmgr_h, FmrbConst::THEME_BORDER)
-
-    # Title bar
-    @gfx.fill_rect(x + 1, y + 1, fmgr_w - 2, FMGR_TITLE_H - 1, FMGR_TITLE_BG)
+    # Window frame and title bar: rounded like an app's window on the mouse
+    # desktop, square on the keys desktop (each has its draw_panel_frame).
+    draw_panel_frame(x, y, fmgr_w, fmgr_h, FMGR_TITLE_H, FMGR_BG, FMGR_TITLE_BG)
     title = "File: #{@file_manager_dir}"
     max_title_len = (fmgr_w - 60) / 6
     title = title[0, max_title_len] if title.length > max_title_len
@@ -274,8 +271,18 @@ module FileManagerMixin
       i += 1
     end
 
-    # One pixel inside, clear of the panel's border (see file_selector).
-    @ui.move(:fmgr_sb, x + fmgr_w - 1 - FMGR_SB_W, list_y, FMGR_SB_W, m[:list_h])
+    # One pixel inside, clear of the panel's border (see file_selector). The
+    # list runs down to the bottom border: on a rounded panel the bar stops
+    # above the rows of the bottom-right arc, and its left line goes on to
+    # the border (as the launcher's does).
+    round = panel_round?
+    bar_x = x + fmgr_w - 1 - FMGR_SB_W
+    bar_h = round ? y + fmgr_h - FmrbApp::CORNER_R - list_y + 1 : m[:list_h]
+    @ui.move(:fmgr_sb, bar_x, list_y, FMGR_SB_W, bar_h)
+    # The bar is only a ground when everything fits; no line then either.
+    if round && @file_manager_entries.size > max_visible
+      @gfx.draw_line(bar_x, list_y + bar_h, bar_x, y + fmgr_h - 2, FmrbConst::THEME_BORDER)
+    end
     @ui.set_range(:fmgr_sb, @file_manager_entries.size, max_visible)
     @ui.set_value(:fmgr_sb, @file_manager_scroll)
     @ui.set_visible(:fmgr_sb, true)

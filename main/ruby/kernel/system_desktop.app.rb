@@ -1743,36 +1743,33 @@ class SystemDesktopApp < FmrbApp
                           FileSelectorMixin::FSEL_W, FileSelectorMixin::FSEL_H)
     end
     if @file_manager_open
-      regions << { dst_x: @fmgr_x, dst_y: @fmgr_y,
-                   w: FileManagerMixin::FMGR_W, h: FileManagerMixin::FMGR_H, transparent: false }
+      round_panel_regions(regions, @fmgr_x, @fmgr_y,
+                          FileManagerMixin::FMGR_W, FileManagerMixin::FMGR_H)
     end
     if @cdlg_open
       regions << { dst_x: @cdlg_x, dst_y: @cdlg_y,
                    w: ConfirmDialogMixin::CDLG_W, h: ConfirmDialogMixin::CDLG_H, transparent: false }
     end
     if @clk_open
-      regions << { dst_x: @clk_x, dst_y: @clk_y,
-                   w: ClockSettingMixin::CLK_W, h: ClockSettingMixin::CLK_H, transparent: false }
+      round_panel_regions(regions, @clk_x, @clk_y,
+                          ClockSettingMixin::CLK_W, ClockSettingMixin::CLK_H)
     end
     if @cfg_open
-      regions << { dst_x: @cfg_x, dst_y: @cfg_y,
-                   w: ConfigDialogMixin::CFG_W, h: @cfg_h, transparent: false }
+      round_panel_regions(regions, @cfg_x, @cfg_y, ConfigDialogMixin::CFG_W, @cfg_h)
     end
     if @str_open
-      regions << { dst_x: @str_x, dst_y: @str_y,
-                   w: StorageDialogMixin::STR_W, h: StorageDialogMixin::STR_H, transparent: false }
+      round_panel_regions(regions, @str_x, @str_y,
+                          StorageDialogMixin::STR_W, StorageDialogMixin::STR_H)
     end
     if @net_open
-      regions << { dst_x: @net_x, dst_y: @net_y,
-                   w: NetworkDialogMixin::NET_W, h: NetworkDialogMixin::NET_H, transparent: false }
+      round_panel_regions(regions, @net_x, @net_y,
+                          NetworkDialogMixin::NET_W, NetworkDialogMixin::NET_H)
     end
     if @about_open
-      regions << { dst_x: @about_x, dst_y: @about_y,
-                   w: AboutDialogMixin::ABOUT_W, h: @about_h, transparent: false }
+      round_panel_regions(regions, @about_x, @about_y, AboutDialogMixin::ABOUT_W, @about_h)
     end
     if @skey_open
-      regions << { dst_x: @skey_x, dst_y: @skey_y,
-                   w: ShortcutsDialogMixin::SKEY_W, h: @skey_h, transparent: false }
+      round_panel_regions(regions, @skey_x, @skey_y, ShortcutsDialogMixin::SKEY_W, @skey_h)
     end
     if @error_dlg_open
       regions << { dst_x: @error_dlg_x, dst_y: @error_dlg_y,
@@ -1807,29 +1804,118 @@ class SystemDesktopApp < FmrbApp
     nil
   end
 
-  # A desktop panel (the launcher, the file selector) framed the way an
-  # app's window is (fmrb-app.rb _build_frame_block): a title bar with
-  # rounded top corners, the rounded border over it, and the five pixels
+  # A desktop panel (the launcher, the file selector, the file manager, the
+  # settings dialogs, a notice) framed the way an app's window is
+  # (fmrb-app.rb _build_frame_block): a title bar with rounded top corners
+  # (none when title_h is 0), the rounded border over it, and the five pixels
   # outside each r=4 arc put back to the colour key (the corner clear block).
+  #
+  # A corner that lies on another open panel keeps what that panel drew
+  # there: keyed, it would be copied as it is by that panel's opaque region
+  # and show as a dark dot. Panels are drawn bottom first (draw_foreground),
+  # so the pixel is already the lower panel's.
   def draw_panel_frame(x, y, w, h, title_h, bg, title_bg)
     c = FmrbApp::CORNER_R
     g = @gfx
     g.fill_rect(x, y, w, h, bg)
-    g.fill_round_rect(x, y, w, title_h, c, title_bg)
-    g.fill_rect(x, y + c, w, title_h - c, title_bg)
+    if title_h > 0
+      g.fill_round_rect(x, y, w, title_h, c, title_bg)
+      g.fill_rect(x, y + c, w, title_h - c, title_bg)
+    end
     g.draw_round_rect(x, y, w, h, c, FmrbConst::THEME_BORDER)
     t = FmrbApp::TRANSPARENT_COLOR
     r = x + w - 1
     b = y + h - 1
-    g.draw_line(x,     y,     x + 2, y,     t)
-    g.draw_line(x,     y + 1, x,     y + 2, t)
-    g.draw_line(r - 2, y,     r,     y,     t)
-    g.draw_line(r,     y + 1, r,     y + 2, t)
-    g.draw_line(x,     b - 2, x,     b,     t)
-    g.draw_line(x + 1, b,     x + 2, b,     t)
-    g.draw_line(r,     b - 2, r,     b,     t)
-    g.draw_line(r - 2, b,     r - 1, b,     t)
+    unless point_on_other_panel?(x, y, x, y)
+      g.draw_line(x,     y,     x + 2, y,     t)
+      g.draw_line(x,     y + 1, x,     y + 2, t)
+    end
+    unless point_on_other_panel?(r, y, x, y)
+      g.draw_line(r - 2, y,     r,     y,     t)
+      g.draw_line(r,     y + 1, r,     y + 2, t)
+    end
+    unless point_on_other_panel?(x, b, x, y)
+      g.draw_line(x,     b - 2, x,     b,     t)
+      g.draw_line(x + 1, b,     x + 2, b,     t)
+    end
+    unless point_on_other_panel?(r, b, x, y)
+      g.draw_line(r,     b - 2, r,     b,     t)
+      g.draw_line(r - 2, b,     r - 1, b,     t)
+    end
     nil
+  end
+
+  # Whether draw_panel_frame rounds the corners (the keys desktop's panels
+  # are square). A scrollbar that would run down to the bottom border stops
+  # above the rows of the bottom-right arc then, as the launcher's does.
+  def panel_round?
+    true
+  end
+
+  # Is (px, py) on an open panel other than the one at (sx, sy)? Only the
+  # panels that can sit under another one are asked (the menus and the
+  # dialogs the desktop draws itself); the order does not matter, since a
+  # panel drawn later covers the corner anyway.
+  def point_on_other_panel?(px, py, sx, sy)
+    if @dropdown_open
+      return true if panel_has_point?(dropdown_x, DROPDOWN_Y, DROPDOWN_W, dropdown_h,
+                                      px, py, sx, sy)
+    end
+    if @launcher_open
+      return true if panel_has_point?(@launcher_x, @launcher_y, @lnc_w, @lnc_h,
+                                      px, py, sx, sy)
+    end
+    if @file_selector_open
+      return true if panel_has_point?(@fsel_x, @fsel_y, FileSelectorMixin::FSEL_W,
+                                      FileSelectorMixin::FSEL_H, px, py, sx, sy)
+    end
+    if @file_manager_open
+      return true if panel_has_point?(@fmgr_x, @fmgr_y, FileManagerMixin::FMGR_W,
+                                      FileManagerMixin::FMGR_H, px, py, sx, sy)
+    end
+    if @cdlg_open
+      return true if panel_has_point?(@cdlg_x, @cdlg_y, ConfirmDialogMixin::CDLG_W,
+                                      ConfirmDialogMixin::CDLG_H, px, py, sx, sy)
+    end
+    if @clk_open
+      return true if panel_has_point?(@clk_x, @clk_y, ClockSettingMixin::CLK_W,
+                                      ClockSettingMixin::CLK_H, px, py, sx, sy)
+    end
+    if @cfg_open
+      return true if panel_has_point?(@cfg_x, @cfg_y, ConfigDialogMixin::CFG_W, @cfg_h,
+                                      px, py, sx, sy)
+    end
+    if @str_open
+      return true if panel_has_point?(@str_x, @str_y, StorageDialogMixin::STR_W,
+                                      StorageDialogMixin::STR_H, px, py, sx, sy)
+    end
+    if @net_open
+      return true if panel_has_point?(@net_x, @net_y, NetworkDialogMixin::NET_W,
+                                      NetworkDialogMixin::NET_H, px, py, sx, sy)
+    end
+    if @error_dlg_open
+      return true if panel_has_point?(@error_dlg_x, @error_dlg_y, ErrorDialogMixin::EDLG_W,
+                                      @error_dlg_h, px, py, sx, sy)
+    end
+    if @about_open
+      return true if panel_has_point?(@about_x, @about_y, AboutDialogMixin::ABOUT_W, @about_h,
+                                      px, py, sx, sy)
+    end
+    if @skey_open
+      return true if panel_has_point?(@skey_x, @skey_y, ShortcutsDialogMixin::SKEY_W, @skey_h,
+                                      px, py, sx, sy)
+    end
+    if @tbd_open
+      return true if panel_has_point?(@tbd_x, @tbd_y, TbdDialogMixin::TBD_W,
+                                      TbdDialogMixin::TBD_H, px, py, sx, sy)
+    end
+    false
+  end
+
+  # The panel at (x, y, w, h) holds (px, py) and is not the one at (sx, sy).
+  def panel_has_point?(x, y, w, h, px, py, sx, sy)
+    return false if x == sx && y == sy
+    px >= x && py >= y && px < x + w && py < y + h
   end
 
   # FmrbUI's bg_painter: paint the ground where a widget used to be.

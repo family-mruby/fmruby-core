@@ -107,12 +107,8 @@ module ClockSettingMixin
     x0 = @clk_x
     y0 = @clk_y
 
-    # Background
-    @gfx.fill_rect(x0, y0, CLK_W, CLK_H, CLK_BG)
-    @gfx.draw_rect(x0, y0, CLK_W, CLK_H, 0x00)
-
-    # Title bar
-    @gfx.fill_rect(x0 + 1, y0 + 1, CLK_W - 2, 11, CLK_TITLE_BG)
+    # Frame and title bar, rounded like an app's window
+    draw_panel_frame(x0, y0, CLK_W, CLK_H, 12, CLK_BG, CLK_TITLE_BG)
     @gfx.draw_text(x0 + 4, y0 + 2, "Set Clock", FmrbConst::THEME_TEXT_LIGHT, CLK_TITLE_BG)
 
     # Field labels and values
