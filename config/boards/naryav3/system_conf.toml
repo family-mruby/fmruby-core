@@ -130,3 +130,8 @@ dir = "test"
 # "retro" in the same way; that directory does not exist yet.
 [[launcher_exclude]]
 dir = "modern"
+
+# The Web apps (doc/rack_server): this build has no server for them
+# (Retro has no picoruby-fmrb-rack)
+[[launcher_exclude]]
+dir = "web"

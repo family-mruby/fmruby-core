@@ -321,7 +321,9 @@ module LauncherMixin
 
   # name is an app's .app.toml or its script; entry_names is the
   # listing of dir_path, used to resolve the script file without touching the
-  # filesystem again. The attributes come from the spawner's own reader
+  # filesystem again. An .app.toml with no script beside it is an app when
+  # it says rack = (a Web app, doc/rack_server): the toml is what is
+  # launched. The attributes come from the spawner's own reader
   # (FmrbApp.app_meta: the .app.toml and the "#---fmrb" comment merged, the
   # .app.toml winning a key both set), so the launcher shows what a launch
   # will use.
@@ -329,16 +331,17 @@ module LauncherMixin
     if name.end_with?(S_TOML)
       base = name[0, name.length - S_TOML.length]
       ext = find_script_ext(entry_names, base)
-      return nil unless ext
+      app_path = ext ? "#{dir_path}/#{base}.#{ext}" : "#{dir_path}/#{name}"
     else
       dot = name.rindex(S_DOT)
       return nil unless dot
       base = name[0, dot]
       ext = name[dot + 1, name.length - dot - 1]
+      app_path = "#{dir_path}/#{base}.#{ext}"
     end
-    app_path = "#{dir_path}/#{base}.#{ext}"
     meta = FmrbApp.app_meta(app_path)
     return nil unless meta
+    return nil unless ext || meta[KEY_RACK]
 
     visible = meta[KEY_LAUNCHER_VISIBLE]
     if visible
@@ -357,7 +360,7 @@ module LauncherMixin
     end
     tab = lnc_tab_of_path(app_path) if tab < 0
 
-    icon_file = meta[KEY_ICON] || VM_ICON_FILES[ext]
+    icon_file = meta[KEY_ICON] || VM_ICON_FILES[ext || "rb"]
     label = meta["app_screen_name_#{FmrbI18n.lang}"] || meta[KEY_APP_SCREEN_NAME] || base
 
     { label: label, app: app_path, tab: tab.to_s, icon_file: icon_file }

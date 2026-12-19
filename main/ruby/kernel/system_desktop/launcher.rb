@@ -277,6 +277,8 @@ module LauncherMixin
   KEY_APP_SCREEN_NAME  = "app_screen_name"
   KEY_LAUNCHER_VISIBLE = "launcher_visible"
   KEY_ICON             = "icon"
+  # A Web app's .app.toml (doc/rack_server): the config.ru it serves
+  KEY_RACK             = "rack"
   S_DOT     = "."
   S_DOTDOT  = ".."
   S_SLASH   = "/"

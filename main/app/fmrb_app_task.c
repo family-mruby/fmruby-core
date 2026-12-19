@@ -202,6 +202,33 @@ static char* load_script_file(const char* filepath, size_t* out_size) {
     return buffer;
 }
 
+/*
+ * A Web app (doc/rack_server) is launched by its .app.toml, which carries
+ * `rack = "config.ru"` and has no script (the spawner checked the key). Its
+ * program is the server app of picoruby-fmrb-rack: naming it sets the gem up
+ * in this VM (a lazy gem), and AUTOSTART_CALL starts it, as the only app
+ * class there is. It reads the toml (FmrbApp.script_path) itself.
+ */
+#define RACK_BOOT_SOURCE "FmrbRack.server_app\n"
+
+static bool is_rack_app_path(const char* filepath)
+{
+    size_t n = strlen(filepath);
+    return n > 5 && strcmp(filepath + n - 5, ".toml") == 0;
+}
+
+static char* rack_boot_script(size_t* out_size)
+{
+    size_t n = sizeof(RACK_BOOT_SOURCE) - 1;
+    char* buffer = (char*)fmrb_sys_malloc(n + 1 + sizeof(AUTOSTART_CALL));
+    if (!buffer) {
+        return NULL;
+    }
+    memcpy(buffer, RACK_BOOT_SOURCE, n + 1);
+    *out_size = n;
+    return buffer;
+}
+
 // ============================================================================
 // VM lifecycle helper functions
 // ============================================================================
@@ -424,7 +451,8 @@ static int execute_mruby_script(fmrb_app_task_context_t* ctx,
 
         FMRB_LOGI(TAG, "[%s] Loading Ruby script from file: %s", ctx->app_name, filepath);
 
-        script_buffer = load_script_file(filepath, &script_size);
+        script_buffer = is_rack_app_path(filepath) ? rack_boot_script(&script_size)
+                                                   : load_script_file(filepath, &script_size);
         if (!script_buffer) {
             FMRB_LOGE(TAG, "[%s] Failed to load script file: %s", ctx->app_name, filepath);
             return -1;

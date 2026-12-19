@@ -48,3 +48,7 @@ app/python/pybench.app.py    # a measurement app (not in the launcher)
 app/python/pybench.app.toml
 # The GPIO viewer is in every board's image since doc/archive/launcher_curation L1:
 # it reads the S3's pins as it does the P4's (FmrbHw.pin_count).
+
+# The Web apps (a config.ru served on a port, doc/rack_server): Modern
+# only, the Retro builds have no picoruby-fmrb-rack
+app/web

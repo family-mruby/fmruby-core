@@ -164,6 +164,10 @@ MRuby::CrossBuild.new("esp32p4") do |conf|
   conf.gem core: "picoruby-socket"
   conf.gem core: "picoruby-net-http"
   conf.gem core: "picoruby-net-websocket"
+  # A small Rack and the server of the Web apps (an .app.toml with rack =,
+  # doc/rack_server), on picoruby-socket's TCPServer. Initialized in an app's
+  # VM only when it names Rack or FmrbRack (lazy, family_mruby.gembox).
+  conf.gem core: "picoruby-fmrb-rack"
 
   # Zenoh client (Asterism::Zenoh, doc/ruby_asterism): zenoh-pico built single-threaded and
   # polled from Ruby. Modern only (the esp32s3 and wasm configs do not list

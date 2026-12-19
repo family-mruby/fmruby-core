@@ -112,6 +112,7 @@ enum {
     G_MIDI, G_MIDI_MML, G_FMRB_MIDI,
     G_MBEDTLS, G_SOCKET, G_URI, G_NET_HTTP, G_NET_WEBSOCKET,
     G_PICORABBIT, G_JSON, G_FFT, G_RAYCAST, G_SPINEL_HELLO,
+    G_RACK,
     G_COUNT
 };
 
@@ -121,6 +122,7 @@ static const char *const lazy_gem_names[G_COUNT] = {
     "picoruby-mbedtls", "picoruby-socket", "picoruby-uri", "picoruby-net-http", "picoruby-net-websocket",
     "picoruby-fmrb-picorabbit", "picoruby-json", "picoruby-fmrb-fft", "picoruby-fmrb-raycast",
     "picoruby-fmrb-spinel-hello",
+    "picoruby-fmrb-rack",
 };
 
 #define GEM(g) (1u << (g))
@@ -173,6 +175,11 @@ static uint32_t lazy_gems_of(mrb_sym name)
     case MRB_SYM(SpinelHelloCore):
     case MRB_SYM(SpinelHelloNative):
         return GEM(G_SPINEL_HELLO);
+    // the Web apps (doc/rack_server): rack's names and the server's; the
+    // gem brings picoruby-socket
+    case MRB_SYM(Rack):
+    case MRB_SYM(FmrbRack):
+        return GEM(G_RACK);
     default:
         return 0;
     }
@@ -356,11 +363,15 @@ void mrb_fmrb_lazy_define(mrb_state *mrb, mrb_sym name)
 static mrb_value init_all_body(mrb_state *mrb, void *ud)
 {
     (void)ud;
-    lazy_gems_init(mrb, (1u << G_COUNT) - 1);
+    /* Not the Rack layer: a Web app (doc/rack_server) holds a listening
+       socket, so it is not an app that moves, and the layer is large; the
+       baseline of every VM set up for checkpoints would carry it. */
+    lazy_gems_init(mrb, ((1u << G_COUNT) - 1) & ~(1u << G_RACK));
     return mrb_nil_value();
 }
 
-// Every lazy gem of the build, now: for a VM set up for checkpoints, whose
+// Every lazy gem of the build but the Rack layer, now: for a VM set up for
+// checkpoints, whose
 // baseline (and the build's checkpoint table, made the same way) has to hold
 // what any app may use (main/app/fmrb_app_checkpoint.c). An error is left in
 // mrb->exc, as mrb_open() leaves one of a gem's initialization.

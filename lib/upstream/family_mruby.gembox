@@ -14,6 +14,7 @@ FMRB_LAZY_GEMS = %w[
   picoruby-mbedtls picoruby-socket picoruby-uri picoruby-net-http picoruby-net-websocket
   picoruby-fmrb-picorabbit picoruby-json
   picoruby-fmrb-fft picoruby-fmrb-raycast picoruby-fmrb-spinel-hello
+  picoruby-fmrb-rack
 ].freeze unless defined?(FMRB_LAZY_GEMS)
 
 unless defined?(FmrbLazyGems)

@@ -84,3 +84,7 @@ usr/share/basic
 usr/share/imu
 usr/share/sprites
 usr/share/picorabbit
+
+# The Web apps (a config.ru served on a port, doc/rack_server): Modern
+# only, the Retro builds have no picoruby-fmrb-rack
+app/web

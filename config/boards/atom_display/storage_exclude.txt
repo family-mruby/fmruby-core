@@ -31,3 +31,7 @@ app/modern/chat.png
 app/modern/chat
 usr/share/doc/chat.md
 usr/share/doc/chat_ja.md
+
+# The Web apps (a config.ru served on a port, doc/rack_server): Modern
+# only, the Retro builds have no picoruby-fmrb-rack
+app/web

@@ -655,9 +655,15 @@ static fmrb_err_t spawn_user_app(const char* app_name, int32_t* out_pid)
     FMRB_LOGI(TAG, "[spawn] 4 vm_type");
     // Determine VM type from file extension
     fmrb_vm_type_t vm_type = FMRB_VM_TYPE_MRUBY;  // Default to mruby
+    // A Web app (doc/rack_server): its .app.toml is what is launched; it
+    // must say rack = (checked once the metadata is read, below).
+    bool rack_app = false;
     const char* ext = strrchr(app_name, '.');
     if (ext) {
-        if (strcmp(ext, ".lua") == 0) {
+        if (strcmp(ext, ".toml") == 0) {
+            rack_app = true;
+            FMRB_LOGI(TAG, "Detected Web app (rack): %s", app_name);
+        } else if (strcmp(ext, ".lua") == 0) {
             vm_type = FMRB_VM_TYPE_LUA;
             FMRB_LOGI(TAG, "Detected Lua script: %s", app_name);
         } else if (strcmp(ext, ".rb") == 0) {
@@ -900,6 +906,14 @@ static fmrb_err_t spawn_user_app(const char* app_name, int32_t* out_pid)
         }
     } else {
         FMRB_LOGW(TAG, "No .app.toml and no comment toml for %s", app_name);
+    }
+
+    // An .app.toml launched by itself is a Web app only when it names what
+    // to serve; any other toml is not a program.
+    if (rack_app && !(have_meta && M("rack"))) {
+        FMRB_LOGE(TAG, "Cannot launch %s: an .app.toml without rack = is not a program", app_name);
+        result = FMRB_ERR_NOT_SUPPORTED;
+        goto cleanup_toml;
     }
 
     // The metadata is how an app under /app gets its name and window; a file the

@@ -187,6 +187,9 @@ task :setup do
   # sha256 (Digest::SHA256 in C for the browser build, which has no mbedTLS:
   # doc/asterism_file_transfer T2)
   setup_mirror "#{mrbgem_path}/picoruby-fmrb-sha256", "lib/gems/picoruby-fmrb-sha256"
+  # rack (a small Rack and the Web apps' server, doc/rack_server): the builds
+  # with picoruby-socket take it (linux, native, esp32p4)
+  setup_mirror "#{mrbgem_path}/picoruby-fmrb-rack", "lib/gems/picoruby-fmrb-rack"
   # midi (imported from Midori; Ruby protocol layer only, see the gem's
   # FAMILY_MRUBY_PORT.md)
   setup_mirror "#{mrbgem_path}/picoruby-midi", "lib/gems/picoruby-midi"
