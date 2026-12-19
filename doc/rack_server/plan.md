@@ -23,6 +23,10 @@ fmruby-web で、本物の rack・WEBrick・Sinatra がブラウザの擬似サ�
 - **対象**: Modern (Tab5・P4-Nano・CoreP4X) と sim・ネイティブ版 (どれも picoruby-socket がある)。Retro とブラウザ版は対象外
   (Retro はネットワークの gem が限られ、ブラウザ版にはソケットが無い)
 
+- **アプリの形** (2026-12-19 ユーザ決定): config.ru と public/ を入れたフォルダに、今と同じ .app.toml を置き、
+  `rack = "config.ru"` のような項目で Web アプリだと示す。ランチャーに並び、起動すると待ち受けを始め、画面には URL と要求のログを出す。
+  ブラウザ版で作ったフォルダをそのまま端末に送れる。項目の名前と細部は N1 で決めて報告する
+
 ## スコープ
 
 - **N1 (sim)**: 小さな Rack の層と HTTP サーバ、見本の config.ru (fmruby-web の見本のうち本物の gem を要らないもの、と TODO の API)
@@ -43,6 +47,4 @@ fmruby-web で、本物の rack・WEBrick・Sinatra がブラウザの擬似サ�
 ## 未確定事項
 
 - Rack の層を fmruby-web と共有する置き方 (gem として lib/gems に置き、fmruby-web が取り込む、など)
-- アプリのまとまりの形 (.app.toml に config.ru を指す項目を足すか、専用の起動のアプリを作るか)。**アプリの書き方を新しく決めることになるので、
-  形はユーザが選ぶ**
 - ポートの既定
