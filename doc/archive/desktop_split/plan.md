@@ -1,6 +1,6 @@
 # system_desktop.app.rb を受け持ちごとに分ける
 
-> 状態: 進行中 | 更新: 2026-12-19 | 2,867 行の system_desktop.app.rb を、動きを変えずに system_desktop/ の下のファイルへ分ける
+> 状態: 完了 | 更新: 2026-12-19 | system_desktop.app.rb (2,867 行) と launcher.rb (2,227 行) を、クラス・module を開き直す形で分けた (D1・D2)
 
 ## 目的
 
@@ -43,4 +43,4 @@ module ごとの scan・inspect の code も出すためで、sim の .o で tex
 
 ## 対象外
 
-- launcher.rb (2,227 行) も 1,500 行を超えている。今回は分けない。分けるかの判断材料 (受け持ちの見立て) だけ report に書く
+- launcher.rb (2,227 行) も 1,500 行を超えている。D1 では分けず、D2 で LauncherMixin を開き直す形で 6 ファイルに分けた (ユーザ決定、report/d2.md)
