@@ -1,0 +1,14 @@
+# A Web app (doc/rack_server): rack names the config.ru the app serves;
+# it listens on rack_port. The same folder runs with CRuby's rackup.
+app_handle_name = "web_static"
+app_screen_name = "Web: static files"
+app_screen_name_ja = "Web: 静的なファイル"
+app_category = "demo"
+rack = "config.ru"
+rack_port = 8080
+default_window_mode = "window"
+default_window_width = 260
+default_window_height = 130
+default_window_pos_x = 40
+default_window_pos_y = 40
+single_instance = true
