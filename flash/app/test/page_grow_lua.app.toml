@@ -1,0 +1,9 @@
+app_handle_name = "page_grow_lua"
+app_screen_name = "Page Grow Lua"
+app_screen_name_ja = "ページ追加試験 (Lua)"
+default_window_mode = "window"
+default_window_width = 220
+default_window_height = 60
+default_window_pos_x = 40
+default_window_pos_y = 60
+launcher_visible = false
