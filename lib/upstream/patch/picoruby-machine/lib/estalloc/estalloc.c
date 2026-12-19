@@ -208,6 +208,11 @@ typedef struct MEMORY_POOL {
   uint32_t last_fail;  // request size of the last allocation that failed
   uint32_t fails;      // number of failed allocations
 
+  // family-mruby: regions added after est_init (est_add_region), each one
+  // laid out like the pool's own block area and walked after it.
+  struct EST_REGION *regions;
+  uint32_t region_bytes;  // their sizes, headers included
+
   // free memory block index
   FREE_BLOCK *free_blocks[SIZE_FREE_BLOCKS +1];  // +1=sentinel
 } MEMORY_POOL;
@@ -222,6 +227,22 @@ typedef struct MEMORY_POOL {
 */
 #define POOL_HEADER_SIZE \
   ((sizeof(MEMORY_POOL) + ALIGNMENT_MASK) & ~(size_t)ALIGNMENT_MASK)
+
+/*
+  family-mruby: a region added to the pool (est_add_region). It holds one
+  free block and a sentinel, as est_init lays out the pool, so a merge never
+  crosses its ends: the first block says the one before it is in use, and the
+  sentinel is in use.
+*/
+typedef struct EST_REGION {
+  struct EST_REGION *next;
+  uint32_t size;          // region size, header included
+} EST_REGION;
+
+#define REGION_HEADER_SIZE \
+  ((sizeof(EST_REGION) + ALIGNMENT_MASK) & ~(size_t)ALIGNMENT_MASK)
+#define REGION_TOP(r) ((void *)((uint8_t *)(r) + REGION_HEADER_SIZE))
+#define REGION_END(r) ((void *)((uint8_t *)(r) + (r)->size))
 
 #define BPOOL_TOP(memory_pool) ((void *)((uint8_t *)(memory_pool) + POOL_HEADER_SIZE))
 #define BPOOL_END(memory_pool) ((void *)((uint8_t *)(memory_pool) + ((MEMORY_POOL *)(memory_pool))->size))
@@ -514,6 +535,60 @@ est_init(void *ptr, unsigned int size)
 
 
 //================================================================
+/*! family-mruby: add a region of memory to a pool
+
+  The region need not be next to the pool or to the other regions: it gets a
+  free block and a sentinel of its own, like the pool at est_init, so blocks
+  are merged only inside it. A request is still refused when it is larger
+  than the pool itself (est_malloc), so one allocation is at most about the
+  size of the pool, whatever the regions add.
+
+  @param  est   Pointer to ESTALLOC.
+  @param  ptr   pointer to the region (aligned to ESTALLOC_ALIGNMENT).
+  @param  size  region size.
+  @retval 0     added.
+  @retval -1    the region is too small or not aligned.
+*/
+int
+est_add_region(ESTALLOC *est, void *ptr, unsigned int size)
+{
+  MEMORY_POOL *pool = (MEMORY_POOL *)est;
+  ESTALLOC_MEMSIZE_T sentinel_size = sizeof(USED_BLOCK);
+  sentinel_size += (-sentinel_size & ALIGNMENT_MASK);
+
+#if defined(UINTPTR_MAX)
+  if (((uintptr_t)ptr & ALIGNMENT_MASK) != 0) return -1;
+#else
+  if (((uint32_t)ptr & ALIGNMENT_MASK) != 0) return -1;
+#endif
+  size &= ~(unsigned int)ALIGNMENT_MASK;
+  if (size < REGION_HEADER_SIZE + ESTALLOC_MIN_MEMORY_BLOCK_SIZE + sentinel_size) return -1;
+
+  // Laid out completely before it is linked in, so a walk from another task
+  // (the statistics) sees either the old list or the whole region.
+  EST_REGION *region = (EST_REGION *)ptr;
+  region->size = size;
+  ESTALLOC_MEMSIZE_T free_size = size - REGION_HEADER_SIZE - sentinel_size;
+  FREE_BLOCK *free_block = REGION_TOP(region);
+  USED_BLOCK *used_block = (USED_BLOCK *)((uint8_t *)free_block + free_size);
+  free_block->size = free_size | 0x02;      // flag prev=1, used=0
+  used_block->size = sentinel_size | 0x01;  // flag prev=0, used=1
+
+  ENTER_CRITICAL(est);
+  // Appended, so the walks go through the memory in the order it was added.
+  EST_REGION **link = &pool->regions;
+  while (*link != NULL) link = &(*link)->next;
+  region->next = NULL;
+  add_free_block(pool, free_block);
+  *link = region;
+  pool->region_bytes += size;
+  EXIT_CRITICAL(est);
+
+  return 0;
+}
+
+
+//================================================================
 /*! cleanup memory pool
 
   @param  est     Pointer to ESTALLOC.
@@ -640,7 +715,10 @@ est_malloc(ESTALLOC *est, unsigned int size)
   }
 
  FOUND_TARGET_BLOCK:
-  if ((uint8_t *)target + alloc_size > (uint8_t *)BPOOL_END(pool)) {
+  // A block of an added region may lie anywhere, below or above the pool;
+  // its own sentinel bounds it (est_add_region).
+  if (pool->regions == NULL &&
+      (uint8_t *)target + alloc_size > (uint8_t *)BPOOL_END(pool)) {
     track_fail(pool, size);
     EXIT_CRITICAL(est);
     return NULL; // Check pool boundary.
@@ -995,11 +1073,19 @@ est_take_usage(ESTALLOC *est, uint32_t *peak, uint32_t *largest,
   ENTER_CRITICAL(est);
   uint32_t max_free = 0;
   USED_BLOCK *block = BPOOL_TOP(pool);
-  while (block < (USED_BLOCK *)BPOOL_END(pool)) {
-    if (IS_FREE_BLOCK(block) && BLOCK_SIZE(block) > max_free) {
-      max_free = BLOCK_SIZE(block);
+  USED_BLOCK *end = BPOOL_END(pool);
+  EST_REGION *region = pool->regions;
+  for (;;) {
+    while (block < end) {
+      if (IS_FREE_BLOCK(block) && BLOCK_SIZE(block) > max_free) {
+        max_free = BLOCK_SIZE(block);
+      }
+      block = PHYS_NEXT(block);
     }
-    block = PHYS_NEXT(block);
+    if (region == NULL) break;
+    block = REGION_TOP(region);
+    end = REGION_END(region);
+    region = region->next;
   }
   *peak = pool->peak;
   *largest = max_free;
@@ -1022,18 +1108,28 @@ est_take_statistics(ESTALLOC *est)
   ENTER_CRITICAL(est);
 
   USED_BLOCK *block = BPOOL_TOP(pool);
+  USED_BLOCK *end = BPOOL_END(pool);
+  EST_REGION *region = pool->regions;
   uint32_t flag_used_free = IS_USED_BLOCK(block);
 
-  est->stat.total = pool->size;
+  // family-mruby: the pool and the regions added to it, headers included.
+  est->stat.total = pool->size + pool->region_bytes;
   est->stat.used = 0;
   est->stat.free = 0;
   est->stat.max_free = 0;
   est->stat.frag = -1;
 
-  while (block < (USED_BLOCK *)BPOOL_END(pool)) {
+  for (;;) {
+    if (block >= end) {
+      if (region == NULL) break;
+      block = REGION_TOP(region);
+      end = REGION_END(region);
+      region = region->next;
+      continue;
+    }
     ESTALLOC_MEMSIZE_T block_size = BLOCK_SIZE(block);
     USED_BLOCK *next = PHYS_NEXT(block);
-    if (block_size == 0 || next <= block || next > (USED_BLOCK *)BPOOL_END(pool)) {
+    if (block_size == 0 || next <= block || next > end) {
       est->error_message = "broken memory block chain";
       break;
     }
