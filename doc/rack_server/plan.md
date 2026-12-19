@@ -1,6 +1,6 @@
 # 端末で Rack の Web アプリを配る (fmruby-web の R5)
 
-> 状態: 計画済 | 更新: 2026-12-19 | Modern の端末で config.ru と public/ のまとまりを配り、同じ LAN のブラウザで開けるようにする。まず sim で作り、実機はユーザが戻ってから
+> 状態: 進行中 | 更新: 2026-12-19 | N1 済 (sim・ネイティブ版で config.ru を配る、report/n1.md)。 Modern の端末で config.ru と public/ のまとまりを配り、同じ LAN のブラウザで開けるようにする。まず sim で作り、実機はユーザが戻ってから
 
 ## 目的
 
