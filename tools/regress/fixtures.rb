@@ -5,7 +5,7 @@
 # baselines (doc/regression/usage.md 9.4, report/hardening.md).
 #
 #   launcher  test/regress/fixtures/launcher_index: the launcher's index cache
-#             (/var/cache/launcher_index, launcher.rb load_launcher_cache) with
+#             (/var/cache/launcher_index, launcher_scan.rb load_launcher_cache) with
 #             a dozen real apps. The desktop replays a cache at boot instead of
 #             walking /app, so a cache put down before the boot is what the
 #             launcher lists (after the built-in entries, which are not

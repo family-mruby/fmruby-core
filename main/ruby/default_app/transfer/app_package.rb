@@ -434,7 +434,7 @@ module FmrbAppPackage
     Log.warn("transfer: cannot remove #{dir}: #{e.message}")
   end
 
-  # Boot trusts the launcher's index without walking /app (launcher.rb):
+  # Boot trusts the launcher's index without walking /app (launcher_scan.rb):
   # an app added is seen after a rescan, which writes it again.
   def self.drop_launcher_cache
     File.delete(CACHE_PATH) if File.exist?(CACHE_PATH)

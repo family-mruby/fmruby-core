@@ -84,7 +84,7 @@ Regress::Screens.helpers do
     wait_stable
   end
 
-  # The launcher (system_desktop/launcher.rb launcher_layout): sized from the
+  # The launcher (system_desktop/launcher_draw.rb launcher_layout): sized from the
   # screen in 68 x 56 cells (4 x 3, 300 x 202 on Retro; 5 x 3 on Modern
   # 426x240), centred, 8 px under the menu bar. Its list (the icon area
   # left of the scrollbar), and the scrollbar's bottom arrow (10 px wide at

@@ -210,7 +210,7 @@ class SystemDesktopApp < FmrbApp
     @last_click_time = 0
     @last_click_idx = -1
     @launcher_apps = []
-    # The list on screen: the tab's pick from @launcher_apps (launcher.rb, Tabs)
+    # The list on screen: the tab's pick from @launcher_apps (launcher_tabs.rb)
     @lnc_view = []
     @lnc_tab = 0
     @lnc_tab_edges = nil
@@ -927,7 +927,7 @@ class SystemDesktopApp < FmrbApp
 
       # Launcher: arrows move the selection (scrolling as needed), Enter
       # launches, Tab opens the icon menu, D adds/removes the desktop icon,
-      # F5 reloads, Esc closes. See handle_launcher_key in launcher.rb.
+      # F5 reloads, Esc closes. See handle_launcher_key in launcher_input.rb.
       if @launcher_open
         return if handle_launcher_key(keycode, character, scancode)
       end

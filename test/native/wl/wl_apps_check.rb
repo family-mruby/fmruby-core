@@ -281,7 +281,7 @@ class AppsRun
     click(30, MENU_BAR_H + MENU_ITEM_H / 2)
   end
 
-  # The launcher's rectangle (launcher.rb: 300x190, centred, 8 below the bar).
+  # The launcher's rectangle (launcher_draw.rb: 300x190, centred, 8 below the bar).
   LAUNCHER = [63, 21, 300, 190].freeze
 
   def frame_seq = ctl("info").split[3].to_i

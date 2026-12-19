@@ -1683,7 +1683,7 @@ class AppStoreApp < FmrbApp
   end
 
   # Boot trusts this file without revalidating it, so an app that was just
-  # added is invisible until it is gone (launcher.rb). The browser never has
+  # added is invisible until it is gone (launcher_scan.rb). The browser never has
   # one -- it is not among the directories that survive a reload -- so this
   # quietly does nothing there.
   # The launcher reads /app once more: the kernel passes "apps_installed" on
