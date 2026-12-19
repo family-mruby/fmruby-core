@@ -531,6 +531,28 @@
     }
   })();
 </script>
+<script>
+  // coi-serviceworker reloads the page on a first visit as soon as it sees its
+  // worker installing ("updatefound"). That reload can leave before the
+  // worker is active: the reloaded page is then neither controlled nor
+  // cross-origin isolated, and coi-serviceworker does not reload a second
+  // time (it marks its own reload), so the page stays at "waiting for
+  // cross-origin isolation" (and a ?receive= sender gets no answer). So the
+  // reload waits until the worker is ready, and goes through it. The reload
+  // set above for a link (window.coi.doReload) is the one made then.
+  (function () {
+    var sw = navigator.serviceWorker;
+    if (!sw) return;
+    window.coi = window.coi || {};
+    var reload = window.coi.doReload || function () { location.reload(); };
+    window.coi.doReload = function () {
+      var done = false;
+      var go = function () { if (!done) { done = true; reload(); } };
+      sw.ready.then(go, go);
+      setTimeout(go, 5000); // a worker that never becomes ready: reload as before
+    };
+  })();
+</script>
 <script src="vendor/coi-serviceworker.js"></script>
 <script src="../../tools/web/remote/keymap.js"></script>
 <script>
