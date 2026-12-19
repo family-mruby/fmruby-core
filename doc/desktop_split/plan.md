@@ -19,6 +19,21 @@ system_desktop.app.rb は 2,867 行 (S3 で丸い枠の描き方が約 90 行増
   ivar を足さない・消さない・順を変えない
 - 分けた後の system_desktop.app.rb は 1,500 行を目安に下回る
 
+## 決定: 分けたファイルはクラスを開き直す (2026-12-19 ユーザ)
+
+D1 で既存の mixin と同じ形 (module + include) で分けると、Spinel の生成物が増えた。
+Spinel は module ごとに、その module の method が触る ivar 1 つにつき file-scope の slot を出し、
+module ごとの scan・inspect の code も出すためで、sim の .o で text +17 KB・bss +1.4 KB だった
+(report/d1.md)。そこで、本体から分けた部分は module にせず、ファイルの中で
+`class SystemDesktopApp < FmrbApp` を開き直す形にする。費用はほぼ 0。
+
+- 分けたファイルは本体より前に連結されるので、Spinel の構造体で SystemDesktopApp 自身の field の順が変わる。
+  上の「ivar の順を変えない」は、**FmrbApp から受け継ぐ先頭・field の集合と型・構造体の大きさを変えない**
+  に緩める。SystemDesktopApp には子のクラスが無いので、親子の食い違い
+  (editor_ivar_layout_bug.md) の道筋は無い
+- 開き直すファイルは本体より先に読まれるので、そこで定義する定数は本体の定数を使えない
+  (本体の定数から計算するものは本体に残す)。method の中からは本体の定数を素の名前で呼べる
+
 ## 受け入れ条件
 
 - `rake regress` が通り、描画の記録の基準が変わらない
