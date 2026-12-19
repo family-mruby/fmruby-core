@@ -1,0 +1,183 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+#
+# Ask a Web app (doc/rack_server) on the machine and the same folder under
+# CRuby's rackup (the real rack) the requests of cases.json, and say where
+# the answers differ: the status, the headers of "compare" and the body
+# (sha256 and length; for a "nobody" case only that it holds "contains").
+#
+#   ruby test/rack_server/compare.rb --stage            # copy fmruby-web's examples to flash/app/test/rack_server
+#   ruby test/rack_server/compare.rb --app todo --device http://127.0.0.1:18080
+#   ruby test/rack_server/compare.rb --unstage          # remove the copies
+#
+# --app: the app of cases.json; it must be running on the machine (launch
+# /app/web/NAME/NAME.app.toml, or /app/test/rack_server/NAME/NAME.app.toml
+# for a staged one) and listening at --device. The tool starts rackup
+# (-E none, WEBrick, rack required first) in the folder itself, on a free port, and stops it.
+# The files an app writes (reset) are removed before each side runs.
+# --cruby-only: rackup only (to check the samples run there).
+# Prints one line per case and the time each side took; exits 1 on a
+# difference.
+
+require "json"
+require "net/http"
+require "digest"
+require "fileutils"
+require "optparse"
+require "socket"
+
+CORE = File.expand_path("../..", __dir__)
+WEB = ENV["FMRB_WEB_DIR"] || File.expand_path("../fmruby-web", CORE)
+STAGE = File.join(CORE, "flash/app/test/rack_server")
+DATA = JSON.parse(File.read(File.join(__dir__, "cases.json")))
+
+opts = { device: nil, app: nil, cruby_only: false }
+OptionParser.new do |o|
+  o.on("--app NAME") { |v| opts[:app] = v }
+  o.on("--device URL") { |v| opts[:device] = v.chomp("/") }
+  o.on("--cruby-only") { opts[:cruby_only] = true }
+  o.on("--stage") { opts[:stage] = true }
+  o.on("--unstage") { opts[:unstage] = true }
+end.parse!
+
+# The folder of an app: in fmruby-core, or the staged copy of a fmruby-web one
+def app_dir(name)
+  dir = DATA["apps"].fetch(name)["dir"]
+  return File.join(STAGE, name) if dir.start_with?("fmruby-web:")
+  File.join(CORE, dir)
+end
+
+if opts[:stage] || opts[:unstage]
+  DATA["apps"].each do |name, a|
+    next unless a["dir"].start_with?("fmruby-web:")
+    dst = File.join(STAGE, name)
+    FileUtils.rm_rf(dst)
+    next if opts[:unstage]
+    FileUtils.mkdir_p(File.dirname(dst))
+    FileUtils.cp_r(File.join(WEB, a["dir"].sub("fmruby-web:", "")), dst)
+    File.write(File.join(dst, "#{name}.app.toml"),
+               "app_screen_name = \"rack #{name}\"\nrack = \"config.ru\"\nrack_port = 8080\n" \
+               "launcher_visible = false\ndefault_window_width = 260\ndefault_window_height = 130\n")
+    puts "staged #{dst}"
+  end
+  FileUtils.rm_rf(STAGE) if opts[:unstage] && Dir.exist?(STAGE) && Dir.empty?(STAGE)
+  exit 0
+end
+
+abort "--app NAME" unless opts[:app]
+abort "--device URL (or --cruby-only)" unless opts[:device] || opts[:cruby_only]
+name = opts[:app]
+dir = app_dir(name)
+abort "no folder #{dir} (--stage first?)" unless File.directory?(dir)
+cases = DATA["cases"].select { |c| c["app"] == name }
+compare = DATA["compare"]
+
+def reset(dir, name)
+  (DATA["apps"][name]["reset"] || []).each { |r| FileUtils.rm_rf(File.join(dir, r)) }
+end
+
+def free_port
+  s = TCPServer.new("127.0.0.1", 0)
+  port = s.addr[1]
+  s.close
+  port
+end
+
+def ask(base, c)
+  uri = URI(base)
+  path = c["path"] + (c["query"] ? "?#{c['query']}" : "")
+  body = c["body"]
+  req = Net::HTTPGenericRequest.new(c["method"], !body.nil?, c["method"] != "HEAD", path)
+  (c["headers"] || {}).each { |k, v| req[k] = v }
+  req["accept-encoding"] = "identity"
+  req.body = body.b if body
+  t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  res = Net::HTTP.start(uri.host, uri.port, read_timeout: 20) { |h| h.request(req) }
+  ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0) * 1000).round(1)
+  [res, ms]
+end
+
+# A location as the app wrote it: WEBrick makes a relative one absolute
+# (against the request's path), so both sides are put as a path
+def location_path(loc, c)
+  return loc.sub(%r{\Ahttps?://[^/]+}, "") if loc.match?(%r{\Ahttps?://})
+  return loc if loc.start_with?("/")
+  c["path"].sub(%r{[^/]*\z}, "") + loc
+end
+
+def summary(res, c, compare)
+  b = (res.body || "").b
+  h = {}
+  compare.each { |k| h[k] = res[k] if res[k] }
+  h["location"] = location_path(h["location"], c) if h["location"]
+  s = { "status" => res.code.to_i, "headers" => h }
+  if c["nobody"]
+    # the length goes with the text that differs (the Ruby's name)
+    h.delete("content-length")
+    s["contains"] = (c["contains"] || []).map { |w| b.force_encoding("UTF-8").include?(w) }
+  else
+    s["body"] = "#{b.bytesize} #{Digest::SHA256.hexdigest(b)[0, 16]}"
+  end
+  s
+end
+
+def run_side(base, cases, compare)
+  cases.map do |c|
+    res, ms = ask(base, c)
+    [summary(res, c, compare), ms, res]
+  end
+end
+
+# CRuby: rackup in the folder
+reset(dir, name)
+port = free_port
+log = File.join(CORE, "tmp", "rack_server_rackup.log")
+FileUtils.mkdir_p(File.dirname(log))
+# -rrack: this rackup reads config.ru before rack's autoloads are set up
+# (Rack::ETag is not found without it)
+pid = Process.spawn({ "RUBYOPT" => "-rrack" }, "rackup", "-E", "none", "-s", "webrick", "-o", "127.0.0.1", "-p", port.to_s,
+                    "config.ru", chdir: dir, out: log, err: log)
+begin
+  50.times do
+    up = begin
+      TCPSocket.new("127.0.0.1", port).close
+      true
+    rescue SystemCallError
+      false
+    end
+    break if up
+    sleep 0.1
+  end
+  sleep 0.2
+  cruby = run_side("http://127.0.0.1:#{port}", cases, compare)
+ensure
+  Process.kill("TERM", pid)
+  Process.wait(pid)
+end
+
+if opts[:cruby_only]
+  cases.each_with_index do |c, i|
+    puts "#{c['method']} #{c['path']} -> #{cruby[i][0].inspect}"
+  end
+  exit 0
+end
+
+reset(dir, name)
+device = run_side(opts[:device], cases, compare)
+
+diffs = 0
+cases.each_with_index do |c, i|
+  a = cruby[i][0]
+  b = device[i][0]
+  same = a == b
+  diffs += 1 unless same
+  q = c["query"] ? "?#{c['query']}" : ""
+  puts format("%-4s %-6s %-40s %s  cruby %6.1f ms  device %6.1f ms",
+              same ? "same" : "DIFF", c["method"], "#{c['path']}#{q}"[0, 40], a["status"], cruby[i][1], device[i][1])
+  next if same
+  puts "     cruby:  #{a.inspect}"
+  puts "     device: #{b.inspect}"
+end
+reset(dir, name)
+puts "#{name}: #{cases.size - diffs} of #{cases.size} the same"
+exit(diffs.zero? ? 0 : 1)
