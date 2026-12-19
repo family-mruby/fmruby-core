@@ -120,12 +120,12 @@ FMRB_EXT_RAM_BSS_ATTR static uint8_t g_recv_buf[DISPLAY_LOCAL_RECV_BUF_SIZE];
 
 // One canvas per windowed app plus the desktop, so this is the real ceiling on
 // how many app windows can be on screen at once -- FMRB_MAX_APPS above it means
-// nothing. Each canvas costs two framebuffer-sized RGB332 buffers of PSRAM
-// (~200 KB a piece at 426x240), allocated when it is made; the table here is
-// all that is held up front (PSRAM too). Modern devices take 10: an app there
-// may make four extra canvases (FMRB_APP_MAX_EXTRA_CANVAS, doc/game_tiles_sprites
-// C1), so the desktop's two and such an app's five leave three for other
-// windows, as two extra canvases did with 8. The mini boards (one app) stay
+// nothing. Each canvas costs two RGB565 buffers of PSRAM the size it was
+// asked for (a 426x240 one is 200 KB a piece), allocated when it is made; the
+// table here is all that is held up front (PSRAM too). Modern devices take
+// 10: an app there may make four extra canvases (FMRB_APP_MAX_EXTRA_CANVAS,
+// doc/game_tiles_sprites C1), so the desktop's two and such an app's five
+// leave three for other windows, as two extra canvases did with 8. The mini boards (one app) stay
 // at 8; the web build raises it alongside its app ceiling (hosted/hosted.cmake).
 #ifndef DISPLAY_LOCAL_MAX_CANVAS
 #if defined(FMRB_HW_FAMILY_MODERN)
@@ -169,10 +169,9 @@ typedef struct {
     // old size.
     bool         committed_fresh;
     // Active drawing area: what the app currently draws and what gets
-    // composited. The buffer behind it is allocated at least at framebuffer
-    // size (see canvas_alloc), so this can grow up to that without
-    // reallocating; beyond it (the fullscreen high-resolution size)
-    // UPDATE_WINDOW reallocates (canvas_grow).
+    // composited. The buffer behind it is allocated at the size the canvas
+    // was created with (see canvas_alloc); the area moves within it, and
+    // UPDATE_WINDOW reallocates (canvas_grow) when it is asked to be larger.
     uint16_t     width, height;
     uint16_t     alloc_width, alloc_height;
     // Composite source viewport (SET_CANVAS_VIEWPORT). view_w == 0 means no
@@ -579,13 +578,14 @@ static p4_canvas_t* canvas_alloc(uint16_t canvas_id,
         return nullptr;
     }
 
-    // Allocate at framebuffer size, not at the requested window size, so a
-    // window can grow later (runtime fullscreen switch) without reallocating --
-    // the same policy graphics-audio uses on Retro. The active area starts at
-    // the requested size and UPDATE_WINDOW moves it within this buffer.
-    // Cost: 426x240x2 = ~200 KB of PSRAM per canvas.
-    uint16_t alloc_w = (g_display_width  > width)  ? (uint16_t)g_display_width  : width;
-    uint16_t alloc_h = (g_display_height > height) ? (uint16_t)g_display_height : height;
+    // Allocate at the requested size, not at the framebuffer's: a small
+    // window does not hold a screen's worth of PSRAM twice over
+    // (doc/psram_lazy). Every way a canvas gets larger -- the user resizing
+    // its window, the runtime fullscreen switch, the high-resolution
+    // fullscreen size -- is an UPDATE_WINDOW, which grows the buffer
+    // (canvas_grow) and keeps it. Cost: width x height x 2 bytes, twice.
+    uint16_t alloc_w = width  ? width  : 1;
+    uint16_t alloc_h = height ? height : 1;
     size_t buf_size = (size_t)alloc_w * alloc_h * 2;  // RGB565 = 2 bytes/pixel
     size_t aligned_size = 0;
     void *buf = ppa_alloc_buffer(buf_size, &aligned_size);
@@ -672,12 +672,12 @@ static p4_canvas_t* canvas_alloc(uint16_t canvas_id,
 }
 
 // Reallocate a canvas's two buffers so its active area can reach
-// need_w x need_h. For the fullscreen high-resolution size, which is larger
-// than the framebuffer-sized buffer canvas_alloc gives every canvas. Only
-// ever grows (a canvas that went to 640x360 once keeps that buffer until it is
-// deleted, so an F11 round trip does not reallocate). The pixels are not
-// carried over: the caller is resizing the canvas, and the app redraws it on
-// the resize it is told about. On failure the canvas is left as it was.
+// need_w x need_h: a window resized larger than it was made, the fullscreen
+// switch, the fullscreen high-resolution size (canvas_alloc gives a canvas
+// only the size it was made at). Only ever grows (a window that went
+// fullscreen once keeps that buffer until it is deleted, so an F11 round trip
+// does not reallocate). The pixels are not carried over: the caller is
+// resizing the canvas, and the app redraws it on the resize it is told about. On failure the canvas is left as it was.
 static bool canvas_grow(p4_canvas_t *c, uint16_t need_w, uint16_t need_h) {
     if (!c->sprite || !c->render_sprite) return false;
     uint16_t aw = (need_w > c->alloc_width)  ? need_w : c->alloc_width;
@@ -2688,8 +2688,9 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
         p4_canvas_t *c = canvas_find(cmd->canvas_id);
         if (c) {
             // Move the active area inside the already allocated buffer, the way
-            // Retro does with setBuffer. A request larger than the buffer (the
-            // fullscreen high-resolution size) reallocates it first; if that
+            // Retro does with setBuffer. A request larger than the buffer (a
+            // window resized past the size it was made at, the fullscreen
+            // switch, the high-resolution size) reallocates it first; if that
             // fails the request is clamped, since drawing past the buffer
             // would write out of bounds.
             uint16_t nw = (uint16_t)cmd->width;
