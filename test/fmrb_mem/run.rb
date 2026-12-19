@@ -1,6 +1,7 @@
 #!/usr/bin/env ruby
 # Host tests of components/fmrb_mem: the pool handles of fmrb_alloc.c
-# (doc/editor_overflow; handle_test.c, built against the real allocator and
+# (doc/editor_overflow, and pools that grow by pages, doc/vm_mem_pages P3;
+# handle_test.c, built against the real allocator and
 # TLSF, the RTOS and log headers stood in by stub/) and the page allocator of
 # fmrb_mempage.c (doc/vm_mem_pages; page_test.c), and the regions Family
 # mruby adds to estalloc (est_region_test.c, the patched estalloc.c of

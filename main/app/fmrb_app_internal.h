@@ -91,6 +91,9 @@ void destroy_vm(fmrb_app_task_context_t* ctx, bool forced);
 void release_spinel_gems(fmrb_app_task_context_t* ctx, fmrb_task_handle_t task);
 void log_pool_usage(const fmrb_app_task_context_t *ctx, const char *when, bool as_error);
 
+// fmrb_app_grow.c: pages for running apps' pools (doc/vm_mem_pages)
+void fmrb_app_grow_init(void);
+
 // fmrb_app_error.c: the last error and the kernel notifications
 #define FMRB_ERROR_BUF_SIZE 1024
 extern char s_last_error_msg[FMRB_ERROR_BUF_SIZE];

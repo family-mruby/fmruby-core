@@ -16,6 +16,19 @@ set(FMRB_MP_SRCS
     "modules/fmrb_bridge.c"
 )
 
+# The heap grows where the app pools are paged (doc/vm_mem_pages P3): the
+# simulation and Modern (fmrb_mem_config.h, FMRB_MEM_PAGED_APP_POOLS). The
+# split heap adds a GC stack of area pointers to mp_state_ctx, so on the P4
+# the VM state moves to PSRAM (fmrb_mp_psram.lf) rather than grow internal RAM.
+set(FMRB_MP_GROW_HEAP OFF)
+set(FMRB_MP_LDFRAGMENTS "")
+if(IDF_TARGET STREQUAL "linux" OR IDF_TARGET STREQUAL "esp32p4")
+    set(FMRB_MP_GROW_HEAP ON)
+endif()
+if(IDF_TARGET STREQUAL "esp32p4" AND CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY)
+    list(APPEND FMRB_MP_LDFRAGMENTS "fmrb_mp_psram.lf")
+endif()
+
 idf_component_register(
     SRCS ${MP_EMBED_SRCS} ${FMRB_MP_SRCS}
     INCLUDE_DIRS "include" "mp_embed" "port" "modules" "prelude"
@@ -23,7 +36,11 @@ idf_component_register(
     # main, for fmrb_kernel_sync_file / fmrb_kernel_get_config: the same
     # private dependency picoruby-esp32 takes for the same two calls.
     PRIV_REQUIRES main
+    LDFRAGMENTS ${FMRB_MP_LDFRAGMENTS}
 )
+if(FMRB_MP_GROW_HEAP)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_MP_GROW_HEAP=1)
+endif()
 
 # embed_util.c defines __assert_func when NDEBUG is absent, as an infinite
 # loop. newlib declares the same symbol, so on ESP32 that definition wins for

@@ -75,6 +75,42 @@ void fmrb_mp_vm_hook(void) {
     }
 }
 
+#if MICROPY_GC_SPLIT_HEAP_AUTO
+/**
+ * A new area for the GC heap (MP_PLAT_ALLOC_HEAP, doc/vm_mem_pages P3). The GC
+ * asks only after a collection has not made room. The area comes from the
+ * app's pool, which adds a page when it has none to spare; it is given back in
+ * fmrb_mp_close.
+ */
+void *fmrb_mp_alloc_heap(size_t bytes) {
+    fmrb_app_task_context_t *ctx = s_owner;
+    if (!ctx) {
+        return NULL;
+    }
+    void *area = fmrb_malloc(ctx->mem_handle, bytes);
+    if (area) {
+        FMRB_LOGI(TAG, "[%s] GC heap grew by %u KB", ctx->app_name, (unsigned)(bytes / 1024));
+    }
+    return area;
+}
+
+/** An added area the sweep found empty (MP_PLAT_FREE_HEAP). */
+void fmrb_mp_free_heap(void *area) {
+    fmrb_app_task_context_t *ctx = s_owner;
+    if (ctx && area) {
+        fmrb_free(ctx->mem_handle, area);
+    }
+}
+
+/**
+ * The largest area the GC may ask for: what one page added to the pool holds.
+ * gc.mem_free() adds it to the free bytes.
+ */
+size_t gc_get_max_new_split(void) {
+    return fmrb_mem_grow_max();
+}
+#endif
+
 /**
  * Sink that turns MicroPython's print output into log lines. Used for
  * tracebacks, which arrive as several writes and span several lines, so the
@@ -355,6 +391,17 @@ void fmrb_mp_close(fmrb_app_task_context_t *ctx) {
     if (s_running) {
         mp_embed_deinit();
         s_running = false;
+#if MICROPY_GC_SPLIT_HEAP
+        // The areas the heap grew by (fmrb_mp_alloc_heap); each one's header
+        // heads its block.
+        mp_state_mem_area_t *area = MP_STATE_MEM(area).next;
+        MP_STATE_MEM(area).next = NULL;
+        while (area) {
+            mp_state_mem_area_t *next = area->next;
+            fmrb_free(ctx->mem_handle, area);
+            area = next;
+        }
+#endif
     }
     if (s_heap) {
         fmrb_free(ctx->mem_handle, s_heap);

@@ -82,11 +82,44 @@ fmrb_mem_handle_t fmrb_mem_create_handle(void* pool, size_t size, enum FMRB_MEM_
 fmrb_mem_handle_t fmrb_mem_create_handle_quiet(void* pool, size_t size, enum FMRB_MEM_POOL_ID mem_pool_id);
 int fmrb_mem_destroy_handle(fmrb_mem_handle_t handle);
 
-// Memory allocation functions
+// Memory allocation functions. In a paged user app pool (doc/vm_mem_pages
+// P3) malloc, calloc and realloc that fail add a page to the pool (the
+// grow function below) and try once more.
 void* fmrb_malloc(fmrb_mem_handle_t handle, size_t size);
 void* fmrb_calloc(fmrb_mem_handle_t handle, size_t nmemb, size_t size);
 void* fmrb_realloc(fmrb_mem_handle_t handle, void* ptr, size_t size);
 void fmrb_free(fmrb_mem_handle_t handle, void* ptr);
+
+/**
+ * @brief fmrb_malloc that never adds a page, and does not log a failure.
+ *
+ * For a VM whose allocator answers a failure by collecting and asking again
+ * (Lua): its first try leaves the room to the collector, and only the try
+ * after the collection may add a page (fmrb_malloc).
+ */
+void* fmrb_malloc_no_grow(fmrb_mem_handle_t handle, size_t size);
+
+/**
+ * @brief Where a pool's next page comes from.
+ *
+ * Called by malloc, calloc and realloc of a user app pool (a pool id in the
+ * user app ranges) that could not satisfy a request of need bytes, without
+ * the pool's lock held. Returns a page and its size in *page_size, which the
+ * handle then adds to its pool and keeps until it is destroyed (the page goes
+ * back when the app's slot is free, fmrb_mempool_release); NULL when there is
+ * no page for it. Set once at boot by the app framework; until then, and on
+ * builds whose pools are not paged, pools do not grow.
+ */
+typedef void *(*fmrb_mem_grow_fn)(enum FMRB_MEM_POOL_ID id, size_t need, size_t *page_size);
+void fmrb_mem_set_grow_fn(fmrb_mem_grow_fn fn);
+
+/**
+ * @brief The largest one request a page added to a pool can satisfy.
+ *
+ * 0 where pools do not grow. What a VM that adds its own heap areas
+ * (MicroPython's split heap) may ask for at most in one piece.
+ */
+size_t fmrb_mem_grow_max(void);
 
 // Pool operations
 int fmrb_mem_handle_exist(enum FMRB_MEM_POOL_ID mem_pool_id);

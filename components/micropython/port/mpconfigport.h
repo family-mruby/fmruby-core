@@ -40,6 +40,26 @@
 #define MICROPY_ENABLE_GC                       (1)
 #define MICROPY_PY_GC                           (1)
 
+// A heap that grows (doc/vm_mem_pages P3), where the app pools are paged
+// (the simulation and Modern; components/micropython/CMakeLists.txt defines
+// FMRB_MP_GROW_HEAP). The heap starts at FMRB_MP_HEAP_SIZE; when an
+// allocation fails after a collection, the GC adds another area from the
+// app's pool (fmrb_mp.c, fmrb_mp_alloc_heap), and the pool adds a page when
+// it has no room for it. A sweep that leaves an added area empty gives it
+// back to the pool (fmrb_mp_free_heap); the pool keeps its pages until the
+// app ends. gc_get_max_new_split (fmrb_mp.c) says how large one
+// area may be. Neither changes the qstrs, so the generated tree is the same
+// with or without it. Bare declaration, as for the hook below.
+#ifdef FMRB_MP_GROW_HEAP
+#include <stddef.h>
+#define MICROPY_GC_SPLIT_HEAP                   (1)
+#define MICROPY_GC_SPLIT_HEAP_AUTO              (1)
+extern void *fmrb_mp_alloc_heap(size_t bytes);
+extern void fmrb_mp_free_heap(void *area);
+#define MP_PLAT_ALLOC_HEAP(bytes)               fmrb_mp_alloc_heap(bytes)
+#define MP_PLAT_FREE_HEAP(area)                 fmrb_mp_free_heap(area)
+#endif
+
 // No REPL: apps are files started by the launcher, never typed in.
 #define MICROPY_HELPER_REPL                     (0)
 #define MICROPY_REPL_AUTO_INDENT                (0)

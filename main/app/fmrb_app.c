@@ -272,6 +272,9 @@ bool fmrb_app_init(void) {
         FMRB_LOGE(TAG, "Failed to create mutex");
         return false;
     }
+    // The TLSF pools of the Lua, BASIC, MicroPython and wasm apps take their
+    // pages through this lock too.
+    fmrb_app_grow_init();
 
     // The file HAL's per-app working directory asks which app is calling.
     fmrb_hal_file_set_cwd_slot(cwd_slot_of_current);

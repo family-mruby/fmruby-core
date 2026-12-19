@@ -14,6 +14,128 @@ void *fmrb_get_mempool_ptr(int32_t id) { return id == POOL_ID_SYSTEM ? g_sys : N
 static int failures = 0;
 #define CHECK(c, ...) do { if (!(c)) { printf("FAIL: " __VA_ARGS__); printf("\n"); failures++; } } while (0)
 
+/* The page source of a growing user app pool (doc/vm_mem_pages P3): up to
+   g_page_limit pages from the host heap, each one recorded. */
+enum { MAX_TEST_PAGES = 8 };
+static void *g_pages[MAX_TEST_PAGES];
+static int g_page_count, g_page_limit, g_grow_calls;
+static size_t g_last_need;
+static enum FMRB_MEM_POOL_ID g_last_id;
+static void *test_grow(enum FMRB_MEM_POOL_ID id, size_t need, size_t *page_size)
+{
+    g_grow_calls++;
+    g_last_need = need;
+    g_last_id = id;
+    if (need > FMRB_MEM_PAGE_SIZE - 256 || g_page_count >= g_page_limit) return NULL;
+    void *p = aligned_alloc(64, FMRB_MEM_PAGE_SIZE);
+    memset(p, 0xA5, FMRB_MEM_PAGE_SIZE);   /* not zeroed, like a used page */
+    g_pages[g_page_count++] = p;
+    *page_size = FMRB_MEM_PAGE_SIZE;
+    return p;
+}
+
+static int in_pages(const void *p)
+{
+    for (int i = 0; i < g_page_count; i++)
+        if ((const char *)p >= (const char *)g_pages[i] && (const char *)p < (const char *)g_pages[i] + FMRB_MEM_PAGE_SIZE)
+            return 1;
+    return 0;
+}
+
+static void grow_test(void)
+{
+    CHECK(fmrb_mem_grow_max() == 0, "no growth before a grow function is set");
+    fmrb_mem_set_grow_fn(test_grow);
+    CHECK(fmrb_mem_grow_max() > FMRB_MEM_PAGE_SIZE / 16 * 14 && fmrb_mem_grow_max() < FMRB_MEM_PAGE_SIZE,
+          "grow max %zu", fmrb_mem_grow_max());
+
+    /* A system-like pool never asks for a page. */
+    static unsigned char sys_like[32 * 1024] __attribute__((aligned(8)));
+    fmrb_mem_handle_t sh = fmrb_mem_create_handle_quiet(sys_like, sizeof(sys_like), POOL_ID_EDITOR_DOC);
+    g_page_limit = 4;
+    CHECK(fmrb_malloc(sh, 64 * 1024) == NULL && g_grow_calls == 0, "a pool that is not an app's does not grow");
+    fmrb_mem_destroy_handle(sh);
+
+    /* An app pool of 64 KB that grows. */
+    static unsigned char first[64 * 1024] __attribute__((aligned(8)));
+    fmrb_mem_handle_t h = fmrb_mem_create_handle_quiet(first, sizeof(first), POOL_ID_USER_APP0);
+    CHECK(h > 0, "app pool handle");
+    fmrb_pool_stats_t st0;
+    fmrb_mem_get_stats(h, &st0);
+
+    CHECK(fmrb_malloc_no_grow(h, 100 * 1024) == NULL && g_grow_calls == 0, "no_grow does not grow");
+
+    /* Blocks of 200 KB until 3 pages are in: each page holds a few. */
+    enum { NB = 64, BS = 200 * 1024 };
+    unsigned char *b[NB];
+    int n = 0;
+    while (n < NB) {
+        b[n] = fmrb_malloc(h, BS);
+        if (!b[n]) break;
+        memset(b[n], (unsigned char)n, BS);
+        n++;
+    }
+    CHECK(g_page_count == 4, "pages taken %d (want the limit, 4)", g_page_count);
+    CHECK(g_last_id == POOL_ID_USER_APP0, "grow asked for pool %d", (int)g_last_id);
+    CHECK(n >= 4 * (FMRB_MEM_PAGE_SIZE / BS) - 4, "%d blocks of 200 KB in 4 pages", n);
+    int outside = 0;
+    for (int i = 0; i < n; i++) if (!in_pages(b[i])) outside++;
+    CHECK(outside == 0, "%d blocks outside the pages (the first 64 KB cannot hold one)", outside);
+
+    fmrb_pool_stats_t st;
+    CHECK(fmrb_mem_get_stats(h, &st) == 0, "stats of the grown pool");
+    CHECK(st.total_size > st0.total_size + 4 * (FMRB_MEM_PAGE_SIZE - 1024),
+          "total %zu counts the pages (was %zu)", st.total_size, st0.total_size);
+    CHECK(st.used_size >= (size_t)n * BS, "used %zu", st.used_size);
+
+    /* Contents intact, then free every other block and realloc into the gaps. */
+    int bad = 0;
+    for (int i = 0; i < n; i++)
+        if (b[i][0] != (unsigned char)i || b[i][BS - 1] != (unsigned char)i) bad++;
+    CHECK(bad == 0, "%d blocks overwritten", bad);
+    for (int i = 0; i < n; i += 2) { fmrb_free(h, b[i]); b[i] = NULL; }
+    int calls = g_grow_calls;
+    unsigned char *r = fmrb_realloc(h, b[1], BS + 100);
+    CHECK(r != NULL && r[0] == 1 && r[BS - 1] == 1, "realloc into a freed gap keeps the contents");
+    CHECK(g_grow_calls == calls, "a realloc that fits does not grow");
+    if (r) b[1] = r;
+
+    /* A request no page can hold is refused without taking a page. */
+    calls = g_grow_calls;
+    CHECK(fmrb_malloc(h, fmrb_mem_grow_max() + 1) == NULL, "a request past the grow max is refused");
+    CHECK(g_grow_calls == calls, "no page asked for it");
+
+    /* The largest request: one fresh page holds it (TLSF rounds it up). */
+    g_page_limit = 6;
+    calls = g_page_count;
+    void *largest = fmrb_malloc(h, fmrb_mem_grow_max());
+    CHECK(largest != NULL && g_page_count == calls + 1 && in_pages(largest),
+          "the grow max (%zu) fits a fresh page", fmrb_mem_grow_max());
+    fmrb_free(h, largest);
+
+    /* A realloc that has to grow: room for one more page. */
+    g_page_limit = g_page_count + 1;
+    unsigned char *big = fmrb_malloc(h, 1000 * 1024);
+    CHECK(big != NULL && in_pages(big), "a 1000 KB block in the pages");
+    if (big) {
+        memset(big, 0x5A, 1000 * 1024);
+        unsigned char *bigger = fmrb_realloc(h, big, 1100 * 1024);
+        CHECK(bigger == NULL || (bigger[0] == 0x5A && bigger[1000 * 1024 - 1] == 0x5A), "realloc keeps the block");
+        if (bigger) big = bigger;
+        fmrb_free(h, big);
+    }
+
+    for (int i = 0; i < n; i++) fmrb_free(h, b[i]);
+    fmrb_pool_stats_t st2;
+    fmrb_mem_get_stats(h, &st2);
+    CHECK(st2.used_size == 0 && st2.total_size == st2.free_size, "all free again: used %zu", st2.used_size);
+    CHECK(fmrb_mem_check(h) == 0, "pool consistent");
+    CHECK(fmrb_mem_destroy_handle(h) == 0, "destroy the grown pool");
+    for (int i = 0; i < g_page_count; i++) free(g_pages[i]);
+    g_page_count = 0;
+    fmrb_mem_set_grow_fn(NULL);
+}
+
 int main(void)
 {
     fmrb_mem_init();   /* the system pool, handle 1 */
@@ -72,6 +194,8 @@ int main(void)
         fmrb_free(doc_h, b);
     }
 
+    grow_test();
+
     /* Every handle taken: creation fails cleanly and leaves the list alone. */
     enum { N = 200 };
     static unsigned char many[N][16 * 1024] __attribute__((aligned(8)));
@@ -92,6 +216,6 @@ int main(void)
     CHECK(again > 0, "a handle after they are given back: %d", again);
 
     if (failures) { printf("fmrb_mem handles: %d failures\n", failures); return 1; }
-    printf("fmrb_mem handles: 1000 rounds of scratch pools, 125 at once, 0 failures\n");
+    printf("fmrb_mem handles: 1000 rounds of scratch pools, 125 at once, a pool that grows by pages, 0 failures\n");
     return 0;
 }

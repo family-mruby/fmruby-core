@@ -3,9 +3,49 @@
 #include "fmrb_mem.h"
 #include "fmrb_log.h"
 #include "fmrb_lua_gfx.h"
+#include "lstate.h"
 #include <string.h>
 
 static const char *TAG = "fmrb_lua";
+
+/*
+ * Whether Lua answers a failed allocation by collecting and asking again
+ * (lmem.c's cantryagain: the state is complete and emergency collections are
+ * not stopped). Before lua_newstate has returned, ctx->lua is not set yet and
+ * the state is not complete either.
+ */
+static bool lua_will_collect(const fmrb_app_task_context_t* ctx) {
+    if (!ctx->lua) {
+        return false;
+    }
+    global_State* g = G(ctx->lua);
+    return completestate(g) && !g->gcstopem;
+}
+
+/*
+ * One block from the app's pool. In a paged pool (doc/vm_mem_pages P3) a
+ * page is added only after Lua's emergency collection: the first failure of a
+ * request is left to the collector, which then asks again with the same block
+ * and size, and that second failure adds a page (fmrb_malloc). When Lua will
+ * not collect, a page is added at once, since nothing else frees memory
+ * before the request is given up. Same rule as the mruby VM's
+ * (main/app/fmrb_app_grow.c, fmrb_est_grow_mruby).
+ */
+static void* pool_alloc(fmrb_app_task_context_t* ctx, void* ptr, size_t nsize) {
+    void* p = fmrb_malloc_no_grow(ctx->mem_handle, nsize);
+    if (p) {
+        return p;
+    }
+    if (lua_will_collect(ctx) &&
+        (ctx->grow_wait_ptr != ptr || ctx->grow_wait_size != nsize)) {
+        ctx->grow_wait_ptr = ptr;
+        ctx->grow_wait_size = nsize;
+        return NULL;
+    }
+    ctx->grow_wait_ptr = NULL;
+    ctx->grow_wait_size = 0;
+    return fmrb_malloc(ctx->mem_handle, nsize);
+}
 
 /**
  * Lua allocator using per-task memory pool
@@ -30,7 +70,7 @@ static void* lua_fmrb_alloc(void* ud, void* ptr, size_t osize, size_t nsize) {
 
     if (ptr) {
         // Realloc: allocate new, copy, free old
-        void* new_ptr = fmrb_malloc(ctx->mem_handle, nsize);
+        void* new_ptr = pool_alloc(ctx, ptr, nsize);
         if (!new_ptr) {
             return NULL;
         }
@@ -46,7 +86,7 @@ static void* lua_fmrb_alloc(void* ud, void* ptr, size_t osize, size_t nsize) {
     }
 
     // New allocation
-    return fmrb_malloc(ctx->mem_handle, nsize);
+    return pool_alloc(ctx, NULL, nsize);
 }
 
 /**

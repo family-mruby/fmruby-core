@@ -1,0 +1,10 @@
+# The MicroPython VM's state (mp_state_ctx, mpstate.c) in PSRAM on the P4.
+# The growing heap (doc/vm_mem_pages P3, MICROPY_GC_SPLIT_HEAP) adds a stack
+# of area pointers to it, which would otherwise be internal RAM. Only the app
+# task that holds the runtime touches it (no interrupt handler). The scheme
+# fmrb_extram_bss is main's (main/mbedtls_psram.lf), listed on every board
+# that allows .bss in PSRAM.
+[mapping:fmrb_mp_psram]
+archive: libmicropython.a
+entries:
+    mpstate (fmrb_extram_bss)
