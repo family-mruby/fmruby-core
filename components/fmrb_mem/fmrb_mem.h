@@ -31,9 +31,20 @@ void* fmrb_get_mempool_app_ptr(int32_t no);
  * user app slots past FMRB_USER_APP_STATIC_POOL_COUNT take their memory from
  * PSRAM here, on first use, and keep it. Returns false when PSRAM cannot spare
  * the pool, which is how a machine with less memory allows fewer concurrent
- * apps than there are slots.
+ * apps than there are slots. A paged pool takes its pages from the arena here
+ * and gives them back in fmrb_mempool_release. Called under the app slot lock.
  */
 bool fmrb_mempool_reserve(int32_t id);
+
+/**
+ * @brief Give a user app pool's memory back when its app slot is free again.
+ *
+ * Only the paged pools (FMRB_MEM_PAGED_APP_POOLS, doc/vm_mem_pages) have
+ * anything to give back: their pages return to the arena. Elsewhere a pool
+ * keeps its memory and this does nothing. The caller holds the app slot lock,
+ * the same one fmrb_mempool_reserve is called under.
+ */
+void fmrb_mempool_release(int32_t id);
 
 /**
  * @brief Whether a pool id is one of this build's large user app pools

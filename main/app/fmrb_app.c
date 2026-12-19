@@ -191,6 +191,12 @@ static void free_ctx_index(int32_t idx) {
 
     fmrb_app_task_context_t* ctx = &g_ctx_pool[idx];
 
+    // A user app's pool goes with its slot (see user_pool_busy); a paged one
+    // hands its pages back to the arena here.
+    if (ctx->state != PROC_STATE_FREE && ctx->type == APP_TYPE_USER_APP) {
+        fmrb_mempool_release(ctx->mempool_id);
+    }
+
     // Zero out context (keep gen counter)
     uint32_t gen = ctx->gen;
     memset(ctx, 0, sizeof(*ctx));
@@ -399,6 +405,17 @@ fmrb_err_t fmrb_app_spawn(const fmrb_spawn_attr_t* attr, int32_t* out_id) {
                       attr->name, FMRB_USER_APP_POOL_COUNT + FMRB_USER_APP_LARGE_POOL_COUNT);
             return FMRB_ERR_NO_RESOURCE;
         }
+        // Memory behind the pool, under the same lock: a paged pool takes
+        // its pages from the arena here and gives them back when a slot goes
+        // FREE (fmrb_mempool_release), both under g_ctx_lock. The later
+        // ordinary pools of the other builds come from PSRAM on first use, so
+        // this is also where a machine without the PSRAM to spare says no;
+        // the slot is still FREE, so there is nothing to unwind.
+        if (!fmrb_mempool_reserve(pool)) {
+            fmrb_semaphore_give(g_ctx_lock);
+            FMRB_LOGE(TAG, "[%s] No PSRAM for pool %d", attr->name, pool);
+            return FMRB_ERR_NO_MEMORY;
+        }
         ctx->mempool_id = (enum FMRB_MEM_POOL_ID)pool;
     }
     transition_state(ctx, PROC_STATE_INIT);
@@ -428,15 +445,8 @@ fmrb_err_t fmrb_app_spawn(const fmrb_spawn_attr_t* attr, int32_t* out_id) {
             break;
         case APP_TYPE_USER_APP:
             if (idx >= PROC_ID_USER_APP0 && idx < PROC_ID_USER_APP_END) {
-                // The pool was picked with the slot, above. The later ordinary
-                // pools come from PSRAM on first use, so this is where a
-                // machine without the PSRAM to spare says no; unwinding frees
-                // the slot and with it the claim on the pool.
-                if (!fmrb_mempool_reserve(ctx->mempool_id)) {
-                    FMRB_LOGE(TAG, "[%s] No PSRAM for pool %d", attr->name, ctx->mempool_id);
-                    unwind_err = FMRB_ERR_NO_MEMORY;
-                    goto unwind;
-                }
+                // The pool was picked, and its memory reserved, with the slot
+                // above.
                 FMRB_LOGI(TAG, "USER_APP pool: idx=%d mempool_id=%d (%s, %zu KB%s)",
                           idx, ctx->mempool_id,
                           fmrb_mempool_is_user_large(ctx->mempool_id) ? "large" : "ordinary",

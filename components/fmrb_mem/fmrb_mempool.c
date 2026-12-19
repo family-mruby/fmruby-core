@@ -8,6 +8,9 @@
 #include "fmrb_mem.h"
 #include "fmrb_log.h"
 #include "fmrb_attr.h"
+#ifdef FMRB_MEM_PAGED_APP_POOLS
+#include "fmrb_mempage.h"
+#endif
 
 #define TAG "MEMPOOL"
 
@@ -15,10 +18,16 @@ FMRB_EXT_RAM_BSS_ATTR static unsigned char __attribute__((aligned(8))) g_mempool
 FMRB_EXT_RAM_BSS_ATTR static unsigned char __attribute__((aligned(8))) g_mempool_kernel[FMRB_MEM_POOL_SIZE_KERNEL];
 FMRB_EXT_RAM_BSS_ATTR static unsigned char __attribute__((aligned(8))) g_mempool_system_app[FMRB_MEM_POOL_SIZE_SYSTEM_APP];
 FMRB_EXT_RAM_BSS_ATTR static unsigned char __attribute__((aligned(8))) g_mempool_system_overlay[FMRB_MEM_POOL_SIZE_SYSTEM_OVERLAY];
+#ifdef FMRB_MEM_PAGED_APP_POOLS
+// The user app pools are runs of pages of this arena (fmrb_mem_config.h).
+// Pages are multiples of 8, so every page keeps the alignment of the first.
+FMRB_EXT_RAM_BSS_ATTR static unsigned char __attribute__((aligned(8))) g_mempage_arena_mem[FMRB_MEM_ARENA_PAGES][FMRB_MEM_PAGE_SIZE];
+#else
 // Each row of these is one pool; the sizes are multiples of 8, so every row
 // keeps the alignment of the first.
 FMRB_EXT_RAM_BSS_ATTR static unsigned char __attribute__((aligned(8))) g_mempool_user_app[FMRB_USER_APP_STATIC_POOL_COUNT][FMRB_MEM_POOL_SIZE_USER_APP];
 FMRB_EXT_RAM_BSS_ATTR static unsigned char __attribute__((aligned(8))) g_mempool_user_app_large[FMRB_USER_APP_LARGE_STATIC_POOL_COUNT][FMRB_MEM_POOL_SIZE_USER_APP_LARGE];
+#endif
 FMRB_EXT_RAM_BSS_ATTR static unsigned char __attribute__((aligned(8))) g_mempool_editor_doc[FMRB_MEM_POOL_SIZE_EDITOR_DOC];
 FMRB_EXT_RAM_BSS_ATTR static unsigned char __attribute__((aligned(8))) g_mempool_tmpfs[FMRB_MEM_POOL_SIZE_TMPFS];
 FMRB_EXT_RAM_BSS_ATTR static unsigned char __attribute__((aligned(8))) g_mempool_log_buffer[FMRB_MEM_POOL_SIZE_LOG_BUFFER];
@@ -39,6 +48,43 @@ _Static_assert(
 _Static_assert(POOL_ID_USER_APP4 < POOL_ID_USER_APP_LARGE,
                "the named user app pools must fit inside the user app run");
 
+#ifdef FMRB_MEM_PAGED_APP_POOLS
+_Static_assert(FMRB_MEM_POOL_SIZE_USER_APP == FMRB_USER_APP_PAGES * FMRB_MEM_PAGE_SIZE &&
+               FMRB_MEM_POOL_SIZE_USER_APP_LARGE == FMRB_USER_APP_LARGE_PAGES * FMRB_MEM_PAGE_SIZE,
+               "the app pool sizes must be whole pages");
+_Static_assert(FMRB_MEM_ARENA_PAGES <= FMRB_MEMPAGE_MAX_PAGES, "too many pages for the arena");
+
+static fmrb_mempage_arena_t g_mempage_arena;
+// The first page of each user app pool's run, plus one (0: the pool holds no
+// pages). Ordinary pools first, then the large ones. Written only under the
+// app slot lock (fmrb_mempool_reserve and fmrb_mempool_release).
+static uint8_t g_pool_first_page[FMRB_USER_APP_POOL_COUNT + FMRB_USER_APP_LARGE_POOL_COUNT];
+
+// The row of g_pool_first_page for a user app pool id, or -1.
+static int paged_pool_row(int32_t id)
+{
+    if (id >= POOL_ID_USER_APP0 && id < POOL_ID_USER_APP0 + FMRB_USER_APP_POOL_COUNT) {
+        return (int)(id - POOL_ID_USER_APP0);
+    }
+    if (id >= POOL_ID_USER_APP_LARGE && id < POOL_ID_USER_APP_LARGE + FMRB_USER_APP_LARGE_POOL_COUNT) {
+        return FMRB_USER_APP_POOL_COUNT + (int)(id - POOL_ID_USER_APP_LARGE);
+    }
+    return -1;
+}
+
+static int paged_pool_pages(int32_t id)
+{
+    return fmrb_mempool_is_user_large(id) ? FMRB_USER_APP_LARGE_PAGES : FMRB_USER_APP_PAGES;
+}
+
+static void* paged_pool_ptr(int row)
+{
+    if (!g_pool_first_page[row]) {
+        return NULL;
+    }
+    return fmrb_mempage_addr(&g_mempage_arena, g_pool_first_page[row] - 1);
+}
+#else
 // The ordinary pools past FMRB_USER_APP_STATIC_POOL_COUNT: empty until
 // fmrb_mempool_reserve fills them in, the first time an app is given one. The
 // static pools are not in a table: fmrb_get_mempool_ptr names them in code, so
@@ -55,7 +101,15 @@ static unsigned char* g_mempool_dyn[DYN_POOL_COUNT];
 static unsigned char* g_mempool_large_dyn[DYN_LARGE_POOL_COUNT];
 #endif
 
+#endif
+
 void* fmrb_get_mempool_ptr(int32_t id){
+#ifdef FMRB_MEM_PAGED_APP_POOLS
+    const int row = paged_pool_row(id);
+    if (row >= 0) {
+        return paged_pool_ptr(row);
+    }
+#else
     if (id >= POOL_ID_USER_APP0 && id < POOL_ID_USER_APP0 + FMRB_USER_APP_POOL_COUNT) {
         const int32_t n = id - POOL_ID_USER_APP0;
         if (n < FMRB_USER_APP_STATIC_POOL_COUNT) {
@@ -78,6 +132,7 @@ void* fmrb_get_mempool_ptr(int32_t id){
         return NULL;
 #endif
     }
+#endif
     switch (id) {
         case POOL_ID_SYSTEM:         return g_mempool_system;
         case POOL_ID_KERNEL:         return g_mempool_kernel;
@@ -90,6 +145,66 @@ void* fmrb_get_mempool_ptr(int32_t id){
     }
 }
 
+#ifdef FMRB_MEM_PAGED_APP_POOLS
+// Paged: the pool takes its run of pages from the arena, and gives them back
+// in fmrb_mempool_release. An ordinary pool's single page comes from the back
+// of the arena and a large pool's run from the front, which keeps the runs
+// from being cut up by single pages: with the arena as large as every pool
+// at once, any mix of apps the pool ids allow finds its pages
+// (test/fmrb_mem/page_test.c checks it).
+static bool paged_arena_ready(void)
+{
+    if (g_mempage_arena.base) {
+        return true;
+    }
+    return fmrb_mempage_init(&g_mempage_arena, g_mempage_arena_mem, FMRB_MEM_PAGE_SIZE,
+                             FMRB_MEM_ARENA_PAGES);
+}
+
+bool fmrb_mempool_reserve(int32_t id)
+{
+    const int row = paged_pool_row(id);
+    if (row < 0) {
+        // Every other pool with a size is static.
+        return fmrb_get_mempool_ptr(id) != NULL;
+    }
+    if (g_pool_first_page[row]) {
+        return true;
+    }
+    if (!paged_arena_ready()) {
+        return false;
+    }
+    const int n = paged_pool_pages(id);
+    const int first = fmrb_mempage_alloc(&g_mempage_arena, n, n == 1);
+    if (first < 0) {
+        FMRB_LOGE(TAG, "Pool %d: no run of %d free pages (%d of %d in use)", (int)id, n,
+                  fmrb_mempage_used_count(&g_mempage_arena), FMRB_MEM_ARENA_PAGES);
+        return false;
+    }
+    g_pool_first_page[row] = (uint8_t)(first + 1);
+    FMRB_LOGI(TAG, "Pool %d took pages %d-%d (%zu KB); %d of %d pages in use", (int)id,
+              first, first + n - 1, (size_t)n * FMRB_MEM_PAGE_SIZE / 1024,
+              fmrb_mempage_used_count(&g_mempage_arena), FMRB_MEM_ARENA_PAGES);
+    return true;
+}
+
+void fmrb_mempool_release(int32_t id)
+{
+    const int row = paged_pool_row(id);
+    if (row < 0 || !g_pool_first_page[row]) {
+        return;
+    }
+    const int first = g_pool_first_page[row] - 1;
+    const int n = paged_pool_pages(id);
+    g_pool_first_page[row] = 0;
+    if (!fmrb_mempage_free(&g_mempage_arena, first, n)) {
+        FMRB_LOGE(TAG, "Pool %d: pages %d-%d were not in use", (int)id, first, first + n - 1);
+        return;
+    }
+    FMRB_LOGI(TAG, "Pool %d gave back pages %d-%d; %d of %d pages in use", (int)id,
+              first, first + n - 1, fmrb_mempage_used_count(&g_mempage_arena), FMRB_MEM_ARENA_PAGES);
+}
+#else
 // Make sure a pool has memory behind it, allocating it from PSRAM if this is a
 // slot that is not reserved statically. Returns false when PSRAM cannot spare
 // it, which is how a machine with less memory ends up allowing fewer apps than
@@ -142,6 +257,13 @@ bool fmrb_mempool_reserve(int32_t id)
     return false;
 #endif
 }
+
+// The pools that are not paged keep their memory once they have it.
+void fmrb_mempool_release(int32_t id)
+{
+    (void)id;
+}
+#endif
 
 void* fmrb_get_mempool_app_ptr(int32_t no){
     if(no < 0 || no >= FMRB_USER_APP_COUNT)

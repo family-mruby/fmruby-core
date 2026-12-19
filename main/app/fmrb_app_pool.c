@@ -88,6 +88,12 @@ bool transition_state(fmrb_app_task_context_t* ctx, fmrb_proc_state_t new_state)
              ctx->app_name, ctx->gen, state_str(ctx->state), state_str(new_state));
     ctx->state = new_state;
     g_proc_generation++;
+    // A user app's pool is held for as long as its slot is not FREE
+    // (fmrb_app.c, user_pool_busy); a paged pool's pages go back to the arena
+    // with the slot.
+    if (new_state == PROC_STATE_FREE && ctx->type == APP_TYPE_USER_APP) {
+        fmrb_mempool_release(ctx->mempool_id);
+    }
     return true;
 }
 
