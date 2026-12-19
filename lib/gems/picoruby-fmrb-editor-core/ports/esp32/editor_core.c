@@ -89,6 +89,12 @@ static void doc_touch(ed_doc_t *d)
 static int ed_arena_ready(void)
 {
     if (g_handle >= 0) return 1;
+    /* Where the pool is taken on first use (FMRB_MEM_LAZY_DOC_TMPFS), this is
+       the moment: the first document the editor opens. */
+    if (!fmrb_mempool_reserve(POOL_ID_EDITOR_DOC)) {
+        FMRB_LOGE(TAG, "editor doc pool could not be had");
+        return 0;
+    }
     void  *pool = fmrb_get_mempool_ptr(POOL_ID_EDITOR_DOC);
     size_t size = fmrb_get_mempool_size(POOL_ID_EDITOR_DOC);
     if (!pool || size == 0) {

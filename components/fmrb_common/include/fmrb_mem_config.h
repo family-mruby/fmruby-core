@@ -166,6 +166,17 @@ typedef int8_t fmrb_mem_handle_t;
 #define FMRB_MEM_POOL_SIZE_TMPFS (512*1024)
 #define FMRB_TMPFS_CAPACITY_BYTES (448*1024)
 #endif
+// Where the editor document and /tmp pools are not static. Modern and the
+// Linux builds take them from PSRAM (the host's heap) the first time they are
+// used -- the editor when it opens a document, /tmp when a file first needs
+// bytes -- through fmrb_mempool_reserve, and keep them: 3 MB of PSRAM that a
+// machine nobody edits on and nothing writes /tmp on never gives up
+// otherwise (doc/psram_lazy). The S3 boards keep them static: their PSRAM
+// heap is small enough that a pool asked for late may not be there.
+#if defined(CONFIG_IDF_TARGET_LINUX) || defined(FMRB_HW_FAMILY_MODERN)
+#define FMRB_MEM_LAZY_DOC_TMPFS 1
+#endif
+
 // The capacity is the bytes of file content /tmp will hand out. The gap to the
 // pool size covers allocator headers and the per-file growth slack, so a write
 // is refused with ENOSPC while the arena still has room -- failing mid-write is

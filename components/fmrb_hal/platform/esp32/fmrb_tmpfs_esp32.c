@@ -159,8 +159,34 @@ static void release_file(int idx)
     memset(f, 0, sizeof(*f));
 }
 
+/* The pool behind the file bodies, made the first time a file needs bytes:
+   where the pool is taken on first use (FMRB_MEM_LAZY_DOC_TMPFS), a machine
+   that never writes /tmp never takes its PSRAM. Called under the lock. */
+static bool arena_ready(void)
+{
+    if (s_handle >= 0) {
+        return true;
+    }
+    if (!fmrb_mempool_reserve(POOL_ID_TMPFS)) {
+        return false;
+    }
+    void  *pool = fmrb_get_mempool_ptr(POOL_ID_TMPFS);
+    size_t size = fmrb_get_mempool_size(POOL_ID_TMPFS);
+    if (pool == NULL || size == 0) {
+        FMRB_LOGE(TAG, "tmpfs pool unavailable");
+        return false;
+    }
+    s_handle = fmrb_mem_create_handle(pool, size, POOL_ID_TMPFS);
+    if (s_handle < 0) {
+        FMRB_LOGE(TAG, "tmpfs pool handle failed");
+        return false;
+    }
+    return true;
+}
+
 /* Grow a file's buffer to hold at least `need` bytes. Returns 0 or -1 with
-   errno set (ENOSPC when the mount is full, ENOMEM when the arena is). */
+   errno set to ENOSPC (the mount is full, or the arena is, or the arena could
+   not be had at all -- to the caller all three are a write that did not fit). */
 static int ensure_capacity(tmpfs_file_t *f, size_t need)
 {
     if (need <= f->cap) {
@@ -168,6 +194,10 @@ static int ensure_capacity(tmpfs_file_t *f, size_t need)
     }
     size_t new_cap = ((need + TMPFS_GROW_CHUNK - 1) / TMPFS_GROW_CHUNK) * TMPFS_GROW_CHUNK;
     if (s_used - f->cap + new_cap > FMRB_TMPFS_CAPACITY_BYTES) {
+        errno = ENOSPC;
+        return -1;
+    }
+    if (!arena_ready()) {
         errno = ENOSPC;
         return -1;
     }
@@ -630,18 +660,8 @@ fmrb_err_t fmrb_tmpfs_init(void)
         return FMRB_OK;   /* already up */
     }
 
-    void  *pool = fmrb_get_mempool_ptr(POOL_ID_TMPFS);
-    size_t size = fmrb_get_mempool_size(POOL_ID_TMPFS);
-    if (pool == NULL || size == 0) {
-        FMRB_LOGE(TAG, "tmpfs pool unavailable");
-        return FMRB_ERR_NO_MEMORY;
-    }
-    s_handle = fmrb_mem_create_handle(pool, size, POOL_ID_TMPFS);
-    if (s_handle < 0) {
-        FMRB_LOGE(TAG, "tmpfs pool handle failed");
-        return FMRB_ERR_NO_MEMORY;
-    }
-
+    // The pool is not touched here: arena_ready() makes it when the first
+    // file needs bytes.
     s_mutex = xSemaphoreCreateMutex();
     if (s_mutex == NULL) {
         return FMRB_ERR_NO_MEMORY;
@@ -682,9 +702,9 @@ fmrb_err_t fmrb_tmpfs_init(void)
         return FMRB_ERR_FAILED;
     }
 
-    FMRB_LOGI(TAG, "%s ready: %d KB of %d KB pool, %d files max",
+    FMRB_LOGI(TAG, "%s ready: %d KB of %d KB pool (taken on first write), %d files max",
               FMRB_TMPFS_MOUNT, (int)(FMRB_TMPFS_CAPACITY_BYTES / 1024),
-              (int)(size / 1024), TMPFS_MAX_FILES);
+              (int)(fmrb_get_mempool_size(POOL_ID_TMPFS) / 1024), TMPFS_MAX_FILES);
     return FMRB_OK;
 }
 

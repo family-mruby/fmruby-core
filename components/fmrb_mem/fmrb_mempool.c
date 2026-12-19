@@ -28,8 +28,15 @@ FMRB_EXT_RAM_BSS_ATTR static unsigned char __attribute__((aligned(8))) g_mempage
 FMRB_EXT_RAM_BSS_ATTR static unsigned char __attribute__((aligned(8))) g_mempool_user_app[FMRB_USER_APP_STATIC_POOL_COUNT][FMRB_MEM_POOL_SIZE_USER_APP];
 FMRB_EXT_RAM_BSS_ATTR static unsigned char __attribute__((aligned(8))) g_mempool_user_app_large[FMRB_USER_APP_LARGE_STATIC_POOL_COUNT][FMRB_MEM_POOL_SIZE_USER_APP_LARGE];
 #endif
+#ifdef FMRB_MEM_LAZY_DOC_TMPFS
+// Taken from PSRAM (the host's heap) by fmrb_mempool_reserve the first time
+// the editor or /tmp needs them, then kept (fmrb_mem_config.h).
+static unsigned char *g_mempool_editor_doc;
+static unsigned char *g_mempool_tmpfs;
+#else
 FMRB_EXT_RAM_BSS_ATTR static unsigned char __attribute__((aligned(8))) g_mempool_editor_doc[FMRB_MEM_POOL_SIZE_EDITOR_DOC];
 FMRB_EXT_RAM_BSS_ATTR static unsigned char __attribute__((aligned(8))) g_mempool_tmpfs[FMRB_MEM_POOL_SIZE_TMPFS];
+#endif
 FMRB_EXT_RAM_BSS_ATTR static unsigned char __attribute__((aligned(8))) g_mempool_log_buffer[FMRB_MEM_POOL_SIZE_LOG_BUFFER];
 
 // The ids past FMRB_USER_APP_POOL_COUNT and past the large pool count are not
@@ -154,6 +161,59 @@ void* fmrb_get_mempool_ptr(int32_t id){
     }
 }
 
+#ifdef FMRB_MEM_LAZY_DOC_TMPFS
+// The editor document and /tmp pools: the first caller takes the block, and
+// it is kept from then on (giving megabytes back to the PSRAM heap only to ask
+// for them again is how that heap gets fragmented). Their callers are not
+// under one lock -- the editor's task and the /tmp VFS -- so the block is
+// published with a compare-and-swap, and a caller that lost the race frees
+// its own. Returns -1 for any other pool, else whether the pool has memory.
+static int lazy_pool_reserve(int32_t id)
+{
+    unsigned char **slot;
+    if (id == POOL_ID_EDITOR_DOC) {
+        slot = &g_mempool_editor_doc;
+    } else if (id == POOL_ID_TMPFS) {
+        slot = &g_mempool_tmpfs;
+    } else {
+        return -1;
+    }
+    if (__atomic_load_n(slot, __ATOMIC_ACQUIRE)) {
+        return 1;
+    }
+    const size_t size = fmrb_get_mempool_size(id);
+#ifdef CONFIG_IDF_TARGET_LINUX
+    unsigned char *p = (unsigned char *)malloc(size);
+#else
+    unsigned char *p = (unsigned char *)heap_caps_aligned_alloc(8, size, MALLOC_CAP_SPIRAM);
+#endif
+    if (!p) {
+        FMRB_LOGE(TAG, "Pool %d (%s): no PSRAM for %zu KB", (int)id,
+                  id == POOL_ID_TMPFS ? "TMPFS" : "EDITOR_DOC", size / 1024);
+        return 0;
+    }
+    unsigned char *expected = NULL;
+    if (!__atomic_compare_exchange_n(slot, &expected, p, false,
+                                     __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+#ifdef CONFIG_IDF_TARGET_LINUX
+        free(p);
+#else
+        heap_caps_free(p);
+#endif
+        return 1;
+    }
+    FMRB_LOGI(TAG, "Pool %d (%s) taken from PSRAM: %zu KB at %p", (int)id,
+              id == POOL_ID_TMPFS ? "TMPFS" : "EDITOR_DOC", size / 1024, p);
+    return 1;
+}
+#else
+static int lazy_pool_reserve(int32_t id)
+{
+    (void)id;
+    return -1;
+}
+#endif
+
 #ifdef FMRB_MEM_PAGED_APP_POOLS
 // Paged: the pool takes its run of pages from the arena, and gives them back
 // in fmrb_mempool_release. An ordinary pool's single page comes from the back
@@ -238,6 +298,10 @@ static bool paged_add_from_heap(int n)
 
 bool fmrb_mempool_reserve(int32_t id)
 {
+    const int lazy = lazy_pool_reserve(id);
+    if (lazy >= 0) {
+        return lazy == 1;
+    }
     const int row = paged_pool_row(id);
     if (row < 0) {
         // Every other pool with a size is static.
@@ -367,6 +431,10 @@ void fmrb_mempool_release(int32_t id)
 // heap gets fragmented over a long session.
 bool fmrb_mempool_reserve(int32_t id)
 {
+    const int lazy = lazy_pool_reserve(id);
+    if (lazy >= 0) {
+        return lazy == 1;
+    }
     if (fmrb_get_mempool_ptr(id)) {
         return true;
     }
@@ -506,6 +574,11 @@ void fmrb_mempool_print_ranges(void){
     for(int32_t id = 0; id < POOL_ID_MAX; id++){
         void* pool = fmrb_get_mempool_ptr(id);
         size_t size = fmrb_get_mempool_size(id);
+        if(pool == NULL && size > 0){
+            FMRB_LOGI(TAG, "  %2d %-12s not taken yet (%zu bytes)",
+                          (int)id, fmrb_get_mempool_name(id), size);
+            continue;
+        }
         FMRB_LOGI(TAG, "  %2d %-12s %p - %p (%zu bytes)",
                       (int)id,
                       fmrb_get_mempool_name(id),
@@ -525,6 +598,9 @@ void fmrb_mempool_check_pointer(const void* ptr){
     for(int32_t id = 0; id < POOL_ID_MAX; id++){
         void* pool = fmrb_get_mempool_ptr(id);
         size_t size = fmrb_get_mempool_size(id);
+        if(pool == NULL){
+            continue;   // a pool that has no memory (yet)
+        }
         if(ptr >= pool && ptr < (void*)((unsigned char*)pool + size)){
             FMRB_LOGI(TAG, "Pointer %p is in %s pool #%d [%p - %p]",
                           ptr,

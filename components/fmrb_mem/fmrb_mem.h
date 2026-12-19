@@ -33,6 +33,11 @@ void* fmrb_get_mempool_app_ptr(int32_t no);
  * the pool, which is how a machine with less memory allows fewer concurrent
  * apps than there are slots. A paged pool takes its pages from the arena here
  * and gives them back in fmrb_mempool_release. Called under the app slot lock.
+ *
+ * The editor document and /tmp pools (POOL_ID_EDITOR_DOC, POOL_ID_TMPFS) take
+ * their memory here too where FMRB_MEM_LAZY_DOC_TMPFS is set, on first use,
+ * and keep it; their callers need no lock (fmrb_get_mempool_ptr is NULL for
+ * them until then). Elsewhere they are static and always ready.
  */
 bool fmrb_mempool_reserve(int32_t id);
 
