@@ -54,6 +54,9 @@ class AppStoreApp < FmrbApp
   BAR_H = 16
   BTN_W = 66
   BTN_GAP = 4
+  # The gap between a row of buttons and the window's side borders, so a
+  # button's box does not run into the frame line
+  EDGE = 2
   # What is written about the selection: a head line, the description on
   # two lines, the row of what can be done with it (ACT_DY from the top of
   # the area), and the note on two lines (NOTE_DY).

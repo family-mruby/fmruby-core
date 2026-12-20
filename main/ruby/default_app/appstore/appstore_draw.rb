@@ -69,22 +69,22 @@ class AppStoreApp < FmrbApp
     # What to do with the selected app, under what is written about it.
     # Which of them show follows the selection (sync_actions).
     ay = act_y
-    @ui.button(:b_go, 0, ay, ACT_W, ACT_H, "Install")
-    @ui.button(:b_del, ACT_W + BTN_GAP, ay, ACT_W, ACT_H, "Remove")
+    @ui.button(:b_go, EDGE, ay, ACT_W, ACT_H, "Install")
+    @ui.button(:b_del, EDGE + ACT_W + BTN_GAP, ay, ACT_W, ACT_H, "Remove")
     # For an app that is on the card as well as in this machine's storage:
     # removes the card's copy (sd_twin?).
-    @ui.button(:b_sd_del, 2 * (ACT_W + BTN_GAP), ay, ACT_SD_W, ACT_H, "Remove SD")
+    @ui.button(:b_sd_del, EDGE + 2 * (ACT_W + BTN_GAP), ay, ACT_SD_W, ACT_H, "Remove SD")
     # The "lists" face: what to do with the selected list where the details
     # of an app would be, and a URL to add under them.
     col2 = BTN_W + BTN_GAP
-    @ui.button(:s_del, 0, detail_y, BTN_W, BAR_H, "Remove")
-    @ui.button(:s_def, col2, detail_y, BTN_W, BAR_H, "Default")
+    @ui.button(:s_del, EDGE, detail_y, BTN_W, BAR_H, "Remove")
+    @ui.button(:s_def, EDGE + col2, detail_y, BTN_W, BAR_H, "Default")
     # The main list's URL: an empty field takes it to be changed, a URL in
     # the field becomes it (BASE_FILE).
-    @ui.button(:s_main, 2 * col2, detail_y, BTN_W, BAR_H, "Main")
+    @ui.button(:s_main, EDGE + 2 * col2, detail_y, BTN_W, BAR_H, "Main")
     uy = detail_y + BAR_H + 4
-    @ui.text_field(:s_url, 0, uy, w - BTN_W - BTN_GAP, BAR_H, "", max: 120)
-    @ui.button(:s_add, w - BTN_W, uy, BTN_W, BAR_H, "Add")
+    @ui.text_field(:s_url, EDGE, uy, w - BTN_W - BTN_GAP - 2 * EDGE, BAR_H, "", max: 120)
+    @ui.button(:s_add, w - BTN_W - EDGE, uy, BTN_W, BAR_H, "Add")
     @act = nil
     show_face_widgets
     # The confirm's answers, placed when it opens (confirm_box). Yes keeps the
