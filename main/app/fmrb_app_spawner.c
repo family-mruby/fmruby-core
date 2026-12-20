@@ -628,6 +628,38 @@ static void notify_kernel_app_spawned(int32_t pid)
     fmrb_msg_send(PROC_ID_KERNEL, &msg, 10);
 }
 
+// .app.toml max_pages: the most pages the app's pool may grow to while it
+// runs (doc/vm_mem_pages). Kept between the pages the pool starts with (one,
+// two for large_memory) and FMRB_MEM_MAX_PAGES, the most the page table can
+// ever hold; a clamped value is logged. Builds whose app pools are not paged
+// (Retro, the native and browser builds) read it and do nothing with it.
+static int parse_max_pages(int64_t want, bool large_memory)
+{
+#ifdef FMRB_MEM_PAGED_APP_POOLS
+    const int64_t start = large_memory ? FMRB_USER_APP_LARGE_PAGES : FMRB_USER_APP_PAGES;
+    int64_t pages = want;
+    if (pages < 1) {
+        pages = 1;
+    } else if (pages > FMRB_MEM_MAX_PAGES) {
+        pages = FMRB_MEM_MAX_PAGES;
+    }
+    if (pages < start) {
+        pages = start;
+    }
+    if (pages != want) {
+        FMRB_LOGW(TAG, "max_pages=%lld clamped to %d (the range is %d to %d)", (long long)want,
+                  (int)pages, (int)start, FMRB_MEM_MAX_PAGES);
+    }
+    FMRB_LOGI(TAG, "Per-app page limit: %d pages", (int)pages);
+    return (int)pages;
+#else
+    (void)large_memory;
+    FMRB_LOGI(TAG, "max_pages=%lld ignored: this build's app pools do not grow by pages",
+              (long long)want);
+    return 0;
+#endif
+}
+
 static fmrb_err_t spawn_user_app(const char* app_name, int32_t* out_pid)
 {
     if (!app_name) {
@@ -720,6 +752,7 @@ static fmrb_err_t spawn_user_app(const char* app_name, int32_t* out_pid)
     int window_pos_y = 50;
     bool resizable = false;
     bool large_memory = false;
+    int max_pages = 0;  // 0: the default page limit
     bool single_instance = false;
     bool movable = false;
     const char* exclusive_group = NULL;
@@ -811,6 +844,13 @@ static fmrb_err_t spawn_user_app(const char* app_name, int32_t* out_pid)
 
         // Parse large_memory flag (default: false)
         large_memory = (bool)fmrb_toml_get_int(M("large_memory"), "large_memory", 0);
+
+        // Parse max_pages: the most pages (doc/vm_mem_pages) the app's pool
+        // may grow to while it runs. Only the paged builds act on it.
+        if (M("max_pages")) {
+            max_pages = parse_max_pages(fmrb_toml_get_int(M("max_pages"), "max_pages", 0),
+                                        large_memory);
+        }
 
         // Parse single_instance / exclusive_group: who the app may not run
         // beside (launch_claim in fmrb_app.c). single_instance refuses a
@@ -995,6 +1035,7 @@ static fmrb_err_t spawn_user_app(const char* app_name, int32_t* out_pid)
         .fullscreen_flags = fullscreen_flags,
         .resizable = resizable,
         .large_memory = large_memory,
+        .max_pages = (uint8_t)max_pages,
         .wasm_memory_pages = wasm_memory_pages,
         .single_instance = single_instance,
         .movable = movable,

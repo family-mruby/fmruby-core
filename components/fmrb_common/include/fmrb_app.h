@@ -378,6 +378,7 @@ typedef struct {
     uint8_t               fullscreen_flags; // FMRB_FULLSCREEN_* (see context struct)
     bool                  resizable;        // Allow window resize (default: false)
     bool                  large_memory;     // Use a large pool (2x the ordinary one; one of them, two on the S3)
+    uint8_t               max_pages;        // .app.toml max_pages, already clamped (0 = the default limit)
     int32_t               wasm_memory_pages; // .app.toml wasm_memory_pages (see the context struct)
     bool                  single_instance;  // Refuse a second copy of this app (same file)
     bool                  movable;          // May be written to a checkpoint image (.app.toml movable)

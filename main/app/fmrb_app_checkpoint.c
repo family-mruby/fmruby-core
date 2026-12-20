@@ -391,6 +391,11 @@ static fmrb_err_t write_attributes(const fmrb_app_task_context_t *ctx, const cha
                      "movable = true\n"
                      "large_memory = %d\n",
                      ctx->app_name, image_needs_large(ctx) ? 1 : 0);
+    // The page limit the app was started with (.app.toml max_pages), if any.
+    const int max_pages = fmrb_mempool_page_limit(ctx->mempool_id);
+    if (max_pages > 0) {
+        n += snprintf(t + n, cap - n, "max_pages = %d\n", max_pages);
+    }
     if (ctx->headless) {
         n += snprintf(t + n, cap - n, "default_window_mode = \"background\"\n");
     } else {

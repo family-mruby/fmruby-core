@@ -78,6 +78,9 @@ typedef struct {
     // The first page of the run the pool started with, plus one (0: the pool
     // holds no pages). Its VM's allocator lives at the front of that page.
     uint8_t first[PAGED_ROWS];
+    // The most pages the pool may grow to, from the app's .app.toml
+    // max_pages (0: FMRB_MEM_APP_MAX_PAGES). Cleared when the pages go back.
+    uint8_t limit[PAGED_ROWS];
 } paged_table_t;
 FMRB_EXT_RAM_BSS_ATTR static paged_table_t g_paged;
 
@@ -364,8 +367,9 @@ void *fmrb_mempool_grow(int32_t id, size_t *size)
         return NULL;
     }
     const int held = popcount32(g_paged.pages[row]);
-    if (held >= FMRB_MEM_APP_MAX_PAGES) {
-        FMRB_LOGW(TAG, "Pool %d: at its limit of %d pages", (int)id, FMRB_MEM_APP_MAX_PAGES);
+    const int limit = g_paged.limit[row] ? g_paged.limit[row] : FMRB_MEM_APP_MAX_PAGES;
+    if (held >= limit) {
+        FMRB_LOGW(TAG, "Pool %d: at its limit of %d pages", (int)id, limit);
         return NULL;
     }
     // A page of the arena only while the free ones still hold every launch
@@ -395,6 +399,23 @@ int fmrb_mempool_page_count(int32_t id)
     return row < 0 ? 0 : popcount32(g_paged.pages[row]);
 }
 
+void fmrb_mempool_set_page_limit(int32_t id, int pages)
+{
+    const int row = paged_pool_row(id);
+    if (row < 0 || !g_paged.first[row]) {
+        return;
+    }
+    if (pages < 0) pages = 0;
+    if (pages > FMRB_MEM_MAX_PAGES) pages = FMRB_MEM_MAX_PAGES;
+    g_paged.limit[row] = (uint8_t)pages;
+}
+
+int fmrb_mempool_page_limit(int32_t id)
+{
+    const int row = paged_pool_row(id);
+    return row < 0 ? 0 : g_paged.limit[row];
+}
+
 void fmrb_mempool_page_usage(int *used, int *total)
 {
     if (used) *used = fmrb_mempage_used_count(&g_paged.arena);
@@ -410,6 +431,7 @@ void fmrb_mempool_release(int32_t id)
     const uint32_t mask = g_paged.pages[row];
     g_paged.first[row] = 0;
     g_paged.pages[row] = 0;
+    g_paged.limit[row] = 0;
     for (int i = 0; i < FMRB_MEMPAGE_MAX_PAGES; i++) {
         if ((mask & (1u << i)) && !fmrb_mempage_free(&g_paged.arena, i, 1)) {
             FMRB_LOGE(TAG, "Pool %d: page %d was not in use", (int)id, i);
@@ -493,6 +515,18 @@ void *fmrb_mempool_grow(int32_t id, size_t *size)
 }
 
 int fmrb_mempool_page_count(int32_t id)
+{
+    (void)id;
+    return 0;
+}
+
+void fmrb_mempool_set_page_limit(int32_t id, int pages)
+{
+    (void)id;
+    (void)pages;
+}
+
+int fmrb_mempool_page_limit(int32_t id)
 {
     (void)id;
     return 0;

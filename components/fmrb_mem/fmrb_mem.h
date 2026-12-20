@@ -58,13 +58,27 @@ void fmrb_mempool_release(int32_t id);
  * arena while its free pages still hold every launch the free slots could
  * make, else one from PSRAM, kept), adds it to the pool's pages and returns
  * its address, with its size in *size. NULL when the pool is not paged, is at
- * FMRB_MEM_APP_MAX_PAGES, or no page can be had. The page goes back with the
+ * its page limit (fmrb_mempool_set_page_limit, else FMRB_MEM_APP_MAX_PAGES), or
+ * no page can be had. The page goes back with the
  * rest in fmrb_mempool_release. Called under the app slot lock.
  */
 void *fmrb_mempool_grow(int32_t id, size_t *size);
 
 /** @brief Pages a user app pool holds now (0 for a pool that is not paged). */
 int fmrb_mempool_page_count(int32_t id);
+
+/**
+ * @brief Set how many pages a running app's paged pool may grow to (the
+ *        app's .app.toml max_pages); 0 means FMRB_MEM_APP_MAX_PAGES.
+ *
+ * For a paged user app pool that holds its pages; capped at
+ * FMRB_MEM_MAX_PAGES. The limit is cleared by fmrb_mempool_release. Does
+ * nothing for a pool that is not paged. Called under the app slot lock.
+ */
+void fmrb_mempool_set_page_limit(int32_t id, int pages);
+
+/** @brief The limit set with fmrb_mempool_set_page_limit (0: the default, or not paged). */
+int fmrb_mempool_page_limit(int32_t id);
 
 /** @brief Pages in use and pages in the table (0 and 0 when nothing is paged). */
 void fmrb_mempool_page_usage(int *used, int *total);
