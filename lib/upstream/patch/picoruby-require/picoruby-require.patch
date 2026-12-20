@@ -3,7 +3,9 @@ picoruby-require: mrbgem.rake, and the list of prebuilt gems as
 src/mruby/require.c): read-only data in flash on ESP32 instead of a
 writable array in internal RAM (doc/checkpoint F6). mrblib/require.rb: a
 failed require asks __require_more_paths once (picoruby-fmrb-const looks
-at the board's Ruby gems then; doc/rack_server N3).
+at the board's Ruby gems then; doc/rack_server N3), and the search asks
+__require_file? instead of File.file? (picoruby-fmrb-const answers the
+gems' files from their gem.json; doc/rack_server N5).
 Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule.
 Made with git diff against the pinned submodule.
 
@@ -55,10 +57,28 @@ index 0df9ce8c..c1f5b894 100644
  end
  
 diff --git a/mrbgems/picoruby-require/mrblib/require.rb b/mrbgems/picoruby-require/mrblib/require.rb
-index 1f6c0083..4e22fe49 100644
+index 1f6c0083..7e93436e 100644
 --- a/mrbgems/picoruby-require/mrblib/require.rb
 +++ b/mrbgems/picoruby-require/mrblib/require.rb
-@@ -143,9 +143,19 @@ module Kernel
+@@ -84,7 +84,7 @@ module Kernel
+     lpi = 0
+     while lpi < lps.size
+       path = File.expand_path(name_with_ext, lps[lpi])
+-      File.file?(path) ? break : path = ""
++      __require_file?(path) ? break : path = ""
+       lpi += 1
+     end
+     if path.empty?
+@@ -125,7 +125,7 @@ module Kernel
+       ei = 0
+       while ei < exts.size
+         path = File.expand_path("#{name}#{exts[ei]}", lps[lpi])
+-        if File.file?(path)
++        if __require_file?(path)
+           path = __require_real_path(path)
+           # A file still loading further up is not loaded again, as CRuby
+           # has it for a circular require: an autoload for a constant the
+@@ -143,9 +143,26 @@ module Kernel
        end
        lpi += 1
      end
@@ -68,6 +88,13 @@ index 1f6c0083..4e22fe49 100644
      raise __require_load_error(name)
    end
  
++  # fmrb: whether the file at path is there, for the search above. An
++  # override may answer from a list of the files it knows (picoruby-fmrb-const,
++  # the board's Ruby gems) instead of asking the file system each time.
++  def __require_file?(path)
++    File.file?(path)
++  end
++
 +  # fmrb: whether name, found nowhere on the load path, may be found after
 +  # all: an override adds places to the load path and answers true. Asked
 +  # only when a require fails, so a require that succeeds runs as before.
