@@ -9,7 +9,7 @@
 | clone | `wt/spinel-pr/` (以下 `$W`)。基点 `01521b1e` |
 | 作業場所 | `$W/.worktrees/{base,U-12,P-3}` を作って使い、最後に 3 つとも `git worktree remove` で消した (ブランチは残した)。worktree には `vendor/prism` `vendor/rbs` が無いので `$W/vendor/` から写してビルドした |
 | `make test` / `make bench` | PR1 と同じく `$W` 本体を detached で切り替えて回した (`$S/gate.sh`) |
-| 作業ファイル | `$S = /tmp/claude-1000/-home-kishima-fmrb-family-mruby/a0ea00a0-6754-4693-ae2d-f05782a9784d/scratchpad/pr2/` (`gen.rb` `run.sh` と各出力) |
+| 作業ファイル | `$S = (作業時の一時置き場、残していない) (`gen.rb` `run.sh` と各出力) |
 
 push・PR・Issue はしていない。`~/dev/spinel`、`wt/spinel-rebase`、fmruby の
 build/・sim・実機には触れていない。fmruby-core で書いたのはこのファイルだけ。

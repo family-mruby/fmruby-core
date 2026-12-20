@@ -10,7 +10,7 @@
 | Spinel | `wt/spinel-rebase` の `fmrb-next`。開始 `88465f2a`、終了 **`0b350247`** (2 本足した。push していない) |
 | 基準 | P2b-1 の基準の map / size をそのまま使った (develop `ac860133` + `vendor/spinel` `622750c`、同じ手順 `rake clean_all` → `rake build:esp32`)。`$S/../p2b1/base_{s3,p4}/` |
 | 新 | 2 本を取り込んだ後、S3 (`FMRB_HW_TARGET=NARYAv3`) と P4 (`TAB5`) をそれぞれ `rake clean_all` → `rake build:esp32` → `idf.py size` / `size-components` / `size-files` |
-| 生成物 | `$S = /tmp/claude-1000/-home-kishima-fmrb-family-mruby/a0ea00a0-6754-4693-ae2d-f05782a9784d/scratchpad/p2c/`。`new_s3/` `new_p4/` (size と map)、`t1_*.txt` (処置前の棚卸し)、`t6_*.txt` (処置後)、`symdiff.rb` (map の入力節を 1 つずつ突き合わせる道具)、`linux/` (sim のログ)、fork の試験ログ `base_*.log` `new_*.log` |
+| 生成物 | `$S = (作業時の一時置き場、残していない)。`new_s3/` `new_p4/` (size と map)、`t1_*.txt` (処置前の棚卸し)、`t6_*.txt` (処置後)、`symdiff.rb` (map の入力節を 1 つずつ突き合わせる道具)、`linux/` (sim のログ)、fork の試験ログ `base_*.log` `new_*.log` |
 
 ## 変化点の要約 (先に読む)
 

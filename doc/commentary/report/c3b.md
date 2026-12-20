@@ -12,7 +12,7 @@
   0 failures / 10 skips。新しい試験 `test/test_commentate_sounds.rb` (12 件、gem の試験にも入れた)。
 - 確認: 自分の zenohd・VOICEVOX・ゲームホスト (CPU 4 人の東風戦) に当て、録画用のイメージ `fmrb-rec:local` で 60 秒録った。
   BGM・効果音・声が入っていること、ダッキングで BGM が下がることを数値で確認した (6 章)。
-  録画: `/tmp/claude-1000/-home-kishima-fmrb-family-mruby/ac2e25be-21b2-46ea-8f7c-511bdcdbea0d/scratchpad/verify/out/c3b_sound.mp4`
+  録画: (作業時の一時置き場、残していない)
 - 外の API は呼んでいない (`--ai off`、`ANTHROPIC_API_KEY` 空)。ユーザの API キー・`~/asterism_keys/`・VPS・ユーザの VOICEVOX
   (127.0.0.1:50021) は使っていない。麻雀アプリ・NSF・牌のシートは読むだけで変えていない。sim は使っていない (fmruby-core の
   build/ は触っていない)。
@@ -150,7 +150,7 @@ ruby tools/mahjong_sounds.rb --check ../asterism-games/lib/asterism_games/commen
 
 ### 6.2 録画 (60 秒、全部入)
 
-`/tmp/claude-1000/-home-kishima-fmrb-family-mruby/ac2e25be-21b2-46ea-8f7c-511bdcdbea0d/scratchpad/verify/out/c3b_sound.mp4`
+(作業時の一時置き場、残していない)
 (1280x720・15fps、1.55 MB、57.9 秒。東 1 局の途中から東 2 局の始まりまで)
 
 - 全体: ピーク -2.1 dBFS、平均 -25.7 dBFS。

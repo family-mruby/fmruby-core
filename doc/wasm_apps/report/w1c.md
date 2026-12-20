@@ -133,7 +133,7 @@ MCP の native_* と web_* は本体の checkout を見るので使わず、ル�
 `tools/fmrb_web.rb`) を scratchpad に写し、`fmruby-core` を worktree へ向けて動かした (道具は `HERE/../fmruby-core`
 を見る)。ネイティブ版は別の run ディレクトリ・debug port 5575・user ディレクトリで、ブラウザ版は worktree の
 `rake wasm:serve PORT=8016` と headless の Chrome で。画面は scratchpad の
-`/tmp/claude-1000/-home-kishima-fmrb-family-mruby/d865add5-d638-40f7-89da-40dce8f29b87/scratchpad/w1c/shots/`。
+(作業時の一時置き場、残していない)。
 
 | 確かめたこと | ネイティブ版 | ブラウザ版 |
 |---|---|---|

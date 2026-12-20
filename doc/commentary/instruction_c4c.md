@@ -23,14 +23,14 @@
 ## 2. 作るもの
 
 1. `tools/mahjong_voice_default.rb`: 上の作り方に改める。間引きは `tools/mahjong_voice.rb` (の `MahjongVoice`) に関数として置いてよい。冒頭のコメント (今は「-s 16000 with the 5 ms frame as -p 80」と書いてある) と `CREDITS.md` の作り方の記述を、48 kHz で作って 16 kHz に落とす形に直す。なぜ直接 16 kHz で作らないか (α が 48 kHz 用なので響きがずれる) を 1〜2 行で残す。
-2. `rake voice:mahjong_default` で `flash/usr/share/sounds/voice/mahjong/default/` を作り直す (zip は `--zip` で手元のものを使ってよい: /tmp/claude-1000/-home-kishima-fmrb-family-mruby/ac2e25be-21b2-46ea-8f7c-511bdcdbea0d/scratchpad/mei/MMDAgent_Example-1.8.zip。SHA-256 は道具が確認する)。
+2. `rake voice:mahjong_default` で `flash/usr/share/sounds/voice/mahjong/default/` を作り直す (zip は `--zip` で手元のものを使ってよい: (作業時の一時置き場、残していない)。SHA-256 は道具が確認する)。
 3. `rake voice:test` に、間引きの試験を足す (例: 1 kHz の正弦波はほぼそのまま残り、10 kHz の正弦波は -60 dB 以下に落ちる。長さが 1/3。決まった入力から同じ出力)。
 
 ## 3. 確認
 
 - `rake voice:test`、`rake mahjong:overflow`、`rake test` が通る。
 - 作り直した 6 語の最大・平均の dB (ffmpeg の volumedetect か Ruby)、長さ、SHA-256 を report に。2 回作って SHA-256 が同じ。
-- 親の試作と比べる: 試作の 16 kHz 版は /tmp/claude-1000/-home-kishima-fmrb-family-mruby/ac2e25be-21b2-46ea-8f7c-511bdcdbea0d/scratchpad/meicmp/out16/H/ (正規化前)。正規化前どうしでピーク・RMS の差を report に。
+- 親の試作と比べる: 試作の 16 kHz 版は (作業時の一時置き場、残していない) (正規化前)。正規化前どうしでピーク・RMS の差を report に。
 - 48 kHz の段で切り詰め (±32767 に張りついた標本) が無いこと。
 - Linux sim・ブラウザ・実機は使わない (聞こえ方は親とユーザが確認する)。
 

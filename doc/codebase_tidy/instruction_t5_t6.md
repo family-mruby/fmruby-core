@@ -24,7 +24,7 @@
 5. 試験用アプリ (`flash/app/test/`) は置き場を変えず、配布物 (リリースのビルド・Web Installer・ブラウザ版の束) からだけ外す。
    開発のビルドと回帰の道具では今どおり置く。
 6. 参照を全部直す: Rakefile・rakelib・CMake・CI・docker・MCP (`tools/mcp/`)・直下の tools・skill・CLAUDE.md (3 つ)・
-   doc/ の文書 (archive を含む全部。古いパスを grep して 0 に)・memory (`~/.claude/projects/-home-kishima-fmrb-family-mruby/memory/`)。
+   doc/ の文書 (archive を含む全部。古いパスを grep して 0 に)・memory (Claude の memory の置き場)。
 7. T6 の後に `rake regress:full` を 1 回 (35 分ほど)。これを計画全体の締めの確認にする。落ちたらその所だけ直し、影響する道具だけを流し直す。
 
 ## 触ってよい範囲

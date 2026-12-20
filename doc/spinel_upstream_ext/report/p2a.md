@@ -11,7 +11,7 @@
 | 基点の比較用 | 同じ clone の worktree に `01521b1e` を置いてビルド (`$S/base`) |
 | ツールチェーン | `cc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0`、`ruby 3.2.6`、24 CPU (作業中の負荷平均 20-35) |
 | 触っていないもの | `~/dev/spinel`、`vendor/spinel`、`wt/spinel-pr/`、fmruby-core / graphics-audio の作業ツリー、build/、sim、実機 |
-| 作業場所 | `$S = /tmp/claude-1000/-home-kishima-fmrb-family-mruby/a0ea00a0-6754-4693-ae2d-f05782a9784d/scratchpad/spinel_p2a/` |
+| 作業場所 | `$S = (作業時の一時置き場、残していない) |
 
 clone に残した補助ブランチ: `fork` (フォークの `fmrb-dev`)、`p2a-carried` / `p2a-final` (途中の検証点。消してよい)。
 worktree: `$S/base` (`01521b1e`)、`$S/wt_carried`、`$S/wt_final`。

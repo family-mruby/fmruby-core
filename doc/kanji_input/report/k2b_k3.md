@@ -130,7 +130,7 @@ kanji_convert = true                     # false で、ファイルがあって�
   (今のかな入力)。native_convert_off.png
 - PC の IME があるときはかなの合成ごと止まるので (L12b)、この変換も動かない (コードの経路で確認。IME のある環境では試していない)。
 
-画面は `/tmp/claude-1000/-home-kishima-fmrb-family-mruby/d865add5-d638-40f7-89da-40dce8f29b87/scratchpad/k3/` (リポジトリの外)。
+画面は (作業時の一時置き場、残していない) (リポジトリの外)。
 
 ## 端末での速さの測り方 (実機は後で)
 

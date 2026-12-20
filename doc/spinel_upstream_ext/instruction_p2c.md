@@ -24,7 +24,7 @@ P2b-1 の実測 (同じコミットの基準との差): DIRAM が S3 +54,048 / P
 - `.env` はユーザの未コミットの変更 (TAB5 向け) を保ち、コミットに含めない。
   ターゲットは P2b-1 と同じくコマンドラインの環境変数で渡し、`.env` は書き換えない。
   最後に `git diff .env` が
-  `/tmp/claude-1000/-home-kishima-fmrb-family-mruby/a0ea00a0-6754-4693-ae2d-f05782a9784d/scratchpad/env_before_p2b1.diff`
+  (作業時の一時置き場、残していない)
   と一致することを確かめる。
 - 実機への書き込みとシリアルは禁止 (実機の確認は P2b-2)。
 - `wt/spinel-pr/` と `~/dev/spinel` は触らない。

@@ -115,7 +115,7 @@ DOM の出来事として送る。本物の IME の Window は動かせない (�
   `-Werror=maybe-uninitialized`)。`__builtin_frame_address(0)` を渡す形に直して通した。この直しの後で
   `regress`・`regress:screens` は流し直していない (変わったのは ESP32 の分岐の中だけで、Linux・ブラウザ版の組み立てには入らない)。
 
-画面は `/tmp/claude-1000/-home-kishima-fmrb-family-mruby/d865add5-d638-40f7-89da-40dce8f29b87/scratchpad/k4/` (リポジトリの外)。
+画面は (作業時の一時置き場、残していない) (リポジトリの外)。
 
 ## 撤回した仮説
 
@@ -200,7 +200,7 @@ DOM の出来事として送る。本物の IME の Window は動かせない (�
   (ネイティブ版・sim・ESP32 の組み立ては、build/ に P4 のファームがあるので流していない)。`rake regress:screens` も同じ理由で
   流していない。
 
-画面は `/tmp/claude-1000/-home-kishima-fmrb-family-mruby/d865add5-d638-40f7-89da-40dce8f29b87/scratchpad/k4b/` (リポジトリの外)。
+画面は (作業時の一時置き場、残していない) (リポジトリの外)。
 
 ### ユーザに目視を頼む手順 (本物の IME)
 
@@ -272,7 +272,7 @@ host task が 1 バイトずつキーの出来事としてアプリの待ち行�
 | ブラウザ版: 確定の後の印、`[漢]` を 2 回クリック | `[漢]`・`漢` → `[あ]`・`あ` → `[ア]`・`ア` (click_cycle.png) |
 | ネイティブ版: 確定の後の印、`[漢]` をクリック | `[漢]`・`漢` が出て、クリックしても `[漢]` のまま (ログに ignored) (native_mark_click.png) |
 
-画面は `/tmp/claude-1000/-home-kishima-fmrb-family-mruby/d865add5-d638-40f7-89da-40dce8f29b87/scratchpad/k4c/` (リポジトリの外)。
+画面は (作業時の一時置き場、残していない) (リポジトリの外)。
 
 ### 確認 (回帰)
 

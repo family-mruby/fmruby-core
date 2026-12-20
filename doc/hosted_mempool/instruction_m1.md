@@ -3,7 +3,7 @@
 > 状態: 指示 | 更新: 2026-10-06 | P4-Nano で CONFIG_ESP_HOSTED_USE_MEMPOOL を y と n で比べ、内蔵 RAM の戻り・速さ・細切れを数字で並べる
 
 前提: 同じディレクトリの plan.md と、fmruby-core/doc/ruby_asterism/report/z3.md の 12 章 (原因の調査。調査用の
-計測の diff は親のスクラッチパッドにある: /tmp/claude-1000/-home-kishima-fmrb-family-mruby/a0ea00a0-6754-4693-ae2d-f05782a9784d/scratchpad/z3_ram_diag.patch)。
+計測の diff は親のスクラッチパッドにある: (作業時の一時置き場、残していない))。
 
 ## 1. やること
 

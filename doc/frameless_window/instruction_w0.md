@@ -38,4 +38,4 @@
 
 ## report
 
-`doc/frameless_window/report/w0.md`。画面は /tmp/claude-1000/-home-kishima-fmrb-family-mruby/d865add5-d638-40f7-89da-40dce8f29b87/scratchpad/w0/ に置き、パスを書く。
+`doc/frameless_window/report/w0.md`。画面は (作業時の一時置き場、残していない) に置き、パスを書く。

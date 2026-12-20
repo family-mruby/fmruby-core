@@ -14,7 +14,7 @@ S1b (report/s1b.md) で、S1 より前からあるシェル (main/ruby/default_a
 ## 確かめ
 
 - sim の Retro (既定) と Modern で: Ctrl+C で止まり、プロンプトに戻る。452 KB の cat が終わり、その後もシェルが応える。プールが戻る。
-- 終わらないスクリプトの長い出力・60 文字の打鍵 (S1b の台本、/tmp/claude-1000/s/244388907479/scratchpad/s1b/) が前と同じ。
+- 終わらないスクリプトの長い出力・60 文字の打鍵 (S1b の台本、(作業時の一時置き場、残していない)) が前と同じ。
 - `rake regress`。最後に `rake regress:screens` を 1 回。
 
 ## 止まる条件・範囲

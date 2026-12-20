@@ -12,7 +12,7 @@
 | 基点のコンパイラ | `$W/.worktrees/base/` (`01521b1e` をビルドしたもの。修正前との比較用) |
 | フォーク | `fmruby-core/vendor/spinel` `622750c`。読むだけ (fetch は不要だった) |
 | ツールチェーン | `cc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0`、`ruby 3.2.6`、WSL2 x86_64、24 コア |
-| 作業ファイル | `$S = /tmp/claude-1000/-home-kishima-fmrb-family-mruby/a0ea00a0-6754-4693-ae2d-f05782a9784d/scratchpad/pr1/` (`gate.sh` `cdiff.sh` `queue.sh` `extra.sh` と各ログ) |
+| 作業ファイル | `$S = (作業時の一時置き場、残していない) (`gate.sh` `cdiff.sh` `queue.sh` `extra.sh` と各ログ) |
 
 push・PR・Issue はしていない。fmruby-core / graphics-audio の作業ツリー、
 `~/dev/spinel`、sim、実機には触れていない。

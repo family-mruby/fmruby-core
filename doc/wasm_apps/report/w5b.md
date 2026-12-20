@@ -77,11 +77,11 @@ hello: Rust 2,980 B・Zig 2,812 B (TinyGo 7,538 B)。どれも import 8。C の 
 
 MCP の native_*・web_* は使わず、W5 と同じく family-mruby の `tools/fmrb_native.rb`・`fmrb_web.rb`
 (と `fmrb_msgpack.rb`・`fmrb_input.rb`) を scratchpad に写し、`fmruby-core` を worktree への symlink にして動かした。
-ネイティブ版は run ディレクトリ `/tmp/claude-1000/frz`・debug port 5577・別の user と cache。ブラウザ版は
+ネイティブ版は run ディレクトリ (作業時の一時置き場、残していない)・debug port 5577・別の user と cache。ブラウザ版は
 worktree の `rake wasm:serve PORT=8017` と、Playwright の Linux の Chromium (`FMRB_CHROME`、プロファイルは
 worktree の `wasm/build/drive_profile`。Windows の Chrome と共有のプロファイルを避けた) の headless。
 ブラウザ版の束は git の管理下のファイルだけを入れるので、アプリを `git add` してから `rake wasm:web` した。
-画面は `/tmp/claude-1000/-home-kishima-fmrb-family-mruby/d865add5-d638-40f7-89da-40dce8f29b87/scratchpad/rz/shots/`。
+画面は (作業時の一時置き場、残していない)。
 
 | 確かめたこと | ネイティブ版 | ブラウザ版 |
 |---|---|---|

@@ -24,7 +24,7 @@
   **ビルドに配線しない** (Rakefile・CMake・components・main・lib は触らない)。
 - `lib/gems/picoruby-fmrb-raycast/mrblib/raycast_core.rb` は**読むだけ**。
   試作からは相対パスで読む (コピーすると 2 つの版がずれる)。
-- 生成物・バイナリは scratchpad (`/tmp/claude-1000/-home-kishima-fmrb-family-mruby/a0ea00a0-6754-4693-ae2d-f05782a9784d/scratchpad/spinel_p1/`) に出す。
+- 生成物・バイナリは scratchpad ((作業時の一時置き場、残していない)) に出す。
   tool/ に生成物を置かない。
 - `~/dev/spinel` は読むだけ (checkout を動かさない。PR 準備の別作業が別の
   clone で並行している)。

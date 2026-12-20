@@ -213,4 +213,4 @@ cd fmruby-core && rake flash
 - build/ に NARYAv3 の ESP32 のファームを残した (regress:size は build/ を退避して戻す)。sim は止めた。
   裏の処理・コンテナは残っていない。シリアル・flash の道具は使っていない。
 - 静的な見積もりの生データ (`.su`・`.ci`) は scratchpad
-  `/tmp/claude-1000/-home-kishima-fmrb-family-mruby/d865add5-d638-40f7-89da-40dce8f29b87/scratchpad/w1d/su/`。
+  (作業時の一時置き場、残していない)。

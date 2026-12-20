@@ -57,7 +57,7 @@
 
 - **触ってよいもの**: asterism-console (ブランチ `feature/g0-w4`。コミットのみ、push しない)。親リポジトリの compose を参考にしてよいが、VPS の一式は console の `deploy/vps/` に置く。fmruby-core の `doc/ruby_asterism/report/g0_w4.md` (develop にコミットのみ。**コミットは必ずファイルを指定する。`git commit -a` は使わない**)。
 - **触らないもの**: **VPS (ssh を含め、一切つながない)**。fmruby-core のコード (ブラウザ版の直しが要るなら案)、公開済みの gem、`.env`。
-- **手元の資源**: fmruby-core の `build/` とブラウザ版のビルドの場所は、別の作業 (P4-Nano のビルド) が使っているので**触らない**。ブラウザ版が要るなら、写し `/tmp/claude-1000/-home-kishima-fmrb-family-mruby/a0ea00a0-6754-4693-ae2d-f05782a9784d/scratchpad/demo_dist/` (B2 の bundle) を使う。sim は使わない。端末は AtomS3R (WiFi、`/home/zenoh_echo.txt` で家のルータを指す) を使ってよい。
+- **手元の資源**: fmruby-core の `build/` とブラウザ版のビルドの場所は、別の作業 (P4-Nano のビルド) が使っているので**触らない**。ブラウザ版が要るなら、写し (作業時の一時置き場、残していない) (B2 の bundle) を使う。sim は使わない。端末は AtomS3R (WiFi、`/home/zenoh_echo.txt` で家のルータを指す) を使ってよい。
 - **終わったら**: 起動したものを全部止める。
 - **止まる条件**: ここに無い仕様の選択 (使う人から見える名前・画面・ACL のキーの範囲の決め方が G1 の作りに強く依存する場合など)、公開済みの gem の直し、ブラウザ版の直し (案を書く)。
 - **report**: Japanese plain style (常体)。console の docs は英語。

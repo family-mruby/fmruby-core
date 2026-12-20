@@ -268,7 +268,7 @@ asterism・asterism-games・VPS には触っていない。`env -u ASTERISM_CRED
   live 試験の 2 本目) は消して、`room01` に置き換えた。
 
 撮影 (見本モード、scratchpad に写した repo と新しい見本のデータベース、終わったら消した):
-`/tmp/claude-1000/-home-kishima-fmrb-family-mruby/d865add5-d638-40f7-89da-40dce8f29b87/scratchpad/shots/` の
+(作業時の一時置き場、残していない) の
 `p2c2_graph.png` (games の箱の中の `@shared` に games と room01 から線、pc/chat から網全体の置き場へ線)、`p2c2_place_details.png`
 (ノードの置き場の詳細)、`p2c2_global_details.png` (網全体の置き場の詳細)。
 

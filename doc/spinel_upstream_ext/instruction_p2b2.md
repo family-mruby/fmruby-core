@@ -12,7 +12,7 @@ develop へのマージは親が検収後に行う。サブはマージも push 
   (親が切り替え済み)。コミットしてよい (自分が変えたファイルだけをパスで add)。
 - `.env` はユーザの設定 (TAB5 向け、未コミット)。書き換えず、コミットに含めない。
   最後に `git diff .env` が
-  `/tmp/claude-1000/-home-kishima-fmrb-family-mruby/a0ea00a0-6754-4693-ae2d-f05782a9784d/scratchpad/env_before_p2b2.diff`
+  (作業時の一時置き場、残していない)
   と一致することを確かめる。
 - フォークは kishima/spinel の `fmrb-next` (`0b350247`、push 済み)。clone
   `wt/spinel-rebase` は読むだけ (修正が要ったら止まる)。

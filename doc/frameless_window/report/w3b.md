@@ -83,7 +83,7 @@
 
 ## 3. 確かめたこと
 
-試験のアプリは `hit_test` (リポジトリの外: scratchpad の `w3b/homeA/home/hit_test.app.rb`)。140x100 の枠なし、(120,60) に置く。矩形 2 つ (赤 (10,10,40,30)・緑 (10,60,20,20)) を `set_hit_shape`、青い 16x16 の sprite (80,10) に印 (四角)、黄色いひし形の sprite (80,60) に印 (8x8 の文字列から作ったマスク、拡大率 2)。左クリックの場所をログに出し、赤の左上 (rel x,y < 30) を押すと青を 40 px 右へ動かし、ひし形の見え隠れを切り替える。画面は `/tmp/claude-1000/-home-kishima-fmrb-family-mruby/d865add5-d638-40f7-89da-40dce8f29b87/scratchpad/w3b/` (以下ファイル名だけ)。
+試験のアプリは `hit_test` (リポジトリの外: scratchpad の `w3b/homeA/home/hit_test.app.rb`)。140x100 の枠なし、(120,60) に置く。矩形 2 つ (赤 (10,10,40,30)・緑 (10,60,20,20)) を `set_hit_shape`、青い 16x16 の sprite (80,10) に印 (四角)、黄色いひし形の sprite (80,60) に印 (8x8 の文字列から作ったマスク、拡大率 2)。左クリックの場所をログに出し、赤の左上 (rel x,y < 30) を押すと青を 40 px 右へ動かし、ひし形の見え隠れを切り替える。画面は (作業時の一時置き場、残していない) (以下ファイル名だけ)。
 
 ### 3.1 ネイティブ版 (標準構成、CLI、run dir `/tmp/fmrb-w3b-a`・`-b`、利用者の場所は scratchpad の `w3b/homeA`・`homeB`)
 
@@ -169,7 +169,7 @@ Spinel の ivar の並び: 生成 C で `sp_EditorApp` は `sp_FmrbApp` の 37 �
 
 ### 7.2 確かめたこと
 
-ネイティブ版 (標準構成、run dir `/tmp/fmrb-w3c`、利用者の場所は scratchpad の `w3c_home`) でアバター (`/app/demo/avatar.app.rb`)。画面は `/tmp/claude-1000/-home-kishima-fmrb-family-mruby/d865add5-d638-40f7-89da-40dce8f29b87/scratchpad/w3c/`。
+ネイティブ版 (標準構成、run dir `/tmp/fmrb-w3c`、利用者の場所は scratchpad の `w3c_home`) でアバター (`/app/demo/avatar.app.rb`)。画面は (作業時の一時置き場、残していない)。
 
 | 確かめたこと | 結果 | 画面 |
 |---|---|---|

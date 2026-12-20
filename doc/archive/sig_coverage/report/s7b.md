@@ -47,7 +47,7 @@
 
 ## 3. 前後の欠けの数
 
-数えたスクリプト (道具は変えていない。`tools/ti/gen_site.rb` の読み方を借りた): `/tmp/claude-1000/-home-kishima-fmrb-family-mruby/2488ad3e-d680-4f55-88f7-804cff8c4d43/scratchpad/s7b/gaps.rb` (`-v` で名前を出す)。前の数えは同じスクリプトを指示書の直前のコミットの sig に向けたもの (`gaps_before.rb`)。
+数えたスクリプト (道具は変えていない。`tools/ti/gen_site.rb` の読み方を借りた): (作業時の一時置き場、残していない) (`-v` で名前を出す)。前の数えは同じスクリプトを指示書の直前のコミットの sig に向けたもの (`gaps_before.rb`)。
 
 | 欠け | 前 | 後 |
 |---|---|---|
