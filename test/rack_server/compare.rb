@@ -9,6 +9,7 @@
 #   ruby test/rack_server/compare.rb --stage            # copy fmruby-web's examples to flash/app/test/rack_server
 #   ruby test/rack_server/compare.rb --app todo --device http://127.0.0.1:18080
 #   ruby test/rack_server/compare.rb --unstage          # remove the copies
+#   ruby test/rack_server/compare.rb --app wiki --web http://localhost:8006/wasm/web/webapp/8080/ --cdp 9222
 #
 # --app: the app of cases.json; it must be running on the machine (launch
 # /app/web/NAME/NAME.app.toml, or /app/test/rack_server/NAME/NAME.app.toml
@@ -16,6 +17,11 @@
 # (-E none, WEBrick, rack required first) in the folder itself, on a free port, and stops it.
 # The files an app writes (reset) are removed before each side runs.
 # --cruby-only: rackup only (to check the samples run there).
+# --web URL --cdp PORT: the browser build (N11b) instead of --device: the
+# app runs in a Family mruby page of the browser whose remote debugging
+# port is PORT, and the requests are asked from a tab at URL (the app's
+# webapp/<port>/ address) through the page's Service Worker
+# (web_ask.mjs). Its locations are put without the app's mount path.
 # Prints one line per case and the time each side took; exits 1 on a
 # difference.
 
@@ -31,11 +37,13 @@ WEB = ENV["FMRB_WEB_DIR"] || File.expand_path("../fmruby-web", CORE)
 STAGE = File.join(CORE, "flash/app/test/rack_server")
 DATA = JSON.parse(File.read(File.join(__dir__, "cases.json")))
 
-opts = { device: nil, app: nil, cruby_only: false }
+opts = { device: nil, app: nil, cruby_only: false, web: nil, cdp: nil }
 OptionParser.new do |o|
   o.on("--app NAME") { |v| opts[:app] = v }
   o.on("--device URL") { |v| opts[:device] = v.chomp("/") }
   o.on("--cruby-only") { opts[:cruby_only] = true }
+  o.on("--web URL") { |v| opts[:web] = v.end_with?("/") ? v : "#{v}/" }
+  o.on("--cdp PORT") { |v| opts[:cdp] = v }
   o.on("--stage") { opts[:stage] = true }
   o.on("--unstage") { opts[:unstage] = true }
 end.parse!
@@ -66,7 +74,8 @@ if opts[:stage] || opts[:unstage]
 end
 
 abort "--app NAME" unless opts[:app]
-abort "--device URL (or --cruby-only)" unless opts[:device] || opts[:cruby_only]
+abort "--device URL (or --web URL --cdp PORT, or --cruby-only)" unless opts[:device] || opts[:web] || opts[:cruby_only]
+abort "--web needs --cdp PORT" if opts[:web] && !opts[:cdp]
 name = opts[:app]
 dir = app_dir(name)
 abort "no folder #{dir} (--stage first?)" unless File.directory?(dir)
@@ -98,12 +107,58 @@ def ask(base, c)
   [res, ms]
 end
 
+# The browser build's mount path (--web), taken off its locations
+$mount = ""
+
 # A location as the app wrote it: WEBrick makes a relative one absolute
 # (against the request's path), so both sides are put as a path
 def location_path(loc, c)
-  return loc.sub(%r{\Ahttps?://[^/]+}, "") if loc.match?(%r{\Ahttps?://})
-  return loc if loc.start_with?("/")
+  loc = loc.sub(%r{\Ahttps?://[^/]+}, "") if loc.match?(%r{\Ahttps?://})
+  if loc.start_with?("/")
+    loc = loc[$mount.length..] if !$mount.empty? && (loc == $mount || loc.start_with?("#{$mount}/") || loc.start_with?("#{$mount}?"))
+    return loc.empty? ? "/" : loc
+  end
   c["path"].sub(%r{[^/]*\z}, "") + loc
+end
+
+# An answer of web_ask.mjs, read as summary reads a Net::HTTP one
+class WebAnswer
+  attr_reader :code, :body
+
+  # The app's links carry its mount path (SCRIPT_NAME, which Sinatra's url
+  # puts in front): taken out of the body, and the length put right, so the
+  # rest of the page compares byte for byte
+  def initialize(h)
+    @code = h["status"].to_s
+    @body = h["body"].unpack1("m")
+    @headers = h["headers"]
+    return if $mount.empty?
+    cut = @body.b.gsub($mount.b, "".b)
+    return if cut == @body.b
+    @body = cut
+    @headers = @headers.merge("content-length" => cut.bytesize.to_s) if @headers["content-length"]
+  end
+
+  def [](k)
+    @headers[k.downcase]
+  end
+end
+
+def run_web(url, cdp, cases, compare)
+  require "tempfile"
+  f = Tempfile.new(["cases", ".json"])
+  f.write(JSON.dump(cases))
+  f.close
+  out = IO.popen(["node", File.join(__dir__, "web_ask.mjs"), cdp.to_s, url, f.path], &:read)
+  abort "web_ask.mjs failed" unless $?.success?
+  lines = out.split("\n").map { |l| JSON.parse(l) }
+  abort "web_ask.mjs: #{lines.size} answers for #{cases.size} cases" unless lines.size == cases.size
+  cases.each_with_index.map do |c, i|
+    res = WebAnswer.new(lines[i])
+    [summary(res, c, compare), lines[i]["ms"], res]
+  end
+ensure
+  f&.unlink
 end
 
 def summary(res, c, compare)
@@ -174,7 +229,12 @@ if opts[:cruby_only]
 end
 
 reset(dir, name)
-device = run_side(opts[:device], cases, compare)
+if opts[:web]
+  $mount = URI(opts[:web]).path.chomp("/")
+  device = run_web(opts[:web], opts[:cdp], cases, compare)
+else
+  device = run_side(opts[:device], cases, compare)
+end
 
 diffs = 0
 cases.each_with_index do |c, i|
