@@ -679,11 +679,90 @@ static bool parse_unlimited_memory(bool want)
 #endif
 }
 
+// Whether name ends with suffix
+static bool ends_with(const char* name, const char* suffix)
+{
+    size_t n = strlen(name);
+    size_t s = strlen(suffix);
+    return n >= s && strcmp(name + n - s, suffix) == 0;
+}
+
+// The .app.toml beside a config.ru that serves it (rack = "config.ru",
+// doc/rack_server N11b) into out. A config.ru opened by its path (the file
+// manager, the remote /app/launch) is a Web app's, not a script: run as one
+// it loaded Sinatra on the default task stack and overflowed it on the
+// ESP32-P4. False when no .app.toml in its folder names it.
+static bool find_rack_toml(const char* ru_path, char* out, size_t n)
+{
+    const char* slash = strrchr(ru_path, '/');
+    if (!slash || slash == ru_path) {
+        return false;
+    }
+    char dir[FMRB_MAX_PATH_LEN];
+    size_t dlen = (size_t)(slash - ru_path);
+    if (dlen >= sizeof(dir)) {
+        return false;
+    }
+    memcpy(dir, ru_path, dlen);
+    dir[dlen] = '\0';
+    fmrb_dir_t d = NULL;
+    if (fmrb_hal_file_opendir(dir, &d) != FMRB_OK) {
+        return false;
+    }
+    bool found = false;
+    char name[64];
+    while (!found && fmrb_hal_file_readdir_name(d, name, sizeof(name)) == FMRB_OK) {
+        if (!ends_with(name, ".app.toml")) {
+            continue;
+        }
+        char toml[FMRB_MAX_PATH_LEN];
+        int len = snprintf(toml, sizeof(toml), "%s/%s", dir, name);
+        if (len < 0 || (size_t)len >= sizeof(toml)) {
+            continue;
+        }
+        fmrb_app_meta_t meta;
+        bool have = fmrb_app_meta_load(toml, &meta);
+        const char* target = have ? fmrb_toml_get_string(fmrb_app_meta_table(&meta, "rack"), "rack", NULL) : NULL;
+        if (target) {
+            const char* t = target;
+            if (t[0] == '.' && t[1] == '/') {
+                t += 2;
+            }
+            if (t[0] == '/') {
+                found = strcmp(t, ru_path) == 0;
+            } else {
+                found = strcmp(t, slash + 1) == 0;
+            }
+            fmrb_sys_free((void*)target);
+        }
+        fmrb_app_meta_free(&meta);
+        if (found && (size_t)len < n) {
+            memcpy(out, toml, (size_t)len + 1);
+        } else {
+            found = false;
+        }
+    }
+    fmrb_hal_file_closedir(d);
+    return found;
+}
+
 static fmrb_err_t spawn_user_app(const char* app_name, int32_t* out_pid)
 {
     if (!app_name) {
         FMRB_LOGE(TAG, "app_name is NULL");
         return FMRB_ERR_INVALID_PARAM;
+    }
+
+    // A config.ru is launched as the Web app whose .app.toml names it
+    char rack_toml[FMRB_MAX_PATH_LEN];
+    if (ends_with(app_name, ".ru")) {
+        if (!find_rack_toml(app_name, rack_toml, sizeof(rack_toml))) {
+            FMRB_LOGE(TAG, "Cannot launch %s: a config.ru runs as a Web app, and no .app.toml beside it "
+                           "says rack = \"%s\"", app_name, strrchr(app_name, '/') ? strrchr(app_name, '/') + 1 : app_name);
+            return FMRB_ERR_NOT_SUPPORTED;
+        }
+        FMRB_LOGI(TAG, "%s is served by %s", app_name, rack_toml);
+        app_name = rack_toml;
     }
 
     FMRB_LOGI(TAG, "Creating user app from file: %s (stack free: %u bytes)",
