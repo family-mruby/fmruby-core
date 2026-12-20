@@ -131,21 +131,57 @@ module FmrbGems
     end
   end
 
-  # The gems of a registry.tsv (its apps are left to the store)
+  # The gems of a registry.tsv (its apps are left to the store). Read a line
+  # at a time, keeping only the G and H lines: the whole list split into
+  # lines, and a Hash for every file of every gem, made most of the shell's
+  # peak (doc/rack_server N5). A gem's H lines are kept as they are, one
+  # String a gem ("h_text"), and made into its files (files_of) only when it
+  # is installed.
   def self.parse_tsv(text, src)
-    lines = text.split("\n")
-    return nil if lines.empty? || lines[0].strip != "1"
+    n = text.bytesize
+    e = text.byteindex("\n") || n
+    return nil if n == 0 || text.byteslice(0, e).to_s.strip != "1"
     gems = []
-    i = 1
-    while i < lines.size
-      line = lines[i]
-      i += 1
-      next if line.nil? || line.empty?
-      k = line.getbyte(0)
-      next unless k == 71 || k == 72 # G, H
-      take_record(line.split("\t"), gems, src)
+    pos = e + 1
+    h_from = nil
+    while pos < n
+      e = text.byteindex("\n", pos) || n
+      k = text.getbyte(pos)
+      if k == 72 # H
+        h_from ||= pos
+      else
+        keep_h_text(gems, text, h_from, pos) if h_from
+        h_from = nil
+        take_record(text.byteslice(pos, e - pos).to_s.split("\t"), gems, src) if k == 71 # G
+      end
+      pos = e + 1
     end
+    keep_h_text(gems, text, h_from, n) if h_from
     gems.compact
+  end
+
+  # The H lines from..to of text go with the gem read last (dropped when it
+  # was skipped or there is none)
+  def self.keep_h_text(gems, text, from, to)
+    g = gems.last
+    g["h_text"] = text.byteslice(from, to - from) if g
+  end
+
+  # The files of g ({"path", "size", "sha256"}), made from its H lines the
+  # first time they are asked for
+  def self.files_of(g)
+    t = g["h_text"]
+    return g["files"] unless t
+    g.delete("h_text")
+    one = [g]
+    n = t.bytesize
+    pos = 0
+    while pos < n
+      e = t.byteindex("\n", pos) || n
+      take_record(t.byteslice(pos, e - pos).to_s.split("\t"), one, nil) if e > pos
+      pos = e + 1
+    end
+    g["files"]
   end
 
   # A gem's name or version as a directory name: letters, digits, "_", "-"
@@ -443,7 +479,7 @@ module FmrbGems
   # The files of g to fetch for root: its .mrb only when they were compiled
   # for root
   def self.files_for(g, root)
-    all = g["files"]
+    all = files_of(g)
     return all if g["mrb_root"] == root
     out = []
     i = 0
@@ -555,6 +591,11 @@ class FmrbGemCatalog
     else
       @errors << "#{url}: #{req.error || "status #{req.status}"}"
     end
+    # A fetch leaves several copies of the list behind as garbage (the
+    # reply is built up as it arrives): collect it before the next list or
+    # the install piles more on top
+    req = nil
+    GC.start
     !done?
   end
 end
@@ -569,6 +610,10 @@ class FmrbGemInstall
   RETRIES = 2
   # The wait before the first try again; the second waits twice as long
   RETRY_WAIT_MS = 500
+  # A fetch leaves a few copies of its body behind, big Strings the VM's
+  # collector does not count; a collection after this many bytes keeps the
+  # garbage from piling up to the pool's top
+  GC_EVERY_BYTES = 65536
   attr_reader :failed, :entries, :root, :files_done, :bytes_done
 
   def initialize(entries, root)
@@ -585,6 +630,7 @@ class FmrbGemInstall
     @bytes_done = 0
     @tries = 0
     @retry_at = nil
+    @since_gc = 0
     @t0 = Machine.board_millis
     begin
       ::FmrbGems.mkdir_p(root)
@@ -697,7 +743,13 @@ class FmrbGemInstall
     @tries = 0
     @files_done += 1
     @bytes_done += body.bytesize
+    @since_gc += body.bytesize
     @fi += 1
+    if @since_gc >= ::FmrbGemInstall::GC_EVERY_BYTES
+      body = nil
+      @since_gc = 0
+      GC.start
+    end
     finish_gem(g) if @fi >= @files.size
   end
 
@@ -754,7 +806,7 @@ class FmrbGemInstall
     rescue => e
       return give_up("cannot put #{full} in place (#{e.message})")
     end
-    mrb = ::FmrbGems.files_for(g, @root).size == g["files"].size ? "" : ", without .mrb"
+    mrb = ::FmrbGems.files_for(g, @root).size == ::FmrbGems.files_of(g).size ? "" : ", without .mrb"
     @msgs << "#{full} -> #{::FmrbGems.where(@root)} (#{@files.size} files#{mrb})"
     @files = nil
     @gi += 1
