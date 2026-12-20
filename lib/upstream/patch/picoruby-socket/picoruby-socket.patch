@@ -1,8 +1,9 @@
 picoruby-socket: mrbgem.rake (ESP-IDF builds, no IO build of the sockets,
 no picoruby-machine dependency), src/mruby/socket.c (the ESP-IDF build and
 default socket timeouts) and ports/posix/ssl_socket.c (retry TLS calls
-interrupted by the FreeRTOS Linux port's tick signal, and hold SIGPIPE back
-around the calls that may write). The esp32 ports and
+interrupted by the FreeRTOS Linux port's tick signal, hold SIGPIPE back
+around the calls that may write, and ready? counts decrypted bytes waiting
+in OpenSSL). The esp32 ports and
 ports/posix/tcp_socket.c are whole-file copies beside this patch.
 Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule.
 Made with git diff against the pinned submodule.
@@ -93,7 +94,7 @@ index 51fc7528..926eddda 100644
      LWIP_VERSION = "STABLE-2_2_1_RELEASE"
      LWIP_REPO = "https://github.com/lwip-tcpip/lwip"
 diff --git a/mrbgems/picoruby-socket/ports/posix/ssl_socket.c b/mrbgems/picoruby-socket/ports/posix/ssl_socket.c
-index bf0e95f0..cacfa202 100644
+index bf0e95f0..0d1a2e4a 100644
 --- a/mrbgems/picoruby-socket/ports/posix/ssl_socket.c
 +++ b/mrbgems/picoruby-socket/ports/posix/ssl_socket.c
 @@ -1,6 +1,18 @@
@@ -277,6 +278,18 @@ index bf0e95f0..cacfa202 100644
    }
  
    /* Free SSL structure */
+@@ -653,6 +722,11 @@ SSLSocket_ready(picorb_state *vm, picorb_ssl_socket_t *ssl_sock)
+   if (!ssl_sock || !ssl_sock->base_socket) {
+     return false;
+   }
++  /* TLS records already read from the socket and decrypted wait in OpenSSL,
++     not in the socket: count them too (as the esp32 port does) */
++  if (ssl_sock->ssl && ssl_sock->connected && SSL_pending(ssl_sock->ssl) > 0) {
++    return true;
++  }
+   return Socket_ready(vm, ssl_sock->base_socket);
+ }
+ 
 diff --git a/mrbgems/picoruby-socket/src/mruby/socket.c b/mrbgems/picoruby-socket/src/mruby/socket.c
 index 7d1ceb8f..39e1db69 100644
 --- a/mrbgems/picoruby-socket/src/mruby/socket.c
