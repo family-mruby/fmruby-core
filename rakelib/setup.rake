@@ -184,9 +184,6 @@ task :setup do
   # core-ext (the core methods the editor's type list has and the app VM did
   # not: doc/ai_app_dev D2c)
   setup_mirror "#{mrbgem_path}/picoruby-fmrb-core-ext", "lib/gems/picoruby-fmrb-core-ext"
-  # sha256 (Digest::SHA256 in C for the browser build, which has no mbedTLS:
-  # doc/asterism_file_transfer T2)
-  setup_mirror "#{mrbgem_path}/picoruby-fmrb-sha256", "lib/gems/picoruby-fmrb-sha256"
   # rack (the Web apps' server, doc/rack_server) and rack-lite (the small
   # Rack it runs when the real one is not on the board): the builds with
   # picoruby-socket take them (linux, native, esp32p4)
