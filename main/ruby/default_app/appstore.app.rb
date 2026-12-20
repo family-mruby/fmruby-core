@@ -805,7 +805,7 @@ class AppStoreApp < FmrbApp
     return "needs #{mh}px tall" if mh && mh > @info[:h]
     kb = heap_kb(a)
     return "needs #{kb}KB heap" if kb && kb > @info[:large]
-    nil
+    gems_blocked(a)
   end
 
   # True when the list names the machines the app was run on and this kind is
@@ -1183,14 +1183,17 @@ class AppStoreApp < FmrbApp
   CONFIRM_BTN_W = 40
 
   def confirm_box
+    return gems_confirm_box if @confirm && @confirm[:gems]
     w = area_w - 16
     w = 220 if w > 220
     h = 70
     [(area_w - w) / 2, list_y + 2, w, h]
   end
 
-  def open_confirm(a, users)
-    @confirm = { app: a, users: users }
+  # c: the confirm as a whole, when it asks more than a removal (an app with
+  # gems to put in, appstore_gems.rb)
+  def open_confirm(a, users, c = nil)
+    @confirm = c || { app: a, users: users }
     x, y, w, h = confirm_box
     by = y + h - BAR_H - 4
     @ui.move(:c_yes, x + w / 2 - CONFIRM_BTN_W - 6, by, CONFIRM_BTN_W, BAR_H)
@@ -1204,6 +1207,7 @@ class AppStoreApp < FmrbApp
     @confirm = nil
     @ui.set_visible(:c_yes, false)
     @ui.set_visible(:c_no, false)
+    return close_gems_confirm(c, yes) if c[:gems]
     if yes
       gem_row?(c[:app]) ? remove_gem_files(c[:app]) : remove_files_of(c[:app])
     else
@@ -1219,6 +1223,7 @@ class AppStoreApp < FmrbApp
     @gfx.fill_rect(x + 1, y + 1, w - 2, 12, FmrbConst::THEME_MENU_BG)
     @gfx.draw_text(x + 4, y + 3, "Confirm", theme_fg_light, FmrbConst::THEME_MENU_BG)
     c = @confirm
+    return draw_gems_confirm(x, y, cols) if c[:gems]
     lines = if gem_row?(c[:app])
               gem_question_lines(c[:app]["name"].to_s, c[:users])
             else
@@ -1280,6 +1285,10 @@ class AppStoreApp < FmrbApp
   # ---- installing ---------------------------------------------------------
 
   def start_install(a)
+    if @gem_job
+      @note = "an install is running"
+      return
+    end
     why = blocked_reason(a)
     if why
       @note = why
@@ -1307,6 +1316,9 @@ class AppStoreApp < FmrbApp
       end
       i += 1
     end
+    # The gems the apps use, when some are missing: a confirm, and the apps
+    # after them (appstore_gems.rb)
+    return if gems_first(plan)
     @queue = plan
     @installed = []
     next_job
@@ -1627,6 +1639,7 @@ class AppStoreApp < FmrbApp
       end
       with = " with #{names.join(', ')}"
     end
+    with = with_gems_note(with)
     @note = if large
               "installed#{with}#{tail}, large pool."
             else
@@ -2011,11 +2024,12 @@ class AppStoreApp < FmrbApp
   # made). A Q line (id, version) after an app's lines is the oldest version
   # of that dependency the app works with; a store before them skipped them. thumb_path and thumb_size are empty since the 32x24 thumbnail went
   # (2026-12); they keep their places so the fields after them do not move
-  # for the stores that read them by position.
+  # for the stores that read them by position. gems (the Ruby gems the app
+  # uses, comma-separated; doc/rack_server N8) came after stage.
   A_FIELDS = %w[id version name name_ja description description_ja
                 category author env min_width min_height
                 heap_esp32 heap_linux sha256 base thumb_path thumb_size
-                requires min_os stage]
+                requires min_os stage gems]
 
   # The list of source i, added after the ones before it. A list that fails
   # is noted and the others still show.
@@ -2112,6 +2126,7 @@ class AppStoreApp < FmrbApp
         end
         current["env"] = current["env"].split(",")
         current["requires"] = current["requires"].empty? ? [] : current["requires"].split(",")
+        current["gems"] = current["gems"].empty? ? [] : current["gems"].split(",")
         current["files"] = []
         current["images"] = []
         current["requires_min"] = []

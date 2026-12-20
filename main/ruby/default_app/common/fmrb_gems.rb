@@ -482,6 +482,44 @@ module FmrbGems
     nil
   end
 
+  # [entries to install, needs first] for the gems an app uses (its
+  # app_gems, names; doc/rack_server N8), or a String saying why not. A gem
+  # installed at the list's version or newer (in either root) is not
+  # fetched again, nor are its needs; an empty Array: all are there. src is
+  # the app's list, whose gems are taken first.
+  def self.plan_names(gems, names, src = nil)
+    list = installed
+    out = []
+    seen = []
+    i = 0
+    while i < names.size
+      n = names[i]
+      i += 1
+      next if seen.include?(n)
+      seen << n
+      g = (src && find(gems, n, src)) || find(gems, n)
+      return "no gem named #{n} in the lists" unless g
+      have = installed_version(n, list)
+      next if have && version_cmp(have, g["version"]) >= 0
+      why = add_needs(gems, g, out, seen, list)
+      return why if why
+      out << g
+    end
+    out
+  end
+
+  # The bytes of the files of g fetched for root
+  def self.fetch_bytes(g, root)
+    files = files_for(g, root)
+    total = 0
+    i = 0
+    while i < files.size
+      total += files[i]["size"].to_i
+      i += 1
+    end
+    total
+  end
+
   # This VM's bytecode version ("0400"), or "" where it cannot say
   def self.rite
     return "" unless Object.const_defined?(:RITE_VERSION)
