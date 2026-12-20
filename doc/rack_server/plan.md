@@ -76,6 +76,17 @@ fmruby-web で、本物の rack・WEBrick・Sinatra がブラウザの擬似サ�
   (書き直す前の物・ほかの一覧の物) は一覧の印で見分け、SD へは入れない
 - **内蔵を選んだアプリの gem は内蔵へ** (2026-12-20 ユーザ): gem はアプリと同じ場所へ。空きが足りなければ入れる前に理由を出して断る
 
+## N7 の後の決定 (2026-12-20 ユーザ)
+
+- **mqtt**: mruby-task の上に Thread の層を挟む方向で調べる (ユーザ「mruby task を使う層を挟めば大体同じになるか」)。アプリの VM には
+  mruby-task があり、アプリの枠組み (main_loop の Task.pass) と shell (Task.new) が既に使っている。受信のスレッドの読みが VM ごと止めない
+  (読める物が無ければ Task.pass する) ことが条件 (N10)
+- **midilib**: 今は公式の一覧に載せない (README の「丸ごと写すなら」の一文と、同梱の曲の非商用の条件のため)
+- **ブラウザ版**: gem を使えるようにし、Web アプリ (Sinatra) まで狙う。fmruby-web の擬似サーバの仕組みを借り、ブラウザ版で作ったページを
+  同じブラウザで開けるところまで (N11)
+- sim・ネイティブ版で、相手が切った socket へ書くと SIGPIPE で core が落ちる (report/n7.md 5 章)。直す (ネイティブ版は起こした
+  プログラムに SIG_IGN が受け継がれる問題があるので、送りの MSG_NOSIGNAL を軸に)
+
 ## 未確定事項
 
 - Rack の層 (picoruby-fmrb-rack の env_for) を fmruby-web と共有する置き方
