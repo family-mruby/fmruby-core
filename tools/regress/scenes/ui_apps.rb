@@ -177,7 +177,9 @@ Regress.app "appstore", "main/ruby/default_app/appstore.app.rb" do
   scene "installed_and_offline" do |s|
     s.start
     s.update
-    s.tap(:f_inst)
+    # The Installed tab (drawn by the store, not a widget): the second tab,
+    # after Find's 36 px and a 2 px gap
+    s.click(s.ox + 70, s.oy + 8)
     s.update
   end
 
