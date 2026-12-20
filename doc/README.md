@@ -29,7 +29,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 ## 参照資料 (doc/reference/)
 
 - [TODO](reference/TODO.md)
-- [アプリのメモリ (VM プール)](reference/app_memory.md) — **完了** (2026-12-09) mruby アプリの VM プールの大きさ (機種別)、`.app.toml` の `large_memory`、何が尽きると NoMemoryError になるか (総量ではなく一続きの空き)、ログでの見方、コンパイルの山の実測 (麻雀の卓)
+- [アプリのメモリ (VM プール)](reference/app_memory.md) — **完了** (2026-12-20) mruby アプリの VM プールの大きさ (機種別)、Modern と sim のページ (起動時・途中で足す・上限・`.app.toml` の `max_pages`)、`large_memory`・`task_stack_kb` との関係、何が尽きると NoMemoryError になるか (総量ではなく一続きの空き)、ログでの見方、コンパイルの山の実測 (麻雀の卓)
 - [APU の 2 つの音源がフィルタの状態を共有していた (60 Hz のビリビリ)](reference/apu_shared_filter_state.md) — **解決** (2026-10-19) 内蔵の音源 (nofrendo の APU) の低域フィルタが「直前のサンプル」を関数の中の `static` 1 つに持っていて、BGM 用 (MAIN) と効果音用 (SUB) の 2 つの音源で共有していた。1 コマごとに相手の最後の値を引き継ぐので、1 秒に 60 回の段差が出る。BGM だけの音量 (MJ12) を足して BGM を小さくしたら、それが「ビリビリ」として聞こえるようになった。値を音源ごとの構造体へ移して直した
 - [音の出力: ミュートと音量 (使い方と仕組み)](reference/audio_output.md) — **完了** (2026-10-19) 本体の音を一括で消すミュートと 0-10 の音量。音源は動かしたまま、出力の最後の段で無音・倍率をかける。全機種・sim・ブラウザ版で同じ。経緯は archive/audio_mute/。APU の MAIN 側 (BGM) だけの音量も一節 (MJ12)
 - [Tab5 (ESP32-P4) BLE有効化 — Web コンソールの Modern 対応](reference/ble_c6_web_console.md)
@@ -176,7 +176,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - `store_pictures/` [ストアの絵: 一覧の 32x24 をやめ、押したときだけ大きな絵を見せる](store_pictures/plan.md) — **完了 (P1、regress の基準の更新待ち)** (2026-12-15) 一覧はサムネイルなしで 1 行の説明 (日英)。スペースか [Pictures] で選んだアプリの絵 (create_image で、入らなければ縮める)、左右で最大 4 枚。Retro は出さない。report/p1.md 〔3 files〕
 - `ui_widgets/` [汎用 UI 部品 (FmrbUI) の計画](ui_widgets/plan.md) — - 〔22 files〕
 - `user_extension/` [ユーザによるシステム拡張の余地 (構想の棚卸し)](user_extension/ideas.md) — - 〔18 files〕
-- `vm_mem_pages/` [アプリの VM のメモリを 1 MB のページで配り、走っている途中でも足す](vm_mem_pages/plan.md) — **進行中** (2026-12-19) P1・P2・P3 済 (sim、Modern はビルドまで)。 Modern のアプリのプール (1 MB / 2 MB の決め打ち) を、PSRAM の 1 MB のページを配る簡単な割り当てに置き換え、足りなくなったら途中でもページを足す 〔9 files〕
+- `vm_mem_pages/` [アプリの VM のメモリを 1 MB のページで配り、走っている途中でも足す](vm_mem_pages/plan.md) — **進行中** (2026-12-19) P1・P2・P3 済 (sim、Modern はビルドまで)。 Modern のアプリのプール (1 MB / 2 MB の決め打ち) を、PSRAM の 1 MB のページを配る簡単な割り当てに置き換え、足りなくなったら途中でもページを足す 〔10 files〕
 - `wasm/` [wasm (ブラウザ) 対応の検討と計画](wasm/plan.md) — **完了** (2026-09-26) P1-P5 完了。**自前の nginx で公開中** (置き先を選んだ経緯と nginx 設定は report/hosting.md)。音の可聴確認とスマホでの実操作も確認済み 〔28 files〕
 - `wasm_apps/` [wasm のアプリ (WAMR で TinyGo・Rust・Zig) 計画](wasm_apps/plan.md) — **進行中** (2026-11-17) WAMR (インタプリタ) を本体に入れ、TinyGo・Rust・Zig などで作った wasm のアプリを P4・sim・ブラウザ版で動かす。この文書は WAMR と SDK に絞り、アプリの殻 (W3) と型定義からの生成 (W4) は doc/app_boundary に分けた (決定 16)。W0・W1a 済 (emscripten の上で WAMR が動いた)。次は doc/app_boundary の W3・W4a、その後に W1b (決定 15)。W1a の後の決定 (18 個) は「W1a の後に決まったこと」の章にあり、本文に織り込み済み 〔20 files〕
 - `web_crt/` [CRT 風の表示 (ブラウザ版・ネイティブ版のコンポジタ)](web_crt/plan.md) — **進行中** (2026-11-08) C6 (ブラウザ版の C2 を含む) 実装済・3 回目の見比べ済 (report/c6.md)、組のボタン「標準」「強め」(C6b) も GPD でユーザ確認済 (2026-11-08)。C6 完了。 ブラウザ版は C1・C3 検収済・公開済 (2026-11-05)。ネイティブ版のコンポジタ (GPD) は C4・C5 完了 (2026-11-07、C5 は PC の設定の Window の「画面」のページで入り切りと強さ、画面の値が --set に勝つ。C4 は、画面全体に CRT、シェーダーはブラウザ版と共通、GPD の画面で動画が滑らか・文字が読める・画面ロックにもかかるとユーザが確認)。次は C5 (設定の画面で入り切りと強さ)。元の絵と画面写しはそのまま 〔13 files〕
