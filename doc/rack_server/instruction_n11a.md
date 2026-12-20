@@ -16,6 +16,9 @@
 2. .app.toml に上限無しの設定 (名前は既存の書き方に合わせて決め、report に理由。例 `max_pages = 0` を「上限無し」にしない、意味が逆になるので
    別の名前が良い) を足す。ESP32 では読んで無視し、ログに 1 行。上限無しのアプリは、全体の予備に当たったら NoMemoryError
 3. 文書: doc/reference/app_memory.md の表と、.app.toml の項目の説明
+4. **N10 の残件**: compat を使うアプリ (Sinatra ほか) が、Thread を使わなくても mruby-task-thread・mruby-task-monitor の初期化の分
+   (VM でおよそ +50 KB の見込み) を払っている (report/n10.md)。Thread を名指ししたときだけ初期化する形 (遅延の gem の仕組み) にし、
+   前と後の VM の使用を測って report に (`rake regress:run` の基準との比べ)
 
 ## 確認
 
