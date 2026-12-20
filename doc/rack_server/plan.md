@@ -1,6 +1,6 @@
 # 端末で Rack の Web アプリを配る (fmruby-web の R5)
 
-> 状態: 進行中 | 更新: 2026-12-21 | N1〜N9c 済 (gem を公式の一覧に、アプリの依存で自動インストール、アプリも SD 優先、置き場の API)。次は N10 (mqtt を mruby-task の上で)・N11 (ブラウザ版・ネイティブ版)。 Modern の端末で config.ru と public/ のまとまりを配り、同じ LAN のブラウザで開けるようにする。まず sim で作り、実機はユーザが戻ってから
+> 状態: 進行中 | 更新: 2026-12-21 | N1〜N10 済 (gem を公式の一覧に、アプリの依存で自動インストール、アプリも SD 優先、置き場の API、mqtt を上流の mruby-task-thread の上で)。次は N11 (ブラウザ版・ネイティブ版)。 Modern の端末で config.ru と public/ のまとまりを配り、同じ LAN のブラウザで開けるようにする。まず sim で作り、実機はユーザが戻ってから
 
 ## 目的
 
@@ -88,6 +88,9 @@ fmruby-web で、本物の rack・WEBrick・Sinatra がブラウザの擬似サ�
   `max_pages` も同じに効く)。加えて、いつか作るかもしれないブラウザ・ネイティブ専用のアプリのために、**上限無しの設定**を .app.toml に
   足す (ESP32 では効かない)。上限無しでも、全体の予備を残したところで止める (wasm はメモリが尽きるとページごと落ちるため)
 - 作業の途中で見つけた不具合は直す (2026-12-21 ユーザ)
+- **N10 の結果** (report/n10.md): Thread の層は compat に書かず、mruby の木にある mruby-task-thread・mruby-task-monitor を遅延の gem で
+  入れた。アプリの _spin はスレッドのあるときだけ 10 ms ずつ譲り、socket の読みと IO.select は compat で read_nonblock と sleep_ms の
+  形にした。相手が切った socket への書きは Errno::EPIPE (Errno のある VM)
 - sim・ネイティブ版で、相手が切った socket へ書くと SIGPIPE で core が落ちる (report/n7.md 5 章)。直す (ネイティブ版は起こした
   プログラムに SIG_IGN が受け継がれる問題があるので、送りの MSG_NOSIGNAL を軸に)
 
