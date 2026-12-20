@@ -274,7 +274,7 @@ asterism: watching (Ctrl-C to stop)
 
 ## 5. 0.8.1 の gem
 
-- `rake gem` で `/home/kishima/fmrb/family-mruby/asterism/pkg/asterism-0.8.1.gem` (151040 バイト、`lib/asterism/cli/text.rb` を含む) を作った。公開はしていない (`gem push` は親からユーザに依頼)。
+- `rake gem` で `asterism/pkg/asterism-0.8.1.gem` (151040 バイト、`lib/asterism/cli/text.rb` を含む) を作った。公開はしていない (`gem push` は親からユーザに依頼)。
 - コミット: asterism main の b188176「asterism 0.8.1: the command line's text for people」(CHANGELOG / README / cli.rb / cli/text.rb / version.rb / test_cli.rb)。push・タグなし。差分に実在の値 (アドレス・ドメイン・個人の名前) が無いことを確認した (例のアドレスは文書用の 192.0.2.x のまま)。
 - asterism-games の Gemfile は asterism 0.8.0 に固定のまま (触っていない)。0.8.1 の公開後に上げるかは別の判断。
 

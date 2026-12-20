@@ -27,7 +27,7 @@
      `docs/api/reference/.generated` のような形で持ち、**道具が作ったファイルだけ**を消す)。
    - 道具の試験 (`rake ti:site:test` か、今ある試験の並びに足す。小さな sig の見本から作って、ページの形・
      載せない一覧・リンク・冪等を見る)。`rake test` に入れる。
-2. **全クラスを生成する**: サイトの checkout `/home/kishima/fmrb/family-mruby/tmp/family-mruby.github.io` の
+2. **全クラスを生成する**: サイトの checkout `tmp/family-mruby.github.io` の
    ブランチ `api-reference` で `rake ti:site FMRB_SITE_DIR=...`。サイトの MkDocs のビルド (サイトの README か
    試作のときのやり方: plan.md の「試作で確かめたこと」と、サイトの `scripts/`) とリンクの検査を通す。
    警告 (切れたリンク・無い見出し) は 0 にする。ビルド時間とページの数・大きさを控える。

@@ -6,7 +6,7 @@
 
 | 項目 | 値 |
 |---|---|
-| clone | `/home/kishima/fmrb/wt/spinel-pr/` (`https://github.com/matz/spinel.git`)。以下 `$W` |
+| clone | `wt/spinel-pr/` (`https://github.com/matz/spinel.git`)。以下 `$W` |
 | 基点 | `01521b1e` (全ブランチ共通) |
 | 作業場所 | ブランチごとに `$W/.worktrees/<ID>/` の worktree で編集し、`make test` / `make bench` は `$W` 本体を detached で切り替えて順に回した (並べると 10 秒の timeout で偽の失敗が出るため)。`.worktrees/` は `.git/info/exclude` に入れてある |
 | 基点のコンパイラ | `$W/.worktrees/base/` (`01521b1e` をビルドしたもの。修正前との比較用) |
@@ -550,6 +550,6 @@ U-10 の 2 箇所の他にも `codegen_stmt.c` などに数十箇所ある。右
   (`check/U-6+check`)、`m32base` `m32p9` (32bit ビルド)。検収後に
   `git worktree remove` で消してよい。
 - 32bit の代用 libcrypt は `$S/stub32/`。
-- 作業中に 32bit ビルドのログを誤って `/home/kishima/fmrb/wt/` 直下に書いたので、
-  すぐ scratchpad へ移した。`/home/kishima/fmrb/wt/spinel-rebase/` は別の作業の
+- 作業中に 32bit ビルドのログを誤って `wt/` 直下に書いたので、
+  すぐ scratchpad へ移した。`wt/spinel-rebase/` は別の作業の
   もので触れていない。

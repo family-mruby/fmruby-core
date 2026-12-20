@@ -31,7 +31,7 @@
 - `linux_pc_wl` の形を headless で起動し、電源のメニューに「Log Out」、確認に
   "Log out?" が出ること。日本語でも。`sdl` の形では今の Exit のままであること。
 - GPD (ssh、鍵。`.deb` は `~/fm-deb/fm.deb` に送り
-  `sudo -n apt install -y /home/kishima/fm-deb/fm.deb`) に入れる。ログインし直しと目視はユーザ。
+  `sudo -n apt install -y ~/fm-deb/fm.deb`) に入れる。ログインし直しと目視はユーザ。
 
 ## 触ってよい範囲
 

@@ -4,7 +4,7 @@
 
 ## 問題 (I1 で見つけた、ユーザが対応を決めた 2026-10-05)
 
-`spinel_rt.h` (フォーク kishima/spinel fmrb-ext、clone `/home/kishima/fmrb/wt/spinel-rebase`) の次の 2 つは、
+`spinel_rt.h` (フォーク kishima/spinel fmrb-ext、clone `wt/spinel-rebase`) の次の 2 つは、
 生成プログラムの中で初めて使うときに、そのインスタンスの領域から確保され、インスタンスの開始の戻し
 (`sp_reset_tu_statics`) でも NULL に戻されない。インスタンスが終わると領域ごと消えるので、**同じプログラムを 1 つずつ
 開き直すだけで**、2 回目は消えたメモリを指す。

@@ -1,6 +1,6 @@
 # L1b の報告: 本体からストアへ写す道具と、RoboExplorer の手引き
 
-> 状態: 完了 (残件あり、7 章) | 更新: 2026-12-10 | family-mruby-apps は worktree `/home/kishima/fmrb/wt/apps-l1` の feature/bundled-apps に 1 コミット (3d37ae3)、fmruby-core は y8/patchify に 2 コミット (4e82fc98 コメントだけ、とこの report)。push していない
+> 状態: 完了 (残件あり、7 章) | 更新: 2026-12-10 | family-mruby-apps は worktree `wt/apps-l1` の feature/bundled-apps に 1 コミット (3d37ae3)、fmruby-core は y8/patchify に 2 コミット (4e82fc98 コメントだけ、とこの report)。push していない
 
 ## 1. 道具
 

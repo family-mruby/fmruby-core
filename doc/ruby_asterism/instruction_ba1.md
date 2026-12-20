@@ -27,7 +27,7 @@
 
 ## 4. 範囲・決まり
 
-- **触ってよいもの**: /home/kishima/fmrb/family-mruby/asterism-console (main) の上の変更と、その docs。
+- **触ってよいもの**: asterism-console (main) の上の変更と、その docs。
 - **触らないもの**: VPS (本番の console の更新はしない。配布の image を作る・タグを打つ・リリースもしない。親とユーザが後でする)、`~/asterism_keys/`、ほかのリポジトリ、作業ツリーにある未コミットの `Gemfile.lock` の変更 (ユーザのもの。コミットに含めない、戻さない)。
 - push・タグはしない。`git commit -a` は使わない。件名はこのリポジトリの履歴の流儀、本文英語、末尾 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`。
 - 実在の値 (ドメイン、IP、ノード名) を docs・試験・コミットに書かない (router.example.org などの仮名)。

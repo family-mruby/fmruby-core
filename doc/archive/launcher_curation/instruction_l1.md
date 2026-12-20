@@ -17,8 +17,8 @@
    共有の素材 (/usr/share の sprites・sounds/midi など) で、移すアプリだけが使うものも外す。残るアプリが使うものは残す。
 3. **回帰の道具**: tools/regress/targets.rb の `carries?` などが、実機の機種について新しいリストを読むようにする
    (sim・ブラウザ版の場面は変わらない)。regress:size が storage の大きさを見ているなら基準の変化を report に書く (基準は親が更新)。
-4. **ストアへの登録の準備** (family-mruby-apps): `git -C /home/kishima/fmrb/family-mruby-apps worktree add
-   /home/kishima/fmrb/wt/apps-l1 -b feature/bundled-apps origin/main` で作業場所を作る (ユーザの checkout は
+4. **ストアへの登録の準備** (family-mruby-apps): `git -C family-mruby-apps worktree add
+   wt/apps-l1 -b feature/bundled-apps origin/main` で作業場所を作る (ユーザの checkout は
    切り替えない・触らない)。移すアプリを apps/<id>/ に置き、.app.toml (app_env・app_min_os・app_files)、registry を
    リポジトリの決まり (README・道具の validate) どおりに作る。アプリの中の絶対パスを /app/usr/<id>/ の形に直す
    (共有の素材はアプリへ持ち込む、midi_apu と rpg_demo の曲、麻雀の icon・require)。robo_explorer は分け方の案を

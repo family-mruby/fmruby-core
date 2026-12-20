@@ -18,13 +18,13 @@ report は `report/pr2.md` へ。**PR・Issue の作成と push はしない**�
 
 ## 作業場所
 
-- clone `/home/kishima/fmrb/wt/spinel-pr/` (PR1 と同じ)。基点は `01521b1e` のまま。
+- clone `wt/spinel-pr/` (PR1 と同じ)。基点は `01521b1e` のまま。
 - 触ってよいブランチは `pr/U-12` と `pr/P-3` だけ。どちらも**1 コミットのまま**
   (修正を足したら amend か squash で 1 本にまとめる)。
 - ビルドや試験のために worktree を作ったら、終わったら消す
   (ストレージを圧迫するため。ブランチは残す)。
 - fmruby-core に書いてよいのは `report/pr2.md` だけ。台帳は編集しない。
-- `~/dev/spinel`、`/home/kishima/fmrb/wt/spinel-rebase/`、fmruby の build/・sim・
+- `~/dev/spinel`、`wt/spinel-rebase/`、fmruby の build/・sim・
   実機は触らない。
 
 ## T1: pr/U-12 を広げる

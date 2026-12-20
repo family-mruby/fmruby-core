@@ -1,6 +1,6 @@
 # B7 の指示: Esc を読む、和音の鳴りっぱなしを直す、プログラムの 8 KB の制限を外す
 
-> 対象: サブ (Opus) | 作業場所: worktree /home/kishima/fmrb/wt/basic-b7 (ブランチ basic/b7、y8/patchify から) | 2026-12-10
+> 対象: サブ (Opus) | 作業場所: worktree wt/basic-b7 (ブランチ basic/b7、y8/patchify から) | 2026-12-10
 
 L4 (doc/archive/launcher_curation/report/l4.md) の BASIC Tour で見つかった 3 点。ユーザの決定 (2026-12-10):
 
@@ -24,7 +24,7 @@ L4 (doc/archive/launcher_curation/report/l4.md) の BASIC Tour で見つかっ�
 - `rake basic:test` (golden)、`rake test`。足した試験。
 - sim での確かめ (音・Esc) は、本体の checkout で別のサブが sim を使っているので、ここではしない。report に「sim で確かめる手順」を
   書けば親が流す。
-- worktree の作り方: `git -C /home/kishima/fmrb/family-mruby/fmruby-core worktree add /home/kishima/fmrb/wt/basic-b7 -b basic/b7 y8/patchify`
+- worktree の作り方: `git -C fmruby-core worktree add wt/basic-b7 -b basic/b7 y8/patchify`
   (submodule が要るなら init)。終わったら build/ と build-linux/ を消す。
 
 ## 止まる条件・範囲

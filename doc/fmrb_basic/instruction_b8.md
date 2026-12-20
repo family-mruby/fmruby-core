@@ -1,6 +1,6 @@
 # B8 の指示: 大きい行番号の書き出しと、強制終了での音の止め
 
-> 対象: サブ (Opus) | 作業場所: worktree /home/kishima/fmrb/wt/basic-b8 (ブランチ basic/b8、y8/patchify から) | 2026-12-10
+> 対象: サブ (Opus) | 作業場所: worktree wt/basic-b8 (ブランチ basic/b8、y8/patchify から) | 2026-12-10
 
 B7 (reports/b7.md の 6 章) で残った 2 つ。ユーザの決定 (2026-12-10): 直せるなら直す。**Family BASIC の本来の互換性は失わない**。
 
@@ -21,7 +21,7 @@ B7 (reports/b7.md の 6 章) で残った 2 つ。ユーザの決定 (2026-12-10
 - `rake basic:test`、`rake test`。足した試験。
 - sim は本体の checkout で別のサブが使っているので使わない。sim での確かめの手順 (kill の後に probe で peak が無音の値
   (45) になること、SAVE と読み直し) を report に書けば親が流す。
-- worktree の作り方: `git -C /home/kishima/fmrb/family-mruby/fmruby-core worktree add /home/kishima/fmrb/wt/basic-b8 -b basic/b8 y8/patchify`
+- worktree の作り方: `git -C fmruby-core worktree add wt/basic-b8 -b basic/b8 y8/patchify`
   (submodule は本体から写して init。B7 の report の手順と同じ)。終わったら build/ と build-linux/ を消す。
 
 ## 止まる条件・範囲

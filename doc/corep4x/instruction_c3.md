@@ -22,9 +22,9 @@ sdkconfig.defaults.corep4x)。esp-hosted は CoreP4X だけ 2.x の線 (`FMRB_ES
    COREP4X のファームを作って退避し、installer の `firmware/<ver>/fmruby-core-corep4x/` に置く。esp-hosted の 2.x の線が CI で
    正しく選ばれること (依存の解決とロックのファイル、dependencies.hosted2.lock は git に入っていない) を確かめ、
    CI で解決が毎回変わりうるなら report に書く。
-5. **Web Installer** (/home/kishima/fmrb/family-mruby/tmp/family-mruby-installer の index.html・scripts/stage-firmware.sh):
+5. **Web Installer** (tmp/family-mruby-installer の index.html・scripts/stage-firmware.sh):
    機種の選択に CoreP4X を足す。作業ブランチ `feature/corep4x` を切ってコミットまで (push しない)。
-6. **サイト** (/home/kishima/fmrb/family-mruby/tmp/family-mruby.github.io): 機種の説明のページに CoreP4X を足す
+6. **サイト** (tmp/family-mruby.github.io): 機種の説明のページに CoreP4X を足す
    (英語と日本語、今の機種の書き方に合わせる。C6 の拡張が要ること、USB-A だけ使えること、microSD は表示の後に載ること)。
    先に `git fetch` して main に合わせ、作業ブランチ `feature/corep4x` でコミットまで (push しない)。
    `./build.sh` と `ruby scripts/check_links.rb` を通す。

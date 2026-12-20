@@ -6,7 +6,7 @@
 
 | 項目 | 値 |
 |---|---|
-| clone | `/home/kishima/fmrb/wt/spinel-pr/` (以下 `$W`) |
+| clone | `wt/spinel-pr/` (以下 `$W`) |
 | **新しい基点** | `9fb2cf0245e587f318c550c430d558867aa6dd76` (origin/master、2026-09-26 14:43:53 +0900、"Array#flatten splices in an element that answers #to_ary")。旧基点 `01521b1e` から 49 commit 進んでいる |
 | ツールチェーン | `cc 11.4.0`、`ruby 3.2.6`、WSL2 x86_64、24 コア |
 | 作業ファイル | `$S = /tmp/claude-1000/-home-kishima-fmrb-family-mruby/a0ea00a0-6754-4693-ae2d-f05782a9784d/scratchpad/pr3/` (`gate.sh` `queue.sh` `cdiff.sh` `gen.sh` `m32.sh` と各ログ、`sd/<ID>/` に `spinel diff` の出力) |

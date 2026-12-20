@@ -1,7 +1,7 @@
 # W1b: WAMR を本体に組み込み、TinyGo のアプリを P4-Nano で動かす準備 (2026-11-15)
 
 > 親: plan.md の段 W1b と決定 1〜19、指示: instruction_w1b.md | 2026-11-15 19:48〜20:50 |
-> worktree `/home/kishima/fmrb/wt/w1b-core` (branch `wt/w1b`、develop d9cf05a1 から)。
+> worktree `wt/w1b-core` (branch `wt/w1b`、develop d9cf05a1 から)。
 > 途中で 1 回止まった (内蔵 RAM +28 B、2 章)。ユーザが +28 B を受け入れ (パッチは当てない)、続けた。
 
 ## 0. 作業場所の用意
@@ -135,7 +135,7 @@ NARYAv4、esp_idf_size の `libfmrb_wamr.a`:
 
 ## 4. TinyGo の SDK とデモ
 
-置き場はユーザの決定どおり SDK 専用のリポジトリ `/home/kishima/fmrb/family-mruby/family-mruby-sdk`
+置き場はユーザの決定どおり SDK 専用のリポジトリ `family-mruby-sdk`
 (ローカルのコミットだけ、push していない)。Go のモジュールは `github.com/family-mruby/family-mruby-sdk/tinygo`。
 
 | ファイル | 中身 |

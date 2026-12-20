@@ -31,7 +31,7 @@ S3C の続きで、ユーザが S3 (NARYAv3、4a4eb641 のファーム) でシ�
 - S3 (busid 3-2.3.2)。焼く前に busid と `Chip is ESP32-S3`。/home の控えは済み
   (~/asterism_keys/devices/naryav3-c4823c/home_backup_serial_20261211-131211/)。storage は焼かない (app_only)。
   serial の capture は動いている (serial_log で読む。止めない)。音を出すアプリは起こさない。
-- 別のサブ (M1) が worktree /home/kishima/fmrb/wt/stack-s1 で S3 の内蔵 RAM を減らしている (ビルドだけ)。そこには触らない。
+- 別のサブ (M1) が worktree wt/stack-s1 で S3 の内蔵 RAM を減らしている (ビルドだけ)。そこには触らない。
 - 最後に S3 を y8/patchify の HEAD (直しを入れたもの) のファームにしておく。startup_app を使ったら元に戻す。
 - 止まる: 仕様が変わる直ししか無い、内蔵 RAM が増える、端末が上がらない、画面の操作が要る。
 - コミット: 英文、Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>。push しない。report は report/sh3.md (常体)。

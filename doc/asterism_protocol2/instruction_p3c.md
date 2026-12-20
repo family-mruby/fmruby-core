@@ -10,7 +10,7 @@ fmruby-core (ファームウェア・ネイティブ版・sim・ブラウザ版�
 
 ## 手元のつなぎ方
 
-`ASTERISM_DIR=/home/kishima/fmrb/family-mruby/asterism`、`PICORUBY_ASTERISM_ZENOH_DIR=/home/kishima/fmrb/family-mruby/picoruby-asterism-zenoh`
+`ASTERISM_DIR=asterism`、`PICORUBY_ASTERISM_ZENOH_DIR=picoruby-asterism-zenoh`
 を付けてビルドする (Rakefile の `ASTERISM_PIN` まわりの説明)。**ピンのファイル (`lib/add/*_PIN`) は書き換えない** (P4 で公開した版に上げる)。
 lib/ を触ったら `rake clean`、ターゲットの切り替えは `rake clean_all`、Linux のビルドは `file build/fmruby-core.elf` で x86-64 を確かめる。
 

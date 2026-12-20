@@ -15,7 +15,7 @@
 3. **版をまたぐ checkpoint の穴を mruby-checkpoint の側で塞ぐ**: 止めた瞬間に Task が gem の mrblib の包み
    (版で中身が変わるもの) の中にいると、復元後に NoMethodError になる件 (report/w4b_1.md の checkpoint の節)。
    運ぶ前 (または復元の前) に、送り手と受け手で中身の違う mrblib のフレームを見つけて、分かる言葉で断る。
-   - gem は `/home/kishima/fmrb/family-mruby/tmp/mruby-checkpoint` (公開リポジトリ family-mruby/mruby-checkpoint の
+   - gem は `tmp/mruby-checkpoint` (公開リポジトリ family-mruby/mruby-checkpoint の
      checkout)。fmruby-core は `vendor/mruby-checkpoint` の固定した版を使う。開発中は `MRUBY_CHECKPOINT_DIR` で
      その checkout を指して試す (Rakefile の説明)。
    - gem の変更は tmp/mruby-checkpoint にコミットまで (試験つき、gem の README・文書も)。**push とピンの更新は

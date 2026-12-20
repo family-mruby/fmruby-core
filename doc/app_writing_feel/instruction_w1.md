@@ -1,7 +1,7 @@
 # W1 の指示: 書き味の改善の最初の段 (調べと、既存のアプリを壊さない足し算)
 
 > 対象: サブ (Opus) | 作業場所: fmruby-core の本体 checkout、ブランチ y8/patchify (push 済み)。ストアの写しは
-> worktree /home/kishima/fmrb/wt/apps-l1 (family-mruby-apps、ブランチ feature/bundled-apps) | 2026-12-11
+> worktree wt/apps-l1 (family-mruby-apps、ブランチ feature/bundled-apps) | 2026-12-11
 
 plan.md (この dir) の方針 1〜4 の最初の段。ユーザの決定 (2026-12-11): 書き味の改善から始める。
 **既存のアプリがそのまま動かなくなる土台の変更は、入れる前にユーザに確認する** (plan.md 方針 5)。この段では入れない。
@@ -17,7 +17,7 @@ plan.md (この dir) の方針 1〜4 の最初の段。ユーザの決定 (2026-
 ### B. 足し算だけで済むもの (入れてよい)
 1. キーの問い合わせをそろえる: 今ある `ev_ctrl?`・`ev_shift?` に、`ev_alt?` (と要れば `ev_gui?`) を足す。sig/ の rbs と
    doc (1 行目 111 バイトまで、sig を直したら `rake clean`) も。
-2. キーの決まりを sig と fmrb-app-new の skill (/home/kishima/fmrb/family-mruby/.claude/skills/fmrb-app-new/SKILL.md、git の外) に書く:
+2. キーの決まりを sig と fmrb-app-new の skill (.claude/skills/fmrb-app-new/SKILL.md、git の外) に書く:
    文字は `ev[:character]`、場所のキー (矢印・WASD・Enter・Esc) は `ev[:scancode]` と KEY_* 定数、`ev[:keycode]` は読まない
    (環境で値が変わる)。
 3. FmrbUI の短い呼び方: よく手で書かれているもの (ボタン 1 つの描画と当たり判定、ラベルの中央寄せ、文字幅) を、既存の
@@ -31,7 +31,7 @@ plan.md (この dir) の方針 1〜4 の最初の段。ユーザの決定 (2026-
   tool/smf_player・picorabbit。`ev[:keycode]` を `ev[:scancode]` (KEY_*) か `ev[:character]` に直す。実機と sim で同じ
   キーで同じ動きになること (sim で操作して確かめる。実機の操作は要らない)。
 - ストアにも写しがある (i2c_kbd・raycaster・smf_player・rpg_demo)。family-mruby-apps の `rake from_core` (feature/bundled-apps の
-  worktree で) で写し直し、そこにコミットする。ユーザの checkout /home/kishima/fmrb/family-mruby-apps は触らない。
+  worktree で) で写し直し、そこにコミットする。ユーザの checkout family-mruby-apps は触らない。
 
 ## 確かめ
 

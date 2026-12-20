@@ -1,6 +1,6 @@
 # R2 の指示: Reload の残りを速くする (B: stat せずに open、A: littlefs のメモリマップ、D: .rb の先頭を読まない)
 
-> 対象: サブ (Opus) | 作業場所: worktree /home/kishima/fmrb/wt/stack-s1、ブランチ desktop/rescan-r1 (R1 の続き) | 2026-12-11
+> 対象: サブ (Opus) | 作業場所: worktree wt/stack-s1、ブランチ desktop/rescan-r1 (R1 の続き) | 2026-12-11
 
 R1 (report/r1.md) の案のうち、ユーザの決定 (2026-12-11):
 - **B** (動きが変わらないので親の判断で進める): app_meta が .app.toml を stat せずに open する (tmp/r1/trial_open_sidecar.patch が出発点)。

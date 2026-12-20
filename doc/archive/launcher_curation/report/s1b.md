@@ -160,7 +160,7 @@ full・calls・requires)。
 
 ## 7. 調べた grep
 
-- ストアのアプリ (/home/kishima/fmrb/family-mruby-apps、147 の .rb) と flash/ (390 の .rb) で `_spin`・`_spin_wait`・
+- ストアのアプリ (family-mruby-apps、147 の .rb) と flash/ (390 の .rb) で `_spin`・`_spin_wait`・
   `@_spin_arg`・`@_spin_until`・`def main_loop` を探した: **当たりなし** (`start_spin`・`draw_spinner` などの別の名前と、
   コメントの言及だけ)。main_loop を上書きするのは fmruby-core の kernel (fmrb_kernel.rb、FmrbApp ではない) と Spinel の基底だけ。
 - C で `_spin` を呼ぶ所も app.c の定義だけ。

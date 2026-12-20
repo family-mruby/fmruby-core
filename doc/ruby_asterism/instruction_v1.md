@@ -13,7 +13,7 @@
 
 ### 1.1 リポジトリ
 
-- 新しい独立のリポジトリ `/home/kishima/fmrb/family-mruby/asterism-console/`。
+- 新しい独立のリポジトリ `asterism-console/`。
   - git init をして `main` にコミットする。remote は作らない。GitHub への作成と push は、ユーザの指示で親が行う。
   - 親リポジトリの `.gitignore` に足す。
 - Rails の最新の安定版。ユーザの rbenv の Ruby 3.2 に `gem install rails` してよい。sudo は使わない。

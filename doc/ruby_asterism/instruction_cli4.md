@@ -2,7 +2,7 @@
 
 > 状態: 指示 | 更新: 2026-10-20 | MCP (`asterism mcp`) で見えるのはノード・オブジェクト・@status まで。オセロの盤面のように、アプリが自分のキー (`asterism/<node>/<app>/<object>/<more>`) に put している値は読めない。ユーザが「オセロの対戦状況を MCP でモニタリングしたい」。見るだけの証明書 (viewer) のまま読めるよう、MCP と CLI に道具を足す
 
-前提: asterism (`/home/kishima/fmrb/family-mruby/asterism`、main、v0.9.0 = 9eca444、rubygems 公開済み)。`lib/asterism/cli.rb`・`lib/asterism/cli/*.rb` (CLI3 の名詞 動詞、`status echo` の差分、`-o yaml|json`、補完)、MCP の server (`asterism mcp`、道具 `asterism_nodes` / `asterism_objects` / `asterism_status` と `--allow` の呼び出し)、`docs/protocol.md` 2.2 (アプリ自身のキーの put は object 層と交わらない、queryable は 4.3 の形にしか答えない)。asterism-games のオセロの卓は `asterism/games/games/othello1/state` に卓の様子 (盤面・番・石の数・結果、メソッド `table()` と同じ中身) を put している。console の viewer の役割は `read asterism/**`・`watch asterism/**` を持つ (put を受け取れる、呼び出しはできない)。
+前提: asterism (`asterism`、main、v0.9.0 = 9eca444、rubygems 公開済み)。`lib/asterism/cli.rb`・`lib/asterism/cli/*.rb` (CLI3 の名詞 動詞、`status echo` の差分、`-o yaml|json`、補完)、MCP の server (`asterism mcp`、道具 `asterism_nodes` / `asterism_objects` / `asterism_status` と `--allow` の呼び出し)、`docs/protocol.md` 2.2 (アプリ自身のキーの put は object 層と交わらない、queryable は 4.3 の形にしか答えない)。asterism-games のオセロの卓は `asterism/games/games/othello1/state` に卓の様子 (盤面・番・石の数・結果、メソッド `table()` と同じ中身) を put している。console の viewer の役割は `read asterism/**`・`watch asterism/**` を持つ (put を受け取れる、呼び出しはできない)。
 
 言葉: 文書は常体、「確かめ」ではなく「確認」。コードのコメントと asterism の文書は英語。
 

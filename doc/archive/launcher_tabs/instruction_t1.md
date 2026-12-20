@@ -1,6 +1,6 @@
 # T1〜T3 の指示: タブを app_category で決め、◀▶ で切り替え、ストアの値を合わせる (目安 75 分)
 
-> 対象: サブ (Opus) | 作業場所: fmruby-core (y8/patchify)、ストアの worktree /home/kishima/fmrb/wt/apps-l1 (feature/bundled-apps) | 2026-12-12
+> 対象: サブ (Opus) | 作業場所: fmruby-core (y8/patchify)、ストアの worktree wt/apps-l1 (feature/bundled-apps) | 2026-12-12
 
 plan.md (この dir) の方針・表・決定どおり。ユーザの手直しの元は doc/archive/launcher_curation/category_draft.md。
 

@@ -1,6 +1,6 @@
 # M1 の指示: S3 の内蔵 RAM を 76 B 以上減らす (littlefs のメモリマップの分を打ち消す)
 
-> 対象: サブ (Opus) | 作業場所: worktree /home/kishima/fmrb/wt/stack-s1、ブランチ ram/s3-mmap-offset (y8/patchify から) | 2026-12-11
+> 対象: サブ (Opus) | 作業場所: worktree wt/stack-s1、ブランチ ram/s3-mmap-offset (y8/patchify から) | 2026-12-11
 
 S3C (report/s3c.md) で、S3 で `CONFIG_LITTLEFS_MMAP_PARTITION=y` を使うと、IDF の esp_partition_mmap が写像の管理の構造を
 内蔵 RAM に置くので、空きが 76 B 減る (P4 はフォントの区画を先に写像しているので増えない)。

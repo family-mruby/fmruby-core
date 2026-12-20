@@ -15,7 +15,7 @@ Spinel の File と Lua の io のファイル操作が、すべて file HAL (�
   (sp_io の backend、fmrb_spinel_host.c の hal_open 群) を通らずに VFS を直接呼んでいる
   ものを洗い出す。
 - fmrb 側の差し替え口で足りるなら、fmrb 側 (fmrb_spinel_host.c など) だけで直す。
-  フォークの変更が要るなら、clone `/home/kishima/fmrb/wt/spinel-rebase` の `fmrb-ext` に
+  フォークの変更が要るなら、clone `wt/spinel-rebase` の `fmrb-ext` に
   コミットし (push はしない)、`import_from_fork.rb` でスナップショットを取り直す
   (SPINEL_PIN の更新は親の判断)。フォークの変更が大きくなるなら、止まって案を返す。
 - 生成プログラム (kernel / editor / desktop / gem) の File の使い方 (読み・書き・追記・

@@ -2,7 +2,7 @@
 
 > 状態: 指示 | 更新: 2026-10-19 | asterism 0.8.0 の CLI (`asterism tree` / `objects` / `watch` / `nodes`) は、状態を JSON の 1 行で、メソッドを 1 行に全部、説明文を折り返さずに出すので、人が読みにくい (ユーザが手元の網で試した感想)。端末で見るときの見た目を直し、環境変数の直し (ca139a7、未公開) と一緒に 0.8.1 で出す
 
-前提: asterism (`/home/kishima/fmrb/family-mruby/asterism`、main、0.8.0 の後に ca139a7 (CLI が `ASTERISM_CREDENTIALS` / `ASTERISM_ROUTER` を読む) がある)。`lib/asterism/cli.rb` と `lib/asterism/cli/*.rb` (survey など)、`test/test_cli.rb` (`rake test:cli`)、README「The command line」、CHANGELOG の Unreleased。
+前提: asterism (`asterism`、main、0.8.0 の後に ca139a7 (CLI が `ASTERISM_CREDENTIALS` / `ASTERISM_ROUTER` を読む) がある)。`lib/asterism/cli.rb` と `lib/asterism/cli/*.rb` (survey など)、`test/test_cli.rb` (`rake test:cli`)、README「The command line」、CHANGELOG の Unreleased。
 
 言葉: 文書は常体、「確かめ」ではなく「確認」。コードのコメントと asterism の文書は英語。
 

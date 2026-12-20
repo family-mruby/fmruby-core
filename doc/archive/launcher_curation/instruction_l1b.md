@@ -1,6 +1,6 @@
 # L1b の指示: 本体からストアへ写す道具と、RoboExplorer の手引き
 
-> 対象: サブ (Opus) | 作業場所: family-mruby-apps の worktree /home/kishima/fmrb/wt/apps-l1 (feature/bundled-apps) と、
+> 対象: サブ (Opus) | 作業場所: family-mruby-apps の worktree wt/apps-l1 (feature/bundled-apps) と、
 > fmruby-core は読むだけ (道具の置き場が fmruby-core なら作業ブランチ y8/patchify) | 2026-12-10
 
 ## 目的
@@ -28,7 +28,7 @@
 ## 範囲・止まる条件
 
 - 触ってよい: 上の worktree、fmruby-core の doc/launcher_curation/report/l1b.md、(要れば) flash/app の
-  対象 24 本のコメントだけ。push しない。family-mruby-apps のユーザの checkout (/home/kishima/fmrb/family-mruby-apps) は
+  対象 24 本のコメントだけ。push しない。family-mruby-apps のユーザの checkout (family-mruby-apps) は
   触らない・切り替えない。公開のリポジトリなので非 ASCII のコメントと個人の値 (IP・ホスト名・人の名前) を入れない。
 - 本体のアプリの動きを変える必要が出たら止まる。sim・実機は使わない (ランチャーの別のサブが使う)。
 - コミット: 英文、Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>。

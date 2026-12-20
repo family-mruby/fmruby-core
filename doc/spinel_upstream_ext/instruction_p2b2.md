@@ -15,8 +15,8 @@ develop へのマージは親が検収後に行う。サブはマージも push 
   `/tmp/claude-1000/-home-kishima-fmrb-family-mruby/a0ea00a0-6754-4693-ae2d-f05782a9784d/scratchpad/env_before_p2b2.diff`
   と一致することを確かめる。
 - フォークは kishima/spinel の `fmrb-next` (`0b350247`、push 済み)。clone
-  `/home/kishima/fmrb/wt/spinel-rebase` は読むだけ (修正が要ったら止まる)。
-- `/home/kishima/fmrb/wt/spinel-pr/` (上流 PR のレビュー対応用) は触らない。
+  `wt/spinel-rebase` は読むだけ (修正が要ったら止まる)。
+- `wt/spinel-pr/` (上流 PR のレビュー対応用) は触らない。
 - 実機の操作は MCP の fmrb ツール (serial_start / serial_log / flash / tab5_*) を使う。
   **シリアルはセッションの最初に 1 回開いて開きっぱなし** (Tab5 は開くだけで
   リブートする。ルートの CLAUDE.md と各ツールの説明を先に読む)。
@@ -48,7 +48,7 @@ develop へのマージは親が検収後に行う。サブはマージも push 
 ## T2: 新しいファームを同じ板で測る
 
 1. 作業ブランチ (区画 7M、fmrb-next の取り込み) で TAB5 を `rake clean_all` →
-   `rake build:esp32` (まだ `SPINEL_DIR=/home/kishima/fmrb/wt/spinel-rebase` が必須)。
+   `rake build:esp32` (まだ `SPINEL_DIR=wt/spinel-rebase` が必須)。
 2. **全体書き込み** (区画が変わるので `flash:app` では足りない)。
 3. T1-3 と**同じ手順・同じ待ち時間・同じ操作**で同じ項目を採る。
 4. 期待値: 待機時の内蔵 RAM 空きは静的な差 (P4 で -6,812 バイトの使用 = 空きが

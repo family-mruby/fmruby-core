@@ -18,7 +18,7 @@
 worktree で行う:
 
 ```
-git -C /home/kishima/fmrb/family-mruby/fmruby-core worktree add /home/kishima/fmrb/wt/w1b-core -b wt/w1b develop
+git -C fmruby-core worktree add wt/w1b-core -b wt/w1b develop
 ```
 
 - submodule (components/ の下) は本体の checkout から rsync で写す (`.git` は除く)。`.env`・`config/wifi.toml`・

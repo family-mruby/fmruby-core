@@ -7,7 +7,7 @@
 | 項目 | 値 |
 |---|---|
 | fmruby-core | 作業ブランチ `feature/spinel-upstream` (P2b-1 の続き)。push していない |
-| Spinel | `/home/kishima/fmrb/wt/spinel-rebase` の `fmrb-next`。開始 `88465f2a`、終了 **`0b350247`** (2 本足した。push していない) |
+| Spinel | `wt/spinel-rebase` の `fmrb-next`。開始 `88465f2a`、終了 **`0b350247`** (2 本足した。push していない) |
 | 基準 | P2b-1 の基準の map / size をそのまま使った (develop `ac860133` + `vendor/spinel` `622750c`、同じ手順 `rake clean_all` → `rake build:esp32`)。`$S/../p2b1/base_{s3,p4}/` |
 | 新 | 2 本を取り込んだ後、S3 (`FMRB_HW_TARGET=NARYAv3`) と P4 (`TAB5`) をそれぞれ `rake clean_all` → `rake build:esp32` → `idf.py size` / `size-components` / `size-files` |
 | 生成物 | `$S = /tmp/claude-1000/-home-kishima-fmrb-family-mruby/a0ea00a0-6754-4693-ae2d-f05782a9784d/scratchpad/p2c/`。`new_s3/` `new_p4/` (size と map)、`t1_*.txt` (処置前の棚卸し)、`t6_*.txt` (処置後)、`symdiff.rb` (map の入力節を 1 つずつ突き合わせる道具)、`linux/` (sim のログ)、fork の試験ログ `base_*.log` `new_*.log` |
@@ -602,7 +602,7 @@ storage が動くことの影響:
 
 ## 11. コミット
 
-### fmrb-next (`/home/kishima/fmrb/wt/spinel-rebase`、push していない)
+### fmrb-next (`wt/spinel-rebase`、push していない)
 
 | コミット | 件名 |
 |---|---|
@@ -615,7 +615,7 @@ storage が動くことの影響:
 
 | ファイル | 変更 |
 |---|---|
-| `components/fmrb_spinel_rt/spinel_rt/*` | `import_from_fork.rb /home/kishima/fmrb/wt/spinel-rebase` で `0b350247` を取り直し |
+| `components/fmrb_spinel_rt/spinel_rt/*` | `import_from_fork.rb wt/spinel-rebase` で `0b350247` を取り直し |
 | `components/fmrb_spinel_rt/fmrb_sp_tu_bss.h` | `SP_RT_COLD` を `EXT_RAM_BSS_ATTR` に。`SP_TU_NIL_SLOT` の説明 |
 | `config/partitions_p4.csv` | factory 6M → 7M と注記 |
 | `doc/spinel_upstream_ext/report/p2c.md` | この報告 |
@@ -628,4 +628,4 @@ fmrb の Ruby と C (main/) は変えていない。sdkconfig / sdkconfig.defaul
   `git diff .env` を `env_before_p2b1.diff` と比べて**一致**。コミットに含めていない。
 - 親の未追跡ファイル `doc/spinel_upstream_ext/instruction_pr3.md` には触っていない。
 - build/ は最後に Linux (x86-64)。sim は sim_down 済み。
-- `/home/kishima/fmrb/wt/spinel-pr/` と `~/dev/spinel` には触っていない。
+- `wt/spinel-pr/` と `~/dev/spinel` には触っていない。

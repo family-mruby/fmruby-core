@@ -95,7 +95,7 @@ ESP32 のビルドはしない。
   graphics-audio、`wasm/vendor/`、submodule の変更。
 
 ### 作業場所と git
-- 本体の checkout (`/home/kishima/fmrb/family-mruby/fmruby-core`) で作業する。worktree は作らない
+- 本体の checkout (`fmruby-core`) で作業する。worktree は作らない
   (sim は本体からしか動かない)。親はこの間ビルドと sim に触らない。
 - fmruby-core で `develop` からブランチ `regress-screens-smoke` を切り、そこへコミットする
   (この指示書も最初のコミットに入れる)。直下を変えたら直下でも同じ名前のブランチ。

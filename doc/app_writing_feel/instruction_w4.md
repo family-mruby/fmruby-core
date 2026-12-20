@@ -1,6 +1,6 @@
 # W4 の指示: 3 本を FmrbUI の部品の見た目に合わせる (目安 30 分)
 
-> 対象: サブ (Opus) | 作業場所: fmruby-core の本体 checkout (y8/patchify)。ストアの写しは worktree /home/kishima/fmrb/wt/apps-l1 | 2026-12-11
+> 対象: サブ (Opus) | 作業場所: fmruby-core の本体 checkout (y8/patchify)。ストアの写しは worktree wt/apps-l1 | 2026-12-11
 
 ユーザの決定 (plan.md「W3 の後」): piano (操作盤)・ntsc_color_test (調整ボタン)・robo_explorer (ボタン 1 個) を、FmrbUI の
 Button・Toggle で書き直し、部品の見た目 (枠線・中央寄せ・押している間の反転、Toggle は離した時に反応) にする。見た目が変わるのは

@@ -14,7 +14,7 @@
    - 配布 (rubygems に機種ごとのビルド済みの gem を出す) をどうするかは、後で決める (C2 以降)。
 2. **zenoh-c の版は 1.10.1** (zenoh-pico・zenohd と同じ)。公式のリリースのビルド済みのもの (x86_64 Linux) を、rake の
    タスクで取ってくる。PIN の形は fmruby-core の `ZENOH_PICO_PIN` と同じにする。
-3. **置き場所は新しい独立のリポジトリ** `/home/kishima/fmrb/family-mruby/asterism/`。
+3. **置き場所は新しい独立のリポジトリ** `asterism/`。
    - git init だけで、remote は作らない。親リポジトリの `.gitignore` に足す。fmruby-core と同じ「無視された独立の
      リポジトリ」の形。
    - Asterism と Family mruby は別のプロジェクトなので、CRuby の gem は fmruby-core に置かない。

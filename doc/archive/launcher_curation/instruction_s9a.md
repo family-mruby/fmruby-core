@@ -1,6 +1,6 @@
 # 小さな残り A (道具と文書、sim なし) の指示 (目安 45 分)
 
-> 対象: サブ (Opus) | 作業場所: fmruby-core (y8/patchify)・ルート (launcher/curation)・ストアの worktree /home/kishima/fmrb/wt/apps-l1 | 2026-12-12
+> 対象: サブ (Opus) | 作業場所: fmruby-core (y8/patchify)・ルート (launcher/curation)・ストアの worktree wt/apps-l1 | 2026-12-12
 
 ユーザの指示「小さな残りをやってからリリース」。sim・build-linux/・build/・実機は別のサブが使うので触らない (試験はホストだけ)。
 

@@ -1,6 +1,6 @@
 # S1 の指示: mruby のデスクトップのスタックが深くなる経路を P4-Nano で見つけて浅くする
 
-> 対象: サブ (Opus) | 作業場所: worktree /home/kishima/fmrb/wt/stack-s1 (ブランチ desktop/stack-s1、y8/patchify から) | 2026-12-11
+> 対象: サブ (Opus) | 作業場所: worktree wt/stack-s1 (ブランチ desktop/stack-s1、y8/patchify から) | 2026-12-11
 
 L5d (report/l5d.md) の P4-Nano (NARYAv4) で、mruby のデスクトップのタスクのスタック (16 KB、内蔵 RAM、
 components/fmrb_common/include/fmrb_task_config.h の FMRB_SYSTEM_APP_TASK_STACK_SIZE) の最小の空きが、読み直しを 15 回した後に
@@ -24,7 +24,7 @@ components/fmrb_common/include/fmrb_task_config.h の FMRB_SYSTEM_APP_TASK_STACK
   ほかの端末は触らない。焼き方は CLI の `BUSID=3-2.3.4 rake flash:app_sync` (MCP の flash は端末を選べない。L5d の report)。
   画面の操作は tab5_* (board: "naryav4")、ログは serial_start / serial_log。音を出すアプリは起こさない。
 - **worktree で組む**: 本体の checkout では別のサブ (L5e) が sim でデスクトップを調べていて、デスクトップの Ruby を一時に変えている
-  ことがある。worktree は `git -C /home/kishima/fmrb/family-mruby/fmruby-core worktree add /home/kishima/fmrb/wt/stack-s1 -b desktop/stack-s1 y8/patchify`、
+  ことがある。worktree は `git -C fmruby-core worktree add wt/stack-s1 -b desktop/stack-s1 y8/patchify`、
   submodule は本体から写す (doc/fmrb_basic/reports/b7.md の手順)。.env は本体のを写してよい (git に入れない)。
 - 最後に、直したファームか、直せなかったなら y8/patchify の既定のファームで焼き直して端末を戻す。worktree の build/ は消す。
 

@@ -19,7 +19,7 @@ report は `report/e1.md` (E1 と E2 を 1 つに。節を分ける) へ。
   (`SP_MULTI_CTX`、`sp_reset_tu_statics`、`SP_TU_BSS`) を読んで確かめる。`ESTALLOC_DEBUG` を外して
   (S2c の T2) から出やすくなった理由も確かめる。
 - 直し方を plan.md の候補から選び、理由を report に書いてから直す。フォーク (kishima/spinel の fmrb-ext、
-  clone `/home/kishima/fmrb/wt/spinel-rebase`) の変更が要るなら、そこにコミットして (push しない)
+  clone `wt/spinel-rebase`) の変更が要るなら、そこにコミットして (push しない)
   `import_from_fork.rb` で取り込み直す。SPINEL_PIN の更新は親の判断。変更が大きければ、(1) 同時起動を止める
   手当てを先に入れて、根本の案を返す。
 - 同じ形の問題が、ほかの Spinel アプリ (カーネルは 1 つなので対象外、エディタ、Spinel の gem) で起きうるかも書く。

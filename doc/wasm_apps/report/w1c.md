@@ -1,7 +1,7 @@
 # W1c: イベントの記録の置き場と、ネイティブ版・ブラウザ版の wasm のアプリ (2026-11-15〜16)
 
 > 親: plan.md の段 W1b の残りと決定 20、指示: instruction_w1c.md | 2026-11-15 23:42〜2026-11-16 00:20 (`date`) |
-> worktree `/home/kishima/fmrb/wt/w1c-core` (branch `wt/w1c`、develop 72b2fea8 から)。止まる条件には当たっていない。
+> worktree `wt/w1c-core` (branch `wt/w1c`、develop 72b2fea8 から)。止まる条件には当たっていない。
 
 ## 0. まとめ
 

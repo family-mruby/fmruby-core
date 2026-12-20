@@ -19,7 +19,7 @@
 
 - fmruby-core: 本体の checkout (develop)
 - family-mruby-apps: ユーザの checkout (~/fmrb/family-mruby-apps) は触らない。
-  `git -C ~/fmrb/family-mruby-apps worktree add /home/kishima/fmrb/wt/device-info-apps -b device-info origin/main`
+  `git -C ~/fmrb/family-mruby-apps worktree add wt/device-info-apps -b device-info origin/main`
   で作ってそこで直す。公開リポジトリなのでコメントは ASCII、実在の IP・ホスト名を書かない
 
 ## 止まる条件

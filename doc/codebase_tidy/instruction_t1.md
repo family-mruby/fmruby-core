@@ -5,7 +5,7 @@
 ## やること
 
 1. `super(ev)`: テンプレート (`flash/lib/templates/window.rb`・`fullscreen.rb`)、`flash/app/tool/receiving.app.rb`、skill
-   (`/home/kishima/fmrb/family-mruby/.claude/skills/fmrb-app-new/SKILL.md`) の不要な呼び出しと記述を消す。sig の
+   (`.claude/skills/fmrb-app-new/SKILL.md`) の不要な呼び出しと記述を消す。sig の
    `on_frameless_right_click` の例 (sig/fmrb_app.rbs:431,442 付近) は正しい使い方なので残す。
 2. `draw_window_frame`: テンプレートと skill の不要な呼び出し・記述を消す (アプリ 64 本は T4 で扱うので触らない)。
 3. `clear_time` → `clear_timer`: mruby・Spinel・Python の 3 系統の実装、sig・help、呼んでいるアプリ (timer_test) を変える。

@@ -5,7 +5,7 @@
 
 ## 作るもの
 
-### family-mruby-apps (作業木 /home/kishima/fmrb/wt/apps-reqmin、ブランチ feature/requires-min、main から)
+### family-mruby-apps (作業木 wt/apps-reqmin、ブランチ feature/requires-min、main から)
 - `.app.toml` の `app_requires_min = { id = "x.y.z" }` を読む (tools/manifest.rb)。TOML のインラインテーブルを
   今の読み方が読めるか確かめ、読めなければ足す
 - validate: 版の形、名前が `app_requires` にあること、一覧の依存の `app_version` が下限を満たすこと

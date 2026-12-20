@@ -1,7 +1,7 @@
 # L5s の指示: ストアの「開発中」の印と、参照先の設定 (複数の参照先まで) (目安 90 分)
 
 > 対象: サブ (Opus) | 作業場所: fmruby-core の本体 checkout (y8/patchify)。ストアのリポジトリは worktree
-> /home/kishima/fmrb/wt/apps-l1 (family-mruby-apps、feature/bundled-apps) | 2026-12-11
+> wt/apps-l1 (family-mruby-apps、feature/bundled-apps) | 2026-12-11
 
 plan.md の L5s の項 (決めたこと込み) を実装する。ユーザの決定: 印は `.app.toml`、古いファームでは開発中のアプリが見えてよい
 (一覧のファイルは分けない)、今回は**複数の参照先まで**やる。
@@ -39,6 +39,6 @@ plan.md の L5s の項 (決めたこと込み) を実装する。ユーザの決
 - 既存のアプリ・古いファームのストアが動かなくなる変更 (registry の形を壊す) が要るとき。内蔵 RAM が増えるとき。
   デスクトップの VM プール・Spinel の像が大きく増える (+16 KB を超える) とき。
 - 公開の registry (family-mruby-apps の main) は変えない。worktree のブランチにコミットするだけ。ユーザの checkout
-  /home/kishima/fmrb/family-mruby-apps は触らない。実機・build/ は触らない。
+  family-mruby-apps は触らない。実機・build/ は触らない。
 - コミットは英文、件名 `<種類>(<場所>): <要約>`、Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>。push しない。
   report は report/l5s.md (常体、短く)。終わったら build-linux を既定 (Retro) で作り直し、sim を止める。用語: callback は「コールバック」。

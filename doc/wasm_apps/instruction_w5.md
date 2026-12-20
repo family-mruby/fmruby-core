@@ -8,7 +8,7 @@
 本体の checkout では doc/flash_layout の F0・F1 のサブが sim を使う。この段は worktree で行う:
 
 ```
-git -C /home/kishima/fmrb/family-mruby/fmruby-core worktree add /home/kishima/fmrb/wt/w5-core -b wt/w5 develop
+git -C fmruby-core worktree add wt/w5-core -b wt/w5 develop
 ```
 
 submodule・`.env`・`config/wifi.toml`・`flash_local/`・`hosted/vendor/`・`vendor/` (`vendor/wamr` を含む)・

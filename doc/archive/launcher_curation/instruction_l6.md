@@ -1,6 +1,6 @@
 # L6 の指示: StackChan 系・body_sound・walk_scroller を fmruby-core から外し、ストアへ移す (目安 60 分)
 
-> 対象: サブ (Opus) | 作業場所: fmruby-core の本体 checkout (y8/patchify)。ストアは worktree /home/kishima/fmrb/wt/apps-l1
+> 対象: サブ (Opus) | 作業場所: fmruby-core の本体 checkout (y8/patchify)。ストアは worktree wt/apps-l1
 > (family-mruby-apps、feature/bundled-apps) | 2026-12-11
 
 ユーザの決定 (plan.md の L6): stackchan・stackchan_remote・body_sound・walk_scroller を、初めから入れず、fmruby-core の管理から外し、
@@ -29,6 +29,6 @@
 
 ## 範囲
 
-- 実機・build/ は触らない。ユーザの checkout /home/kishima/fmrb/family-mruby-apps と公開の main は触らない。push しない。
+- 実機・build/ は触らない。ユーザの checkout family-mruby-apps と公開の main は触らない。push しない。
 - コミットは英文、件名 `<種類>(<場所>): <要約>` (消すのは `feat(apps): remove ...`)、Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>。
   report は report/l6.md (常体、短く)。終わったら sim を止める。

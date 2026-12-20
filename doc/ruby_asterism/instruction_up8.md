@@ -3,7 +3,7 @@
 > 状態: 指示 | 更新: 2026-10-19 | asterism 0.8.0 (CLI、MCP、アプリの状態 @status、メタのメソッドの説明、on_app_join/leave、端末での credentials:) を rubygems に公開した (ruby-asterism/asterism main 94c3322)。それを使う 3 つを上げる
 
 前提:
-- asterism 0.8.0 (`/home/kishima/fmrb/family-mruby/asterism`、CHANGELOG の 0.8.0)。asterism-zenoh は 0.4.1 のまま。
+- asterism 0.8.0 (`asterism`、CHANGELOG の 0.8.0)。asterism-zenoh は 0.4.1 のまま。
 - asterism-games 0.16.2: `Gemfile` で `gem "asterism", "0.7.1"` に固定、gemspec は `~> 0.7, >= 0.7.1`。0.7.1 より後の機能 (@status、メソッドの説明、on_app_join) は gem にあれば使う作り。
 - asterism-console 0.3.9: `Gemfile` で、開発は隣の checkout (`path:`)、VPS の image は `ASTERISM_GEMS=rubygems` で `~> 0.7.1`。`Gemfile.lock`。
 - fmruby-core: `lib/upstream/ASTERISM_PIN` (今 2d9ecd4) が端末用の層 picoruby-asterism (asterism の `mrblib/`) を固定。`rake asterism:setup` / `rake setup` で取り込む。lib/ を変えたら `rake clean`、ターゲットの切替は `rake clean_all` (fmruby-core/CLAUDE.md)。

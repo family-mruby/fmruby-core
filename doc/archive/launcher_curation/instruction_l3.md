@@ -11,8 +11,8 @@
 ## やること
 
 1. 名指しの洗い出し: fmruby-core (tools/regress の sim_run・install・live・fixtures・size、test/、doc/regression/usage.md、
-   ほかの doc、sig、/usr/share/doc)、リポジトリ直下 (/home/kishima/fmrb/family-mruby の tools/・doc/。作業ブランチ
-   launcher/curation が checkout されている)、family-mruby-sdk (/home/kishima/fmrb/ の下にあれば。getting_started などが
+   ほかの doc、sig、/usr/share/doc)、リポジトリ直下 (family-mruby の tools/・doc/。作業ブランチ
+   launcher/curation が checkout されている)、family-mruby-sdk ( の下にあれば。getting_started などが
    パスで起こす)、サイト (tmp/family-mruby.github.io、default_apps など) を grep で一覧にする。
 2. 回帰の道具の付け替え: hello を的にしている場面は、同じ確かめができる別のアプリ (同じ言語のツアー) に付け替える。
    付け替えで確かめる中身が変わるなら (例: install の大きさ、wasm の起動の速さ) report に書く。

@@ -19,7 +19,7 @@ report は `report/pr1.md` へ。**PR・Issue の作成と push はしない** (
 
 ## 作業場所と触ってよい範囲
 
-- 専用の clone を `/home/kishima/fmrb/wt/spinel-pr/` に作る
+- 専用の clone を `wt/spinel-pr/` に作る
   (`git clone https://github.com/matz/spinel.git`、基点は `01521b1e`)。
   **`~/dev/spinel` は使わない** (P1 がそのバイナリを読んでいる)。
   フォークは `fmruby-core/vendor/spinel` から `git fetch` して読むだけ。

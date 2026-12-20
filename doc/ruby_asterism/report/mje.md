@@ -2,7 +2,7 @@
 
 > 状態: 完了 (検収待ち) | 更新: 2026-10-15 | riichi_engine の Fork の品質作業 (0.1.1.fmrb3、`fmrb` は 2f12d04) と、そのゲームホスト (asterism-games) と卓のアプリへの組み込み (最後の章)。新しいルールの鍵 (途中流局 3 種・流し満貫・包・明槓の槓ドラの後乗り・ダブル役満・テンパイ止め) を雀魂の既定でゲームホストに入れ、待ち合わせのルールの欄に 4 項目を足し、局の結果と終局の画面に流し満貫・途中流局の名前・包・ダブル役満・終局の理由を出した
 
-対象は riichi_engine の Fork（`/home/kishima/fmrb/family-mruby/riichi_engine`）。push・tag・PR は行っていない。
+対象は riichi_engine の Fork（`riichi_engine`）。push・tag・PR は行っていない。
 各修正・機能は `main`（上流 0.1.0）から（または依存するブランチから）切った 1 ブランチ 1 件で、spec を持ち、
 すべてを `fmrb` に merge した。`fmrb` の版は 0.1.1.fmrb3。ルールのキーはどれも、既定値で 0.1.0 の動きを保つ。
 

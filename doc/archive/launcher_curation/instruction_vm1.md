@@ -1,6 +1,6 @@
 # VM1 の指示: mruby の VM の MRB_FLATTEN を外したときの速さを P4-Nano で測る
 
-> 対象: サブ (Opus) | 作業場所: worktree /home/kishima/fmrb/wt/stack-s1、ブランチ vm/flatten-b (y8/patchify から) | 2026-12-11
+> 対象: サブ (Opus) | 作業場所: worktree wt/stack-s1、ブランチ vm/flatten-b (y8/patchify から) | 2026-12-11
 
 S1b (report/s1b.md 6 章・別案 B) で、12-08 の mruby の追従で `mrb_vm_exec` のフレームが 2,704 → 3,728 B に増えた主因は、上流が
 vm.c で `MRB_FLATTEN` (`__attribute__((flatten))`) を `mrb_vm_exec` に戻したこと、と分かった。空にすると 2,688 B・.text −11.5 KB。

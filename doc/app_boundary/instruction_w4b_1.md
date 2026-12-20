@@ -8,7 +8,7 @@
 本体の checkout では別のサブ (doc/boot_splash の B2、sim を使う) が動いている。**この段は worktree で行う**:
 
 ```
-git -C /home/kishima/fmrb/family-mruby/fmruby-core worktree add /home/kishima/fmrb/wt/w4b1-core -b wt/w4b1 develop
+git -C fmruby-core worktree add wt/w4b1-core -b wt/w4b1 develop
 ```
 
 - 作業・ビルド・コミットはすべて worktree の中 (`wt/w4b1` ブランチ)。本体の checkout・build/・sim・docker の

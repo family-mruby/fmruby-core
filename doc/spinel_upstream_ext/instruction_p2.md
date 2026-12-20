@@ -36,10 +36,10 @@ P2 は 2 つに分ける。**P2a (この指示書) はフォークのリポジ�
 
 ## 作業場所と触ってよい範囲
 
-- 専用の clone `/home/kishima/fmrb/wt/spinel-rebase/` を作る
+- 専用の clone `wt/spinel-rebase/` を作る
   (`git clone https://github.com/matz/spinel.git`、フォークは
   `fmruby-core/vendor/spinel` から `git fetch` で `fmrb-dev` を取る)。
-  `~/dev/spinel`、`vendor/spinel`、`/home/kishima/fmrb/wt/spinel-pr/`
+  `~/dev/spinel`、`vendor/spinel`、`wt/spinel-pr/`
   (PR1 が作業中) は**触らない** (読むのはよい)。
 - clone の中ではコミットしてよい。**push はしない**
   (`kishima/spinel` への push はユーザの指示を待つ)。

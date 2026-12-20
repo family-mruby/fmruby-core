@@ -1,7 +1,7 @@
 # W3 の指示: 手で書いた当たり判定を FmrbUI に置き換える (目安 60 分)
 
 > 対象: サブ (Opus) | 作業場所: fmruby-core の本体 checkout (y8/patchify)。ストアの写しは worktree
-> /home/kishima/fmrb/wt/apps-l1 (feature/bundled-apps) | 2026-12-11
+> wt/apps-l1 (feature/bundled-apps) | 2026-12-11
 
 plan.md の方針 2。手で当たり判定を書いている 15 本 (stackchan_remote・avatar・led_matrix・ntsc_color_test・robo_explorer・
 last_words・pub_demo・stackchan・dbg_sample・hello_store・paint_pad・area512_runner・weather・encoder8・piano) のうち、
@@ -21,6 +21,6 @@ last_words・pub_demo・stackchan・dbg_sample・hello_store・paint_pad・area5
 ## 範囲
 
 - 実機・build/ は触らない (別のサブが P4-Nano を使う)。土台 (picoruby-fmrb-app) は変えない。FmrbUI に足しが要るなら止まって返す。
-- ユーザの checkout /home/kishima/fmrb/family-mruby-apps は触らない。
+- ユーザの checkout family-mruby-apps は触らない。
 - コミットは英文、件名 `<種類>(<場所>): <要約>`、Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>。push しない。
   report は report/w3.md (常体、短く)。終わったら build-linux を既定 (Retro) で作り直し、sim を止める。用語: callback は「コールバック」。

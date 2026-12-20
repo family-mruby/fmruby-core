@@ -41,7 +41,7 @@
 - `rake regress` (ホストの試験と描画の記録。sim の画面が変わるならその基準の更新は
   別コミット)、`rake regress:wl` (コンポジタ。pixman で「画面...」が出ないこと、sharp の既定で
   今と変わらないこと)。
-- GPD: パスワード無しの apt (`sudo -n apt install -y /home/kishima/fm-deb/fm.deb`) で入れ、
+- GPD: パスワード無しの apt (`sudo -n apt install -y ~/fm-deb/fm.deb`) で入れ、
   制御のソケット (`comp crt`) で値が変わったこと、保存した値がセッションをやり直しても
   残ることを確かめる。ログインし直しと見た目はユーザ。
 

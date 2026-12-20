@@ -16,7 +16,7 @@ plan.md の「作るもの」全部。先に未確定事項 2 つを読んで決
 
 - fmruby-core: 本体の checkout (develop)。ほかに誰もビルドしない
 - **family-mruby-apps はユーザの checkout (~/fmrb/family-mruby-apps) を触らない** (作業中の変更がある)。
-  `git -C ~/fmrb/family-mruby-apps worktree add /home/kishima/fmrb/wt/store-pictures-apps -b store-pictures origin/main`
+  `git -C ~/fmrb/family-mruby-apps worktree add wt/store-pictures-apps -b store-pictures origin/main`
   で作り、そこで直してコミットする。終わったら worktree は残してよい (親が main へ入れる)
 
 ## 止まる条件

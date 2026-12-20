@@ -1,7 +1,7 @@
 # W5b: SDK に Rust と Zig を足す (生成のつなぎ・手書きの層・hello と tour)、0.x の版の付け方 (2026-11-16)
 
 > 親: plan.md の決定 1・13・20・22 と report/w5.md の 8 章 | 指示: 親からの依頼 (と途中の追加 1 つ: 0.x の版の付け方) |
-> 2026-11-16 02:06〜02:35 (`date`) | worktree `/home/kishima/fmrb/wt/rz-core` (branch `wt/rz`、`wt/w5` から) と
+> 2026-11-16 02:06〜02:35 (`date`) | worktree `wt/rz-core` (branch `wt/rz`、`wt/w5` から) と
 > family-mruby-sdk (main、ローカルのコミットだけ)。止まる条件には当たっていない (保留は 7 章)。
 
 ## 0. まとめ

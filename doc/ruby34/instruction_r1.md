@@ -15,7 +15,7 @@
 
 ## 2. 全部のリポジトリの試験を 3.4 で (R1 の後半)
 
-場所は本体の checkout (`/home/kishima/fmrb/family-mruby/<リポ>`)。各リポジトリの README・Rakefile・CI の設定 (`.github/workflows`) から試験の流し方を読み、3.4 で流す。落ちたら直す (3.4 の変更点は plan.md の「3.4 で気をつける変更」)。
+場所は本体の checkout (`<リポ>`)。各リポジトリの README・Rakefile・CI の設定 (`.github/workflows`) から試験の流し方を読み、3.4 で流す。落ちたら直す (3.4 の変更点は plan.md の「3.4 で気をつける変更」)。
 
 | リポジトリ | 少なくとも流すもの |
 |---|---|

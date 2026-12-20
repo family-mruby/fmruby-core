@@ -24,7 +24,7 @@ esptool の chip_id で `Chip is ESP32-S3 (QFN56) (revision v0.2)` を確かめ�
 `fmrb_remote_usb.rb run` が capture を止めて再開する)、デスクトップが上がるとシェルが開く。終わってから元の中身に戻した
 (md5 efb5cb6b… で確認、次の起動で `startup_app = ""`)。
 
-3.5.1 は v3.5.1 のタグから一時の worktree (/home/kishima/fmrb/wt/sh3-351) で、今と同じ構成 (`FMRB_HW_TARGET=NARYAv3`、
+3.5.1 は v3.5.1 のタグから一時の worktree (wt/sh3-351) で、今と同じ構成 (`FMRB_HW_TARGET=NARYAv3`、
 build/fmrb_build_options.json が同じ) で組んだ。終わってから worktree と build/ は消した。
 
 測り方は 2 つ。
@@ -159,4 +159,4 @@ mruby-task は例外を Task の結果 (t->result) に入れるだけで何も�
 - ログ: fmruby-core/tmp/sh3/ (gitignore): head_idle.log (今の A)・head_diag.log (今の B)・v351_diag.log (3.5.1 の B)・
   fix_diag.log (直した後の B)・final_idle.log (最終の A)・diag.patch (計測の一時の差分)・sc_shell.toml / sc_orig.toml。
 - USB ホスト PC の作業場所に送ったファイル (fmrb_serial_fs.rb・設定の 2 つ) は消した。
-- 一時の worktree /home/kishima/fmrb/wt/sh3-351 と build/ は消した。/home/kishima/fmrb/wt/stack-s1 には触っていない。
+- 一時の worktree wt/sh3-351 と build/ は消した。wt/stack-s1 には触っていない。

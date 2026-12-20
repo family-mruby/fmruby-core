@@ -16,7 +16,7 @@ fmruby-core のビルドや firmware への組み込みは一切行わない。
 
 ## 前提知識
 
-- Spinel は `/home/kishima/fmrb/family-mruby/tmp/spinel` にある。
+- Spinel は `tmp/spinel` にある。
   README.md、docs/limitations.md、docs/FFI.md を読むこと。
   使い方: `./spinel app.rb` (実行ファイル生成) / `-c` (C 生成のみ) /
   `-E app.rb` (コンパイルして即実行)。テストは CRuby を oracle とした
@@ -39,7 +39,7 @@ fmruby-core のビルドや firmware への組み込みは一切行わない。
 
 ### T0-1: Spinel のビルドと現状確認 (半日)
 
-1. `cd /home/kishima/fmrb/family-mruby/tmp/spinel && make deps && make`。
+1. `cd tmp/spinel && make deps && make`。
 2. `make test` を実行し、パス数を記録 (基準値: 1,744 本)。
 3. `./spinel -e 'puts 42'` で動作確認。
 4. 失敗がある場合は環境要因 (cc、prism 取得) かを切り分け、レポートに記録。

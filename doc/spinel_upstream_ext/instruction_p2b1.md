@@ -10,11 +10,11 @@ fmrb に取り込み、sim で動作を確かめ、ESP32 のビルドサイズ�
 
 ## 決定事項 (親、2026-09-26)
 
-- 参照先は clone `/home/kishima/fmrb/wt/spinel-rebase/` の `fmrb-next`
-  (`b259d0a3`、未 push)。`SPINEL_DIR=/home/kishima/fmrb/wt/spinel-rebase` で
+- 参照先は clone `wt/spinel-rebase/` の `fmrb-next`
+  (`b259d0a3`、未 push)。`SPINEL_DIR=wt/spinel-rebase` で
   rake に渡す (Rakefile の最優先の経路)。`vendor/spinel` は触らない。
 - `components/fmrb_spinel_rt/spinel_rt` のスナップショットは
-  `ruby components/fmrb_spinel_rt/import_from_fork.rb /home/kishima/fmrb/wt/spinel-rebase`
+  `ruby components/fmrb_spinel_rt/import_from_fork.rb wt/spinel-rebase`
   で取り直す。SPINEL_PIN は push 前なので**まだ変えない** (`rake spinel:gen` が
   出す食い違いの警告は想定内として report に書く)。
 - **標準構成** (`.env` の今の値: kernel=spinel、editor=spinel、desktop=mruby) で検証する。
@@ -37,7 +37,7 @@ fmrb に取り込み、sim で動作を確かめ、ESP32 のビルドサイズ�
 - `fmrb-next` の clone でコミットしてよいのは、ESP newlib でのコンパイルに
   要る修正だけ (fopencookie、`sys/poll.h` など)。push はしない。
 - 実機への書き込み (flash) はしない。シリアルも開かない。
-- `/home/kishima/fmrb/wt/spinel-pr/` (PR2 が作業中) と `~/dev/spinel` は触らない。
+- `wt/spinel-pr/` (PR2 が作業中) と `~/dev/spinel` は触らない。
 
 ## T1: 基準を先に測る (同じコミットで比べるため)
 

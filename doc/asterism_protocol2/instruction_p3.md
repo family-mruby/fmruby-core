@@ -11,7 +11,7 @@ P3 は 3 つに分ける。**P3a と P3b は別のサブが並べて進め、P3c
 
 ## 共通
 
-- 手元の checkout をつなぐ: asterism は `/home/kishima/fmrb/family-mruby/asterism`、picoruby-asterism-zenoh は隣の checkout。
+- 手元の checkout をつなぐ: asterism は `asterism`、picoruby-asterism-zenoh は隣の checkout。
   使う側の Gemfile が rubygems の版を指しているときは、**開発中だけ手元を指す方法** (環境変数で path に切り替える Gemfile の分岐など) を
   選び、その方法と、P4 で版を上げたときにどう戻すかを report に書く。手元の絶対パスをコミットしない。
 - 値を流しているところは `Asterism.publish` / `topic.put` に、受けているところは `Asterism.subscribe { |v, info| }` に。

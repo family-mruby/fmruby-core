@@ -15,7 +15,7 @@ sig を知識のバンドルとして LLM に渡すので、(1) 足した範囲�
    - 前: fmruby-core の `c6d0fbd8` (sig を足す前。VPS で動いている版の sources)。
    - 後: fmruby-core の手元の `develop` (未 push。**GitHub からは取れない**ので、a6b.md 5 章と同じく手元の写し
      (scratchpad に `git clone --bare` した物) を `sources` の取り先にする)。
-   - asterism-tutor は `/home/kishima/fmrb/family-mruby/asterism-tutor` の main (0.3.1)。**変えない**。
+   - asterism-tutor は `asterism-tutor` の main (0.3.1)。**変えない**。
    - LLM は anthropic、既定のモデル。1 日の上限は 0.5 ドル。鍵は `~/asterism_keys/api/tutor_anthropic_api_key` を
      **環境変数で渡すだけ** (ファイル・記録・報告・コミットに書かない。中身を表示しない)。
 2. **決まった頼み 10 個**を、前と後に 1 回ずつ流す (`test/sender.rb`。mode は作る頼み)。足した範囲に当たるように:

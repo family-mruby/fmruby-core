@@ -15,7 +15,7 @@
    大きさ (アプリのディレクトリの合計。画像・音を含む。`du -b`)、どの機種に入るか、
    ほかから使われているか (ツアー・help・サンプル・回帰の道具 test/regress や tools/regress の場面、
    checkpoint の場面、ドキュメント・サイトが名指ししているか。grep で)、ストア (family-mruby-apps の
-   main。/home/kishima/fmrb/family-mruby/family-mruby-apps にあれば読む、無ければ gh で) に既にあるか。
+   main。family-mruby-apps にあれば読む、無ければ gh で) に既にあるか。
 3. 判定の案: 残す / ストアへ / 迷う。理由を 1 行。初めての人に要るもの (Launcher・Editor・Shell・
    File Manager・設定・help の入口) と、回帰の道具が使うものは「残す」寄り。回帰の道具が使うが
    人には要らないものは、試験用 (tests_push で送る形、doc/flash_layout F1) に移せるかを書く。

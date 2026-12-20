@@ -35,6 +35,6 @@ lib/upstream/mruby-ro-data-esp32/ro_data.c (アプリのイメージの `_rodata
 - 端末: S3 (3-2.3.2) と P4-Nano (3-2.3.4) だけ。焼く前に毎回 busid とチップを確かめる。storage は焼かない (app_only)。
   S3 の /etc/system_conf.toml を変えたら元に戻す (md5 efb5cb6b)。S3 の capture は動いている (serial_log で読む)。
 - 止まる: 壊れる経路が見つかった (直さずに戻る)、内蔵 RAM が増える、端末が上がらない、画面の操作が要る、仕様が変わる直しが要る。
-- 別のサブが worktree /home/kishima/fmrb/wt/stack-s1 を使うことがある。触らない。
+- 別のサブが worktree wt/stack-s1 を使うことがある。触らない。
 - コミット: 英文、Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>。push しない。report は report/ro1.md (常体)。
   用語: callback は「コールバック」。最後に S3 と P4-Nano を y8/patchify の HEAD (計測なし) にしておく。

@@ -297,7 +297,7 @@ zsh はこの環境に無いので動かしていない (台本は書いて READ
 
 ## 6. 0.9.0 の gem
 
-- `rake gem` で `/home/kishima/fmrb/family-mruby/asterism/pkg/asterism-0.9.0.gem` (162816 バイト、`lib/asterism/cli/complete.rb`・`hz.rb`・`nouns.rb` を含む) を作った。`pkg/asterism-0.8.1.gem` は消した。公開はしていない (`gem push` は親からユーザに依頼)。
+- `rake gem` で `asterism/pkg/asterism-0.9.0.gem` (162816 バイト、`lib/asterism/cli/complete.rb`・`hz.rb`・`nouns.rb` を含む) を作った。`pkg/asterism-0.8.1.gem` は消した。公開はしていない (`gem push` は親からユーザに依頼)。
 - コミット: asterism main の 9eca444「asterism 0.9.0: the command line's commands as a noun and a verb」(CHANGELOG / README / Rakefile / cli.rb / cli/complete.rb / cli/hz.rb / cli/nouns.rb / cli/survey.rb / version.rb / test_cli.rb)。push・タグなし。差分に実在の値 (127.0.0.1・192.0.2.x 以外のアドレス、ドメイン、実在のノード名、鍵) が無いことを確認した。
 - asterism-games の Gemfile は触っていない。
 

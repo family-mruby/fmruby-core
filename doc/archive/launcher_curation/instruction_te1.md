@@ -1,6 +1,6 @@
 # TE1 の指示: mruby のアプリの Task が例外で終わったときに、土台で知らせる
 
-> 対象: サブ (Opus) | 作業場所: worktree /home/kishima/fmrb/wt/stack-s1、ブランチ app/task-error (y8/patchify から) | 2026-12-11
+> 対象: サブ (Opus) | 作業場所: worktree wt/stack-s1、ブランチ app/task-error (y8/patchify から) | 2026-12-11
 
 SH3 (report/sh3.md 6 章) で、mruby のアプリの Task (mruby-task) が例外 (NoMemoryError など StandardError 以外も) で終わると、
 例外は Task の結果に入るだけで何も出ず、アプリは黙って応えなくなると分かった (シェルだけは b552d55c で Ruby の中で直した)。

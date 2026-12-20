@@ -87,7 +87,7 @@ lib/asterism_games/board.rb    board/{remote,table}.rb                         �
 | 3 | 手元で同じ docker build が通る、workflow の書式の検査 | `docker build -f deploy/vps/Dockerfile --build-arg GAMES_VERSION=0.12.0 .` が通った (image の中で麻雀・オセロ・ボードが登録され、版 0.12.0)。actionlint 1.7.7 (docker の `rhysd/actionlint`、中の shellcheck で run の部分も検査) で指摘なし。update.sh は shellcheck で警告 1 つ (`cd` の失敗) を直した。残る info は前からの書き方 (`$GIT` を引用符なしで使う: `sudo git` を許すためわざと) |
 | 4 | compose で ghcr の名前で起こせる形と、手元で作る道の両方が healthy まで | 両方 healthy。(a) 作った image に `ghcr.io/ruby-asterism/asterism-games:0.12.0-gs7` を付け、`GAMES_VERSION=0.12.0-gs7` だけの env で `docker compose up -d` (build なし) → healthy、status は `asterism-games 0.12.0 ... idle`、部屋の卓に mahjong1・othello1・board1。(b) `GAMES_IMAGE=asterism-games-gs7` で `-f docker-compose.yml -f docker-compose.build.yml build` → `up -d` → healthy、image `asterism-games-gs7:0.12.0`。console の volume と network の代わりに `gs7test_rooms`・`gs7test_router` を作り、project 名 `gs7-games` で動かした。`update.sh --dry-run` (pull と `--build` の両方) の手順の表示も確かめた |
 
-後片付け: 作った container・volume (`gs7-games_state`・`gs7test_rooms`)・network (`gs7test_router`)・image (`*gs7*`、検査に取った `rhysd/actionlint:1.7.7`・`koalaman/shellcheck:v0.10.0`) を名前で消した。前からある image (`asterism-games:<commit>` など) と、名前に `api` を含む container・image、`/home/kishima/fmrb/wt/` の worktree には触っていない。prune はしていない。
+後片付け: 作った container・volume (`gs7-games_state`・`gs7test_rooms`)・network (`gs7test_router`)・image (`*gs7*`、検査に取った `rhysd/actionlint:1.7.7`・`koalaman/shellcheck:v0.10.0`) を名前で消した。前からある image (`asterism-games:<commit>` など) と、名前に `api` を含む container・image、`wt/` の worktree には触っていない。prune はしていない。
 
 ## 6. 残ったこと (ユーザがすること)
 
@@ -99,5 +99,5 @@ lib/asterism_games/board.rb    board/{remote,table}.rb                         �
 
 ## 7. 気づいたこと
 
-- 本物の API の確かめ (`/home/kishima/fmrb/wt/games-api`) は `lib/asterism_games/mahjong` の古い配置で動いている。そちらの worktree を main に合わせるときは、麻雀の場所が `app/` に変わったことに注意 (bin から起こす限りは何もしなくてよい。`ruby -Ilib -e 'require "asterism_games/mahjong"'` のように直接読む道は `-Iapp` が要る)。
+- 本物の API の確かめ (`wt/games-api`) は `lib/asterism_games/mahjong` の古い配置で動いている。そちらの worktree を main に合わせるときは、麻雀の場所が `app/` に変わったことに注意 (bin から起こす限りは何もしなくてよい。`ruby -Ilib -e 'require "asterism_games/mahjong"'` のように直接読む道は `-Iapp` が要る)。
 - 設定ファイルなしのときの卓は「最初のゲームの卓」のまま変えていない。gem だけの人にオセロとボードの両方を出すには設定が要る (README に 8 行の例)。「登録された全ゲームの最初の卓」を既定にする案もあるが、リポジトリの既定 (mahjong1・mahjong2) が変わるので入れなかった。

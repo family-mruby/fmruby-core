@@ -18,7 +18,7 @@ P2b-1 の実測 (同じコミットの基準との差): DIRAM が S3 +54,048 / P
 
 - fmruby-core の本体 checkout、作業ブランチ `feature/spinel-upstream` (P2b-1 の続き)。
   コミットしてよい。develop へのマージと push はしない。
-- フォークの変更は clone `/home/kishima/fmrb/wt/spinel-rebase/` の `fmrb-next`
+- フォークの変更は clone `wt/spinel-rebase/` の `fmrb-next`
   にコミットする (push はしない)。取り込みは P2b-1 と同じ
   (`SPINEL_DIR`、`import_from_fork.rb`)。
 - `.env` はユーザの未コミットの変更 (TAB5 向け) を保ち、コミットに含めない。
@@ -27,7 +27,7 @@ P2b-1 の実測 (同じコミットの基準との差): DIRAM が S3 +54,048 / P
   `/tmp/claude-1000/-home-kishima-fmrb-family-mruby/a0ea00a0-6754-4693-ae2d-f05782a9784d/scratchpad/env_before_p2b1.diff`
   と一致することを確かめる。
 - 実機への書き込みとシリアルは禁止 (実機の確認は P2b-2)。
-- `/home/kishima/fmrb/wt/spinel-pr/` と `~/dev/spinel` は触らない。
+- `wt/spinel-pr/` と `~/dev/spinel` は触らない。
 - sdkconfig / sdkconfig.defaults は編集禁止 (fmruby-core/CLAUDE.md)。必要なら提案として report に書く。
   パーティション表 (`config/partitions_*.csv`) は編集してよい。
 

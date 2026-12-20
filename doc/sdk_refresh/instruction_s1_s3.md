@@ -2,7 +2,7 @@
 
 先に読む: `doc/sdk_refresh/plan.md`、`report/s0.md` (S0 の後に始める)、SDK の `docs/maintaining.md` (生成・版・配布の正)、
 `docs/tour.md`、`README.md`、`doc/app_uart/plan.md` (UART の API の決め)、`doc/wasm_apps/plan.md`。
-SDK は `/home/kishima/fmrb/family-mruby/family-mruby-sdk` (branch main、origin と同じ、タグはまだ 1 つも無い)。
+SDK は `family-mruby-sdk` (branch main、origin と同じ、タグはまだ 1 つも無い)。
 
 ## 0. 今の SDK (調べた結果)
 

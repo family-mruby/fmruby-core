@@ -12,7 +12,7 @@
 ### T1-1: フォークの利用準備 (Phase 0 でほぼ消化済み)
 
 fork の作業チェックアウトは
-`/home/kishima/fmrb/family-mruby/tmp/spinel`
+`tmp/spinel`
 (origin = git@github.com:kishima/spinel.git、upstream 元 = matz/spinel)。
 作業ブランチ `fmrb-dev`、upstream remote は設定済み。Phase 0 で汎用バグ
 修正 5 件 (318f4a7b, 56394f2d, 7b820768, a8c3c201, d9e363ed) が

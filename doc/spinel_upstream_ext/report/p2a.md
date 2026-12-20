@@ -6,7 +6,7 @@
 
 | 項目 | 値 |
 |---|---|
-| 作業 clone | `/home/kishima/fmrb/wt/spinel-rebase/` (`git clone https://github.com/matz/spinel.git`)。フォークは `fmruby-core/vendor/spinel` から `git fetch` した `fmrb-dev` = `622750c` をローカルの `fork` ブランチに置いた |
+| 作業 clone | `wt/spinel-rebase/` (`git clone https://github.com/matz/spinel.git`)。フォークは `fmruby-core/vendor/spinel` から `git fetch` した `fmrb-dev` = `622750c` をローカルの `fork` ブランチに置いた |
 | 新ブランチ | `fmrb-next` = 上流 `01521b1e` + 43 本 (最終 `b259d0a3`)。**push していない** |
 | 基点の比較用 | 同じ clone の worktree に `01521b1e` を置いてビルド (`$S/base`) |
 | ツールチェーン | `cc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0`、`ruby 3.2.6`、24 CPU (作業中の負荷平均 20-35) |
@@ -498,7 +498,7 @@ runtime (fiber / sched / net / crypto を除く全 .c の合計、フォーク �
 
 ## 後片付け
 
-- clone `/home/kishima/fmrb/wt/spinel-rebase/` は `fmrb-next` をチェックアウトした状態。
+- clone `wt/spinel-rebase/` は `fmrb-next` をチェックアウトした状態。
   補助ブランチ `fork` `p2a-carried` `p2a-final` と worktree 3 つ (`$S/base` `$S/wt_carried`
   `$S/wt_final`) が残っている。worktree は `git worktree remove` で消せる。
 - fmruby-core に書いたのはこの報告だけ。

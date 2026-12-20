@@ -84,8 +84,8 @@ WAMR の設定: インタプリタは classic、AOT・JIT・WASI・スレッド�
 
 ## 触ってよい範囲
 
-- 作業場所は worktree `/home/kishima/fmrb/wt/wasm_apps-core` (ブランチ `wt/wasm_apps`)。
-  **本体の checkout (`/home/kishima/fmrb/family-mruby/`) には書かない。** そこでは別の実装が
+- 作業場所は worktree `wt/wasm_apps-core` (ブランチ `wt/wasm_apps`)。
+  **本体の checkout (``) には書かない。** そこでは別の実装が
   進んでいる。ビルドも sim も本体の checkout では動かさない。
 - worktree の中で触ってよいのは次だけ:
   - `tools/wamr_poc/` (新規)

@@ -32,7 +32,7 @@
 
 ## 作業場所
 
-- clone `/home/kishima/fmrb/wt/spinel-pr/`。最初に `git fetch origin` し、
+- clone `wt/spinel-pr/`。最初に `git fetch origin` し、
   **その時点の origin/master を新しい基点として固定**して report に書く
   (親の確認時点では `9fb2cf02`)。
 - 各ブランチを新しい基点へ載せ替える (rebase)。衝突したら今の上流の構造に
@@ -43,7 +43,7 @@
   出さない** (report に「上流で解消 (commit)」と書く)。
 - ビルドや試験のために worktree を作ったら、最後に消す (ブランチは残す)。
 - fmruby-core に書いてよいのは `report/pr3.md` だけ。台帳は編集しない。
-- `~/dev/spinel`、`/home/kishima/fmrb/wt/spinel-rebase/`、fmruby の本体
+- `~/dev/spinel`、`wt/spinel-rebase/`、fmruby の本体
   checkout (P2c が作業中)・build/・sim・実機は触らない。
 
 ## 各ブランチですること

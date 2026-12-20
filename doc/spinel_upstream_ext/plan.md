@@ -284,7 +284,7 @@ P1 で確定したこと (report/p1.md、試作は tools/spinel_ext_poc/):
   実機で測ってから決める (F-8)。
 - 撤回: 「.data の増加は凍結リテラルだけ」。Integer 定数の分もある (P-11)。
 
-P2a で確定したこと (report/p2a.md、clone `/home/kishima/fmrb/wt/spinel-rebase/`
+P2a で確定したこと (report/p2a.md、clone `wt/spinel-rebase/`
 の `fmrb-next` = `01521b1e` + 43 本、未 push):
 
 - 案 A で 33 本を載せ直し (`8a298cb` は上流で空になり落ちた)、新規 10 本

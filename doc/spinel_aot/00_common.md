@@ -38,7 +38,7 @@ C 化するプロジェクトの、実装担当 AI 向け指示書である。
 
 ## リポジトリと主要パス
 
-- fmruby-core: `/home/kishima/fmrb/family-mruby/fmruby-core` (このリポジトリ)
+- fmruby-core: `fmruby-core` (このリポジトリ)
   - PreBuild Ruby: `main/ruby/kernel/` (カーネル ~1,160 行、
     system_desktop.app.rb + system_desktop/ mixin ~4,200 行)、
     `main/ruby/default_app/` (shell / editor 等)
@@ -50,7 +50,7 @@ C 化するプロジェクトの、実装担当 AI 向け指示書である。
     (ビルド時に picoruby サブモジュールへコピーされる。
     例: `lib/gems/picoruby-fmrb-kernel/ports/esp32/kernel.c` の `_spin`)
   - タスク/PID 構成: `components/fmrb_common/include/fmrb_task_config.h`
-- Spinel フォーク: `/home/kishima/fmrb/family-mruby/tmp/spinel`
+- Spinel フォーク: `tmp/spinel`
   (origin = kishima/spinel、フォーク元 = matz/spinel)。**改修可能**。
   改修は作業ブランチ `fmrb-dev` (master から作成、無ければ最初に作る) に
   コミットする。master は upstream 追従用に保ち、直接コミットしない。

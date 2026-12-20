@@ -234,7 +234,7 @@ MCP も前と後の server に同じ JSON-RPC を送って比べた: tools/list 
 
 ## 6. 0.10.0 の gem
 
-- `rake gem` で `/home/kishima/fmrb/family-mruby/asterism/pkg/asterism-0.10.0.gem` (168960 バイト、`lib/asterism/cli/values.rb` を含む) を作った。公開はしていない (`gem push` は親からユーザに依頼)。`pkg/asterism-0.9.0.gem` (公開済み) は残した。
+- `rake gem` で `asterism/pkg/asterism-0.10.0.gem` (168960 バイト、`lib/asterism/cli/values.rb` を含む) を作った。公開はしていない (`gem push` は親からユーザに依頼)。`pkg/asterism-0.9.0.gem` (公開済み) は残した。
 - コミット: asterism main の 2a039b8「asterism 0.10.0: the values the applications put, from MCP and the command line」(CHANGELOG / README / cli.rb / cli/complete.rb / cli/mcp.rb / cli/nouns.rb / cli/values.rb / version.rb / test_cli.rb)。push・タグなし。`git commit -a` は使っていない。差分に実在の値 (127.0.0.1・192.0.2.x 以外のアドレス、ドメイン、実在のノード名、鍵、ホームのパス) が無いことを確認した。
 
 ## 7. 確認できていないこと・止まる条件

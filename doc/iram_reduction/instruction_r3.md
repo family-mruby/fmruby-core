@@ -47,7 +47,7 @@ report/r1.md 3 章の「PSRAM 候補 (未)」: `g_put_cache` (ble_task)、`s_syn
 report/r1.md 7 章の案: Spinel の生成 C の `cst_*` / `pool_count` / `pool_max`
 (3 機種とも約 689 B、173 個)。
 
-- フォークの変更が要る。clone `/home/kishima/fmrb/wt/spinel-rebase` の `fmrb-ext` に
+- フォークの変更が要る。clone `wt/spinel-rebase` の `fmrb-ext` に
   コミットし (push はしない)、`import_from_fork.rb` でスナップショットを取り直す
   (SPINEL_PIN の更新は親の判断。report に新しいコミットを書く)。
   `SP_TU_NIL_SLOT` と同じく、生成時に `SP_TU_BSS` を付ける形を基本にする。

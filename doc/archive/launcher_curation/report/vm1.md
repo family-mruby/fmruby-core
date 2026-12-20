@@ -153,7 +153,7 @@
   `tools/fmrb_remote_usb.rb flash 3-2.3.4 --build <worktree>/build --app-only` (R1・R2 と同じ、storage は触っていない)。
   焼いたのは なし → あり → B' → 既定 の 4 回。シリアルは USB ホスト PC の capture (動いていたもの) を読んだ。
 - 音: 最初に mute した (初めは mute なし・音量 7)。音を出すアプリは起こしていない (起こしたのはベンチマークとモニタ)。最後に mute を外した。
-- worktree /home/kishima/fmrb/wt/stack-s1、ブランチ vm/flatten-b。本体の checkout ではビルドも編集もしていない。sim・docker compose は使っていない。
+- worktree wt/stack-s1、ブランチ vm/flatten-b。本体の checkout ではビルドも編集もしていない。sim・docker compose は使っていない。
 - ビルドの罠: vm.c だけを変えたときは `rake build:esp32` が libmruby を作り直さない (CMake の custom command が
   libmruby.a の有無だけを見る)。1 回目の あり のビルドは なし の libmruby のまま組まれ、bin の大きさが同じで気づいた。
   `components/picoruby-esp32/picoruby/build/esp32p4/lib/libmruby.a` を消してから組み直した (以後も毎回消した)。

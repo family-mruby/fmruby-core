@@ -29,7 +29,7 @@
   別コミットにする。sim・size の基準は親が更新する)。
 - ネイティブ版: headless で「画面」のページを開いてボタンを押し、`comp crt` の状態
   (`state`) が表の値になること、`[crt]` に書かれることを見る。GPD に `.deb` を入れる
-  (`~/fm-deb/fm.deb`、`sudo -n apt install -y /home/kishima/fm-deb/fm.deb`)。
+  (`~/fm-deb/fm.deb`、`sudo -n apt install -y ~/fm-deb/fm.deb`)。
   ログインし直しはユーザ。
 - ブラウザ版: headless の Chromium でボタンを押し、スライダーと保存の値を見る。
 

@@ -1,7 +1,7 @@
 # W5c: 各言語の自然な導入とビルド、SDK の版を wasm の custom section に (2026-11-16)
 
 > 親: plan.md の決定 23 | 指示: 親からの依頼 | 2026-11-16 07:10〜07:45 (`date`) | worktree
-> `/home/kishima/fmrb/wt/w5c-core` (branch `wt/w5c`、develop cb40748f から) と family-mruby-sdk (main、ローカルの
+> `wt/w5c-core` (branch `wt/w5c`、develop cb40748f から) と family-mruby-sdk (main、ローカルの
 > コミットだけ)。止まる条件には当たっていない (保留は 6 章)。
 
 ## 0. まとめ

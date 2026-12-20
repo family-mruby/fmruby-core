@@ -32,7 +32,7 @@
   つまり CRT 切のときは変わらない。CRT 入の既定の見た目は、新しい効果が既定 0 なら
   変わらないはず)。
 - ネイティブ版: GPD (ssh、鍵。`.deb` は `~/fm-deb/fm.deb` に送り
-  `sudo -n apt install -y /home/kishima/fm-deb/fm.deb`、ログインし直しはユーザ)。
+  `sudo -n apt install -y ~/fm-deb/fm.deb`、ログインし直しはユーザ)。
   時間で動く効果を入れたときの重さ (1 コマの CRT の描画、何コマ/秒描いたか) を
   ログで測り、効果を 0 に戻したら描画が「変わったときだけ」に戻ることを確かめる。
   画面写しは GPD の `grim` (`WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000`)。

@@ -180,4 +180,4 @@ checkpoint: ok (2.3 min)
   capture は USB ホスト PC で動かしたまま。
 - USB ホスト PC の作業場所に送ったファイル (fmrb_serial_fs.rb・設定の 4 つ・試験のアプリ) は消した。
 - 手元: fmruby-core/tmp/ro1/ (gitignore) に試験のアプリ (ro1_lit.app.rb・.app.toml) と設定の写し。
-- /home/kishima/fmrb/wt/stack-s1 には触っていない。
+- wt/stack-s1 には触っていない。

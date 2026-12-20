@@ -17,7 +17,7 @@ fmrb-app.rb) の `_spin` がコールバックを C から呼ばず、`_spin_wai
   (出ていれば)・取りこぼしを前のビルドと比べる。
 - checkpoint: doc/checkpoint の試験 (host・sim にあるもの) を流し、待ちの途中 (ivar に期限がある間) の保存・復元が正しいか。
 - on_control の中の require が止まらなくなったか (動きの変化として記録するだけ。services の後回しは変えない)。
-- ストアのアプリ (family-mruby-apps。**/home/kishima/fmrb/family-mruby-apps はユーザの checkout なので読むだけ、git 操作をしない**)
+- ストアのアプリ (family-mruby-apps。**family-mruby-apps はユーザの checkout なので読むだけ、git 操作をしない**)
   と flash/app 全部で `_spin`・`_spin_wait`・`@_spin_arg`・`@_spin_until`・main_loop の上書きを grep する。
 
 ## 2. 範囲の狭い別案と比べる (調べと見積もり。コードは試してよいが、コミットはしない)

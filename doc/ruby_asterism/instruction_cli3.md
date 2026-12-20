@@ -2,7 +2,7 @@
 
 > 状態: 指示 | 更新: 2026-10-19 | CLI2 (b188176、0.8.1、未公開) で出力は読みやすくなった。ユーザが思い描くのは ros2 コマンドの使いやすさ。「名詞 動詞」の形、Tab 補完、ros2 にある道具 (echo・find・hz・yaml) を足す。0.8.1 は公開せず、この段と合わせて **0.9.0** で出す
 
-前提: asterism (`/home/kishima/fmrb/family-mruby/asterism`、main、b188176)。`exe/asterism`、`lib/asterism/cli.rb`、`lib/asterism/cli/text.rb` (CLI2 の段付け・折り返し・色・差分)、`lib/asterism/cli/*.rb`、`test/test_cli.rb` (`rake test:cli`)、README「The command line」、CHANGELOG (0.8.1 の節)。CLI2 の report は `doc/ruby_asterism/report/cli2.md`。
+前提: asterism (`asterism`、main、b188176)。`exe/asterism`、`lib/asterism/cli.rb`、`lib/asterism/cli/text.rb` (CLI2 の段付け・折り返し・色・差分)、`lib/asterism/cli/*.rb`、`test/test_cli.rb` (`rake test:cli`)、README「The command line」、CHANGELOG (0.8.1 の節)。CLI2 の report は `doc/ruby_asterism/report/cli2.md`。
 
 言葉: 文書は常体、「確かめ」ではなく「確認」。コードのコメントと asterism の文書は英語。
 

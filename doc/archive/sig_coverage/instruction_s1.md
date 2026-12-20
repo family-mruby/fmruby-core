@@ -39,7 +39,7 @@ S2 以降で大量に書く前に、(1) 書き方を 1 つに揃える型紙を�
   F1 で長文と例が出ること。**画面の写しを scratch に残し、報告にパスを書く**。確認が済んだら sim を止める。
 - **F1 のヘルプのファイル**: `rake ti:help` が `flash/help/String/byteslice.md` を作ること (中身に日本語側・`<<en>>`・
   英語側がある)。`flash/help/` が git でどう扱われているか (追跡か生成物か) に合わせる。
-- **AI ホストの検索**: `/home/kishima/fmrb/family-mruby/asterism-tutor` の `Tutor::Lookup` を手元の fmruby-core の
+- **AI ホストの検索**: `asterism-tutor` の `Tutor::Lookup` を手元の fmruby-core の
   木に向けて (LLM は呼ばない。`ruby -Ilib -e` で `Tutor::Lookup.new(<fmruby-core の絶対パス>, Tutor::Lookup::SCOPE)` を
   作り `search("byteslice", path: "sig/")` と `read`)、足した型の要約・長文・例が読めること。asterism-tutor は変えない。
 - **数える道具**: `rake sig:coverage` で `byteslice` の 34 回が「無い」から消える。`rake sig:coverage:update` で基準を

@@ -22,7 +22,7 @@ report は `report/p3.md` へ。
 
 ## 段階
 
-### P3a: フォーク側の土台 (clone `/home/kishima/fmrb/wt/spinel-rebase`)
+### P3a: フォーク側の土台 (clone `wt/spinel-rebase`)
 
 `fmrb-next` から新しいブランチ `fmrb-ext` を切ってコミットする (push はしない)。
 

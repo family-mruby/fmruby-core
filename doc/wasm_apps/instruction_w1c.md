@@ -15,7 +15,7 @@
 本体の checkout では doc/remote_guard の G0 (devctl・道具・P4 の書き込み) が動く。この段は worktree で行う:
 
 ```
-git -C /home/kishima/fmrb/family-mruby/fmruby-core worktree add /home/kishima/fmrb/wt/w1c-core -b wt/w1c develop
+git -C fmruby-core worktree add wt/w1c-core -b wt/w1c develop
 ```
 
 - submodule・`.env`・`config/wifi.toml`・`flash_local/`・`hosted/vendor/`・`vendor/` (`vendor/wamr` を含む)・
