@@ -1,5 +1,9 @@
 app_handle_name = "gem_mqtt_probe"
 app_screen_name = "mqtt probe"
-default_window_mode = "background"
+default_window_mode = "window"
+default_window_width = 300
+default_window_height = 70
+default_window_pos_x = 60
+default_window_pos_y = 60
 launcher_visible = false
 large_memory = 1

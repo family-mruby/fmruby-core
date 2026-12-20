@@ -1,39 +1,37 @@
 # Does the mqtt gem (a client of plain Ruby, put on the SD card) run in the
-# VM? (doc/rack_server N7). It requires mqtt, connects to the broker named
-# in /home/mqtt_probe_host.txt (port 1883; "localhost" without the file),
-# subscribes to n7/to_dev, publishes "hello" on n7/from_dev, and then
-# reads what comes on n7/to_dev from on_update: the gem reads the socket
-# from a thread of its own, which this VM has not, so the app moves the
-# socket along itself (receive_packet while the socket has data). After 3
-# messages, or 30 s, it says "bye" and disconnects. Each step logs one line
-# beginning `mqtt_probe:`. It keeps running when done, so that `ps` shows
-# the VM's peak; kill it then.
-
-# The VM has one thread. The gem starts its socket reader with Thread.new
-# in connect; here that keeps the block and does not run it, and the app
-# reads the socket itself (pump). Not in picoruby-cruby-compat: a
-# Thread.new that never runs its block would be wrong for most libraries.
-class Thread
-  def initialize(*args, &block)
-    @__probe_args = args
-    @__probe_block = block
-  end
-
-  def alive? = !@__probe_block.nil?
-  def kill = (@__probe_block = nil; self)
-  def raise(*args) = Kernel.raise(*args)
-end
-
+# VM as it is used on a PC? (doc/rack_server N7, N10). It requires mqtt and
+# starts a thread that does what the gem's README does:
+#
+#   MQTT::Client.connect(host) do |c|
+#     c.subscribe("n10/to_dev")
+#     c.get { |topic, message| ... }
+#   end
+#
+# The gem reads the socket from a thread of its own (Thread.new in connect),
+# which is a Task of this VM (mruby-task-thread). The app itself goes on
+# drawing a clock and a count of frames, takes what the thread received from
+# a Queue, and publishes on n10/from_dev every PUBLISH_MS from on_update.
+# The broker is named in /home/mqtt_probe_host.txt (port 1883; "localhost"
+# without the file). When the connection ends (the broker stops), the
+# exception the gem raises in the thread that connected ends that thread,
+# and the app reads it with join. Each step logs one line beginning
+# `mqtt_probe:`. It keeps running; kill it when done.
 class GemMqttProbeApp < FmrbApp
   HOST_FILE = "/home/mqtt_probe_host.txt"
+  PUBLISH_MS = 5000
 
   def on_create
     @step = 0
     @got = 0
+    @sent = 0
+    @frames = 0
+    @t0 = Machine.board_millis
+    @state = "starting"
   end
 
   def say(msg)
     Log.info("mqtt_probe: #{msg}")
+    @state = msg
   end
 
   def guard
@@ -43,71 +41,72 @@ class GemMqttProbeApp < FmrbApp
     @step = 99
   end
 
-  # What has arrived on the socket, read in this task: the gem's own reader
-  # thread would do this
-  def pump
-    sock = @client.instance_variable_get(:@socket)
-    while sock && sock.ready?
-      @client.send(:receive_packet)
-      sock = @client.instance_variable_get(:@socket)
+  def draw
+    clear_user_area
+    sec = (Machine.board_millis - @t0) / 1000.0
+    @gfx.draw_text(4, 4, "mqtt probe  t=#{sec.round(1)}s  frames=#{@frames}", theme_fg)
+    @gfx.draw_text(4, 18, "got #{@got}  sent #{@sent}", theme_fg)
+    @gfx.draw_text(4, 32, @state.to_s[0, 50], theme_fg)
+    @gfx.present
+  end
+
+  def start_reader(host)
+    @inbox = Queue.new
+    inbox = @inbox
+    me = self
+    @reader = Thread.new do
+      MQTT::Client.connect(host: host, port: 1883, client_id: "fmrb-n10-probe", keep_alive: 10) do |c|
+        me.instance_variable_set(:@client, c)
+        c.subscribe("n10/to_dev")
+        inbox << [:connected, nil]
+        c.get { |topic, message| inbox << [topic, message] }
+      end
     end
-    # the keep-alive ping, also the reader thread's (receive_packet sends
-    # it only after a packet)
-    @client.send(:keep_alive!)
-    until @client.queue_empty?
-      topic, payload = @client.get
-      @got += 1
-      say("got #{topic} #{payload.inspect}")
-    end
+    @reader.report_on_exception = false
   end
 
   def on_update
+    @frames += 1
     case @step
     when 0
-      GC.start
-      c0 = FmrbApp.pool_used
-      ct = Machine.board_millis
-      CRubyCompat
-      GC.start
-      say("compat ms=#{Machine.board_millis - ct} kept=#{(FmrbApp.pool_used - c0) / 1024}KB")
-      before = FmrbApp.pool_used
-      t0 = Machine.board_millis
-      guard do
-        require "mqtt"
-        MQTT::Client
-      end
-      return 1000 if @step == 99
-      t1 = Machine.board_millis
-      after = FmrbApp.pool_used
-      GC.start
-      say("require ok #{MQTT::VERSION} ms=#{t1 - t0} used_before=#{before / 1024}KB " \
-          "used_after=#{after / 1024}KB kept_after_gc=#{FmrbApp.pool_used / 1024}KB features=#{$LOADED_FEATURES.size}")
-      @step = 1
-    when 1
-      host = File.exist?(HOST_FILE) ? File.read(HOST_FILE).strip : "localhost"
       guard do
         t0 = Machine.board_millis
-        @client = MQTT::Client.new(host: host, port: 1883, client_id: "fmrb-n7-probe", keep_alive: 10)
-        @client.connect
-        t1 = Machine.board_millis
-        @client.subscribe("n7/to_dev")
-        @client.publish("n7/from_dev", "hello from the board")
-        say("connected to #{host} in #{t1 - t0} ms, subscribed, published used=#{FmrbApp.pool_used / 1024}KB")
-        @until = Machine.board_millis + 30000
-        @step = 2
+        require "mqtt"
+        MQTT::Client
+        say("require ok #{MQTT::VERSION} ms=#{Machine.board_millis - t0} used=#{FmrbApp.pool_used / 1024}KB")
+        host = File.exist?(HOST_FILE) ? File.read(HOST_FILE).strip : "localhost"
+        start_reader(host)
+        @next_pub = Machine.board_millis + PUBLISH_MS
+        @step = 1
       end
-    when 2
+    when 1
       guard do
-        pump
-        if @got >= 3 || Machine.board_millis > @until
-          @client.publish("n7/from_dev", "bye (#{@got} received)")
-          @client.disconnect
-          say("done: #{@got} received, disconnected=#{!@client.connected?} used=#{FmrbApp.pool_used / 1024}KB")
-          @step = 3
+        until @inbox.empty?
+          topic, message = @inbox.pop
+          if topic == :connected
+            say("connected, subscribed used=#{FmrbApp.pool_used / 1024}KB threads=#{Thread.list.size}")
+          else
+            @got += 1
+            say("got #{topic} #{message.inspect}")
+          end
+        end
+        if @client && @reader.alive? && Machine.board_millis >= @next_pub
+          @sent += 1
+          @client.publish("n10/from_dev", "tick #{@sent} frames=#{@frames}")
+          @next_pub = Machine.board_millis + PUBLISH_MS
+        end
+        unless @reader.alive?
+          begin
+            @reader.join
+            say("reader ended without an exception")
+          rescue Exception => e
+            say("parent got #{e.class}: #{e.message}")
+          end
+          @step = 2
         end
       end
-      return 50
     end
-    200
+    draw
+    100
   end
 end
