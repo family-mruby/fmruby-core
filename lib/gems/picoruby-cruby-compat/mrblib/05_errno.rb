@@ -89,3 +89,10 @@ module Errno
   NOERROR = Class.new(SystemCallError)
   NOERROR.const_set(:Errno, 0)
 end
+
+# EOFError, which CRuby has in its core (Sinatra's request parsing rescues
+# it). The boards define it with their socket gem; a VM without one (the
+# browser build, doc/rack_server N11b) gets it here, under IOError as in CRuby.
+unless Object.const_defined?(:EOFError)
+  class EOFError < (Object.const_defined?(:IOError) ? IOError : StandardError); end
+end
