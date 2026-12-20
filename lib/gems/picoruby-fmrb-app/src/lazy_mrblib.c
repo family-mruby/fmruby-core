@@ -140,7 +140,11 @@ typedef uint64_t lazy_mask_t;
 #define CRUBY_GEMS (GEM(G_REGEXP) | GEM(G_SYMBOL_EXT) | GEM(G_CLASS_EXT) | GEM(G_RANGE_EXT) | \
                     GEM(G_ENCODING) | GEM(G_PACK) | GEM(G_BASE64) | GEM(G_DIGEST) | GEM(G_PROC_EXT) | \
                     GEM(G_METHOD) | GEM(G_TOPLEVEL_EXT) | GEM(G_ENUM_CHAIN) | GEM(G_PROC_BINDING) | GEM(G_STRFTIME) | \
-                    GEM(G_TASK_THREAD) | GEM(G_TASK_MONITOR) | GEM(G_CRUBY_COMPAT))
+                    GEM(G_CRUBY_COMPAT))
+// CRuby's threads (doc/rack_server N10): set up when an app names Thread,
+// Mutex, Queue or Monitor, not with CRubyCompat (N11a). The compat gem leaves
+// these names to them where the build has them (Object.__lazy_threads?).
+#define THREAD_GEMS (GEM(G_TASK_THREAD) | GEM(G_TASK_MONITOR))
 
 // The gems a top-level name needs: every gem that defines something under
 // it (Asterism is zenoh's C and asterism's mrblib, Net is net-http's and
@@ -414,7 +418,7 @@ static mrb_value init_all_body(mrb_state *mrb, void *ud)
        baseline of every VM set up for checkpoints would carry it. Nor what
        CRuby's libraries need (Regexp and the compat gem, N3): large, and
        for the Web apps too. */
-    lazy_gems_init(mrb, ALL_GEMS & ~(GEM(G_RACK) | GEM(G_RACK_LITE) | CRUBY_GEMS));
+    lazy_gems_init(mrb, ALL_GEMS & ~(GEM(G_RACK) | GEM(G_RACK_LITE) | CRUBY_GEMS | THREAD_GEMS));
     return mrb_nil_value();
 }
 
@@ -430,8 +434,96 @@ void fmrb_lazy_gems_init_all(mrb_state *mrb)
     if (error) mrb->exc = mrb_obj_ptr(r);
 }
 
+// mruby-task-thread's initialization, from the build's gem table
+// (mrbgems/gem_init.c): there when the build has the gem, lazy or not.
+// Weak: a build without it (Retro, the browser build) leaves it NULL.
+void GENERATED_TMP_mrb_mruby_task_thread_gem_init(mrb_state *mrb) __attribute__((weak));
+
+// Object.__lazy_threads?: whether the build has CRuby's threads, so that the
+// compat gem (picoruby-cruby-compat, 10_thread.rb) leaves Thread, Mutex,
+// Queue and Monitor to them instead of defining its one-thread forms. Answers
+// without setting them up.
+static mrb_value lazy_threads_p(mrb_state *mrb, mrb_value self)
+{
+    (void)mrb;
+    (void)self;
+    return mrb_bool_value(GENERATED_TMP_mrb_mruby_task_thread_gem_init != NULL);
+}
+
+// Thread is there from boot (mruby-kernel-ext makes it, the namespace of
+// Thread::Backtrace; N10 counted on const_missing and only the compat gem
+// set the threads up), so naming it does not reach const_missing: until the
+// thread gem is set up, Thread.new and every other class method it lacks
+// set it up here. Thread.new would otherwise be Class#new on the empty class.
+// Once the gem is there these two come off Thread again (only while they are
+// still these: the gem's own definitions are kept) and the call goes on to
+// the gem's method.
+static mrb_value lazy_thread_new(mrb_state *mrb, mrb_value self);
+static mrb_value lazy_thread_missing(mrb_state *mrb, mrb_value self);
+
+static void lazy_thread_unstub(mrb_state *mrb)
+{
+    mrb_value object = mrb_obj_value(mrb->object_class);
+    if (!mrb_const_defined_at(mrb, object, MRB_SYM(Thread))) return;
+    mrb_value th = mrb_const_get(mrb, object, MRB_SYM(Thread));
+    if (!mrb_class_p(th)) return;
+    struct RClass *sc = mrb_class(mrb, th);
+    const mrb_sym names[] = {MRB_SYM(new), MRB_SYM(method_missing)};
+    const mrb_func_t funcs[] = {lazy_thread_new, lazy_thread_missing};
+    for (int i = 0; i < 2; i++) {
+        struct RClass *c = sc;
+        mrb_method_t m = mrb_method_search_vm(mrb, &c, names[i]);
+        if (c == sc && !MRB_METHOD_UNDEF_P(m) && MRB_METHOD_CFUNC_P(m) && MRB_METHOD_CFUNC(m) == funcs[i]) {
+            mrb_remove_method(mrb, sc, names[i]);
+        }
+    }
+}
+
+static mrb_value lazy_thread_new(mrb_state *mrb, mrb_value self)
+{
+    const mrb_value *argv;
+    mrb_int argc;
+    mrb_value blk;
+    mrb_get_args(mrb, "*&", &argv, &argc, &blk);
+    mrb_value keep = keep_call(mrb, self, blk, argc, argv);
+    lazy_gems_init(mrb, GEM(G_TASK_THREAD));
+    lazy_thread_unstub(mrb);
+    return mrb_funcall_with_block(mrb, RARRAY_PTR(keep)[0], MRB_SYM(new), KEPT_ARGC(keep), KEPT_ARGV(keep),
+                                  RARRAY_PTR(keep)[1]);
+}
+
+static mrb_value lazy_thread_missing(mrb_state *mrb, mrb_value self)
+{
+    mrb_sym name;
+    const mrb_value *argv;
+    mrb_int argc;
+    mrb_value blk;
+    mrb_get_args(mrb, "n*&", &name, &argv, &argc, &blk);
+    mrb_value keep = keep_call(mrb, self, blk, argc, argv);
+    lazy_gems_init(mrb, GEM(G_TASK_THREAD));
+    lazy_thread_unstub(mrb);
+    // A name the gem does not have either ends in Object's method_missing
+    // now (NoMethodError), as it would have without this.
+    return mrb_funcall_with_block(mrb, RARRAY_PTR(keep)[0], name, KEPT_ARGC(keep), KEPT_ARGV(keep),
+                                  RARRAY_PTR(keep)[1]);
+}
+
+static void lazy_thread_stub(mrb_state *mrb)
+{
+    if (!GENERATED_TMP_mrb_mruby_task_thread_gem_init) return;
+    // This gem may be set up before mruby-kernel-ext: the class is made here
+    // then, and kernel-ext's mrb_define_class_id takes the same one.
+    struct RClass *c = mrb_define_class_id(mrb, MRB_SYM(Thread), mrb->object_class);
+    // Not where the gem is there already (set up at boot)
+    if (mrb_respond_to(mrb, mrb_obj_value(c), MRB_SYM(current))) return;
+    mrb_define_class_method_id(mrb, c, MRB_SYM(new), lazy_thread_new, MRB_ARGS_ANY());
+    mrb_define_class_method_id(mrb, c, MRB_SYM(method_missing), lazy_thread_missing, MRB_ARGS_ANY());
+}
+
 void fmrb_lazy_mrblib_init(mrb_state *mrb)
 {
+    mrb_define_class_method_id(mrb, mrb->object_class, MRB_SYM_Q(__lazy_threads), lazy_threads_p, MRB_ARGS_NONE());
+    lazy_thread_stub(mrb);
     struct RClass *module = mrb->module_class;
     mrb_define_method_id(mrb, module, MRB_SYM(const_missing), lazy_const_missing, MRB_ARGS_REQ(1));
     mrb_alias_method(mrb, module, MRB_SYM_Q(__const_defined_at_boot), MRB_SYM_Q(const_defined));
