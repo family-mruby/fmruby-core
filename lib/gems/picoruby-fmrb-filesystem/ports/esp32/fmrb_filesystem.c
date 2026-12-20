@@ -119,6 +119,26 @@ mrb_file_s_size(mrb_state *mrb, mrb_value self)
 
 /*
  * call-seq:
+ *   File.mtime(path) -> time
+ *
+ * The time the file was last changed, as a Time (CRuby's File.mtime).
+ */
+static mrb_value
+mrb_file_s_mtime(mrb_state *mrb, mrb_value self)
+{
+  char *path;
+  mrb_get_args(mrb, "z", &path);
+
+  fmrb_file_info_t info;
+  if (fmrb_hal_file_stat(path, &info) != FMRB_OK) {
+    mrb_raisef(mrb, E_RUNTIME_ERROR, "stat failed for %s", path);
+  }
+  struct RClass *time_class = mrb_class_get_id(mrb, MRB_SYM(Time));
+  return mrb_funcall_id(mrb, mrb_obj_value(time_class), MRB_SYM(at), 1, mrb_int_value(mrb, (mrb_int)info.mtime));
+}
+
+/*
+ * call-seq:
  *   File.delete(path) -> 1
  *   File.unlink(path) -> 1
  *
@@ -320,6 +340,7 @@ mrb_picoruby_fmrb_filesystem_init_impl(mrb_state *mrb)
   mrb_define_class_method(mrb, file_class, "exists?", mrb_file_s_exist_p, MRB_ARGS_REQ(1));  // Alias
   mrb_define_class_method(mrb, file_class, "directory?", mrb_file_s_directory_p, MRB_ARGS_REQ(1));
   mrb_define_class_method(mrb, file_class, "size", mrb_file_s_size, MRB_ARGS_REQ(1));
+  mrb_define_class_method(mrb, file_class, "mtime", mrb_file_s_mtime, MRB_ARGS_REQ(1));
   mrb_define_class_method(mrb, file_class, "delete", mrb_file_s_unlink, MRB_ARGS_REQ(1));
   mrb_define_class_method(mrb, file_class, "unlink", mrb_file_s_unlink, MRB_ARGS_REQ(1));
   mrb_define_class_method(mrb, file_class, "rename", mrb_file_s_rename, MRB_ARGS_REQ(2));

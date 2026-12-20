@@ -52,7 +52,7 @@ class File < IO
         if names == name
           raise ArgumentError, "recursive array"
         end
-        join(name)
+        join(*name)
       else
         raise TypeError, "no implicit conversion of #{name.class} into String"
       end
