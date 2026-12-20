@@ -20,6 +20,49 @@ module FmrbRack
     end
   end
 
+  # Whether a root has a gem named name (NAME-VERSION with its gem.json)
+  def self.gem_here?(name)
+    GEM_ROOTS.any? do |top|
+      ::File.directory?(top) && ::Dir.children(top).any? do |d|
+        d.start_with?("#{name}-") && d.size > name.size + 1 &&
+          ::File.file?("#{top}/#{d}/gem.json")
+      end
+    end
+  end
+
+  # A card is in: its directory is there and has a size
+  def self.sd_in?
+    return false unless ::File.directory?("/mnt/sd")
+    free = ::FmrbApp.free_bytes("/mnt/sd")
+    !free.nil? && free > 0
+  rescue StandardError
+    false
+  end
+
+  # The gems the app names (app_gems; an array arrives joined by spaces)
+  # that no root has: [the line saying so, what to do], or nil. Without the
+  # card they are taken to be on it (gems go to the SD card first,
+  # doc/rack_server N8).
+  def self.missing_gems(meta)
+    names = meta["app_gems"].to_s.split(" ")
+    missing = names.reject { |n| gem_here?(n) }
+    return nil if missing.empty?
+    list = missing.join(", ")
+    return ["needs the SD card (gems: #{list})", "put in the card that has them"] unless sd_in?
+    ["gems not installed: #{list}", "Shell: gem install #{missing.join(' ')}, or the Store"]
+  end
+
+  # What to do about a require that failed: the gem that would answer it, or
+  # nil when it is not a plain feature name
+  def self.load_hint(e)
+    return nil unless e.is_a?(::LoadError)
+    k = e.message.to_s.index(" -- ")
+    return nil unless k
+    name = e.message.to_s[k + 4, e.message.to_s.length - k - 4].to_s.split("/")[0].to_s
+    return nil if name.empty? || name.start_with?(".")
+    "a gem? Shell: gem install #{name}"
+  end
+
   # The Rack app of a config.ru (or of a folder of files), with the working
   # directory set to its folder as rackup has it (Rack::Static's
   # root: "public" is beside config.ru). `require "rack"` is the real rack
@@ -87,10 +130,20 @@ module FmrbRack
       @port = (meta["rack_port"] || DEFAULT_PORT.to_s).to_i
       target = meta["rack"] || "config.ru"
       path = target.start_with?("/") ? target : ::File.join(::File.dirname(toml), target)
+      # The gems it names are looked for before anything loads: without
+      # them it says which and how to get them (or that the card is out)
+      need = FmrbRack.missing_gems(meta)
+      if need
+        failed(need[0])
+        add_log(need[1])
+        return
+      end
       begin
         app = FmrbRack.load_app(path)
       rescue Exception => e
         failed("#{target}: #{e.class}: #{e.message}")
+        hint = FmrbRack.load_hint(e)
+        add_log(hint) if hint
         return
       end
       @http = HTTPServer.new(app, port: @port, log: lambda { |line| add_log(line) })

@@ -1,6 +1,8 @@
 # A Web app on the real Sinatra (doc/rack_server N3): fmruby-web's wiki demo
-# (web/demos/apps/wiki) as it is. It needs rack and Sinatra on the board:
-# ruby tools/fmrb_sd_gems.rb install <the card's lib/ruby/gems>. Not in the
+# (web/demos/apps/wiki) as it is. It needs rack and Sinatra on the board
+# (app_gems: a store installs them with the app; here, gem install sinatra
+# in the shell, or ruby tools/fmrb_sd_gems.rb install <the card's
+# lib/ruby/gems>). Not in the
 # storage image (config/storage_exclude_common.txt): send this folder to
 # the board over WiFi or put it on the SD card. The same folder runs with
 # CRuby's rackup.
@@ -9,6 +11,7 @@ app_screen_name = "Web: Wiki (Sinatra)"
 app_screen_name_ja = "Web: Wiki (Sinatra)"
 app_category = "demo"
 rack = "config.ru"
+app_gems = ["sinatra"]
 rack_port = 8080
 default_window_mode = "window"
 default_window_width = 260
