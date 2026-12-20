@@ -35,6 +35,9 @@ fmruby-web で、本物の rack・WEBrick・Sinatra がブラウザの擬似サ�
 - **N2 (実機)**: Tab5 か P4-Nano で動かし、同じ LAN の PC から `http://<端末の名前>.local:8080/` で開く。ユーザが戻ってから
   (2026-12-21 夜以降。ボードは電源を落としてある)
 - **N3**: VM のページ (doc/vm_mem_pages) が入った後、本物の rack・Sinatra を端末に載せる
+- **N4**: 端末の上で gem を入れる。ストアの品 (gem) と shell の `gem` コマンド、入れる先 (SD / 内蔵) を選べる (2026-12-20 ユーザ
+  「ストアからも shell のコマンドからも」「インストール先は選べるように」)。公式の一覧 (family-mruby-apps) に gem を載せるのは
+  ユーザの確認の後
 - 対象外: https、同時に複数の要求、外からの公開 (Asterism でどこからでも、は fmruby-web の R6)
 
 ## 受け入れ条件
