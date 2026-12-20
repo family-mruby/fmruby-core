@@ -1,0 +1,760 @@
+# Ruby gems installed on the board (doc/rack_server N4): the list's records
+# for them, what is installed and where, and the install itself. Shared by
+# the App Store (appstore.app.rb) and the shell's gem command
+# (shell/shell_commands.rb), each taking this file with its "# combine:"
+# line, so the two install in the same way and to the same places.
+#
+# Where (the roots require searches, first found first: picoruby-fmrb-const):
+#
+#   /mnt/sd/lib/ruby/gems   the SD card ("sd")
+#   /home/lib/ruby/gems     the board's own storage ("internal")
+#
+# One directory a gem, NAME-VERSION, holding its lib/, its licence files and
+# gem.json (the layout tools/fmrb_sd_gems.rb writes too). An install gathers
+# the files in a hidden NAME-VERSION directory beside it (.NAME-VERSION.part),
+# each checked against the list's size and sha256 as it arrives, gem.json
+# last; only the complete directory takes the gem's place. So a fetch cut
+# short leaves no half gem where require looks. What such a cut leaves
+# behind is cleared the next time anything is installed or removed there.
+#
+# The list: the same registry.tsv the store reads for apps, with two kinds
+# of record a store from before them skips (tools/fmrb_sd_gems.rb catalog):
+#
+#   G <TAB> name version licenses needs base sha256 mrb_root
+#   H <TAB> path size sha256        a file of the gem above it
+#
+# A gem's .mrb files name the root they were compiled for (mrb_root): they
+# are fetched only when the gem goes to that root, and the .rb beside them
+# serve elsewhere.
+module FmrbGems
+  SD_TOP = "/mnt/sd"
+  SD_ROOT = "/mnt/sd/lib/ruby/gems"
+  HOME_TOP = "/home"
+  HOME_ROOT = "/home/lib/ruby/gems"
+  MANIFEST = "gem.json"
+  G_FIELDS = %w[name version licenses needs base sha256 mrb_root]
+  # The board's own storage keeps this much free after an install (the
+  # system and the user's files live there too). The estimate counts each
+  # file and directory in whole blocks of the filesystem.
+  KEEP_FREE = 65536
+  BLOCK = 4096
+
+  # Where the lists are (the store's own BASE_FILE, DEFAULT_BASE and
+  # SOURCES_FILE: the same files, read the same way).
+  DEFAULT_BASE = "https://raw.githubusercontent.com/family-mruby/family-mruby-apps/main/"
+  BASE_FILE = "/home/appstore_base.txt"
+  SOURCES_FILE = "/home/appstore_sources.txt"
+
+  # The machines whose VM can load the CRuby gems: Modern boards, the
+  # simulation and the native program (not Retro, not the browser).
+  def self.supported?
+    ::FmrbConst::HW_FAMILY == "modern" && ::FmrbConst::BOARD != "wasm"
+  end
+
+  # A card is in: its directory is there and has a size.
+  def self.sd?
+    return false unless File.directory?(::FmrbGems::SD_TOP)
+    free = ::FmrbApp.free_bytes(::FmrbGems::SD_TOP)
+    !free.nil? && free > 0
+  rescue
+    false
+  end
+
+  # "sd" when a card is in, else "internal" (2026-12-20 user)
+  def self.default_to
+    sd? ? "sd" : "internal"
+  end
+
+  def self.root_of(to)
+    to == "sd" ? ::FmrbGems::SD_ROOT : ::FmrbGems::HOME_ROOT
+  end
+
+  def self.where(root)
+    root == ::FmrbGems::SD_ROOT ? "sd" : "internal"
+  end
+
+  def self.top_of(root)
+    root == ::FmrbGems::SD_ROOT ? ::FmrbGems::SD_TOP : ::FmrbGems::HOME_TOP
+  end
+
+  # [main list, added lists...], each a URL ending in a slash
+  def self.sources
+    main = begin
+      File.exist?(::FmrbGems::BASE_FILE) ? File.read(::FmrbGems::BASE_FILE).to_s.strip : ""
+    rescue
+      ""
+    end
+    main = ::FmrbGems::DEFAULT_BASE if main.empty?
+    main += "/" unless main.end_with?("/")
+    list = [main]
+    text = begin
+      File.exist?(::FmrbGems::SOURCES_FILE) ? File.read(::FmrbGems::SOURCES_FILE).to_s : ""
+    rescue
+      ""
+    end
+    lines = text.split("\n")
+    i = 0
+    while i < lines.size
+      u = lines[i].to_s.strip
+      i += 1
+      next if u.empty? || u.start_with?("#") || u.include?("\"") || u.include?(" ")
+      next unless u.start_with?("http://") || u.start_with?("https://")
+      u += "/" unless u.end_with?("/")
+      list << u unless list.include?(u)
+    end
+    list
+  end
+
+  # ---- the list -------------------------------------------------------------
+
+  # One G or H record (f: its fields, split) into gems. The gem being read
+  # is the last of gems; an H record before any G is dropped.
+  def self.take_record(f, gems, src)
+    if f[0] == "G"
+      g = { "kind" => "gem", "src" => src, "files" => [] }
+      j = 0
+      while j < ::FmrbGems::G_FIELDS.size
+        g[::FmrbGems::G_FIELDS[j]] = f[j + 1].to_s
+        j += 1
+      end
+      g["needs"] = g["needs"].empty? ? [] : g["needs"].split(",")
+      unless name_ok?(g["name"]) && name_ok?(g["version"])
+        Log.warn("gems: skipped a gem named #{g['name']}")
+        gems << nil
+        return
+      end
+      gems << g
+    elsif f[0] == "H"
+      g = gems.last
+      return unless g
+      g["files"] << { "path" => f[1].to_s, "size" => f[2].to_i, "sha256" => f[3].to_s }
+    end
+  end
+
+  # The gems of a registry.tsv (its apps are left to the store)
+  def self.parse_tsv(text, src)
+    lines = text.split("\n")
+    return nil if lines.empty? || lines[0].strip != "1"
+    gems = []
+    i = 1
+    while i < lines.size
+      line = lines[i]
+      i += 1
+      next if line.nil? || line.empty?
+      k = line.getbyte(0)
+      next unless k == 71 || k == 72 # G, H
+      take_record(line.split("\t"), gems, src)
+    end
+    gems.compact
+  end
+
+  # A gem's name or version as a directory name: letters, digits, "_", "-"
+  # and ".", not starting with "." (no "/", nothing hidden).
+  def self.name_ok?(s)
+    n = s.bytesize
+    return false if n < 1 || n > 64 || s.getbyte(0) == 46
+    j = 0
+    while j < n
+      c = s.getbyte(j)
+      ok = (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) ||
+           c == 95 || c == 45 || c == 46
+      return false unless ok
+      j += 1
+    end
+    true
+  end
+
+  # The first path of files that would land outside the gem's directory,
+  # or nil
+  def self.unsafe_path(files)
+    i = 0
+    while i < files.size
+      p = files[i]["path"].to_s
+      i += 1
+      return "an empty name" if p.empty?
+      return p if p.start_with?("/") || p.end_with?("/")
+      parts = p.split("/")
+      j = 0
+      while j < parts.size
+        pc = parts[j]
+        return p if pc.empty? || pc == "." || pc == ".."
+        j += 1
+      end
+    end
+    nil
+  end
+
+  # The entry of name to install: the first list's that has it (the main
+  # list first), its newest version there
+  def self.find(gems, name, src = nil)
+    best = nil
+    i = 0
+    while i < gems.size
+      g = gems[i]
+      i += 1
+      next unless g["name"] == name
+      next if src && g["src"] != src
+      if best.nil?
+        best = g
+      elsif best["src"] == g["src"] && version_cmp(g["version"], best["version"]) > 0
+        best = g
+      end
+    end
+    best
+  end
+
+  # -1, 0 or 1, part by part as numbers ("2.10.0" > "2.9.1")
+  def self.version_cmp(x, y)
+    xs = x.to_s.split(".")
+    ys = y.to_s.split(".")
+    n = xs.size > ys.size ? xs.size : ys.size
+    i = 0
+    while i < n
+      a = version_part(xs[i])
+      b = version_part(ys[i])
+      return -1 if a < b
+      return 1 if a > b
+      i += 1
+    end
+    0
+  end
+
+  def self.version_part(s)
+    return 0 if s.nil?
+    n = 0
+    i = 0
+    while i < s.bytesize
+      c = s.getbyte(i)
+      break if c < 48 || c > 57
+      n = n * 10 + (c - 48)
+      i += 1
+    end
+    n
+  end
+
+  # ---- what is installed ------------------------------------------------------
+
+  # [{"name", "version", "root", "dir"}...] of both roots, by name (a gem in
+  # both roots, or in two versions, is a row each)
+  def self.installed
+    out = []
+    roots = [::FmrbGems::SD_ROOT, ::FmrbGems::HOME_ROOT]
+    r = 0
+    while r < roots.size
+      root = roots[r]
+      r += 1
+      next unless File.directory?(root)
+      names = Dir.children(root)
+      i = 0
+      while i < names.size
+        d = names[i]
+        i += 1
+        next if d.start_with?(".")
+        k = d.rindex("-")
+        next unless k && k > 0
+        dir = "#{root}/#{d}"
+        next unless File.file?("#{dir}/#{::FmrbGems::MANIFEST}")
+        out << { "name" => d[0, k].to_s, "version" => d[k + 1, d.length - k - 1].to_s,
+                 "root" => root, "dir" => dir }
+      end
+    end
+    out.sort { |a, b| a["name"] == b["name"] ? version_cmp(b["version"], a["version"]) : (a["name"] <=> b["name"]) }
+  rescue => e
+    Log.warn("gems: reading the installed gems: #{e.message}")
+    []
+  end
+
+  # The newest installed version of name (either root), or nil
+  def self.installed_version(name, list = nil)
+    list ||= installed
+    best = nil
+    i = 0
+    while i < list.size
+      g = list[i]
+      i += 1
+      next unless g["name"] == name
+      best = g["version"] if best.nil? || version_cmp(g["version"], best) > 0
+    end
+    best
+  end
+
+  # The names in gem.json's "needs" (read by hand: a JSON parse is slow on
+  # a board and this is one short array)
+  def self.needs_of(dir)
+    text = File.read("#{dir}/#{::FmrbGems::MANIFEST}").to_s
+    k = text.index("\"needs\"")
+    return [] unless k
+    a = text.index("[", k)
+    b = a ? text.index("]", a) : nil
+    return [] unless a && b
+    out = []
+    parts = text[a + 1, b - a - 1].to_s.split(",")
+    i = 0
+    while i < parts.size
+      s = parts[i].strip
+      i += 1
+      s = s[1, s.length - 2].to_s if s.length >= 2 && s.start_with?("\"") && s.end_with?("\"")
+      out << s unless s.empty?
+    end
+    out
+  rescue
+    []
+  end
+
+  # The names of the other installed gems that need name
+  def self.users(name, list = nil)
+    list ||= installed
+    out = []
+    i = 0
+    while i < list.size
+      g = list[i]
+      i += 1
+      next if g["name"] == name || out.include?(g["name"])
+      out << g["name"] if needs_of(g["dir"]).include?(name)
+    end
+    out
+  end
+
+  # Remove every installed version of name (in root only, when given).
+  # Each directory is first renamed to a hidden name, so require never sees
+  # half of it. Returns the rows removed.
+  def self.remove(name, root = nil)
+    gone = []
+    list = installed
+    i = 0
+    while i < list.size
+      g = list[i]
+      i += 1
+      next unless g["name"] == name
+      next if root && g["root"] != root
+      sweep(g["root"])
+      hidden = "#{g['root']}/.#{name}-#{g['version']}.old"
+      remove_tree(hidden)
+      File.rename(g["dir"], hidden)
+      remove_tree(hidden)
+      gone << g
+    end
+    gone
+  end
+
+  # What an install cut short left in root: a .part is never a whole gem,
+  # so it goes; an .old whose gem is not in its place is the installed one
+  # caught between the two renames, so it goes back.
+  def self.sweep(root)
+    return unless File.directory?(root)
+    names = Dir.children(root)
+    i = 0
+    while i < names.size
+      n = names[i]
+      i += 1
+      next unless n.start_with?(".")
+      if n.end_with?(".part")
+        Log.info("gems: #{root}/#{n} left by an install that did not finish; removed")
+        remove_tree("#{root}/#{n}")
+      elsif n.end_with?(".old")
+        real = "#{root}/#{n[1, n.length - 5]}"
+        if Dir.exist?(real)
+          remove_tree("#{root}/#{n}")
+        else
+          File.rename("#{root}/#{n}", real)
+        end
+      end
+    end
+  rescue => e
+    Log.warn("gems: cleaning #{root}: #{e.message}")
+  end
+
+  def self.remove_tree(dir)
+    return unless Dir.exist?(dir)
+    names = Dir.children(dir)
+    i = 0
+    while i < names.size
+      n = names[i]
+      i += 1
+      next if n == "." || n == ".."
+      path = "#{dir}/#{n}"
+      if Dir.exist?(path)
+        remove_tree(path)
+      else
+        File.delete(path)
+      end
+    end
+    Dir.rmdir(dir)
+  end
+
+  def self.mkdir_p(path)
+    parts = path.split("/")
+    cur = ""
+    i = 0
+    while i < parts.size
+      pc = parts[i]
+      i += 1
+      next if pc.empty?
+      cur = "#{cur}/#{pc}"
+      Dir.mkdir(cur) unless Dir.exist?(cur)
+    end
+  end
+
+  # ---- an install ---------------------------------------------------------------
+
+  # [entries to install, needs first, name last] or a String saying why not.
+  # A need already installed at the list's version or newer (in either
+  # root) is not fetched again; the named gem is, unless that version is
+  # already in root. top is the entry chosen (the store's selected row),
+  # else the first list's newest.
+  def self.plan(gems, name, root, top = nil)
+    top ||= find(gems, name)
+    return "no gem named #{name} in the lists" unless top
+    list = installed
+    i = 0
+    while i < list.size
+      g = list[i]
+      i += 1
+      if g["name"] == name && g["version"] == top["version"] && g["root"] == root
+        return "#{name} #{top['version']} is already installed (#{where(root)})"
+      end
+    end
+    out = []
+    why = add_needs(gems, top, out, [name], list)
+    return why if why
+    out << top
+    out
+  end
+
+  def self.add_needs(gems, g, out, seen, list)
+    needs = g["needs"]
+    i = 0
+    while i < needs.size
+      n = needs[i]
+      i += 1
+      next if seen.include?(n)
+      seen << n
+      dep = find(gems, n, g["src"]) || find(gems, n)
+      return "#{g['name']} needs #{n}, which the lists do not have" unless dep
+      have = installed_version(n, list)
+      next if have && version_cmp(have, dep["version"]) >= 0
+      why = add_needs(gems, dep, out, seen, list)
+      return why if why
+      out << dep
+    end
+    nil
+  end
+
+  # The files of g to fetch for root: its .mrb only when they were compiled
+  # for root
+  def self.files_for(g, root)
+    all = g["files"]
+    return all if g["mrb_root"] == root
+    out = []
+    i = 0
+    while i < all.size
+      out << all[i] unless all[i]["path"].end_with?(".mrb")
+      i += 1
+    end
+    out
+  end
+
+  # The bytes the entries take in root, every file and directory rounded up
+  # to whole blocks (a file system gives no less)
+  def self.estimate(entries, root)
+    total = 0
+    i = 0
+    while i < entries.size
+      files = files_for(entries[i], root)
+      i += 1
+      dirs = []
+      j = 0
+      while j < files.size
+        f = files[j]
+        j += 1
+        total += (f["size"] + ::FmrbGems::BLOCK - 1) / ::FmrbGems::BLOCK * ::FmrbGems::BLOCK
+        p = f["path"]
+        k = p.rindex("/")
+        while k
+          p = p[0, k].to_s
+          dirs << p unless dirs.include?(p)
+          k = p.rindex("/")
+        end
+      end
+      total += (dirs.size + 1) * 2 * ::FmrbGems::BLOCK
+    end
+    total
+  end
+
+  # nil when the entries fit in root, else why not. The board's own storage
+  # must keep KEEP_FREE and must say how much it has; a card that cannot
+  # say is tried (a full card fails the write and the install is undone).
+  def self.room_problem(entries, root)
+    need = estimate(entries, root)
+    free = ::FmrbApp.free_bytes(top_of(root))
+    if root == ::FmrbGems::HOME_ROOT
+      return "cannot tell the free space of #{::FmrbGems::HOME_TOP}" if free.nil?
+      need += ::FmrbGems::KEEP_FREE
+    end
+    return nil if free.nil? || free >= need
+    "needs #{need / 1024} KB in #{where(root)}, #{free / 1024} KB free"
+  end
+
+  HEX = "0123456789abcdef"
+
+  def self.hex(bin)
+    out = ""
+    i = 0
+    n = bin.bytesize
+    while i < n
+      b = bin.getbyte(i)
+      out << ::FmrbGems::HEX[b >> 4]
+      out << ::FmrbGems::HEX[b & 15]
+      i += 1
+    end
+    out
+  end
+
+  # The sha256 of body as hex, or nil where there is no digest to be had
+  def self.sha256(body)
+    return nil unless Object.const_defined?(:MbedTLS)
+    d = ::MbedTLS::Digest.new(:sha256)
+    d.update(body)
+    hex(d.finish)
+  end
+end
+
+# The lists' gems, fetched one list a step (FmrbNet.request: on a board each
+# fetch waits in the caller's task, as the store's do).
+class FmrbGemCatalog
+  attr_reader :gems, :errors
+
+  def initialize
+    @sources = ::FmrbGems.sources
+    @i = 0
+    @req = nil
+    @gems = []
+    @errors = []
+  end
+
+  def done?
+    @i >= @sources.size
+  end
+
+  # One list fetched and read; true while there are more
+  def step
+    return false if done?
+    url = @sources[@i]
+    @req ||= ::FmrbNet.request(url + "registry.tsv")
+    return true unless @req.done?
+    req = @req
+    @req = nil
+    @i += 1
+    if req.ok?
+      got = ::FmrbGems.parse_tsv(req.body.to_s, url)
+      if got.nil?
+        @errors << "#{url}: not a list this understands"
+      else
+        @gems.concat(got)
+      end
+    else
+      @errors << "#{url}: #{req.error || "status #{req.status}"}"
+    end
+    !done?
+  end
+end
+
+# An install: the entries of FmrbGems.plan into root, a file at a time from
+# step (each call works for up to budget_ms). messages hands out what was
+# done since it was last asked (a line a gem, and the failure).
+class FmrbGemInstall
+  attr_reader :failed, :entries, :root, :files_done, :bytes_done
+
+  def initialize(entries, root)
+    @entries = entries
+    @root = root
+    @gi = 0
+    @fi = 0
+    @files = nil
+    @req = nil
+    @failed = nil
+    @done = false
+    @msgs = []
+    @files_done = 0
+    @bytes_done = 0
+    @t0 = Machine.board_millis
+    begin
+      ::FmrbGems.mkdir_p(root)
+      ::FmrbGems.sweep(root)
+    rescue => e
+      give_up("cannot write in #{root}: #{e.message}")
+    end
+    give_up("no sha256 on this machine") if !@failed && ::FmrbGems.sha256("").nil?
+  end
+
+  def done?
+    @done
+  end
+
+  def ok?
+    @done && @failed.nil?
+  end
+
+  def ms
+    Machine.board_millis - @t0
+  end
+
+  def messages
+    m = @msgs
+    @msgs = []
+    m
+  end
+
+  # "gem 2/9 rack 12/49"
+  def progress
+    g = @entries[@gi]
+    return "" unless g && @files
+    "#{g['name']} #{@fi}/#{@files.size} (gem #{@gi + 1}/#{@entries.size})"
+  end
+
+  # Stop: the gem being fetched is thrown away (the ones before it are in)
+  def cancel
+    give_up("stopped") unless @done
+  end
+
+  def step(budget_ms = 50)
+    return false if @done
+    t = Machine.board_millis
+    while !@done
+      step_one
+      break if Machine.board_millis - t >= budget_ms
+    end
+    !@done
+  end
+
+  def stage(g)
+    "#{@root}/.#{g['name']}-#{g['version']}.part"
+  end
+
+  def step_one
+    g = @entries[@gi]
+    if @files.nil?
+      @files = ::FmrbGems.files_for(g, @root)
+      bad = ::FmrbGems.unsafe_path(@files)
+      return give_up("the list puts #{bad} outside #{g['name']}") if bad
+      return give_up("the list has no files for #{g['name']}") if @files.empty?
+      # gem.json last: a directory with it is a whole gem
+      last = nil
+      rest = []
+      i = 0
+      while i < @files.size
+        f = @files[i]
+        i += 1
+        if f["path"] == ::FmrbGems::MANIFEST
+          last = f
+        else
+          rest << f
+        end
+      end
+      return give_up("the list has no #{::FmrbGems::MANIFEST} for #{g['name']}") unless last
+      rest << last
+      @files = rest
+      @fi = 0
+      begin
+        ::FmrbGems.remove_tree(stage(g))
+        Dir.mkdir(stage(g))
+      rescue => e
+        return give_up("cannot write in #{@root}: #{e.message}")
+      end
+      return
+    end
+    f = @files[@fi]
+    if @req.nil?
+      @req = ::FmrbNet.request(g["src"].to_s + g["base"].to_s + f["path"].to_s)
+      return
+    end
+    return unless @req.done?
+    req = @req
+    @req = nil
+    return give_up("#{g['name']}: #{f['path']}: #{req.error || "status #{req.status}"}") unless req.ok?
+    body = req.body.to_s
+    if body.bytesize != f["size"]
+      return give_up("#{g['name']}: #{f['path']}: #{body.bytesize}B, the list says #{f['size']}B")
+    end
+    sum = ::FmrbGems.sha256(body)
+    return give_up("#{g['name']}: #{f['path']}: the sha256 does not match the list") if sum != f["sha256"]
+    begin
+      write(g, f["path"], body)
+    rescue => e
+      return give_up("#{g['name']}: #{f['path']}: cannot write (#{e.message})")
+    end
+    @files_done += 1
+    @bytes_done += body.bytesize
+    @fi += 1
+    finish_gem(g) if @fi >= @files.size
+  end
+
+  def write(g, path, body)
+    dir = stage(g)
+    parts = path.split("/")
+    i = 0
+    while i < parts.size - 1
+      dir = "#{dir}/#{parts[i]}"
+      Dir.mkdir(dir) unless Dir.exist?(dir)
+      i += 1
+    end
+    File.write("#{dir}/#{parts[parts.size - 1]}", body)
+  end
+
+  # The checked directory takes the gem's place; the installed copy of the
+  # same version steps aside first and is put back if that fails, and the
+  # other versions of it in this root go after.
+  def finish_gem(g)
+    full = "#{g['name']}-#{g['version']}"
+    dir = "#{@root}/#{full}"
+    old = "#{@root}/.#{full}.old"
+    begin
+      ::FmrbGems.remove_tree(old)
+      had = Dir.exist?(dir)
+      File.rename(dir, old) if had
+      begin
+        File.rename(stage(g), dir)
+      rescue => e
+        File.rename(old, dir) if had
+        raise e
+      end
+      ::FmrbGems.remove_tree(old) if had
+      others = ::FmrbGems.installed
+      i = 0
+      while i < others.size
+        o = others[i]
+        i += 1
+        next unless o["name"] == g["name"] && o["root"] == @root && o["version"] != g["version"]
+        hidden = "#{@root}/.#{o['name']}-#{o['version']}.old"
+        File.rename(o["dir"], hidden)
+        ::FmrbGems.remove_tree(hidden)
+      end
+    rescue => e
+      return give_up("cannot put #{full} in place (#{e.message})")
+    end
+    mrb = ::FmrbGems.files_for(g, @root).size == g["files"].size ? "" : ", without .mrb"
+    @msgs << "#{full} -> #{::FmrbGems.where(@root)} (#{@files.size} files#{mrb})"
+    @files = nil
+    @gi += 1
+    @done = true if @gi >= @entries.size
+  end
+
+  def give_up(why)
+    @failed = why
+    @done = true
+    @msgs << why
+    if @req
+      @req.cancel
+      @req = nil
+    end
+    g = @entries[@gi]
+    if g
+      begin
+        ::FmrbGems.remove_tree(stage(g))
+      rescue => e
+        Log.warn("gems: could not clear #{stage(g)}: #{e.message}")
+      end
+    end
+    nil
+  end
+end

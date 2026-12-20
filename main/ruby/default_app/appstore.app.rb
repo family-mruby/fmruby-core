@@ -29,13 +29,20 @@
 # turned on "Dev apps in Store" in Config (DEV_FILE), and is marked [dev];
 # once installed it is under "Installed" whatever the setting.
 #
-# combine: ../kernel/system_desktop/app_deps.rb
+# combine: ../kernel/system_desktop/app_deps.rb common/fmrb_gems.rb
 #
 # The line above puts FmrbAppDeps in front of this file: which installed
 # apps need another, and the question before removing it. The desktop's
-# launcher asks the same through the same file.
+# launcher asks the same through the same file. And FmrbGems: Ruby gems
+# (doc/rack_server N4). A list may name gems as well as apps (its G and H
+# records); on the machines that can load them (FmrbGems.supported?) they
+# are rows after the apps, marked [gem], installed with what they need to
+# the SD card or this machine's storage (the button beside Remove says
+# which, when a card is in), through the same installer as the shell's gem
+# command (appstore_gems.rb holds the store's side of it).
 
 class AppStoreApp < FmrbApp
+  include AppStoreGemsMixin
   DEFAULT_BASE = "https://raw.githubusercontent.com/family-mruby/family-mruby-apps/main/"
   # Somewhere else to shop, for anyone trying a list before it is published
   # (and for checking that the digest actually refuses a bad one). One line
@@ -179,6 +186,12 @@ class AppStoreApp < FmrbApp
     @inst = {}                 # app id -> [version, list URL] or false
     @src_sel = 0               # the selected row of the "lists" face
     @url_head = ""             # what the bar's field has scrolled off its left
+    @gems_ok = FmrbGems.supported?
+    @gems = []                 # the lists' gems (FmrbGems.take_record)
+    @gem_inst = nil            # FmrbGems.installed, until something changes it
+    @gem_job = nil             # an FmrbGemInstall in progress
+    @sd = @gems_ok && FmrbGems.sd?
+    @gem_to = @sd ? "sd" : "internal"
     sweep_leftovers
     @ui = FmrbUI.new(self)
     build_ui
@@ -217,6 +230,8 @@ class AppStoreApp < FmrbApp
     @sources = load_sources
     @show_dev = read_show_dev
     @apps = []
+    @gems = []
+    @gem_inst = nil
     @inst = {}
     @fetch_i = 0
     @fetch_errors = []
@@ -371,6 +386,9 @@ class AppStoreApp < FmrbApp
     @ui.button(:b_del, col2, BAR_TOP, BTN_W, BAR_H, "Remove")
     # The selected app's pictures, as Space does. Not on Retro.
     @ui.button(:b_pic, 2 * col2, BAR_TOP, BTN_W, BAR_H, "Pictures")
+    # Where a gem goes, in the place of Pictures (a gem has none): shown for
+    # a gem row when a card is in, and pressing it changes the place.
+    @ui.button(:b_to, 2 * col2, BAR_TOP, BTN_W, BAR_H, gem_to_label)
     # The "lists" face: a URL to add on the bar, and what to do with the
     # selected list where the details of an app would be.
     @ui.text_field(:s_url, 0, BAR_TOP, w - BTN_W - BTN_GAP, BAR_H, "", max: 120)
@@ -393,7 +411,10 @@ class AppStoreApp < FmrbApp
     lists = (@face == :sources)
     @ui.set_visible(:b_go, !lists)
     @ui.set_visible(:b_del, !lists)
-    @ui.set_visible(:b_pic, !lists && pictures?)
+    gem = !lists && gem_row?(current)
+    @ui.set_visible(:b_pic, !lists && pictures? && !gem)
+    @ui.set_visible(:b_to, gem && @sd)
+    @gem_btn = [gem && @sd, !lists && pictures? && !gem]
     @ui.set_visible(:s_url, lists)
     @ui.set_visible(:s_add, lists)
     @ui.set_visible(:s_del, lists)
@@ -452,6 +473,7 @@ class AppStoreApp < FmrbApp
         list << a
       end
     end
+    add_gem_rows(list) if @gems_ok
     list
   end
 
@@ -603,7 +625,7 @@ class AppStoreApp < FmrbApp
   # be a prefix of whatever length the marks happened to need, which moved
   # every name as the selection passed.
   def draw_row(a, x, ry, sel)
-    fg = fits?(a) ? theme_fg : theme_border
+    fg = (gem_row?(a) || fits?(a)) ? theme_fg : theme_border
     @gfx.fill_rect(x, ry, area_w, ROW_H, theme_bg)
     @gfx.draw_text(x + 2, ry + 1, sel ? ">" : " ", fg, theme_bg)
     @gfx.draw_text(x + 10, ry + 1, install_mark(a), fg, theme_bg)
@@ -613,6 +635,7 @@ class AppStoreApp < FmrbApp
   # "=" installed and current, "^" a newer version is out, "*" installed
   # from another list, blank otherwise.
   def install_mark(a)
+    return gem_mark(a) if gem_row?(a)
     info = installed_info(a["id"].to_s)
     return " " unless info
     return "*" if info[1] != a["src"]
@@ -639,6 +662,7 @@ class AppStoreApp < FmrbApp
   # main one with that list's name; the marks are kept whole and the name
   # gives way.
   def row_label(a)
+    return gem_label(a) if gem_row?(a)
     mark = os_too_old?(a) ? " [#{a['min_os']}+]" : ""
     mark = " [dev]" + mark if a["stage"] == "dev"
     from = source_name(a["src"])
@@ -670,7 +694,10 @@ class AppStoreApp < FmrbApp
     @gfx.fill_rect(x, y, w, top, theme_bg)
     @gfx.fill_rect(x, y + top, w - corner, corner, theme_bg) if corner > 0
     a = current
-    if a
+    sync_gem_button
+    if gem_row?(a)
+      draw_gem_detail(a, x, y, w, cols)
+    elsif a
       ver = a["version"].to_s
       have = installed_version(a["id"].to_s)
       # What installing it also puts in takes the category's place: it is
@@ -1178,7 +1205,7 @@ class AppStoreApp < FmrbApp
     @ui.set_visible(:c_yes, false)
     @ui.set_visible(:c_no, false)
     if yes
-      remove_files_of(c[:app])
+      gem_row?(c[:app]) ? remove_gem_files(c[:app]) : remove_files_of(c[:app])
     else
       @note = "kept #{c[:app]['name']}"
     end
@@ -1192,7 +1219,11 @@ class AppStoreApp < FmrbApp
     @gfx.fill_rect(x + 1, y + 1, w - 2, 12, FmrbConst::THEME_MENU_BG)
     @gfx.draw_text(x + 4, y + 3, "Confirm", theme_fg_light, FmrbConst::THEME_MENU_BG)
     c = @confirm
-    lines = FmrbAppDeps.question_lines(c[:app]["name"].to_s, c[:users], false)
+    lines = if gem_row?(c[:app])
+              gem_question_lines(c[:app]["name"].to_s, c[:users])
+            else
+              FmrbAppDeps.question_lines(c[:app]["name"].to_s, c[:users], false)
+            end
     i = 0
     while i < lines.size
       @gfx.draw_text(x + 4, y + 17 + i * 10, lines[i][0, cols].to_s, theme_fg, theme_bg)
@@ -1714,9 +1745,10 @@ class AppStoreApp < FmrbApp
       when :f_find     then set_face(:find)
       when :f_inst     then set_face(:installed)
       when :f_src      then set_face(:sources)
-      when :b_go       then a = current; start_install(a) if a
-      when :b_del      then a = current; remove_app(a) if a
+      when :b_go       then a = current; gem_row?(a) ? start_gem_install(a) : (start_install(a) if a)
+      when :b_del      then a = current; gem_row?(a) ? remove_gem(a) : (remove_app(a) if a)
       when :b_pic      then open_pictures
+      when :b_to       then turn_gem_to
       when :b_refresh  then start_fetch
       when :s_url, :s_add then add_source
       when :s_del      then remove_source
@@ -1746,7 +1778,7 @@ class AppStoreApp < FmrbApp
         sc = ev[:scancode]
         move_sel(-1) if sc == FmrbConst::KEY_UP
         move_sel(1) if sc == FmrbConst::KEY_DOWN
-        if sc == FmrbConst::KEY_SPACE && pictures?
+        if sc == FmrbConst::KEY_SPACE && pictures? && !gem_row?(current)
           open_pictures
           draw_screen
         end
@@ -1951,6 +1983,7 @@ class AppStoreApp < FmrbApp
       step_install
       draw_screen if @job.nil? || @job[:idx] != before
     end
+    step_gem_install if @gem_job
     draw_screen if step_picture
     80
   end
@@ -1992,14 +2025,22 @@ class AppStoreApp < FmrbApp
       fetch_error(i, req.error || "status #{req.status}")
       return
     end
-    apps = parse_tsv(req.body.to_s)
+    gems = @gems_ok ? [] : nil
+    apps = parse_tsv(req.body.to_s, gems)
     if apps.nil?
       fetch_error(i, "not a list this store understands")
       return
     end
-    if apps.empty?
+    gems = gems ? gems.compact : []
+    if apps.empty? && gems.empty?
       fetch_error(i, "no apps")
       return
+    end
+    j = 0
+    while j < gems.size
+      gems[j]["src"] = url
+      @gems << gems[j]
+      j += 1
     end
     j = 0
     while j < apps.size
@@ -2008,7 +2049,7 @@ class AppStoreApp < FmrbApp
       @apps << apps[j]
       j += 1
     end
-    Log.info("appstore: #{apps.size} apps from #{url}")
+    Log.info("appstore: #{apps.size} apps#{gems.empty? ? '' : " and #{gems.size} gems"} from #{url}")
   rescue => e
     fetch_error(i, e.message)
   end
@@ -2029,6 +2070,7 @@ class AppStoreApp < FmrbApp
       end
     end
     note = "#{@apps.size - hidden} apps - #{@env}"
+    note = "#{@apps.size - hidden} apps, #{@gems.size} gems - #{@env}" unless @gems.empty?
     note = "#{note} (#{hidden} in dev hidden)" if hidden > 0
     unless @fetch_errors.empty?
       # Nothing came: the failures are the whole story, as with one list.
@@ -2039,7 +2081,9 @@ class AppStoreApp < FmrbApp
   end
 
   # nil when the version line is missing or is one we do not know.
-  def parse_tsv(text)
+  # gems, when given, takes the list's gems (FmrbGems.take_record); without
+  # it their records are skipped like any other unknown kind.
+  def parse_tsv(text, gems = nil)
     lines = text.split("\n")
     return nil if lines.empty?
     return nil unless lines[0].strip == TSV_VERSION
@@ -2078,6 +2122,8 @@ class AppStoreApp < FmrbApp
         current["images"] << { "path" => f[1].to_s, "size" => f[2].to_i } if current["images"].size < PIC_MAX_COUNT
       elsif kind == "Q" && current
         current["requires_min"] << { "id" => f[1].to_s, "version" => f[2].to_s }
+      elsif gems && (kind == "G" || kind == "H")
+        FmrbGems.take_record(f, gems, nil)
       end
     end
     old_list_pictures(apps)

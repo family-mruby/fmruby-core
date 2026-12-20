@@ -128,6 +128,8 @@ module ShellCommandsMixin
       cmd_color(args)
     when "logo"
       show_logo
+    when "gem"
+      cmd_gem(args)
     when "help"
       @history << "Available commands:"
       @history << "  cd [path] - Change directory"
@@ -165,6 +167,12 @@ module ShellCommandsMixin
       @history << "  svc list - Background services (also shown by ps)"
       @history << "  svc start|stop <name> - Run/stop a service for this session"
       @history << "  svc enable|disable <name> - ...and remember it across boots"
+      if FmrbGems.supported?
+        @history << "  gem list - The Ruby gems installed here (sd: the SD card, internal: this machine's storage)"
+        @history << "  gem search [word] - The gems of the App Store's lists"
+        @history << "  gem install <name> [--to sd|internal] - Install a gem and what it needs (SD when a card is in)"
+        @history << "  gem remove <name> [-f] [--from sd|internal] - Remove a gem (-f: even when an installed gem needs it)"
+      end
       @history << "  color [bg|text <colour>] - The shell's own two colours"
       @history << "  logo - Draw the PicoRuby logo"
       @history << "  Ctrl+V - Paste the clipboard into the line"

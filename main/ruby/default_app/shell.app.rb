@@ -6,12 +6,19 @@
 #   shell_scroll.rb   - ShellScrollMixin (wrapping, scrollback, drawing)
 #   shell_linux.rb    - ShellLinuxMixin ("!" lines run on Linux)
 #   shell_term.rb     - ShellTerm (a Linux program's output into lines)
+#   shell_gem.rb      - ShellGemMixin (the gem command)
+#
+# combine: common/fmrb_gems.rb
+#
+# The line above puts FmrbGems in front: the installer of Ruby gems the App
+# Store uses too (doc/rack_server N4).
 
 class ShellApp < FmrbApp
   include ShellCommandsMixin
   include ShellIrbMixin
   include ShellScrollMixin
   include ShellLinuxMixin
+  include ShellGemMixin
 
   def initialize
     super()
@@ -63,6 +70,7 @@ class ShellApp < FmrbApp
     @script_input_line = nil  # Current script input text (shown during fg execution)
     @ctrl_pressed = false  # Track Ctrl key state for Ctrl-C detection
     @jobs = []          # Background job list
+    @gem_op = nil       # a gem search or install in progress (shell_gem.rb)
     @ckpt_restart = {}  # pid => restart, for the checkpoints asked from here
 
     @cmd_history = []       # Command history
@@ -453,6 +461,7 @@ class ShellApp < FmrbApp
     tick_svc_wait
     tick_send
     tick_anodes
+    tick_gem
 
     # Continuous scroll while holding scrollbar
     if @scroll_hold != 0
@@ -558,6 +567,7 @@ class ShellApp < FmrbApp
           @fg_sandbox.stop
           append_output("^C")
         end
+        gem_cancel
         return
       end
       @ctrl_pressed = false
