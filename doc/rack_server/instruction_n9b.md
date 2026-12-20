@@ -23,7 +23,7 @@
    - gem の入れ先はアプリの入れ先と同じ (N8 の fmrb_gems.rb の既定の選び方を、アプリの入れ先を受け取る形に)
    - ランチャーは SD が無いとき SD のアプリの行を落とす (索引のキャッシュ)。差し直しは再起動か右クリックの再スキャンで出る、まで
 
-### family-mruby-apps (作業木 /home/kishima/fmrb/wt/apps-gems、ブランチ store/gems。origin/main に揃えてから)
+### family-mruby-apps (作業木 family-mruby-apps の作業木 (wt/apps-gems)、ブランチ store/gems。origin/main に揃えてから)
 
 1. 18 本 (report/n9.md の一覧) の `/app/usr/<id>` の決め打ちを、`FmrbApp.respond_to?(:app_dir)` で API を使い、無ければ今のパスに戻る形に書き換える
    (他のアプリを require する組は `app_dir_of`)。変えるのは置き場の求め方だけ。各アプリの app_version を上げる (パッチの位)

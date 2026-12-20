@@ -17,7 +17,7 @@
    `mrb/<版>/lib/X.mrb` を `lib/X.mrb` に置いて gem.json に `mrb_rite` を書く。無ければ .mrb を入れず .rb だけ。mrb_root の決まりは今どおり
 3. **require の索引** (lib/gems/picoruby-fmrb-const): gem.json の `mrb_rite` が端末の版と同じときだけ .mrb を使う (無い・違うなら .rb)。
    lib/ を直したら `rake clean`
-4. **公式の一覧** (family-mruby-apps の作業木 /home/kishima/fmrb/wt/apps-gems、ブランチ store/gems): instruction_n6.md のやること 1〜4 を、
+4. **公式の一覧** (family-mruby-apps の作業木 family-mruby-apps の作業木 (wt/apps-gems)、ブランチ store/gems): instruction_n6.md のやること 1〜4 を、
    この形で行う (gems/ を置く、registry.rb と Rakefile の生成・照合、validate、README の gem の節と作り直しの手順)
 
 ## 確認

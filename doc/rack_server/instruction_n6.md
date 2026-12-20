@@ -10,7 +10,7 @@
 - report/n3.md: Sinatra を動かすのに要る 9 本 (sinatra・rack・rack-protection・rack-session・mustermann・tilt・erb・logger・ruby (の写し) ほか、
   実際の組は fmrb_sd_gems.rb の既定に従う)
 
-## やること (作業木 /home/kishima/fmrb/wt/apps-gems、ブランチ store/gems、origin/main から)
+## やること (作業木 family-mruby-apps の作業木 (wt/apps-gems)、ブランチ store/gems、origin/main から)
 
 1. family-mruby-apps に `gems/NAME-VERSION/` を置く (fmrb_sd_gems.rb catalog が作る形そのまま。ライセンスのファイルも)。.mrb を入れるかは、
    N4 の実機の確認と同じ (`--mrb`) にする。.mrb は作った mrbc の版に縛られるので、版が合わない端末が .mrb を読んだときに .rb に戻れるかを

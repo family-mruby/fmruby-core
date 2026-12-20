@@ -5,7 +5,7 @@
 - plan.md「アプリの依存の決定」(2026-12-20 ユーザ): アプリが使う gem は、アプリを入れるときに自動で入れる。削除は連動させない
 - report/n4.md 4 章の提案 (A の行の最後に gems の欄、.app.toml の `app_gems`、ストアが `FmrbGems.plan` で足りない物を入れる) を土台にする
 - N6b (report/n6.md の最後の節) の後の形: 公式の一覧に gem が載り、.mrb は版ごと。family-mruby-apps の作業木
-  /home/kishima/fmrb/wt/apps-gems (ブランチ store/gems) は N6b のコミットの上で続ける
+  family-mruby-apps の作業木 (wt/apps-gems) (ブランチ store/gems) は N6b のコミットの上で続ける
 - アプリの依存 (app_requires・app_requires_min) の今の扱いは family-mruby-apps の README と tools/registry.rb、ストアの appstore.app.rb
 
 ## やること
