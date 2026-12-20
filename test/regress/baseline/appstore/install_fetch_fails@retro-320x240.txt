@@ -78,12 +78,12 @@ text 113 18 "Lists" #60 bg=#FF defaultx1
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
 fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 152 52 14 #60
-draw_rect 1 152 52 14 #60
-textm 9 155 "Update" #FF x1
-fill_rect 57 152 52 14 #60
-draw_rect 57 152 52 14 #60
-textm 65 155 "Remove" #FF x1
+fill_rect 3 152 52 14 #60
+draw_rect 3 152 52 14 #60
+textm 11 155 "Update" #FF x1
+fill_rect 59 152 52 14 #60
+draw_rect 59 152 52 14 #60
+textm 67 155 "Remove" #FF x1
 present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
@@ -101,7 +101,7 @@ fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
 gfxblock 2 again
 present
-== click 27,159
+== click 29,159
 fill_rect 1 11 278 178 #FF
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
@@ -125,12 +125,12 @@ text 113 18 "Lists" #60 bg=#FF defaultx1
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
 fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 152 52 14 #60
-draw_rect 1 152 52 14 #60
-textm 9 155 "Update" #FF x1
-fill_rect 57 152 52 14 #60
-draw_rect 57 152 52 14 #60
-textm 65 155 "Remove" #FF x1
+fill_rect 3 152 52 14 #60
+draw_rect 3 152 52 14 #60
+textm 11 155 "Update" #FF x1
+fill_rect 59 152 52 14 #60
+draw_rect 59 152 52 14 #60
+textm 67 155 "Remove" #FF x1
 present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
@@ -173,12 +173,12 @@ text 113 18 "Lists" #60 bg=#FF defaultx1
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
 fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 152 52 14 #60
-draw_rect 1 152 52 14 #60
-textm 9 155 "Update" #FF x1
-fill_rect 57 152 52 14 #60
-draw_rect 57 152 52 14 #60
-textm 65 155 "Remove" #FF x1
+fill_rect 3 152 52 14 #60
+draw_rect 3 152 52 14 #60
+textm 11 155 "Update" #FF x1
+fill_rect 59 152 52 14 #60
+draw_rect 59 152 52 14 #60
+textm 67 155 "Remove" #FF x1
 present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
@@ -221,12 +221,12 @@ text 113 18 "Lists" #60 bg=#FF defaultx1
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
 fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 152 52 14 #60
-draw_rect 1 152 52 14 #60
-textm 9 155 "Update" #FF x1
-fill_rect 57 152 52 14 #60
-draw_rect 57 152 52 14 #60
-textm 65 155 "Remove" #FF x1
+fill_rect 3 152 52 14 #60
+draw_rect 3 152 52 14 #60
+textm 11 155 "Update" #FF x1
+fill_rect 59 152 52 14 #60
+draw_rect 59 152 52 14 #60
+textm 67 155 "Remove" #FF x1
 present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
@@ -269,12 +269,12 @@ text 113 18 "Lists" #60 bg=#FF defaultx1
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
 fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 152 52 14 #60
-draw_rect 1 152 52 14 #60
-textm 9 155 "Update" #FF x1
-fill_rect 57 152 52 14 #60
-draw_rect 57 152 52 14 #60
-textm 65 155 "Remove" #FF x1
+fill_rect 3 152 52 14 #60
+draw_rect 3 152 52 14 #60
+textm 11 155 "Update" #FF x1
+fill_rect 59 152 52 14 #60
+draw_rect 59 152 52 14 #60
+textm 67 155 "Remove" #FF x1
 present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
@@ -317,12 +317,12 @@ text 113 18 "Lists" #60 bg=#FF defaultx1
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
 fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 152 52 14 #60
-draw_rect 1 152 52 14 #60
-textm 9 155 "Update" #FF x1
-fill_rect 57 152 52 14 #60
-draw_rect 57 152 52 14 #60
-textm 65 155 "Remove" #FF x1
+fill_rect 3 152 52 14 #60
+draw_rect 3 152 52 14 #60
+textm 11 155 "Update" #FF x1
+fill_rect 59 152 52 14 #60
+draw_rect 59 152 52 14 #60
+textm 67 155 "Remove" #FF x1
 present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1

@@ -79,9 +79,9 @@ text 113 18 "Lists" #60 bg=#FF defaultx1
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
 fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 152 52 14 #60
-draw_rect 1 152 52 14 #60
-textm 6 155 "Install" #FF x1
+fill_rect 3 152 52 14 #60
+draw_rect 3 152 52 14 #60
+textm 8 155 "Install" #FF x1
 present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
