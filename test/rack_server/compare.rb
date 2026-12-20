@@ -57,7 +57,8 @@ if opts[:stage] || opts[:unstage]
     FileUtils.cp_r(File.join(WEB, a["dir"].sub("fmruby-web:", "")), dst)
     File.write(File.join(dst, "#{name}.app.toml"),
                "app_screen_name = \"rack #{name}\"\nrack = \"config.ru\"\nrack_port = 8080\n" \
-               "launcher_visible = false\ndefault_window_width = 260\ndefault_window_height = 130\n")
+               "launcher_visible = false\ndefault_window_width = 260\ndefault_window_height = 130\n" \
+               "#{a['gems'] ? "large_memory = 1\n" : ''}")
     puts "staged #{dst}"
   end
   FileUtils.rm_rf(STAGE) if opts[:unstage] && Dir.exist?(STAGE) && Dir.empty?(STAGE)
@@ -135,7 +136,17 @@ log = File.join(CORE, "tmp", "rack_server_rackup.log")
 FileUtils.mkdir_p(File.dirname(log))
 # -rrack: this rackup reads config.ru before rack's autoloads are set up
 # (Rack::ETag is not found without it)
-pid = Process.spawn({ "RUBYOPT" => "-rrack" }, "rackup", "-E", "none", "-s", "webrick", "-o", "127.0.0.1", "-p", port.to_s,
+# An app on the real gems (cases.json "gems": sinatra ...) runs on the
+# versions fmruby-web pins (web/gems.json), the ones the board is given
+# (tools/fmrb_sd_gems.rb): their lib/ ahead of what this PC has installed.
+# Ruby's own library (the "ruby" entry) is CRuby's here.
+libs = []
+if (want = DATA["apps"][name]["gems"])
+  require File.join(WEB, "web", "gems.rb")
+  libs = FmrbGems.closure(want).reject { |g| g == "ruby" }.map { |g| File.join(FmrbGems.dir(g), "lib") }
+end
+rubyopt = (libs.map { |l| "-I#{l}" } + ["-rrack"]).join(" ")
+pid = Process.spawn({ "RUBYOPT" => rubyopt }, "rackup", "-E", "none", "-s", "webrick", "-o", "127.0.0.1", "-p", port.to_s,
                     "config.ru", chdir: dir, out: log, err: log)
 begin
   50.times do

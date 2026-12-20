@@ -1,5 +1,5 @@
 {
-  "comment": "Requests asked of a Web app (doc/rack_server) on the machine and of the same folder under CRuby's rackup (the real rack), compared by test/rack_server/compare.rb. apps: dir is the folder (from fmruby-core; fmruby-web: is a folder of the fmruby-web checkout beside this repository, staged under flash/app/test for the machine to read), reset the paths removed before each side runs (files the app writes). Cases as fmruby-web's test/rack/cases.json and web/demos/apps/cases.json (the ones this small Rack takes: no multipart), plus the samples' own. nobody: only that the body holds contains (it names the Ruby).",
+  "comment": "Requests asked of a Web app (doc/rack_server) on the machine and of the same folder under CRuby's rackup (the real rack), compared by test/rack_server/compare.rb. apps: dir is the folder (from fmruby-core; fmruby-web: is a folder of the fmruby-web checkout beside this repository, staged under flash/app/test for the machine to read), reset the paths removed before each side runs (files the app writes). Cases as fmruby-web's test/rack/cases.json and web/demos/apps/cases.json (the ones this small Rack takes: no multipart), plus the samples' own. gems: the app runs on the real rack and Sinatra (N3): the board has them (tools/fmrb_sd_gems.rb), and rackup is given the versions fmruby-web pins. nobody: only that the body holds contains (it names the Ruby).",
   "compare": ["content-type", "content-length", "etag", "cache-control", "content-range", "location", "x-stamp"],
   "apps": {
     "hello": { "dir": "flash/app/web/hello" },
@@ -8,7 +8,9 @@
     "todo": { "dir": "flash/app/web/todo", "reset": ["data"] },
     "form": { "dir": "fmruby-web:test/rack/form" },
     "map_use": { "dir": "fmruby-web:test/rack/map_use" },
-    "rstatic": { "dir": "fmruby-web:test/rack/static" }
+    "rstatic": { "dir": "fmruby-web:test/rack/static" },
+    "sinatra_base": { "dir": "fmruby-web:test/rack/sinatra_base", "gems": ["sinatra"] },
+    "wiki": { "dir": "flash/app/web/wiki", "reset": ["data"], "gems": ["sinatra"] }
   },
   "cases": [
     { "app": "hello", "method": "GET", "path": "/", "nobody": true, "contains": ["Hello from config.ru", "GET /", "(SCRIPT_NAME: )"] },
@@ -54,6 +56,30 @@
     { "app": "rstatic", "method": "GET", "path": "/img/dot.png" },
     { "app": "rstatic", "method": "GET", "path": "/img/dot.png", "headers": { "range": "bytes=0-7" } },
     { "app": "rstatic", "method": "GET", "path": "/css/none.css" },
-    { "app": "rstatic", "method": "GET", "path": "/other" }
+    { "app": "rstatic", "method": "GET", "path": "/other" },
+    { "app": "sinatra_base", "method": "GET", "path": "/" },
+    { "app": "sinatra_base", "method": "GET", "path": "/hi/Matz" },
+    { "app": "sinatra_base", "method": "GET", "path": "/hi/%E3%83%AB%E3%83%93%E3%83%BC" },
+    { "app": "sinatra_base", "method": "GET", "path": "/search", "query": "q=%E6%A4%9C%E7%B4%A2&tags[]=a&tags[]=b" },
+    { "app": "sinatra_base", "method": "POST", "path": "/echo", "headers": { "content-type": "application/x-www-form-urlencoded" }, "body": "name=%E3%81%B2%E3%81%A8&user%5Bcity%5D=Matsue" },
+    { "app": "sinatra_base", "method": "GET", "path": "/json" },
+    { "app": "sinatra_base", "method": "GET", "path": "/secret" },
+    { "app": "sinatra_base", "method": "GET", "path": "/old" },
+    { "app": "sinatra_base", "method": "POST", "path": "/old", "headers": { "content-type": "application/x-www-form-urlencoded" }, "body": "a=1" },
+    { "app": "sinatra_base", "method": "GET", "path": "/boom", "headers": { "accept": "text/html" }, "nobody": true, "contains": ["RuntimeError", "boom"]},
+    { "app": "sinatra_base", "method": "GET", "path": "/nope" },
+    { "app": "wiki", "method": "GET", "path": "/" },
+    { "app": "wiki", "method": "GET", "path": "/wiki/Home" },
+    { "app": "wiki", "method": "GET", "path": "/wiki/Home/edit" },
+    { "app": "wiki", "method": "POST", "path": "/wiki/Home", "headers": { "content-type": "application/x-www-form-urlencoded" }, "body": "text=%23+Home%0D%0A%0D%0AWelcome+to+the+**wiki**.+See+%5B%5B%E3%83%A1%E3%83%A2%5D%5D+and+%5BRuby%5D%28https%3A%2F%2Fwww.ruby-lang.org%2F%29.%0D%0A%0D%0A-+one%0D%0A-+%60two%60%0D%0A%0D%0A%3Cscript%3Ealert(1)%3C%2Fscript%3E" },
+    { "app": "wiki", "method": "GET", "path": "/wiki/Home" },
+    { "app": "wiki", "method": "POST", "path": "/new", "headers": { "content-type": "application/x-www-form-urlencoded" }, "body": "name=%E3%83%A1%E3%83%A2" },
+    { "app": "wiki", "method": "GET", "path": "/wiki/%E3%83%A1%E3%83%A2/edit" },
+    { "app": "wiki", "method": "POST", "path": "/wiki/%E3%83%A1%E3%83%A2", "headers": { "content-type": "application/x-www-form-urlencoded" }, "body": "text=%23+%E3%83%A1%E3%83%A2%0A%0A1.+a%0A2.+b%0A%0A%3E+quoted%0A%0A%60%60%60%0Aputs+1+%3C+2%0A%60%60%60%0A" },
+    { "app": "wiki", "method": "GET", "path": "/wiki/%E3%83%A1%E3%83%A2" },
+    { "app": "wiki", "method": "GET", "path": "/" },
+    { "app": "wiki", "method": "GET", "path": "/wiki/.hidden" },
+    { "app": "wiki", "method": "POST", "path": "/wiki/Home/delete", "body": "" },
+    { "app": "wiki", "method": "GET", "path": "/" }
   ]
 }
