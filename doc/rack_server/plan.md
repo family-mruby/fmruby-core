@@ -91,6 +91,13 @@ fmruby-web で、本物の rack・WEBrick・Sinatra がブラウザの擬似サ�
 - sim・ネイティブ版で、相手が切った socket へ書くと SIGPIPE で core が落ちる (report/n7.md 5 章)。直す (ネイティブ版は起こした
   プログラムに SIG_IGN が受け継がれる問題があるので、送りの MSG_NOSIGNAL を軸に)
 
+## 残りの直し (N9b・N9c の残件、2026-12-21)
+
+- SD を抜いている間に同じアプリを内蔵へ入れると、SD の方が隠れたまま残り、ストアから消せない。SD を差したときに、両方にある id を
+  ストア・ランチャーで見えるようにして消せるようにする (N12)
+- appstore.app.rb が約 2,290 行 (1,500 行を超えたら分けるかを計画に上げる決まり)。受け持ちごとに分ける (N12、動きは変えない)
+- mahjong の core 側のコメントの直しは、次に mahjong の版を上げるときに apps へ運ぶ
+
 ## 未確定事項
 
 - Rack の層 (picoruby-fmrb-rack の env_for) を fmruby-web と共有する置き方
