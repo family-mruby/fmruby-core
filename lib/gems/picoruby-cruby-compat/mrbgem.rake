@@ -9,7 +9,8 @@ MRuby::Gem::Specification.new('picoruby-cruby-compat') do |spec|
                      'Encoding.find and name_list, Tempfile, Time#httpdate, URI::RFC2396_PARSER and the setters of a URI, ' \
                      'Thread.current and its variables, Queue and SizedQueue, Monitor and MonitorMixin, Gem::Version, ' \
                      'RbConfig, OpenSSL::HMAC and Digest, the names of Socket, Etc and Timeout, String#encode, at_exit, ' \
-                     'File.stat, IO#readpartial and IO.copy_stream. ' \
+                     'File.stat, IO#readpartial and IO.copy_stream, File#getbyte and IO#putc, ' \
+                     "TCPSocket.new with CRuby 3's arguments, a socket's getbyte and IO.select over ready?. " \
                      'Each is defined only where the VM does not have it already.'
 
   spec.add_conflict 'picoruby-mrubyc'

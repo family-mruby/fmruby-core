@@ -163,5 +163,50 @@ if File.method_defined?(:_read_c)
       end
       outbuf ? outbuf.replace(s) : s
     end
+
+    # getbyte and readbyte (midilib reads a .mid a byte at a time): the
+    # rest of the file is read once into the buffer gets keeps (file.rb),
+    # so pos, seek and read carry on from the byte after
+    unless method_defined?(:getbyte)
+      def getbyte
+        buf = @_lbuf
+        unless buf
+          buf = _read_c
+          return nil if buf.bytesize == 0
+
+          @_lbuf = buf
+          @_lpos = 0
+        end
+        pos = @_lpos
+        b = buf.getbyte(pos)
+        pos += 1
+        if pos >= buf.bytesize
+          @_lbuf = nil
+        else
+          @_lpos = pos
+        end
+        b
+      end
+    end
+
+    unless method_defined?(:readbyte)
+      def readbyte
+        b = getbyte
+        raise EOFError, "end of file reached" if b.nil?
+
+        b
+      end
+    end
+  end
+end
+
+class IO
+  # putc: an Integer writes its low byte (midilib writes a .mid that way),
+  # a String its first character
+  unless method_defined?(:putc)
+    def putc(c)
+      write(c.is_a?(Integer) ? (c & 0xff).chr : c.to_s[0].to_s)
+      c
+    end
   end
 end

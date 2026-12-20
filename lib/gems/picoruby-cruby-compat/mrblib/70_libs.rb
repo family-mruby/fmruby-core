@@ -441,6 +441,63 @@ unless Object.const_defined?(:Socket)
   class TCPServer < TCPSocket; end
 end
 
+# Where the VM has sockets (picoruby-socket), what CRuby's libraries ask of
+# them beyond it (mqtt): TCPSocket.new with CRuby 3's arguments, getbyte
+# where BasicSocket is an IO without it (the boards' picoruby-fmrb-io, so
+# picoruby-socket's IOCompat is not taken in), and IO.select over ready?.
+if Object.const_defined?(:TCPSocket) && TCPSocket.method_defined?(:ready?) &&
+   !TCPSocket.private_method_defined?(:__compat_tcp_initialize)
+  class TCPSocket
+    alias_method :__compat_tcp_initialize, :initialize
+    private :__compat_tcp_initialize
+
+    # local_host, local_port and the timeouts are not the VM's to choose
+    # (its socket has a connect timeout of its own)
+    def initialize(host, port, _local_host = nil, _local_port = nil, connect_timeout: nil, resolv_timeout: nil,
+                   open_timeout: nil, fast_fallback: nil)
+      __compat_tcp_initialize(host, port)
+    end
+  end
+end
+
+if Object.const_defined?(:TCPSocket) && TCPSocket.method_defined?(:readpartial) &&
+   !TCPSocket.method_defined?(:getbyte)
+  class BasicSocket
+    def getbyte
+      readpartial(1).getbyte(0)
+    rescue EOFError
+      nil
+    end
+
+    def readbyte
+      b = getbyte
+      raise EOFError, "end of file reached" if b.nil?
+
+      b
+    end
+  end
+end
+
+# IO.select(readers, writers, errors, timeout): a reader is ready when it
+# says ready? (sockets) or cannot say (a file always is); writers are always
+# ready. While none is, it waits 10 ms at a time up to timeout (seconds;
+# nil waits on). The VM has one task per app, so a wait holds the app.
+if Object.const_defined?(:Machine) && Machine.respond_to?(:delay_ms) && !IO.respond_to?(:select)
+  class IO
+    def self.select(readers, writers = nil, _errors = nil, timeout = nil)
+      limit = timeout ? Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout : nil
+      w = writers || []
+      while true
+        r = (readers || []).select { |io| !io.respond_to?(:ready?) || io.ready? }
+        return [r, w, []] unless r.empty? && w.empty?
+        return nil if limit && Process.clock_gettime(Process::CLOCK_MONOTONIC) >= limit
+
+        Machine.delay_ms(10)
+      end
+    end
+  end
+end
+
 # require "etc": what a library asks of the system's users and CPUs
 unless Object.const_defined?(:Etc)
   module Etc
