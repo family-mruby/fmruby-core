@@ -395,7 +395,7 @@ task :setup do
   # sockets (mruby-io), default socket timeouts, TLS via the ESP-IDF
   # certificate bundle (esp_crt_bundle). mrbgem.rake, src/mruby/socket.c and
   # ports/posix/ssl_socket.c (TLS calls retried when the tick signal
-  # interrupts them) are a diff; the esp32 ports and ports/posix/tcp_socket.c
+  # interrupts them, SIGPIPE held back around them) are a diff; the esp32 ports and ports/posix/tcp_socket.c
   # are mostly ours, whole-file copies to refresh when the submodule moves.
   setup_patch "lib/upstream/patch/picoruby-socket/picoruby-socket.patch", picoruby_dir
   # (src/mruby/ssl_socket.c copy dropped: upstream closes the TLS session at GC)

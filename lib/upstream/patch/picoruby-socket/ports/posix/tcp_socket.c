@@ -7,6 +7,10 @@
  * All blocking calls retry on EINTR: the FreeRTOS Linux port drives the
  * scheduler with a 1 ms SIGALRM (ITIMER_REAL), which constantly interrupts
  * blocking syscalls in this process.
+ *
+ * send() passes MSG_NOSIGNAL where the OS has it: a write to a socket the
+ * peer has closed then fails with EPIPE (a Ruby exception) instead of
+ * raising SIGPIPE, which would end the whole process (sim and native).
  */
 
 #include "../../include/socket.h"
@@ -27,6 +31,12 @@
 /* Prevent name collision with embedded Ruby bytecode */
 #ifdef socket
 #undef socket
+#endif
+
+#ifdef MSG_NOSIGNAL
+#define FMRB_SEND_FLAGS MSG_NOSIGNAL
+#else
+#define FMRB_SEND_FLAGS 0
 #endif
 
 #ifndef FMRB_SOCKET_IO_TIMEOUT_MS
@@ -226,7 +236,7 @@ TCPSocket_send(picorb_state *vm, picorb_socket_t *sock, const void *data, size_t
 
   ssize_t sent;
   do {
-    sent = send(sock->fd, data, len, 0);
+    sent = send(sock->fd, data, len, FMRB_SEND_FLAGS);
   } while (sent < 0 && errno == EINTR);
   if (sent < 0) {
     return -1;
