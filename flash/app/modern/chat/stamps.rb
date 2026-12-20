@@ -26,7 +26,9 @@
 # size then asks for no more scaling, so it shows as large as before.
 class ChatApp < FmrbApp
   OWN_DIR = "/home/stamps"
-  PACK_ROOT = "/app/usr"
+  # Where the store puts apps: this machine's storage, and the SD card when
+  # the firmware can say where an app is (FmrbApp.app_dir_of)
+  PACK_ROOTS = FmrbApp.respond_to?(:app_dir_of) ? ["/app/usr", "/mnt/sd/app/usr"] : ["/app/usr"]
   STAMP_CACHE = "/cache/app/chat/s"
   STAMP_PX = 48          # until hello says (stamp_px)
   STAMP_BYTES = 8192     # until hello says (stamp_bytes)
@@ -170,13 +172,14 @@ class ChatApp < FmrbApp
 
   def scan_tabs
     tabs = [["自分の絵", OWN_DIR]]
-    names = Dir.exist?(PACK_ROOT) ? (Dir.children(PACK_ROOT) rescue []) : []
-    names = names.sort
+    names = []
+    PACK_ROOTS.each { |r| names.concat(Dir.exist?(r) ? (Dir.children(r) rescue []) : []) }
+    names = names.uniq.sort
     i = 0
     while i < names.size
       id = names[i]
       i += 1
-      dir = "#{PACK_ROOT}/#{id}"
+      dir = FmrbApp.respond_to?(:app_dir_of) ? FmrbApp.app_dir_of(id).to_s : "#{PACK_ROOTS[0]}/#{id}"
       toml = "#{dir}/#{id}.app.toml"
       next unless FmrbFile.exist?(toml)
       conf = FmrbToml.load(toml) rescue nil
