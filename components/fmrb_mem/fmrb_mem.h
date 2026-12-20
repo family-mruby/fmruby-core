@@ -56,7 +56,7 @@ void fmrb_mempool_release(int32_t id);
  *
  * For a paged user app pool that holds its pages: takes a free page (from the
  * arena while its free pages still hold every launch the free slots could
- * make, else one from PSRAM, kept), adds it to the pool's pages and returns
+ * make, else one from PSRAM or the host's heap, kept), adds it to the pool's pages and returns
  * its address, with its size in *size. NULL when the pool is not paged, is at
  * its page limit (fmrb_mempool_set_page_limit, else FMRB_MEM_APP_MAX_PAGES), or
  * no page can be had. The page goes back with the
@@ -67,17 +67,24 @@ void *fmrb_mempool_grow(int32_t id, size_t *size);
 /** @brief Pages a user app pool holds now (0 for a pool that is not paged). */
 int fmrb_mempool_page_count(int32_t id);
 
+/** No page limit (.app.toml unlimited_memory): the hosted builds only. */
+#define FMRB_MEM_PAGES_UNLIMITED (-1)
+
 /**
  * @brief Set how many pages a running app's paged pool may grow to (the
  *        app's .app.toml max_pages); 0 means FMRB_MEM_APP_MAX_PAGES.
  *
  * For a paged user app pool that holds its pages; capped at
- * FMRB_MEM_MAX_PAGES. The limit is cleared by fmrb_mempool_release. Does
- * nothing for a pool that is not paged. Called under the app slot lock.
+ * FMRB_MEM_APP_PAGE_CAP. FMRB_MEM_PAGES_UNLIMITED lifts the limit on the
+ * hosted builds (the page table and the host's reserve still stop the pool)
+ * and means the default elsewhere. The limit is cleared by
+ * fmrb_mempool_release. Does nothing for a pool that is not paged. Called
+ * under the app slot lock.
  */
 void fmrb_mempool_set_page_limit(int32_t id, int pages);
 
-/** @brief The limit set with fmrb_mempool_set_page_limit (0: the default, or not paged). */
+/** @brief The limit set with fmrb_mempool_set_page_limit (0: the default, or not paged;
+ *         FMRB_MEM_PAGES_UNLIMITED: none). */
 int fmrb_mempool_page_limit(int32_t id);
 
 /** @brief Pages in use and pages in the table (0 and 0 when nothing is paged). */

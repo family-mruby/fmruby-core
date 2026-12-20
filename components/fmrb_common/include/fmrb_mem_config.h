@@ -117,13 +117,15 @@ typedef int8_t fmrb_mem_handle_t;
 #endif
 #define FMRB_MEM_POOL_SIZE_SYSTEM_OVERLAY (500*1024)
 // Same 64-bit rule as SYSTEM_APP above: the identical script costs about
-// twice the pool on Linux (doubled headers and pointers, and the compile
-// peak doubles with them -- a 23 KB source that fits the device's 500 KB
-// aborted the sim). 2x plus headroom; host RAM is not scarce.
-#ifdef CONFIG_IDF_TARGET_LINUX
+// twice the pool on 64-bit Linux (doubled headers and pointers, and the
+// compile peak doubles with them -- a 23 KB source that fits the device's
+// 500 KB aborted the sim). 2x plus headroom; host RAM is not scarce. The
+// browser build (wasm32) has the device's object model and Modern's sizes
+// (doc/rack_server N11a): it was 1.5 times them, looser than the devices.
+#if defined(CONFIG_IDF_TARGET_LINUX) && UINTPTR_MAX > 0xFFFFFFFFu
 #define FMRB_MEM_POOL_SIZE_USER_APP (1536*1024)
 #define FMRB_MEM_POOL_SIZE_USER_APP_LARGE (3072*1024)
-#elif defined(FMRB_HW_FAMILY_MODERN)
+#elif defined(FMRB_HW_FAMILY_MODERN) || defined(CONFIG_IDF_TARGET_LINUX)
 // Modern has 32MB of PSRAM and was using two of them. 500KB was an S3 number,
 // and the service host has outgrown it: every resident service shares one VM,
 // and compiling one more of them (the tts service) ran the pool dry at 90%
@@ -211,8 +213,9 @@ typedef int8_t fmrb_mem_handle_t;
 // (or has Send to on) keeps the transfer app up from boot, and with a single
 // large pool every other large_memory app (the mahjong table, the shooter)
 // was then refused with FMRB_ERR_FAILED. So Modern and the simulation have
-// two. (Modern and the simulation have them as pages of one arena, where the
-// static counts below do not apply: see the end of this file.) The hosted builds (the native program
+// two. (Modern, the simulation and the hosted builds have them as pages of
+// one arena, where the static counts below do not apply: see the end of this
+// file.) The hosted builds (the native program
 // and the browser one) run on a machine whose memory is not the limit, so
 // there every app slot may have a large pool.
 #if !defined(CONFIG_IDF_TARGET_LINUX) && !defined(FMRB_HW_FAMILY_MODERN)
@@ -231,43 +234,76 @@ typedef int8_t fmrb_mem_handle_t;
 #define FMRB_USER_APP_LARGE_STATIC_POOL_COUNT 1
 #endif
 
-// Paged app pools (doc/vm_mem_pages). The user app pools of Modern and the
-// simulation are not memory of their own: each is a run of pages of one
-// arena, taken when an app is given the pool and handed back when its slot is
-// free again (components/fmrb_mem/fmrb_mempool.c, fmrb_mempage.c). An
-// ordinary pool is one page and a large one two, so the sizes and the number
-// of apps are what they were; the arena is every pool at once (9 pages),
-// which on Modern is 4 MB more at boot than the 5 MB of static pools it
-// replaces -- what the on-demand pools came to after a while anyway
+// Paged app pools (doc/vm_mem_pages). The user app pools of Modern, the
+// simulation and the hosted builds (the browser and the native program) are
+// not memory of their own: each is a run of pages of one arena, taken when
+// an app is given the pool and handed back when its slot is free again
+// (components/fmrb_mem/fmrb_mempool.c, fmrb_mempage.c). An ordinary pool is
+// one page and a large one two, so the sizes and the number of apps are what
+// they were; on Modern and the simulation the arena is every pool at once
+// (9 pages), which on Modern is 4 MB more at boot than the 5 MB of static
+// pools it replaces -- what the on-demand pools came to after a while anyway
 // (doc/vm_mem_pages/report/p2.md).
 //
 // A running mruby or Spinel VM that has run out of its pool, after its
 // collector has had its go, is given one more page (fmrb_mempool_grow), up to
-// FMRB_MEM_APP_MAX_PAGES. A page leaves the arena only while the free pages
+// FMRB_MEM_APP_MAX_PAGES (.app.toml max_pages changes it, up to
+// FMRB_MEM_APP_PAGE_CAP). A page leaves the arena only while the free pages
 // still hold every app the free slots could start (two pages for each free
 // large pool); otherwise, and when the arena is short of a run at a launch,
 // a page is taken from PSRAM (the host's heap) and kept, up to
 // FMRB_MEM_MAX_PAGES and while PSRAM keeps FMRB_MEM_PSRAM_KEEP for the rest
 // of the machine. One allocation is still at most a page (the VM's own pool).
-// The limits are provisional; the user sets them (report/p2.md).
 //
-// The page is 1.5 MB in the simulation, the 64-bit counterpart of Modern's
-// 1 MB, so that a page count means the same on both. The hosted builds keep a
-// large pool per slot and are not paged, nor are the S3 boards (Retro).
-#if (defined(CONFIG_IDF_TARGET_LINUX) && !defined(FMRB_PLATFORM_HOSTED)) || \
-    (!defined(CONFIG_IDF_TARGET_LINUX) && defined(FMRB_HW_FAMILY_MODERN))
+// The page is 1.5 MB on 64-bit Linux (the simulation, the native program),
+// the counterpart of Modern's 1 MB, so that a page count means the same on
+// all of them; the browser build (wasm32) has Modern's 1 MB. The S3 boards
+// (Retro) are not paged.
+//
+// The hosted builds (doc/rack_server N11a) have a slot count of 28 and a
+// large pool per slot, so their arena is not every pool at once: it is
+// Modern's 9 pages, taken from the heap at the first launch, and the rest
+// come from the heap as they are needed. What they keep for the rest of the
+// machine is not PSRAM but the host's memory (FMRB_MEM_HOST_KEEP): the
+// browser's wasm memory up to its maximum (1 GB, wasm/CMakeLists.txt), the
+// native program's available memory (/proc/meminfo). Only there may an app
+// grow without a page limit (.app.toml unlimited_memory = 1); it stops at that
+// reserve or at the end of the page table, with NoMemoryError, rather than
+// take the browser's page down with it (wasm cannot run past its memory).
+#if defined(CONFIG_IDF_TARGET_LINUX) || defined(FMRB_HW_FAMILY_MODERN)
 #define FMRB_MEM_PAGED_APP_POOLS 1
-#ifdef CONFIG_IDF_TARGET_LINUX
+#if defined(CONFIG_IDF_TARGET_LINUX) && UINTPTR_MAX > 0xFFFFFFFFu
 #define FMRB_MEM_PAGE_SIZE (1536*1024)
 #else
 #define FMRB_MEM_PAGE_SIZE (1024*1024)
 #endif
 #define FMRB_USER_APP_PAGES 1
 #define FMRB_USER_APP_LARGE_PAGES 2
+// The default page limit of an app, and the most .app.toml max_pages may
+// ask for (doc/vm_mem_pages/report/p2.md, p4.md).
+#define FMRB_MEM_APP_MAX_PAGES 6
+#define FMRB_MEM_APP_PAGE_CAP 16
+#ifdef FMRB_PLATFORM_HOSTED
+#define FMRB_MEM_ARENA_PAGES 9
+// The page table (fmrb_mempage.h's FMRB_MEMPAGE_MAX_PAGES on these builds):
+// every page of the browser's 1 GB; 1.5 GB of pages on the native program.
+#define FMRB_MEM_MAX_PAGES 1024
+#define FMRB_MEM_ARENA_FROM_HEAP 1
+#ifdef __EMSCRIPTEN__
+// Of the wasm memory's maximum: the page's own buffers, images and the rest
+// of the firmware's heap live in the same memory.
+#define FMRB_MEM_HOST_KEEP ((size_t)128*1024*1024)
+#else
+// Of the host's available memory: an eighth of its total, at most 512 MB
+// (a board with 512 MB keeps 64 MB).
+#define FMRB_MEM_HOST_KEEP ((size_t)512*1024*1024)
+#define FMRB_MEM_HOST_KEEP_SHARE 8
+#endif
+#else
 #define FMRB_MEM_ARENA_PAGES (FMRB_USER_APP_POOL_COUNT * FMRB_USER_APP_PAGES + \
                               FMRB_USER_APP_LARGE_POOL_COUNT * FMRB_USER_APP_LARGE_PAGES)
 // Provisional limits (doc/vm_mem_pages/report/p2.md).
 #define FMRB_MEM_MAX_PAGES 16
-#define FMRB_MEM_APP_MAX_PAGES 6
 #define FMRB_MEM_PSRAM_KEEP (2048*1024)
+#endif
 #endif

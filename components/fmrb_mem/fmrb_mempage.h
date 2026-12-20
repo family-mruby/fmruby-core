@@ -3,8 +3,9 @@
 // A page allocator over one arena (doc/vm_mem_pages): the arena is cut into
 // pages of one size, and a run of pages is handed out and given back whole.
 // One bit per page says whether it is in use, so the bookkeeping is a word
-// and a few fields whatever the page size. Nothing here allocates or locks:
-// the arena is the caller's memory, and the caller serializes the calls.
+// (a few hundred bytes on the hosted builds) and a few fields whatever the
+// page size. Nothing here allocates or locks: the arena is the caller's
+// memory, and the caller serializes the calls.
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -14,8 +15,17 @@
 extern "C" {
 #endif
 
-// The most pages an arena can have (the width of the in-use word).
+// The most pages an arena can have (the bits of the in-use words). One word
+// on the boards and the simulation. The hosted builds (the browser and the
+// native program) take pages from a heap that is not the limit, and an app
+// there may grow without a page limit (.app.toml unlimited_memory), so their
+// table is long enough for every page the browser's 1 GB of wasm memory holds.
+#ifdef FMRB_PLATFORM_HOSTED
+#define FMRB_MEMPAGE_MAX_PAGES 1024
+#else
 #define FMRB_MEMPAGE_MAX_PAGES 32
+#endif
+#define FMRB_MEMPAGE_WORDS ((FMRB_MEMPAGE_MAX_PAGES + 31) / 32)
 
 // Pages 0..arena_pages-1 are the arena, one block at base. Pages added later
 // (fmrb_mempage_add) come after them and may lie anywhere; their addresses
@@ -24,9 +34,9 @@ typedef struct {
     unsigned char *base;
     size_t page_size;
     void **added;         // addresses of the added pages, NULL until one is added
-    uint32_t used;        // bit i: page i is handed out
-    uint8_t page_count;   // the arena's pages and the added ones
-    uint8_t arena_pages;
+    uint32_t used[FMRB_MEMPAGE_WORDS];  // bit i % 32 of word i / 32: page i is handed out
+    uint16_t page_count;  // the arena's pages and the added ones
+    uint16_t arena_pages;
 } fmrb_mempage_arena_t;
 
 /**
@@ -42,7 +52,7 @@ bool fmrb_mempage_init(fmrb_mempage_arena_t *a, void *base, size_t page_size, in
  *
  * table is the caller's array of FMRB_MEMPAGE_MAX_PAGES addresses, the same
  * one on every call; it holds the added pages' addresses. Returns the index of
- * the first added page, or -1 when the in-use word has no room for n more.
+ * the first added page, or -1 when the in-use words have no room for n more.
  */
 int fmrb_mempage_add(fmrb_mempage_arena_t *a, void **table, void *mem, int n);
 
@@ -75,6 +85,9 @@ int fmrb_mempage_used_count(const fmrb_mempage_arena_t *a);
 
 /** @brief Number of free pages (the arena's and the added ones). */
 int fmrb_mempage_free_count(const fmrb_mempage_arena_t *a);
+
+/** @brief Whether page i is handed out (false outside the table). */
+bool fmrb_mempage_in_use(const fmrb_mempage_arena_t *a, int i);
 
 #ifdef __cplusplus
 }

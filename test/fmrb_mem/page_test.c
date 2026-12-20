@@ -18,7 +18,7 @@ static void test_basics(void)
 {
     fmrb_mempage_arena_t a;
     CHECK(!fmrb_mempage_init(&a, g_arena, 64, 0), "0 pages accepted");
-    CHECK(!fmrb_mempage_init(&a, g_arena, 64, FMRB_MEMPAGE_MAX_PAGES + 1), "33 pages accepted");
+    CHECK(!fmrb_mempage_init(&a, g_arena, 64, FMRB_MEMPAGE_MAX_PAGES + 1), "more pages than the table accepted");
     CHECK(!fmrb_mempage_init(&a, g_arena, 0, 4), "page size 0 accepted");
     CHECK(fmrb_mempage_init(&a, g_arena, 64, 9), "init");
     CHECK(fmrb_mempage_used_count(&a) == 0, "fresh arena has pages in use");
@@ -51,12 +51,25 @@ static void test_basics(void)
     CHECK(fmrb_mempage_index_of(&a, g_arena + 9 * 64) == -1, "index past the end");
     CHECK(fmrb_mempage_index_of(&a, g_arena - 1) == -1, "index before the start");
 
-    /* 32 pages: the whole word. */
-    static unsigned char big[32 * 8] __attribute__((aligned(8)));
-    CHECK(fmrb_mempage_init(&a, big, 8, 32), "init 32");
-    CHECK(fmrb_mempage_alloc(&a, 32, false) == 0, "run of all 32");
-    CHECK(fmrb_mempage_free(&a, 0, 32), "free all 32");
-    CHECK(fmrb_mempage_alloc(&a, 1, true) == 31, "single from the back of 32");
+    /* The whole table (one word on the boards, many on the hosted builds). */
+    enum { ALL = FMRB_MEMPAGE_MAX_PAGES };
+    static unsigned char big[ALL * 8] __attribute__((aligned(8)));
+    CHECK(fmrb_mempage_init(&a, big, 8, ALL), "init the whole table");
+    CHECK(fmrb_mempage_alloc(&a, ALL, false) == 0, "run of the whole table");
+    CHECK(fmrb_mempage_used_count(&a) == ALL, "used count of the whole table");
+    CHECK(fmrb_mempage_free(&a, 0, ALL), "free the whole table");
+    CHECK(fmrb_mempage_alloc(&a, 1, true) == ALL - 1, "single from the back of the table");
+    /* A run across a word boundary. */
+    CHECK(fmrb_mempage_alloc(&a, 2, false) == 0 && fmrb_mempage_free(&a, 0, 2), "run at 0");
+    if (ALL > 32) {
+        fmrb_mempage_init(&a, big, 8, ALL);
+        for (int i = 0; i < 31; i++) fmrb_mempage_alloc(&a, 1, false);
+        CHECK(fmrb_mempage_alloc(&a, 2, false) == 31, "run across the first word boundary");
+        CHECK(fmrb_mempage_in_use(&a, 31) && fmrb_mempage_in_use(&a, 32) && !fmrb_mempage_in_use(&a, 33),
+              "bits across the boundary");
+        CHECK(fmrb_mempage_free(&a, 31, 2), "free across the boundary");
+        CHECK(!fmrb_mempage_in_use(&a, 32), "freed bit across the boundary");
+    }
 }
 
 /* The app pools as fmrb_mempool.c lays them on the arena: 5 app slots, an
@@ -84,10 +97,10 @@ static int explore(uint32_t used, uint32_t large_at, bool singles_from_back)
             if (n == 2 && nl >= MIX_LARGE_MAX) continue;
             fmrb_mempage_arena_t a;
             fmrb_mempage_init(&a, g_arena, 64, MIX_PAGES);
-            a.used = used;
+            a.used[0] = used;
             const int f = fmrb_mempage_alloc(&a, n, singles_from_back && n == 1);
             if (f < 0) return -1;
-            const int c = explore(a.used, n == 2 ? (large_at | (1u << f)) : large_at, singles_from_back);
+            const int c = explore(a.used[0], n == 2 ? (large_at | (1u << f)) : large_at, singles_from_back);
             if (c < 0) return -1;
             count += c;
         }
@@ -153,13 +166,14 @@ static void test_added_pages(void)
        join pages that are apart in memory. */
     CHECK(fmrb_mempage_alloc(&a, 3, false) == -1 || lucky, "run of 3 across separate blocks");
 
-    /* The word is the limit for added pages too. */
+    /* The table is the limit for added pages too. */
+    enum { ALL = FMRB_MEMPAGE_MAX_PAGES };
     fmrb_mempage_arena_t b;
-    static unsigned char big[30 * 8] __attribute__((aligned(8)));
+    static unsigned char big[(ALL - 2) * 8] __attribute__((aligned(8)));
     static unsigned char more[4 * 8] __attribute__((aligned(8)));
-    CHECK(fmrb_mempage_init(&b, big, 8, 30), "init 30");
-    CHECK(fmrb_mempage_add(&b, table, more, 3) == -1, "33 pages accepted");
-    CHECK(fmrb_mempage_add(&b, table, more, 2) == 30, "32 pages refused");
+    CHECK(fmrb_mempage_init(&b, big, 8, ALL - 2), "init all but 2");
+    CHECK(fmrb_mempage_add(&b, table, more, 3) == -1, "a page past the table accepted");
+    CHECK(fmrb_mempage_add(&b, table, more, 2) == ALL - 2, "the last pages of the table refused");
 }
 
 int main(void)

@@ -419,9 +419,11 @@ fmrb_err_t fmrb_app_spawn(const fmrb_spawn_attr_t* attr, int32_t* out_id) {
             FMRB_LOGE(TAG, "[%s] No PSRAM for pool %d", attr->name, pool);
             return FMRB_ERR_NO_MEMORY;
         }
-        // The app's own page limit (.app.toml max_pages), held with the
-        // pool's pages and cleared when they go back.
-        fmrb_mempool_set_page_limit(pool, attr->max_pages);
+        // The app's own page limit (.app.toml max_pages, or none with
+        // unlimited_memory), held with the pool's pages and cleared when
+        // they go back.
+        fmrb_mempool_set_page_limit(pool, attr->unlimited_memory ? FMRB_MEM_PAGES_UNLIMITED
+                                                                 : attr->max_pages);
         ctx->mempool_id = (enum FMRB_MEM_POOL_ID)pool;
     }
     transition_state(ctx, PROC_STATE_INIT);

@@ -1,11 +1,38 @@
 // Page allocator over one arena (fmrb_mempage.h, doc/vm_mem_pages).
 #include "fmrb_mempage.h"
 
-// Bits first..first+n-1 set. n is 1..32 and first + n <= 32.
-static uint32_t run_mask(int first, int n)
+static bool bit_get(const fmrb_mempage_arena_t *a, int i)
 {
-    uint32_t m = (n >= 32) ? 0xFFFFFFFFu : ((1u << n) - 1u);
-    return m << first;
+    return (a->used[i >> 5] >> (i & 31)) & 1u;
+}
+
+static void bit_put(fmrb_mempage_arena_t *a, int i, bool on)
+{
+    if (on) {
+        a->used[i >> 5] |= 1u << (i & 31);
+    } else {
+        a->used[i >> 5] &= ~(1u << (i & 31));
+    }
+}
+
+// Pages first..first+n-1 all free (want false) or all in use (want true).
+static bool run_all(const fmrb_mempage_arena_t *a, int first, int n, bool want)
+{
+    for (int i = first; i < first + n; i++) {
+        if (bit_get(a, i) != want) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static int popcount_all(const fmrb_mempage_arena_t *a)
+{
+    int n = 0;
+    for (int w = 0; w < FMRB_MEMPAGE_WORDS; w++) {
+        n += __builtin_popcount(a->used[w]);
+    }
+    return n;
 }
 
 static unsigned char *page_addr(const fmrb_mempage_arena_t *a, int i)
@@ -39,9 +66,11 @@ bool fmrb_mempage_init(fmrb_mempage_arena_t *a, void *base, size_t page_size, in
     a->base = (unsigned char *)base;
     a->page_size = page_size;
     a->added = NULL;
-    a->used = 0;
-    a->page_count = (uint8_t)page_count;
-    a->arena_pages = (uint8_t)page_count;
+    for (int w = 0; w < FMRB_MEMPAGE_WORDS; w++) {
+        a->used[w] = 0;
+    }
+    a->page_count = (uint16_t)page_count;
+    a->arena_pages = (uint16_t)page_count;
     return true;
 }
 
@@ -56,7 +85,7 @@ int fmrb_mempage_add(fmrb_mempage_arena_t *a, void **table, void *mem, int n)
     for (int k = 0; k < n; k++) {
         table[first - a->arena_pages + k] = (unsigned char *)mem + (size_t)k * a->page_size;
     }
-    a->page_count = (uint8_t)(first + n);
+    a->page_count = (uint16_t)(first + n);
     return first;
 }
 
@@ -68,9 +97,10 @@ int fmrb_mempage_alloc(fmrb_mempage_arena_t *a, int n, bool from_back)
     const int last_start = a->page_count - n;
     for (int k = 0; k <= last_start; k++) {
         const int first = from_back ? last_start - k : k;
-        const uint32_t m = run_mask(first, n);
-        if ((a->used & m) == 0 && run_contiguous(a, first, n)) {
-            a->used |= m;
+        if (run_all(a, first, n, false) && run_contiguous(a, first, n)) {
+            for (int i = first; i < first + n; i++) {
+                bit_put(a, i, true);
+            }
             return first;
         }
     }
@@ -82,11 +112,12 @@ bool fmrb_mempage_free(fmrb_mempage_arena_t *a, int first, int n)
     if (!a || n <= 0 || first < 0 || first + n > a->page_count) {
         return false;
     }
-    const uint32_t m = run_mask(first, n);
-    if ((a->used & m) != m) {
+    if (!run_all(a, first, n, true)) {
         return false;
     }
-    a->used &= ~m;
+    for (int i = first; i < first + n; i++) {
+        bit_put(a, i, false);
+    }
     return true;
 }
 
@@ -122,10 +153,15 @@ int fmrb_mempage_index_of(const fmrb_mempage_arena_t *a, const void *p)
 
 int fmrb_mempage_used_count(const fmrb_mempage_arena_t *a)
 {
-    return a ? __builtin_popcount(a->used) : 0;
+    return a ? popcount_all(a) : 0;
 }
 
 int fmrb_mempage_free_count(const fmrb_mempage_arena_t *a)
 {
-    return a ? a->page_count - __builtin_popcount(a->used) : 0;
+    return a ? a->page_count - popcount_all(a) : 0;
+}
+
+bool fmrb_mempage_in_use(const fmrb_mempage_arena_t *a, int i)
+{
+    return a && i >= 0 && i < a->page_count && bit_get(a, i);
 }

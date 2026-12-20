@@ -11,6 +11,13 @@
 #ifdef FMRB_MEM_PAGED_APP_POOLS
 #include "fmrb_mempage.h"
 #endif
+#if defined(FMRB_PLATFORM_HOSTED) && defined(FMRB_MEM_PAGED_APP_POOLS)
+#include <stdio.h>
+#ifdef __EMSCRIPTEN__
+#include <malloc.h>
+#include <emscripten/heap.h>
+#endif
+#endif
 
 #define TAG "MEMPOOL"
 
@@ -21,7 +28,13 @@ FMRB_EXT_RAM_BSS_ATTR static unsigned char __attribute__((aligned(8))) g_mempool
 #ifdef FMRB_MEM_PAGED_APP_POOLS
 // The user app pools are runs of pages of this arena (fmrb_mem_config.h).
 // Pages are multiples of 8, so every page keeps the alignment of the first.
+// The hosted builds take it from the heap at the first launch: 9 MB of the
+// browser's wasm memory that a page nobody launches an app on keeps.
+#ifdef FMRB_MEM_ARENA_FROM_HEAP
+static unsigned char *g_mempage_arena_mem;
+#else
 FMRB_EXT_RAM_BSS_ATTR static unsigned char __attribute__((aligned(8))) g_mempage_arena_mem[FMRB_MEM_ARENA_PAGES][FMRB_MEM_PAGE_SIZE];
+#endif
 #else
 // Each row of these is one pool; the sizes are multiples of 8, so every row
 // keeps the alignment of the first.
@@ -63,7 +76,10 @@ _Static_assert(FMRB_MEM_ARENA_PAGES <= FMRB_MEMPAGE_MAX_PAGES, "too many pages f
 
 #define PAGED_ROWS (FMRB_USER_APP_POOL_COUNT + FMRB_USER_APP_LARGE_POOL_COUNT)
 _Static_assert(FMRB_MEM_MAX_PAGES <= FMRB_MEMPAGE_MAX_PAGES && FMRB_MEM_MAX_PAGES >= FMRB_MEM_ARENA_PAGES,
-               "the page limit must fit the in-use word and hold the arena");
+               "the page limit must fit the in-use words and hold the arena");
+_Static_assert(FMRB_MEM_APP_PAGE_CAP <= FMRB_MEM_MAX_PAGES && FMRB_MEM_APP_MAX_PAGES <= FMRB_MEM_APP_PAGE_CAP,
+               "an app's page limit must fit the table");
+_Static_assert(PAGED_ROWS < 255, "a page's owner is a byte");
 
 // The page table, in PSRAM with the arena (a few hundred bytes that internal
 // RAM does not have to carry). Written only under the app slot lock
@@ -72,16 +88,20 @@ typedef struct {
     fmrb_mempage_arena_t arena;
     // Pages taken from PSRAM (the host's heap) after boot, kept for good.
     void *added[FMRB_MEMPAGE_MAX_PAGES];
-    // The pages each user app pool holds, one bit per page. Ordinary pools
-    // first, then the large ones.
-    uint32_t pages[PAGED_ROWS];
+    // The pool that holds each page: its row plus one (0: nobody's).
+    // Ordinary pools first, then the large ones.
+    uint8_t owner[FMRB_MEMPAGE_MAX_PAGES];
+    // How many pages each pool holds.
+    uint16_t held[PAGED_ROWS];
     // The first page of the run the pool started with, plus one (0: the pool
     // holds no pages). Its VM's allocator lives at the front of that page.
-    uint8_t first[PAGED_ROWS];
+    uint16_t first[PAGED_ROWS];
     // The most pages the pool may grow to, from the app's .app.toml
-    // max_pages (0: FMRB_MEM_APP_MAX_PAGES). Cleared when the pages go back.
-    uint8_t limit[PAGED_ROWS];
+    // max_pages (0: FMRB_MEM_APP_MAX_PAGES; PAGE_LIMIT_NONE: unlimited_memory,
+    // the hosted builds only). Cleared when the pages go back.
+    uint16_t limit[PAGED_ROWS];
 } paged_table_t;
+#define PAGE_LIMIT_NONE 0xFFFFu
 FMRB_EXT_RAM_BSS_ATTR static paged_table_t g_paged;
 
 // The row of the table for a user app pool id, or -1.
@@ -229,34 +249,98 @@ static bool paged_arena_ready(void)
     if (g_paged.arena.base) {
         return true;
     }
+#ifdef FMRB_MEM_ARENA_FROM_HEAP
+    if (!g_mempage_arena_mem) {
+        g_mempage_arena_mem = (unsigned char *)malloc((size_t)FMRB_MEM_ARENA_PAGES * FMRB_MEM_PAGE_SIZE);
+        if (!g_mempage_arena_mem) {
+            FMRB_LOGE(TAG, "Pages: no %d KB for the arena",
+                      FMRB_MEM_ARENA_PAGES * (FMRB_MEM_PAGE_SIZE / 1024));
+            return false;
+        }
+        FMRB_LOGI(TAG, "Pages: the arena, %d pages of %d KB, taken from the heap at %p",
+                  FMRB_MEM_ARENA_PAGES, FMRB_MEM_PAGE_SIZE / 1024, g_mempage_arena_mem);
+    }
+#endif
     return fmrb_mempage_init(&g_paged.arena, g_mempage_arena_mem, FMRB_MEM_PAGE_SIZE,
                              FMRB_MEM_ARENA_PAGES);
 }
 
-static int popcount32(uint32_t v)
-{
-    return __builtin_popcount(v);
-}
-
-// "8,7,10": the pages of a mask, for the log.
-static void pages_text(uint32_t mask, char *out, size_t cap)
+// "8,7,10": the pages a pool holds, for the log ("..." when they do not fit).
+static void pages_text(int row, char *out, size_t cap)
 {
     size_t n = 0;
-    for (int i = 0; i < FMRB_MEMPAGE_MAX_PAGES && n + 4 < cap; i++) {
-        if (mask & (1u << i)) {
-            if (n) out[n++] = ',';
-            if (i >= 10) out[n++] = (char)('0' + i / 10);
-            out[n++] = (char)('0' + i % 10);
+    out[0] = '\0';
+    for (int i = 0; i < g_paged.arena.page_count; i++) {
+        if (g_paged.owner[i] != row + 1) {
+            continue;
+        }
+        if (n + 8 >= cap) {
+            snprintf(out + n, cap - n, ",...");
+            return;
+        }
+        n += (size_t)snprintf(out + n, cap - n, n ? ",%d" : "%d", i);
+    }
+}
+
+#ifdef FMRB_PLATFORM_HOSTED
+// Whether the host can spare bytes more for pages and still keep
+// FMRB_MEM_HOST_KEEP for the rest of the machine.
+#ifdef __EMSCRIPTEN__
+static bool host_can_spare(size_t bytes, size_t *avail)
+{
+    // What the wasm memory may still grow by, and what its heap has free.
+    const size_t max = emscripten_get_heap_max();
+    const size_t now = emscripten_get_heap_size();
+    const struct mallinfo mi = mallinfo();
+    const size_t room = (max > now ? max - now : 0) + (size_t)mi.fordblks;
+    *avail = room;
+    return room >= bytes + FMRB_MEM_HOST_KEEP;
+}
+#else
+// MemAvailable and MemTotal of /proc/meminfo, in bytes (0 when unread).
+static void host_meminfo(size_t *avail, size_t *total)
+{
+    *avail = 0;
+    *total = 0;
+    FILE *f = fopen("/proc/meminfo", "r");
+    if (!f) {
+        return;
+    }
+    char line[128];
+    while (fgets(line, sizeof(line), f)) {
+        unsigned long long kb;
+        if (sscanf(line, "MemAvailable: %llu kB", &kb) == 1) {
+            *avail = (size_t)(kb * 1024);
+        } else if (sscanf(line, "MemTotal: %llu kB", &kb) == 1) {
+            *total = (size_t)(kb * 1024);
         }
     }
-    out[n] = '\0';
+    fclose(f);
 }
+
+static bool host_can_spare(size_t bytes, size_t *avail)
+{
+    size_t total;
+    host_meminfo(avail, &total);
+    if (*avail == 0) {
+        // No /proc: malloc decides.
+        *avail = SIZE_MAX;
+        return true;
+    }
+    size_t keep = total / FMRB_MEM_HOST_KEEP_SHARE;
+    if (keep > FMRB_MEM_HOST_KEEP) keep = FMRB_MEM_HOST_KEEP;
+    return *avail >= bytes + keep;
+}
+#endif
+#endif
 
 // Take n pages in one block from PSRAM (the host's heap) and add them to the
 // table, free. They are kept for good, like the on-demand pools before them:
 // handing megabytes back to the PSRAM heap only to ask for them again is how
 // that heap gets fragmented. Refused past FMRB_MEM_MAX_PAGES, and when PSRAM
-// would keep less than FMRB_MEM_PSRAM_KEEP for the rest of the machine.
+// would keep less than FMRB_MEM_PSRAM_KEEP for the rest of the machine (the
+// hosted builds: when the host would keep less than its reserve,
+// FMRB_MEM_HOST_KEEP).
 static bool paged_add_from_heap(int n)
 {
     const size_t bytes = (size_t)n * FMRB_MEM_PAGE_SIZE;
@@ -264,7 +348,15 @@ static bool paged_add_from_heap(int n)
         FMRB_LOGW(TAG, "Pages: %d more would pass the limit of %d", n, FMRB_MEM_MAX_PAGES);
         return false;
     }
-#ifdef CONFIG_IDF_TARGET_LINUX
+#ifdef FMRB_PLATFORM_HOSTED
+    size_t avail = 0;
+    if (!host_can_spare(bytes, &avail)) {
+        FMRB_LOGW(TAG, "Pages: the host has %zu KB to spare, %d more pages would leave less than its reserve",
+                  avail / 1024, n);
+        return false;
+    }
+    unsigned char *p = (unsigned char *)malloc(bytes);
+#elif defined(CONFIG_IDF_TARGET_LINUX)
     unsigned char *p = (unsigned char *)malloc(bytes);
 #else
     const size_t psram_free = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
@@ -330,8 +422,11 @@ bool fmrb_mempool_reserve(int32_t id)
                   fmrb_mempage_used_count(&g_paged.arena), g_paged.arena.page_count);
         return false;
     }
-    g_paged.first[row] = (uint8_t)(first + 1);
-    g_paged.pages[row] = (n >= 32 ? 0xFFFFFFFFu : ((1u << n) - 1u)) << first;
+    g_paged.first[row] = (uint16_t)(first + 1);
+    g_paged.held[row] = (uint16_t)n;
+    for (int i = first; i < first + n; i++) {
+        g_paged.owner[i] = (uint8_t)(row + 1);
+    }
     FMRB_LOGI(TAG, "Pool %d took pages %d-%d (%zu KB); %d of %d pages in use", (int)id,
               first, first + n - 1, (size_t)n * FMRB_MEM_PAGE_SIZE / 1024,
               fmrb_mempage_used_count(&g_paged.arena), g_paged.arena.page_count);
@@ -347,7 +442,7 @@ static int paged_launch_reserve(void)
 {
     int held = 0, large_free = 0;
     for (int row = 0; row < PAGED_ROWS; row++) {
-        if (g_paged.pages[row]) {
+        if (g_paged.held[row]) {
             held++;
         } else if (row >= FMRB_USER_APP_POOL_COUNT) {
             large_free++;
@@ -366,11 +461,14 @@ void *fmrb_mempool_grow(int32_t id, size_t *size)
     if (row < 0 || !g_paged.first[row]) {
         return NULL;
     }
-    const int held = popcount32(g_paged.pages[row]);
-    const int limit = g_paged.limit[row] ? g_paged.limit[row] : FMRB_MEM_APP_MAX_PAGES;
-    if (held >= limit) {
-        FMRB_LOGW(TAG, "Pool %d: at its limit of %d pages", (int)id, limit);
-        return NULL;
+    const int held = g_paged.held[row];
+    // unlimited_memory: only the table and the host's reserve stop it.
+    if (g_paged.limit[row] != PAGE_LIMIT_NONE) {
+        const int limit = g_paged.limit[row] ? g_paged.limit[row] : FMRB_MEM_APP_MAX_PAGES;
+        if (held >= limit) {
+            FMRB_LOGW(TAG, "Pool %d: at its limit of %d pages", (int)id, limit);
+            return NULL;
+        }
     }
     // A page of the arena only while the free ones still hold every launch
     // the free slots could make; otherwise one from PSRAM.
@@ -383,9 +481,10 @@ void *fmrb_mempool_grow(int32_t id, size_t *size)
     if (page < 0) {
         return NULL;
     }
-    g_paged.pages[row] |= 1u << page;
+    g_paged.owner[page] = (uint8_t)(row + 1);
+    g_paged.held[row] = (uint16_t)(held + 1);
     char list[64];
-    pages_text(g_paged.pages[row], list, sizeof(list));
+    pages_text(row, list, sizeof(list));
     FMRB_LOGI(TAG, "Pool %d grew by page %d (holds %s, %d KB); %d of %d pages in use", (int)id, page,
               list, (held + 1) * (FMRB_MEM_PAGE_SIZE / 1024),
               fmrb_mempage_used_count(&g_paged.arena), g_paged.arena.page_count);
@@ -396,7 +495,7 @@ void *fmrb_mempool_grow(int32_t id, size_t *size)
 int fmrb_mempool_page_count(int32_t id)
 {
     const int row = paged_pool_row(id);
-    return row < 0 ? 0 : popcount32(g_paged.pages[row]);
+    return row < 0 ? 0 : g_paged.held[row];
 }
 
 void fmrb_mempool_set_page_limit(int32_t id, int pages)
@@ -405,15 +504,26 @@ void fmrb_mempool_set_page_limit(int32_t id, int pages)
     if (row < 0 || !g_paged.first[row]) {
         return;
     }
+    if (pages == FMRB_MEM_PAGES_UNLIMITED) {
+#ifdef FMRB_PLATFORM_HOSTED
+        g_paged.limit[row] = PAGE_LIMIT_NONE;
+#else
+        g_paged.limit[row] = 0;
+#endif
+        return;
+    }
     if (pages < 0) pages = 0;
-    if (pages > FMRB_MEM_MAX_PAGES) pages = FMRB_MEM_MAX_PAGES;
-    g_paged.limit[row] = (uint8_t)pages;
+    if (pages > FMRB_MEM_APP_PAGE_CAP) pages = FMRB_MEM_APP_PAGE_CAP;
+    g_paged.limit[row] = (uint16_t)pages;
 }
 
 int fmrb_mempool_page_limit(int32_t id)
 {
     const int row = paged_pool_row(id);
-    return row < 0 ? 0 : g_paged.limit[row];
+    if (row < 0) {
+        return 0;
+    }
+    return g_paged.limit[row] == PAGE_LIMIT_NONE ? FMRB_MEM_PAGES_UNLIMITED : g_paged.limit[row];
 }
 
 void fmrb_mempool_page_usage(int *used, int *total)
@@ -428,17 +538,20 @@ void fmrb_mempool_release(int32_t id)
     if (row < 0 || !g_paged.first[row]) {
         return;
     }
-    const uint32_t mask = g_paged.pages[row];
+    char list[64];
+    pages_text(row, list, sizeof(list));
     g_paged.first[row] = 0;
-    g_paged.pages[row] = 0;
+    g_paged.held[row] = 0;
     g_paged.limit[row] = 0;
-    for (int i = 0; i < FMRB_MEMPAGE_MAX_PAGES; i++) {
-        if ((mask & (1u << i)) && !fmrb_mempage_free(&g_paged.arena, i, 1)) {
+    for (int i = 0; i < g_paged.arena.page_count; i++) {
+        if (g_paged.owner[i] != row + 1) {
+            continue;
+        }
+        g_paged.owner[i] = 0;
+        if (!fmrb_mempage_free(&g_paged.arena, i, 1)) {
             FMRB_LOGE(TAG, "Pool %d: page %d was not in use", (int)id, i);
         }
     }
-    char list[64];
-    pages_text(mask, list, sizeof(list));
     FMRB_LOGI(TAG, "Pool %d gave back pages %s; %d of %d pages in use", (int)id,
               list, fmrb_mempage_used_count(&g_paged.arena), g_paged.arena.page_count);
 }

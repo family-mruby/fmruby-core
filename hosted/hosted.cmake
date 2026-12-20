@@ -192,6 +192,7 @@ set(FMRB_HOSTED_CORE_SRCS
   ${FMRB_ROOT}/components/mem_allocator/fmrb_tlsf.c
   ${FMRB_ROOT}/components/fmrb_mem/fmrb_alloc.c
   ${FMRB_ROOT}/components/fmrb_mem/fmrb_mempool.c
+  ${FMRB_ROOT}/components/fmrb_mem/fmrb_mempage.c
   # fmrb_log
   ${FMRB_ROOT}/components/fmrb_log/fmrb_log.c
   ${FMRB_ROOT}/components/fmrb_log/fmrb_log_buffer.c

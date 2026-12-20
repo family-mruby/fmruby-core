@@ -33,16 +33,20 @@ Dir.mktmpdir("fmrb_mem") do |tmp|
   puts out
   abort "#{err.lines.last(40).join}fmrb_mem: FAILED" unless st.success?
 
-  pexe = File.join(tmp, "page_test")
-  ok = system("gcc", "-std=gnu11", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined",
-              "-I#{ROOT}/components/fmrb_mem",
-              "-o", pexe,
-              File.join(__dir__, "page_test.c"),
-              "#{ROOT}/components/fmrb_mem/fmrb_mempage.c")
-  abort "fmrb_mem: page_test build failed" unless ok
-  out, err, st = Open3.capture3(pexe)
-  puts out
-  abort "#{err.lines.last(40).join}fmrb_mem: page_test FAILED" unless st.success?
+  # The boards' one-word table, and the hosted builds' long one (N11a).
+  [["", "page_test"], ["-DFMRB_PLATFORM_HOSTED", "page_test_hosted"]].each do |define, name|
+    pexe = File.join(tmp, name)
+    ok = system("gcc", "-std=gnu11", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined",
+                *([define] unless define.empty?),
+                "-I#{ROOT}/components/fmrb_mem",
+                "-o", pexe,
+                File.join(__dir__, "page_test.c"),
+                "#{ROOT}/components/fmrb_mem/fmrb_mempage.c")
+    abort "fmrb_mem: #{name} build failed" unless ok
+    out, err, st = Open3.capture3(pexe)
+    puts "#{name}: #{out}"
+    abort "#{err.lines.last(40).join}fmrb_mem: #{name} FAILED" unless st.success?
+  end
 
   # estalloc.h is upstream's, in the picoruby checkout (rake setup lays it out).
   est_inc = "#{ROOT}/components/picoruby-esp32/picoruby/mrbgems/picoruby-machine/lib/estalloc"
