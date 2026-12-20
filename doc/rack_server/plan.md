@@ -62,6 +62,12 @@ fmruby-web で、本物の rack・WEBrick・Sinatra がブラウザの擬似サ�
   fmrb_gems.rb の 1 つで、ストアと shell の `gem` が呼ぶ (report/n4.md)
 - gem.json に `lib_files` (lib/ の下の .rb) と `mrb_root` (.mrb の向けた root) を書く。後の段で require を索引で答えるため
 
+## アプリの依存の決定 (2026-12-20 ユーザ)
+
+- **アプリが使う gem は、アプリを入れるときに自動で入れる** (「アプリの依存関係に合わせて自動インストールが望ましい」)。
+  .app.toml に `app_gems = [...]` を書き、ストアはアプリを入れる・更新するときに足りない gem を同じ決まりの先へ入れる (N8)
+- gem の削除はアプリの削除と連動させない (ほかのアプリも使うため。今の `gem remove` の確認のまま)
+
 ## 未確定事項
 
 - Rack の層 (picoruby-fmrb-rack の env_for) を fmruby-web と共有する置き方
