@@ -17,20 +17,36 @@ module LauncherMixin
     # The Linux list has no desktop icons to add: Reload only.
     return [LNC_ITEM_RELOAD] if @lnc_linux
     return [LNC_ITEM_DESK, LNC_ITEM_RELOAD] if @lnc_ctx_target < 0
-    # An app the App Store put in /app/usr/<id>/ can be deleted from here;
-    # the apps that came with the firmware cannot.
+    # An app the App Store put in /app/usr/<id>/ (or on the SD card) can be
+    # deleted from here; the apps that came with the firmware cannot.
     return [LNC_ITEM_DESK, LNC_ITEM_DELETE] if lnc_store_app_dir(lnc_target_path(@lnc_ctx_target).to_s)
     [LNC_ITEM_DESK]
   end
 
-  # The directory of an app the App Store installed (/app/usr/<id>), or nil
-  # for any other entry.
+  # The directory of an app the App Store installed (/app/usr/<id>, or
+  # /mnt/sd/app/usr/<id> on the SD card), or nil for any other entry.
   def lnc_store_app_dir(path)
-    return nil unless path.start_with?(LNC_USR_ROOT)
-    from = LNC_USR_ROOT.length
+    dir = lnc_store_dir_of(path)
+    return nil if dir.empty?
+    dir
+  end
+
+  # The same, "" for any other entry (one type, a String, for Spinel)
+  def lnc_store_dir_of(path)
+    from = 0
+    from = LNC_USR_ROOT.length if path.start_with?(LNC_USR_ROOT)
+    from = LNC_SD_USR_ROOT.length if path.start_with?(LNC_SD_USR_ROOT)
+    return S_EMPTY if from == 0
     slash = path.index(S_SLASH, from)
-    return nil unless slash && slash > from
+    return S_EMPTY unless slash && slash > from
     path[0, slash].to_s
+  end
+
+  # The id of an app's directory (lnc_store_app_dir): its last part
+  def lnc_store_app_id(dir)
+    k = dir.rindex(S_SLASH)
+    return dir unless k
+    dir[k + 1, dir.length - k - 1].to_s
   end
 
   # The desktop entry the menu (or the D key) acts on.
@@ -156,7 +172,8 @@ module LauncherMixin
 
   # ---- Deleting an app from the App Store ----
   #
-  # The menu's Delete (and the Delete key) on an app in /app/usr/<id>/ asks
+  # The menu's Delete (and the Delete key) on an app in /app/usr/<id>/ (or
+  # the SD card's /mnt/sd/app/usr/<id>/) asks
   # once, on the desktop's confirm dialog, then does what the App Store's own
   # remove does (appstore.app.rb, remove_files_of): the app's directory goes,
   # every level of it, and so does the launcher's index, so a boot cannot
@@ -171,9 +188,7 @@ module LauncherMixin
     dir = lnc_store_app_dir(a[:app].to_s)
     return nil unless dir
     @lnc_delete_dir = dir
-    root = LNC_USR_ROOT[0, LNC_USR_ROOT.length - 1].to_s
-    id = dir[LNC_USR_ROOT.length, dir.length - LNC_USR_ROOT.length].to_s
-    users = FmrbAppDeps.users(root, id)
+    users = FmrbAppDeps.users_all(lnc_store_app_id(dir))
     if users.empty?
       open_local_confirm_dialog(fmgr_delete_question(a[:label].to_s), :lnc_delete)
     else
@@ -190,11 +205,12 @@ module LauncherMixin
     apps = @launcher_apps
     i = 0
     while i < ids.size
-      dir = "#{LNC_USR_ROOT}#{ids[i]}"
+      id = ids[i]
       label = ids[i]
       j = 0
       while j < apps.size
-        if lnc_store_app_dir(apps[j][:app].to_s) == dir
+        dir = lnc_store_dir_of(apps[j][:app].to_s)
+        if !dir.empty? && lnc_store_app_id(dir) == id
           label = apps[j][:label].to_s
           break
         end

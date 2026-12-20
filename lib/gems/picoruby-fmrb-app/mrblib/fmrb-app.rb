@@ -18,6 +18,33 @@ class FmrbApp
     nil
   end
 
+  # Where apps live (doc/rack_server N9b): the store puts an app in
+  # /app/usr/<id> or on the SD card, /mnt/sd/app/usr/<id>, so an app asks for
+  # its own directory and another app's instead of naming either. mruby's
+  # only: the Spinel apps are built into the firmware and know where they are.
+
+  # The directory of the running app's script, no slash at the end ("/" for
+  # one at the top); nil for an app started from no file.
+  def self.app_dir
+    path = script_path.to_s
+    k = path.rindex("/")
+    return nil unless k
+    return "/" if k == 0
+    path[0, k]
+  end
+
+  # The directory of the installed app id: the board's own storage first,
+  # then the SD card; nil when it is in neither.
+  def self.app_dir_of(id)
+    id = id.to_s
+    return nil if id.empty? || id.include?("/") || id.start_with?(".")
+    dir = "/app/usr/#{id}"
+    return dir if File.directory?(dir)
+    dir = "/mnt/sd/app/usr/#{id}"
+    return dir if File.directory?(dir)
+    nil
+  end
+
   TITLE_BAR_H = 11
   CORNER_R = 4
   TRANSPARENT_COLOR = 0x01

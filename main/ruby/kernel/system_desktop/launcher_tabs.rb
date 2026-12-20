@@ -12,8 +12,9 @@ module LauncherMixin
   # and kept in the entry and the index as the tab's number (:tab). An app
   # without one (one a user wrote, an old one) goes by the directory it is
   # in (lnc_tab_of_path), and the built-ins by their name: Shell and Editor
-  # under Develop, Linux under Tools. An app the store installed (/app/usr)
-  # is under its kind and under Store as well. A tab with no app in it is
+  # under Develop, Linux under Tools. An app the store installed (/app/usr,
+  # or the SD card's /mnt/sd/app/usr) is under its kind and under Store as
+  # well. A tab with no app in it is
   # not shown (@lnc_tab_mask).
   #
   # The list the scan made (@launcher_apps) is left as it is: a tab only
@@ -63,8 +64,10 @@ module LauncherMixin
 
   # The tab of an app without a category, by where it is: the directories
   # the tabs stood for before app_category. One the user made, and
-  # /app/usr, are under All only. Not under /app: the built-ins.
+  # /app/usr (and the SD card's), are under All only. Not under /app: the
+  # built-ins.
   def lnc_tab_of_path(path)
+    return LNC_TAB_ALL if path.start_with?(LNC_SD_USR_ROOT)
     unless path.start_with?(S_APP_ROOT)
       return LNC_TAB_TOOLS if path.start_with?(LNX_PREFIX)
       return LNC_TAB_DEV
@@ -119,7 +122,7 @@ module LauncherMixin
       a = apps[i]
       i += 1
       mask |= 1 << lnc_tab_of(a)
-      mask |= 1 << LNC_TAB_STORE if a[:app].to_s.start_with?(LNC_USR_ROOT)
+      mask |= 1 << LNC_TAB_STORE if lnc_usr_app?(a[:app].to_s)
     end
     if mask != @lnc_tab_mask
       @lnc_tab_mask = mask
@@ -137,13 +140,18 @@ module LauncherMixin
       a = apps[i]
       i += 1
       if tab == LNC_TAB_STORE
-        view << a if a[:app].to_s.start_with?(LNC_USR_ROOT)
+        view << a if lnc_usr_app?(a[:app].to_s)
       elsif lnc_tab_of(a) == tab
         view << a
       end
     end
     @lnc_view = view
     nil
+  end
+
+  # Whether path is an app the store installed, on the board or the SD card
+  def lnc_usr_app?(path)
+    path.start_with?(LNC_USR_ROOT) || path.start_with?(LNC_SD_USR_ROOT)
   end
 
   # The number of entries on screen, "+ Store" included.

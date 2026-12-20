@@ -56,3 +56,12 @@
 - method: "FmrbSystem.wl_key"
   missing_in: spinel
   reason: only linux_window (an mruby app) calls it
+
+# Where an app lives (doc/rack_server N9b): the store's apps are mruby apps in
+# /app/usr/<id> or on the SD card; a Spinel app is built into the firmware.
+- method: "FmrbApp.app_dir"
+  missing_in: spinel
+  reason: for the store's apps (mruby), which may be on the SD card; a Spinel app is built in
+- method: "FmrbApp.app_dir_of"
+  missing_in: spinel
+  reason: for the store's apps (mruby), which may be on the SD card; a Spinel app is built in

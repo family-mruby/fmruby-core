@@ -2310,6 +2310,61 @@ class FmrbApp
   %a{fmrb.internal}
   def self.app_meta: (String path) -> Hash[String, String]?
 
+  # 起動中のアプリのディレクトリ <<en>> The directory of the running app
+  #
+  # 起動したスクリプトのあるディレクトリ
+  # (末尾に / は付かない)。ストアのアプリは
+  # 内蔵の /app/usr/<id> にも SD の
+  # /mnt/sd/app/usr/<id> にも入るので、
+  # 自分の絵・音・続きの .rb はここから
+  # 読む。分からないときは nil。3.6.0
+  # までのファームには無いので、
+  # respond_to? で確かめて使う。
+  # ```ruby
+  # dir = FmrbApp.app_dir
+  # require "#{dir}/stage"
+  # ```
+  # <<en>>
+  # The directory of the script that was
+  # started (no / at the end). An app from
+  # the store is in /app/usr/<id> or on
+  # the SD card, /mnt/sd/app/usr/<id>, so
+  # it reads its pictures, sounds and other
+  # .rb files from here. nil when unknown.
+  # Firmware up to 3.6.0 has none: ask
+  # respond_to? first.
+  # ```ruby
+  # dir = FmrbApp.app_dir
+  # require "#{dir}/stage"
+  # ```
+  %a{fmrb.internal}
+  def self.app_dir: () -> String?
+
+  # 入っている別のアプリのディレクトリ <<en>> Where another installed app is
+  #
+  # ストアで入れたアプリ id のディレクトリ。
+  # 内蔵 (/app/usr/<id>)、SD
+  # (/mnt/sd/app/usr/<id>) の順に探し、
+  # 無ければ nil。別のアプリの .rb を
+  # require するときに使う。
+  # ```ruby
+  # dir = FmrbApp.app_dir_of("rd_engine")
+  # require "#{dir}/rd_engine" if dir
+  # ```
+  # <<en>>
+  # The directory of the app id the store
+  # installed: the board's own storage
+  # (/app/usr/<id>) first, then the SD card
+  # (/mnt/sd/app/usr/<id>); nil when it is
+  # in neither. For requiring another app's
+  # .rb files.
+  # ```ruby
+  # dir = FmrbApp.app_dir_of("rd_engine")
+  # require "#{dir}/rd_engine" if dir
+  # ```
+  %a{fmrb.internal}
+  def self.app_dir_of: (String id) -> String?
+
   # その場所にあと何バイト書けるか <<en>> How many more bytes can be written where the path lives
   #
   # /tmp は RAM のファイルシステムの空き、ほかはその下のファイルシステムの空き。

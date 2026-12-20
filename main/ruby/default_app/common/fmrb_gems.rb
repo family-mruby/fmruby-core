@@ -66,8 +66,11 @@ module FmrbGems
     false
   end
 
-  # "sd" when a card is in, else "internal" (2026-12-20 user)
-  def self.default_to
+  # "sd" when a card is in, else "internal" (2026-12-20 user). The gems of
+  # an app go where the app goes (doc/rack_server N9b): app_to, the app's
+  # place ("sd" or "internal"), decides when it is given.
+  def self.default_to(app_to = nil)
+    return app_to if app_to == "sd" || app_to == "internal"
     sd? ? "sd" : "internal"
   end
 
@@ -486,9 +489,15 @@ module FmrbGems
   # app_gems, names; doc/rack_server N8), or a String saying why not. A gem
   # installed at the list's version or newer (in either root) is not
   # fetched again, nor are its needs; an empty Array: all are there. src is
-  # the app's list, whose gems are taken first.
-  def self.plan_names(gems, names, src = nil)
+  # the app's list, whose gems are taken first. root, when given, is where
+  # the app's gems go: for the board's own storage only the gems there
+  # count as installed (one on the SD card is gone with the card, and the
+  # app on the board would be left without it).
+  def self.plan_names(gems, names, src = nil, root = nil)
     list = installed
+    if root == ::FmrbGems::HOME_ROOT
+      list = list.select { |g| g["root"] == root }
+    end
     out = []
     seen = []
     i = 0

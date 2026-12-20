@@ -150,6 +150,12 @@ module LauncherMixin
       @rescan_i = i + 1
       return true
     end
+    if i == cats.size
+      # One more slice: the store's apps on the SD card (launcher_scan.rb)
+      scan_sd_apps
+      @rescan_i = i + 1
+      return true
+    end
     rescan_finish
     false
   end

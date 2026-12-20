@@ -40,6 +40,15 @@
 # the SD card or this machine's storage (the button beside Remove says
 # which, when a card is in), through the same installer as the shell's gem
 # command (appstore_gems.rb holds the store's side of it).
+#
+# Where apps go (doc/rack_server N9b): to the SD card, /mnt/sd/app/usr/<id>/,
+# when a card is in, else to /app/usr/<id>/; the button after Pictures
+# ("To SD" / "To int.") picks this machine's storage instead. An app the
+# list does not mark sd_ok (one that names /app/usr in its code, so it
+# would not find its own files on the card) goes to this machine's storage,
+# after a confirm that says so. An update goes where the app is. An app in
+# both places is the one in /app/usr (the launcher shows that one too). The
+# gems an app uses go where the app goes.
 
 class AppStoreApp < FmrbApp
   include AppStoreGemsMixin
@@ -57,6 +66,7 @@ class AppStoreApp < FmrbApp
   # other than the main one.
   SOURCE_KEY = "store_source"
   INSTALL_ROOT = "/app/usr"
+  SD_INSTALL_ROOT = "/mnt/sd/app/usr"
   CACHE_PATH = "/var/cache/launcher_index"
 
   ROW_H = 11
@@ -190,8 +200,10 @@ class AppStoreApp < FmrbApp
     @gems = []                 # the lists' gems (FmrbGems.take_record)
     @gem_inst = nil            # FmrbGems.installed, until something changes it
     @gem_job = nil             # an FmrbGemInstall in progress
-    @sd = @gems_ok && FmrbGems.sd?
+    @card = FmrbGems.sd?
+    @sd = @gems_ok && @card
     @gem_to = @sd ? "sd" : "internal"
+    @app_to = @card ? "sd" : "internal"
     sweep_leftovers
     @ui = FmrbUI.new(self)
     build_ui
@@ -389,6 +401,9 @@ class AppStoreApp < FmrbApp
     # Where a gem goes, in the place of Pictures (a gem has none): shown for
     # a gem row when a card is in, and pressing it changes the place.
     @ui.button(:b_to, 2 * col2, BAR_TOP, BTN_W, BAR_H, gem_to_label)
+    # Where an app goes, after Pictures: shown for an app that is not
+    # installed yet and may go to the card, when a card is in.
+    @ui.button(:b_app_to, 3 * col2, BAR_TOP, BTN_W, BAR_H, app_to_label)
     # The "lists" face: a URL to add on the bar, and what to do with the
     # selected list where the details of an app would be.
     @ui.text_field(:s_url, 0, BAR_TOP, w - BTN_W - BTN_GAP, BAR_H, "", max: 120)
@@ -414,7 +429,9 @@ class AppStoreApp < FmrbApp
     gem = !lists && gem_row?(current)
     @ui.set_visible(:b_pic, !lists && pictures? && !gem)
     @ui.set_visible(:b_to, gem && @sd)
-    @gem_btn = [gem && @sd, !lists && pictures? && !gem]
+    app_to = !lists && !gem && app_to_choice?(current)
+    @ui.set_visible(:b_app_to, app_to)
+    @gem_btn = [gem && @sd, !lists && pictures? && !gem, app_to]
     @ui.set_visible(:s_url, lists)
     @ui.set_visible(:s_add, lists)
     @ui.set_visible(:s_del, lists)
@@ -707,7 +724,8 @@ class AppStoreApp < FmrbApp
       kind = with ? with : a["category"].to_s
       from = source_name(a["src"])
       kind = "from #{from}, #{kind}" unless from.empty?
-      head = have ? "v#{ver} (have #{have}) #{kind}" : "v#{ver} #{kind}"
+      on_sd = have && installed_root(a["id"].to_s) == SD_INSTALL_ROOT ? ", SD" : ""
+      head = have ? "v#{ver} (have #{have}#{on_sd}) #{kind}" : "v#{ver} #{kind}"
       @gfx.draw_text(x + 2, y, head[0, cols].to_s, theme_fg, theme_bg)
       why = blocked_reason(a)
       # Not checked here is a note, not a stop: it says nobody has run it on
@@ -965,17 +983,26 @@ class AppStoreApp < FmrbApp
   # The names of the installed apps that need id: their own .app.toml says so
   # (FmrbAppDeps, the launcher's condition too), or the list this store read
   # says so for an app installed from a list that said more than its file.
+  # Both places apps are in (FmrbAppDeps.roots), each id once.
   def dependents(id)
     names = []
-    ids = FmrbAppDeps.installed_ids(INSTALL_ROOT)
-    i = 0
-    while i < ids.size
-      other = ids[i]
-      i += 1
-      next if other == id
-      next unless FmrbAppDeps.requires?(INSTALL_ROOT, other, id) || listed_requires?(other, id)
-      entry = app_by_id(other)
-      names << (entry ? entry["name"].to_s : other)
+    seen = []
+    roots = FmrbAppDeps.roots
+    r = 0
+    while r < roots.size
+      root = roots[r]
+      r += 1
+      ids = FmrbAppDeps.installed_ids(root)
+      i = 0
+      while i < ids.size
+        other = ids[i]
+        i += 1
+        next if other == id || seen.include?(other)
+        next unless FmrbAppDeps.requires?(root, other, id) || listed_requires?(other, id)
+        seen << other
+        entry = app_by_id(other)
+        names << (entry ? entry["name"].to_s : other)
+      end
     end
     names
   end
@@ -1208,6 +1235,10 @@ class AppStoreApp < FmrbApp
     @ui.set_visible(:c_yes, false)
     @ui.set_visible(:c_no, false)
     return close_gems_confirm(c, yes) if c[:gems]
+    if c[:not_sd]
+      yes ? install_checked(c[:plan]) : (@note = "not installed")
+      return
+    end
     if yes
       gem_row?(c[:app]) ? remove_gem_files(c[:app]) : remove_files_of(c[:app])
     else
@@ -1224,7 +1255,9 @@ class AppStoreApp < FmrbApp
     @gfx.draw_text(x + 4, y + 3, "Confirm", theme_fg_light, FmrbConst::THEME_MENU_BG)
     c = @confirm
     return draw_gems_confirm(x, y, cols) if c[:gems]
-    lines = if gem_row?(c[:app])
+    lines = if c[:not_sd]
+              ["Install to this machine, not SD?", "Not marked for the SD card:", c[:not_sd].join(", ")]
+            elsif gem_row?(c[:app])
               gem_question_lines(c[:app]["name"].to_s, c[:users])
             else
               FmrbAppDeps.question_lines(c[:app]["name"].to_s, c[:users], false)
@@ -1244,8 +1277,50 @@ class AppStoreApp < FmrbApp
 
   # ---- what is on this machine -------------------------------------------
 
-  def app_dir(id)
-    "#{INSTALL_ROOT}/#{id}"
+  # The installed app's directory, in root (where an install puts it) or
+  # where it is installed (this machine's storage first, then the card)
+  def app_dir(id, root = nil)
+    "#{root || installed_root(id) || INSTALL_ROOT}/#{id}"
+  end
+
+  # The place id is installed in (INSTALL_ROOT or SD_INSTALL_ROOT), or nil
+  def installed_root(id)
+    return INSTALL_ROOT if Dir.exist?("#{INSTALL_ROOT}/#{id}")
+    return SD_INSTALL_ROOT if @card && Dir.exist?("#{SD_INSTALL_ROOT}/#{id}")
+    nil
+  end
+
+  # Where an install of a puts it: where it is, when it is installed (an
+  # update stays there); else the card when that is chosen and the list
+  # marks the app sd_ok; else this machine's storage.
+  def target_root(a)
+    root = installed_root(a["id"].to_s)
+    return root if root
+    return SD_INSTALL_ROOT if @app_to == "sd" && @card && sd_ok?(a)
+    INSTALL_ROOT
+  end
+
+  # The list says the app finds its files wherever it is (no /app/usr in
+  # its code: family-mruby-apps' validate)
+  def sd_ok?(a)
+    a["sd_ok"] == "1"
+  end
+
+  # The "To SD" button is for the selected app: one not installed yet that
+  # may go to the card, when a card is in
+  def app_to_choice?(a)
+    return false unless @card && a && !gem_row?(a)
+    sd_ok?(a) && installed_version(a["id"].to_s).nil?
+  end
+
+  def app_to_label
+    @app_to == "sd" ? "To SD" : "To int."
+  end
+
+  def turn_app_to
+    @app_to = @app_to == "sd" ? "internal" : "sd"
+    @ui.set_text(:b_app_to, app_to_label)
+    @note = "apps go to #{@app_to == 'sd' ? 'the SD card' : "this machine's storage"}"
   end
 
   # The installed .app.toml is the record: app_id and app_version are in it,
@@ -1316,6 +1391,32 @@ class AppStoreApp < FmrbApp
       end
       i += 1
     end
+    # The card chosen, and apps going in that are not marked for it: they go
+    # to this machine's storage, after a confirm that says so.
+    not_sd = not_for_sd(plan)
+    unless not_sd.empty?
+      open_confirm(a, [], { app: a, users: [], not_sd: not_sd, plan: plan })
+      return
+    end
+    install_checked(plan)
+  end
+
+  # The names of the apps of plan not installed yet that would go to the
+  # card but are not marked sd_ok (empty when the card is not chosen)
+  def not_for_sd(plan)
+    out = []
+    return out unless @app_to == "sd" && @card
+    i = 0
+    while i < plan.size
+      p = plan[i]
+      i += 1
+      next if installed_root(p["id"].to_s) || sd_ok?(p)
+      out << p["name"].to_s
+    end
+    out
+  end
+
+  def install_checked(plan)
     # The gems the apps use, when some are missing: a confirm, and the apps
     # after them (appstore_gems.rb)
     return if gems_first(plan)
@@ -1333,13 +1434,13 @@ class AppStoreApp < FmrbApp
     return false unless a
     files = a["files"]
     @job = { app: a, files: files, idx: 0, req: nil, digest: new_digest,
-             large: large_memory_needed?(a),
+             large: large_memory_needed?(a), root: target_root(a),
              label: @queue.empty? && @installed.empty? ? "" : "#{a['name']} " }
     @note = "getting #{@job[:label]}1/#{files.size}..."
     begin
-      open_stage(a["id"].to_s)
+      open_stage(a["id"].to_s, @job[:root])
     rescue => e
-      fail_job("cannot write in #{INSTALL_ROOT}: #{e.message}")
+      fail_job("cannot write in #{@job[:root]}: #{e.message}")
     end
     true
   end
@@ -1351,7 +1452,7 @@ class AppStoreApp < FmrbApp
     label = @job ? @job[:label].to_s : ""
     if @job
       begin
-        remove_tree(stage_dir(@job[:app]["id"].to_s))
+        remove_tree(stage_dir(@job[:app]["id"].to_s, @job[:root]))
       rescue => e
         Log.warn("appstore: could not clear the staging directory: #{e.message}")
       end
@@ -1369,17 +1470,19 @@ class AppStoreApp < FmrbApp
   # is [a-z0-9_], so these names cannot be an app's, nor the transfer app's
   # (.<name>.new/ and .<name>.app.part).
 
-  def stage_dir(id)
-    "#{INSTALL_ROOT}/.#{id}.part"
+  # Both beside the app, in the place it goes (root): a rename does not
+  # cross from the card to this machine's storage.
+  def stage_dir(id, root)
+    "#{root}/.#{id}.part"
   end
 
-  def retired_dir(id)
-    "#{INSTALL_ROOT}/.#{id}.old"
+  def retired_dir(id, root)
+    "#{root}/.#{id}.old"
   end
 
-  def open_stage(id)
-    Dir.mkdir(INSTALL_ROOT) unless Dir.exist?(INSTALL_ROOT)
-    stage = stage_dir(id)
+  def open_stage(id, root)
+    mkdir_p(root)
+    stage = stage_dir(id, root)
     remove_tree(stage)
     Dir.mkdir(stage)
   end
@@ -1387,7 +1490,7 @@ class AppStoreApp < FmrbApp
   # One fetched file into the staging directory, making the directories on
   # its way.
   def write_staged(job, name, data)
-    path = stage_dir(job[:app]["id"].to_s)
+    path = stage_dir(job[:app]["id"].to_s, job[:root])
     parts = name.split("/")
     i = 0
     while i < parts.size - 1
@@ -1403,10 +1506,10 @@ class AppStoreApp < FmrbApp
   # The complete staging directory takes the installed app's place. The
   # installed one steps aside first and is put back if the staging directory
   # cannot move in, so at every point one whole app is in /app/usr/<id>.
-  def swap_in(id)
-    dir = app_dir(id)
-    stage = stage_dir(id)
-    old = retired_dir(id)
+  def swap_in(id, root)
+    dir = app_dir(id, root)
+    stage = stage_dir(id, root)
+    old = retired_dir(id, root)
     remove_tree(old)
     had = Dir.exist?(dir)
     File.rename(dir, old) if had
@@ -1429,7 +1532,12 @@ class AppStoreApp < FmrbApp
   # checked, so it goes. A retired app whose place is empty is the installed
   # one, caught between the two renames of swap_in: it goes back.
   def sweep_leftovers
-    names = Dir.exist?(INSTALL_ROOT) ? Dir.children(INSTALL_ROOT) : []
+    sweep_leftovers_in(INSTALL_ROOT)
+    sweep_leftovers_in(SD_INSTALL_ROOT) if @card
+  end
+
+  def sweep_leftovers_in(root)
+    names = Dir.exist?(root) ? Dir.children(root) : []
     i = 0
     while i < names.size
       n = names[i]
@@ -1438,20 +1546,34 @@ class AppStoreApp < FmrbApp
       id = leftover_id(n, ".part")
       if id
         Log.info("appstore: #{n} left by an install that did not finish; removed")
-        remove_tree("#{INSTALL_ROOT}/#{n}")
+        remove_tree("#{root}/#{n}")
         next
       end
       id = leftover_id(n, ".old")
       next unless id
-      if Dir.exist?(app_dir(id))
-        remove_tree("#{INSTALL_ROOT}/#{n}")
+      if Dir.exist?(app_dir(id, root))
+        remove_tree("#{root}/#{n}")
       else
         Log.info("appstore: #{n} put back as #{id}")
-        File.rename("#{INSTALL_ROOT}/#{n}", app_dir(id))
+        File.rename("#{root}/#{n}", app_dir(id, root))
       end
     end
   rescue => e
-    Log.warn("appstore: cleaning #{INSTALL_ROOT}: #{e.message}")
+    Log.warn("appstore: cleaning #{root}: #{e.message}")
+  end
+
+  # A directory and the ones on its way
+  def mkdir_p(path)
+    cur = ""
+    parts = path.split("/")
+    i = 0
+    while i < parts.size
+      part = parts[i]
+      i += 1
+      next if part.empty?
+      cur = "#{cur}/#{part}"
+      Dir.mkdir(cur) unless Dir.exist?(cur)
+    end
   end
 
   # The pictures fetched before: by a store that ran before (and the 32x24
@@ -1618,7 +1740,7 @@ class AppStoreApp < FmrbApp
     id = a["id"].to_s
     large = job[:large]
     begin
-      swap_in(id)
+      swap_in(id, job[:root])
     rescue => e
       fail_job("cannot put #{id} in place (#{e.message})")
       return
@@ -1762,6 +1884,7 @@ class AppStoreApp < FmrbApp
       when :b_del      then a = current; gem_row?(a) ? remove_gem(a) : (remove_app(a) if a)
       when :b_pic      then open_pictures
       when :b_to       then turn_gem_to
+      when :b_app_to   then turn_app_to
       when :b_refresh  then start_fetch
       when :s_url, :s_add then add_source
       when :s_del      then remove_source
@@ -2029,7 +2152,7 @@ class AppStoreApp < FmrbApp
   A_FIELDS = %w[id version name name_ja description description_ja
                 category author env min_width min_height
                 heap_esp32 heap_linux sha256 base thumb_path thumb_size
-                requires min_os stage gems]
+                requires min_os stage gems sd_ok]
 
   # The list of source i, added after the ones before it. A list that fails
   # is noted and the others still show.

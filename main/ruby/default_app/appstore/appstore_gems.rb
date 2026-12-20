@@ -8,6 +8,9 @@
 # missing ones and what they need first, to the SD card when one is in
 # (else this machine's storage, when it has room), after a confirm that
 # names them and their sizes. When they cannot go in, neither does the app.
+# They go where the app goes (doc/rack_server N9b): an app put in this
+# machine's storage has its gems there too, and a gem that is only on the
+# card does not count as installed for it.
 # Removing the app leaves them (other apps may use them).
 #
 # Find lists the lists' gems after the apps; Installed lists the gems on this
@@ -86,17 +89,20 @@ module AppStoreGemsMixin
   end
 
   # The Pictures button gives way to the place a gem goes, while a gem row is
-  # selected (and a card is in)
+  # selected (and a card is in); the place an app goes is after it
   def sync_gem_button
     lists = (@face == :sources)
-    gem = !lists && gem_row?(current)
+    a = current
+    gem = !lists && gem_row?(a)
     want = gem && @sd
     pic = !lists && pictures? && !gem
+    app_to = !lists && !gem && app_to_choice?(a)
     return if @ui.find(:b_to).nil?
-    return if @gem_btn == [want, pic]
-    @gem_btn = [want, pic]
+    return if @gem_btn == [want, pic, app_to]
+    @gem_btn = [want, pic, app_to]
     @ui.set_visible(:b_pic, pic)
     @ui.set_visible(:b_to, want)
+    @ui.set_visible(:b_app_to, app_to)
     @ui.flush
   end
 
@@ -278,9 +284,10 @@ module AppStoreGemsMixin
       @note = "an install is running"
       return true
     end
-    root = FmrbGems.root_of(FmrbGems.default_to)
+    app_to = target_root(plan.last) == AppStoreApp::SD_INSTALL_ROOT ? "sd" : "internal"
+    root = FmrbGems.root_of(FmrbGems.default_to(app_to))
     gems_changed
-    entries = FmrbGems.plan_names(@gems, names, plan.last["src"])
+    entries = FmrbGems.plan_names(@gems, names, plan.last["src"], root)
     if entries.is_a?(String)
       @note = "not installed: #{entries}"
       return true

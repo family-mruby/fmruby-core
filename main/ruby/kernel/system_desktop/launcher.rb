@@ -287,6 +287,7 @@ module LauncherMixin
   S_APP_RB  = ".app.rb"
   S_FALSE   = "false"
   S_ZERO    = "0"
+  S_ONE     = "1"
   S_TAB     = "\t"
   S_EMPTY   = ""
   SCRIPT_EXTS = ["rb", "lua", "bas", "py", "wasm"]
@@ -380,4 +381,8 @@ module LauncherMixin
   LNC_ITEM_RELOAD = 1
   LNC_ITEM_DELETE = 2
   LNC_USR_ROOT = "/app/usr/"
+  # The store's apps on the SD card (doc/rack_server N9b), laid out as in
+  # /app/usr. The same id in both is the board's own one.
+  LNC_SD_USR_ROOT = "/mnt/sd/app/usr/"
+  LNC_SD_USR_DIR = "/mnt/sd/app/usr"
 end

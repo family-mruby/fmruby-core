@@ -22,6 +22,14 @@ module LauncherMixin
   # in practice never happens. The language is part of the header because app
   # labels are resolved per language at scan time, so a language change must
   # invalidate the cache.
+  #
+  # The store's apps on the SD card (/mnt/sd/app/usr/<id>/, doc/rack_server
+  # N9b) are walked after /app and kept in the same index. The header's third
+  # field says whether the card's app directory was there when the index was
+  # written ("1"): an index written without it is not trusted while it is
+  # there (the card was put back), and an index's SD entries are dropped
+  # while it is not (the card was taken out). There is no notice of a card
+  # going in or out; a restart or a Reload is when the list follows it.
 
   # Load the cached app list, or nil when there is nothing usable. Built-ins
   # are not cached: their labels are translated at scan time, so they are
@@ -45,6 +53,11 @@ module LauncherMixin
         else
           header = line.split(S_TAB)
           unless header[1] && header[0] == CACHE_VERSION && header[1] == FmrbI18n.lang
+            file.close
+            return nil
+          end
+          # Written while the card's apps were not there, and they are now.
+          if @lnc_sd_now && (header.size < 3 || header[2] != S_ONE)
             file.close
             return nil
           end
@@ -76,8 +89,9 @@ module LauncherMixin
   # One write per app. A write fails as a whole (false) and the scan then
   # keeps the list it walked instead of reading it back (settle_scanned_apps).
   def save_launcher_cache(apps)
+    sd = lnc_sd_apps_dir? ? S_ONE : S_ZERO
     file = File.open(CACHE_PATH, "w")
-    file.write("#{CACHE_VERSION}#{S_TAB}#{FmrbI18n.lang}\n")
+    file.write("#{CACHE_VERSION}#{S_TAB}#{FmrbI18n.lang}#{S_TAB}#{sd}\n")
     apps.each do |a|
       label = a[:label]
       path  = a[:app]
@@ -112,6 +126,7 @@ module LauncherMixin
     # and to the local "flash/app" directory on Linux.
     walk_gc_start
     scan_app_dir("/app")
+    scan_sd_apps
     @walk_gc_mark = nil
     settle_scanned_apps(builtin_count)
     Log.info("Launcher: #{@launcher_apps.size} apps found, pool #{::FmrbApp.pool_used / 1024} KB")
@@ -120,19 +135,51 @@ module LauncherMixin
   # The cached entries, without any under a category hidden from the
   # launcher: a cache written before the exclude list changed (or by an older
   # firmware) may still carry them, and a stale cache must not resurface them.
+  # Nor the SD card's apps while the card is out.
   def cached_launcher_entries
+    @lnc_sd_now = lnc_sd_apps_dir?
     cached = load_launcher_cache
     return nil unless cached
     prefixes = launcher_exclude_dirs.map { |d| "/app/#{d}/" }
-    return cached if prefixes.empty?
+    no_sd = !@lnc_sd_now
+    return cached if prefixes.empty? && !no_sd
     kept = []
     cached.each do |a|
-      path = a[:app]
+      path = a[:app].to_s
       hidden = false
-      prefixes.each { |p| hidden = true if path && path.start_with?(p) }
+      prefixes.each { |p| hidden = true if path.start_with?(p) }
+      hidden = true if no_sd && path.start_with?(LNC_SD_USR_ROOT)
       kept << a unless hidden
     end
     kept
+  end
+
+  # Whether the SD card's app directory is there (a card in, with apps the
+  # store put on it).
+  def lnc_sd_apps_dir?
+    File.directory?(LNC_SD_USR_DIR)
+  rescue
+    false
+  end
+
+  # The store's apps on the SD card, /mnt/sd/app/usr/<id>/: each a directory
+  # like the third level of /app. An id the board's own /app/usr also has is
+  # left out (that one is the one shown and launched).
+  def scan_sd_apps
+    ids = read_dir_entries(LNC_SD_USR_DIR)
+    return nil unless ids
+    ids.each do |f|
+      next unless dir_candidate?(f)
+      next if File.directory?("#{LNC_USR_ROOT}#{f}")
+      full = "#{LNC_SD_USR_ROOT}#{f}"
+      entries = read_dir_entries(full)
+      next unless entries
+      entries.each do |df|
+        next unless df.end_with?(S_TOML) || comment_app_candidate?(df, entries)
+        add_scanned_app(full, df, entries)
+      end
+    end
+    nil
   end
 
   # End of a walk (boot or Reload): sort the scanned entries, write the
@@ -361,8 +408,19 @@ module LauncherMixin
     tab = lnc_tab_of_path(app_path) if tab < 0
 
     icon_file = meta[KEY_ICON] || VM_ICON_FILES[ext || "rb"]
+    icon_file = lnc_sd_icon(icon_file.to_s) if dir_path.start_with?(LNC_SD_USR_ROOT)
     label = meta["app_screen_name_#{FmrbI18n.lang}"] || meta[KEY_APP_SCREEN_NAME] || base
 
     { label: label, app: app_path, tab: tab.to_s, icon_file: icon_file }
+  end
+
+  # An .app.toml names its icon where the store used to put every app,
+  # icon = "app/usr/<id>/<file>". For an app on the SD card that is the same
+  # file under /mnt/sd.
+  def lnc_sd_icon(icon)
+    rel = LNC_USR_ROOT[1, LNC_USR_ROOT.length - 1].to_s
+    return "/mnt/sd/#{icon}" if icon.start_with?(rel)
+    return "/mnt/sd#{icon}" if icon.start_with?(LNC_USR_ROOT)
+    icon
   end
 end

@@ -4,6 +4,8 @@
 # desktop like the mixins beside it), so the two ask on the same condition
 # and in the same words.
 #
+# The installed apps are in /app/usr/<id> and on the SD card,
+# /mnt/sd/app/usr/<id> (doc/rack_server N9b); users_all asks both.
 # The record is each installed app's own .app.toml (app_requires), read
 # through the spawner's reader (FmrbApp.app_meta), which both engines of the
 # desktop have. The store also counts what its list says an installed app
@@ -43,6 +45,31 @@ module FmrbAppDeps
       i += 1
       next if other == id
       out << other if requires?(root, other, id)
+    end
+    out
+  end
+
+  # Where the store puts apps (doc/rack_server N9b): the board's own storage,
+  # then the SD card. A literal, not a constant: the desktop keeps a constant
+  # Array in its pool.
+  def self.roots
+    ["/app/usr", "/mnt/sd/app/usr"]
+  end
+
+  # The ids of the installed apps, in either place, whose .app.toml needs id
+  # (each once)
+  def self.users_all(id)
+    out = []
+    rs = roots
+    r = 0
+    while r < rs.size
+      found = users(rs[r], id)
+      r += 1
+      i = 0
+      while i < found.size
+        out << found[i] unless out.include?(found[i])
+        i += 1
+      end
     end
     out
   end
