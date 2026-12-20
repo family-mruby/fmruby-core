@@ -1,6 +1,6 @@
 # 端末で Rack の Web アプリを配る (fmruby-web の R5)
 
-> 状態: 進行中 | 更新: 2026-12-21 | N1〜N10 済 (gem を公式の一覧に、アプリの依存で自動インストール、アプリも SD 優先、置き場の API、mqtt を上流の mruby-task-thread の上で)。次は N11 (ブラウザ版・ネイティブ版)。 Modern の端末で config.ru と public/ のまとまりを配り、同じ LAN のブラウザで開けるようにする。まず sim で作り、実機はユーザが戻ってから
+> 状態: 進行中 | 更新: 2026-12-21 | N1〜N10・N11a 済 (gem を公式の一覧に、アプリの依存で自動インストール、アプリも SD 優先、置き場の API、mqtt を上流の mruby-task-thread の上で、ブラウザ版・ネイティブ版の VM もページで)。次は N11b (ブラウザ版の Web アプリ)。 Modern の端末で config.ru と public/ のまとまりを配り、同じ LAN のブラウザで開けるようにする。まず sim で作り、実機はユーザが戻ってから
 
 ## 目的
 
@@ -91,6 +91,10 @@ fmruby-web で、本物の rack・WEBrick・Sinatra がブラウザの擬似サ�
 - **N10 の結果** (report/n10.md): Thread の層は compat に書かず、mruby の木にある mruby-task-thread・mruby-task-monitor を遅延の gem で
   入れた。アプリの _spin はスレッドのあるときだけ 10 ms ずつ譲り、socket の読みと IO.select は compat で read_nonblock と sleep_ms の
   形にした。相手が切った socket への書きは Errno::EPIPE (Errno のある VM)
+- **N11a の結果** (report/n11a.md): ブラウザ版・ネイティブ版も Modern と同じページ (ブラウザ版 1 MB、ネイティブ版 1.5 MB) で伸びる。
+  上限無しは `.app.toml` の `unlimited_memory = 1` (ホストの 2 つだけ。ESP32 と sim は読んで無視)。全体の予備 (ブラウザ版は wasm の
+  最大から 128 MB、ネイティブ版は空きから最大 512 MB) か 1,024 ページの表で NoMemoryError。スレッドの gem は Thread・Mutex・Queue・
+  Monitor を名指ししたときだけ入り、compat だけのアプリは VM が 46 KB 減った
 - sim・ネイティブ版で、相手が切った socket へ書くと SIGPIPE で core が落ちる (report/n7.md 5 章)。直す (ネイティブ版は起こした
   プログラムに SIG_IGN が受け継がれる問題があるので、送りの MSG_NOSIGNAL を軸に)
 

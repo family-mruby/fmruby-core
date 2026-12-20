@@ -29,7 +29,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 ## 参照資料 (doc/reference/)
 
 - [TODO](reference/TODO.md)
-- [アプリのメモリ (VM プール)](reference/app_memory.md) — **完了** (2026-12-20) mruby アプリの VM プールの大きさ (機種別)、Modern と sim のページ (起動時・途中で足す・上限・`.app.toml` の `max_pages`)、`large_memory`・`task_stack_kb` との関係、何が尽きると NoMemoryError になるか (総量ではなく一続きの空き)、ログでの見方、コンパイルの山の実測 (麻雀の卓)
+- [アプリのメモリ (VM プール)](reference/app_memory.md) — **完了** (2026-12-21) mruby アプリの VM プールの大きさ (機種別)、Retro 以外のページ (起動時・途中で足す・上限・`.app.toml` の `max_pages`・ブラウザ版とネイティブ版だけの `unlimited_memory`)、`large_memory`・`task_stack_kb` との関係、何が尽きると NoMemoryError になるか (総量ではなく一続きの空き)、ログでの見方、コンパイルの山の実測 (麻雀の卓)
 - [APU の 2 つの音源がフィルタの状態を共有していた (60 Hz のビリビリ)](reference/apu_shared_filter_state.md) — **解決** (2026-10-19) 内蔵の音源 (nofrendo の APU) の低域フィルタが「直前のサンプル」を関数の中の `static` 1 つに持っていて、BGM 用 (MAIN) と効果音用 (SUB) の 2 つの音源で共有していた。1 コマごとに相手の最後の値を引き継ぐので、1 秒に 60 回の段差が出る。BGM だけの音量 (MJ12) を足して BGM を小さくしたら、それが「ビリビリ」として聞こえるようになった。値を音源ごとの構造体へ移して直した
 - [音の出力: ミュートと音量 (使い方と仕組み)](reference/audio_output.md) — **完了** (2026-10-19) 本体の音を一括で消すミュートと 0-10 の音量。音源は動かしたまま、出力の最後の段で無音・倍率をかける。全機種・sim・ブラウザ版で同じ。経緯は archive/audio_mute/。APU の MAIN 側 (BGM) だけの音量も一節 (MJ12)
 - [Tab5 (ESP32-P4) BLE有効化 — Web コンソールの Modern 対応](reference/ble_c6_web_console.md)
@@ -149,7 +149,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - `picoruby_web/` [PicoRuby で、ブラウザだけで完結する環境](picoruby_web/README.md) — **凍結** (2026-12-16) 別のリポジトリ fmruby-web (同じ family-mruby の下、手元は ~/fmrb/family-mruby/fmruby-web) へ移した。計画はそちらの doc/plan.md 〔1 files〕
 - `pictures/` [絵の扱いの汎用化 (読む・書き直す・拡大して描く・置き場の管理)](pictures/plan.md) — **進行中** (2026-11-21) アプリごとに書かれている絵の処理を、描画側・絵の gem・FmrbGfx の 3 つの層の汎用の部品に移した。P0〜P4 済 (透明を 0x01 に、拡大と縮小の命令、画素からスプライトの絵、`BMP332.info`・`to_png`、`draw_picture` の置き場、チャット・ビューワー・スプライトエディタ・App Store を移した。link 7・GA 3.2.0)。develop に取り込み。残りは実機 (Retro は S3 と WROVER の焼き直しが要る) と、アプリの書き方の skill への追記 〔10 files〕
 - `psram_lazy/` [PSRAM を使うときに取る](psram_lazy/plan.md) — **完了** (2026-12-19) L1 済。P4-Nano の起動後の PSRAM free +3.1 MB、Window は大きさの分だけ取る 〔3 files〕
-- `rack_server/` [端末で Rack の Web アプリを配る (fmruby-web の R5)](rack_server/plan.md) — **進行中** (2026-12-21) N1〜N10 済 (gem を公式の一覧に、アプリの依存で自動インストール、アプリも SD 優先、置き場の API、mqtt を上流の mruby-task-thread の上で)。次は N11 (ブラウザ版・ネイティブ版)。 Modern の端末で config.ru と public/ のまとまりを配り、同じ LAN のブラウザで開けるようにする。まず sim で作り、実機はユーザが戻ってから 〔27 files〕
+- `rack_server/` [端末で Rack の Web アプリを配る (fmruby-web の R5)](rack_server/plan.md) — **進行中** (2026-12-21) N1〜N10・N11a 済 (gem を公式の一覧に、アプリの依存で自動インストール、アプリも SD 優先、置き場の API、mqtt を上流の mruby-task-thread の上で、ブラウザ版・ネイティブ版の VM もページで)。次は N11b (ブラウザ版の Web アプリ)。 Modern の端末で config.ru と public/ のまとまりを配り、同じ LAN のブラウザで開けるようにする。まず sim で作り、実機はユーザが戻ってから 〔28 files〕
 - `raycast_spinel/` [Raycaster の計算を Spinel gem 化する実装計画](raycast_spinel/plan.md) — - 〔2 files〕
 - `rbs_types/` [RBS で型情報を言語と端末の間で共有する 構想](rbs_types/plan.md) — **構想** (2026-11-14) RBS の型定義を、端末の中の言語の間 (境界のバイト列)、端末の間 (Asterism の型の宣言)、ROS 2 の型に共通の元にする。整数と小数の幅の別名は決定済み。最初の試作 (RBS の記録型から Asterism の宣言、C の解析器) が通った。次の段は未定 〔1 files〕
 - `regress_remote_board/` [実機の回帰の道具を USB ホスト PC の板でも動かす](regress_remote_board/plan.md) — **進行中 (R1 済、焼く形の確認が残り: report/r1.md)** (2026-12-09) regress:boot と regress:checkpoint の板の場面が、この PC に挿した板 (と usbip で借りた板) しか読めない。USB ホスト PC の上で動く local モードの板でも、道具どおりに流せるようにする 〔2 files〕
