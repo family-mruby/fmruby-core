@@ -47,8 +47,9 @@
 # list does not mark sd_ok (one that names /app/usr in its code, so it
 # would not find its own files on the card) goes to this machine's storage,
 # after a confirm that says so. An update goes where the app is. An app in
-# both places is the one in /app/usr (the launcher shows that one too). The
-# gems an app uses go where the app goes.
+# both places is the one in /app/usr (the launcher shows that one too); its
+# row is marked +SD and Remove SD takes the card's copy away (doc/rack_server
+# N12). The gems an app uses go where the app goes.
 #
 # The store is in parts, the files of appstore/, which the build puts in
 # front of this file (main/ruby/compile_ruby_to_bytecode.cmake): the
@@ -209,6 +210,10 @@ class AppStoreApp < FmrbApp
       yes ? install_checked(c[:plan]) : (@note = "not installed")
       return
     end
+    if c[:sd_copy]
+      yes ? remove_sd_copy_files(c[:app]) : (@note = "kept the copy on SD")
+      return
+    end
     if yes
       gem_row?(c[:app]) ? remove_gem_files(c[:app]) : remove_files_of(c[:app])
     else
@@ -227,6 +232,8 @@ class AppStoreApp < FmrbApp
     return draw_gems_confirm(x, y, cols) if c[:gems]
     lines = if c[:not_sd]
               ["Install to this machine, not SD?", "Not marked for the SD card:", c[:not_sd].join(", ")]
+            elsif c[:sd_copy]
+              ["Remove the copy on SD?", c[:app]["name"].to_s, "This machine's copy stays."]
             elsif gem_row?(c[:app])
               gem_question_lines(c[:app]["name"].to_s, c[:users])
             else
@@ -255,6 +262,7 @@ class AppStoreApp < FmrbApp
       when :b_pic      then open_pictures
       when :b_to       then turn_gem_to
       when :b_app_to   then turn_app_to
+      when :b_sd_del   then remove_sd_copy(current)
       when :b_refresh  then start_fetch
       when :s_url, :s_add then add_source
       when :s_del      then remove_source

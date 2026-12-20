@@ -89,7 +89,8 @@ module AppStoreGemsMixin
   end
 
   # The Pictures button gives way to the place a gem goes, while a gem row is
-  # selected (and a card is in); the place an app goes is after it
+  # selected (and a card is in); the place an app goes is after it, and so
+  # is Remove SD
   def sync_gem_button
     lists = (@face == :sources)
     a = current
@@ -97,12 +98,14 @@ module AppStoreGemsMixin
     want = gem && @sd
     pic = !lists && pictures? && !gem
     app_to = !lists && !gem && app_to_choice?(a)
+    sd_del = !lists && !gem && sd_del_choice?(a)
     return if @ui.find(:b_to).nil?
-    return if @gem_btn == [want, pic, app_to]
-    @gem_btn = [want, pic, app_to]
+    return if @gem_btn == [want, pic, app_to, sd_del]
+    @gem_btn = [want, pic, app_to, sd_del]
     @ui.set_visible(:b_pic, pic)
     @ui.set_visible(:b_to, want)
     @ui.set_visible(:b_app_to, app_to)
+    @ui.set_visible(:b_sd_del, sd_del)
     @ui.flush
   end
 

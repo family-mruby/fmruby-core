@@ -380,9 +380,12 @@ module LauncherMixin
   LNC_ITEM_DESK = 0
   LNC_ITEM_RELOAD = 1
   LNC_ITEM_DELETE = 2
+  # The SD card's copy of an app that is in /app/usr too (hidden by it)
+  LNC_ITEM_DELETE_SD = 3
   LNC_USR_ROOT = "/app/usr/"
   # The store's apps on the SD card (doc/rack_server N9b), laid out as in
-  # /app/usr. The same id in both is the board's own one.
+  # /app/usr. The same id in both is the board's own one; the card's copy
+  # is offered for deleting in the icon menu (doc/rack_server N12).
   LNC_SD_USR_ROOT = "/mnt/sd/app/usr/"
   LNC_SD_USR_DIR = "/mnt/sd/app/usr"
 end

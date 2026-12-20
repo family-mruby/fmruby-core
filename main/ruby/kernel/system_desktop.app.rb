@@ -227,6 +227,8 @@ class SystemDesktopApp < FmrbApp
     @lnc_fm_apps = nil
     @lnc_ctx_open = false
     @lnc_ctx_target = -1
+    # the menu's app is in /app/usr and on the SD card too (launcher_menu.rb)
+    @lnc_ctx_sd = false
     @lnc_ctx_x = 0
     @lnc_ctx_y = 0
 

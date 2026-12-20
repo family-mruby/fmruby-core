@@ -18,9 +18,22 @@ module LauncherMixin
     return [LNC_ITEM_RELOAD] if @lnc_linux
     return [LNC_ITEM_DESK, LNC_ITEM_RELOAD] if @lnc_ctx_target < 0
     # An app the App Store put in /app/usr/<id>/ (or on the SD card) can be
-    # deleted from here; the apps that came with the firmware cannot.
+    # deleted from here; the apps that came with the firmware cannot. One in
+    # /app/usr whose id is on the card too also offers the card's copy, which
+    # it hides.
+    return [LNC_ITEM_DESK, LNC_ITEM_DELETE, LNC_ITEM_DELETE_SD] if @lnc_ctx_sd
     return [LNC_ITEM_DESK, LNC_ITEM_DELETE] if lnc_store_app_dir(lnc_target_path(@lnc_ctx_target).to_s)
     [LNC_ITEM_DESK]
+  end
+
+  # The SD card's directory of the same id as path's /app/usr/<id>, when the
+  # card has one ("" otherwise): the copy the one in /app/usr hides.
+  def lnc_sd_twin_dir(path)
+    return S_EMPTY unless path.start_with?(LNC_USR_ROOT)
+    dir = lnc_store_dir_of(path)
+    return S_EMPTY if dir.empty?
+    sd = LNC_SD_USR_ROOT + lnc_store_app_id(dir)
+    File.directory?(sd) ? sd : S_EMPTY
   end
 
   # The directory of an app the App Store installed (/app/usr/<id>, or
@@ -61,6 +74,7 @@ module LauncherMixin
   def lnc_ctx_label(item)
     return FmrbI18n.t(:lnc_reload) if item == LNC_ITEM_RELOAD
     return FmrbI18n.t(:lnc_delete) if item == LNC_ITEM_DELETE
+    return FmrbI18n.t(:lnc_delete_sd) if item == LNC_ITEM_DELETE_SD
     on = desktop_icon_listed?(lnc_target_path(@lnc_ctx_target))
     if @lnc_ctx_target < 0
       FmrbI18n.t(on ? :lnc_self_remove : :lnc_self_add)
@@ -73,6 +87,8 @@ module LauncherMixin
   # with its top left at (x, y), pulled inside the icon area.
   def lnc_open_menu(target, x, y)
     @lnc_ctx_target = target
+    # Looked at once here, not on every repaint of the menu
+    @lnc_ctx_sd = !@lnc_linux && target >= 0 && !lnc_sd_twin_dir(lnc_target_path(target).to_s).empty?
     h = LNC_CTX_ITEM_H * lnc_ctx_items.size + 2
     min_x = @launcher_x + 1
     max_x = @launcher_x + @lnc_w - LNC_SB_W - 1 - LNC_CTX_W
@@ -115,6 +131,7 @@ module LauncherMixin
       key = LNC_KEY_DESK
       key = LNC_KEY_RELOAD if item == LNC_ITEM_RELOAD
       key = LNC_KEY_DELETE if item == LNC_ITEM_DELETE
+      key = S_EMPTY if item == LNC_ITEM_DELETE_SD
       # Right-aligned, at 6 pixels per character (the system font's advance).
       @gfx.draw_text(cx + LNC_CTX_W - 4 - key.length * 6, iy + 3, key,
                      LNC_CTX_KEY_COLOR, LAUNCHER_BG)
@@ -164,6 +181,8 @@ module LauncherMixin
       launcher_request_rescan
     elsif items[idx] == LNC_ITEM_DELETE
       launcher_delete_ask(target)
+    elsif items[idx] == LNC_ITEM_DELETE_SD
+      launcher_delete_sd_ask(target)
     else
       launcher_toggle_desktop(target)
     end
@@ -188,6 +207,12 @@ module LauncherMixin
     dir = lnc_store_app_dir(a[:app].to_s)
     return nil unless dir
     @lnc_delete_dir = dir
+    # The same id on the card: it shows once this one goes, and the apps
+    # that need it still have it, so the question says that instead.
+    unless lnc_sd_twin_dir(a[:app].to_s).empty?
+      open_local_confirm_dialog(lnc_fill(FmrbI18n.t(:lnc_also_sd), a[:label].to_s), :lnc_delete)
+      return nil
+    end
     users = FmrbAppDeps.users_all(lnc_store_app_id(dir))
     if users.empty?
       open_local_confirm_dialog(fmgr_delete_question(a[:label].to_s), :lnc_delete)
@@ -196,6 +221,28 @@ module LauncherMixin
       open_local_confirm_dialog(lines.join("\n"), :lnc_delete)
     end
     nil
+  end
+
+  # The menu's "Delete SD copy": the card's copy of an app in /app/usr,
+  # which that one hides (doc/rack_server N12). Nothing loses an app it
+  # needs, so the question names only the copy. The Yes is the same as
+  # Delete's (launcher_delete_confirmed).
+  def launcher_delete_sd_ask(target)
+    return nil if @lnc_linux || @rescanning || @rescan_pending
+    return nil if target < 0 || target >= lnc_count
+    a = lnc_at(target)
+    sd = lnc_sd_twin_dir(a[:app].to_s)
+    return nil if sd.empty?
+    @lnc_delete_dir = sd
+    open_local_confirm_dialog(lnc_fill(FmrbI18n.t(:lnc_delete_sd_q), a[:label].to_s), :lnc_delete)
+    nil
+  end
+
+  # t with its %s replaced by name
+  def lnc_fill(t, name)
+    at = t.index("%s")
+    return t unless at
+    t[0, at] + name + t[at + 2, t.length - at - 2]
   end
 
   # The launcher's names of the store apps ids, an id itself when the list

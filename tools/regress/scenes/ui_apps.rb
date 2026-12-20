@@ -270,6 +270,25 @@ Regress.app "appstore", "main/ruby/default_app/appstore.app.rb" do
     StoreDirs.show(s)
   end
 
+  # The same app in /app/usr and on the SD card (installed while the card
+  # was out): the row is marked +SD and the details say "also on SD"; Remove
+  # SD asks, and Yes takes the card's copy only (doc/rack_server N12).
+  scene "remove_sd_copy", on: retro do |s|
+    StoreDirs.setup(s, StoreDirs::FILES)
+    StoreDirs.seed_v1(s)
+    s.seed("/mnt/sd/app/usr/deep/deep.app.toml", StoreDirs::TOML.sub("2.0.0", "0.9.0"))
+    s.seed("/mnt/sd/app/usr/deep/deep.app.rb", "# on the card\n")
+    s.start
+    s.update
+    s.tap(:b_sd_del)
+    s.update
+    s.key :enter
+    s.update
+    StoreDirs.show(s)
+    sd = StoreDirs.walk("/mnt/sd/app/usr")
+    s.mark("sd: #{sd.empty? ? '(empty)' : sd.join(', ')}")
+  end
+
   # What an install cut short leaves: a staging directory goes, a retired
   # app whose place is empty goes back, one whose place is taken goes, and
   # the transfer app's part file is not the store's to touch.

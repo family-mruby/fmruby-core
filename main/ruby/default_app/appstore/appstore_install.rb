@@ -41,6 +41,13 @@ class AppStoreApp < FmrbApp
     sd_ok?(a) && installed_version(a["id"].to_s).nil?
   end
 
+  # The "Remove SD" button, in the same place: for an app that is on the
+  # card as well as in this machine's storage
+  def sd_del_choice?(a)
+    return false unless a && !gem_row?(a)
+    sd_twin?(a["id"].to_s)
+  end
+
   def app_to_label
     @app_to == "sd" ? "To SD" : "To int."
   end
@@ -58,8 +65,9 @@ class AppStoreApp < FmrbApp
     info ? info[0] : nil
   end
 
-  # [version, the URL of the list it came from], or nil when not installed.
-  # Kept until an install or a removal changes it: every row asks.
+  # [version, the URL of the list it came from, also on the card], or nil
+  # when not installed. Kept until an install or a removal changes it: every
+  # row asks.
   def installed_info(id)
     v = @inst[id]
     return (v ? v : nil) unless v.nil?
@@ -72,9 +80,23 @@ class AppStoreApp < FmrbApp
              else
                ["?", base]
              end
+      info << sd_twin_here?(id)
     end
     @inst[id] = info
     info ? info : nil
+  end
+
+  # The same id on the card as well as in this machine's storage: the one in
+  # this machine's storage is the one shown and run (the launcher's rule too),
+  # and the card's stays hidden until it is removed (Remove SD) or the other
+  # one is. That happens when an app is installed while the card is out.
+  def sd_twin?(id)
+    info = installed_info(id)
+    info ? info[2] == true : false
+  end
+
+  def sd_twin_here?(id)
+    @card && installed_root(id) == INSTALL_ROOT && Dir.exist?("#{SD_INSTALL_ROOT}/#{id}") ? true : false
   end
 
   # One top-level key of a .app.toml, as text (nil without it, or when the
@@ -289,6 +311,7 @@ class AppStoreApp < FmrbApp
   end
 
   def remove_files_of(a)
+    twin = sd_twin?(a["id"].to_s)
     @inst = {}
     begin
       remove_files(a["id"].to_s)
@@ -300,7 +323,28 @@ class AppStoreApp < FmrbApp
     end
     drop_launcher_cache
     tell_launcher(a["id"].to_s)
-    @note = "removed."
+    @note = twin ? "removed. The copy on SD is the one now." : "removed."
+  end
+
+  # Remove SD: the card's copy of an app that is in this machine's storage
+  # too (sd_twin?). Nothing uses that copy while the other is there, so it
+  # asks without the dependents.
+  def remove_sd_copy(a)
+    return unless a && sd_twin?(a["id"].to_s)
+    open_confirm(a, [], { app: a, users: [], sd_copy: true })
+  end
+
+  def remove_sd_copy_files(a)
+    id = a["id"].to_s
+    @inst = {}
+    begin
+      remove_tree("#{SD_INSTALL_ROOT}/#{id}")
+    rescue => e
+      @note = "could not remove all of the copy on SD: #{e.message}"
+    end
+    drop_launcher_cache
+    tell_launcher(id)
+    @note = "removed the copy on SD." unless @note.to_s.start_with?("could not")
   end
 
   # Boot trusts this file without revalidating it, so an app that was just

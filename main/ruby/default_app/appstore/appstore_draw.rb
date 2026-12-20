@@ -104,6 +104,9 @@ class AppStoreApp < FmrbApp
     # Where an app goes, after Pictures: shown for an app that is not
     # installed yet and may go to the card, when a card is in.
     @ui.button(:b_app_to, 3 * col2, BAR_TOP, BTN_W, BAR_H, app_to_label)
+    # In the same place, for an app that is on the card as well as in this
+    # machine's storage: removes the card's copy (sd_twin?).
+    @ui.button(:b_sd_del, 3 * col2, BAR_TOP, BTN_W, BAR_H, "Remove SD")
     # The "lists" face: a URL to add on the bar, and what to do with the
     # selected list where the details of an app would be.
     @ui.text_field(:s_url, 0, BAR_TOP, w - BTN_W - BTN_GAP, BAR_H, "", max: 120)
@@ -131,7 +134,9 @@ class AppStoreApp < FmrbApp
     @ui.set_visible(:b_to, gem && @sd)
     app_to = !lists && !gem && app_to_choice?(current)
     @ui.set_visible(:b_app_to, app_to)
-    @gem_btn = [gem && @sd, !lists && pictures? && !gem, app_to]
+    sd_del = !lists && !gem && sd_del_choice?(current)
+    @ui.set_visible(:b_sd_del, sd_del)
+    @gem_btn = [gem && @sd, !lists && pictures? && !gem, app_to, sd_del]
     @ui.set_visible(:s_url, lists)
     @ui.set_visible(:s_add, lists)
     @ui.set_visible(:s_del, lists)
@@ -158,6 +163,10 @@ class AppStoreApp < FmrbApp
       @gfx.present
       return
     end
+    # The buttons that follow the selected row (Remove SD after a removal,
+    # To SD after an install) are settled before the flush, so one that
+    # goes is not drawn first and painted over after.
+    sync_gem_button
     @ui.flush
     draw_list
     draw_rules
@@ -288,6 +297,7 @@ class AppStoreApp < FmrbApp
     return gem_label(a) if gem_row?(a)
     mark = os_too_old?(a) ? " [#{a['min_os']}+]" : ""
     mark = " [dev]" + mark if a["stage"] == "dev"
+    mark = mark + " +SD" if sd_twin?(a["id"].to_s)
     from = source_name(a["src"])
     mark = mark + " @" + from unless from.empty?
     head = "#{a['name']} v#{a['version']}"
@@ -331,6 +341,7 @@ class AppStoreApp < FmrbApp
       from = source_name(a["src"])
       kind = "from #{from}, #{kind}" unless from.empty?
       on_sd = have && installed_root(a["id"].to_s) == SD_INSTALL_ROOT ? ", SD" : ""
+      on_sd = ", also on SD" if have && sd_twin?(a["id"].to_s)
       head = have ? "v#{ver} (have #{have}#{on_sd}) #{kind}" : "v#{ver} #{kind}"
       @gfx.draw_text(x + 2, y, head[0, cols].to_s, theme_fg, theme_bg)
       why = blocked_reason(a)
