@@ -1641,9 +1641,9 @@ class AppStoreApp < FmrbApp
   # app grows to. Knowing which file differed would not help -- a mismatch
   # throws the install away whole.
   #
-  # nil where there is no digest to be had. The browser build carries no
-  # mbedTLS (it has no sockets, so it has none of the gems that pull it in),
-  # and saying so is better than pretending the check happened.
+  # nil where there is no digest to be had (a build without mbedTLS; the
+  # browser build has it since doc/rack_server N11b), and saying so is
+  # better than pretending the check happened.
   def new_digest
     return nil unless Object.const_defined?(:MbedTLS)
     ::MbedTLS::Digest.new(:sha256)

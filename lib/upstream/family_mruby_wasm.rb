@@ -109,14 +109,40 @@ MRuby::CrossBuild.new('family-mruby-wasm') do |conf|
   # all the same, so that an app has the same methods (and an app moved from
   # the native program finds them, doc/checkpoint F4): Array#pack and
   # String#unpack (mruby-pack, the gem net-websocket takes there) and Base64.
-  # URI is net-http's own Ruby and EOFError the socket gem's: they stay out
-  # with them.
+  # EOFError is the socket gem's and stays out with it; URI comes with the
+  # compat gem below.
   conf.gem gemdir: "#{dir}/mruby-pack"
   conf.gem core: "picoruby-base64"
-  # SHA-256 in C (Digest::SHA256): the other builds have mbedTLS's through
-  # picoruby-mbedtls, which comes with the socket gems; Asterism::Transfer
-  # checks every file it carries with it (doc/asterism_file_transfer T2).
-  conf.gem core: "picoruby-fmrb-sha256"
+
+  # The Web apps (an .app.toml with rack =, doc/rack_server N11b): the same
+  # server app as on the boards, its requests handed over by the page's
+  # Service Worker instead of a TCPServer (picoruby-fmrb-rack's src/
+  # page_server.c, wasm/web/sw.js), and the small Rack for when the real one
+  # is not installed. Lazy (family_mruby.gembox).
+  conf.gem core: "picoruby-fmrb-rack"
+  conf.gem core: "picoruby-fmrb-rack-lite"
+  # What the real rack and Sinatra need of the VM beyond its own, as on the
+  # other builds (family_mruby_native.rb says what each is for; all lazy).
+  # picoruby-digest is CRuby's Digest over picoruby-mbedtls, which this
+  # build then has too: MbedTLS::Digest is what the gem installer checks
+  # every file with, and what Asterism::Transfer and the chat's stamps use
+  # where Digest is not set up, as on the boards. (Before N11b this build had
+  # a Digest::SHA256 of its own, picoruby-fmrb-sha256, which cannot stand
+  # beside picoruby-digest's class of the same name.) The threads gems are
+  # left out, as before: compat's one-thread Mutex, Queue and Monitor stand in.
+  conf.gem gemdir: "#{dir}/mruby-regexp"
+  conf.gem gemdir: "#{dir}/mruby-symbol-ext"
+  conf.gem gemdir: "#{dir}/mruby-class-ext"
+  conf.gem gemdir: "#{dir}/mruby-range-ext"
+  conf.gem gemdir: "#{dir}/mruby-encoding"
+  conf.gem gemdir: "#{dir}/mruby-proc-ext"
+  conf.gem gemdir: "#{dir}/mruby-method"
+  conf.gem gemdir: "#{dir}/mruby-toplevel-ext"
+  conf.gem gemdir: "#{dir}/mruby-enum-chain"
+  conf.gem gemdir: "#{dir}/mruby-proc-binding"
+  conf.gem gemdir: "#{dir}/mruby-strftime"
+  conf.gem core: "picoruby-digest"
+  conf.gem core: "picoruby-cruby-compat"
 
   # Zenoh and Asterism (doc/ruby_asterism, B1): the same two gems as the
   # Linux and P4 builds. A page cannot open TCP, so zenoh-pico is built for

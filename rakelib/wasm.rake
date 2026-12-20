@@ -364,7 +364,10 @@ namespace :wasm do
     payload = %w[core_web.js core_web.wasm core_web.data].map { |f| File.join(WASM_BUILD_DIR, f) }
     page    = [File.join(web, "main.js"), File.join(web, "crt.js"), File.join(web, "audio-worklet.js"),
                File.join(ROOT_DIR, "tools/web/remote/keymap.js"),
-               File.join(web, "vendor/coi-serviceworker.js")]
+               File.join(web, "vendor/coi-serviceworker.js"),
+               # the Web apps (doc/rack_server N11b): the page's relay, and the
+               # Service Worker that runs coi-serviceworker inside it
+               File.join(web, "webapps.js"), File.join(web, "sw.js")]
     version = wasm_dist_version(payload + page)
 
     (payload + page).each { |f| cp f, File.join(dist, File.basename(f)) }
@@ -376,6 +379,7 @@ namespace :wasm do
     html = File.read(File.join(web, "index.html"))
     {
       %q{src="vendor/coi-serviceworker.js"}     => %Q{src="coi-serviceworker.js?v=#{version}"},
+      %q{src="webapps.js"}                      => %Q{src="webapps.js?v=#{version}"},
       %q{src="../../tools/web/remote/keymap.js"} => %Q{src="keymap.js?v=#{version}"},
       %q{src="../build/core_web.js"}            => %Q{src="core_web.js?v=#{version}"},
       %q{src="crt.js"}                          => %Q{src="crt.js?v=#{version}"},

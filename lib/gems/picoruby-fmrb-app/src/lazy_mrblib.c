@@ -230,6 +230,13 @@ static lazy_mask_t lazy_gems_of(mrb_state *mrb, mrb_sym name)
     // const_defined?(:Digest) and go on to mbedTLS without it.
     case MRB_SYM(CRubyCompat):
         return CRUBY_GEMS;
+#if defined(FMRB_PLATFORM_WASM)
+    // The browser build had Digest::SHA256 at boot (picoruby-fmrb-sha256)
+    // until picoruby-digest took its place (doc/rack_server N11b): there an
+    // app that names Digest still finds it.
+    case MRB_SYM(Digest):
+        return GEM(G_DIGEST);
+#endif
     default:
         return 0;
     }

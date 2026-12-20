@@ -1,8 +1,8 @@
 # SHA-256 (Digest::SHA256)。
-# 実装は lib/gems/picoruby-fmrb-sha256/src/sha256.c。**入るのはブラウザ版 (wasm) だけ**
-# (lib/upstream/family_mruby_wasm.rb)。実機・Linux sim・ネイティブ版では `Digest` が無く
-# (NameError)、代わりに mbedTLS の `MbedTLS::Digest` がある。CRuby の Digest とは違い
-# SHA256 以外 (MD5・SHA1 など)・`file`・`base64digest` は無い。
+# 実装は picoruby-digest (mbedTLS の上の CRuby の Digest)。**名指しで入るのはブラウザ版 (wasm) だけ**
+# (picoruby-fmrb-app の src/lazy_mrblib.c、doc/rack_server N11b)。実機・Linux sim・ネイティブ版では
+# `Digest` が無く (NameError。CRuby の gem を読むアプリでは入る)、代わりに mbedTLS の
+# `MbedTLS::Digest` がある。ここに書くのは SHA256 の形だけ (gem には MD5・SHA1 なども有る)。
 
 # ハッシュの入れもの (SHA-256) <<en>> Container for hashes (SHA-256)
 #

@@ -10,5 +10,7 @@ MRuby::Gem::Specification.new('picoruby-fmrb-rack') do |spec|
   spec.authors = ['Katsuhiko Kageyama']
   spec.summary = 'An HTTP server for config.ru apps on Family mruby'
   spec.add_dependency 'picoruby-fmrb-app'
-  spec.add_dependency 'picoruby-socket'
+  # The browser build has no sockets: its server is the page's
+  # (src/page_server.c, the Service Worker's requests)
+  spec.add_dependency 'picoruby-socket' unless build.cc.defines.include?('FMRB_PLATFORM_WASM=1')
 end

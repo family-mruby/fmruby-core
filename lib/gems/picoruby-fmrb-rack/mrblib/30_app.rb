@@ -3,6 +3,8 @@
 # It reads the config.ru named there, from the toml's folder (or serves a
 # folder, when rack names one), listens on rack_port (8080 by default), and
 # shows the URL and the requests in its Window. Closing it closes the socket.
+# In the browser build the port is the page's (PageServer, N11b): the URL is
+# a path of the page's own origin, and a button opens it in a new tab.
 module FmrbRack
   DEFAULT_PORT = 8080
 
@@ -108,9 +110,15 @@ module FmrbRack
       @shown_kb = -1
       @http = nil
       w = @user_area_width - 8
+      @page = FmrbRack.page_server?
       @ui = ::FmrbUI.new(self)
       @ui.label(:url, 4, 4, w, ROW_H, "")
-      @ui.label(:url2, 4, 4 + ROW_H, w, ROW_H, "")
+      if @page
+        # the browser build: the app opens in a tab of this browser
+        @ui.button(:open, 4, 4 + ROW_H, 96, ROW_H, "Open in a tab")
+      else
+        @ui.label(:url2, 4, 4 + ROW_H, w, ROW_H, "")
+      end
       @ui.label(:stat, 4, 4 + ROW_H * 2, w, ROW_H, "", color: theme_border)
       i = 0
       while i < LOG_ROWS
@@ -146,7 +154,8 @@ module FmrbRack
         add_log(hint) if hint
         return
       end
-      @http = HTTPServer.new(app, port: @port, log: lambda { |line| add_log(line) })
+      @http = HTTPServer.new(app, port: @port, log: lambda { |line| add_log(line) },
+                             socket_class: @page ? PageServer : nil)
       begin
         @http.start
       rescue Exception => e
@@ -155,11 +164,15 @@ module FmrbRack
         return
       end
       show_urls
-      add_log("listening on #{@port}")
+      add_log(@page ? "serving in this browser (port #{@port})" : "listening on #{@port}")
       show_stat
     end
 
     def show_urls
+      if @page
+        @ui.set_text(:url, FmrbRack._page_url(@port))
+        return
+      end
       info = ::FmrbApp.wifi_info
       ip = info ? info[:ip].to_s : ""
       name = info ? info[:hostname].to_s : ""
@@ -171,6 +184,7 @@ module FmrbRack
     def failed(msg)
       ::Log.error("rack: #{msg}")
       @ui.set_text(:url, "Not serving")
+      @ui.set_visible(:open, false) if @page
       add_log(msg)
     end
 
@@ -204,7 +218,10 @@ module FmrbRack
     end
 
     def on_event(ev)
-      @ui.handle(ev)
+      if @ui.handle(ev) == :open && @http
+        url = FmrbRack._page_url(@port)
+        add_log(FmrbRack._page_open(url) ? "opened #{url}" : "the browser kept the tab closed: use the link on the page")
+      end
       @ui.flush
     end
 

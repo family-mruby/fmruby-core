@@ -427,6 +427,22 @@
       uses it (Receiving, for one). This browser joins as the node shown in
       the panel; a second tab, or a browser that refuses storage, joins under
       a name of its own that is not kept.</li>
+    <li><b>Ruby gems:</b> <code>gem install sinatra</code> in the Shell, or
+      an app from the Store that needs gems, installs them from the Store's
+      lists into <code>/home/lib/ruby/gems</code>, where they stay between
+      visits. <code>gem list</code> and <code>gem remove</code> as on a
+      board.</li>
+    <li><b>Web apps</b> (a folder with <code>config.ru</code> and an
+      <code>.app.toml</code> saying <code>rack = "config.ru"</code>; Rack,
+      Sinatra): started here, the app's window shows its address,
+      <code>webapp/&lt;port&gt;/</code> under this page, and
+      <b>Open in a tab</b> opens it in a new tab of this browser (if the
+      browser holds the tab back, the link appears at the bottom of this
+      page). Nothing leaves the browser: the page answers the tab itself,
+      so the tab works only while this page is open and the app runs, and
+      only in this browser. A cookie set by the app does not reach the tab.
+      The same folder runs on a Modern board, where other machines on the
+      network can open it.</li>
     <li><b>A link from the Console:</b> it carries a pass and the node to
       join as, for that visit only (neither is kept, and the pass goes only
       over <code>wss://</code>). A link with a pass but no node is refused.
@@ -553,6 +569,9 @@
     };
   })();
 </script>
+<!-- The Web apps' relay, and sw.js registered in coi-serviceworker's place
+     (doc/rack_server N11b): before coi-serviceworker, which registers -->
+<script src="webapps.js"></script>
 <script src="vendor/coi-serviceworker.js"></script>
 <script src="../../tools/web/remote/keymap.js"></script>
 <script>

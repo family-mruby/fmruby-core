@@ -207,8 +207,10 @@ module FmrbRack
     def handle(sock, head, body, t0)
       @requests += 1
       method = head[:method]
+      # the page's server (the browser build) mounts the app under a path
+      sn = @server.respond_to?(:script_name) ? @server.script_name : ""
       env = FmrbRack.env_for(method, head[:target], head[:headers], body,
-                             server_name: "localhost", server_port: @port.to_s,
+                             script_name: sn, server_name: "localhost", server_port: @port.to_s,
                              errors: ErrorStream.new(@log))
       begin
         env["REMOTE_ADDR"] = sock.remote_host.to_s

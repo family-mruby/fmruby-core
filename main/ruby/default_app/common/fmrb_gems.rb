@@ -52,9 +52,10 @@ module FmrbGems
   SOURCES_FILE = "/home/appstore_sources.txt"
 
   # The machines whose VM can load the CRuby gems: Modern boards, the
-  # simulation and the native program (not Retro, not the browser).
+  # simulation, the native program and the browser (doc/rack_server N11b;
+  # there the gems go to /home, the browser's storage). Not Retro.
   def self.supported?
-    ::FmrbConst::HW_FAMILY == "modern" && ::FmrbConst::BOARD != "wasm"
+    ::FmrbConst::HW_FAMILY == "modern"
   end
 
   # A card is in: its directory is there and has a size.

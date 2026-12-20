@@ -265,11 +265,11 @@ module AppStoreGemsMixin
   end
 
   # Why a cannot be installed here for its gems: this machine cannot load
-  # them (Retro, the browser), or nil
+  # them (Retro), or nil
   def gems_blocked(a)
     g = a["gems"]
     return nil unless g.is_a?(Array) && !g.empty? && !@gems_ok
-    "needs Ruby gems (#{g.join(', ')}), which load on Modern only"
+    "needs Ruby gems (#{g.join(', ')}), which load on Modern and the browser only"
   end
 
   # Before the apps of plan (the app last) go in: the gems they use that are
