@@ -178,6 +178,13 @@ module Regress
       if combine
         combine.sub("# combine:", "").split.each { |f| load_file(File.expand_path(f, File.dirname(path))) }
       end
+      # Then, for a built-in app (main/ruby/), the files of the directory of
+      # its name (appstore/ for appstore.app.rb), sorted, as the build puts
+      # them before the file. The apps under flash/ are read as they are.
+      sub = File.join(File.dirname(path), File.basename(path).sub(/\..*\z/, ""))
+      if a.file.start_with?("main/ruby/") && File.directory?(sub)
+        Dir[File.join(sub, "*.rb")].sort.each { |f| load_file(f) }
+      end
       cut = (0...lines.size).to_a.reverse.find { |i| lines[i] =~ /\Abegin\b/ && lines[i..].join.include?(".start") }
       cls = a.klass || (cut && lines[cut..].join[/(\b[A-Z]\w*(?:::\w+)*)\.new/, 1]) || app_class_in(path, lines.join)
       raise "#{a.file}: cannot tell the app's class" if cls.nil?
