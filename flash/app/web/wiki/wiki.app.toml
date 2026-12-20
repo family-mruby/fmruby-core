@@ -19,3 +19,8 @@ single_instance = true
 # a large pool where the build has them (the native program: 3 MB); on
 # Modern the pool grows by pages
 large_memory = 1
+# Sinatra's call chain is deep: on the ESP32-P4 the 16 KB default task stack
+# overflowed while it loaded, and serving the wiki used 27 KB of 32 KB
+# (doc/rack_server/report/n3.md). 40 KB leaves a margin; it is internal RAM
+# taken only while the app runs.
+task_stack_kb = 40

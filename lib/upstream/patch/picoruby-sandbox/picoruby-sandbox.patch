@@ -2,9 +2,48 @@ picoruby-sandbox src/mruby/sandbox.c: give the compile context back right
 after a compile has interned the irep's symbols, instead of when the GC
 sweeps the Sandbox ("fmrb: fix", doc/picoruby_sync/report/y4e.md). Drop it
 once upstream frees the context after compiling.
+mrblib/sandbox.rb: load_file closes the file before running it, so nested
+requires do not hold one descriptor per level (doc/rack_server/report/n3.md:
+Sinatra's requires ran out of the SD card's five).
 Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule.
 Made with git diff against the pinned submodule.
 
+diff --git a/mrbgems/picoruby-sandbox/mrblib/sandbox.rb b/mrbgems/picoruby-sandbox/mrblib/sandbox.rb
+index 733629db..e53512e9 100644
+--- a/mrbgems/picoruby-sandbox/mrblib/sandbox.rb
++++ b/mrbgems/picoruby-sandbox/mrblib/sandbox.rb
+@@ -77,13 +77,21 @@ class Sandbox
+   # the caller. Otherwise the file runs on the sandbox task and, with
+   # join: true, load_file waits for it.
+   def load_file(path, join: true, inline: false)
++    # Read the file and close it before running it: a file that requires
++    # another would otherwise hold its descriptor for as long as the nested
++    # loads run, and a deep chain of requires runs out of them on a
++    # filesystem with few (a FAT card allows five open files).
+     f = File.open(path, "r")
++    rb = begin
++      f.read.to_s
++    ensure
++      f.close
++    end
+     begin
+       # An empty file has nothing to run, like `require` of an empty file
+       # in CRuby. Return without starting the task: an empty program never
+       # reaches DORMANT on the mruby VM and wait would block forever. A
+       # caller that needs content (an executable) checks the size itself.
+-      rb = f.read.to_s
+       return nil if rb.empty?
+       # exec_mrb keeps only a pointer into this string's data (it is not copied),
+       # so retain it on the instance to keep it alive for the task's lifetime and
+@@ -121,8 +129,6 @@ class Sandbox
+         raise RuntimeError, "#{path}: failed to load bytecode"
+       end
+       wait(timeout: nil) if join
+-    ensure
+-      f.close
+     end
+   end
+ 
 diff --git a/mrbgems/picoruby-sandbox/src/mruby/sandbox.c b/mrbgems/picoruby-sandbox/src/mruby/sandbox.c
 index 54618272..219028d8 100644
 --- a/mrbgems/picoruby-sandbox/src/mruby/sandbox.c
