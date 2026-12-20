@@ -34,28 +34,27 @@ class AppStoreApp < FmrbApp
     a["sd_ok"] == "1"
   end
 
-  # The "To SD" button is for the selected app: one not installed yet that
+  # The place choice is for the selected app: one not installed yet that
   # may go to the card, when a card is in
   def app_to_choice?(a)
     return false unless @card && a && !gem_row?(a)
     sd_ok?(a) && installed_version(a["id"].to_s).nil?
   end
 
-  # The "Remove SD" button, in the same place: for an app that is on the
+  # The "Remove SD" button: for an app that is on the
   # card as well as in this machine's storage
   def sd_del_choice?(a)
     return false unless a && !gem_row?(a)
     sd_twin?(a["id"].to_s)
   end
 
-  def app_to_label
-    @app_to == "sd" ? "To SD" : "To int."
-  end
-
-  def turn_app_to
-    @app_to = @app_to == "sd" ? "internal" : "sd"
-    @ui.set_text(:b_app_to, app_to_label)
-    @note = "apps go to #{@app_to == 'sd' ? 'the SD card' : "this machine's storage"}"
+  # The place apps (gem false) or gems go, from the choice under the
+  # details: "sd" or "internal"
+  def set_place(gem, place)
+    return if (gem ? @gem_to : @app_to) == place
+    gem ? (@gem_to = place) : (@app_to = place)
+    where = place == "sd" ? "the SD card" : "this machine's storage"
+    @note = "#{gem ? 'gems' : 'apps'} go to #{where}"
   end
 
   # The installed .app.toml is the record: app_id and app_version are in it,

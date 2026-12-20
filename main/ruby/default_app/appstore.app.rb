@@ -15,7 +15,9 @@
 #
 # Three faces, because a 320x240 window cannot hold two lists side by side:
 # "find" is the published lists, "installed" is what is on this machine, and
-# "lists" is where the lists are read from.
+# "lists" is where the lists are read from. They are the tabs at the top;
+# what can be done with the selected row is under what is written about it
+# (doc/rack_server N13, appstore_draw.rb).
 #
 # Lists (doc/archive/launcher_curation L5s): the main one (the official list, or the
 # URL in BASE_FILE in its place) and any the user added, one URL a line in
@@ -37,13 +39,13 @@
 # (doc/rack_server N4). A list may name gems as well as apps (its G and H
 # records); on the machines that can load them (FmrbGems.supported?) they
 # are rows after the apps, marked [gem], installed with what they need to
-# the SD card or this machine's storage (the button beside Remove says
-# which, when a card is in), through the same installer as the shell's gem
+# the SD card or this machine's storage (the place choice beside Install
+# says which, when a card is in), through the same installer as the shell's gem
 # command (appstore_gems.rb holds the store's side of it).
 #
 # Where apps go (doc/rack_server N9b): to the SD card, /mnt/sd/app/usr/<id>/,
-# when a card is in, else to /app/usr/<id>/; the button after Pictures
-# ("To SD" / "To int.") picks this machine's storage instead. An app the
+# when a card is in, else to /app/usr/<id>/; the place choice beside
+# Install ("to: SD / int.") picks this machine's storage instead. An app the
 # list does not mark sd_ok (one that names /app/usr in its code, so it
 # would not find its own files on the card) goes to this machine's storage,
 # after a confirm that says so. An update goes where the app is. An app in
@@ -106,9 +108,6 @@ class AppStoreApp < FmrbApp
     detach_ui(@ui) if @ui
     @ui = FmrbUI.new(self)
     build_ui
-    @ui.set_on(:f_find, @face == :find)
-    @ui.set_on(:f_inst, @face == :installed)
-    @ui.set_on(:f_src, @face == :sources)
     set_url(url)
     keep_sel_visible
     draw_screen
@@ -254,16 +253,9 @@ class AppStoreApp < FmrbApp
     id = @ui.handle(ev)
     if id
       case id
-      when :f_find     then set_face(:find)
-      when :f_inst     then set_face(:installed)
-      when :f_src      then set_face(:sources)
       when :b_go       then a = current; gem_row?(a) ? start_gem_install(a) : (start_install(a) if a)
       when :b_del      then a = current; gem_row?(a) ? remove_gem(a) : (remove_app(a) if a)
-      when :b_pic      then open_pictures
-      when :b_to       then turn_gem_to
-      when :b_app_to   then turn_app_to
       when :b_sd_del   then remove_sd_copy(current)
-      when :b_refresh  then start_fetch
       when :s_url, :s_add then add_source
       when :s_del      then remove_source
       when :s_def      then default_sources
@@ -306,6 +298,12 @@ class AppStoreApp < FmrbApp
     end
     return unless t == :mouse_up && ev[:button] == 1
     y = ev[:y]
+    # The tabs, Reload and Pictures, and the place an install goes: drawn
+    # by the store rather than FmrbUI's widgets, so their clicks land here
+    if tab_row_click(ev[:x].to_i, y) || choice_click(ev[:x].to_i, y)
+      draw_screen
+      return
+    end
     return if y < list_y || y >= list_y + list_h
     if @face == :sources
       i = (y - list_y) / ROW_H

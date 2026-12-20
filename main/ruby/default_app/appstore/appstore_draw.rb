@@ -17,49 +17,35 @@ class AppStoreApp < FmrbApp
     @user_area_height
   end
 
-  # Tabs, then the buttons, then the list, then two lines about the selection.
-  # The controls sit near the top on purpose: the bottom edge of a window this
-  # small is where things get clipped, and a button that is half there is worse
-  # than one that is lower down the reading order.
-  # FmrbUI adds the user area's own origin to every widget it places, so its
-  # coordinates are relative to the user area while everything drawn through
-  # @gfx here is canvas-absolute. Passing absolute coordinates to FmrbUI puts
-  # each widget one user area lower than intended -- which is what made the
-  # buttons sit on the first row of the list, and what the "flush paints past
-  # its widgets" note used to be about. (fmrb-ui.rb says the confirm dialog
-  # once had the same eleven-pixel bug.)
-  # The rows' tops (TABS_TOP, BAR_TOP in appstore_const.rb) are all
-  # user-area relative, for FmrbUI. TABS_TOP is two, not one: a widget draws
-  # its own frame on its first row, so at 1 that frame lands against the
-  # title bar and nothing shows between them. At 2 there is one row of
-  # background, which is the pixel that was wanted. (Measured off a
-  # screenshot; guessing at spacing here has been wrong twice.)
+  # The window reads top to bottom as: which list to look at (the tabs, with
+  # Reload and Pictures at the row's right end), the list, and the selected
+  # row -- what it is, what can be done with it, and the note. The actions
+  # sit with the selection they act on, not at the top with the tabs.
+  # Everything here is relative to the user area, for @gfx and FmrbUI
+  # alike. TABS_TOP is two, not one: at 1 the tabs' top line lands against
+  # the title bar and nothing shows between them.
 
-  def bar_y
-    BAR_TOP
+  # The line under the tabs, which the chosen tab opens.
+  def tab_line_y
+    TABS_TOP + TAB_ROW_H - 1
   end
 
-  # A rule under the buttons as well as above the detail, so the window reads
-  # as three bands: what to look at, what to do, and what is selected.
-  def top_rule_y
-    bar_y + BAR_H + 4
-  end
-
-  # Below the rule, with air on both sides of it. FmrbUI's flush paints a
-  # little past its widgets, which is why the rule cannot sit any closer to
-  # the buttons than this.
   def list_y
-    top_rule_y + 5
+    tab_line_y + 3
   end
-
 
   def detail_y
     @user_area_height - DETAIL_H
   end
 
-  # Where the note's two lines start, on the list and on the sources face.
+  # The row of the selection's buttons, and where the note's two lines
+  # start (on the list and on the Lists face)
+  def act_y
+    detail_y + ACT_DY
+  end
+
   def note_y
-    detail_y + 30
+    detail_y + NOTE_DY
   end
 
   # A rule between the list and what is written about the selection, so the
@@ -78,44 +64,28 @@ class AppStoreApp < FmrbApp
     n < 1 ? 1 : n
   end
 
-  # Relative to the user area -- see the note on TABS_TOP.
   def build_ui
     w = area_w
-    # Which list to look at, on one row: the two faces and the button that
-    # fetches the list again all answer the same question.
+    # What to do with the selected app, under what is written about it.
+    # Which of them show follows the selection (sync_actions).
+    ay = act_y
+    @ui.button(:b_go, 0, ay, ACT_W, ACT_H, "Install")
+    @ui.button(:b_del, ACT_W + BTN_GAP, ay, ACT_W, ACT_H, "Remove")
+    # For an app that is on the card as well as in this machine's storage:
+    # removes the card's copy (sd_twin?).
+    @ui.button(:b_sd_del, 2 * (ACT_W + BTN_GAP), ay, ACT_SD_W, ACT_H, "Remove SD")
+    # The "lists" face: what to do with the selected list where the details
+    # of an app would be, and a URL to add under them.
     col2 = BTN_W + BTN_GAP
-    @ui.toggle(:f_find, 0, TABS_TOP, BTN_W, TAB_ROW_H, "Find", group: :face, on: true)
-    @ui.toggle(:f_inst, col2, TABS_TOP, BTN_W, TAB_ROW_H, "Installed", group: :face)
-    # The third tab gives way to Reload on a narrow window.
-    tw = w - BTN_W - BTN_GAP - 2 * col2
-    tw = BTN_W if tw > BTN_W
-    @ui.toggle(:f_src, 2 * col2, TABS_TOP, tw, TAB_ROW_H, "Lists", group: :face)
-    @ui.button(:b_refresh, w - BTN_W, TABS_TOP, BTN_W, TAB_ROW_H, "Reload")
-    # What to do with the selected app, on the next row, under the two above
-    # them. They used to sit at opposite ends of one row with Reload, which
-    # read as three unrelated buttons.
-    @ui.button(:b_go, 0, BAR_TOP, BTN_W, BAR_H, "Install")
-    @ui.button(:b_del, col2, BAR_TOP, BTN_W, BAR_H, "Remove")
-    # The selected app's pictures, as Space does. Not on Retro.
-    @ui.button(:b_pic, 2 * col2, BAR_TOP, BTN_W, BAR_H, "Pictures")
-    # Where a gem goes, in the place of Pictures (a gem has none): shown for
-    # a gem row when a card is in, and pressing it changes the place.
-    @ui.button(:b_to, 2 * col2, BAR_TOP, BTN_W, BAR_H, gem_to_label)
-    # Where an app goes, after Pictures: shown for an app that is not
-    # installed yet and may go to the card, when a card is in.
-    @ui.button(:b_app_to, 3 * col2, BAR_TOP, BTN_W, BAR_H, app_to_label)
-    # In the same place, for an app that is on the card as well as in this
-    # machine's storage: removes the card's copy (sd_twin?).
-    @ui.button(:b_sd_del, 3 * col2, BAR_TOP, BTN_W, BAR_H, "Remove SD")
-    # The "lists" face: a URL to add on the bar, and what to do with the
-    # selected list where the details of an app would be.
-    @ui.text_field(:s_url, 0, BAR_TOP, w - BTN_W - BTN_GAP, BAR_H, "", max: 120)
-    @ui.button(:s_add, w - BTN_W, BAR_TOP, BTN_W, BAR_H, "Add")
     @ui.button(:s_del, 0, detail_y, BTN_W, BAR_H, "Remove")
     @ui.button(:s_def, col2, detail_y, BTN_W, BAR_H, "Default")
-    # The main list's URL: an empty bar takes it to be changed, a URL on the
-    # bar becomes it (BASE_FILE).
+    # The main list's URL: an empty field takes it to be changed, a URL in
+    # the field becomes it (BASE_FILE).
     @ui.button(:s_main, 2 * col2, detail_y, BTN_W, BAR_H, "Main")
+    uy = detail_y + BAR_H + 4
+    @ui.text_field(:s_url, 0, uy, w - BTN_W - BTN_GAP, BAR_H, "", max: 120)
+    @ui.button(:s_add, w - BTN_W, uy, BTN_W, BAR_H, "Add")
+    @act = nil
     show_face_widgets
     # The confirm's answers, placed when it opens (confirm_box). Yes keeps the
     # desktop's confirm green: it is the answer that acts.
@@ -127,21 +97,55 @@ class AppStoreApp < FmrbApp
 
   def show_face_widgets
     lists = (@face == :sources)
-    @ui.set_visible(:b_go, !lists)
-    @ui.set_visible(:b_del, !lists)
-    gem = !lists && gem_row?(current)
-    @ui.set_visible(:b_pic, !lists && pictures? && !gem)
-    @ui.set_visible(:b_to, gem && @sd)
-    app_to = !lists && !gem && app_to_choice?(current)
-    @ui.set_visible(:b_app_to, app_to)
-    sd_del = !lists && !gem && sd_del_choice?(current)
-    @ui.set_visible(:b_sd_del, sd_del)
-    @gem_btn = [gem && @sd, !lists && pictures? && !gem, app_to, sd_del]
     @ui.set_visible(:s_url, lists)
     @ui.set_visible(:s_add, lists)
     @ui.set_visible(:s_del, lists)
     @ui.set_visible(:s_def, lists)
     @ui.set_visible(:s_main, lists)
+    sync_actions
+  end
+
+  # The selection's buttons: Install (Update when a newer version is out),
+  # Remove when it is installed, Remove SD when the card holds a copy too.
+  # And whether the place an install goes is offered (choice_to). Settled
+  # before a flush, so a button that goes is not drawn first and painted
+  # over after; nothing is sent when nothing changed.
+  def sync_actions
+    a = @face == :sources ? nil : current
+    go = nil
+    del = false
+    sd_del = false
+    if a
+      mark = install_mark(a)
+      go = mark == "^" ? "Update" : "Install"
+      if gem_row?(a)
+        del = mark != " "
+      else
+        del = !installed_version(a["id"].to_s).nil?
+        sd_del = sd_del_choice?(a)
+      end
+    end
+    to = choice_to(a)
+    want = [go, del, sd_del, to]
+    return if @act == want
+    @act = want
+    @ui.set_visible(:b_go, !go.nil?)
+    @ui.set_text(:b_go, go) if go
+    @ui.set_visible(:b_del, del)
+    @ui.set_visible(:b_sd_del, sd_del)
+    nil
+  end
+
+  # The place choice for a: "app" for an app not installed yet that may go
+  # to the card, "gem" for any gem row when a card is in (Install puts the
+  # gem there, an installed copy's row too), else nil
+  def choice_to(a)
+    return nil unless a
+    if gem_row?(a)
+      @sd ? "gem" : nil
+    else
+      app_to_choice?(a) ? "app" : nil
+    end
   end
 
   # ---- drawing ------------------------------------------------------------
@@ -155,6 +159,8 @@ class AppStoreApp < FmrbApp
       @gfx.present
       return
     end
+    @choice_shown = false
+    draw_tabs
     if @face == :sources
       draw_sources
       draw_rules
@@ -163,10 +169,7 @@ class AppStoreApp < FmrbApp
       @gfx.present
       return
     end
-    # The buttons that follow the selected row (Remove SD after a removal,
-    # To SD after an install) are settled before the flush, so one that
-    # goes is not drawn first and painted over after.
-    sync_gem_button
+    sync_actions
     @ui.flush
     draw_list
     draw_rules
@@ -181,6 +184,152 @@ class AppStoreApp < FmrbApp
     else
       @gfx.present
     end
+  end
+
+  # The tabs: outlined, not filled, so they do not read as buttons. The
+  # chosen one is taller, has the accent along its top and stands open to
+  # the list under it; the others are lower and in the faint colour.
+  def draw_tabs
+    w = area_w
+    ly = tab_line_y
+    @gfx.fill_rect(0, 0, w, ly + 1, theme_bg)
+    @gfx.draw_line(0, ly, w - 1, ly, theme_border)
+    x = 0
+    i = 0
+    while i < 3
+      label = TAB_LABELS[i]
+      tw = label.length * 6 + TAB_PAD
+      on = (i == face_index)
+      top = on ? TABS_TOP : TABS_TOP + 2
+      @gfx.draw_line(x, top, x + tw - 1, top, theme_border)
+      @gfx.draw_line(x, top, x, ly, theme_border)
+      @gfx.draw_line(x + tw - 1, top, x + tw - 1, ly, theme_border)
+      if on
+        @gfx.fill_rect(x + 1, top, tw - 2, 2, theme_accent)
+        @gfx.draw_line(x + 1, ly, x + tw - 2, ly, theme_bg)
+      end
+      @gfx.draw_text(x + TAB_PAD / 2, top + 3, label, on ? theme_fg : theme_border, theme_bg)
+      x += tw + 2
+      i += 1
+    end
+    # Pictures is drawn with the details (draw_detail): it follows the
+    # selection.
+    draw_reload_icon
+  end
+
+  def face_index
+    return 1 if @face == :installed
+    return 2 if @face == :sources
+    0
+  end
+
+  # Reload: a round arrow, the same mark as the launcher's (an open ring,
+  # its head at the top pointing clockwise).
+  def draw_reload_icon
+    cx = area_w - RELOAD_W / 2 - 1
+    cy = TABS_TOP + TAB_ROW_H / 2 - 1
+    r = 4
+    fg = theme_fg
+    @gfx.draw_circle(cx, cy, r, fg)
+    @gfx.fill_rect(cx + 1, cy - r, r, 3, theme_bg)
+    @gfx.fill_triangle(cx + 3, cy - r, cx, cy - r - 2, cx, cy - r + 2, fg)
+  end
+
+  # Pictures: a small outlined box left of Reload, for an app row (a gem has
+  # none). Opens them as Space does. Not on Retro.
+  def pic_box_x
+    area_w - RELOAD_W - 4 - PIC_BOX_W
+  end
+
+  def pic_box?
+    return false unless pictures? && @face != :sources
+    a = current
+    !a.nil? && !gem_row?(a)
+  end
+
+  def draw_pic_box
+    return unless pictures? && @face != :sources
+    x = pic_box_x
+    y = TABS_TOP + 1
+    h = TAB_ROW_H - 4
+    @gfx.fill_rect(x, y, PIC_BOX_W, h, theme_bg)
+    return unless pic_box?
+    @gfx.draw_rect(x, y, PIC_BOX_W, h, theme_fg)
+    @gfx.draw_text(x + 3, y + 1, "Pictures", theme_fg, theme_bg)
+  end
+
+  # A click in the tab row: a tab, Reload or Pictures. True when it was one
+  # of them.
+  def tab_row_click(x, y)
+    return false if y < 0 || y > tab_line_y
+    if x >= area_w - RELOAD_W - 2
+      start_fetch
+      return true
+    end
+    if pic_box? && x >= pic_box_x && x < pic_box_x + PIC_BOX_W
+      open_pictures
+      return true
+    end
+    tx = 0
+    i = 0
+    while i < 3
+      tw = TAB_LABELS[i].length * 6 + TAB_PAD
+      if x >= tx && x < tx + tw
+        set_face(i == 0 ? :find : (i == 1 ? :installed : :sources)) unless i == face_index
+        return true
+      end
+      tx += tw + 2
+      i += 1
+    end
+    false
+  end
+
+  # The place an install goes, at the action row's right end, as two radio
+  # marks rather than a button: it is a setting that Install reads, not an
+  # action. Drawn only when offered (choice_to); its room is cleared when it
+  # goes, before the buttons are flushed over it. Its left edge is
+  # area_w - CHOICE_W.
+
+  # The action row for a: the place choice's room is cleared when it goes,
+  # then the buttons are settled and flushed, then the choice is drawn when
+  # it is offered -- in that order, since a button and the choice can take
+  # the same place (one at a time) on a narrow window.
+  def draw_actions(a)
+    to = choice_to(a)
+    if to.nil? && @choice_shown
+      @gfx.fill_rect(area_w - CHOICE_W, act_y, CHOICE_W, ACT_H, theme_bg)
+    end
+    @choice_shown = !to.nil?
+    sync_actions
+    @ui.flush
+    draw_choice(to) if to
+  end
+
+  def draw_choice(to)
+    x = area_w - CHOICE_W
+    y = act_y
+    sd = (to == "gem" ? @gem_to : @app_to) == "sd"
+    @gfx.fill_rect(x, y, CHOICE_W, ACT_H, theme_bg)
+    ty = y + 3
+    cy = y + ACT_H / 2
+    fg = theme_fg
+    @gfx.draw_text(x, ty, "to:", theme_border, theme_bg)
+    @gfx.draw_circle(x + 26, cy, 3, fg)
+    @gfx.draw_text(x + 32, ty, "SD", fg, theme_bg)
+    @gfx.draw_circle(x + 56, cy, 3, fg)
+    @gfx.draw_text(x + 62, ty, "int.", fg, theme_bg)
+    @gfx.fill_circle(sd ? x + 26 : x + 56, cy, 1, fg)
+  end
+
+  # A click on the place choice: true when it was on one of the two
+  def choice_click(x, y)
+    return false unless @choice_shown && y >= act_y && y < act_y + ACT_H
+    rx = x - area_w + CHOICE_W
+    return false if rx < 20 || rx >= CHOICE_W
+    to = choice_to(current)
+    return false unless to
+    set_place(to == "gem", rx < 52 ? "sd" : "internal")
+    true
   end
 
   # Find: the apps of every list, those in development only when asked for.
@@ -306,11 +455,9 @@ class AppStoreApp < FmrbApp
     (head[0, room].to_s + mark)[0, row_cols].to_s
   end
 
+  # The line under the tabs is drawn with them (draw_tabs).
   def draw_rules
-    x0 = 0
-    x1 = @user_area_width - 1
-    @gfx.draw_line(x0, top_rule_y, x1, top_rule_y, theme_border)
-    @gfx.draw_line(x0, rule_y + 2, x1, rule_y + 2, theme_border)
+    @gfx.draw_line(0, rule_y + 2, @user_area_width - 1, rule_y + 2, theme_border)
   end
 
   def draw_detail
@@ -322,12 +469,15 @@ class AppStoreApp < FmrbApp
     # to the resize mark and the kernel's resize grab (resize_corner): those
     # rows stop short of it, and so does the note's second line, which runs
     # there.
+    # The action row (ACT_DY) is left to its buttons and the place choice.
     corner = resize_corner
-    top = DETAIL_H - 1 - corner
-    @gfx.fill_rect(x, y, w, top, theme_bg)
-    @gfx.fill_rect(x, y + top, w - corner, corner, theme_bg) if corner > 0
+    @gfx.fill_rect(x, y, w, ACT_DY, theme_bg)
+    nh = DETAIL_H - NOTE_DY
+    @gfx.fill_rect(x, y + NOTE_DY, w, nh - corner, theme_bg)
+    @gfx.fill_rect(x, y + DETAIL_H - corner, w - corner, corner, theme_bg) if corner > 0
     a = current
-    sync_gem_button
+    draw_actions(a)
+    draw_pic_box
     if gem_row?(a)
       draw_gem_detail(a, x, y, w, cols)
     elsif a

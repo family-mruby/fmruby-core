@@ -21,9 +21,8 @@ class AppStoreApp < FmrbApp
   SD_INSTALL_ROOT = "/mnt/sd/app/usr"
   CACHE_PATH = "/var/cache/launcher_index"
 
-  # The height of a row of the lists, and of the tabs
+  # The height of a row of the lists
   ROW_H = 11
-  TAB_H = 16
   # Somewhere the display side can be handed a file. /cache is what the rest
   # of the system uses for exactly this.
   PIC_DIR = "/cache/app/appstore"
@@ -41,19 +40,32 @@ class AppStoreApp < FmrbApp
   }
 
   # ---- the window (appstore_draw.rb) ----
-  # The rows of the top: user-area relative, for FmrbUI (see build_ui).
+  # The tab row, user-area relative. A tab is its label and TAB_PAD around
+  # it; the row's bottom line runs under every tab but the chosen one.
   TABS_TOP = 2
-  TAB_ROW_H = TAB_H - 2
-  BAR_TOP = TABS_TOP + TAB_ROW_H + 4
+  TAB_ROW_H = 15
+  TAB_PAD = 12
+  TAB_LABELS = ["Find", "Installed", "Lists"]
+  # The round arrow that reads the lists again, at the row's right end, and
+  # the small Pictures box left of it (not on Retro)
+  RELOAD_W = 16
+  PIC_BOX_W = 54
+  # The buttons of the Lists face and of the confirm
   BAR_H = 16
-  # One width for all of them, so the four at the top left are a block rather
-  # than four sizes in a row. 66 is the longest label ("Installed", nine
-  # characters at 6 px) with room around it.
   BTN_W = 66
   BTN_GAP = 4
-  # The area under the list: a head line, the description on two lines and
-  # the note on two.
-  DETAIL_H = 51
+  # What is written about the selection: a head line, the description on
+  # two lines, the row of what can be done with it (ACT_DY from the top of
+  # the area), and the note on two lines (NOTE_DY).
+  DETAIL_H = 68
+  ACT_DY = 31
+  ACT_H = 14
+  NOTE_DY = 48
+  # The action buttons' widths ("Remove SD" is the longest)
+  ACT_W = 52
+  ACT_SD_W = 64
+  # Where an install goes, at the action row's right end: "to: (o)SD ( )int."
+  CHOICE_W = 88
   # The longest list URL the bar takes (appstore_lists.rb, scroll_url)
   URL_MAX = 120
   # The pictures an app shows, at most, and the line under one

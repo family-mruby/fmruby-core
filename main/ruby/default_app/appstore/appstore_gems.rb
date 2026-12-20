@@ -78,37 +78,6 @@ module AppStoreGemsMixin
     (head[0, room].to_s + mark)[0, row_cols].to_s
   end
 
-  def gem_to_label
-    @gem_to == "sd" ? "To SD" : "To int."
-  end
-
-  def turn_gem_to
-    @gem_to = @gem_to == "sd" ? "internal" : "sd"
-    @ui.set_text(:b_to, gem_to_label)
-    @note = "gems go to #{@gem_to == 'sd' ? 'the SD card' : "this machine's storage"}"
-  end
-
-  # The Pictures button gives way to the place a gem goes, while a gem row is
-  # selected (and a card is in); the place an app goes is after it, and so
-  # is Remove SD
-  def sync_gem_button
-    lists = (@face == :sources)
-    a = current
-    gem = !lists && gem_row?(a)
-    want = gem && @sd
-    pic = !lists && pictures? && !gem
-    app_to = !lists && !gem && app_to_choice?(a)
-    sd_del = !lists && !gem && sd_del_choice?(a)
-    return if @ui.find(:b_to).nil?
-    return if @gem_btn == [want, pic, app_to, sd_del]
-    @gem_btn = [want, pic, app_to, sd_del]
-    @ui.set_visible(:b_pic, pic)
-    @ui.set_visible(:b_to, want)
-    @ui.set_visible(:b_app_to, app_to)
-    @ui.set_visible(:b_sd_del, sd_del)
-    @ui.flush
-  end
-
   def draw_gem_detail(a, x, y, w, cols)
     e = gem_entry(a)
     have = FmrbGems.installed_version(a["name"], gems_installed)
