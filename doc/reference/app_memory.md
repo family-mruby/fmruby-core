@@ -1,6 +1,6 @@
 # アプリのメモリ (VM プール)
 
-> 状態: 完了 | 更新: 2026-12-20 | mruby アプリの VM プールの大きさ (機種別)、Modern と sim のページ (起動時・途中で足す・上限・`.app.toml` の `max_pages`)、`large_memory`・`task_stack_kb` との関係、何が尽きると NoMemoryError になるか (総量ではなく一続きの空き)、ログでの見方、コンパイルの山の実測 (麻雀の卓)
+> 状態: 完了 | 更新: 2026-12-21 | mruby アプリの VM プールの大きさ (機種別)、Retro 以外のページ (起動時・途中で足す・上限・`.app.toml` の `max_pages`・ブラウザ版とネイティブ版だけの `unlimited_memory`)、`large_memory`・`task_stack_kb` との関係、何が尽きると NoMemoryError になるか (総量ではなく一続きの空き)、ログでの見方、コンパイルの山の実測 (麻雀の卓)
 
 この文書は mruby で動くユーザアプリの VM プールを扱う。GC の観測と調整は
 [gc_monitoring.md](gc_monitoring.md)、内蔵 RAM (タスクのスタックなど) は
@@ -11,8 +11,8 @@
 
 アプリは 1 つずつ専用のプール (estalloc。TLSF 型の割り当て器) を持つ。
 mruby のヒープ、コンパイラ、`require` したファイルの中身はすべてここから取る。
-表の大きさは**起動したときの大きさ**。Retro・ブラウザ版・ネイティブ版では
-足りなくなっても伸びない。Modern と sim では走っている途中にページを足して
+表の大きさは**起動したときの大きさ**。Retro では足りなくなっても伸びない。
+Modern・sim・ブラウザ版・ネイティブ版では走っている途中にページを足して
 伸びる (2 章)。
 
 | 構成 | 通常 | `large_memory = 1` | 置き場所 |
@@ -21,7 +21,8 @@ mruby のヒープ、コンパイラ、`require` したファイルの中身は�
 | Headless (S3、StickS3・AtomS3R) | 500 KB | 1 MB | PSRAM |
 | Modern (P4: Tab5, NARYAv4) | 1 MB | 2 MB | PSRAM |
 | Linux sim (64 ビット) | 1.5 MB | 3 MB | ホストのメモリ |
-| ブラウザ版 (wasm、32 ビット) | 1.5 MB | 3 MB | ホストのメモリ |
+| ネイティブ版 (64 ビット) | 1.5 MB | 3 MB | ホストのメモリ (malloc) |
+| ブラウザ版 (wasm、32 ビット) | 1 MB | 2 MB | wasm のメモリ (malloc) |
 
 - 定義は `components/fmrb_common/include/fmrb_mem_config.h`。
 - Retro の通常のプールは 2026-12-09 に 500 KB から 32 KB 広げた。mruby の gem (enum-ext・hash-ext・data・struct・
@@ -44,22 +45,24 @@ mruby のヒープ、コンパイラ、`require` したファイルの中身は�
   受け取り・送信・リモートシェルのどれかが有効な端末は転送のアプリが起動から
   大きい方を 1 つ持つので、もう 1 つを麻雀などが使う。3 本目はログに
   `No free LARGE memory pool` を出して起動を断られる。
-- **ブラウザ版・ネイティブ版**: 通常のプールはアプリの枠ごとに 1 つで、
-  アプリの枠ごとに大きい方を持てる (`FMRB_PLATFORM_HOSTED`)。ページではない。
+- **ブラウザ版・ネイティブ版**: Modern と同じページ (2 章)。アプリの枠は 28 で、
+  枠ごとに大きい方を持てる (`FMRB_PLATFORM_HOSTED`)。ページの置き場と予備は
+  ホストのメモリに合わせる (2 章の終わり)。2026-12-21 (doc/rack_server N11a) まで
+  はページではなく、枠ごとの決め打ちのプール (1.5 MB / 3 MB) だった。
 - `large_memory = 1` を使っているアプリ: shooter, raycaster, rpg_demo,
   othello, picoruby, picorabbit, smf_player, json_probe, midi_bench, mahjong、
   転送のアプリ (transfer)。
-- Linux sim は 64 ビットなので、同じスクリプトがおよそ 1.5 倍の場所を取る
-  (オブジェクトの頭とポインタが倍)。プールも 1.5 倍なので、**sim は Modern
-  実機とほぼ同じ厳しさになる**。ブラウザ版は 32 ビットのままプールが 1.5 倍
-  あるので、**実機より緩い**。ブラウザ版で動いても実機と sim で動くとは
-  限らない。
+- Linux sim とネイティブ版は 64 ビットなので、同じスクリプトがおよそ 1.5 倍の
+  場所を取る (オブジェクトの頭とポインタが倍)。プールも 1.5 倍なので、**sim は
+  Modern 実機とほぼ同じ厳しさになる**。ブラウザ版は 32 ビットで、プールも
+  Modern と同じ (前はプールが 1.5 倍あり、実機より緩かった)。
 
-## 2. Modern と sim のページ (途中で伸びる)
+## 2. ページ (途中で伸びる。Retro 以外)
 
-Modern (P4) と sim は、アプリのプールを PSRAM (sim はホストのメモリ) の
-**ページ**で配る (doc/vm_mem_pages)。ページは Modern 1 MB、sim 1.5 MB
-(64 ビットの分。ページの数が両方で同じ意味になる)。
+Modern (P4)・sim・ブラウザ版・ネイティブ版は、アプリのプールを PSRAM (ほかは
+ホストのメモリ) の**ページ**で配る (doc/vm_mem_pages)。ページは Modern と
+ブラウザ版 1 MB、sim とネイティブ版 1.5 MB (64 ビットの分。ページの数が
+どれでも同じ意味になる)。ブラウザ版・ネイティブ版で違う所は、この章の終わり。
 
 - **起動時**: 起動のときに PSRAM から 1 つの領域 (アリーナ、9 ページ。通常の
   プールの数 + 大きい方の数 x 2) を取ってページに区切る。アプリを起こすとき、
@@ -104,11 +107,34 @@ Modern (P4) と sim は、アプリのプールを PSRAM (sim はホストのメ
 | `max_pages = N` | 途中で伸びてよいページの数の上限 (起動時のページを含む)。1〜16 に丸め、起動時のページ数 (1、`large_memory` なら 2) より小さければ起動時の数にする。丸めたらログ (`max_pages=.. clamped to ..`) | 6 |
 | `task_stack_kb` | タスクの C スタック (内蔵 RAM。ページとは別)。`[16, 64]` に丸める。Sinatra を使う Web アプリは 40 (doc/rack_server) | 16 |
 
+| `unlimited_memory = 1` | ブラウザ版・ネイティブ版だけ。ページの上限を無くす (`true` も可。`max_pages` より強い)。全体の予備 (下) かページの表の終わりに当たると NoMemoryError。ESP32 と sim は読むだけ (ログに `unlimited_memory ignored` が 1 行出る) で、上限は既定のまま | 0 |
+
 - `max_pages` を 6 より大きくすると 1 本で多く使えるが、ほかのアプリと PSRAM を
   分け合う。PSRAM を 2 MB 残す決まりと 16 ページの表の大きさは超えない
-- Retro・ブラウザ版・ネイティブ版は `max_pages` を読むだけで何もしない
-  (ログに `max_pages=.. ignored` が 1 行出る)
-- checkpoint の像の `.app.toml` には、起動時に `max_pages` があればそれを書く
+- Retro は `max_pages` を読むだけで何もしない (ログに `max_pages=.. ignored` が
+  1 行出る)
+- `unlimited_memory` は、ブラウザ・ネイティブ専用のアプリのためのもの。ESP32 の
+  端末で動かすアプリには書かない (書いても既定の 6 ページで止まる)
+- checkpoint の像の `.app.toml` には、起動時に `max_pages` があればそれを、
+  `unlimited_memory` ならそれを書く
+
+### ブラウザ版・ネイティブ版 (doc/rack_server N11a)
+
+| | ブラウザ版 | ネイティブ版 |
+|---|---|---|
+| ページ | 1 MB | 1.5 MB |
+| 置き場 (アリーナ) | 9 ページ (9 MB) を最初のアプリの起動のときに wasm のヒープから | 9 ページ (13.5 MB) を同じく malloc から |
+| 足すページ | malloc から 1 枚ずつ (持ち続ける) | 同じ |
+| ページの表 | 1,024 ページ (1 GB) | 1,024 ページ (1.5 GB) |
+| 全体の予備 | wasm のメモリの最大 (1 GB) から 128 MB を残す。「まだ伸ばせる分 + ヒープの空き」で見る | 空いているメモリ (`/proc/meminfo` の MemAvailable) から、全体の 1/8 (最大 512 MB) を残す |
+
+- 既定の上限 (6 ページ)・`max_pages`・`large_memory` の意味は Modern と同じ
+- アプリの枠が 28 あり枠ごとに大きい方を持てるので、置き場はすべてのプールの
+  分ではなく Modern と同じ 9 ページ。起動の分を残す決まりで、途中で足すページは
+  ほぼヒープから取る
+- 予備か表に当たると、ログに `Pages: the host has .. KB to spare, ..` か
+  `Pages: .. more would pass the limit of 1024` が出て、アプリは NoMemoryError に
+  なる。wasm はメモリが尽きるとページごと落ちるので、上限無しのアプリもここで止める
 
 ## 3. 何が尽きると NoMemoryError になるか
 

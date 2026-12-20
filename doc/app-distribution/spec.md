@@ -69,8 +69,9 @@ Ruby (および Lua / BASIC / MicroPython) で書いたアプリを、Web で公
 | `window_drag` | 枠つきは `"title"`、枠なしは `"anywhere"` | カーネルが Window をどこで掴んで動かすか。`"title"` はタイトルバー、`"anywhere"` はどこでも (4 px より動いたらドラッグ、動かずに離したらクリック)、`"none"` は動かさない (3.4 節) |
 | `fullscreen_switchable` | 0 | 実行中の全画面切替 |
 | `fullscreen_hires` | false | 全画面の間だけ 640x360 にしてよい (P4 系とブラウザ版。`true` か `1`。reference/fullscreen_hires.md) |
-| `large_memory` | 0 | 大きい方のプール (通常の 2 倍: Retro 1 MB、Modern 2 MB、sim とブラウザ版 3 MB) を専有する。同時に 1 アプリ (S3 の端末は 2 アプリ)。本体の `.app.rb` が大きいアプリ (コンパイルの山はソースの十数倍から二十数倍) にも要る (reference/app_memory.md) |
-| `max_pages` | 6 | Modern と sim だけ。アプリのプールが走っている途中に伸びてよいページの数 (1 ページ Modern 1 MB、sim 1.5 MB)。1〜16 に丸め、起動時のページ数 (1、`large_memory` なら 2) より小さければ起動時の数にする。ほかの端末は読むだけ (reference/app_memory.md 2 章) |
+| `large_memory` | 0 | 大きい方のプール (通常の 2 倍: Retro 1 MB、Modern とブラウザ版 2 MB、sim とネイティブ版 3 MB) を専有する。同時に 1 アプリ (S3 の端末は 2 アプリ)。本体の `.app.rb` が大きいアプリ (コンパイルの山はソースの十数倍から二十数倍) にも要る (reference/app_memory.md) |
+| `max_pages` | 6 | Retro 以外。アプリのプールが走っている途中に伸びてよいページの数 (1 ページ Modern とブラウザ版 1 MB、sim とネイティブ版 1.5 MB)。1〜16 に丸め、起動時のページ数 (1、`large_memory` なら 2) より小さければ起動時の数にする。Retro は読むだけ (reference/app_memory.md 2 章) |
+| `unlimited_memory` | 0 | ブラウザ版・ネイティブ版だけ。ページの上限を無くす (`1` か `true`。`max_pages` より強い)。全体の予備 (ブラウザ版は wasm のメモリの最大から 128 MB、ネイティブ版は空いているメモリから最大 512 MB) に当たると NoMemoryError。ESP32 と sim は読むだけで、上限は既定のまま (reference/app_memory.md 2 章) |
 | `task_stack_kb` | 16 | タスクの C スタック。`[16, 64]` KB に丸められる |
 | `wasm_memory_pages` | 4 | wasm のアプリだけ。wasm のメモリが増えてよい最大のページ数 (1 ページ 64 KB、全端末で同じ既定)。1 からアプリの枠の空き (P4 で 14) まで。外れた値・整数でない値はエラーの Window で理由を出して断る (doc/wasm_apps 決定 27) |
 | `single_instance` | false | 同じファイルのアプリの 2 つ目の起動を断る (`true` か `1`)。断るときはエラーの Window「This app is already running.」 |
