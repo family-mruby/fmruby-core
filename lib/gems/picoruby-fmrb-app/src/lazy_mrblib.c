@@ -374,6 +374,48 @@ static mrb_value lazy_to_json(mrb_state *mrb, mrb_value self)
     return mrb_funcall_with_block(mrb, self, MRB_SYM(to_json), KEPT_ARGC(keep), KEPT_ARGV(keep), blk);
 }
 
+// mruby-pack's initialization, from the build's gem table (as the thread
+// gem's below). Weak: a build without the gem leaves it NULL.
+void GENERATED_TMP_mrb_mruby_pack_gem_init(mrb_state *mrb) __attribute__((weak));
+
+// Array#pack, String#unpack and String#unpack1 until mruby-pack is
+// initialized. The gem is lazy since doc/rack_server N3 and was set up with
+// the compat gem only, but every VM had these methods before (mruby-pack came
+// eagerly with net-websocket, and the browser build named it): an app that
+// calls them, and every VM restored from a checkpoint, would get
+// NoMethodError. They are methods, not names, so const_missing cannot set the
+// gem up: these do, and the gem's own definitions replace them in the same
+// classes.
+static mrb_value lazy_pack_call(mrb_state *mrb, mrb_value self)
+{
+    mrb_sym mid = mrb_get_mid(mrb);
+    const mrb_value *argv;
+    mrb_int argc;
+    mrb_value blk;
+    mrb_get_args(mrb, "*&", &argv, &argc, &blk);
+    mrb_value keep = keep_call(mrb, self, blk, argc, argv);
+    lazy_gems_init(mrb, GEM(G_PACK));
+    self = RARRAY_PTR(keep)[0];
+    blk = RARRAY_PTR(keep)[1];
+    // The gem's method comes first now; this one again would loop
+    struct RClass *c = mrb_class(mrb, self);
+    mrb_method_t m = mrb_method_search_vm(mrb, &c, mid);
+    if (MRB_METHOD_UNDEF_P(m) || (MRB_METHOD_CFUNC_P(m) && MRB_METHOD_CFUNC(m) == lazy_pack_call)) {
+        mrb_raisef(mrb, E_NOMETHOD_ERROR, "undefined method '%n' for %T", mid, self);
+    }
+    return mrb_funcall_with_block(mrb, self, mid, KEPT_ARGC(keep), KEPT_ARGV(keep), blk);
+}
+
+static void lazy_pack_stub(mrb_state *mrb)
+{
+    if (!GENERATED_TMP_mrb_mruby_pack_gem_init) return;
+    // Not where the gem is set up already
+    if (mrb_obj_respond_to(mrb, mrb->array_class, MRB_SYM(pack))) return;
+    mrb_define_method_id(mrb, mrb->array_class, MRB_SYM(pack), lazy_pack_call, MRB_ARGS_ANY());
+    mrb_define_method_id(mrb, mrb->string_class, MRB_SYM(unpack), lazy_pack_call, MRB_ARGS_ANY());
+    mrb_define_method_id(mrb, mrb->string_class, MRB_SYM(unpack1), lazy_pack_call, MRB_ARGS_ANY());
+}
+
 // What `class X` / `module X` in Object asks before it makes a new X
 // (lib/upstream/patch/mruby/mruby-lazy-define.patch): an app that reopens a
 // lazy name before its first use (transfer.rb's `module Asterism`, an app's
@@ -524,6 +566,7 @@ void fmrb_lazy_mrblib_init(mrb_state *mrb)
 {
     mrb_define_class_method_id(mrb, mrb->object_class, MRB_SYM_Q(__lazy_threads), lazy_threads_p, MRB_ARGS_NONE());
     lazy_thread_stub(mrb);
+    lazy_pack_stub(mrb);
     struct RClass *module = mrb->module_class;
     mrb_define_method_id(mrb, module, MRB_SYM(const_missing), lazy_const_missing, MRB_ARGS_REQ(1));
     mrb_alias_method(mrb, module, MRB_SYM_Q(__const_defined_at_boot), MRB_SYM_Q(const_defined));
