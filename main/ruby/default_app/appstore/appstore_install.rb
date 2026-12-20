@@ -1,0 +1,327 @@
+# Installing and removing apps: where an app is and where it goes (this
+# machine's storage or the SD card), the queue of an install, the launcher.
+#
+# A part of AppStoreApp (appstore.app.rb), read before it.
+class AppStoreApp < FmrbApp
+  # ---- what is on this machine -------------------------------------------
+
+  # The installed app's directory, in root (where an install puts it) or
+  # where it is installed (this machine's storage first, then the card)
+  def app_dir(id, root = nil)
+    "#{root || installed_root(id) || INSTALL_ROOT}/#{id}"
+  end
+
+  # The place id is installed in (INSTALL_ROOT or SD_INSTALL_ROOT), or nil
+  def installed_root(id)
+    return INSTALL_ROOT if Dir.exist?("#{INSTALL_ROOT}/#{id}")
+    return SD_INSTALL_ROOT if @card && Dir.exist?("#{SD_INSTALL_ROOT}/#{id}")
+    nil
+  end
+
+  # Where an install of a puts it: where it is, when it is installed (an
+  # update stays there); else the card when that is chosen and the list
+  # marks the app sd_ok; else this machine's storage.
+  def target_root(a)
+    root = installed_root(a["id"].to_s)
+    return root if root
+    return SD_INSTALL_ROOT if @app_to == "sd" && @card && sd_ok?(a)
+    INSTALL_ROOT
+  end
+
+  # The list says the app finds its files wherever it is (no /app/usr in
+  # its code: family-mruby-apps' validate)
+  def sd_ok?(a)
+    a["sd_ok"] == "1"
+  end
+
+  # The "To SD" button is for the selected app: one not installed yet that
+  # may go to the card, when a card is in
+  def app_to_choice?(a)
+    return false unless @card && a && !gem_row?(a)
+    sd_ok?(a) && installed_version(a["id"].to_s).nil?
+  end
+
+  def app_to_label
+    @app_to == "sd" ? "To SD" : "To int."
+  end
+
+  def turn_app_to
+    @app_to = @app_to == "sd" ? "internal" : "sd"
+    @ui.set_text(:b_app_to, app_to_label)
+    @note = "apps go to #{@app_to == 'sd' ? 'the SD card' : "this machine's storage"}"
+  end
+
+  # The installed .app.toml is the record: app_id and app_version are in it,
+  # so there is no separate ledger to keep in step with the files.
+  def installed_version(id)
+    info = installed_info(id)
+    info ? info[0] : nil
+  end
+
+  # [version, the URL of the list it came from], or nil when not installed.
+  # Kept until an install or a removal changes it: every row asks.
+  def installed_info(id)
+    v = @inst[id]
+    return (v ? v : nil) unless v.nil?
+    path = "#{app_dir(id)}/#{id}.app.toml"
+    info = false
+    if File.exist?(path)
+      text = File.read(path)
+      info = if text
+               [value_of(text, "app_version") || "?", value_of(text, SOURCE_KEY) || base]
+             else
+               ["?", base]
+             end
+    end
+    @inst[id] = info
+    info ? info : nil
+  end
+
+  # One top-level key of a .app.toml, as text (nil without it, or when the
+  # file is not TOML). Read through FmrbToml, the reader the spawner uses.
+  def value_of(text, key)
+    conf = FmrbToml.parse(text)
+    v = conf ? conf[key] : nil
+    v.nil? ? nil : v.to_s
+  end
+
+  # ---- installing ---------------------------------------------------------
+
+  def start_install(a)
+    if @gem_job
+      @note = "an install is running"
+      return
+    end
+    why = blocked_reason(a)
+    if why
+      @note = why
+      return
+    end
+    plan = install_plan(a)
+    if plan.is_a?(String)
+      @note = plan
+      return
+    end
+    plan << a
+    # Every app's files are checked before anything is fetched, so a list
+    # that lacks them stops here rather than after a dependency went in.
+    i = 0
+    while i < plan.size
+      files = plan[i]["files"]
+      unless files.is_a?(Array) && !files.empty?
+        @note = "the list has no files for #{plan[i]['name']}"
+        return
+      end
+      bad = unsafe_path(files)
+      if bad
+        @note = "the list puts #{bad} outside #{plan[i]['name']}"
+        return
+      end
+      i += 1
+    end
+    # The card chosen, and apps going in that are not marked for it: they go
+    # to this machine's storage, after a confirm that says so.
+    not_sd = not_for_sd(plan)
+    unless not_sd.empty?
+      open_confirm(a, [], { app: a, users: [], not_sd: not_sd, plan: plan })
+      return
+    end
+    install_checked(plan)
+  end
+
+  # The names of the apps of plan not installed yet that would go to the
+  # card but are not marked sd_ok (empty when the card is not chosen)
+  def not_for_sd(plan)
+    out = []
+    return out unless @app_to == "sd" && @card
+    i = 0
+    while i < plan.size
+      p = plan[i]
+      i += 1
+      next if installed_root(p["id"].to_s) || sd_ok?(p)
+      out << p["name"].to_s
+    end
+    out
+  end
+
+  def install_checked(plan)
+    # The gems the apps use, when some are missing: a confirm, and the apps
+    # after them (appstore_gems.rb)
+    return if gems_first(plan)
+    @queue = plan
+    @installed = []
+    next_job
+  end
+
+  # The next app of the queue. One at a time, each fetched, checked and
+  # written whole before the next starts: a dependency that went in stays
+  # in even when the app after it fails, since it is a complete app of its
+  # own, and installing again then only fetches what is still missing.
+  def next_job
+    a = @queue.shift
+    return false unless a
+    files = a["files"]
+    @job = { app: a, files: files, idx: 0, req: nil, digest: new_digest,
+             large: large_memory_needed?(a), root: target_root(a),
+             label: @queue.empty? && @installed.empty? ? "" : "#{a['name']} " }
+    @note = "getting #{@job[:label]}1/#{files.size}..."
+    begin
+      open_stage(a["id"].to_s, @job[:root])
+    rescue => e
+      fail_job("cannot write in #{@job[:root]}: #{e.message}")
+    end
+    true
+  end
+
+  # An install that went wrong: the apps after it in the queue are not
+  # tried (the app itself is always the last one), and what it had written
+  # so far goes.
+  def fail_job(note)
+    label = @job ? @job[:label].to_s : ""
+    if @job
+      begin
+        remove_tree(stage_dir(@job[:app]["id"].to_s, @job[:root]))
+      rescue => e
+        Log.warn("appstore: could not clear the staging directory: #{e.message}")
+      end
+    end
+    @note = "#{label}#{note}"
+    @job = nil
+    @queue = []
+  end
+
+  def finish_install(job)
+    a = job[:app]
+    id = a["id"].to_s
+    large = job[:large]
+    begin
+      swap_in(id, job[:root])
+    rescue => e
+      fail_job("cannot put #{id} in place (#{e.message})")
+      return
+    end
+    drop_launcher_cache
+    @inst = {}
+    @job = nil
+    @installed << a
+    return if next_job
+    tail = job[:unchecked] ? " (size checked only)" : ""
+    with = ""
+    if @installed.size > 1
+      names = []
+      i = 0
+      while i < @installed.size - 1
+        names << @installed[i]["name"].to_s
+        i += 1
+      end
+      with = " with #{names.join(', ')}"
+    end
+    with = with_gems_note(with)
+    @note = if large
+              "installed#{with}#{tail}, large pool."
+            else
+              "installed#{with}#{tail}."
+            end
+    tell_launcher(id)
+  end
+
+  # The firmware's key is a boolean and means a different number on every
+  # machine, so the size travels in the list and the boolean is written here,
+  # for here.
+  def large_memory_needed?(a)
+    kb = heap_kb(a)
+    !kb.nil? && kb > @info[:pool]
+  end
+
+  def with_large_memory(text)
+    return text if value_of(text, "large_memory")
+    "#{text}\n# Written when this app was installed: it wants more heap than\n" \
+    "# this machine's ordinary pool holds.\nlarge_memory = 1\n"
+  end
+
+  # An app from a list other than the main one says which, so that updates
+  # are looked for there. Written after the digest was taken, like
+  # large_memory.
+  def with_source(text, a)
+    return text if main_source?(a)
+    "#{text}\n# Written when this app was installed: the list it came from.\n" \
+    "#{SOURCE_KEY} = \"#{a['src']}\"\n"
+  end
+
+  def remove_files(id)
+    remove_tree(app_dir(id))
+  end
+
+  # A directory and everything in it, every level (nothing when it is not
+  # there).
+  def remove_tree(dir)
+    return unless Dir.exist?(dir)
+    names = Dir.children(dir)
+    i = 0
+    while i < names.size
+      n = names[i]
+      i += 1
+      next if n == "." || n == ".."
+      path = "#{dir}/#{n}"
+      if Dir.exist?(path)
+        remove_tree(path)
+      else
+        File.delete(path)
+      end
+    end
+    Dir.rmdir(dir)
+  end
+
+  # Removing an app that installed apps still use asks first; nothing else
+  # is removed with it either way (what it needs stays too).
+  def remove_app(a)
+    id = a["id"].to_s
+    unless installed_version(id)
+      @note = "it is not installed"
+      return
+    end
+    users = dependents(id)
+    if users.empty?
+      remove_files_of(a)
+    else
+      open_confirm(a, users)
+    end
+  end
+
+  def remove_files_of(a)
+    @inst = {}
+    begin
+      remove_files(a["id"].to_s)
+    rescue => e
+      drop_launcher_cache
+      tell_launcher(a["id"].to_s)
+      @note = "could not remove all of it: #{e.message}"
+      return
+    end
+    drop_launcher_cache
+    tell_launcher(a["id"].to_s)
+    @note = "removed."
+  end
+
+  # Boot trusts this file without revalidating it, so an app that was just
+  # added is invisible until it is gone (launcher_scan.rb). The browser never has
+  # one -- it is not among the directories that survive a reload -- so this
+  # quietly does nothing there.
+  # The launcher reads /app once more: the kernel passes "apps_installed" on
+  # to the desktop, which rescans now when the launcher is open, else when
+  # it opens next (the transfer app's install uses the same note). Sent once
+  # at the end of an install queue, not per app.
+  def tell_launcher(name)
+    send_message(FmrbConst::PROC_ID_KERNEL, FmrbConst::MSG_TYPE_APP_CONTROL,
+                 { "cmd" => "apps_installed", "name" => name })
+  rescue => e
+    Log.warn("appstore: could not tell the launcher: #{e.message}")
+  end
+
+  def drop_launcher_cache
+    File.delete(CACHE_PATH) if File.exist?(CACHE_PATH)
+  rescue => e
+    Log.warn("appstore: could not drop the launcher cache: #{e.message}")
+  end
+
+end
