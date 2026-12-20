@@ -1,0 +1,11 @@
+app_handle_name = "page_grow_limit"
+app_screen_name = "Page Grow Limit"
+app_screen_name_ja = "ページ上限試験"
+default_window_mode = "window"
+default_window_width = 220
+default_window_height = 60
+default_window_pos_x = 40
+default_window_pos_y = 60
+launcher_visible = false
+# The pool may grow to three pages, not the default six (doc/vm_mem_pages P4).
+max_pages = 3
