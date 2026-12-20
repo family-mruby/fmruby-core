@@ -6,8 +6,10 @@
 #   ruby tools/store_tsv_compat.rb [--ref 3.5.3] registry.tsv
 #
 # The store's whole source at that tag (main/ruby/default_app/appstore.app.rb,
-# read with git show) is loaded into this Ruby over an empty FmrbApp, and its
-# own parse_tsv reads the file -- the code the boards run, not a copy of it.
+# read with git show, after the parts in appstore/ beside it when the tag has
+# them, as the build puts them) is loaded into this Ruby over an empty
+# FmrbApp, and its own parse_tsv reads the file -- the code the boards run,
+# not a copy of it.
 # Each app is printed with the fields that store saw; it fails when the reader
 # raises, gives up on the list (nil), or reads no apps. With --ref HEAD the
 # store of the working tree's last commit reads it instead.
@@ -16,6 +18,7 @@ require "open3"
 
 ROOT = File.expand_path("..", __dir__)
 STORE = "main/ruby/default_app/appstore.app.rb"
+PARTS = "main/ruby/default_app/appstore/"
 
 ref = "3.5.3"
 args = ARGV.dup
@@ -36,6 +39,14 @@ module Log
   def self.info(msg) = nil
 end
 
+# The store's parts (read before the store; older stores have none),
+# sorted as the build sorts them.
+names, = Open3.capture3("git", "-C", ROOT, "ls-tree", "--name-only", "#{ref}:#{PARTS}")
+names.split("\n").select { |n| n.end_with?(".rb") }.sort.each do |n|
+  part, err, st = Open3.capture3("git", "-C", ROOT, "show", "#{ref}:#{PARTS}#{n}")
+  abort("git show #{ref}:#{PARTS}#{n} failed: #{err}") unless st.success?
+  Object.class_eval(part, "#{ref}:#{PARTS}#{n}")
+end
 Object.class_eval(src, "#{ref}:#{STORE}")
 store = AppStoreApp.allocate
 
