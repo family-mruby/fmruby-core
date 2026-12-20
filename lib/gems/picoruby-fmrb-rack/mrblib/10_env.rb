@@ -160,6 +160,13 @@ module FmrbRack
     def flush
       self
     end
+
+    # Not in the SPEC, but CRuby's rackup gives $stderr, and a Logger
+    # (Sinatra's) takes what answers write and close for an IO rather than a
+    # file name
+    def close
+      nil
+    end
   end
 
   def self.array_body?(body)

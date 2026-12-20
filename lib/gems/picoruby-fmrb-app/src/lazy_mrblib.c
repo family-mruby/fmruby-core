@@ -112,7 +112,10 @@ enum {
     G_MIDI, G_MIDI_MML, G_FMRB_MIDI,
     G_MBEDTLS, G_SOCKET, G_URI, G_NET_HTTP, G_NET_WEBSOCKET,
     G_PICORABBIT, G_JSON, G_FFT, G_RAYCAST, G_SPINEL_HELLO,
-    G_RACK,
+    G_RACK, G_RACK_LITE,
+    G_REGEXP, G_SYMBOL_EXT, G_CLASS_EXT, G_RANGE_EXT,
+    G_ENCODING, G_PACK, G_BASE64, G_DIGEST,
+    G_PROC_EXT, G_METHOD, G_TOPLEVEL_EXT, G_ENUM_CHAIN, G_PROC_BINDING, G_STRFTIME, G_CRUBY_COMPAT,
     G_COUNT
 };
 
@@ -122,16 +125,27 @@ static const char *const lazy_gem_names[G_COUNT] = {
     "picoruby-mbedtls", "picoruby-socket", "picoruby-uri", "picoruby-net-http", "picoruby-net-websocket",
     "picoruby-fmrb-picorabbit", "picoruby-json", "picoruby-fmrb-fft", "picoruby-fmrb-raycast",
     "picoruby-fmrb-spinel-hello",
-    "picoruby-fmrb-rack",
+    "picoruby-fmrb-rack", "picoruby-fmrb-rack-lite",
+    "mruby-regexp", "mruby-symbol-ext", "mruby-class-ext", "mruby-range-ext",
+    "mruby-encoding", "mruby-pack", "picoruby-base64", "picoruby-digest",
+    "mruby-proc-ext", "mruby-method", "mruby-toplevel-ext", "mruby-enum-chain", "mruby-proc-binding",
+    "mruby-strftime", "picoruby-cruby-compat",
 };
 
-#define GEM(g) (1u << (g))
+// 64 bits: the table has more than 32 gems
+typedef uint64_t lazy_mask_t;
+#define GEM(g) ((lazy_mask_t)1 << (g))
+#define ALL_GEMS (G_COUNT >= 64 ? ~(lazy_mask_t)0 : GEM(G_COUNT) - 1)
+#define CRUBY_GEMS (GEM(G_REGEXP) | GEM(G_SYMBOL_EXT) | GEM(G_CLASS_EXT) | GEM(G_RANGE_EXT) | \
+                    GEM(G_ENCODING) | GEM(G_PACK) | GEM(G_BASE64) | GEM(G_DIGEST) | GEM(G_PROC_EXT) | \
+                    GEM(G_METHOD) | GEM(G_TOPLEVEL_EXT) | GEM(G_ENUM_CHAIN) | GEM(G_PROC_BINDING) | GEM(G_STRFTIME) | \
+                    GEM(G_CRUBY_COMPAT))
 
 // The gems a top-level name needs: every gem that defines something under
 // it (Asterism is zenoh's C and asterism's mrblib, Net is net-http's and
 // net-websocket's, Fmrb is three gems' modules). Each gem brings the lazy
 // gems it depends on (asterism brings zenoh, net-http socket and uri).
-static uint32_t lazy_gems_of(mrb_sym name)
+static lazy_mask_t lazy_gems_of(mrb_state *mrb, mrb_sym name)
 {
     switch (name) {
     case MRB_SYM(Asterism):
@@ -175,11 +189,28 @@ static uint32_t lazy_gems_of(mrb_sym name)
     case MRB_SYM(SpinelHelloCore):
     case MRB_SYM(SpinelHelloNative):
         return GEM(G_SPINEL_HELLO);
-    // the Web apps (doc/rack_server): rack's names and the server's; the
-    // gem brings picoruby-socket
-    case MRB_SYM(Rack):
+    // the Web apps (doc/rack_server): the server's name (the gem brings
+    // picoruby-socket), and rack's for the small Rack, but not in a VM that
+    // runs CRuby's libraries: the real rack (from the SD card or storage, N3) defines
+    // the name there
     case MRB_SYM(FmrbRack):
         return GEM(G_RACK);
+    case MRB_SYM(Rack):
+        if (mrb_const_defined_at(mrb, mrb_obj_value(mrb->object_class), MRB_SYM(CRubyCompat))) return 0;
+        return GEM(G_RACK_LITE);
+    // Regexp (a literal looks the name up too)
+    case MRB_SYM(Regexp):
+    case MRB_SYM(MatchData):
+        return GEM(G_REGEXP);
+    case MRB_SYM(Encoding):
+        return GEM(G_ENCODING);
+    // what CRuby's libraries need of the VM (doc/rack_server N3): asked for
+    // by name before the first file of the board's gems loads
+    // (picoruby-fmrb-const). Regexp first: the compat gem reopens it. Not
+    // set up by Digest or Base64: the transfer and chat apps ask
+    // const_defined?(:Digest) and go on to mbedTLS without it.
+    case MRB_SYM(CRubyCompat):
+        return CRUBY_GEMS;
     default:
         return 0;
     }
@@ -201,7 +232,7 @@ static mrb_int lazy_gems_done(mrb_state *mrb)
 // initialization raises). FALSE when the build has none of them. A gem
 // grows its classes' method tables by doubling, as at boot: they are trimmed
 // to their size afterwards, as mrb_open's are.
-static mrb_bool lazy_gems_init(mrb_state *mrb, uint32_t gems)
+static mrb_bool lazy_gems_init(mrb_state *mrb, lazy_mask_t gems)
 {
     mrb_bool any = FALSE;
     mrb_int before = lazy_gems_done(mrb);
@@ -220,7 +251,7 @@ static mrb_value lazy_const_missing(mrb_state *mrb, mrb_value mod)
     mrb_get_args(mrb, "n", &name);
     mrb_value object = mrb_obj_value(mrb->object_class);
     int group = lazy_group_of(name);
-    uint32_t gems = group != L_NONE ? 0 : lazy_gems_of(name);
+    lazy_mask_t gems = group != L_NONE ? 0 : lazy_gems_of(mrb, name);
     if (group != L_NONE || gems) {
         // Set up once: a name it defines is in Object from then on, and only
         // a name gone since (remove_const) comes here again.
@@ -247,9 +278,9 @@ static mrb_value lazy_const_missing(mrb_state *mrb, mrb_value mod)
 
 // The first name of a const_defined? argument (a Symbol, or a String path
 // "A::B", "::A::B"), when it is a lazy gem's: the gems it needs, else 0.
-static uint32_t lazy_gems_of_path(mrb_state *mrb, mrb_value path)
+static lazy_mask_t lazy_gems_of_path(mrb_state *mrb, mrb_value path)
 {
-    if (mrb_symbol_p(path)) return lazy_gems_of(mrb_symbol(path));
+    if (mrb_symbol_p(path)) return lazy_gems_of(mrb, mrb_symbol(path));
     if (!mrb_string_p(path)) return 0;
     const char *p = RSTRING_PTR(path);
     mrb_int len = RSTRING_LEN(path);
@@ -261,7 +292,7 @@ static uint32_t lazy_gems_of_path(mrb_state *mrb, mrb_value path)
     while (n < len && p[n] != ':') n++;
     // A name no symbol has yet is no name of the table
     mrb_sym sym = mrb_intern_check(mrb, p, n);
-    return sym ? lazy_gems_of(sym) : 0;
+    return sym ? lazy_gems_of(mrb, sym) : 0;
 }
 
 // A gem's initialization runs its mrblib on the frame of the C method that
@@ -294,7 +325,7 @@ static mrb_value lazy_const_defined(mrb_state *mrb, mrb_value mod)
     if (mrb_test(r) || argc < 1) return r;
     mrb_bool inherit = argc < 2 || mrb_test(argv[1]);
     if (!inherit && mrb_obj_ptr(mod) != (struct RObject *)mrb->object_class) return r;
-    uint32_t gems = lazy_gems_of_path(mrb, argv[0]);
+    lazy_mask_t gems = lazy_gems_of_path(mrb, argv[0]);
     if (!gems) return r;
     mrb_value keep = keep_call(mrb, mod, mrb_nil_value(), argc, argv);
     int ai = mrb_gc_arena_save(mrb);
@@ -345,14 +376,14 @@ static mrb_value lazy_define_body(mrb_state *mrb, mrb_value self)
     } else {
         // A gem's own definitions come here while it initializes: it is
         // recorded by then, and mrb_gem_init_by_name does nothing
-        lazy_gems_init(mrb, lazy_gems_of(name));
+        lazy_gems_init(mrb, lazy_gems_of(mrb, name));
     }
     return mrb_nil_value();
 }
 
 void mrb_fmrb_lazy_define(mrb_state *mrb, mrb_sym name)
 {
-    if (lazy_group_of(name) == L_NONE && !lazy_gems_of(name)) return;
+    if (lazy_group_of(name) == L_NONE && !lazy_gems_of(mrb, name)) return;
     int ai = mrb_gc_arena_save(mrb);
     struct RProc *body = mrb_proc_new_cfunc(mrb, lazy_define_body);
     mrb_value arg = mrb_symbol_value(name);
@@ -363,14 +394,16 @@ void mrb_fmrb_lazy_define(mrb_state *mrb, mrb_sym name)
 static mrb_value init_all_body(mrb_state *mrb, void *ud)
 {
     (void)ud;
-    /* Not the Rack layer: a Web app (doc/rack_server) holds a listening
+    /* Not the Rack layers: a Web app (doc/rack_server) holds a listening
        socket, so it is not an app that moves, and the layer is large; the
-       baseline of every VM set up for checkpoints would carry it. */
-    lazy_gems_init(mrb, ((1u << G_COUNT) - 1) & ~(1u << G_RACK));
+       baseline of every VM set up for checkpoints would carry it. Nor what
+       CRuby's libraries need (Regexp and the compat gem, N3): large, and
+       for the Web apps too. */
+    lazy_gems_init(mrb, ALL_GEMS & ~(GEM(G_RACK) | GEM(G_RACK_LITE) | CRUBY_GEMS));
     return mrb_nil_value();
 }
 
-// Every lazy gem of the build but the Rack layer, now: for a VM set up for
+// Every lazy gem of the build but the Rack layer and the CRuby parts, now: for a VM set up for
 // checkpoints, whose
 // baseline (and the build's checkpoint table, made the same way) has to hold
 // what any app may use (main/app/fmrb_app_checkpoint.c). An error is left in

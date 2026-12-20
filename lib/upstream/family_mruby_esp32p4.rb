@@ -164,10 +164,34 @@ MRuby::CrossBuild.new("esp32p4") do |conf|
   conf.gem core: "picoruby-socket"
   conf.gem core: "picoruby-net-http"
   conf.gem core: "picoruby-net-websocket"
-  # A small Rack and the server of the Web apps (an .app.toml with rack =,
-  # doc/rack_server), on picoruby-socket's TCPServer. Initialized in an app's
-  # VM only when it names Rack or FmrbRack (lazy, family_mruby.gembox).
+  # The server of the Web apps (an .app.toml with rack =, doc/rack_server), on
+  # picoruby-socket's TCPServer, and the small Rack it runs when the real one
+  # is not on the board. Initialized in an app's VM only when it names
+  # FmrbRack or Rack (lazy, family_mruby.gembox).
   conf.gem core: "picoruby-fmrb-rack"
+  conf.gem core: "picoruby-fmrb-rack-lite"
+  # What the real rack and Sinatra need of the VM beyond its own (doc/rack_server
+  # N3; their Ruby is put on the SD card or in storage, lib/ruby/gems): Regexp, the
+  # extension gems, Encoding, pack, Method, Time#strftime, Base64 and Digest that fmruby-web's VM
+  # has, and picoruby-cruby-compat (Set,
+  # StringIO, StringScanner, Monitor ... the same gem fmruby-web builds). All
+  # lazy (family_mruby.gembox): Regexp sets up when an app names it, the rest
+  # before the first file of those gems loads (picoruby-fmrb-const).
+  conf.gem gemdir: "#{dir}/mruby-regexp"
+  conf.gem gemdir: "#{dir}/mruby-symbol-ext"
+  conf.gem gemdir: "#{dir}/mruby-class-ext"
+  conf.gem gemdir: "#{dir}/mruby-range-ext"
+  conf.gem gemdir: "#{dir}/mruby-encoding"
+  conf.gem gemdir: "#{dir}/mruby-pack"
+  conf.gem core: "picoruby-base64"
+  conf.gem gemdir: "#{dir}/mruby-proc-ext"
+  conf.gem gemdir: "#{dir}/mruby-method"
+  conf.gem gemdir: "#{dir}/mruby-toplevel-ext"
+  conf.gem gemdir: "#{dir}/mruby-enum-chain"
+  conf.gem gemdir: "#{dir}/mruby-proc-binding"
+  conf.gem gemdir: "#{dir}/mruby-strftime"
+  conf.gem core: "picoruby-digest"
+  conf.gem core: "picoruby-cruby-compat"
 
   # Zenoh client (Asterism::Zenoh, doc/ruby_asterism): zenoh-pico built single-threaded and
   # polled from Ruby. Modern only (the esp32s3 and wasm configs do not list

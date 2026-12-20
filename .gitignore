@@ -104,6 +104,10 @@ flash/etc/system_conf.factory.toml
 # it at boot (components/fmrb_hal/platform/posix/fmrb_tmpfs_posix.c).
 flash/tmp/
 
+# The SD card of the Linux dev builds (/mnt/sd): what is put there by hand or
+# by a tool (tools/fmrb_sd_gems.rb: rack, Sinatra) is never distributed.
+flash/mnt/sd/
+
 # Editor help, generated from the doc comments in sig/ (rake ti:help, run by
 # rake setup). Same rule as the type database: the source is sig/.
 flash/help/

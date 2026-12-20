@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= h(@title || "Wiki") %></title>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; margin: 0; background: #fbfaf6; color: #222; }
+  header { background: #2d5a3d; color: #fff; padding: .4rem 1rem; }
+  header a { color: #fff; margin-right: 1rem; }
+  main { max-width: 40rem; margin: 0 auto; padding: .5rem 1rem 2rem; }
+  a { color: #2d5a3d; }
+  a.missing { color: #b33; }
+  pre { background: #eee; padding: .5rem; overflow: auto; }
+  textarea { width: 100%; min-height: 18rem; font: 14px/1.5 ui-monospace, monospace; box-sizing: border-box; }
+  blockquote { border-left: 3px solid #ccc; margin-left: 0; padding-left: 1rem; color: #555; }
+  .muted { color: #777; font-size: .85rem; }
+  form.inline { display: inline; }
+</style></head>
+<body>
+<header><a href="<%= link("/") %>"><b>Wiki</b></a><a href="<%= page_url("Home") %>">Home</a></header>
+<main>
+<div class="page"><%= yield %></div>
+</main>
+</body></html>

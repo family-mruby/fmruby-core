@@ -25,3 +25,12 @@ usr/share/sounds/sine440_8k.wav
 # stays: Asterism::Transfer reads it only on a build with neither
 # Digest::SHA256 nor MbedTLS::Digest.
 usr/share/asterism/transfer/transfer.rb
+
+# The SD card's place (/mnt/sd is the card's mount on a board). On the Linux
+# dev builds it is flash/mnt/sd, where tools/fmrb_sd_gems.rb puts rack and
+# Sinatra (doc/rack_server N3); an image never carries them.
+mnt/sd
+
+# The Sinatra wiki (doc/rack_server N3): it runs only with rack and Sinatra
+# put on the board (tools/fmrb_sd_gems.rb), so it is sent there with them.
+app/web/wiki

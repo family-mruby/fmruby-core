@@ -1,0 +1,7 @@
+<% @title = "Edit #{@name}" %>
+<h1>Edit <%= h(@name) %></h1>
+<form method="post" action="<%= page_url(@name) %>">
+  <textarea name="text"><%= h(@text) %></textarea>
+  <p><button>Save</button> <a href="<%= page_url(@name) %>">Cancel</a></p>
+</form>
+<p class="muted">Markdown: # heading, - list, **strong**, *em*, `code`, [text](https://...), [[Another page]].</p>

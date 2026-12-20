@@ -1,7 +1,9 @@
 picoruby-require: mrbgem.rake, and the list of prebuilt gems as
 `const char *const` (templates/mruby/picogem_init.c.erb and its reader
 src/mruby/require.c): read-only data in flash on ESP32 instead of a
-writable array in internal RAM (doc/checkpoint F6).
+writable array in internal RAM (doc/checkpoint F6). mrblib/require.rb: a
+failed require asks __require_more_paths once (picoruby-fmrb-const looks
+at the board's Ruby gems then; doc/rack_server N3).
 Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule.
 Made with git diff against the pinned submodule.
 
@@ -52,6 +54,30 @@ index 0df9ce8c..c1f5b894 100644
 +  file picogem_init_c => picogem_proxy
  end
  
+diff --git a/mrbgems/picoruby-require/mrblib/require.rb b/mrbgems/picoruby-require/mrblib/require.rb
+index 1f6c0083..4e22fe49 100644
+--- a/mrbgems/picoruby-require/mrblib/require.rb
++++ b/mrbgems/picoruby-require/mrblib/require.rb
+@@ -143,9 +143,19 @@ module Kernel
+       end
+       lpi += 1
+     end
++    # fmrb: once more when places to look were added to the load path
++    # (__require_more_paths: picoruby-fmrb-const, the board's Ruby gems)
++    return __require_file(name) if __require_more_paths(name)
+     raise __require_load_error(name)
+   end
+ 
++  # fmrb: whether name, found nowhere on the load path, may be found after
++  # all: an override adds places to the load path and answers true. Asked
++  # only when a require fails, so a require that succeeds runs as before.
++  def __require_more_paths(name)
++    false
++  end
++
+ end
+ 
+ $LOADED_FEATURES = ["require"]
 diff --git a/mrbgems/picoruby-require/src/mruby/require.c b/mrbgems/picoruby-require/src/mruby/require.c
 index edc23bc5..bacfcb32 100644
 --- a/mrbgems/picoruby-require/src/mruby/require.c

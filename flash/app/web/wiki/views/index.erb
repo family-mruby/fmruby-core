@@ -1,0 +1,16 @@
+<% @title = "Pages" %>
+<h1>Pages</h1>
+<% if pages.empty? %>
+<p>No pages yet. Start with <a href="<%= page_url("Home", "edit") %>">Home</a>.</p>
+<% else %>
+<ul>
+<% pages.each do |name| %>
+  <li><a href="<%= page_url(name) %>"><%= h(name) %></a></li>
+<% end %>
+</ul>
+<% end %>
+<form method="post" action="<%= link("/new") %>">
+  <input name="name" placeholder="New page name" required>
+  <button>Create</button>
+</form>
+<p class="muted">Pages are Markdown files in data/ beside the app.</p>

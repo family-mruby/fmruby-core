@@ -240,7 +240,8 @@ module FmrbRack
       reason = Rack::Utils::HTTP_STATUS_CODES[status] || "Unknown"
       out = String.new
       out << "HTTP/1.1 #{status} #{reason}\r\n"
-      no_body = Rack::Utils.status_with_no_entity_body?(status)
+      # 1xx, 204, 304 (both racks know these; the real one has no method)
+      no_body = (status >= 100 && status < 200) || status == 204 || status == 304
       has_length = false
       headers.each do |k, v|
         name = k.to_s.downcase

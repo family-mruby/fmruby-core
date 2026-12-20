@@ -6,11 +6,34 @@
 module FmrbRack
   DEFAULT_PORT = 8080
 
+  # Where the board's gems are (picoruby-fmrb-const; N3,
+  # tools/fmrb_sd_gems.rb): one directory a gem, NAME-VERSION
+  GEM_ROOTS = ["/mnt/sd/lib/ruby/gems", "/home/lib/ruby/gems"]
+
+  # Whether the Web apps run the real rack: when the board has it
+  def self.real_rack?
+    GEM_ROOTS.any? do |top|
+      ::File.directory?(top) && ::Dir.children(top).any? do |d|
+        d.start_with?("rack-") && d.size > 5 && d.getbyte(5) >= 48 && d.getbyte(5) <= 57 &&
+          ::File.file?("#{top}/#{d}/lib/rack.rb")
+      end
+    end
+  end
+
   # The Rack app of a config.ru (or of a folder of files), with the working
   # directory set to its folder as rackup has it (Rack::Static's
-  # root: "public" is beside config.ru). `require "rack"` is this layer.
+  # root: "public" is beside config.ru). `require "rack"` is the real rack
+  # when the board has it, else the small one (picoruby-fmrb-rack-lite).
   def self.load_app(path)
-    $LOADED_FEATURES << "rack" unless $LOADED_FEATURES.include?("rack")
+    if real_rack?
+      # as `rackup -E none`, which this server is (no Lint, ShowExceptions
+      # or CommonLogger put in front): Sinatra then is not in development,
+      # whose host check would turn away the board's .local name
+      ::ENV["RACK_ENV"] = "none" if ::Object.const_defined?(:ENV) && ::ENV["RACK_ENV"].nil?
+      require "rack"
+    else
+      $LOADED_FEATURES << "rack" unless $LOADED_FEATURES.include?("rack")
+    end
     if ::File.directory?(path)
       ::Dir.chdir(path)
       not_found = lambda { |env| [404, { "content-type" => "text/plain" }, ["not found\n"]] }

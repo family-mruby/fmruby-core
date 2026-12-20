@@ -187,9 +187,15 @@ task :setup do
   # sha256 (Digest::SHA256 in C for the browser build, which has no mbedTLS:
   # doc/asterism_file_transfer T2)
   setup_mirror "#{mrbgem_path}/picoruby-fmrb-sha256", "lib/gems/picoruby-fmrb-sha256"
-  # rack (a small Rack and the Web apps' server, doc/rack_server): the builds
-  # with picoruby-socket take it (linux, native, esp32p4)
+  # rack (the Web apps' server, doc/rack_server) and rack-lite (the small
+  # Rack it runs when the real one is not on the board): the builds with
+  # picoruby-socket take them (linux, native, esp32p4)
   setup_mirror "#{mrbgem_path}/picoruby-fmrb-rack", "lib/gems/picoruby-fmrb-rack"
+  setup_mirror "#{mrbgem_path}/picoruby-fmrb-rack-lite", "lib/gems/picoruby-fmrb-rack-lite"
+  # cruby-compat (what CRuby's libraries need of the VM: Set, StringIO,
+  # StringScanner, Monitor ...; doc/rack_server N3). fmruby-web builds the
+  # same gem from here (its FMRB_CORE_DIR).
+  setup_mirror "#{mrbgem_path}/picoruby-cruby-compat", "lib/gems/picoruby-cruby-compat"
   # midi (imported from Midori; Ruby protocol layer only, see the gem's
   # FAMILY_MRUBY_PORT.md)
   setup_mirror "#{mrbgem_path}/picoruby-midi", "lib/gems/picoruby-midi"

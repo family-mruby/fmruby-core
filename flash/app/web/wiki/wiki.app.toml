@@ -1,0 +1,21 @@
+# A Web app on the real Sinatra (doc/rack_server N3): fmruby-web's wiki demo
+# (web/demos/apps/wiki) as it is. It needs rack and Sinatra on the board:
+# ruby tools/fmrb_sd_gems.rb install <the card's lib/ruby/gems>. Not in the
+# storage image (config/storage_exclude_common.txt): send this folder to
+# the board over WiFi or put it on the SD card. The same folder runs with
+# CRuby's rackup.
+app_handle_name = "web_wiki"
+app_screen_name = "Web: Wiki (Sinatra)"
+app_screen_name_ja = "Web: Wiki (Sinatra)"
+app_category = "demo"
+rack = "config.ru"
+rack_port = 8080
+default_window_mode = "window"
+default_window_width = 260
+default_window_height = 130
+default_window_pos_x = 50
+default_window_pos_y = 50
+single_instance = true
+# a large pool where the build has them (the native program: 3 MB); on
+# Modern the pool grows by pages
+large_memory = 1
