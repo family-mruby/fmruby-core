@@ -561,8 +561,14 @@ end
 
 # An install: the entries of FmrbGems.plan into root, a file at a time from
 # step (each call works for up to budget_ms). messages hands out what was
-# done since it was last asked (a line a gem, and the failure).
+# done since it was last asked (a line a gem, and the failure). A file that
+# does not come (no answer, a bad status, the wrong size or sha256) is asked
+# for again after a short wait, RETRIES times, before the install gives up:
+# a network that drops for a moment no longer stops it (doc/rack_server N5).
 class FmrbGemInstall
+  RETRIES = 2
+  # The wait before the first try again; the second waits twice as long
+  RETRY_WAIT_MS = 500
   attr_reader :failed, :entries, :root, :files_done, :bytes_done
 
   def initialize(entries, root)
@@ -577,6 +583,8 @@ class FmrbGemInstall
     @msgs = []
     @files_done = 0
     @bytes_done = 0
+    @tries = 0
+    @retry_at = nil
     @t0 = Machine.board_millis
     begin
       ::FmrbGems.mkdir_p(root)
@@ -622,7 +630,8 @@ class FmrbGemInstall
     t = Machine.board_millis
     while !@done
       step_one
-      break if Machine.board_millis - t >= budget_ms
+      # waiting to try a file again: nothing to do until the next step
+      break if @retry_at || Machine.board_millis - t >= budget_ms
     end
     !@done
   end
@@ -665,28 +674,41 @@ class FmrbGemInstall
     end
     f = @files[@fi]
     if @req.nil?
+      return if @retry_at && Machine.board_millis < @retry_at
+      @retry_at = nil
       @req = ::FmrbNet.request(g["src"].to_s + g["base"].to_s + f["path"].to_s)
       return
     end
     return unless @req.done?
     req = @req
     @req = nil
-    return give_up("#{g['name']}: #{f['path']}: #{req.error || "status #{req.status}"}") unless req.ok?
+    return try_again("#{g['name']}: #{f['path']}: #{req.error || "status #{req.status}"}") unless req.ok?
     body = req.body.to_s
     if body.bytesize != f["size"]
-      return give_up("#{g['name']}: #{f['path']}: #{body.bytesize}B, the list says #{f['size']}B")
+      return try_again("#{g['name']}: #{f['path']}: #{body.bytesize}B, the list says #{f['size']}B")
     end
     sum = ::FmrbGems.sha256(body)
-    return give_up("#{g['name']}: #{f['path']}: the sha256 does not match the list") if sum != f["sha256"]
+    return try_again("#{g['name']}: #{f['path']}: the sha256 does not match the list") if sum != f["sha256"]
     begin
       write(g, f["path"], body)
     rescue => e
       return give_up("#{g['name']}: #{f['path']}: cannot write (#{e.message})")
     end
+    @tries = 0
     @files_done += 1
     @bytes_done += body.bytesize
     @fi += 1
     finish_gem(g) if @fi >= @files.size
+  end
+
+  # The file did not come right: ask for it again after a wait, or give up
+  # when it has been asked for RETRIES times more
+  def try_again(why)
+    return give_up(why) if @tries >= ::FmrbGemInstall::RETRIES
+    @tries += 1
+    @retry_at = Machine.board_millis + ::FmrbGemInstall::RETRY_WAIT_MS * @tries
+    @msgs << "#{why}; trying again (#{@tries}/#{::FmrbGemInstall::RETRIES})"
+    nil
   end
 
   def write(g, path, body)
