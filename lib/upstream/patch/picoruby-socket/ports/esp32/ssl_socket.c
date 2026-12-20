@@ -22,6 +22,7 @@
 
 #include <fcntl.h>
 #include <netdb.h>
+#include <errno.h>
 
 /* mbedtls includes */
 #include "mbedtls/net_sockets.h"
@@ -477,6 +478,11 @@ SSLSocket_send(picorb_state *vm, picorb_ssl_socket_t *ssl_sock, const void *data
       return 0; // Would block
     }
     ssl_sock->state = SSL_STATE_ERROR;
+    // The other end closed or reset the connection: the binding raises
+    // Errno::EPIPE for it, as CRuby does
+    if (ret == MBEDTLS_ERR_NET_CONN_RESET) {
+      errno = EPIPE;
+    }
     return -1;
   }
   return (ssize_t)ret;

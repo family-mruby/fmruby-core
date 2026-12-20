@@ -7,7 +7,10 @@
 # that closes each connection at once), a TLS socket writes after that
 # close too (certificates not checked). Each case logs one line beginning
 # `epipe_probe:`, and `epipe_probe: alive` at the end says the process
-# lived through it.
+# lived through it. The TCP cases run twice: before the VM has the Errno
+# classes (RuntimeError), and after naming CRubyCompat, which makes them
+# (Errno::EPIPE, as CRuby raises; doc/rack_server N10). The TLS case runs
+# after that.
 class SocketEpipeProbeApp < FmrbApp
   PORT = 18_181
   TLS_FILE = "/home/epipe_probe_tls.txt"
@@ -16,6 +19,9 @@ class SocketEpipeProbeApp < FmrbApp
     Log.info("epipe_probe: start")
     run_case("server writes after the client closed", PORT, :server)
     run_case("client writes after the server closed", PORT + 1, :client)
+    CRubyCompat
+    run_case("with Errno: server writes after the client closed", PORT + 2, :server)
+    run_case("with Errno: client writes after the server closed", PORT + 3, :client)
     tls_case if File.exist?(TLS_FILE)
     Log.info("epipe_probe: alive")
   end
