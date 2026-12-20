@@ -67,7 +67,10 @@ function(generate_ruby_bytecode_commands RUBY_FILES_VAR OUTPUT_DIR)
 
     set(SUB_RB_FILES "")
     if(IS_DIRECTORY ${SUBDIR})
-      file(GLOB SUB_RB_FILES ${SUBDIR}/*.rb)
+      # CONFIGURE_DEPENDS: a part added to (or taken from) the directory is
+      # seen by the next build, not only after the next full configure.
+      # Without it, the build concatenates the old list of parts.
+      file(GLOB SUB_RB_FILES CONFIGURE_DEPENDS ${SUBDIR}/*.rb)
       list(SORT SUB_RB_FILES)  # Deterministic order
       # A part this build leaves out, and what stands in for it (after the
       # subdirectory's own files, still before the main file): set by the
