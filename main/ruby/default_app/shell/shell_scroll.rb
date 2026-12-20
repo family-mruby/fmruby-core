@@ -347,7 +347,10 @@ module ShellScrollMixin
     # ShellApp:: is required: a bare constant inside a mixin is looked up in
     # the module, not in the class that included it.
     sb_w = ShellApp::SB_W
-    @ui.move(:sb, @user_area_width - sb_w, 0, sb_w, avail * @char_height + 2)
+    # The bar runs the full height, beside the input rows too, so it meets
+    # the resize corner and its left line goes on to the bottom (FmrbUI's
+    # corner_line_ext); a bar that stopped above the input rows looked cut.
+    @ui.move(:sb, @user_area_width - sb_w, 0, sb_w, @user_area_height)
     @ui.set_range(:sb, total, avail)
     @ui.set_value(:sb, @scroll)
     @ui.invalidate_all
