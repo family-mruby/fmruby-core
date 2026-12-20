@@ -4,3 +4,6 @@ default_window_mode = "background"
 launcher_visible = false
 # a large pool where the build has them (the native program: 3 MB)
 large_memory = 1
+# Sinatra's call chain overflows the 16 KB default on the ESP32-P4
+# (doc/rack_server/report/n3.md); the wiki sample asks for the same.
+task_stack_kb = 40
