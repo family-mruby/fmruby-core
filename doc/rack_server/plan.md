@@ -1,6 +1,6 @@
 # 端末で Rack の Web アプリを配る (fmruby-web の R5)
 
-> 状態: 進行中 | 更新: 2026-12-21 | N1〜N10・N11a 済 (gem を公式の一覧に、アプリの依存で自動インストール、アプリも SD 優先、置き場の API、mqtt を上流の mruby-task-thread の上で、ブラウザ版・ネイティブ版の VM もページで)。次は N11b (ブラウザ版の Web アプリ)。 Modern の端末で config.ru と public/ のまとまりを配り、同じ LAN のブラウザで開けるようにする。まず sim で作り、実機はユーザが戻ってから
+> 状態: 進行中 | 更新: 2026-12-21 | N1〜N10・N11a・N11b 済 (gem を公式の一覧に、アプリの依存で自動インストール、アプリも SD 優先、置き場の API、mqtt を上流の mruby-task-thread の上で、ブラウザ版・ネイティブ版の VM もページで、ブラウザ版で gem と Web アプリ)。次は N12 (ストアの残りの直し)。 Modern の端末で config.ru と public/ のまとまりを配り、同じ LAN のブラウザで開けるようにする。まず sim で作り、実機はユーザが戻ってから
 
 ## 目的
 
@@ -95,6 +95,10 @@ fmruby-web で、本物の rack・WEBrick・Sinatra がブラウザの擬似サ�
   上限無しは `.app.toml` の `unlimited_memory = 1` (ホストの 2 つだけ。ESP32 と sim は読んで無視)。全体の予備 (ブラウザ版は wasm の
   最大から 128 MB、ネイティブ版は空きから最大 512 MB) か 1,024 ページの表で NoMemoryError。スレッドの gem は Thread・Mutex・Queue・
   Monitor を名指ししたときだけ入り、compat だけのアプリは VM が 46 KB 減った
+- **N11b の結果** (report/n11b.md): ブラウザ版に compat・遅延の gem 群・Web アプリの server を入れ、gem は /home に入る。Web アプリは
+  同じオリジンの `<ページのフォルダ>webapp/<port>/` を、ページの Service Worker (sw.js、coi-serviceworker を中で読む) がバイト列で
+  VM の HTTPServer へ渡す (TCPServer の代わりの PageServer)。アプリの Window の Open in a tab で別のタブに開く。Set-Cookie は届かない。
+  config.ru をパスで開くと隣の .app.toml (`rack =`) の Web アプリとして起動し、無ければ断る
 - sim・ネイティブ版で、相手が切った socket へ書くと SIGPIPE で core が落ちる (report/n7.md 5 章)。直す (ネイティブ版は起こした
   プログラムに SIG_IGN が受け継がれる問題があるので、送りの MSG_NOSIGNAL を軸に)
 
