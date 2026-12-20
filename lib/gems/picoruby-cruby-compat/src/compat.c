@@ -7,6 +7,7 @@
 #include <mruby.h>
 #include <mruby/class.h>
 #include <mruby/array.h>
+#include <mruby/variable.h>
 
 /* Process.__clock(id) -> Float seconds of the POSIX clock id */
 static mrb_value
@@ -254,6 +255,14 @@ mrb_picoruby_cruby_compat_gem_init(mrb_state *mrb)
   mrb_define_module_function(mrb, process, "__clock", compat_clock, MRB_ARGS_REQ(1));
   struct RClass *sce = mrb_define_class(mrb, "SystemCallError", mrb->eStandardError_class);
   mrb_define_class_method(mrb, sce, "__errno_table", compat_errno_table, MRB_ARGS_NONE());
+  /* $0 of a VM given no script (the browser's, the boards' apps): CRuby's
+   * for a program read from standard input. Here rather than in mrblib: the
+   * name "$0" has no presym, and a Ruby file naming it keeps its whole
+   * symbol table in writable memory. */
+  mrb_sym dollar0 = mrb_intern_lit(mrb, "$0");
+  if (mrb_nil_p(mrb_gv_get(mrb, dollar0))) {
+    mrb_gv_set(mrb, dollar0, mrb_str_new_lit(mrb, "-"));
+  }
 }
 
 void

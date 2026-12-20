@@ -16,7 +16,12 @@ MRuby::Gem::Specification.new('picoruby-cruby-compat') do |spec|
   # what this gem reopens, so it comes after them
   spec.add_dependency 'picoruby-require'
   spec.add_dependency 'picoruby-uri'
-  spec.add_dependency 'mruby-io', gemdir: "#{MRUBY_ROOT}/mrbgems/picoruby-mruby/lib/mruby/mrbgems/mruby-io"
+  # The boards' VM has its own IO and File (picoruby-fmrb-io, which
+  # conflicts with mruby-io); what this gem adds to them is defined only
+  # where they lack it.
+  unless build.gems.any? { |g| g.name == 'picoruby-fmrb-io' }
+    spec.add_dependency 'mruby-io', gemdir: "#{MRUBY_ROOT}/mrbgems/picoruby-mruby/lib/mruby/mrbgems/mruby-io"
+  end
   spec.add_dependency 'mruby-dir', gemdir: "#{MRUBY_ROOT}/mrbgems/picoruby-mruby/lib/mruby/mrbgems/mruby-dir"
 
   # require "fileutils" and the others: the features are built in

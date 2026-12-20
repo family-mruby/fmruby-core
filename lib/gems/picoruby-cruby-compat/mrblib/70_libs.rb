@@ -30,9 +30,10 @@ module Kernel
   end
 end
 
-# $0 of a VM given no script (the browser's): CRuby's for a program read
-# from standard input
-$0 = "-" if $0.nil?
+# ($0 is set in src/compat.c: a "$0" in this file would put the whole file's
+# symbol table in writable memory, internal RAM on ESP32)
+# ARGV of a VM given no command line (the boards' apps): empty
+ARGV = [] unless Object.const_defined?(:ARGV)
 
 class String
   unless method_defined?(:encode)
