@@ -1,6 +1,6 @@
 # 端末で Rack の Web アプリを配る (fmruby-web の R5)
 
-> 状態: 進行中 | 更新: 2026-12-20 | N1・N2・N3 済 (N3: 本物の rack・Sinatra を sim・ネイティブ版で、report/n3.md)。N3 の実機での測りは親が行う。 Modern の端末で config.ru と public/ のまとまりを配り、同じ LAN のブラウザで開けるようにする。まず sim で作り、実機はユーザが戻ってから
+> 状態: 進行中 | 更新: 2026-12-20 | N1・N2・N3・N4 済 (N4: ストアと shell の `gem` で端末に gem を入れる、report/n4.md)。N3・N4 の実機での測りは親が行う。 Modern の端末で config.ru と public/ のまとまりを配り、同じ LAN のブラウザで開けるようにする。まず sim で作り、実機はユーザが戻ってから
 
 ## 目的
 
@@ -54,6 +54,13 @@ fmruby-web で、本物の rack・WEBrick・Sinatra がブラウザの擬似サ�
 - (N3 の途中で親から) gem の置き方は道具に依らない形にする: root の下に gem ごとのディレクトリ (NAME-VERSION) と
   小さな gem.json。後で端末の上 (ストア・shell のコマンド) からも入れ、入れ先も SD か内蔵の storage を選べるようにするため。
   探す root は SD (/mnt/sd/lib/ruby/gems) が先、次に /home/lib/ruby/gems。ストアと shell の部分は N3 では作らない (report/n3.md 3 章)
+
+## N4 の決定 (2026-12-20)
+
+- gem の品は**アプリと同じ registry.tsv** に G (gem) と H (そのファイル、sha256 つき) の記録で混ぜる (古いストアは知らない種類の
+  行を飛ばす。3.5.3 のストアで確かめた)。道具は `tools/fmrb_sd_gems.rb catalog`。インストーラは main/ruby/default_app/common/
+  fmrb_gems.rb の 1 つで、ストアと shell の `gem` が呼ぶ (report/n4.md)
+- gem.json に `lib_files` (lib/ の下の .rb) と `mrb_root` (.mrb の向けた root) を書く。後の段で require を索引で答えるため
 
 ## 未確定事項
 
