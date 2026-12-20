@@ -36,6 +36,8 @@
 #include <fcntl.h>
 #include <netdb.h>
 #include <poll.h>
+#include <pthread.h>
+#include <signal.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
@@ -43,6 +45,7 @@
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <sys/types.h>
+#include <time.h>
 
 #include <openssl/err.h>
 #include <openssl/ssl.h>
@@ -616,6 +619,15 @@ typedef struct {
 static void run_ssl(void *a)
 {
     ssl_call_t *c = a;
+    /* SIGPIPE held back on this helper for the call, as picoruby-socket's
+     * ssl_socket.c does on the task's thread: OpenSSL writes the socket
+     * without MSG_NOSIGNAL, and a peer that has closed its end would end
+     * the program. Not ignored for the process: programs started from here
+     * would inherit that (wlr/wl_clip.c). */
+    sigset_t pipe_set, old;
+    sigemptyset(&pipe_set);
+    sigaddset(&pipe_set, SIGPIPE);
+    pthread_sigmask(SIG_BLOCK, &pipe_set, &old);
     ERR_clear_error();
     errno = 0;
     switch (c->op) {
@@ -625,6 +637,12 @@ static void run_ssl(void *a)
     case SSL_OP_SHUTDOWN: c->ret = __real_SSL_shutdown(c->ssl); break;
     }
     c->err = errno;
+    sigset_t pending;
+    if (sigpending(&pending) == 0 && sigismember(&pending, SIGPIPE)) {
+        struct timespec zero = { 0, 0 };
+        sigtimedwait(&pipe_set, NULL, &zero);
+    }
+    pthread_sigmask(SIG_SETMASK, &old, NULL);
     c->ssl_err = __real_SSL_get_error(c->ssl, c->ret);
     if (c->ret <= 0 && ERR_peek_error() != 0) {
         /* The reason (a certificate that does not verify, say) would
