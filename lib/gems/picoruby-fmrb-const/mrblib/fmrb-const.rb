@@ -28,8 +28,11 @@ $LOAD_PATH = ["/lib"]
 # (doc/rack_server N5). A gem.json that lists its lib/ (lib_files: the .rb
 # files, relative to lib/) answers for that lib without the file system:
 # a .rb is there when it is listed; a .mrb only when gem.json's mrb_root is
-# the root the gem is in (the .mrb files were made for that place) and the
-# .rb of the same name is listed, and then the .mrb itself is looked at
+# the root the gem is in (the .mrb files were made for that place), its
+# mrb_rite is this VM's bytecode version (RITE_VERSION without "RITE": a
+# .mrb of another version stops the require, and one left from before the
+# firmware changed it must not be read; doc/rack_server N6b) and the .rb of
+# the same name is listed, and then the .mrb itself is looked at
 # once and the answer kept (a missing one falls back to the .rb, as the
 # search did). A gem.json
 # without lib_files, and every other place, asks the file system as before.
@@ -70,8 +73,8 @@ module Kernel
     true
   end
 
-  # [use .mrb, {"a/b.rb" => true, ...}] from a gem.json's lib_files and
-  # mrb_root, or nil when it has no lib_files (or one it cannot read). Read
+  # [use .mrb, {"a/b.rb" => true, ...}] from a gem.json's lib_files,
+  # mrb_root and mrb_rite, or nil when it has no lib_files (or one it cannot read). Read
   # by hand: a JSON parse is slow on a board, and the build may not have one.
   def __fmrb_gem_lib_index(top, json)
     text = File.read(json).to_s
@@ -93,16 +96,21 @@ module Kernel
       return nil unless s.length >= 2 && s.start_with?("\"") && s.end_with?("\"")
       files[s[1, s.length - 2]] = true
     end
-    root = nil
-    k = text.index("\"mrb_root\"")
-    if k
-      a = text.index("\"", text.index(":", k).to_i + 1)
-      b = a ? text.index("\"", a + 1) : nil
-      root = text[a + 1, b - a - 1] if a && b
-    end
-    [root == top, files]
+    rite = Object.const_defined?(:RITE_VERSION) ? RITE_VERSION.to_s : ""
+    use = __fmrb_gem_json_str(text, "mrb_root") == top &&
+          rite.length > 4 && "RITE#{__fmrb_gem_json_str(text, "mrb_rite")}" == rite
+    [use, files]
   rescue StandardError
     nil
+  end
+
+  # The string value of key in a gem.json's text, or nil
+  def __fmrb_gem_json_str(text, key)
+    k = text.index("\"#{key}\"")
+    return nil unless k
+    a = text.index("\"", text.index(":", k).to_i + 1)
+    b = a ? text.index("\"", a + 1) : nil
+    a && b ? text[a + 1, b - a - 1] : nil
   end
 
   # A .mrb of a listed .rb is looked at once; what was seen is kept in the

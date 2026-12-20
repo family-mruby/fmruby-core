@@ -20,19 +20,25 @@
 # The list: the same registry.tsv the store reads for apps, with two kinds
 # of record a store from before them skips (tools/fmrb_sd_gems.rb catalog):
 #
-#   G <TAB> name version licenses needs base sha256 mrb_root
+#   G <TAB> name version licenses needs base sha256 mrb_root mrb_rites
 #   H <TAB> path size sha256        a file of the gem above it
 #
-# A gem's .mrb files name the root they were compiled for (mrb_root): they
-# are fetched only when the gem goes to that root, and the .rb beside them
-# serve elsewhere.
+# A gem's .mrb files come in a set for each bytecode version (mrb_rites,
+# the 4 characters after "RITE" at the head of a .mrb), under
+# mrb/RRRR/lib/ in the list. An install takes the set of this VM's version
+# (RITE_VERSION) into the gem's lib/ and writes that version into its
+# gem.json (mrb_rite), which require checks before it uses them. The .mrb
+# also name the root they were compiled for (mrb_root): they are fetched
+# only when the gem goes to that root. Without a set for both, the gem goes
+# in with its .rb only. A .mrb of a list from before the sets (beside its
+# .rb, of no stated version) is never taken.
 module FmrbGems
   SD_TOP = "/mnt/sd"
   SD_ROOT = "/mnt/sd/lib/ruby/gems"
   HOME_TOP = "/home"
   HOME_ROOT = "/home/lib/ruby/gems"
   MANIFEST = "gem.json"
-  G_FIELDS = %w[name version licenses needs base sha256 mrb_root]
+  G_FIELDS = %w[name version licenses needs base sha256 mrb_root mrb_rites]
   # The board's own storage keeps this much free after an install (the
   # system and the user's files live there too). The estimate counts each
   # file and directory in whole blocks of the filesystem.
@@ -476,18 +482,64 @@ module FmrbGems
     nil
   end
 
-  # The files of g to fetch for root: its .mrb only when they were compiled
-  # for root
+  # This VM's bytecode version ("0400"), or "" where it cannot say
+  def self.rite
+    return "" unless Object.const_defined?(:RITE_VERSION)
+    v = ::RITE_VERSION.to_s
+    v.start_with?("RITE") ? v[4, v.length - 4].to_s : ""
+  end
+
+  # "mrb/RRRR/": the set of .mrb of g that this VM reads in root, or nil
+  def self.mrb_set(g, root)
+    return nil unless g["mrb_root"] == root
+    r = rite
+    return nil if r.empty?
+    return nil unless g["mrb_rites"].to_s.split(",").include?(r)
+    "mrb/#{r}/"
+  end
+
+  # The files of g to fetch for root ({"path", "size", "sha256"}, and "to"
+  # where it goes in the gem when that is not its path): the .rb and the
+  # rest, and the set of .mrb of mrb_set into lib/
   def self.files_for(g, root)
     all = files_of(g)
-    return all if g["mrb_root"] == root
+    set = mrb_set(g, root)
     out = []
     i = 0
     while i < all.size
-      out << all[i] unless all[i]["path"].end_with?(".mrb")
+      f = all[i]
       i += 1
+      p = f["path"]
+      if p.start_with?("mrb/")
+        next unless set && p.start_with?(set) && p.length > set.length
+        out << { "path" => p, "size" => f["size"], "sha256" => f["sha256"], "to" => p[set.length, p.length - set.length] }
+      elsif !p.end_with?(".mrb")
+        out << f
+      end
     end
     out
+  end
+
+  # Whether the list has any .mrb for g (to say an install went without)
+  def self.has_mrb?(g)
+    all = files_of(g)
+    i = 0
+    while i < all.size
+      return true if all[i]["path"].end_with?(".mrb")
+      i += 1
+    end
+    false
+  end
+
+  # gem.json as fetched, with the version of the .mrb put in with it
+  # (mrb_rite, the first key)
+  def self.with_rite(body, r)
+    return body if body.index("\"mrb_rite\"")
+    k = body.index("{")
+    return body unless k
+    head = body[0, k + 1].to_s
+    tail = body[k + 1, body.length - k - 1].to_s
+    "#{head}\n  \"mrb_rite\": \"#{r}\",#{tail}"
   end
 
   # The bytes the entries take in root, every file and directory rounded up
@@ -504,7 +556,7 @@ module FmrbGems
         f = files[j]
         j += 1
         total += (f["size"] + ::FmrbGems::BLOCK - 1) / ::FmrbGems::BLOCK * ::FmrbGems::BLOCK
-        p = f["path"]
+        p = f["to"] || f["path"]
         k = p.rindex("/")
         while k
           p = p[0, k].to_s
@@ -735,8 +787,11 @@ class FmrbGemInstall
     end
     sum = ::FmrbGems.sha256(body)
     return try_again("#{g['name']}: #{f['path']}: the sha256 does not match the list") if sum != f["sha256"]
+    if f["path"] == ::FmrbGems::MANIFEST && ::FmrbGems.mrb_set(g, @root)
+      body = ::FmrbGems.with_rite(body, ::FmrbGems.rite)
+    end
     begin
-      write(g, f["path"], body)
+      write(g, f["to"] || f["path"], body)
     rescue => e
       return give_up("#{g['name']}: #{f['path']}: cannot write (#{e.message})")
     end
@@ -806,7 +861,7 @@ class FmrbGemInstall
     rescue => e
       return give_up("cannot put #{full} in place (#{e.message})")
     end
-    mrb = ::FmrbGems.files_for(g, @root).size == ::FmrbGems.files_of(g).size ? "" : ", without .mrb"
+    mrb = ::FmrbGems.mrb_set(g, @root) || !::FmrbGems.has_mrb?(g) ? "" : ", without .mrb"
     @msgs << "#{full} -> #{::FmrbGems.where(@root)} (#{@files.size} files#{mrb})"
     @files = nil
     @gi += 1
