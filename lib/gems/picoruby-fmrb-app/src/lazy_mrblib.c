@@ -115,7 +115,8 @@ enum {
     G_RACK, G_RACK_LITE,
     G_REGEXP, G_SYMBOL_EXT, G_CLASS_EXT, G_RANGE_EXT,
     G_ENCODING, G_PACK, G_BASE64, G_DIGEST,
-    G_PROC_EXT, G_METHOD, G_TOPLEVEL_EXT, G_ENUM_CHAIN, G_PROC_BINDING, G_STRFTIME, G_CRUBY_COMPAT,
+    G_PROC_EXT, G_METHOD, G_TOPLEVEL_EXT, G_ENUM_CHAIN, G_PROC_BINDING, G_STRFTIME,
+    G_TASK_THREAD, G_TASK_MONITOR, G_CRUBY_COMPAT,
     G_COUNT
 };
 
@@ -129,7 +130,7 @@ static const char *const lazy_gem_names[G_COUNT] = {
     "mruby-regexp", "mruby-symbol-ext", "mruby-class-ext", "mruby-range-ext",
     "mruby-encoding", "mruby-pack", "picoruby-base64", "picoruby-digest",
     "mruby-proc-ext", "mruby-method", "mruby-toplevel-ext", "mruby-enum-chain", "mruby-proc-binding",
-    "mruby-strftime", "picoruby-cruby-compat",
+    "mruby-strftime", "mruby-task-thread", "mruby-task-monitor", "picoruby-cruby-compat",
 };
 
 // 64 bits: the table has more than 32 gems
@@ -139,7 +140,7 @@ typedef uint64_t lazy_mask_t;
 #define CRUBY_GEMS (GEM(G_REGEXP) | GEM(G_SYMBOL_EXT) | GEM(G_CLASS_EXT) | GEM(G_RANGE_EXT) | \
                     GEM(G_ENCODING) | GEM(G_PACK) | GEM(G_BASE64) | GEM(G_DIGEST) | GEM(G_PROC_EXT) | \
                     GEM(G_METHOD) | GEM(G_TOPLEVEL_EXT) | GEM(G_ENUM_CHAIN) | GEM(G_PROC_BINDING) | GEM(G_STRFTIME) | \
-                    GEM(G_CRUBY_COMPAT))
+                    GEM(G_TASK_THREAD) | GEM(G_TASK_MONITOR) | GEM(G_CRUBY_COMPAT))
 
 // The gems a top-level name needs: every gem that defines something under
 // it (Asterism is zenoh's C and asterism's mrblib, Net is net-http's and
@@ -204,6 +205,20 @@ static lazy_mask_t lazy_gems_of(mrb_state *mrb, mrb_sym name)
         return GEM(G_REGEXP);
     case MRB_SYM(Encoding):
         return GEM(G_ENCODING);
+    // CRuby's threads over mruby-task (doc/rack_server N10). Before the compat
+    // gem in the table: its one-thread Mutex, Queue and Monitor are defined
+    // only where these names are not there.
+    case MRB_SYM(Thread):
+    case MRB_SYM(ThreadError):
+    case MRB_SYM(Mutex):
+    case MRB_SYM(ConditionVariable):
+    case MRB_SYM(Queue):
+    case MRB_SYM(SizedQueue):
+    case MRB_SYM(ClosedQueueError):
+        return GEM(G_TASK_THREAD);
+    case MRB_SYM(Monitor):
+    case MRB_SYM(MonitorMixin):
+        return GEM(G_TASK_THREAD) | GEM(G_TASK_MONITOR);
     // what CRuby's libraries need of the VM (doc/rack_server N3): asked for
     // by name before the first file of the board's gems loads
     // (picoruby-fmrb-const). Regexp first: the compat gem reopens it. Not

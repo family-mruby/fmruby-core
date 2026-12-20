@@ -478,21 +478,194 @@ if Object.const_defined?(:TCPSocket) && TCPSocket.method_defined?(:readpartial) 
   end
 end
 
+# A turn of a wait (IO.select, a socket's read): where the VM has CRuby's
+# threads over mruby-task (mruby-task-thread) and the caller runs on a task
+# that can be parked, the task sleeps and the other threads run meanwhile;
+# elsewhere the whole VM waits (Machine.delay_ms), as before.
+module CRubyCompat
+  WAIT_TURN_MS = 10
+
+  # whether a wait here can let the other threads run: on a task, not under
+  # a C function, and some thread besides the main one was made
+  def self.threads_wait?
+    return false unless Object.const_defined?(:Thread) && Thread.respond_to?(:__parkable?)
+    return false unless Thread.respond_to?(:__by_task) && Thread.__by_task.size > 1
+
+    Thread.__on_task? && Thread.__parkable?
+  end
+
+  def self.wait_turn(ms = WAIT_TURN_MS)
+    if threads_wait?
+      sleep_ms(ms)
+    elsif Object.const_defined?(:Machine) && Machine.respond_to?(:delay_ms)
+      Machine.delay_ms(ms)
+    end
+  end
+end
+
+# Reading a socket without holding the VM (doc/rack_server N10). The VM's
+# readpartial (TCP and TLS) blocks in C until data comes, and every task of
+# the VM with it; where threads are running (CRubyCompat.threads_wait?) the
+# read asks read_nonblock and waits a turn while nothing is there, up to the
+# socket's own timeout (TCPSocket.timeout_ms), after which the blocking read
+# decides. IO.select may have read one byte ahead to tell an ended
+# connection from a quiet one (it says readable at the end, as CRuby's
+# does): that byte is handed out first. read(n) and gets are made of
+# readpartial, as CRuby's are of the same reads.
+if Object.const_defined?(:TCPSocket) && TCPSocket.method_defined?(:read_nonblock) &&
+   !CRubyCompat.const_defined?(:SocketWait)
+  module CRubyCompat
+    module SocketWait
+      def readpartial(maxlen, outbuf = nil)
+        s = __compat_take(maxlen)
+        unless s
+          raise EOFError, "end of file reached" if @__compat_eof
+
+          if CRubyCompat.threads_wait?
+            sec = (TCPSocket.respond_to?(:timeout_ms) ? TCPSocket.timeout_ms : 10_000) / 1000.0
+            limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + sec
+            while (s = super_nonblock(maxlen)).nil?
+              break if closed? || Process.clock_gettime(Process::CLOCK_MONOTONIC) >= limit
+
+              CRubyCompat.wait_turn
+            end
+          end
+          s ||= super(maxlen)
+        end
+        outbuf ? outbuf.replace(s) : s
+      end
+
+      def read_nonblock(maxlen, outbuf = nil, exception: true)
+        s = __compat_take(maxlen)
+        unless s
+          raise EOFError, "end of file reached" if @__compat_eof
+
+          s = super_nonblock(maxlen)
+          return(exception ? nil : :wait_readable) if s.nil?
+        end
+        outbuf ? outbuf.replace(s) : s
+      end
+
+      def ready?
+        return true if @__compat_unread || @__compat_eof
+
+        super
+      end
+
+      # read(length = nil, outbuf = nil): length bytes, fewer at the end, nil
+      # when the connection had already ended; without length, all of it
+      def read(length = nil, outbuf = nil)
+        out = String.new
+        if length.nil?
+          begin
+            out << readpartial(4096) while true
+          rescue EOFError
+            nil
+          end
+          return outbuf ? outbuf.replace(out) : out
+        end
+        raise ArgumentError, "negative length #{length} given" if length < 0
+
+        begin
+          out << readpartial(length - out.bytesize) while out.bytesize < length
+        rescue EOFError
+          nil
+        end
+        return nil if out.empty? && length > 0
+
+        outbuf ? outbuf.replace(out) : out
+      end
+
+      def gets(sep = "\n", limit = nil, chomp: false)
+        if sep.is_a?(Integer)
+          limit = sep
+          sep = "\n"
+        end
+        line = String.new
+        begin
+          while true
+            line << readpartial(1)
+            break if sep && line.end_with?(sep)
+            break if limit && line.bytesize >= limit
+          end
+        rescue EOFError
+          nil
+        end
+        return nil if line.empty?
+
+        chomp && sep ? line.chomp(sep) : line
+      end
+
+      # For IO.select: data is there, or the connection has ended (a byte is
+      # read ahead to tell; EOF is kept and answered by the next read)
+      def __compat_readable?
+        return true if @__compat_unread || @__compat_eof
+
+        begin
+          s = super_nonblock(1)
+        rescue EOFError
+          @__compat_eof = true
+          return true
+        end
+        return false if s.nil?
+
+        @__compat_unread = s
+        true
+      end
+
+      private
+
+      def super_nonblock(maxlen)
+        __compat_read_nonblock(maxlen)
+      end
+
+      def __compat_take(maxlen)
+        buf = @__compat_unread
+        return nil unless buf
+
+        if buf.bytesize <= maxlen
+          @__compat_unread = nil
+          return buf
+        end
+        @__compat_unread = buf.byteslice(maxlen, buf.bytesize - maxlen)
+        buf.byteslice(0, maxlen)
+      end
+    end
+  end
+
+  [TCPSocket, (Object.const_defined?(:SSLSocket) ? SSLSocket : nil)].each do |k|
+    next unless k && k.method_defined?(:read_nonblock)
+
+    k.class_eval do
+      alias_method :__compat_read_nonblock, :read_nonblock
+      private :__compat_read_nonblock
+      prepend CRubyCompat::SocketWait
+    end
+  end
+end
+
 # IO.select(readers, writers, errors, timeout): a reader is ready when it
-# says ready? (sockets) or cannot say (a file always is); writers are always
-# ready. While none is, it waits 10 ms at a time up to timeout (seconds;
-# nil waits on). The VM has one task per app, so a wait holds the app.
+# has data or has ended (a socket, above), says ready? or cannot say (a file
+# always is); writers are always ready. While none is, it waits a turn
+# (CRubyCompat.wait_turn: the other threads run, if there are any) up to
+# timeout (seconds; nil waits on).
 if Object.const_defined?(:Machine) && Machine.respond_to?(:delay_ms) && !IO.respond_to?(:select)
   class IO
     def self.select(readers, writers = nil, _errors = nil, timeout = nil)
       limit = timeout ? Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout : nil
       w = writers || []
       while true
-        r = (readers || []).select { |io| !io.respond_to?(:ready?) || io.ready? }
+        r = (readers || []).select do |io|
+          if io.respond_to?(:__compat_readable?)
+            io.__compat_readable?
+          else
+            !io.respond_to?(:ready?) || io.ready?
+          end
+        end
         return [r, w, []] unless r.empty? && w.empty?
         return nil if limit && Process.clock_gettime(Process::CLOCK_MONOTONIC) >= limit
 
-        Machine.delay_ms(10)
+        CRubyCompat.wait_turn
       end
     end
   end

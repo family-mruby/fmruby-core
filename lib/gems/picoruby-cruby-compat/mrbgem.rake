@@ -10,7 +10,8 @@ MRuby::Gem::Specification.new('picoruby-cruby-compat') do |spec|
                      'Thread.current and its variables, Queue and SizedQueue, Monitor and MonitorMixin, Gem::Version, ' \
                      'RbConfig, OpenSSL::HMAC and Digest, the names of Socket, Etc and Timeout, String#encode, at_exit, ' \
                      'File.stat, IO#readpartial and IO.copy_stream, File#getbyte and IO#putc, ' \
-                     "TCPSocket.new with CRuby 3's arguments, a socket's getbyte and IO.select over ready?. " \
+                     "TCPSocket.new with CRuby 3's arguments, a socket's getbyte, read and gets, IO.select that sees an ended " \
+                     'connection, and socket reads and IO.select that let the threads of mruby-task-thread run while they wait. ' \
                      'Each is defined only where the VM does not have it already.'
 
   spec.add_conflict 'picoruby-mrubyc'

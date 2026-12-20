@@ -775,6 +775,13 @@ class FmrbApp
     end
   end
 
+  # A slice of the wait has passed while the app has threads that can go on
+  # (ports/esp32/app.c spin_threads_live): give them their turn, then _spin
+  # goes on with the same wait.
+  def _spin_yield(_arg)
+    Task.pass
+  end
+
   # A resize message: _spin has set @window_width / @window_height (and
   # @_fullscreen when the mode changed). The area the app owns and its drawing
   # origin follow the new shape (_layout_user_area, the one place they are

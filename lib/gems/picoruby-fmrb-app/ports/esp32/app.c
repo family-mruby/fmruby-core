@@ -569,6 +569,43 @@ app_control_call(mrb_state *mrb, mrb_value self, fmrb_app_task_context_t *ctx,
 // passing a negative timeout. nil: the wait is over (its time is up, or a
 // callback asked for it with request_early_update). FmrbApp#_spin_wait is
 // the loop.
+// While an app has threads (CRuby's Thread over mruby-task, doc/rack_server
+// N10) that can go on by themselves, the wait below is cut into slices of
+// this many milliseconds and the main task gives way between them
+// (FmrbApp#_spin_yield): the whole VM waits in fmrb_msg_receive, so without
+// it a thread would run only once a frame. Nothing changes for an app
+// without threads: its own Tasks (the shell's) keep the frame's turn.
+#define SPIN_THREAD_SLICE_MS 10
+
+// Whether the app made threads (mruby-task-thread keeps them by task in
+// Thread's @by_task, the main thread among them) and one of the VM's other
+// tasks can go on without another's help: ready, or waiting for a time (a
+// sleep, a timed wait on a queue). Read as the VM is: no state of its own.
+static mrb_bool spin_threads_live(mrb_state *mrb)
+{
+    mrb_value obj = mrb_obj_value(mrb->object_class);
+    mrb_sym thread_sym = mrb_intern_lit(mrb, "Thread");
+    if (!mrb_const_defined_at(mrb, obj, thread_sym)) return FALSE;
+    mrb_value th = mrb_const_get(mrb, obj, thread_sym);
+    if (!mrb_class_p(th)) return FALSE;
+    mrb_value by_task = mrb_iv_get(mrb, th, mrb_intern_lit(mrb, "@by_task"));
+    if (!mrb_hash_p(by_task) || mrb_hash_size(mrb, by_task) < 2) return FALSE;
+    mrb_bool live = FALSE;
+    mrb_task_excl_enter(mrb);
+    for (mrb_task *t = mrb->task.queues[MRB_TASK_QUEUE_READY]; t && !live; t = t->next) {
+        if (t->status != MRB_TASK_STATUS_RUNNING) live = TRUE;
+    }
+    for (mrb_task *t = mrb->task.queues[MRB_TASK_QUEUE_WAITING]; t && !live; t = t->next) {
+        if (t->reason == MRB_TASK_REASON_SLEEP) {
+            live = TRUE;
+        } else if (t->reason == MRB_TASK_REASON_QUEUE) {
+            live = (t->wait.queue.wakeup_tick != UINT32_MAX);
+        }
+    }
+    mrb_task_excl_exit(mrb);
+    return live;
+}
+
 static mrb_value mrb_fmrb_app_spin(mrb_state *mrb, mrb_value self)
 {
     fmrb_app_task_context_t* ctx = fmrb_current();
@@ -638,10 +675,20 @@ static mrb_value mrb_fmrb_app_spin(mrb_state *mrb, mrb_value self)
 
         // fmrb_msg_receive takes milliseconds (it applies FMRB_MS_TO_TICKS
         // internally), so the tick deadline has to be converted back.
+        uint32_t wait_ms = FMRB_TICKS_TO_MS(remaining_ticks);
+        mrb_bool sliced = FALSE;
+        if (wait_ms > SPIN_THREAD_SLICE_MS && spin_threads_live(mrb)) {
+            wait_ms = SPIN_THREAD_SLICE_MS;
+            sliced = TRUE;
+        }
         fmrb_msg_t msg;
-        fmrb_err_t ret = fmrb_msg_receive(ctx->app_id, &msg,
-                                          FMRB_TICKS_TO_MS(remaining_ticks));
+        fmrb_err_t ret = fmrb_msg_receive(ctx->app_id, &msg, wait_ms);
         if (ret == FMRB_ERR_TIMEOUT) {
+            if (sliced) {
+                // The rest of this wait is in the ivars: _spin(-1) goes on
+                // with it after the threads had their turn.
+                return mrb_symbol_value(mrb_intern_lit(mrb, "_spin_yield"));
+            }
             break;
         }
         if (ret != FMRB_OK) {
