@@ -114,6 +114,19 @@ class BootLogTest < Minitest::Test
     assert_equal ["M1|wifi_rd internal 210,636 (-2,000, tolerance 1,024)"], bad[:fails]
   end
 
+  def test_unsteady_steps_are_not_compared_for_internal_ram
+    steps = <<~LOG
+      [  5.000] I (09:00:02.100) fmrb_alloc: M1|spawn:system_desktop|internal=%d|largest=%d|psram=12392060
+      [  5.001] I (09:00:02.200) fmrb_alloc: M1|debugd|internal=%d|largest=%d|psram=12392060
+    LOG
+    base = BL.parse(boot(extra: format(steps, 341_880, 303_104, 368_008, 327_680)))
+    cur = BL.parse(boot(extra: format(steps, 314_744, 278_528, 314_736, 278_528)))
+    assert_empty BL.compare(cur, base)[:fails]
+    refute(BL.flat(cur).any? { |k, _, _| k.start_with?("M1|debugd internal") })
+    gone = BL.parse(boot)
+    assert_includes BL.compare(gone, base)[:fails], "M1|debugd missing"
+  end
+
   def test_more_ram_is_moved_not_failed
     c = BL.compare(BL.parse(boot(internal: 212_636 + 5000)), BL.parse(boot))
     assert_empty c[:fails]

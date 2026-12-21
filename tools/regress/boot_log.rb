@@ -64,6 +64,17 @@ module Regress
       "stack_free" => { factor: 2, unit: 128, floor: 256 }
     }.freeze
 
+    # M1| steps whose internal RAM and largest block depend on which of two
+    # tasks allocates first: the boot task takes the "debugd" snapshot right
+    # after starting debugd while the kernel task spawns the desktop, whose
+    # spawn snapshot is taken in the kernel. Since 3.6.0 either can land
+    # first, and the two numbers move by tens of KB from boot to boot on
+    # one firmware (a P4-Nano: debugd 314,7xx or 368,0xx, the desktop's
+    # spawn 314,7xx to 349,3xx). They are checked for being there (and
+    # psram), not for internal / largest; the steps after them (BLE, WiFi)
+    # see the sum and stay compared.
+    UNSTEADY_M1 = %w[debugd spawn:system_desktop].freeze
+
     # The parts of a result that are numbers of one boot (the baseline
     # candidate of a calibration takes their medians).
     MEASURED = %w[m1 iram_free psram_free tasks pools boot_seconds].freeze
@@ -74,8 +85,10 @@ module Regress
     def flat(res)
       out = []
       res["m1"].each do |label, v|
-        out << ["M1|#{label} internal", v["internal"], "m1_internal"]
-        out << ["M1|#{label} largest", v["largest"], "m1_largest"]
+        unless UNSTEADY_M1.include?(label)
+          out << ["M1|#{label} internal", v["internal"], "m1_internal"]
+          out << ["M1|#{label} largest", v["largest"], "m1_largest"]
+        end
         out << ["M1|#{label} psram", v["psram"], "m1_psram"]
       end
       out << ["IRAM free", res["iram_free"], "iram_free"]
@@ -218,8 +231,10 @@ module Regress
           fails << "M1|#{label} missing"
           next
         end
-        check.call("M1|#{label} internal", c["internal"], b["internal"], tol["m1_internal"])
-        check.call("M1|#{label} largest", c["largest"], b["largest"], tol["m1_largest"])
+        unless UNSTEADY_M1.include?(label)
+          check.call("M1|#{label} internal", c["internal"], b["internal"], tol["m1_internal"])
+          check.call("M1|#{label} largest", c["largest"], b["largest"], tol["m1_largest"])
+        end
         check.call("M1|#{label} psram", c["psram"], b["psram"], tol["m1_psram"])
       end
       new_steps = cur["m1"].keys - base["m1"].keys

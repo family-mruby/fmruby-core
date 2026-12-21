@@ -232,6 +232,7 @@ boot: naryav4 vs baseline 2.1.0-847-g802b16a3-dirty, ok (0.6 min: capture 36s; n
 ```
 
 - **落ちるもの**: crash マーカーが 1 つでもある、取っている間に 2 回以上起動した (勝手にリブートした)、`Boot complete`・周期ダンプ・`M1|` が無い、基準にある `M1|` の段やタスクが無い、基準より悪い向き (空きが減る) に幅を超えた数。幅は M1| の internal 1 KB・largest 8 KB・psram 16 KB、IRAM free 1 KB、stack の空き 384 B (同じファームで 5 回起動した揺れの 2 倍ほど。根拠は `report/rg4.md`)。基準の json の `tolerance` で変えられる。
+- `M1|debugd` と `M1|spawn:system_desktop` は、段があることと psram だけを比べ、internal・largest は比べない (calibrate の揺れにも数えない)。起動のタスクが debugd を始めるのと、カーネルのタスクがデスクトップを起こすのが同時に進み、どちらの確保が先に入るかが起動ごとに変わるため (3.6.0 から。同じファームで数十 KB 動く)。後の段 (BLE・WiFi) は両方を足した後なので今までどおり比べる。決まりは `tools/regress/boot_log.rb` の `UNSTEADY_M1`。
 - よい向きに幅を超えた数と、基準に無い新しい `M1|` の段は `moved` の行に出るだけ (落ちない)。VM プールは表に出すだけで比べない (カーネルは自分の GC の都合で動く)。
 - 基準があるのは P4-Nano (NARYAv4) と CoreP4X (2026-12-10、5 回の calibrate) など、基準の json の `boards` にある端末。ほかの端末は、つないだときに `rake regress:boot:calibrate BOARD=<端末>` で基準と幅を取る (8.1)。端末を足すときは targets.rb の行に `serial:` (VID:PID・リセットのしかた・ボーレート) を書く。
 - 幅は基準の json の `tolerance` が既定で、端末ごとの `boards.<端末>.tolerance` があればそれが勝つ (calibrate の APPLY=1 が書く。`regress:boot:update` は端末の幅を残す)。
