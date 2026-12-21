@@ -1,4 +1,9 @@
-# ヘッドレス Family mruby (ESP32-S3、AtomS3R)
+# Mini: デスクトップなしの単一アプリ構成 (ESP32-S3、AtomS3R・StickS3・StopWatch)
+
+> 呼び方 (2026-12-21 ユーザと決めた): この群は **Mini** と呼ぶ (コードの `FMRB_HW_FAMILY_MINI` と同じ)。Retro・Modern と並ぶ
+> 3 つ目の群で、画面はあってよい。デスクトップ・Window・ランチャーを起こさず、`boot_mode = "app"` の 1 本のアプリだけを動かす。
+> 「ヘッドレス」は画面がまったく無い機械に取っておく。以下の本文の「ヘッドレス」は、書いた当時の呼び方で Mini のこと。
+> ディレクトリ名 (doc/headless_s3) は参照が多いので変えない。
 
 > 状態: 進行中 (H3・M3s・S1 まで完了) | 更新: 2026-11-25 | 画面と操作卓を持たない市販の小型機 (最初は M5Stack AtomS3R) を、単一のアプリだけを動かす Family mruby として Asterism の網に参加させる。開発は WiFi 越し (遠隔のファイル転送・起動) と Asterism の system オブジェクト
 
