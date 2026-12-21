@@ -14,6 +14,7 @@
 | `rake regress:transfer:quick` | 1 分 (ネイティブ版のビルドがあれば) | Asterism のファイル転送 | Asterism・転送・ネイティブ版の網 |
 | `rake regress:transfer:install` | 20 秒 (ネイティブ版のビルドがあれば) | Asterism で届いたアプリのインストール (doc/wasm_apps W6) | 転送のアプリの種類 `app`・`app_package.rb`・確認の Window・ランチャーの読み直し・wasm の import の照合 |
 | `rake regress:boot BOARD=.. FLASH=0` | 40 秒 | 実機の起動 | 実機がつながっているとき |
+| `rake regress:underrun BOARD=..` | 5〜6 分 | Modern の実機の画面の走査のアンダーラン (8.3) | 表示の側の DMA・PPA の仕事を変えたとき |
 | `rake regress:screens ONLY=web` | 2 分ほど (ブラウザ版のビルドがあれば) | ブラウザ版が上がる・動く | wasm・ブラウザ版だけの変更 |
 | `rake regress:live` | 2.5 分 (full の中では 1 分) | 入力・音・ゲームホスト・歩数・MIDI | 入力・音・Asterism の相手 |
 | `rake regress:run` | 5.5 分ほど (見込み。2026-11-16 にアプリを 4 つから 9 つ (Retro は 8 つ) に増やした。変更前の木と比べるなら 2 倍) | sim の VM プール | アプリの起動・基底・Ruby の常駐物 |
@@ -287,6 +288,28 @@ ruby ../tools/fmrb_rd_fs.rb <IP> df                                    # 空き 
   すぐ使える。
 - `rake regress:checkpoint BOARD=` (12 章) は自分で要るものだけを送り、終わりに消す (元から無かったものは消える)。
 - `rake regress:boot` は試験のアプリを使わない。
+
+### 8.3 画面の走査のアンダーラン (rake regress:underrun)
+
+Modern の端末は、PSRAM が忙しすぎて画面の走査 (scan-out) の DMA が間に合わないと、esp_lcd が
+`can't fetch data from external memory fast enough, underrun happens` を出し、画面にも出る (P4-Nano では HDMI の
+ブリッジがそのこまの残りを青く塗る)。表示の側の DMA の仕事 (PPA の塗り・写し、doc/line_batch_3d D1) を変えたときは、
+その端末ごとにこれを数える。どれだけ忙しくなるかは端末 (パネル・ブリッジ・PSRAM・クロック) で違う。
+
+```
+rake regress:underrun BOARD=naryav4 TAG=<ビルドの名前>          # 待機 60 秒 + 線の probe を 2 回ずつ (5〜6 分)
+rake regress:underrun BOARD=tab5 RUNS=3 IDLE=30 MAX=0
+```
+
+- 焼かない。端末にあるファームのまま。開発のビルドの遠隔操作 (`/app/*`・`/fs/*`) を使う。IP は `BOARD_IP=` か
+  記録の `Connected, ip=` から。
+- 記録は、USB ホスト PC のローカルの端末ならそこの常設の capture を ssh で追う (`BUSID=` で選ぶ)。この PC のポートの
+  端末は MCP の serial_start の記録 (`~/.fmrb_mcp/current.log`、`BOARD_LOG=` で別のもの) を読む。ポートは開かない。
+- 試験のアプリ `line_batch_probe` を、端末のふつうの全画面と fullscreen_hires の写しで `RUNS` 回ずつ動かし、
+  アンダーランを probe の場面 (線 0・50・150・300 本、mixed ほか) ごとと「外」(待機・アプリの開け閉め) に分けて数える。
+  probe は左上に場面とタグ (`TAG=`) を描くので、画面を見ている人が何が出ていたかを言える。送ったファイルは終わりに消す。
+- 結果は `tmp/regress/underrun/<端末>.json` と `.log`。合計が `MAX=` (既定 0) を超えたら失敗。
+- 2026-12-21 の時点で、P4-Nano と Tab5 は develop で全場面 0 件 (doc/line_batch_3d/report/d1.md)。
 
 ## 9. 起動と動作の確認 (rake regress:screens)
 

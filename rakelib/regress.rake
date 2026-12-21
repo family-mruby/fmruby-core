@@ -431,6 +431,19 @@ end
 # The boot log of a connected board against test/regress/boot_baseline.json
 # (tools/regress/boot.rb, doc/regression/usage.md chapter 8). Needs the board
 # and its serial port, so it is in neither rake regress nor rake regress:full.
+# The panel's scan-out underruns of a connected Modern board while the line
+# probe draws, per probe scene (tools/regress/underrun.rb, doc/regression/
+# usage.md chapter 8). Board only, on the firmware it has, so in neither rake
+# regress nor rake regress:full.
+REGRESS_UNDERRUN = File.join(ROOT_DIR, "tools", "regress", "underrun.rb")
+
+namespace :regress do
+  desc "Scan-out underruns of a connected Modern board while the line probe draws, per scene (BOARD=<name>, RUNS=2, IDLE=60, TAG=<build>, MAX=0, BOARD_IP=, BOARD_LOG=, BUSID=)"
+  task :underrun do
+    abort "regress:underrun: failed" unless system(Gem.ruby, REGRESS_UNDERRUN)
+  end
+end
+
 REGRESS_BOOT = File.join(ROOT_DIR, "tools", "regress", "boot.rb")
 
 def regress_boot_args

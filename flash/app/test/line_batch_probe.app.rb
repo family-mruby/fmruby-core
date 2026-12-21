@@ -22,6 +22,7 @@ class LineBatchProbeApp < FmrbApp
   LINES = [0, 50, 150, 300]
   WAITS = [[1, 0], [10, 0], [23, 0], [33, 0], [23, 10], [5, 10]]
   TABLE = 300
+  TAG_FILE = "/app/test/line_batch_probe.tag"
 
   def on_create
     @w = user_area_width
@@ -58,7 +59,11 @@ class LineBatchProbeApp < FmrbApp
     @sw_in = 0
     @sw_out = 0
     @t_prev = 0
-    Log.info("lb3d: start #{@w}x#{@h}")
+    # A tag for the build under test (any short text in TAG_FILE), shown in
+    # the label so whoever watches the screen can say what was on it.
+    @tag = ""
+    @tag = File.read(TAG_FILE).to_s.strip if File.exist?(TAG_FILE)
+    Log.info("lb3d: start #{@w}x#{@h} tag=#{@tag}")
   end
 
   # Times the wait the framework does between two on_update calls.
@@ -116,6 +121,14 @@ class LineBatchProbeApp < FmrbApp
     end
   end
 
+  # Large text in the top left corner: the scene, its line count, the canvas
+  # size and the build tag.
+  def label(text)
+    @gfx.set_text_size(2)
+    @gfx.draw_text(4, 4, text, 0xFC)
+    @gfx.set_text_size(1)
+  end
+
   def busy(ms)
     t = FmrbApp.uptime_us + ms * 1000
     while FmrbApp.uptime_us < t
@@ -168,13 +181,16 @@ class LineBatchProbeApp < FmrbApp
       t1 = FmrbApp.uptime_us
       lines(a)
       t2 = FmrbApp.uptime_us
+      label("#{kind} #{a} #{@w}x#{@h} #{@tag}")
+      # The label is not part of the measured lines or present
+      t2b = FmrbApp.uptime_us
       @gfx.present
       t3 = FmrbApp.uptime_us
       @t3 = t3
       if @frame > 0
         add(:clear, t1 - t0)
         add(:lines, t2 - t1)
-        add(:present, t3 - t2)
+        add(:present, t3 - t2b)
       end
       wait = kind == :mixed ? b : 30
     when :ruby
