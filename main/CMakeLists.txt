@@ -157,6 +157,29 @@ if(NOT IDF_TARGET STREQUAL "linux" AND "$ENV{FMRB_EDITOR}" STREQUAL "0")
          ${CMAKE_CURRENT_LIST_DIR}/ruby/default_app/editor.app.rb)
 endif()
 
+# The desktop (system_desktop) and the App Store (default/appstore) are not
+# in an ESP32 firmware built with FMRB_DESKTOP=0 / FMRB_APPSTORE=0 (the Mini
+# boards' defaults, the Rakefile's MINI_BUILD_DEFAULTS;
+# doc/headless_s3/report/ms3.md): no bytecode here (nor the Spinel desktop
+# below), and FMRB_NO_DESKTOP / FMRB_NO_APPSTORE take their entries out of
+# the spawner's table, which then refuses the names (fmrb_app_spawner.c).
+# Without the desktop the kernel boots startup_app alone whatever boot_mode
+# says (fmrb_kernel.c). The Linux simulation always has both.
+set(FMRB_NO_DESKTOP OFF)
+if(NOT IDF_TARGET STREQUAL "linux" AND "$ENV{FMRB_DESKTOP}" STREQUAL "0")
+    set(FMRB_NO_DESKTOP ON)
+    list(REMOVE_ITEM KERNEL_RUBY_FILES
+         ${CMAKE_CURRENT_LIST_DIR}/ruby/kernel/system_desktop.app.rb)
+    message(STATUS "FMRB_DESKTOP=0: no desktop in this build (boot_mode is always \"app\")")
+endif()
+set(FMRB_NO_APPSTORE OFF)
+if(NOT IDF_TARGET STREQUAL "linux" AND "$ENV{FMRB_APPSTORE}" STREQUAL "0")
+    set(FMRB_NO_APPSTORE ON)
+    list(REMOVE_ITEM DEFAULT_APP_RUBY_FILES
+         ${CMAKE_CURRENT_LIST_DIR}/ruby/default_app/appstore.app.rb)
+    message(STATUS "FMRB_APPSTORE=0: no App Store in this build")
+endif()
+
 # The transfer app (default/transfer, doc/release_3_1 R3) talks over
 # Asterism, which an ESP32-S3 has only when built with FMRB_ASTERISM=1 (the
 # S3 boards' default; the Rakefile): elsewhere on the S3 it is left out --
@@ -208,6 +231,9 @@ endif()
 set(FMRB_APP_ENGINE_EDITOR "$ENV{FMRB_APP_ENGINE_EDITOR}")
 if(NOT FMRB_APP_ENGINE_EDITOR)
     set(FMRB_APP_ENGINE_EDITOR "mruby")
+endif()
+if(FMRB_NO_DESKTOP)
+    set(FMRB_APP_ENGINE_DESKTOP "none")
 endif()
 if(FMRB_NO_EDITOR)
     if(FMRB_APP_ENGINE_EDITOR STREQUAL "spinel")
@@ -891,6 +917,12 @@ if(FMRB_NO_OTHER_LANGS)
 endif()
 if(FMRB_NO_EDITOR)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_NO_EDITOR)
+endif()
+if(FMRB_NO_DESKTOP)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_NO_DESKTOP)
+endif()
+if(FMRB_NO_APPSTORE)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_NO_APPSTORE)
 endif()
 
 # Editor app engine: the same wiring again for the Spinel-compiled editor

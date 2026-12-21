@@ -18,3 +18,16 @@ fmrb_add_hw_defines()
 if("$ENV{FMRB_APP_ENGINE_DESKTOP}" STREQUAL "spinel")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_APP_ENGINE_DESKTOP_SPINEL)
 endif()
+# A firmware without the desktop or the editor (FMRB_DESKTOP=0, FMRB_EDITOR=0:
+# the Mini boards' defaults) never hands out the desktop's two pools or the
+# editor's document arena, so fmrb_mem_config.h keeps them at a token size
+# (doc/headless_s3/report/ms3.md). Read from the same variables as
+# main/CMakeLists.txt; the sizes are used in this component only.
+if(NOT IDF_TARGET STREQUAL "linux")
+    if("$ENV{FMRB_DESKTOP}" STREQUAL "0")
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_NO_DESKTOP)
+    endif()
+    if("$ENV{FMRB_EDITOR}" STREQUAL "0")
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_NO_EDITOR)
+    endif()
+endif()

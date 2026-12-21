@@ -47,7 +47,8 @@ endif()
 project(fmruby-core)
 
 # Generate storage image data directory (ESP32 only).
-# The image is built from a staged copy of flash/, not flash/ itself, so
+# The image is built from a staged copy of flash/ (its files that git tracks
+# or rake setup generates, cmake/storage_copy_list.cmake), not flash/ itself, so
 # runtime artifacts never ship: the Linux sim and past boots write caches
 # (e.g. var/cache/launcher_index) into the working tree, and imaging flash/
 # directly baked a stale dev cache into every locally flashed board. The
@@ -96,7 +97,16 @@ if(NOT IDF_TARGET STREQUAL "linux")
                 -DFMRB_HW_TARGET=${FMRB_HW_TARGET}
                 -P ${CMAKE_SOURCE_DIR}/cmake/check_storage_inputs.cmake
         COMMAND ${CMAKE_COMMAND} -E rm -rf ${STORAGE_STAGING}
-        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/flash ${STORAGE_STAGING}
+        # Of flash/, only what git tracks and rake setup generates
+        # (build/fmrb_storage_files.txt, written by rake build:esp32 on the
+        # host): the checkout's own files outside git -- the sim's /home,
+        # store apps in /app/usr, flash/cache, flash/data -- never ship
+        # (doc/headless_s3/report/ms3.md).
+        COMMAND ${CMAKE_COMMAND}
+                -DSRC=${CMAKE_SOURCE_DIR}/flash
+                -DDST=${STORAGE_STAGING}
+                -DLIST=${CMAKE_BINARY_DIR}/fmrb_storage_files.txt
+                -P ${CMAKE_SOURCE_DIR}/cmake/storage_copy_list.cmake
         ${FMRB_ETC_GEN_RM}
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${FMRB_ETC_GEN} ${STORAGE_STAGING}/etc
         ${STORAGE_LOCAL_OVERLAY_CMD}

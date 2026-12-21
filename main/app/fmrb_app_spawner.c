@@ -20,7 +20,12 @@
 static const char *TAG = "fmrb_default_apps";
 
 // External irep declarations (compiled by picorbc)
+#ifndef FMRB_NO_DESKTOP
+// Not in a build with FMRB_DESKTOP=0 (the Mini boards, main/CMakeLists.txt):
+// the table below has no desktop entry then, and the kernel boots the
+// startup_app alone (fmrb_kernel.c).
 extern const uint8_t system_desktop_irep[];
+#endif
 extern const uint8_t shell_irep[];
 #ifndef FMRB_NO_EDITOR
 // Not in a build with FMRB_EDITOR=0 (main/CMakeLists.txt): the table below
@@ -30,7 +35,10 @@ extern const uint8_t editor_irep[];
 extern const uint8_t logviewer_irep[];
 extern const uint8_t monitor_irep[];
 extern const uint8_t inspector_irep[];
+#ifndef FMRB_NO_APPSTORE
+// Not in a build with FMRB_APPSTORE=0 (the Mini boards): no store entry.
 extern const uint8_t appstore_irep[];
+#endif
 extern const uint8_t wifi_irep[];
 #ifndef FMRB_NO_TRANSFER_APP
 extern const uint8_t transfer_irep[];
@@ -171,6 +179,7 @@ typedef struct {
 } builtin_app_entry_t;
 
 static const builtin_app_entry_t builtin_app_table[] = {
+#ifndef FMRB_NO_DESKTOP
     { "system/desktop", {
         .app_id = PROC_ID_SYSTEM_APP,
         .type = APP_TYPE_SYSTEM_APP,
@@ -195,6 +204,7 @@ static const builtin_app_entry_t builtin_app_table[] = {
         .window_pos_y = 0,
         .rounded_corners = true
     }},
+#endif /* FMRB_NO_DESKTOP */
     { "default/shell", {
         .app_id = -1,
         .type = APP_TYPE_USER_APP,
@@ -395,6 +405,7 @@ static const builtin_app_entry_t builtin_app_table[] = {
      * partition and no compiler at all.
      *
      * Window figures are the ones its .app.toml carried. */
+#ifndef FMRB_NO_APPSTORE
     { "default/appstore", {
         .app_id = -1,
         .type = APP_TYPE_USER_APP,
@@ -416,6 +427,7 @@ static const builtin_app_entry_t builtin_app_table[] = {
         .min_window_height = 150,
         .rounded_corners = true
     }},
+#endif /* FMRB_NO_APPSTORE */
     /* The Wi-Fi window (doc/wifi_settings): the PC settings window's Wi-Fi
      * page, opened from the desktop's Network dialog on the devices. The
      * PC's own window is the same size (native/backend/native_settings.c),
@@ -1231,6 +1243,22 @@ fmrb_err_t fmrb_app_spawn_app(const char* app_name, int32_t* out_pid)
     // something other machines have, this one was built without.
     if (strcmp(app_name, "default/editor") == 0 || strcmp(app_name, "default/editor_fs") == 0) {
         FMRB_LOGW(TAG, "%s: the editor is not in this build (FMRB_EDITOR=0)", app_name);
+        return FMRB_ERR_NOT_SUPPORTED;
+    }
+#endif
+#ifdef FMRB_NO_DESKTOP
+    // Likewise the desktop (FMRB_DESKTOP=0, the Mini boards): they boot one
+    // app (boot_mode = "app"), and nothing on them asks for the desktop.
+    if (strcmp(app_name, "system/desktop") == 0) {
+        FMRB_LOGW(TAG, "%s: the desktop is not in this build (FMRB_DESKTOP=0)", app_name);
+        return FMRB_ERR_NOT_SUPPORTED;
+    }
+#endif
+#ifdef FMRB_NO_APPSTORE
+    // And the App Store (FMRB_APPSTORE=0): apps reach a Mini board from a PC
+    // (the remote file services, Asterism's transfer) or with the flash.
+    if (strcmp(app_name, "default/appstore") == 0) {
+        FMRB_LOGW(TAG, "%s: the App Store is not in this build (FMRB_APPSTORE=0)", app_name);
         return FMRB_ERR_NOT_SUPPORTED;
     }
 #endif

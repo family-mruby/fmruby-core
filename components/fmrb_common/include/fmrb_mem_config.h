@@ -187,12 +187,33 @@ typedef int8_t fmrb_mem_handle_t;
 
 #define FMRB_MEM_POOL_SIZE_LOG_BUFFER (128*1024)
 
+// A firmware without the desktop (FMRB_DESKTOP=0) never gives the two
+// system pools to anything: the desktop is the only system app, and nothing
+// is started in the overlay slot. One without the editor (FMRB_EDITOR=0)
+// never opens the document arena. These are the Mini boards' defaults
+// (AtomS3R, StickS3, StopWatch), and the pools are static PSRAM on the S3,
+// so they are kept at the token size the StopWatch has booted with since
+// doc/stopwatch_timer W1: about 2.2 MB of PSRAM back on the AtomS3R and the
+// StickS3 (doc/headless_s3/report/ms3.md). The defines come from
+// components/fmrb_mem/CMakeLists.txt, the one component that uses the sizes.
+#if defined(FMRB_NO_DESKTOP)
+#undef FMRB_MEM_POOL_SIZE_SYSTEM_APP
+#define FMRB_MEM_POOL_SIZE_SYSTEM_APP (32*1024)
+#undef FMRB_MEM_POOL_SIZE_SYSTEM_OVERLAY
+#define FMRB_MEM_POOL_SIZE_SYSTEM_OVERLAY (32*1024)
+#endif
+#if defined(FMRB_NO_EDITOR)
+#undef FMRB_MEM_POOL_SIZE_EDITOR_DOC
+#define FMRB_MEM_POOL_SIZE_EDITOR_DOC (32*1024)
+#endif
+
 // The M5Stack StopWatch (doc/stopwatch_timer) runs one app and nothing
 // beside it: the Spinel kernel and the startup app, or in setup mode the
 // kernel alone (no desktop, overlay, editor or services; WiFi off). The S3
 // sizes above leave it 1.4 MB of its 8 MB PSRAM as heap, too little for the
 // panel's frame buffer (438 KB) and the app's canvas together. So the pools
-// it never uses are kept at a token size, and the app pools are sized from
+// it never uses are kept at a token size (the desktop's and the editor's by
+// the rule above), and the app pools are sized from
 // what was measured on the board (doc/stopwatch_timer/report/w1.md):
 //   kernel  peak 133 KB -> 256 KB (52%, under the collector's 70%)
 //   timer   peak 334 KB -> the ordinary 500 KB pool (67%)
@@ -202,14 +223,8 @@ typedef int8_t fmrb_mem_handle_t;
 #if defined(FMRB_HW_STOPWATCH)
 #undef FMRB_MEM_POOL_SIZE_KERNEL
 #define FMRB_MEM_POOL_SIZE_KERNEL (256*1024)
-#undef FMRB_MEM_POOL_SIZE_SYSTEM_APP
-#define FMRB_MEM_POOL_SIZE_SYSTEM_APP (32*1024)
-#undef FMRB_MEM_POOL_SIZE_SYSTEM_OVERLAY
-#define FMRB_MEM_POOL_SIZE_SYSTEM_OVERLAY (32*1024)
 #undef FMRB_MEM_POOL_SIZE_USER_APP_LARGE
 #define FMRB_MEM_POOL_SIZE_USER_APP_LARGE (500*1024)
-#undef FMRB_MEM_POOL_SIZE_EDITOR_DOC
-#define FMRB_MEM_POOL_SIZE_EDITOR_DOC (32*1024)
 #undef FMRB_MEM_POOL_SIZE_TMPFS
 #define FMRB_MEM_POOL_SIZE_TMPFS (64*1024)
 #undef FMRB_TMPFS_CAPACITY_BYTES

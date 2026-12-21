@@ -157,6 +157,10 @@ startup_app だけ。flash/ に後から足したファイルや、git の外の
 StopWatch のタイマーは flash/ から `config/boards/stopwatch/storage/` (その端末の像にだけ入るファイル) へ移した。
 StickS3・AtomS3R の空きは 448 ブロック中 266 (約 1,064 KB)。以下の 2 段落はそれより前の記録。
 
+決定 (ユーザ、2026-12-22、doc/headless_s3/report/ms3.md): どの端末の像も、flash/ からは git が追う物と rake setup の生成物
+(`help`・`usr/share/asterism/msgs`・`transfer`) だけを取る (`build/fmrb_storage_files.txt`、`cmake/storage_copy_list.cmake`)。
+checkout の git の外の物 (sim の /home・/app/usr・cache・data) は載らない。clean な checkout の像の中身は変わらない。
+
 StickS3・AtomS3R (画面なし、1 つのアプリだけ) は game・demo・debug・tinygo を外し済み
 (`boards/atoms3r/storage_exclude.txt`・`boards/sticks3/`)。残っている物で意味の無いもの (案): `app/modern/` の残り
 (imu・mic_spectrum・video_play。StickS3 の IMU は画面のアプリでなく本体の機能で使う)、`app/basic/`・
