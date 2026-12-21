@@ -132,6 +132,7 @@ FmrbUI                 部品の入れ物。hit test、押下の追跡、dirty �
     Button             押している間だけ反転。離すと id を返す
     Toggle             on/off。group があれば排他。on_text で表示を変える
     Stepper            "< 値 >"。value/min/max/step。左右どちらでも id を返す
+  (FmrbUITabs)         タブの並び。選びが変わったときだけ id。初めて使うときに読む
 ```
 
 - `FmrbUI` は部品を `Array` に持ち (追加は `on_create` のみ)、hit test は
@@ -244,6 +245,14 @@ FmrbUI                 部品の入れ物。hit test、押下の追跡、dirty �
    確認する。対象は editor ではなく、一時的に resizable にした kamon。
 3. `sig/fmrb-ui.rbs` を書き、editor の補完に出ることを確認する。
 4. doc/fmrb-app-new (アプリの書き方) に FmrbUI の節を足す。
+
+### タブ (2026-12-21)
+
+`FmrbUI#tabs` を足し、ストアの自前のタブ (rack_server N13) をこれに置き換えた。
+クラスは `mrblib/fmrb-uitabs.rb` の `FmrbUITabs` で、gem の遅らせて読む
+まとまりに入れたので、使わないアプリの VM には載らない (足したのは `tabs` の
+メソッド 1 つ)。Spinel のプログラムには入れない。指示書は instruction_tabs.md、
+結果は report/tabs.md。
 
 ### 完了条件
 

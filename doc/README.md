@@ -54,7 +54,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - [P4-Nano (NARYAv4) の PSRAM 32 MiB の内訳](reference/psram_budget.md)
 - [置き場の名前の変更の対応表](reference/renamed_paths.md) — **完了** (2026-12-12) doc/codebase_tidy の T6 (2026-11-15) で置き場の名前を変えた。今の文書・CLAUDE.md・skill・memory は新しいパスに直したが、doc/archive/ と各企画の report/ は当時の記録なので古いパスのまま。読むときはこの表で読み替える
 - [Ruby ネットワークAPI 設計書 (Net::HTTP / WebSocket / TLS)](reference/ruby_network_api_design.md)
-- [画面の小物の使い分け (FmrbGfx・FmrbText・FmrbUI)](reference/screen_helpers.md) — **完了** (2026-10-25) アプリが Window の中を描くときの 3 つの道具の分け方。FmrbGfx = 描く (文字の詰め FmrbText とボタンの絵 draw_button を含む)、FmrbUI = 操作 (作ったら残る部品と、毎回描く画面の押せる範囲 HitAreas)。経緯は app_refactor の R5・R6
+- [画面の小物の使い分け (FmrbGfx・FmrbText・FmrbUI)](reference/screen_helpers.md) — **完了** (2026-12-21) アプリが Window の中を描くときの 3 つの道具の分け方。FmrbGfx = 描く (文字の詰め FmrbText とボタンの絵 draw_button を含む)、FmrbUI = 操作 (作ったら残る部品と、毎回描く画面の押せる範囲 HitAreas)。経緯は app_refactor の R5・R6
 - [sig の書き方と数え方](reference/sig_writing_and_coverage.md)
 - [Linux sim がまれに固まる: ログロックの優先度逆転](reference/sim_log_deadlock.md)
 - [動きの滑らかさ (かくつき・つまずき) を調べる手順](reference/smoothness_investigation.md)
@@ -150,7 +150,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - `picoruby_web/` [PicoRuby で、ブラウザだけで完結する環境](picoruby_web/README.md) — **凍結** (2026-12-16) 別のリポジトリ fmruby-web (同じ family-mruby の下、手元は ~/fmrb/family-mruby/fmruby-web) へ移した。計画はそちらの doc/plan.md 〔1 files〕
 - `pictures/` [絵の扱いの汎用化 (読む・書き直す・拡大して描く・置き場の管理)](pictures/plan.md) — **進行中** (2026-11-21) アプリごとに書かれている絵の処理を、描画側・絵の gem・FmrbGfx の 3 つの層の汎用の部品に移した。P0〜P4 済 (透明を 0x01 に、拡大と縮小の命令、画素からスプライトの絵、`BMP332.info`・`to_png`、`draw_picture` の置き場、チャット・ビューワー・スプライトエディタ・App Store を移した。link 7・GA 3.2.0)。develop に取り込み。残りは実機 (Retro は S3 と WROVER の焼き直しが要る) と、アプリの書き方の skill への追記 〔10 files〕
 - `psram_lazy/` [PSRAM を使うときに取る](psram_lazy/plan.md) — **完了** (2026-12-19) L1 済。P4-Nano の起動後の PSRAM free +3.1 MB、Window は大きさの分だけ取る 〔3 files〕
-- `rack_server/` [端末で Rack の Web アプリを配る (fmruby-web の R5)](rack_server/plan.md) — **進行中** (2026-12-21) N1〜N12 済 (gem を公式の一覧に、アプリの依存で自動インストール、アプリも SD 優先、置き場の API、mqtt を上流の mruby-task-thread の上で、ブラウザ版・ネイティブ版の VM もページで、ブラウザ版で gem と Web アプリ、SD に隠れたアプリの片付け・ストアの分割)。残りは実機の SD の抜き差しの確認と TLS の mqtt。 Modern の端末で config.ru と public/ のまとまりを配り、同じ LAN のブラウザで開けるようにする。まず sim で作り、実機はユーザが戻ってから 〔30 files〕
+- `rack_server/` [端末で Rack の Web アプリを配る (fmruby-web の R5)](rack_server/plan.md) — **進行中** (2026-12-21) N1〜N13 済 (gem を公式の一覧に、アプリの依存で自動インストール、アプリも SD 優先、置き場の API、mqtt を上流の mruby-task-thread の上で、ブラウザ版・ネイティブ版の VM もページで、ブラウザ版で gem と Web アプリ、SD に隠れたアプリの片付け・ストアの分割、ストアのボタンを役割ごとに)。残りは実機の SD の抜き差しの確認と TLS の mqtt。 Modern の端末で config.ru と public/ のまとまりを配り、同じ LAN のブラウザで開けるようにする。まず sim で作り、実機はユーザが戻ってから 〔32 files〕
 - `raycast_spinel/` [Raycaster の計算を Spinel gem 化する実装計画](raycast_spinel/plan.md) — - 〔2 files〕
 - `rbs_types/` [RBS で型情報を言語と端末の間で共有する 構想](rbs_types/plan.md) — **構想** (2026-11-14) RBS の型定義を、端末の中の言語の間 (境界のバイト列)、端末の間 (Asterism の型の宣言)、ROS 2 の型に共通の元にする。整数と小数の幅の別名は決定済み。最初の試作 (RBS の記録型から Asterism の宣言、C の解析器) が通った。次の段は未定 〔1 files〕
 - `regress_remote_board/` [実機の回帰の道具を USB ホスト PC の板でも動かす](regress_remote_board/plan.md) — **進行中 (R1 済、焼く形の確認が残り: report/r1.md)** (2026-12-09) regress:boot と regress:checkpoint の板の場面が、この PC に挿した板 (と usbip で借りた板) しか読めない。USB ホスト PC の上で動く local モードの板でも、道具どおりに流せるようにする 〔2 files〕
@@ -176,7 +176,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - `stamp_p4/` [Stamp-P4 ヘッドレス機 (切符サイズの Modern)](stamp_p4/README.md) — **構想** (2026-08-31) M5Stamp-P4 + Stamp-AddOn C6 を殻に入れたヘッドレス Family mruby。まず殻 (case_design.md)、ファーム分岐は後続 〔2 files〕
 - `store_on_sd/` [ストアのアプリと漢字の辞書を SD に入れる](store_on_sd/plan.md) — **構想** (2026-12-10) ストアで入れる先に SD を選べるようにし、漢字の辞書もストアから SD へ入れる。まず読み込みの速さを測る (S0) 〔1 files〕
 - `store_pictures/` [ストアの絵: 一覧の 32x24 をやめ、押したときだけ大きな絵を見せる](store_pictures/plan.md) — **完了 (P1、regress の基準の更新待ち)** (2026-12-15) 一覧はサムネイルなしで 1 行の説明 (日英)。スペースか [Pictures] で選んだアプリの絵 (create_image で、入らなければ縮める)、左右で最大 4 枚。Retro は出さない。report/p1.md 〔3 files〕
-- `ui_widgets/` [汎用 UI 部品 (FmrbUI) の計画](ui_widgets/plan.md) — - 〔22 files〕
+- `ui_widgets/` [汎用 UI 部品 (FmrbUI) の計画](ui_widgets/plan.md) — - 〔24 files〕
 - `user_extension/` [ユーザによるシステム拡張の余地 (構想の棚卸し)](user_extension/ideas.md) — - 〔18 files〕
 - `vm_mem_pages/` [アプリの VM のメモリを 1 MB のページで配り、走っている途中でも足す](vm_mem_pages/plan.md) — **完了** (2026-12-20) P1〜P4 済 (P4-Nano で確認)。 Modern のアプリのプール (1 MB / 2 MB の決め打ち) を、PSRAM の 1 MB のページを配る簡単な割り当てに置き換え、足りなくなったら途中でもページを足す 〔10 files〕
 - `wasm/` [wasm (ブラウザ) 対応の検討と計画](wasm/plan.md) — **完了** (2026-09-26) P1-P5 完了。**自前の nginx で公開中** (置き先を選んだ経緯と nginx 設定は report/hosting.md)。音の可聴確認とスマホでの実操作も確認済み 〔28 files〕
