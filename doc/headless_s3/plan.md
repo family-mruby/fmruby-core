@@ -128,6 +128,11 @@
 
 - 2026-11-25 ユーザ (doc/api_fixes/plan.md の決定 23): StickS3・AtomS3R のファームからエディタと型まわり (エディタのアプリ・picoruby-fmrb-editor-core・picoruby-ti と型の db・picoruby-fmrb-debug) を外した (ビルドの選択 `FMRB_EDITOR=0`、`MINI_BUILD_DEFAULTS`)。区画は変えない。app の空きは約 5〜20 KB から約 520 KB に戻った。エディタを開こうとすると `FMRB_ERR_NOT_SUPPORTED` で断る。結果は doc/api_fixes/report/f8.md。
 
+- 2026-12-22 ユーザ (report/ms3.md): Mini の 3 台のファームからデスクトップ (system_desktop) とアプリのストアを外した
+  (`FMRB_DESKTOP=0`・`FMRB_APPSTORE=0`、`MINI_BUILD_DEFAULTS`)。Mini で `boot_mode = "desktop"` は使えず、警告を出して startup_app
+  だけで起動する。端末の上のストアも無い (PC から送る・焼くのはそのまま)。misaki_8・checkpoint の表・transfer・shell は残す。
+  storage の像は全端末で flash/ の git の物と rake setup の生成物だけから作る (git の外の物は載らない)。
+
 ## 区画表を変えた端末の移し方 (StickS3・AtomS3R、2026-11-07)
 
 2026-11-07 より前に焼いた StickS3・AtomS3R は古い区画表 (factory 5M・storage 0x510000 から 3008K) のままで、新しいファームは古い factory に収まらない。区画表はフル flash でしか変わらず、そのとき `/home` が消える。nvs は同じ場所なので残る。
@@ -166,6 +171,7 @@ AtomS3R の作り (H1-H3) には、描画の部品の中に AtomS3R 専用の分
 | S1 (完了 2026-10-24、report/s1.md) | StickS3 の BMI270 で一歩ごとに検知して Asterism に出す `step_sensor` (FIFO を全部読む、立ち上がりで数える、tune/save、生の加速度 20 Hz と dyn_peak)。振ったあと基準が戻らない不具合は 371ee7ce で直した。受け側の見本は `flash/app/demo/walk_scroller` |
 | MS1 (完了 2026-12-21、report/ms1.md、検収待ち) | Mini (StickS3・AtomS3R・StopWatch) の storage を許可の一覧 (`config/storage_include_common.txt` + `boards/<機種>/storage_include.txt`) にした。StickS3・AtomS3R の像の空きは約 1,064 KB。StopWatch のタイマーは `config/boards/stopwatch/storage/` (その端末の像だけ) へ |
 | MS2 (完了 2026-12-22、report/ms2.md、検収待ち) | Mini のファームから Lua・BASIC・MicroPython・WASM を外した (`FMRB_OTHER_LANGS=0`)。アプリ領域は約 529 KB 減、DIRAM −504 B。大きいフォントは元から無く外していない。StopWatch の実機確認は未 |
+| MS3 (完了 2026-12-22、report/ms3.md、検収待ち) | Mini のファームからデスクトップとストアを外した (`FMRB_DESKTOP=0`・`FMRB_APPSTORE=0`)。Mini は boot_mode が desktop でも startup_app だけで起動する。あわせて全端末の storage の像を git の追う物 (と rake setup の生成物) から作るようにし、git の外の物が載る不具合を直した |
 | M4 (完了 2026-10-12、ATOMS3R のジョブ) | CI に `build-esp32 (ATOMS3R)` を足す (M3 の後は StickS3 も) |
 
 - 順はこのとおり (2026-10-12 ユーザ「その順でおすすめで」)。
