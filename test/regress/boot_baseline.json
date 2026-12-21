@@ -1083,6 +1083,185 @@
         }
       }
     },
+    "stopwatch": {
+      "board": "stopwatch",
+      "firmware": "STOPWATCH",
+      "flashed": false,
+      "commit": null,
+      "version": "1",
+      "running_on": "ESP32-S3 (M5Stack StopWatch)",
+      "reset": "USB_UART_CHIP_RESET",
+      "m1": {
+        "boot_start": {
+          "internal": 331628,
+          "largest": 262144,
+          "psram": 5993880
+        },
+        "mem_init": {
+          "internal": 331276,
+          "largest": 262144,
+          "psram": 5993880
+        },
+        "hw_init_start": {
+          "internal": 331276,
+          "largest": 262144,
+          "psram": 5993880
+        },
+        "gpio_led_proxy": {
+          "internal": 320652,
+          "largest": 262144,
+          "psram": 5993880
+        },
+        "littlefs_mount": {
+          "internal": 318268,
+          "largest": 262144,
+          "psram": 5993688
+        },
+        "fs_bench": {
+          "internal": 318268,
+          "largest": 262144,
+          "psram": 5993688
+        },
+        "system_config": {
+          "internal": 300820,
+          "largest": 249856,
+          "psram": 5992596
+        },
+        "hal": {
+          "internal": 289572,
+          "largest": 241664,
+          "psram": 5992596
+        },
+        "file_sync": {
+          "internal": 289396,
+          "largest": 241664,
+          "psram": 5992596
+        },
+        "app_init": {
+          "internal": 289308,
+          "largest": 241664,
+          "psram": 5992596
+        },
+        "mp_init": {
+          "internal": 289220,
+          "largest": 241664,
+          "psram": 5992596
+        },
+        "host_task_entry": {
+          "internal": 264020,
+          "largest": 217088,
+          "psram": 5968528
+        },
+        "gfx_audio_init": {
+          "internal": 257344,
+          "largest": 217088,
+          "psram": 5091816
+        },
+        "host_ready": {
+          "internal": 257344,
+          "largest": 217088,
+          "psram": 5091816
+        },
+        "spawn:fmrb_kernel": {
+          "internal": 240512,
+          "largest": 196608,
+          "psram": 5091816
+        },
+        "ble_released": {
+          "internal": 241696,
+          "largest": 196608,
+          "psram": 5079780
+        },
+        "spawn:Timer": {
+          "internal": 224860,
+          "largest": 180224,
+          "psram": 5079780
+        },
+        "debugd": {
+          "internal": 214368,
+          "largest": 172032,
+          "psram": 5079780
+        }
+      },
+      "iram_free": 213364,
+      "psram_free": 4199064,
+      "tasks": {
+        "hw_proxy": {
+          "stack": 6144,
+          "free": 3940,
+          "active": true
+        },
+        "status_led": {
+          "stack": 3584,
+          "free": 892,
+          "active": true
+        },
+        "fmrb_host": {
+          "stack": 24576,
+          "free": 10096,
+          "active": true
+        },
+        "fmrb_kernel": {
+          "stack": 16384,
+          "free": 3504,
+          "active": true
+        },
+        "Timer": {
+          "stack": 16384,
+          "free": 7840,
+          "active": true
+        },
+        "debugd": {
+          "stack": 6144,
+          "free": 3216,
+          "active": true
+        }
+      },
+      "pools": {
+        "fmrb_kernel": {
+          "vm": "spx",
+          "used": 104400,
+          "free": 157344,
+          "total": 262144,
+          "peak": 125792,
+          "largest": 157344,
+          "frag": 1,
+          "exchw": "3/0",
+          "pages": "-"
+        },
+        "Timer": {
+          "vm": "mrb",
+          "used": 208568,
+          "free": 303032,
+          "total": 512000,
+          "peak": 334368,
+          "largest": 153168,
+          "frag": 17,
+          "exchw": "-",
+          "pages": "-"
+        }
+      },
+      "boot_seconds": 1.5,
+      "dumps": 3,
+      "tolerance": {
+        "m1_internal": 512,
+        "m1_largest": 8192,
+        "m1_psram": 16384,
+        "iram_free": 512,
+        "stack_free": 256
+      },
+      "calibration": {
+        "runs": 3,
+        "at": "2026-12-21T21:54:12+09:00",
+        "spread": {
+          "m1_internal": 0,
+          "m1_largest": 0,
+          "m1_psram": 0,
+          "iram_free": 0,
+          "stack_free": 96
+        }
+      }
+    },
     "tab5": {
       "board": "tab5",
       "firmware": "TAB5",

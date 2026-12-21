@@ -1,0 +1,93 @@
+# What the StopWatch's storage image leaves out (top-level CMakeLists.txt reads
+# this). Paths are relative to the storage root; the files stay in git.
+#
+# The StickS3's list (config/boards/sticks3/storage_exclude.txt): the board
+# runs one app with no sound output (yet), no keyboard and no desktop. Its
+# storage (8M) would hold more, but nothing here could be opened.
+
+help                   # the editor's F1 help
+usr/share/backgrounds  # desktop wallpapers
+usr/share/icon         # launcher icons
+usr/share/samples      # the editor's sample programs
+usr/share/sounds       # no sound output
+usr/share/music        # no sound output
+cache/launcher         # the launcher's cache
+app/game               # desktop games, laid out for 320x240 and up
+app/demo               # desktop demos, likewise
+app/debug              # debugging tools for the desktop
+app/tinygo             # wasm apps open a window, like app/demo (WAMR is in the firmware)
+
+# The AI helper (doc/ai_coding): Modern only (plan 2.2), and it keeps
+# this storage as it was.
+app/modern/ai_helper.app.rb
+app/modern/ai_helper.app.toml
+app/modern/ai_helper
+usr/share/doc/ai_helper.md
+usr/share/doc/ai_helper_ja.md
+app/modern/chat.app.rb
+app/modern/chat.app.toml
+app/modern/chat.icon
+app/modern/chat.png
+app/modern/chat
+usr/share/doc/chat.md
+usr/share/doc/chat_ja.md
+
+# The screen resolution guide (doc/modern_resolution): Modern only, the
+# only machines with two resolutions to choose from.
+usr/share/doc/display.md
+usr/share/doc/display_ja.md
+
+# The editor's own guide: the firmware has no editor (FMRB_EDITOR=0,
+# doc/api_fixes/report/f8.md).
+usr/share/doc/editor.md
+usr/share/doc/editor_ja.md
+
+# Apps that open a window, and what only they use (owner decision 2026-12-08,
+# doc/reference/flash_layout.md section 6): this board has no desktop and
+# runs its startup_app alone (/app/tool/welcome.app.rb stays), so a window
+# app cannot open here. Left out to give /home room after the app
+# partition grew (doc/picoruby_sync/report/y4d.md). Sent over WiFi if wanted.
+app/tool/gpio_viewer.app.rb
+app/tool/gpio_viewer.app.toml
+app/tool/image_viewer.app.rb
+app/tool/image_viewer.app.toml
+app/tool/image_viewer.icon
+app/tool/image_viewer.png
+app/tool/nsf_player.app.rb
+app/tool/nsf_player.app.toml
+app/tool/nsf_player.icon
+app/tool/nsf_player.png
+app/tool/picorabbit.app.rb
+app/tool/picorabbit.app.toml
+app/tool/receiving.app.rb
+app/tool/receiving.app.toml
+app/tool/serial_terminal.app.rb
+app/tool/serial_terminal.app.toml
+app/tool/smf_player.app.rb
+app/tool/smf_player.app.toml
+app/tool/sprite_editor.app.rb
+app/tool/sprite_editor.app.toml
+app/tool/sprite_editor.icon
+app/tool/sprite_editor.png
+app/tool/sprite_editor
+app/rust
+app/zig
+app/c
+app/basic
+app/python
+app/lua
+app/mruby
+app/modern
+usr/share/basic
+usr/share/imu
+usr/share/sprites
+usr/share/picorabbit
+
+# The Web apps (a config.ru served on a port, doc/rack_server): Modern
+# only, the Retro builds have no picoruby-fmrb-rack
+app/web
+
+# The welcome screen of the StickS3 and the AtomS3R: it is about joining
+# Wi-Fi, which this board does not use. Its startup_app is the timer.
+app/tool/welcome.app.rb
+app/tool/welcome.app.toml

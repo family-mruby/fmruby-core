@@ -401,7 +401,7 @@ if(NOT IDF_TARGET STREQUAL "linux")
             # Modern display task and the software compositor (the wasm
             # drawing path; doc/headless_s3/report/h0.md 5.1). No PPA and no
             # JPEG engine on this chip (display_nojpeg.c), no sound output
-            # (audio_none.c).
+            # (audio_none.c) but the StopWatch's beep (audio_stopwatch.cpp).
             list(APPEND COMPONENT_SRCS
                 "drivers/display_local/display_local_task.cpp"
                 "drivers/display_local/display_backend.cpp"
@@ -413,15 +413,20 @@ if(NOT IDF_TARGET STREQUAL "linux")
                 "drivers/display_local/fonts/misaki/lgfx_misaki.c"
                 "drivers/display_local/fonts/misaki/lgfx_misaki.cpp"
                 "drivers/display_local/fonts/font_ja/font_ja_builtin.cpp"
-                "drivers/audio_p4/audio_none.c"
                 "kernel/host/host_file_local.c"
             )
+            if(FMRB_HW_TARGET STREQUAL "STOPWATCH")
+                list(APPEND COMPONENT_SRCS "drivers/display_local/board/stopwatch/audio_stopwatch.cpp")
+            else()
+                list(APPEND COMPONENT_SRCS "drivers/audio_p4/audio_none.c")
+            endif()
         endif()
         # The display's components for the mini boards, required on every S3
         # board: IDF's requirement scan runs this file without the -D values,
         # so FMRB_HW_TARGET cannot decide a requirement. On the others nothing
         # references them and the linker leaves them out.
-        list(APPEND COMPONENT_REQUIRES m5gfx esp_driver_i2c esp_app_format)
+        # esp_driver_i2s: the StopWatch's beep.
+        list(APPEND COMPONENT_REQUIRES m5gfx esp_driver_i2c esp_driver_i2s esp_app_format)
         if(NOT FMRB_HW_TARGET STREQUAL "ATOM_DISPLAY")
             # Narya v3: native WiFi STA + mDNS (no remote desktop -- the S3
             # has no hardware video encoder). Mutually exclusive with BLE at

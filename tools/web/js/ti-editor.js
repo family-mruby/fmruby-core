@@ -4,7 +4,7 @@
 // `rake ti:wasm`). Nothing here talks to a device.
 //
 // js/ti.js is the module that owns the engine; this file is the UI around it,
-// kept out of app.js the way sprite-editor.js and map-editor.js are. app.js
+// kept out of app.js the way sprite-editor.js is. app.js
 // calls tiEditorOpened / tiEditorTextChanged / tiEditorClosed at the three
 // moments that matter and needs to know nothing else.
 //

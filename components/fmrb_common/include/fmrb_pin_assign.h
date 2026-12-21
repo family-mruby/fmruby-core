@@ -524,6 +524,94 @@
 #define FMRB_PIN_TOUCH_INT     GPIO_NUM_NC
 
 // ============================================================
+// Pin assignments for M5Stack StopWatch (ESP32-S3R8, 16MB flash)
+// From the board's documentation (docs.m5stack.com, StopWatch) and M5GFX /
+// M5Unified (board_M5StopWatch), checked on the device
+// (doc/stopwatch_timer/report/w1.md). The same headless shape as the
+// StickS3: no WROVER, no SD slot, no USB host; the USB-C port is the S3's
+// own USB-Serial-JTAG. The M5PM1 (0x6E) switches the S3's rails (power
+// button: click on / reset, double click off); the M5IOE1 I/O expander
+// (0x4F) powers and resets the panel and drives the vibration motor (its
+// PWM 1 on IO9).
+// ============================================================
+#elif defined(FMRB_HW_STOPWATCH)
+
+// Restricted pins
+#define FMRB_PIN_RESTRICTED_BOOT    GPIO_NUM_0   // BOOT, on the rear header
+#define FMRB_PIN_RESTRICTED_JTAG    GPIO_NUM_NC  // GPIO3 is a rear header pin; JTAG source is not strapped
+#define FMRB_PIN_RESTRICTED_USB_DN  GPIO_NUM_19  // USB-Serial-JTAG console
+#define FMRB_PIN_RESTRICTED_USB_DP  GPIO_NUM_20
+#define FMRB_PIN_RESTRICTED_PSRAM0  GPIO_NUM_35  // in-package octal PSRAM (33-37)
+#define FMRB_PIN_RESTRICTED_PSRAM1  GPIO_NUM_36
+#define FMRB_PIN_RESTRICTED_PSRAM2  GPIO_NUM_37
+#define FMRB_PIN_RESTRICTED_STRAP1  GPIO_NUM_NC  // GPIO45 is panel data 3 (below)
+#define FMRB_PIN_RESTRICTED_STRAP2  GPIO_NUM_NC  // GPIO46 is panel data 2 (below)
+
+// System I2C: M5PM1 (0x6E), M5IOE1 (0x4F), CST820 touch (0x15), BMI270
+// (0x68), RX8130 RTC (0x32), ES8311 codec (0x18).
+#define FMRB_PIN_I2C1_SDA      GPIO_NUM_47
+#define FMRB_PIN_I2C1_SCL      GPIO_NUM_48
+// Grove (HY2.0-4P): yellow = G10, white = G11. No pull-ups.
+#define FMRB_PIN_I2C2_SDA      GPIO_NUM_10
+#define FMRB_PIN_I2C2_SCL      GPIO_NUM_11
+
+// Panel: CO5300 AMOLED, 466x466 round, on quad SPI. MOSI is data line 0.
+// Its power (M5IOE1 IO8) and reset (IO5) are on the expander, not GPIOs.
+#define FMRB_PIN_LCD_SPI_MOSI  GPIO_NUM_41   // D0
+#define FMRB_PIN_LCD_QSPI_D1   GPIO_NUM_42
+#define FMRB_PIN_LCD_QSPI_D2   GPIO_NUM_46
+#define FMRB_PIN_LCD_QSPI_D3   GPIO_NUM_45
+#define FMRB_PIN_LCD_SPI_SCLK  GPIO_NUM_40
+#define FMRB_PIN_LCD_SPI_CS    GPIO_NUM_39
+#define FMRB_PIN_LCD_TE        GPIO_NUM_38   // tearing effect, input
+#define FMRB_PIN_LCD_SPI_DC    GPIO_NUM_NC
+#define FMRB_PIN_LCD_SPI_RST   GPIO_NUM_NC
+#define FMRB_PIN_LCD_BACKLIGHT GPIO_NUM_NC   // AMOLED: brightness is a panel command
+
+// ES8311 codec: the beep of audio_stopwatch.cpp (output only).
+#define FMRB_PIN_I2S_MCLK      GPIO_NUM_18
+#define FMRB_PIN_I2S_SCLK      GPIO_NUM_17
+#define FMRB_PIN_I2S_LRCK      GPIO_NUM_15
+#define FMRB_PIN_I2S_DOUT      GPIO_NUM_21   // to the codec (DSDIN)
+#define FMRB_PIN_I2S_DIN       GPIO_NUM_16   // from the codec (ASDOUT)
+
+#define FMRB_PIN_PM1_IRQ       GPIO_NUM_12   // M5PM1 G1, interrupt out
+// Buttons, each active low: yellow (KEYA, M5Unified's BtnA) and blue
+// (KEYB, BtnB). The power button belongs to the M5PM1.
+#define FMRB_PIN_BUTTON_ENTER  GPIO_NUM_2    // yellow
+#define FMRB_PIN_BUTTON_DOWN   GPIO_NUM_1    // blue
+#define FMRB_PIN_BUTTON_UP     GPIO_NUM_NC
+
+// Rear header (not claimed by the system): G3-G9, G0 (above), and the
+// MUX_IO pair (G43/G44 or USB, switched by M5IOE1 IO1).
+
+// Not on this board
+#define FMRB_PIN_SD_CS         GPIO_NUM_NC
+#define FMRB_PIN_SD_MOSI       GPIO_NUM_NC
+#define FMRB_PIN_SD_SCLK       GPIO_NUM_NC
+#define FMRB_PIN_SD_MISO       GPIO_NUM_NC
+#define FMRB_PIN_SD_DETECT     GPIO_NUM_NC
+#define FMRB_PIN_GFX_SPI_MOSI  GPIO_NUM_NC
+#define FMRB_PIN_GFX_SPI_MISO  GPIO_NUM_NC
+#define FMRB_PIN_GFX_SPI_SCLK  GPIO_NUM_NC
+#define FMRB_PIN_GFX_SPI_CS    GPIO_NUM_NC
+#define FMRB_PIN_GFX_SPI_INTR  GPIO_NUM_NC
+#define FMRB_PIN_GFX_UART_TX   GPIO_NUM_NC
+#define FMRB_PIN_GFX_UART_RX   GPIO_NUM_NC
+#define FMRB_PIN_GFX_UART_RTS  GPIO_NUM_NC
+#define FMRB_PIN_GFX_UART_CTS  GPIO_NUM_NC
+#define FMRB_PIN_USB_POWER     GPIO_NUM_NC
+#define FMRB_PIN_STATUS_LED    GPIO_NUM_NC   // the green LED is the M5PM1's
+#define FMRB_PIN_ERROR_LED     GPIO_NUM_NC
+#define FMRB_PIN_WROVER_RESET  GPIO_NUM_NC
+#define FMRB_PIN_KBD_I2C_SDA   GPIO_NUM_NC
+#define FMRB_PIN_KBD_I2C_SCL   GPIO_NUM_NC
+#define FMRB_PIN_KBD_INT       GPIO_NUM_NC
+#define FMRB_PIN_TOUCH_I2C_SDA GPIO_NUM_NC   // the touch is on the system I2C
+#define FMRB_PIN_TOUCH_I2C_SCL GPIO_NUM_NC
+#define FMRB_PIN_TOUCH_INT     GPIO_NUM_13   // CST820 INT
+
+// ============================================================
 // Pin assignments for Narya board v3 (N16R8, default)
 // ============================================================
 #elif !defined(FMRB_HW_ATOM_DISPLAY)

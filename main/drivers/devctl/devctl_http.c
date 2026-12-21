@@ -918,6 +918,8 @@ const char *devctl_board_name(void)
     return "atoms3r";
 #elif defined(FMRB_HW_STICKS3)
     return "sticks3";
+#elif defined(FMRB_HW_STOPWATCH)
+    return "stopwatch";
 #else
     return "narya_v3";
 #endif

@@ -25,6 +25,9 @@
 #                          its own and no child chip (doc/headless_s3/)
 #     FMRB_HW_STICKS3      M5Stack StickS3, the same shape with a 135x240 LCD,
 #                          two buttons and a power manager (M5PM1)
+#     FMRB_HW_STOPWATCH    M5Stack StopWatch, the same shape with a round
+#                          466x466 AMOLED on QSPI, two buttons, the M5PM1 and
+#                          the M5IOE1 I/O expander (doc/stopwatch_timer/)
 #     (no macro)           Narya v3 (Retro default)
 #   Machine family, besides FMRB_HW_FAMILY_MODERN above:
 #     FMRB_HW_FAMILY_MINI  a small single-app machine (AtomS3R, StickS3). Neither
@@ -50,7 +53,7 @@
 # own SPI panel and runs one app (doc/headless_s3/). They share the build
 # shape (sources, local link, no USB host); only the pins and the board
 # display implementation (board/<target lower-cased>/) differ.
-set(FMRB_HW_MINI_TARGETS ATOMS3R STICKS3)
+set(FMRB_HW_MINI_TARGETS ATOMS3R STICKS3 STOPWATCH)
 
 # fmrb_hw_family_is_modern(<out_var>) answers the same question at configure
 # time, for build lists rather than compile macros: whether this build is a
@@ -110,6 +113,12 @@ function(fmrb_add_hw_defines)
         target_compile_definitions(${COMPONENT_LIB} PRIVATE
             FMRB_HW_STICKS3 FMRB_HW_FAMILY_MINI FMRB_HAS_LOCAL_DISPLAY
             FMRB_HAS_WIFI)
+    elseif(FMRB_HW_TARGET STREQUAL "STOPWATCH")
+        # StopWatch (ESP32-S3): the same shape. The radio is there (and BLE
+        # carries the setup mode), but its system_conf leaves WiFi off.
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE
+            FMRB_HW_STOPWATCH FMRB_HW_FAMILY_MINI FMRB_HAS_LOCAL_DISPLAY
+            FMRB_HAS_WIFI)
     else()
         # Narya v3 (Retro, ESP32-S3): native WiFi. Runtime policy keeps it
         # mutually exclusive with BLE (no coexistence, see wifi_task.c).
@@ -131,7 +140,7 @@ endfunction()
 
 # The board display interface implementation (main/drivers/display_local/
 # board/<name>/, see board_display.h there) for a firmware that composites
-# its own screen: tab5, naryav4, corep4x, atoms3r or sticks3. Empty when the screen belongs to
+# its own screen: tab5, naryav4, corep4x, atoms3r, sticks3 or stopwatch. Empty when the screen belongs to
 # a child chip (Retro) or there is no local display. The browser build uses
 # board/none and says so in wasm/CMakeLists.txt.
 function(fmrb_hw_board_display out_var)

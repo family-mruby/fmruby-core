@@ -1,7 +1,7 @@
 # Family mruby Console (tools/web)
 
-Web Bluetooth でつながるブラウザ側の道具。ファイル管理、ログ、スプライト /
-マップエディタ、debugd、接続の設定 (Settings)、そしてテキストエディタの**型支援**。
+Web Bluetooth でつながるブラウザ側の道具。ファイル管理、ログ、スプライトエディタ、
+debugd、接続の設定 (Settings)、そしてテキストエディタの**型支援**。
 
 ## 開くとき
 

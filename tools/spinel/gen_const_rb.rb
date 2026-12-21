@@ -137,7 +137,7 @@ hw_target = ENV["FMRB_HW_TARGET"].to_s
 # Keep in step with MODERN_HW_TARGETS in the Rakefile.
 hw_family =
   if %w[TAB5 NARYAv4 COREP4X].include?(hw_target) then "modern"
-  elsif %w[ATOMS3R STICKS3].include?(hw_target) then "mini"   # FMRB_HW_FAMILY_MINI
+  elsif %w[ATOMS3R STICKS3 STOPWATCH].include?(hw_target) then "mini"   # FMRB_HW_FAMILY_MINI
   else "retro"
   end
 
@@ -158,6 +158,7 @@ board, chip_model =
   when hw_target == "COREP4X" then ["corep4x",  "ESP32-P4"]
   when hw_target == "ATOMS3R" then ["atoms3r",  "ESP32-S3"]
   when hw_target == "STICKS3" then ["sticks3",  "ESP32-S3"]
+  when hw_target == "STOPWATCH" then ["stopwatch", "ESP32-S3"]
   else                             ["narya_v3", "ESP32-S3"]
   end
 

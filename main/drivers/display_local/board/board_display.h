@@ -18,6 +18,9 @@
 //   board/sticks3/  M5Stack StickS3: 135x240 SPI panel (ST7789P3) used
 //                   landscape, PWM backlight, the M5PM1 power manager
 //                   switching the panel's rail on the system I2C bus
+//   board/stopwatch/ M5Stack StopWatch: 466x466 round AMOLED (CO5300) on quad
+//                   SPI through a PSRAM frame buffer, powered and reset
+//                   through the M5IOE1 expander, the M5PM1 power manager
 //   board/none/     no panel at all (the browser build): the canvases and the
 //                   compositor run, nothing is put on glass
 //
@@ -39,6 +42,9 @@
 //                            landscape)
 //   BOARD_DISPLAY_FB_ROTATED_180  1: the picture goes on turned 180 degrees
 //                            (a panel mounted upside down); 0 when absent
+//   BOARD_DISPLAY_ROUND      1: a round panel (the corners are not on
+//                            glass); the boot screen is the compact one in
+//                            larger text, inside the circle. 0 when absent
 //
 // The backlight has no function here: each board attaches its light (PWM,
 // LP5562, ...) to its LovyanGFX device in board_display_configure(), so the
@@ -59,6 +65,9 @@
 #endif
 #ifndef BOARD_DISPLAY_OWNS_I2C
 #define BOARD_DISPLAY_OWNS_I2C 0
+#endif
+#ifndef BOARD_DISPLAY_ROUND
+#define BOARD_DISPLAY_ROUND 0
 #endif
 
 #ifdef __cplusplus

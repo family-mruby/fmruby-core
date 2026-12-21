@@ -187,6 +187,35 @@ typedef int8_t fmrb_mem_handle_t;
 
 #define FMRB_MEM_POOL_SIZE_LOG_BUFFER (128*1024)
 
+// The M5Stack StopWatch (doc/stopwatch_timer) runs one app and nothing
+// beside it: the Spinel kernel and the startup app, or in setup mode the
+// kernel alone (no desktop, overlay, editor or services; WiFi off). The S3
+// sizes above leave it 1.4 MB of its 8 MB PSRAM as heap, too little for the
+// panel's frame buffer (438 KB) and the app's canvas together. So the pools
+// it never uses are kept at a token size, and the app pools are sized from
+// what was measured on the board (doc/stopwatch_timer/report/w1.md):
+//   kernel  peak 133 KB -> 256 KB (52%, under the collector's 70%)
+//   timer   peak 334 KB -> the ordinary 500 KB pool (67%)
+// One large pool of the same 500 KB stays: an app restarted by the retries
+// takes it if the old one has not handed the ordinary pool back yet. A
+// larger app (large_memory) does not fit on this board.
+#if defined(FMRB_HW_STOPWATCH)
+#undef FMRB_MEM_POOL_SIZE_KERNEL
+#define FMRB_MEM_POOL_SIZE_KERNEL (256*1024)
+#undef FMRB_MEM_POOL_SIZE_SYSTEM_APP
+#define FMRB_MEM_POOL_SIZE_SYSTEM_APP (32*1024)
+#undef FMRB_MEM_POOL_SIZE_SYSTEM_OVERLAY
+#define FMRB_MEM_POOL_SIZE_SYSTEM_OVERLAY (32*1024)
+#undef FMRB_MEM_POOL_SIZE_USER_APP_LARGE
+#define FMRB_MEM_POOL_SIZE_USER_APP_LARGE (500*1024)
+#undef FMRB_MEM_POOL_SIZE_EDITOR_DOC
+#define FMRB_MEM_POOL_SIZE_EDITOR_DOC (32*1024)
+#undef FMRB_MEM_POOL_SIZE_TMPFS
+#define FMRB_MEM_POOL_SIZE_TMPFS (64*1024)
+#undef FMRB_TMPFS_CAPACITY_BYTES
+#define FMRB_TMPFS_CAPACITY_BYTES (48*1024)
+#endif
+
 // Which user app pools a build uses, and how many of them exist before anyone
 // asks. A pool is handed to an app at spawn and given back when its slot is
 // freed; it is not tied to the slot number (main/app/fmrb_app.c,
@@ -221,8 +250,13 @@ typedef int8_t fmrb_mem_handle_t;
 #if !defined(CONFIG_IDF_TARGET_LINUX) && !defined(FMRB_HW_FAMILY_MODERN)
 #define FMRB_USER_APP_POOL_COUNT 1
 #define FMRB_USER_APP_STATIC_POOL_COUNT 1
+#if defined(FMRB_HW_STOPWATCH)
+#define FMRB_USER_APP_LARGE_POOL_COUNT 1
+#define FMRB_USER_APP_LARGE_STATIC_POOL_COUNT 1
+#else
 #define FMRB_USER_APP_LARGE_POOL_COUNT 2
 #define FMRB_USER_APP_LARGE_STATIC_POOL_COUNT 2
+#endif
 #else
 #define FMRB_USER_APP_POOL_COUNT FMRB_USER_APP_COUNT
 #define FMRB_USER_APP_STATIC_POOL_COUNT 3

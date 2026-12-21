@@ -3689,7 +3689,17 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
 
     // --- Output level (no-op stubs for API completeness) ---
 
+#if defined(FMRB_HW_STOPWATCH)
+    // The StopWatch's AMOLED has no video signal to scale: the level (0-255)
+    // is the panel's brightness, for the timer's dimming
+    // (doc/stopwatch_timer/). The other local-display boards keep the stub.
     case FMRB_LINK_GFX_SET_OUTPUT_LEVEL:
+        if (size < 1) break;
+        if (g_lcd_ready) lcd().setBrightness(data[0]);
+        return 0;
+#else
+    case FMRB_LINK_GFX_SET_OUTPUT_LEVEL:
+#endif
     case FMRB_LINK_GFX_SET_CHROMA_LEVEL:
     case FMRB_LINK_GFX_SET_COMPOSITE_REGIONS:
     case FMRB_LINK_GFX_DRAW_CHAR:
@@ -4448,12 +4458,23 @@ extern "C" void display_local_poll_headphone(void) {
 // External RAM: read only by the display task.
 [[maybe_unused]] FMRB_EXT_RAM_BSS_ATTR static bool g_boot_compact;
 
+#if BOARD_DISPLAY_ROUND
+// A round panel: the compact lines (21 columns at most) in 2x text, as a
+// block around the centre, which keeps them inside the circle.
+#define BOOT_TEXT_SIZE 2
+#define BOOT_CHAR_W    (6 * BOOT_TEXT_SIZE)
+#define BOOT_CHAR_H    (8 * BOOT_TEXT_SIZE)
+#define BOOT_LINE_H    (BOOT_CHAR_H + 2)
+#define BOOT_MARGIN_X  ((int)lcd().width() / 2 - 21 * BOOT_CHAR_W / 2)
+#define BOOT_MARGIN_Y  ((int)lcd().height() / 2 - 4 * BOOT_LINE_H)
+#else
 #define BOOT_TEXT_SIZE (g_boot_compact ? 1 : 3)   // 6x8 base font -> 18x24 on 720p
 #define BOOT_CHAR_W    (6 * BOOT_TEXT_SIZE)
 #define BOOT_CHAR_H    (8 * BOOT_TEXT_SIZE)
 #define BOOT_LINE_H    (BOOT_CHAR_H + (g_boot_compact ? 2 : 4))
 #define BOOT_MARGIN_X  (g_boot_compact ? 2 : 8)
 #define BOOT_MARGIN_Y  (g_boot_compact ? 2 : 8)
+#endif
 
 static int s_boot_line_y = 0;
 static int s_boot_cursor_x = 0;   // blinking block after the last status line
@@ -4506,7 +4527,7 @@ static void draw_boot_screen_compact(void) {
 static void draw_boot_screen(void) {
     char buf[80];
 
-    g_boot_compact = lcd().width() < BOOT_COMPACT_BELOW_W;
+    g_boot_compact = BOARD_DISPLAY_ROUND || lcd().width() < BOOT_COMPACT_BELOW_W;
     lcd().fillScreen(0x000000u);
     lcd().setTextSize(BOOT_TEXT_SIZE);
     lcd().setTextColor(0xFFFFFFu, 0x000000u);

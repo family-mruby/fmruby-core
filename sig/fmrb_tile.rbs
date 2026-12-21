@@ -117,9 +117,9 @@ end
 
 # 地図そのもの <<en>> The map itself
 #
-# web の地図エディタが書き出した JSON を読む。
+# 地図のファイル (.map.bin か .map.json、形は fmrb_map) を読む。
 # <<en>>
-# Reads the JSON that the web map editor writes out.
+# Reads a map file (.map.bin or .map.json, the fmrb_map format).
 class TileMap
   # 地図のファイルを読み込む <<en>> Load a map file
   #

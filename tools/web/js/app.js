@@ -955,7 +955,6 @@ function renderFileList(entries) {
     const editable = !isDir && !secret && isTextFile(entry.n, entry.s);
     const ext = isDir ? '' : fileExtension(entry.n);
     const isBmp  = ext === 'bmp';
-    const isJson = ext === 'json';
     const icon = isDir ? '&#x1F4C1;' : (editable ? '&#x1F4DD;' : '&#x1F4C4;');
     const size = isDir ? '' : formatSize(entry.s);
     const name = escapeHtml(entry.n);
@@ -980,9 +979,6 @@ function renderFileList(entries) {
       if (isBmp) {
         html += '<button onclick="openInSpriteEditor(\'' + escapeAttr(entry.n) + '\')">Spr</button>';
       }
-      if (isJson) {
-        html += '<button onclick="openInMapEditor(\'' + escapeAttr(entry.n) + '\')">Map</button>';
-      }
       html += '<button onclick="downloadFile(\'' + escapeAttr(entry.n) + '\')">DL</button>';
     }
     html += '<button onclick="renameEntry(\'' + escapeAttr(entry.n) + '\',' + isDir + ')">Rn</button>';
@@ -994,7 +990,7 @@ function renderFileList(entries) {
 }
 
 // ============================================================
-// File Manager -> editor jumps (BMP -> Sprite Editor, JSON -> Map Editor)
+// File Manager -> editor jump (BMP -> Sprite Editor)
 // Loads the chosen device file directly into the target editor and switches
 // to its tab. The target load path itself is responsible for validating the
 // file shape — we just surface the error via toast/log if it rejects.
@@ -1020,45 +1016,6 @@ async function openInSpriteEditor(name) {
   hideProgress();
 }
 
-async function openInMapEditor(name) {
-  const filePath = currentPath === '/' ? '/' + name : currentPath + '/' + name;
-  if (typeof mapEd !== 'undefined' && mapEd.dirty &&
-      !confirm('Discard unsaved map changes to open ' + name + '?')) return;
-  switchTab('map');
-  try {
-    showProgress(-1, 'Loading ' + filePath + '...');
-    const data = await deviceReadFile(filePath);
-    let obj;
-    try {
-      obj = JSON.parse(new TextDecoder().decode(data));
-    } catch (e) {
-      throw new Error('JSON parse error: ' + e.message);
-    }
-    mapDeserialize(obj, filePath);
-    log('Map: opened ' + filePath, 'ok');
-    toast('Map opened: ' + filePath, 'ok');
-    // Auto-fetch the referenced tilesheet so the map renders with art.
-    if (mapEd.tilesheetPath) {
-      try {
-        showProgress(-1, 'Loading tilesheet ' + mapEd.tilesheetPath + '...');
-        const sheetData = await deviceReadFile(mapEd.tilesheetPath);
-        mapLoadTilesheetFromBuffer(
-          sheetData.buffer.slice(sheetData.byteOffset, sheetData.byteOffset + sheetData.byteLength),
-          mapEd.tilesheetPath);
-        log('Map: tilesheet auto-loaded ' + mapEd.tilesheetPath, 'ok');
-      } catch (e) {
-        log('Map: tilesheet auto-load failed (' + e.message +
-            '). Use "Load Tilesheet from Device..." manually.', 'err');
-        toast('Tilesheet auto-load failed: ' + e.message, 'err');
-      }
-    }
-  } catch (e) {
-    log('Map open failed: ' + e.message, 'err');
-    toast('Not a valid map JSON: ' + e.message, 'err');
-  }
-  hideProgress();
-}
-
 // ============================================================
 // Drag & drop
 // ============================================================
@@ -1076,7 +1033,7 @@ uploadArea.addEventListener('drop', (e) => {
 // ============================================================
 // Device log streaming (BLE LOG_SUBSCRIBE/UNSUBSCRIBE/SET_LEVEL)
 // ============================================================
-const TAB_IDS = ['files', 'logs', 'sprite', 'map', 'debug', 'settings'];
+const TAB_IDS = ['files', 'logs', 'sprite', 'debug', 'settings'];
 const tabChangeListeners = {};
 
 function registerTabChangeListener(name, cb) {

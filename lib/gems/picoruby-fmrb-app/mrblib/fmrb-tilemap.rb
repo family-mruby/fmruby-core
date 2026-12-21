@@ -7,7 +7,7 @@
 #   - TileSheet wraps the loaded SpriteImage and exposes one stamp(index)
 #     helper that issues a draw_tile RPC (sub-region copy onto the current
 #     canvas, transparent_color honored). No SpriteInstance is allocated.
-#   - TileMap parses fmrb_map JSON (web-editor format) and walks each layer
+#   - TileMap parses fmrb_map JSON and walks each layer
 #     calling stamp once per cell, so the BG is baked into the canvas in a
 #     single pass at app start.
 
