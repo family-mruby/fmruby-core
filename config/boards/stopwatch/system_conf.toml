@@ -1,6 +1,7 @@
 # M5Stack StopWatch: a round 466x466 AMOLED of its own (the corners are not
 # on the glass), two buttons, a vibration motor, a battery, no keyboard or
-# mouse. It runs one app, the presentation timer (doc/stopwatch_timer/plan.md).
+# mouse. It runs one app, the presentation timer (doc/stopwatch_timer/plan.md),
+# which only this board's image carries (config/boards/stopwatch/storage/).
 system_name = "Family mruby OS"
 display_width = 466
 display_height = 466

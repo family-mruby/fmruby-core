@@ -1222,11 +1222,14 @@ fmrb_err_t fmrb_kernel_start(void)
     fmrb_mem_log_boot_snapshot("app_init");
 
     // MicroPython guest VM. Only the single-instance lock is set up here; the
-    // runtime itself comes up per app.
+    // runtime itself comes up per app. A Mini board's build has none
+    // (FMRB_OTHER_LANGS=0).
+#ifndef FMRB_NO_OTHER_LANGS
     if (fmrb_mp_init() != FMRB_OK) {
         return FMRB_ERR_FAILED;
     }
     fmrb_mem_log_boot_snapshot("mp_init");
+#endif
 
     // Create host task
     int32_t result = fmrb_host_task_init();

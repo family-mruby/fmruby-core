@@ -150,6 +150,13 @@ picorabbit・receiving・serial_terminal・smf_player・sprite_editor)、`app/ru
 ので、窓を開くアプリはもともと開けない。起動アプリの `app/tool/welcome.app.rb` は残す。/home の空きは約 200 KB から
 約 680 KB に戻った (git の木と生成物で 448 ブロック中 277、y4d と同じ数え方)。
 
+決定 (ユーザ、2026-12-21、doc/headless_s3/report/ms1.md): Mini (StickS3・AtomS3R・StopWatch) は除外の一覧をやめ、
+**許可の一覧**にした (`config/storage_include_common.txt` と `config/boards/<機種>/storage_include.txt`)。載るのは
+ファームが開くシステムのファイル (受け取りの設定、Asterism のアイコンと ROS 2 の型、転送とシェルの部品)、生成した /etc、
+startup_app だけ。flash/ に後から足したファイルや、git の外のファイル (sim の /home・/app/usr、flash_local/) は載らない。
+StopWatch のタイマーは flash/ から `config/boards/stopwatch/storage/` (その端末の像にだけ入るファイル) へ移した。
+StickS3・AtomS3R の空きは 448 ブロック中 266 (約 1,064 KB)。以下の 2 段落はそれより前の記録。
+
 StickS3・AtomS3R (画面なし、1 つのアプリだけ) は game・demo・debug・tinygo を外し済み
 (`boards/atoms3r/storage_exclude.txt`・`boards/sticks3/`)。残っている物で意味の無いもの (案): `app/modern/` の残り
 (imu・mic_spectrum・video_play。StickS3 の IMU は画面のアプリでなく本体の機能で使う)、`app/basic/`・

@@ -312,9 +312,24 @@ if(FMRB_ANY_SPINEL)
     list(APPEND COMPONENT_REQUIRES fmrb_spinel_rt)
 endif()
 
+# The other languages (doc/headless_s3/report/ms2.md): a Mini board's
+# firmware is built with FMRB_OTHER_LANGS=0 (the Rakefile's
+# MINI_BUILD_DEFAULTS) and runs Ruby only. Lua, BASIC and MicroPython then
+# compile nothing but keep their headers (their own CMakeLists.txt),
+# FMRB_NO_OTHER_LANGS leaves their calls out of this component and the
+# spawner refuses a .lua, .bas or .py, and WAMR is not required at all (no
+# FMRB_HAVE_WASM: a .wasm is refused the same way). The Linux simulation
+# always has them.
+set(FMRB_NO_OTHER_LANGS OFF)
+if(NOT IDF_TARGET STREQUAL "linux" AND "$ENV{FMRB_OTHER_LANGS}" STREQUAL "0")
+    set(FMRB_NO_OTHER_LANGS ON)
+    message(STATUS "FMRB_OTHER_LANGS=0: no Lua, BASIC, MicroPython or wasm apps in this build")
+endif()
+
 # wasm apps (doc/wasm_apps W1b, W1d): WAMR on the P4, the S3 and the Linux
 # simulation.
-if(IDF_TARGET STREQUAL "esp32p4" OR IDF_TARGET STREQUAL "esp32s3" OR IDF_TARGET STREQUAL "linux")
+if((IDF_TARGET STREQUAL "esp32p4" OR IDF_TARGET STREQUAL "esp32s3" OR IDF_TARGET STREQUAL "linux")
+   AND NOT FMRB_NO_OTHER_LANGS)
     list(APPEND COMPONENT_REQUIRES fmrb_wamr)
 endif()
 
@@ -868,6 +883,9 @@ endif()
 
 if(FMRB_NO_TRANSFER_APP)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_NO_TRANSFER_APP)
+endif()
+if(FMRB_NO_OTHER_LANGS)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_NO_OTHER_LANGS)
 endif()
 if(FMRB_NO_EDITOR)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_NO_EDITOR)

@@ -29,6 +29,14 @@
 #           only the board's image reads (config/image_exclude_common.txt,
 #           boards/<board>/image_exclude.txt) are not part of that: the sim has
 #           those apps. image_carries? reads them, for a flashed board.
+#   include config/<include>: the board's allowlist (nil: none), with
+#           config/storage_include_common.txt beside it: a board that has one
+#           (the Mini boards) carries only the paths listed there, and the
+#           files every image leaves out to be sent over WiFi when wanted
+#           (config/storage_exclude_common.txt: the test apps), which the
+#           scenes still draw for it. A file under config/boards/<board>/
+#           storage/ (the files only that board's image carries) is carried
+#           by that board alone.
 #   firmware FMRB_HW_TARGET of its ESP32 firmware (nil: no firmware, the
 #           browser build). rake regress:size builds every board that has one
 #   build   build options of that firmware beyond FIRMWARE_ENV (a board's
@@ -77,6 +85,7 @@ module Regress
     "FMRB_ASTERISM" => "0",
     "FMRB_IMU" => "0",
     "FMRB_EDITOR" => "1",
+    "FMRB_OTHER_LANGS" => "1",
     "FMRB_GC_PROFILE" => "",
     "FMRB_TASK_SELF_TICK" => "",
     "FMRB_DISPLAY_BACKEND" => ""
@@ -91,10 +100,11 @@ module Regress
     "FMRB_FFT_SPINEL" => "0",
     "FMRB_FONT_JA" => "0",
     "FMRB_ASTERISM" => "1",
-    "FMRB_EDITOR" => "0"
+    "FMRB_EDITOR" => "0",
+    "FMRB_OTHER_LANGS" => "0"
   }.freeze
 
-  Target = Struct.new(:name, :family, :screen, :hires, :plain, :margin, :app, :font_ja, :conf, :exclude, :firmware,
+  Target = Struct.new(:name, :family, :screen, :hires, :plain, :margin, :app, :font_ja, :conf, :exclude, :include, :firmware,
                       :build, :size_default, :serial, keyword_init: true) do
     # The environment its firmware is built with (FMRB_HW_TARGET included).
     def firmware_env
@@ -117,10 +127,29 @@ module Regress
 
     # Whether the board's storage carries the file ("flash/app/demo/x.app.rb").
     def carries?(file, core)
-      return true if exclude.nil? || !file.start_with?("flash/")
-      @excluded ||= File.readlines(File.join(core, "config", exclude)).map { |l| l.sub(/#.*/, "").strip }.reject(&:empty?)
+      if (m = file.match(%r{\Aconfig/boards/([^/]+)/storage/}))
+        return !firmware.nil? && m[1] == firmware.downcase
+      end
+      return true unless file.start_with?("flash/")
       rel = file.sub(%r{\Aflash/}, "")
-      @excluded.none? { |e| rel == e || rel.start_with?(e.chomp("/") + "/") }
+      if include
+        @included ||= path_list(core, "storage_include_common.txt") + path_list(core, include)
+        @sent_later ||= path_list(core, "storage_exclude_common.txt")
+        return under?(rel, @included) || under?(rel, @sent_later)
+      end
+      return true if exclude.nil?
+      @excluded ||= path_list(core, exclude)
+      !under?(rel, @excluded)
+    end
+
+    # The paths of a list under config/ (one per line, # starts a comment).
+    def path_list(core, name)
+      File.readlines(File.join(core, "config", name)).map { |l| l.sub(/#.*/, "").strip }.reject(&:empty?)
+    end
+
+    # Whether rel is one of the paths or lies under one.
+    def under?(rel, paths)
+      paths.any? { |e| rel == e.chomp("/") || rel.start_with?(e.chomp("/") + "/") }
     end
 
     # Whether the board's own storage image carries the file: carries? and
@@ -135,15 +164,15 @@ module Regress
       @image_excluded ||= image_exclude_files(core).flat_map do |f|
         File.readlines(f).map { |l| l.sub(/#.*/, "").strip }.reject(&:empty?)
       end
-      rel = file.sub(%r{\Aflash/}, "")
-      @image_excluded.none? { |e| rel == e || rel.start_with?(e.chomp("/") + "/") }
+      !under?(file.sub(%r{\Aflash/}, ""), @image_excluded)
     end
 
     # config/image_exclude_common.txt and this board's, those that exist (the
-    # board's sits beside its storage_exclude list).
+    # board's sits beside its storage_exclude or storage_include list).
     def image_exclude_files(core)
       names = ["image_exclude_common.txt"]
-      names << File.join(File.dirname(exclude), "image_exclude.txt") if exclude
+      list = exclude || include
+      names << File.join(File.dirname(list), "image_exclude.txt") if list
       names.map { |n| File.join(core, "config", n) }.select { |f| File.file?(f) }
     end
   end
@@ -175,16 +204,16 @@ module Regress
     Target.new(name: "wasm", family: "modern", screen: [426, 240], hires: [640, 360], margin: [0, 0], app: [386, 180],
                font_ja: true, conf: "boards/wasm/system_conf.toml"),
     Target.new(name: "sticks3", family: "mini", screen: [240, 135], hires: nil, margin: [0, 0], app: [240, 135],
-               font_ja: false, conf: "boards/sticks3/system_conf.toml", exclude: "boards/sticks3/storage_exclude.txt",
+               font_ja: false, conf: "boards/sticks3/system_conf.toml", include: "boards/sticks3/storage_include.txt",
                firmware: "STICKS3", build: MINI_BUILD.merge("FMRB_IMU" => "1"),
                serial: { usb: "303a:1001", chip: "esp32s3", reset: "open", baud: 115_200, flash_baud: 460_800 }),
     Target.new(name: "atoms3r", family: "mini", screen: [128, 128], hires: nil, margin: [0, 0], app: [128, 128],
-               font_ja: false, conf: "boards/atoms3r/system_conf.toml", exclude: "boards/atoms3r/storage_exclude.txt",
+               font_ja: false, conf: "boards/atoms3r/system_conf.toml", include: "boards/atoms3r/storage_include.txt",
                firmware: "ATOMS3R", build: MINI_BUILD,
                serial: { usb: "303a:1001", chip: "esp32s3", reset: "open", baud: 115_200, flash_baud: 115_200 }),
     # M5Stack StopWatch: a round 466x466 AMOLED (doc/stopwatch_timer/).
     Target.new(name: "stopwatch", family: "mini", screen: [466, 466], hires: nil, margin: [0, 0], app: [466, 466],
-               font_ja: false, conf: "boards/stopwatch/system_conf.toml", exclude: "boards/stopwatch/storage_exclude.txt",
+               font_ja: false, conf: "boards/stopwatch/system_conf.toml", include: "boards/stopwatch/storage_include.txt",
                firmware: "STOPWATCH", build: MINI_BUILD.merge("FMRB_IMU" => "1"),
                serial: { usb: "303a:1001", chip: "esp32s3", reset: "open", baud: 115_200, flash_baud: 460_800 })
   ].freeze

@@ -36,7 +36,7 @@ module FmrbBuildOptions
   # FMRB_FONT_JA unset and "1" are the same build.
   NAMES = %w[FMRB_HW_TARGET FMRB_KERNEL_ENGINE FMRB_APP_ENGINE_DESKTOP FMRB_APP_ENGINE_EDITOR
              FMRB_FFT_SPINEL FMRB_FONT_JA FMRB_ASTERISM FMRB_IMU FMRB_EDITOR
-             FMRB_GC_PROFILE FMRB_TASK_SELF_TICK FMRB_DISPLAY_BACKEND DOCKER_IMAGE].freeze
+             FMRB_OTHER_LANGS FMRB_GC_PROFILE FMRB_TASK_SELF_TICK FMRB_DISPLAY_BACKEND DOCKER_IMAGE].freeze
 
   module_function
 
@@ -64,6 +64,7 @@ module FmrbBuildOptions
       "FMRB_ASTERISM" => p4 ? "1" : one.("FMRB_ASTERISM"),
       "FMRB_IMU" => p4 ? "1" : one.("FMRB_IMU"),
       "FMRB_EDITOR" => editor,
+      "FMRB_OTHER_LANGS" => on.("FMRB_OTHER_LANGS", "1"),
       "FMRB_GC_PROFILE" => one.("FMRB_GC_PROFILE"),
       "FMRB_TASK_SELF_TICK" => one.("FMRB_TASK_SELF_TICK"),
       # Only "cpu" changes anything (main/CMakeLists.txt).

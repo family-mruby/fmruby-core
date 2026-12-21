@@ -661,19 +661,25 @@ unwind:
             break;
         case FMRB_VM_TYPE_LUA:
             if (ctx->lua) {
+#ifndef FMRB_NO_OTHER_LANGS
                 fmrb_lua_close(ctx->lua);
+#endif
                 ctx->lua = NULL;
             }
             break;
         case FMRB_VM_TYPE_BASIC:
             if (ctx->basic) {
+#ifndef FMRB_NO_OTHER_LANGS
                 fmrb_basic_close(ctx->basic);
+#endif
                 ctx->basic = NULL;
             }
             break;
         case FMRB_VM_TYPE_MICROPYTHON:
             if (ctx->mp_active) {
+#ifndef FMRB_NO_OTHER_LANGS
                 fmrb_mp_close(ctx);
+#endif
                 ctx->mp_active = false;
             }
             break;
@@ -987,9 +993,13 @@ bool fmrb_app_kill(int32_t id) {
         // touch no file, and no file operation sends a message or touches
         // the Python instance), so this order cannot meet an opposite one.
         const bool registry_taken = fmrb_msg_registry_lock();
+#ifndef FMRB_NO_OTHER_LANGS
         const bool mp_taken = fmrb_mp_lock();
+#endif
         fmrb_task_delete(task);
+#ifndef FMRB_NO_OTHER_LANGS
         fmrb_mp_unlock(mp_taken);
+#endif
         fmrb_msg_registry_unlock(registry_taken);
         // Still under the file lock, so no new task can have opened a file
         // under this (now freed) handle yet.

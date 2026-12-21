@@ -164,6 +164,8 @@ AtomS3R の作り (H1-H3) には、描画の部品の中に AtomS3R 専用の分
 | M3 | M5 の機種をまとめる: M5 の機種用の口の実装を 1 つ作り、中で M5GFX の自動判別を使う (まず画面だけ。電源・ボタンが要る機種が来たら M5Unified を検討)。**2 台目は M5StickS3** (2026-10-12 ユーザ) で確かめる。起動の時間、ピンのぶつかり (I2C の持ち主)、flash の増えを測る |
 | M3s (完了 2026-10-24、report/m3s.md) | M5StickS3 を `FMRB_HW_TARGET=STICKS3` として足す (ATOMS3R と同じ書き方。M3 の「M5 の口のまとめ」は後回し)。画面 240x135、ボタン 2 つ、電源の石 M5PM1、BMI270。WiFi・devctl・Asterism (VPS のルータへ mTLS も) が動く。sdkconfig は ATOMS3R のものを共用 |
 | S1 (完了 2026-10-24、report/s1.md) | StickS3 の BMI270 で一歩ごとに検知して Asterism に出す `step_sensor` (FIFO を全部読む、立ち上がりで数える、tune/save、生の加速度 20 Hz と dyn_peak)。振ったあと基準が戻らない不具合は 371ee7ce で直した。受け側の見本は `flash/app/demo/walk_scroller` |
+| MS1 (完了 2026-12-21、report/ms1.md、検収待ち) | Mini (StickS3・AtomS3R・StopWatch) の storage を許可の一覧 (`config/storage_include_common.txt` + `boards/<機種>/storage_include.txt`) にした。StickS3・AtomS3R の像の空きは約 1,064 KB。StopWatch のタイマーは `config/boards/stopwatch/storage/` (その端末の像だけ) へ |
+| MS2 (完了 2026-12-22、report/ms2.md、検収待ち) | Mini のファームから Lua・BASIC・MicroPython・WASM を外した (`FMRB_OTHER_LANGS=0`)。アプリ領域は約 529 KB 減、DIRAM −504 B。大きいフォントは元から無く外していない。StopWatch の実機確認は未 |
 | M4 (完了 2026-10-12、ATOMS3R のジョブ) | CI に `build-esp32 (ATOMS3R)` を足す (M3 の後は StickS3 も) |
 
 - 順はこのとおり (2026-10-12 ユーザ「その順でおすすめで」)。
