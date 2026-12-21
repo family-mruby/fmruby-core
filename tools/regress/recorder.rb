@@ -9,6 +9,7 @@
 # carries the font and the text size in effect (not the set_font calls
 # themselves), so a change that only sets the same font again does not
 # show; a change of what is drawn does.
+require_relative "gfx3d_host"
 module Regress
   module Rec
     class << self
@@ -184,6 +185,50 @@ class FmrbGfx
     n
   end
 
+  # draw_mesh and draw_lines3d (gfx3d.c in the firmware): the same checks and
+  # messages, and the firmware's own calculation (Regress::Gfx3dHost, the
+  # boundary's C built for the host): the record holds the 2D lines it
+  # sends, in the canvas's coordinates, with their colors.
+  def draw_mesh(mesh, cam, x, y, z, yaw: 0, pitch: 0, roll: 0, scale: 256, color: nil)
+    raise TypeError, "draw_mesh: not a FmrbGfx::Mesh" unless mesh.is_a?(FmrbGfx::Mesh)
+    raise TypeError, "not a FmrbGfx::Camera3D" unless cam.is_a?(FmrbGfx::Camera3D)
+    num = FmrbGfx::Camera3D.method(:num)
+    sc = scale.is_a?(Float) ? num.call(scale * 256) : num.call(scale)
+    pose = [num.call(x), num.call(y), num.call(z), num.call(yaw), num.call(pitch), num.call(roll), sc,
+            color.nil? ? -1 : (num.call(color) & 0xFF)].pack("l<8")
+    lines, n = Regress::Gfx3dHost.draw_mesh(@__aw, @__ah, FmrbGfx.draw_lines_max, cam._packed,
+                                            mesh._points, mesh._edges, mesh._colors, pose)
+    __rec_3d(:draw_mesh, lines)
+    n
+  end
+
+  def draw_lines3d(coords, cam, colors)
+    raise ArgumentError, "draw_lines3d: coords has #{coords.length} numbers, not 6 a line" if coords.length % 6 != 0
+    n = coords.length / 6
+    max = FmrbGfx.draw_lines_max
+    raise ArgumentError, "draw_lines3d: too many lines (#{n}, max #{max})" if n > max
+    if colors.is_a?(Array) && colors.length != n
+      raise ArgumentError, "draw_lines3d: #{colors.length} colors for #{n} lines"
+    end
+    num = FmrbGfx::Camera3D.method(:num)
+    packed = coords.map { |v| num.call(v) }.pack("l<*")
+    cols = colors.is_a?(Array) ? colors.map { |c| c & 0xFF }.pack("C*") : [colors & 0xFF].pack("C")
+    lines, drawn = Regress::Gfx3dHost.draw_lines3d(@__aw, @__ah, max, cam._packed, packed, cols)
+    __rec_3d(:draw_lines3d, lines)
+    drawn
+  end
+
+  def __rec_3d(name, lines)
+    at = lines.flat_map { |l| [l[0] + __dx, l[1] + __dy, l[2] + __dx, l[3] + __dy] }
+    cs = lines.map { |l| l[4] }.uniq
+    c = case cs.size
+        when 0 then ""
+        when 1 then " #{Regress::Fmt.c(cs[0])}"
+        else " [#{lines.map { |l| Regress::Fmt.c(l[4]) }.join(',')}]"
+        end
+    Regress::Rec.add("#{@__prefix}#{name} #{lines.size} #{Regress::Fmt.v(at)}#{c}")
+  end
+
   def blend_rect(*a) = (__rec(:blend_rect, *__at(a, [0], [1])); self)
   def clear(c = 0) = (Regress::Rec.add("#{@__prefix}clear #{Regress::Fmt.c(c)}"); self)
   def present_raw(_x, _y, _positioned) = (Regress::Rec.present(@__prefix); self)
@@ -270,6 +315,60 @@ class FmrbGfx
   def set_sprite_source(id, x, y, w, h) = (__rec(:sprite_source, id, x, y, w, h); self)
   def set_sprite_z(id, z) = (__rec(:sprite_z, id, z); self)
   def delete_all_sprites = (__rec(:delete_all_sprites); self)
+end
+
+# FmrbGfx::Mesh and FmrbGfx::Camera3D (gfx3d.c in the firmware): the same
+# checks, messages and packed forms.
+class FmrbGfx::Mesh
+  def initialize(points, edges, color = nil)
+    max = FmrbGfx.draw_lines_max
+    raise ArgumentError, "Mesh: points has #{points.length} numbers, not 3 a point" if points.length % 3 != 0
+    raise ArgumentError, "Mesh: edges has #{edges.length} numbers, not 2 a line" if edges.length % 2 != 0
+    np = points.length / 3
+    ne = edges.length / 2
+    raise ArgumentError, "Mesh: too many points (#{np}, max #{max})" if np > max
+    raise ArgumentError, "Mesh: too many lines (#{ne}, max #{max})" if ne > max
+    if color.is_a?(Array) && color.length != ne
+      raise ArgumentError, "Mesh: #{color.length} colors for #{ne} lines"
+    end
+    edges.each_with_index do |v, i|
+      next if v >= 0 && v < np
+      raise ArgumentError, "Mesh: line #{i / 2} goes to point #{v}, not one of the #{np} points"
+    end
+    @_p = points.map { |v| FmrbGfx::Camera3D.num(v) }.pack("l<*")
+    @_e = edges.pack("S<*")
+    @_c = color.is_a?(Array) ? color.map { |c| c & 0xFF }.pack("C*") : [color.nil? ? 0xFF : color & 0xFF].pack("C")
+  end
+
+  def point_count = @_p.bytesize / 12
+  def line_count = @_e.bytesize / 4
+  def _points = @_p
+  def _edges = @_e
+  def _colors = @_c
+end
+
+class FmrbGfx::Camera3D
+  FIELDS = %i[x y z yaw pitch roll focal cx cy near far].freeze unless const_defined?(:FIELDS)
+
+  # An Integer kept inside int32, or a Float rounded half away from zero.
+  def self.num(v)
+    v = v.round if v.is_a?(Float)
+    v.clamp(-0x80000000, 0x7fffffff)
+  end
+
+  def initialize(x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, focal: 256, cx: 0, cy: 0, near: 10, far: 0)
+    @v = [x, y, z, yaw, pitch, roll, focal, cx, cy, near, far].map { |e| self.class.num(e) }
+  end
+
+  FIELDS.each_with_index do |f, i|
+    define_method(f) { @v[i] }
+    define_method(:"#{f}=") { |e| @v[i] = self.class.num(e) }
+  end
+
+  def move_to(x, y, z) = (@v[0, 3] = [x, y, z].map { |e| self.class.num(e) }; self)
+  def turn_to(yaw, pitch, roll) = (@v[3, 3] = [yaw, pitch, roll].map { |e| self.class.num(e) }; self)
+  def project(x, y, z) = Regress::Gfx3dHost.project(_packed, self.class.num(x), self.class.num(y), self.class.num(z))
+  def _packed = @v.pack("l<11")
 end
 
 # A drawing block (gfx_block.rb compiles it into a program on the display

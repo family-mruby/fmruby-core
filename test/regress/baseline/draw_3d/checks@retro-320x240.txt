@@ -1,0 +1,38 @@
+# scene draw_3d/checks
+# profile retro-320x240
+# window 200x120 lang en
+== start
+sprite_clip 1 11 198 108
+composite_regions [0,0,0,0,4,4,1,196,0,196,0,4,4,1,0,116,0,116,4,4,1,196,116,196,116,4,4,1,4,0,4,0,192,4,0,4,116,4,116,192,4,0,0,4,0,4,200,112,0]
+fill_rect 1 11 198 108 #FF
+gfxblock 1 {w:200,h:120}
+fill_round_rect 0 0 200 11 4 #C5
+fill_rect 0 4 200 7 #C5
+fill_rect 3 3 9 1 #FF
+fill_rect 3 5 9 1 #FF
+fill_rect 3 7 9 1 #FF
+text 15 2 "Wire" #FF defaultx1
+fill_circle 194 5 3 #FF
+draw_round_rect 0 0 200 120 4 #60
+gfxblock 2 {w:200,h:120}
+draw_line 0 0 2 0 #01
+draw_line 0 1 0 2 #01
+draw_line 197 0 199 0 #01
+draw_line 199 1 199 2 #01
+draw_line 0 117 0 119 #01
+draw_line 1 119 2 119 #01
+draw_line 199 117 199 119 #01
+draw_line 197 119 198 119 #01
+== project [130, 50] nil nil
+== camera [0, 0, 0, 0, 120, 100, 60, 12, 1000]
+== float pitch 11
+== ArgumentError: Mesh: points has 2 numbers, not 3 a point
+== ArgumentError: Mesh: edges has 1 numbers, not 2 a line
+== ArgumentError: Mesh: line 0 goes to point 2, not one of the 2 points
+== ArgumentError: Mesh: 2 colors for 1 lines
+== drew 1
+== ArgumentError: draw_lines3d: coords has 5 numbers, not 6 a line
+== ArgumentError: draw_lines3d: 2 colors for 1 lines
+== ArgumentError: draw_lines3d: too many lines (1025, max 1024)
+== ArgumentError: Mesh: too many points (1025, max 1024)
+== TypeError: draw_mesh: not a FmrbGfx::Mesh

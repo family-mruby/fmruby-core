@@ -1,0 +1,81 @@
+# frozen_string_literal: true
+#
+# The firmware's 3D (draw_mesh, draw_lines3d, Camera3D#project; doc/line_batch_3d)
+# for the draw records: main/app/fmrb_boundary_gfx3d.c and
+# components/fmrb_gfx/fmrb_gfx3d.c built into a host library (with
+# gfx3d_host.c standing in for draw_lines_raw and the area) and called with
+# Fiddle, so a record holds the 2D lines the boards would send. Built once
+# per source change into the system's temporary directory.
+require "fiddle"
+require "digest"
+require "tmpdir"
+
+module Regress
+  module Gfx3dHost
+    ROOT = File.expand_path("../..", __dir__)
+    SOURCES = [
+      File.join(__dir__, "gfx3d_host.c"),
+      File.join(ROOT, "main/app/fmrb_boundary_gfx3d.c"),
+      File.join(ROOT, "components/fmrb_gfx/fmrb_gfx3d.c"),
+      File.join(ROOT, "components/fmrb_gfx/fmrb_gfx3d.h")
+    ].freeze
+    I32 = Fiddle::TYPE_INT
+    PTR = Fiddle::TYPE_VOIDP
+
+    module_function
+
+    def lib
+      @lib ||= begin
+        key = Digest::SHA256.hexdigest(SOURCES.map { |f| File.read(f) }.join)[0, 16]
+        so = File.join(Dir.tmpdir, "fmrb_gfx3d_host_#{key}.so")
+        unless File.exist?(so)
+          tmp = "#{so}.#{Process.pid}"
+          ok = system("gcc", "-std=gnu11", "-O1", "-shared", "-fPIC",
+                      "-I#{File.join(__dir__, '../../test/gfx3d/stub')}",
+                      "-I#{File.join(ROOT, 'components/fmrb_gfx')}",
+                      "-I#{File.join(ROOT, 'components/fmrb_common/include')}",
+                      "-o", tmp, *SOURCES.grep(/\.c\z/))
+          raise "gfx3d_host: build failed" unless ok
+          File.rename(tmp, so)
+        end
+        Fiddle.dlopen(so)
+      end
+    end
+
+    def fn(name, args, ret)
+      @fns ||= {}
+      @fns[name] ||= Fiddle::Function.new(lib[name], args, ret)
+    end
+
+    # Runs a raw function after setting the area and the limit; the lines
+    # it sent as [[x0, y0, x1, y1, color], ...] and its result.
+    def run(w, h, max)
+      fn("g3d_host_set", [I32, I32, I32], Fiddle::TYPE_VOID).call(w, h, max)
+      r = yield
+      n = fn("g3d_host_kept", [], I32).call
+      xy = fn("g3d_host_xy", [I32], I32)
+      col = fn("g3d_host_color", [I32], I32)
+      [Array.new(n) { |i| [*Array.new(4) { |j| xy.call(4 * i + j) }, col.call(i)] }, r]
+    end
+
+    def draw_mesh(w, h, max, cam, points, edges, colors, pose)
+      f = fn("fmrb_bnd_gfx_draw_mesh_raw", [I32] + [PTR, I32] * 5, I32)
+      run(w, h, max) do
+        f.call(0, cam, cam.bytesize, points, points.bytesize, edges, edges.bytesize,
+               colors, colors.bytesize, pose, pose.bytesize)
+      end
+    end
+
+    def draw_lines3d(w, h, max, cam, coords, colors)
+      f = fn("fmrb_bnd_gfx_draw_lines3d_raw", [I32] + [PTR, I32] * 3, I32)
+      run(w, h, max) { f.call(0, cam, cam.bytesize, coords, coords.bytesize, colors, colors.bytesize) }
+    end
+
+    def project(cam, x, y, z)
+      f = fn("fmrb_bnd_gfx_project3d_raw", [PTR, I32, I32, I32, I32, PTR, I32], I32)
+      out = "\0" * 8
+      r = f.call(cam, cam.bytesize, x, y, z, out, 8)
+      r == 8 ? out.unpack("l<2") : nil
+    end
+  end
+end

@@ -1,0 +1,8 @@
+app_handle_name = "wire3d_probe"
+app_screen_name = "Wire 3D Probe"
+app_screen_name_ja = "3D の線の重さの測り"
+default_window_mode = "fullscreen"
+single_instance = true
+# doc/line_batch_3d L2: a scene like vector_wing's (a ground grid, a ship and
+# cubes) drawn three ways, at 30 fps pacing. Writes its numbers to the log
+# and ends (see the .app.rb).
