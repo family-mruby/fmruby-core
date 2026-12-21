@@ -1,0 +1,162 @@
+# scene stopwatch_timer/settings_warn_list
+# profile mini-466x466
+# window 466x466 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+clear #00
+fill_rect 133 121 200 24 #00
+text 188 121 "READY" #B6 defaultx3
+fill_rect 123 313 220 24 #00
+text 188 313 "3 min" #B6 defaultx3
+fill_round_rect 79 167 40 12 6 #1F
+fill_round_rect 119 179 12 42 6 #1F
+fill_round_rect 119 233 12 42 6 #1F
+fill_round_rect 79 275 40 12 6 #1F
+fill_round_rect 67 233 12 42 6 #1F
+fill_round_rect 67 179 12 42 6 #1F
+fill_rect 79 221 40 12 #00
+fill_round_rect 157 167 40 12 6 #1F
+fill_round_rect 197 179 12 42 6 #1F
+fill_round_rect 197 233 12 42 6 #1F
+fill_round_rect 157 275 40 12 6 #1F
+fill_rect 145 233 12 42 #00
+fill_rect 145 179 12 42 #00
+fill_round_rect 157 221 40 12 6 #1F
+fill_round_rect 269 167 40 12 6 #1F
+fill_round_rect 309 179 12 42 6 #1F
+fill_round_rect 309 233 12 42 6 #1F
+fill_round_rect 269 275 40 12 6 #1F
+fill_round_rect 257 233 12 42 6 #1F
+fill_round_rect 257 179 12 42 6 #1F
+fill_rect 269 221 40 12 #00
+fill_round_rect 347 167 40 12 6 #1F
+fill_round_rect 387 179 12 42 6 #1F
+fill_round_rect 387 233 12 42 6 #1F
+fill_round_rect 347 275 40 12 6 #1F
+fill_round_rect 335 233 12 42 6 #1F
+fill_round_rect 335 179 12 42 6 #1F
+fill_rect 347 221 40 12 #00
+fill_circle 233 207 7 #1F
+fill_circle 233 247 7 #1F
+fill_arc 233 233 198 222 270 360 #1F
+fill_arc 233 233 198 222 0 270 #1F
+present
+== run 60 ms
+fill_rect 163 367 140 16 #00
+text 215 367 "70%" #B6 defaultx2
+present
+fill_rect 133 121 200 24 #00
+text 206 121 "RUN" #B6 defaultx3
+fill_arc 233 233 198 222 270 360 #1F
+fill_arc 233 233 198 222 0 270 #1F
+present
+== run 60 ms
+== run 200 ms
+fill_round_rect 79 167 40 12 6 #FC
+fill_round_rect 119 179 12 42 6 #FC
+fill_round_rect 119 233 12 42 6 #FC
+fill_round_rect 79 275 40 12 6 #FC
+fill_round_rect 67 233 12 42 6 #FC
+fill_round_rect 67 179 12 42 6 #FC
+fill_rect 79 221 40 12 #00
+fill_round_rect 157 167 40 12 6 #FC
+fill_round_rect 197 179 12 42 6 #FC
+fill_rect 197 233 12 42 #00
+fill_round_rect 157 275 40 12 6 #FC
+fill_round_rect 145 233 12 42 6 #FC
+fill_rect 145 179 12 42 #00
+fill_round_rect 157 221 40 12 6 #FC
+fill_round_rect 269 167 40 12 6 #FC
+fill_round_rect 309 179 12 42 6 #FC
+fill_round_rect 309 233 12 42 6 #FC
+fill_round_rect 269 275 40 12 6 #FC
+fill_round_rect 257 233 12 42 6 #FC
+fill_round_rect 257 179 12 42 6 #FC
+fill_rect 269 221 40 12 #00
+fill_round_rect 347 167 40 12 6 #FC
+fill_round_rect 387 179 12 42 6 #FC
+fill_round_rect 387 233 12 42 6 #FC
+fill_round_rect 347 275 40 12 6 #FC
+fill_round_rect 335 233 12 42 6 #FC
+fill_round_rect 335 179 12 42 6 #FC
+fill_rect 347 221 40 12 #00
+fill_circle 233 207 7 #FC
+fill_circle 233 247 7 #FC
+fill_arc 233 233 198 222 270 360 #FC
+fill_arc 233 233 198 222 0 149 #FC
+fill_arc 233 233 198 222 149 270 #24
+present
+== motor on (4 writes)
+== run 200 ms
+fill_round_rect 79 167 40 12 6 #E3
+fill_round_rect 119 179 12 42 6 #E3
+fill_round_rect 119 233 12 42 6 #E3
+fill_round_rect 79 275 40 12 6 #E3
+fill_round_rect 67 233 12 42 6 #E3
+fill_round_rect 67 179 12 42 6 #E3
+fill_rect 79 221 40 12 #00
+fill_rect 157 167 40 12 #00
+fill_round_rect 197 179 12 42 6 #E3
+fill_round_rect 197 233 12 42 6 #E3
+fill_rect 157 275 40 12 #00
+fill_rect 145 233 12 42 #00
+fill_rect 145 179 12 42 #00
+fill_rect 157 221 40 12 #00
+fill_round_rect 269 167 40 12 6 #E3
+fill_round_rect 309 179 12 42 6 #E3
+fill_round_rect 309 233 12 42 6 #E3
+fill_round_rect 269 275 40 12 6 #E3
+fill_round_rect 257 233 12 42 6 #E3
+fill_round_rect 257 179 12 42 6 #E3
+fill_rect 269 221 40 12 #00
+fill_round_rect 347 167 40 12 6 #E3
+fill_round_rect 387 179 12 42 6 #E3
+fill_round_rect 387 233 12 42 6 #E3
+fill_round_rect 347 275 40 12 6 #E3
+fill_round_rect 335 233 12 42 6 #E3
+fill_round_rect 335 179 12 42 6 #E3
+fill_rect 347 221 40 12 #00
+fill_circle 233 207 7 #E3
+fill_circle 233 247 7 #E3
+fill_arc 233 233 198 222 270 360 #E3
+fill_arc 233 233 198 222 0 29 #E3
+fill_arc 233 233 198 222 29 270 #24
+present
+== motor off (7 writes)
+== run 1500 ms
+fill_rect 133 121 200 24 #00
+text 197 121 "OVER" #E0 defaultx3
+fill_round_rect 79 167 40 12 6 #E0
+fill_round_rect 119 179 12 42 6 #E0
+fill_round_rect 119 233 12 42 6 #E0
+fill_round_rect 79 275 40 12 6 #E0
+fill_round_rect 67 233 12 42 6 #E0
+fill_round_rect 67 179 12 42 6 #E0
+fill_rect 79 221 40 12 #00
+fill_round_rect 157 167 40 12 6 #E0
+fill_round_rect 197 179 12 42 6 #E0
+fill_round_rect 197 233 12 42 6 #E0
+fill_round_rect 157 275 40 12 6 #E0
+fill_round_rect 145 233 12 42 6 #E0
+fill_round_rect 145 179 12 42 6 #E0
+fill_rect 157 221 40 12 #00
+fill_round_rect 269 167 40 12 6 #E0
+fill_round_rect 309 179 12 42 6 #E0
+fill_round_rect 309 233 12 42 6 #E0
+fill_round_rect 269 275 40 12 6 #E0
+fill_round_rect 257 233 12 42 6 #E0
+fill_round_rect 257 179 12 42 6 #E0
+fill_rect 269 221 40 12 #00
+fill_round_rect 347 167 40 12 6 #E0
+fill_round_rect 387 179 12 42 6 #E0
+fill_round_rect 387 233 12 42 6 #E0
+fill_round_rect 347 275 40 12 6 #E0
+fill_round_rect 335 233 12 42 6 #E0
+fill_round_rect 335 179 12 42 6 #E0
+fill_rect 347 221 40 12 #00
+fill_circle 233 207 7 #E0
+fill_circle 233 247 7 #E0
+fill_arc 233 233 198 222 270 360 #E0
+fill_arc 233 233 198 222 0 270 #E0
+present
+== motor off (12 writes)

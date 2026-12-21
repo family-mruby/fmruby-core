@@ -140,6 +140,43 @@ Regress.app "stopwatch_timer", "flash/app/tool/stopwatch_timer.app.rb" do
     StopwatchScenes.press(s, StopwatchScenes::BLUE, 60)
   end
 
+  # No settings file: the app writes one with every key and its comment.
+  scene "first_boot_writes_settings" do |s|
+    s.start
+    s.run(100, max_ms: 20)
+    text = File.exist?("/home/stopwatch.toml") ? File.read("/home/stopwatch.toml") : ""
+    keys = text.lines.grep(/\A[a-z_]+ =/).map { |l| l.split(" ")[0] }
+    s.mark("written #{text.lines.length} lines; keys #{keys.join(' ')}")
+    s.mark("comments #{text.lines.count { |l| l.start_with?('#') }}")
+  end
+
+  # The new keys: two warnings with their own colours and buzzes, the preset
+  # chosen at boot, sound on, colours, and no counting past zero.
+  scene "settings_warn_list" do |s|
+    s.seed("/home/stopwatch.toml", <<~TOML)
+      presets_min = [3, 10]
+      start_min = 3
+      warn = [{min = 1, color = "#FF00FF", vibrate_count = 3, vibrate_ms = 100}, {min = 2, color = "yellow", vibrate_count = 1, vibrate_ms = 300}]
+      zero_vibrate_count = 2
+      zero_vibrate_ms = 500
+      count_over = false
+      color_run = "cyan"
+      sound = true
+      sound_volume = 9
+    TOML
+    s.start
+    StopwatchScenes.press(s, StopwatchScenes::YELLOW, 60)
+    s.wait(60_500)
+    s.run(200, max_ms: 20)
+    StopwatchScenes.motor_mark(s)
+    s.wait(60_000)
+    s.run(200, max_ms: 20)
+    StopwatchScenes.motor_mark(s)
+    s.wait(65_000)
+    s.run(1500, max_ms: 20)
+    StopwatchScenes.motor_mark(s)
+  end
+
   scene "settings" do |s|
     s.seed("/home/stopwatch.toml", <<~TOML)
       presets_min = [3, 45]

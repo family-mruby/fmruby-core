@@ -9,17 +9,17 @@
 # Keys, for the simulator and a keyboard: Enter or Space = yellow,
 # N = blue, R = blue held.
 #
-# Settings: /home/stopwatch.toml (written over BLE in the setup mode, or over
-# the serial file transfer). Every key is optional; a missing or broken file
-# gives the defaults below.
+# Settings: /home/stopwatch.toml (edited over BLE in the setup mode with the
+# Family mruby Console, or over the serial file transfer). When there is no
+# such file the app writes one with every key at its default and a comment on
+# each (DEFAULTS_TOML below); after that the file is the user's and is never
+# written again. A key that is missing or wrong falls back to its default
+# alone; a file that is not TOML gives all the defaults. The old single
+# `warn_min = 2` still works when there is no `warn`.
 #
-#   presets_min = [5, 10, 15, 20, 30]  # the durations to choose from (1-99 min)
-#   warn_min = 2                        # time left when the colour changes (0 = never)
-#   vibrate = true                      # vibrate at warn_min and at zero
-#   vibrate_strength = 180              # 1-255
-#   brightness = 80                     # 1-255, while in use
-#   dim_brightness = 8                  # 0-255, after dim_after_sec without a press
-#   dim_after_sec = 30                  # 0 = never dim (it never dims while running)
+# Sound (off by default): a short beep at each warning and at zero, through
+# FmrbAudio#note_on, which the StopWatch's firmware plays on its ES8311 codec
+# (audio_stopwatch.cpp), powering the codec and the amplifier only around it.
 #
 # Time is Machine.board_millis (the chip's esp_timer), measured from the
 # moment of the press, so a late redraw never delays the count. The screen is
@@ -36,12 +36,64 @@ class StopwatchTimerApp < FmrbApp
   # RGB332
   COL_BG = 0x00
   COL_TRACK = 0x24     # the ring's empty part
-  COL_RUN = 0x1C       # green
-  COL_WARN = 0xF4      # orange
-  COL_OVER = 0xE0      # red
   COL_TEXT = 0xB6      # light grey
   COL_DIGIT = 0xFF
-  COL_PAUSE = 0x6F     # pale blue
+
+  # The colour names the settings take ("#RRGGBB" works too).
+  COLORS = {
+    "green" => 0x1C, "yellow" => 0xFC, "orange" => 0xF4, "red" => 0xE0,
+    "blue" => 0x0B, "lightblue" => 0x6F, "cyan" => 0x1F, "purple" => 0x83,
+    "pink" => 0xEE, "white" => 0xFF, "gray" => 0x92
+  }
+
+  VIB_GAP_MS = 120     # between the pulses of one warning
+  BEEP_WARN_HZ = 2000
+  BEEP_ZERO_HZ = 1000
+  MAX_WARNS = 5
+
+  # Written to SETTINGS when there is none. Every key, its default and what it
+  # means.
+  DEFAULTS_TOML = <<~TOML
+    # StopWatch presentation timer settings. Read when the timer starts
+    # (restart it after editing). A wrong value falls back to its default.
+    # Colours: green yellow orange red blue lightblue cyan purple pink white
+    # gray, or "#RRGGBB".
+
+    # Durations the blue button steps through (minutes, 1-99, in this order)
+    presets_min = [5, 10, 15, 20, 30]
+    # Duration selected at power-on (minutes; one of presets_min, else the first)
+    start_min = 5
+    # Warnings, up to 5: when `min` minutes are left (0.1-99, decimals allowed)
+    # the colour becomes `color` and it vibrates `vibrate_count` times (0-9)
+    # for `vibrate_ms` each (10-2000 ms). Example with two:
+    # warn = [{min = 5, color = "yellow", vibrate_count = 1, vibrate_ms = 150},
+    #         {min = 1, color = "orange", vibrate_count = 3, vibrate_ms = 150}]
+    warn = [{min = 2, color = "orange", vibrate_count = 2, vibrate_ms = 150}]
+    # Vibrations at zero (count 0-9, each 10-3000 ms)
+    zero_vibrate_count = 1
+    zero_vibrate_ms = 900
+    # After zero: true = count the time over, false = stay at 00:00
+    count_over = true
+    # Colours while running, after zero and while paused
+    color_run = "green"
+    color_over = "red"
+    color_pause = "lightblue"
+    # Vibrate at all (true/false)
+    vibrate = true
+    # Vibration strength (1-255)
+    vibrate_strength = 180
+    # Beep at each warning and at zero, as many times and as long as the
+    # vibration (true/false)
+    sound = false
+    # Beep volume (1-15)
+    sound_volume = 5
+    # Screen brightness in use (1-255)
+    brightness = 80
+    # Brightness when dimmed (0-255, 0 = off)
+    dim_brightness = 8
+    # Dim after this many seconds without a press while stopped (0-3600, 0 = never)
+    dim_after_sec = 30
+  TOML
 
   # Seven-segment digits: a b c d e f g as bits 0-6.
   SEG_MASKS = [0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F]
@@ -71,14 +123,26 @@ class StopwatchTimerApp < FmrbApp
     load_settings
     open_hardware
     @preset = 0
+    i = 0
+    while i < @presets.length
+      if @presets[i] == @start_min
+        @preset = i
+        break
+      end
+      i += 1
+    end
     @state = :ready
     @acc_ms = 0
     @run_t0 = 0
-    @warned = false
+    @warned = 0          # how many of @warns have gone off
     @zeroed = false
     @vib = []
     @vib_until = 0
     @vib_on = false
+    @beep = []
+    @beep_until = 0
+    @beep_on = false
+    @beep_hz = BEEP_WARN_HZ
     @btn_y = Btn.new
     @btn_b = Btn.new
     @last_input = Machine.board_millis
@@ -86,9 +150,12 @@ class StopwatchTimerApp < FmrbApp
     @bat_at = nil
     @bat_text = nil
     set_level(@brightness)
-    Log.info("stopwatch_timer: #{@w}x#{@h} presets=#{@presets.inspect} warn=#{@warn_ms / 1000}s " \
-             "vibrate=#{@vibrate}/#{@vib_strength} brightness=#{@brightness}/#{@dim_brightness} " \
-             "dim_after=#{@dim_after_ms / 1000}s")
+    warns = []
+    @warns.each { |w| warns << "#{w[:ms] / 1000}s/#{w[:count]}x#{w[:len]}" }
+    Log.info("stopwatch_timer: #{@w}x#{@h} presets=#{@presets.inspect} start=#{@presets[@preset]} " \
+             "warn=#{warns.inspect} zero=#{@zero_count}x#{@zero_ms} count_over=#{@count_over} " \
+             "vibrate=#{@vibrate}/#{@vib_strength} sound=#{@sound}/#{@sound_volume} " \
+             "brightness=#{@brightness}/#{@dim_brightness} dim_after=#{@dim_after_ms / 1000}s")
     layout
     redraw_all
   end
@@ -102,6 +169,7 @@ class StopwatchTimerApp < FmrbApp
 
   def on_destroy
     motor(false)
+    beep_tone(false)
     @i2c.close if @i2c
   end
 
@@ -122,6 +190,7 @@ class StopwatchTimerApp < FmrbApp
     now = Machine.board_millis
     poll_buttons(now)
     service_vibration(now)
+    service_beep(now)
     tick(now)
     poll_battery(now)
     dim_check(now)
@@ -147,15 +216,28 @@ class StopwatchTimerApp < FmrbApp
 
   def load_settings
     @presets = [5, 10, 15, 20, 30]
-    @warn_ms = 2 * 60000
+    @start_min = 5
+    @warns = [warn_point(2 * 60000, COLORS["orange"], 2, 150)]
+    @zero_count = 1
+    @zero_ms = 900
+    @count_over = true
+    @col_run = COLORS["green"]
+    @col_over = COLORS["red"]
+    @col_pause = COLORS["lightblue"]
     @vibrate = true
     @vib_strength = 180
+    @sound = false
+    @sound_volume = 5
     @brightness = 80
     @dim_brightness = 8
     @dim_after_ms = 30000
+    unless File.exist?(SETTINGS)
+      write_defaults
+      return
+    end
     conf = FmrbToml.load(SETTINGS)
     if conf.nil?
-      Log.info("stopwatch_timer: #{SETTINGS}: #{FmrbToml.error}; using the defaults")
+      Log.warn("stopwatch_timer: #{FmrbToml.error}; using the defaults")
       return
     end
     p = conf["presets_min"]
@@ -170,23 +252,123 @@ class StopwatchTimerApp < FmrbApp
       if list.length > 0
         @presets = list
       else
-        Log.warn("stopwatch_timer: presets_min has no usable value (1-99)")
+        bad("presets_min", p)
       end
+    elsif !p.nil?
+      bad("presets_min", p)
     end
-    v = conf["warn_min"]
-    @warn_ms = (v * 60000).to_i if (v.is_a?(Integer) || v.is_a?(Float)) && v >= 0 && v <= 99
-    v = conf["vibrate"]
-    @vibrate = v if v == true || v == false
-    @vib_strength = int_in(conf["vibrate_strength"], 1, 255, @vib_strength)
-    @brightness = int_in(conf["brightness"], 1, 255, @brightness)
-    @dim_brightness = int_in(conf["dim_brightness"], 0, 255, @dim_brightness)
-    v = int_in(conf["dim_after_sec"], 0, 3600, -1)
+    @start_min = int_in("start_min", conf["start_min"], 1, 99, @start_min)
+    load_warns(conf)
+    @zero_count = int_in("zero_vibrate_count", conf["zero_vibrate_count"], 0, 9, @zero_count)
+    @zero_ms = int_in("zero_vibrate_ms", conf["zero_vibrate_ms"], 10, 3000, @zero_ms)
+    @count_over = bool_in("count_over", conf["count_over"], @count_over)
+    @col_run = color_in("color_run", conf["color_run"], @col_run)
+    @col_over = color_in("color_over", conf["color_over"], @col_over)
+    @col_pause = color_in("color_pause", conf["color_pause"], @col_pause)
+    @vibrate = bool_in("vibrate", conf["vibrate"], @vibrate)
+    @vib_strength = int_in("vibrate_strength", conf["vibrate_strength"], 1, 255, @vib_strength)
+    @sound = bool_in("sound", conf["sound"], @sound)
+    @sound_volume = int_in("sound_volume", conf["sound_volume"], 1, 15, @sound_volume)
+    @brightness = int_in("brightness", conf["brightness"], 1, 255, @brightness)
+    @dim_brightness = int_in("dim_brightness", conf["dim_brightness"], 0, 255, @dim_brightness)
+    v = int_in("dim_after_sec", conf["dim_after_sec"], 0, 3600, -1)
     @dim_after_ms = v * 1000 if v >= 0
   end
 
-  def int_in(v, lo, hi, default)
-    return default unless v.is_a?(Integer)
-    return default if v < lo || v > hi
+  def write_defaults
+    File.write(SETTINGS, DEFAULTS_TOML)
+    Log.info("stopwatch_timer: #{SETTINGS} written with the defaults")
+  rescue => e
+    Log.warn("stopwatch_timer: #{SETTINGS}: not written (#{e.message}); using the defaults")
+  end
+
+  def warn_point(ms, color, count, len)
+    { ms: ms, color: color, count: count, len: len }
+  end
+
+  # `warn` (a list of {min, color, vibrate_count, vibrate_ms}), or the old
+  # single `warn_min`. Kept sorted from the earliest to the latest.
+  def load_warns(conf)
+    w = conf["warn"]
+    if w.nil?
+      v = conf["warn_min"]
+      return if v.nil?
+      if minutes?(v, 0)
+        @warns = v == 0 ? [] : [warn_point((v * 60000).to_i, COLORS["orange"], 2, 150)]
+      else
+        bad("warn_min", v)
+      end
+      return
+    end
+    unless w.is_a?(Array)
+      bad("warn", w)
+      return
+    end
+    list = []
+    i = 0
+    while i < w.length && list.length < MAX_WARNS
+      e = w[i]
+      i += 1
+      unless e.is_a?(Hash) && minutes?(e["min"], 0.1)
+        bad("warn[#{i - 1}]", e)
+        next
+      end
+      color = color_in("warn[#{i - 1}].color", e["color"], COLORS["orange"])
+      count = int_in("warn[#{i - 1}].vibrate_count", e["vibrate_count"], 0, 9, 2)
+      len = int_in("warn[#{i - 1}].vibrate_ms", e["vibrate_ms"], 10, 2000, 150)
+      list << warn_point((e["min"] * 60000).to_i, color, count, len)
+    end
+    # Largest time left first: the order they come in.
+    j = 1
+    while j < list.length
+      k = j
+      while k > 0 && list[k - 1][:ms] < list[k][:ms]
+        t = list[k]
+        list[k] = list[k - 1]
+        list[k - 1] = t
+        k -= 1
+      end
+      j += 1
+    end
+    @warns = list
+  end
+
+  def minutes?(v, lo)
+    (v.is_a?(Integer) || v.is_a?(Float)) && v >= lo && v <= 99
+  end
+
+  def bad(key, v)
+    Log.warn("stopwatch_timer: #{SETTINGS}: #{key} = #{v.inspect} is not usable; the default is used")
+  end
+
+  def bool_in(key, v, default)
+    return v if v == true || v == false
+    bad(key, v) unless v.nil?
+    default
+  end
+
+  def color_in(key, v, default)
+    return default if v.nil?
+    if v.is_a?(String)
+      c = COLORS[v]
+      return c if c
+      if v.length == 7 && v[0] == "#"
+        n = v[1, 6].to_i(16)
+        if n > 0 || v[1, 6] == "000000"
+          return (((n >> 16) & 0xE0) | (((n >> 8) & 0xE0) >> 3) | ((n & 0xFF) >> 6))
+        end
+      end
+    end
+    bad(key, v)
+    default
+  end
+
+  def int_in(key, v, lo, hi, default)
+    return default if v.nil?
+    unless v.is_a?(Integer) && v >= lo && v <= hi
+      bad(key, v)
+      return default
+    end
     v
   end
 
@@ -196,6 +378,7 @@ class StopwatchTimerApp < FmrbApp
     @gpio_y = nil
     @gpio_b = nil
     @i2c = nil
+    @audio = @sound ? FmrbAudio.new(self) : nil
     return unless @stopwatch
     begin
       @gpio_y = GPIO.new(BTN_YELLOW_PIN, GPIO::IN)
@@ -251,6 +434,50 @@ class StopwatchTimerApp < FmrbApp
     motor(@vib_next_on)
     @vib_next_on = !@vib_next_on
     @vib_until = now + ms
+  end
+
+  # The same shape as vibrate: [on_ms, off_ms, on_ms, ...] at hz.
+  def beep(pattern, hz)
+    return unless @audio
+    @beep = pattern.dup
+    @beep_hz = hz
+    @beep_next_on = true
+    @beep_until = 0
+    service_beep(Machine.board_millis)
+  end
+
+  def service_beep(now)
+    return if now < @beep_until
+    if @beep.length == 0
+      beep_tone(false) if @beep_on
+      return
+    end
+    ms = @beep.shift
+    beep_tone(@beep_next_on)
+    @beep_next_on = !@beep_next_on
+    @beep_until = now + ms
+  end
+
+  def beep_tone(on)
+    return unless @audio
+    if on
+      @audio.note_on(0, @beep_hz, @sound_volume)
+    else
+      @audio.note_off(0)
+    end
+    @beep_on = on
+  end
+
+  # count pulses of len ms, VIB_GAP_MS apart.
+  def pulses(count, len)
+    a = []
+    i = 0
+    while i < count
+      a << VIB_GAP_MS if i > 0
+      a << len
+      i += 1
+    end
+    a
   end
 
   def poll_buttons(now)
@@ -367,7 +594,7 @@ class StopwatchTimerApp < FmrbApp
     wake
     @state = :ready
     @acc_ms = 0
-    @warned = false
+    @warned = 0
     @zeroed = false
     vibrate([40, 80, 40])
     Log.info("stopwatch_timer: reset (#{@presets[@preset]} min)")
@@ -393,25 +620,29 @@ class StopwatchTimerApp < FmrbApp
       draw_state_label
     end
     if @state == :running || @state == :over
-      if !@warned && @warn_ms > 0 && @warn_ms < total && left <= @warn_ms
-        @warned = true
-        vibrate([150, 120, 150])
-        Log.info("stopwatch_timer: #{@warn_ms / 1000} s left")
+      while @warned < @warns.length && left <= @warns[@warned][:ms]
+        w = @warns[@warned]
+        @warned += 1
+        next if w[:ms] >= total     # longer than the whole time: colour only
+        vibrate(pulses(w[:count], w[:len]))
+        beep(pulses(w[:count], w[:len]), BEEP_WARN_HZ)
+        Log.info("stopwatch_timer: #{w[:ms] / 1000} s left")
       end
       if !@zeroed && left <= 0
         @zeroed = true
-        vibrate([900])
+        vibrate(pulses(@zero_count, @zero_ms))
+        beep(pulses(@zero_count, @zero_ms), BEEP_ZERO_HZ)
         Log.info("stopwatch_timer: time up")
       end
     end
     if left > 0
       secs = (left + 999) / 1000
-      color = (@warn_ms > 0 && left <= @warn_ms && @state != :ready) ? COL_WARN : COL_RUN
+      color = @state == :ready ? @col_run : warn_color(left)
     else
-      secs = (-left) / 1000
-      color = COL_OVER
+      secs = @count_over ? (-left) / 1000 : 0
+      color = @col_over
     end
-    color = COL_PAUSE if @state == :paused || @state == :paused_over
+    color = @col_pause if @state == :paused || @state == :paused_over
     return if !force && secs == @shown_secs && color == @shown_color
     color_changed = color != @shown_color
     @shown_secs = secs
@@ -419,6 +650,17 @@ class StopwatchTimerApp < FmrbApp
     draw_digits(secs, color_changed)
     draw_ring(left, total, color, color_changed)
     @gfx.present
+  end
+
+  # The colour of the latest warning reached, or the running colour.
+  def warn_color(left)
+    color = @col_run
+    i = 0
+    while i < @warns.length
+      color = @warns[i][:color] if left <= @warns[i][:ms]
+      i += 1
+    end
+    color
   end
 
   # ---- drawing ----------------------------------------------------------
@@ -467,7 +709,7 @@ class StopwatchTimerApp < FmrbApp
       when :paused, :paused_over then "PAUSE"
       else "OVER"
       end
-    color = @state == :over || @state == :paused_over ? COL_OVER : COL_TEXT
+    color = @state == :over || @state == :paused_over ? @col_over : COL_TEXT
     center_text(@dig_y - 46, label, color, 3, 200)
   end
 
