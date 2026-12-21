@@ -1,0 +1,8 @@
+app_handle_name = "thread_io_probe"
+app_screen_name = "Thread IO probe"
+default_window_mode = "window"
+default_window_width = 300
+default_window_height = 70
+default_window_pos_x = 60
+default_window_pos_y = 60
+launcher_visible = false
