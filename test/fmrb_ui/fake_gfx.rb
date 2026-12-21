@@ -58,6 +58,7 @@ class FakeGfx
   def fill_rect(x, y, *a); @log << [:fill, x + @ox, y + @oy, *a]; self; end
   def draw_rect(x, y, *a); @log << [:rect, x + @ox, y + @oy, *a]; self; end
   def fill_round_rect(x, y, *a); @log << [:rrect, x + @ox, y + @oy, *a]; self; end
+  def draw_round_rect(x, y, *a); @log << [:rrect_line, x + @ox, y + @oy, *a]; self; end
   def fill_triangle(x0, y0, x1, y1, x2, y2, c)
     @log << [:tri, x0 + @ox, y0 + @oy, x1 + @ox, y1 + @oy, x2 + @ox, y2 + @oy, c]
     self

@@ -340,10 +340,40 @@ ui14.button(:green, 0, 20, 40, 16, "G", accent: 0x34)
 ui14.toggle(:tog, 0, 40, 40, 16, "T", on: true, accent: 0xC0)
 g14.log.clear
 ui14.flush
-fills = g14.log.select { |e| e[0] == :fill }
-check("a plain button uses the theme", fills[0][5], FmrbConst::THEME_BUTTON)
-check("an accented one uses its colour", fills[1][5], 0x34)
-check("an accented toggle replaces the highlight", fills[2][5], 0xC0)
+fills = g14.log.select { |e| e[0] == :rrect }
+check("a plain button uses the theme", fills[0][6], FmrbConst::THEME_BUTTON)
+check("an accented one uses its colour", fills[1][6], 0x34)
+check("an accented toggle replaces the highlight", fills[2][6], 0xC0)
+
+# --- rounded corners ---------------------------------------------------------
+#
+# A box is drawn with radius FmrbUI::CORNER_R, after its top and bottom rows
+# are put back to bg: the corners the box leaves out show the ground, not
+# whatever was there before. The stepper's arrows are rounded boxes reaching
+# under the value box, so only its four outer corners are round.
+gr = FakeGfx.new(1)
+uir = FmrbUI.new(FakeApp.new(gr))
+uir.button(:b, 0, 0, 40, 16, "B")
+uir.stepper(:s, 0, 20, 60, 14, 5, 0, 9)
+gr.log.clear
+uir.flush
+r = FmrbUI::CORNER_R
+bgc = FmrbConst::THEME_WINDOW_BG
+check("round: the button's corners are cleared first",
+      gr.log[0, 4],
+      [[:fill, 1, 11, 40, r, bgc], [:fill, 1, 11 + 16 - r, 40, r, bgc],
+       [:rrect, 1, 11, 40, 16, r, FmrbConst::THEME_BUTTON],
+       [:rrect_line, 1, 11, 40, 16, r, FmrbConst::THEME_BORDER]])
+st = gr.log.drop_while { |e| e != [:fill, 1, 31, 60, r, bgc] }
+check("round: the stepper's left arrow reaches under the value box",
+      st.include?([:rrect, 1, 31, 14 + r, 14, r, FmrbConst::THEME_BUTTON]), true)
+check("round: the right arrow too",
+      st.include?([:rrect, 1 + 60 - 14 - r, 31, 14 + r, 14, r, FmrbConst::THEME_BUTTON]), true)
+iv = st.index([:fill, 1 + 14 - 1, 31, 60 - 28 + 2, 14, FmrbConst::THEME_BORDER])
+ia = st.index([:rrect_line, 1 + 60 - 14 - r, 31, 14 + r, 14, r, FmrbConst::THEME_BORDER])
+check("round: the value box goes over the arrows", !iv.nil? && !ia.nil? && iv > ia, true)
+check("round: the value box's inside",
+      st.include?([:fill, 1 + 14 + 1, 32, 60 - 28 - 2, 12, bgc]), true)
 # On an accent the text goes light; on the pale theme highlight it stays dark,
 # which is the whole reason the colour is worth having.
 check("text on an accented toggle is light", g14.texts[2][5], FmrbConst::THEME_TEXT_LIGHT)
@@ -366,8 +396,10 @@ ui15.flush                                # settle both
 g15.log.clear
 ui15.invalidate_all
 ui15.flush
-fills = g15.log.select { |e| e[0] == :fill }
+fills = g15.log.select { |e| e[0] == :rrect }
 check("only the visible one is repainted", fills.length, 1)
+check("nothing lands on the hidden one's rectangle",
+      g15.log.select { |e| e[0] == :fill && e[2] < 11 + 40 }, [])
 check("and not at the origin", fills[0][2], 11 + 40)
 # Taking one away still paints its hole exactly once.
 ui15.set_visible(:shown, false)
@@ -689,7 +721,8 @@ check("tabs: the tabs' columns are cleared, not the whole row",
 check("tabs: the line runs the whole width", gt.log.include?([:line, 1, 27, 278, 27, 0x60]), true)
 check("tabs: the chosen one is open at the bottom", gt.log.include?([:line, 2, 27, 35, 27, 0xFF]), true)
 check("tabs: the chosen one has the band", gt.log.include?([:fill, 2, 13, 34, 2, 0xEE]), true)
-check("tabs: the others start lower", gt.log.include?([:line, 39, 15, 104, 15, 0x60]), true)
+check("tabs: the others start lower", gt.log.include?([:line, 40, 15, 103, 15, 0x60]), true)
+check("tabs: their top corners are left out", gt.log.include?([:line, 39, 16, 39, 27, 0x60]), true)
 check("tabs: labels centred, chosen dark, others faint",
       gt.texts.first(3).map { |t| [t[1], t[2], t[3], t[5]] },
       [[7, 16, "Find", 0x00], [45, 18, "Installed", 0x60], [113, 18, "Lists", 0x60]])
