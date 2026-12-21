@@ -251,6 +251,44 @@ class FmrbUI
   # ```
   def scrollbar: (Symbol id, Integer x, Integer y, Integer w, Integer h, Integer total, Integer visible, ?Integer scroll) -> FmrbUI::Scrollbar
 
+  # タブの並びを置く <<en>> Place a row of tabs
+  #
+  # labels の 1 つにタブ 1 つを x から左詰めで並べ、下の線を w いっぱいに
+  # 引きます。選んでいるタブは背が高く上辺に強調色の帯があり、下の線が開いて
+  # 中身とつながります。タブの幅は文字に合わせます (最小幅あり。文字は切らない
+  # ので短く)。`selected:` (省略すると 0) は最初に選ぶ添字です。
+  # **選びが変わったときだけ** handle が id を返し、`value` が添字です。
+  # クリックで選び (離したとき)、クリックしたあとは焦点を持ち、左右のキーで
+  # 隣へ移ります (端で止まり、巡回しません)。`focus` で焦点を渡すこともできます。
+  # 描くのはタブの所と下の線だけで、最後のタブより右 (線の上) はアプリの物
+  # です。小さな部品 (再読み込みの印など) を置けて、そこへのクリックも
+  # アプリに届きます。初めて使うときに読み込むので、使わないアプリの VM は
+  # 増えません。
+  # ```ruby
+  # @ui.tabs(:tabs, 0, 2, w, 15, ["Find", "Installed", "Lists"])
+  # # ...
+  # when :tabs then show_face(@ui.value(:tabs))
+  # ```
+  # <<en>>
+  # One tab per label, left-aligned from x, and the line under them across
+  # all of w. The chosen tab is taller, has the highlight along its top and
+  # stands open to what is under it. A tab is as wide as its label (with a
+  # minimum; labels are not cut, so keep them short). `selected:` (0 when
+  # left out) is the index chosen first.
+  # **handle returns the id only when the choice changes**; `value` is the
+  # index. A click chooses (on release) and gives the tabs the focus, and
+  # Left / Right then move to the next one (stopping at the ends). `focus`
+  # gives them the focus too. Only the tabs and the line are drawn: right of
+  # the last tab, above the line, is the app's, for a small control (a
+  # reload mark), and a click there reaches the app. Loaded the first time
+  # it is used, so an app without tabs carries none of it.
+  # ```ruby
+  # @ui.tabs(:tabs, 0, 2, w, 15, ["Find", "Installed", "Lists"])
+  # # ...
+  # when :tabs then show_face(@ui.value(:tabs))
+  # ```
+  def tabs: (Symbol id, Integer x, Integer y, Integer w, Integer h, Array[String] labels, ?selected: Integer, ?text_size: Integer) -> FmrbUITabs
+
   # 選ばれている文字 <<en>> The chosen string
   #
   # Enum が今見せている文字列です。添字は value で読みます。
@@ -302,13 +340,14 @@ class FmrbUI
 
   # 焦点を当てる <<en>> Give a widget the focus
   #
-  # nil を渡すと焦点を外します。文字入力欄以外を渡した場合も外れます。
+  # nil を渡すと焦点を外します。文字入力欄とタブ以外を渡した場合も外れます。
   # ```ruby
   # @ui.focus(:name)
   # @ui.focus(nil)
   # ```
   # <<en>>
-  # nil takes the focus away, and so does anything that is not a text field.
+  # nil takes the focus away, and so does anything that is not a text field
+  # or tabs.
   # ```ruby
   # @ui.focus(:name)
   # @ui.focus(nil)
@@ -803,6 +842,29 @@ class FmrbUI::TextField < FmrbUI::Widget
   # @ui.flush
   # ```
   def set_field_text: (String? t) -> void
+end
+
+# タブの並び <<en>> A row of tabs
+class FmrbUITabs < FmrbUI::Widget
+  # 選んでいるタブの添字 <<en>> The chosen tab's index
+  #
+  # ```ruby
+  # i = tabs.value
+  # ```
+  def value: () -> Integer
+
+  # 選ぶタブを外から変える <<en>> Choose a tab from the app
+  #
+  # 範囲の外は端に止めます。選びが変わったときだけ true を返します。
+  # ```ruby
+  # tabs.set_value(2)
+  # ```
+  # <<en>>
+  # Kept to the ends. Returns true only when the choice changed.
+  # ```ruby
+  # tabs.set_value(2)
+  # ```
+  def set_value: (Integer v) -> bool
 end
 
 # 選択肢を選ぶ部品 <<en>> A choice picker

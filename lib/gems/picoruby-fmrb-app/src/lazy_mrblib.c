@@ -4,8 +4,8 @@
 // - the gems the build marks lazy_init (lib/upstream/family_mruby.gembox):
 //   left out of mrb_open() and initialized by mrb_gem_init_by_name() when a
 //   name of theirs is first looked up
-// - the mrblib groups of this gem (mrbgem.rake's lazy_groups): the sprites
-//   and the tile maps, loaded from their read-only ireps
+// - the mrblib groups of this gem (mrbgem.rake's lazy_groups): the sprites,
+//   the tile maps and FmrbUI's tabs, loaded from their read-only ireps
 //
 // Module#const_missing is where a name that is not there arrives from any
 // scope (a constant in a method, Foo::TileMap, Object.const_get), so it sets
@@ -45,9 +45,11 @@
 
 void fmrb_lazy_mrblib_sprite(mrb_state *mrb);
 void fmrb_lazy_mrblib_tilemap(mrb_state *mrb);
+void fmrb_lazy_mrblib_uitabs(mrb_state *mrb);
 // Each group's top-level proc (generated beside its loader, mrbgem.rake)
 extern const struct RProc *const fmrb_lazy_mrblib_sprite_top;
 extern const struct RProc *const fmrb_lazy_mrblib_tilemap_top;
+extern const struct RProc *const fmrb_lazy_mrblib_uitabs_top;
 void fmrb_lazy_mrblib_init(mrb_state *mrb);
 void fmrb_lazy_gems_init_all(mrb_state *mrb);
 void mrb_fmrb_lazy_define(mrb_state *mrb, mrb_sym name);
@@ -55,19 +57,21 @@ void mrb_fmrb_lazy_define(mrb_state *mrb, mrb_sym name);
 typedef void (*lazy_loader_t)(mrb_state *mrb);
 
 // The mrblib groups.
-enum { L_SPRITE, L_TILEMAP, L_COUNT, L_NONE = -1 };
+enum { L_SPRITE, L_TILEMAP, L_UITABS, L_COUNT, L_NONE = -1 };
 
 static const lazy_loader_t lazy_loaders[L_COUNT] = {
-    fmrb_lazy_mrblib_sprite, fmrb_lazy_mrblib_tilemap,
+    fmrb_lazy_mrblib_sprite, fmrb_lazy_mrblib_tilemap, fmrb_lazy_mrblib_uitabs,
 };
 
-// The names each group defines in Object
+// The names each group defines in Object. A group with fewer names repeats
+// its last one (the tabs: FmrbUITabs, which FmrbUI#tabs names).
 #define L_NAMES 3
 static mrb_sym lazy_group_name(int group, int i)
 {
     static const mrb_sym names[L_COUNT][L_NAMES] = {
         { MRB_SYM(FmrbSpriteLimits), MRB_SYM(SpriteImage), MRB_SYM(SpriteInstance) },
         { MRB_SYM(TileSheet), MRB_SYM(TileMap), MRB_SYM(TileRing) },
+        { MRB_SYM(FmrbUITabs), MRB_SYM(FmrbUITabs), MRB_SYM(FmrbUITabs) },
     };
     return names[group][i];
 }
@@ -93,7 +97,9 @@ static int lazy_group_of(mrb_sym name)
 // doc/lazy_gem_init/report/l4b.md).
 static mrb_bool lazy_group_wanted(mrb_state *mrb, int group)
 {
-    const struct RProc *top = group == L_SPRITE ? fmrb_lazy_mrblib_sprite_top : fmrb_lazy_mrblib_tilemap_top;
+    const struct RProc *top = group == L_SPRITE    ? fmrb_lazy_mrblib_sprite_top
+                              : group == L_TILEMAP ? fmrb_lazy_mrblib_tilemap_top
+                                                   : fmrb_lazy_mrblib_uitabs_top;
     for (const mrb_callinfo *ci = mrb->c->ci; ci >= mrb->c->cibase; ci--) {
         if (ci->proc == top) return FALSE;
     }

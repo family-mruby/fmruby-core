@@ -14,6 +14,8 @@
 
 require_relative "fake_gfx"
 load File.expand_path("../../lib/gems/picoruby-fmrb-app/mrblib/fmrb-ui.rb", __dir__)
+# Read on first use in the firmware (a lazy mrblib group); here, up front.
+load File.expand_path("../../lib/gems/picoruby-fmrb-app/mrblib/fmrb-uitabs.rb", __dir__)
 
 # --- geometry and the text size ------------------------------------------
 
@@ -664,6 +666,93 @@ ui13.focus(nil)
 g13.log.clear
 ui13.flush
 check("no caret once the focus is gone", g13.count(:line), 0)
+
+# --- tabs -----------------------------------------------------------------
+#
+# The App Store's row (doc/rack_server N13): at y 2, 15 high, over the area's
+# width. Find is 4 * 6 + 12 = 36 wide, Installed 9 * 6 + 12 = 66, Lists 42,
+# 2 px apart.
+
+def skey(sc) = { type: :key_down, character: 0, keycode: 0, scancode: sc, x: 0, y: 0, button: 0 }
+
+gt = FakeGfx.new(1)
+uit = FmrbUI.new(FakeApp.new(gt))
+tb = uit.tabs(:tabs, 0, 2, 278, 15, ["Find", "Installed", "Lists"])
+uit.button(:after, 200, 40, 40, 16, "B")
+check("tabs start on the first", uit.value(:tabs), 0)
+gt.log.clear
+uit.flush
+# Canvas coordinates: the area starts at (1, 11), so the row's top is 13
+# and its line 27.
+check("tabs: the tabs' columns are cleared, not the whole row",
+      gt.log.find { |e| e[0] == :fill }, [:fill, 1, 13, 148, 14, 0xFF])
+check("tabs: the line runs the whole width", gt.log.include?([:line, 1, 27, 278, 27, 0x60]), true)
+check("tabs: the chosen one is open at the bottom", gt.log.include?([:line, 2, 27, 35, 27, 0xFF]), true)
+check("tabs: the chosen one has the band", gt.log.include?([:fill, 2, 13, 34, 2, 0xEE]), true)
+check("tabs: the others start lower", gt.log.include?([:line, 39, 15, 104, 15, 0x60]), true)
+check("tabs: labels centred, chosen dark, others faint",
+      gt.texts.first(3).map { |t| [t[1], t[2], t[3], t[5]] },
+      [[7, 16, "Find", 0x00], [45, 18, "Installed", 0x60], [113, 18, "Lists", 0x60]])
+
+check("tabs: a click on the second chooses it", fires(uit, click_seq(80, 20), :tabs), 1)
+check("tabs: value is its index", uit.value(:tabs), 1)
+check("tabs: the chosen tab again reports nothing", fires(uit, click_seq(80, 20), :tabs), 0)
+check("tabs: a cancelled click reports nothing", fires(uit, cancel_seq(140, 20), :tabs), 0)
+check("tabs: and keeps the choice", uit.value(:tabs), 1)
+check("tabs: right of the tabs is not the widget's", uit.find(:tabs).hit?(200, 8), false)
+check("tabs: a click in the gap is nobody's", fires(uit, click_seq(38, 20), :tabs), 0)
+check("tabs: the gap's click was not a tab", uit.value(:tabs), 1)
+check("tabs: a click on the third", fires(uit, click_seq(140, 20), :tabs), 1)
+gt.log.clear
+uit.flush
+check("tabs: a choice redraws the row once", gt.count(:present), 1)
+check("tabs: the third is open now", gt.log.include?([:line, 108, 27, 147, 27, 0xFF]), true)
+check("tabs: nothing more to draw", uit.flush, false)
+
+# Keys: only with the focus, which a click on a tab gave.
+check("tabs: the click gave the focus", uit.focused, :tabs)
+check("tabs: Left moves and reports", uit.handle(skey(FmrbConst::KEY_LEFT)), :tabs)
+check("tabs: to the second", uit.value(:tabs), 1)
+uit.handle(skey(FmrbConst::KEY_LEFT))
+check("tabs: Left at the first does not wrap", uit.handle(skey(FmrbConst::KEY_LEFT)), nil)
+check("tabs: still the first", uit.value(:tabs), 0)
+check("tabs: other keys are not the tabs'", uit.handle(skey(82)), nil)
+uit.handle(ev(:mouse_down, 210, 55))
+uit.handle(ev(:mouse_up, 210, 55))
+check("tabs: a button takes the focus away", uit.focused, nil)
+check("tabs: and Right does nothing then", uit.handle(skey(FmrbConst::KEY_RIGHT)), nil)
+uit.focus(:tabs)
+check("tabs: focus by id", uit.focused, :tabs)
+check("tabs: Right moves", uit.handle(skey(FmrbConst::KEY_RIGHT)), :tabs)
+
+check("tabs: set_value moves the choice", uit.set_value(:tabs, 2), true)
+check("tabs: set_value past the end stays at the last", [uit.set_value(:tabs, 9), uit.value(:tabs)], [false, 2])
+uit.move(:tabs, 10, 40, 200, 15)
+check("tabs: moved", [tb.x, tb.y, tb.w], [10, 40, 200])
+check("tabs: hit follows the move", [tb.hit?(12, 45), tb.hit?(5, 45)], [true, false])
+uit.set_visible(:tabs, false)
+check("tabs: hidden, not hit", fires(uit, click_seq(20, 55), :tabs), 0)
+
+# A label shorter than the minimum gets the minimum width, centred.
+gm = FakeGfx.new(1)
+uim = FmrbUI.new(FakeApp.new(gm))
+uim.tabs(:t, 0, 0, 100, 15, ["A", "B"], selected: 1)
+uim.flush
+check("tabs: narrow labels take the minimum width",
+      gm.texts.map { |t| t[1] }, [1 + (24 - 6) / 2, 1 + 26 + (24 - 6) / 2])
+check("tabs: selected: chooses", uim.value(:t), 1)
+
+# A text field and the tabs share the focus: one at a time.
+gf = FakeGfx.new(1)
+uif = FmrbUI.new(FakeApp.new(gf))
+uif.tabs(:t, 0, 0, 200, 15, ["One", "Two"])
+fld = uif.text_field(:f, 0, 30, 100, 12, "")
+uif.focus(:f)
+uif.handle(ev(:mouse_down, 50, 15))
+uif.handle(ev(:mouse_up, 50, 15))
+check("tabs: a tab click takes the focus from a field", [uif.focused, fld.focused?], [:t, false])
+uif.handle(key(120))
+check("tabs: typing then goes nowhere", fld.field_text, "")
 
 puts(Check.failed.zero? ? "fmrb_ui: all checks passed" : "fmrb_ui: #{Check.failed} FAILED")
 exit(Check.failed.zero? ? 0 : 1)

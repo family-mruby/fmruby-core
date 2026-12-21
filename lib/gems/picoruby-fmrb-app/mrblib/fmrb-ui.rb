@@ -247,8 +247,15 @@ class FmrbUI
     # text: a poly call picks candidates by name and Recorder#text exists.
     def field_text; nil; end
     def set_field_text(t); nil; end
-    def focus(on); nil; end
-    def type_key(code, keycode); false; end
+    # Take (true) or give back (false) the focus. Answers whether this
+    # widget holds the focus at all: false here, true for a TextField and
+    # the tabs (FmrbUI#tabs). The container asks it this way rather than
+    # through a method of its own, so a widget set without the tabs carries
+    # no more methods than before.
+    def focus(on); false; end
+    # A key while this widget has the focus: code is the character,
+    # scancode the key (FmrbConst::KEY_*). True when the app should be told.
+    def type_key(code, scancode); false; end
 
     # Width of str at this widget's own text size, whatever size the app is
     # in at the moment. FmrbGfx#text_width multiplies by the current size, so
@@ -912,10 +919,11 @@ class FmrbUI
     end
 
     def focus(on)
-      return nil if @focused == on
-      @focused = on
-      @dirty = true
-      nil
+      if @focused != on
+        @focused = on
+        @dirty = true
+      end
+      true
     end
 
     def focused?; @focused; end
@@ -930,8 +938,9 @@ class FmrbUI
     end
 
     # Returns true when the app should be told (Enter). The container turns
-    # that into the widget's id.
-    def type_key(code, keycode)
+    # that into the widget's id. The scancode is not needed: the character
+    # says it all.
+    def type_key(code, scancode)
       # A byte of a multi-byte character; anything else interrupts a
       # half-built one.
       if code >= 0x80 && code <= 0xFF
@@ -1226,6 +1235,19 @@ class FmrbUI
                  text_size || @ts))
   end
 
+  # A row of tabs over x, y, w, h: one per label, left to right from x, and
+  # the line under them across all of w. The chosen one (selected, an index)
+  # stands open to what is under it. Reported when the choice changes;
+  # #value is the index. The class (fmrb-uitabs.rb) is read the first time
+  # an app makes tabs, so an app without them carries nothing of it. Not in
+  # the Spinel programs, which have no tabs.
+  #:spinel-strip-begin
+  def tabs(id, x, y, w, h, labels, selected: 0, text_size: nil)
+    add(FmrbUITabs.new(id, x, y, w, h, labels, selected, @gfx,
+                       text_size || @ts))
+  end
+  #:spinel-strip-end
+
   # ---- run time (allocates nothing) ----
 
   # Feed one event. Returns the id of the widget whose operation completed,
@@ -1452,8 +1474,8 @@ class FmrbUI
   end
 
   # Give the focus to a widget by id, or take it away with nil. Only a text
-  # field can hold it; anything else clears it, which is what clicking a
-  # button next to a field should do.
+  # field and the tabs can hold it; anything else clears it, which is what
+  # clicking a button next to a field should do.
   def focus(id)
     w = id.nil? ? nil : find(id)
     set_focus(w)
@@ -1504,7 +1526,9 @@ class FmrbUI
     nil
   end
 
-  # Escape gives the focus back to nobody; Enter reports the field.
+  # Escape gives the focus back to nobody; Enter reports the field, Left
+  # and Right the tabs when they moved. The scancode, not the keycode,
+  # names the key: the keycode differs between platforms.
   private def type_into_focus(ev)
     code = ev[:character].to_i
     if code == TextField::ESCAPE
@@ -1512,16 +1536,17 @@ class FmrbUI
       return nil
     end
     w = @focus
-    return nil unless w.type_key(code, ev[:keycode].to_i)
+    return nil unless w.type_key(code, ev[:scancode].to_i)
     w.id
   end
 
   # A widget that cannot hold the focus takes it away from whoever had it.
+  # Widget#focus(true) both gives it and answers whether it could.
   private def set_focus(w)
-    nw = (w && w.field_text) ? w : nil
+    return nil if w == @focus
+    nw = (w && w.focus(true)) ? w : nil
     return nil if nw == @focus
     @focus.focus(false) if @focus
-    nw.focus(true) if nw
     @focus = nw
     nil
   end

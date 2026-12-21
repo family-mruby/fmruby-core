@@ -7,8 +7,8 @@ MRuby::Gem::Specification.new('picoruby-fmrb-app') do |spec|
   spec.add_dependency 'picoruby-fmrb-msgpack'
 
   # mrblib files that a VM loads only when it first names one of their
-  # constants (src/lazy_mrblib.c, Module#const_missing): the sprites and the
-  # tile maps, which most apps never use. Each group is compiled, as the
+  # constants (src/lazy_mrblib.c, Module#const_missing): the sprites, the
+  # tile maps and FmrbUI's tabs, which most apps never use. Each group is compiled, as the
   # rest of mrblib is, into read-only ireps in the firmware; a VM pays for
   # its classes and methods only once it loads them. The files stay in
   # mrblib/ for the tools that read them there (the Spinel programs splice
@@ -16,6 +16,7 @@ MRuby::Gem::Specification.new('picoruby-fmrb-app') do |spec|
   lazy_groups = {
     "sprite"  => %w[fmrb-sprite.rb],
     "tilemap" => %w[fmrb-tilemap.rb],
+    "uitabs"  => %w[fmrb-uitabs.rb],
   }
   lazy_groups.each do |group, names|
     files = names.map { |n| "#{spec.dir}/mrblib/#{n}" }
