@@ -48,7 +48,10 @@ DOTENV_KEYS = FmrbBuildEnv.load!(__dir__)
 #   has room, but the board runs one app and needs nothing more.
 #   The three (the Mini boards) run Ruby apps only: Lua, BASIC, MicroPython
 #   and the wasm apps are left out (FMRB_OTHER_LANGS=0, 2026-12-21,
-#   doc/headless_s3/report/ms2.md).
+#   doc/headless_s3/report/ms2.md). Nor do they carry the desktop or the
+#   App Store (FMRB_DESKTOP=0, FMRB_APPSTORE=0, 2026-12-22,
+#   doc/headless_s3/report/ms3.md): they boot one app, and apps reach them
+#   from a PC or with the flash.
 #   NARYAv3: Asterism is in, so a Retro board can send and receive a movable
 #   app (doc/checkpoint/report/f6_s3.md). It costs about 259 KB of flash.
 #   Its TLS path links mbedTLS's PSA core (692 B of .bss), which
@@ -73,6 +76,8 @@ MINI_BUILD_DEFAULTS = {
   "FMRB_ASTERISM" => "1",
   "FMRB_EDITOR" => "0",
   "FMRB_OTHER_LANGS" => "0",
+  "FMRB_DESKTOP" => "0",
+  "FMRB_APPSTORE" => "0",
 }.freeze
 MODERN_BUILD_DEFAULTS = { "FMRB_APP_ENGINE_DESKTOP" => "spinel" }.freeze
 BOARD_BUILD_DEFAULTS = {
@@ -416,6 +421,16 @@ FMRB_EDITOR = (ENV["FMRB_EDITOR"] || "1") != "0"
 # always have them. Read by CMake when it configures, like FMRB_EDITOR.
 FMRB_OTHER_LANGS = (ENV["FMRB_OTHER_LANGS"] || "1") != "0"
 
+# The desktop (system_desktop) and the App Store (default/appstore).
+# FMRB_DESKTOP=0 / FMRB_APPSTORE=0 leave their bytecode out of the ESP32
+# firmware (the Mini boards' defaults, MINI_BUILD_DEFAULTS): the spawner
+# refuses the names, and without the desktop the kernel boots startup_app
+# alone whatever boot_mode says (main/CMakeLists.txt, fmrb_kernel.c). The
+# Linux simulation, the native program and the browser build always have
+# them. Read by CMake when it configures, like FMRB_EDITOR.
+FMRB_DESKTOP = (ENV["FMRB_DESKTOP"] || "1") != "0"
+FMRB_APPSTORE = (ENV["FMRB_APPSTORE"] || "1") != "0"
+
 ESP_IDF_VERSION = ENV.fetch("ESP_IDF_VERSION", "v5.5.4")
 # Pin the build container to the IDF version tag above -- never :latest. Two
 # machines building this same commit ended up with different images (v5.5.1 with
@@ -462,6 +477,8 @@ ENGINE_ENV_OPTS = [
   "-e FMRB_IMU=#{FMRB_IMU ? 1 : 0}",
   "-e FMRB_EDITOR=#{FMRB_EDITOR ? 1 : 0}",
   "-e FMRB_OTHER_LANGS=#{FMRB_OTHER_LANGS ? 1 : 0}",
+  "-e FMRB_DESKTOP=#{FMRB_DESKTOP ? 1 : 0}",
+  "-e FMRB_APPSTORE=#{FMRB_APPSTORE ? 1 : 0}",
   # Measurement build: MRB_GC_PROFILE adds the GC pause histograms to GC.stat
   # (doc/midi/report/p6.md). It grows mrb_gc, hence mrb_state, so the rake side
   # (lib/upstream/family_mruby_*.rb) and the CMake side

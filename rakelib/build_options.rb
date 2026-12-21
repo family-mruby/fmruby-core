@@ -36,7 +36,7 @@ module FmrbBuildOptions
   # FMRB_FONT_JA unset and "1" are the same build.
   NAMES = %w[FMRB_HW_TARGET FMRB_KERNEL_ENGINE FMRB_APP_ENGINE_DESKTOP FMRB_APP_ENGINE_EDITOR
              FMRB_FFT_SPINEL FMRB_FONT_JA FMRB_ASTERISM FMRB_IMU FMRB_EDITOR
-             FMRB_OTHER_LANGS FMRB_GC_PROFILE FMRB_TASK_SELF_TICK FMRB_DISPLAY_BACKEND DOCKER_IMAGE].freeze
+             FMRB_OTHER_LANGS FMRB_DESKTOP FMRB_APPSTORE FMRB_GC_PROFILE FMRB_TASK_SELF_TICK FMRB_DISPLAY_BACKEND DOCKER_IMAGE].freeze
 
   module_function
 
@@ -51,10 +51,12 @@ module FmrbBuildOptions
     one = ->(k) { env[k] == "1" ? "1" : "0" }
     engine = ->(k) { v = env[k].to_s; v.empty? ? "mruby" : v }
     editor = on.("FMRB_EDITOR", "1")
+    desktop = on.("FMRB_DESKTOP", "1")
     {
       "FMRB_HW_TARGET" => hw,
       "FMRB_KERNEL_ENGINE" => engine.("FMRB_KERNEL_ENGINE"),
-      "FMRB_APP_ENGINE_DESKTOP" => engine.("FMRB_APP_ENGINE_DESKTOP"),
+      # No desktop, nothing for its engine to compile (main/CMakeLists.txt).
+      "FMRB_APP_ENGINE_DESKTOP" => desktop == "0" ? "none" : engine.("FMRB_APP_ENGINE_DESKTOP"),
       # No editor, nothing for its engine to compile (main/CMakeLists.txt).
       "FMRB_APP_ENGINE_EDITOR" => editor == "0" ? "none" : engine.("FMRB_APP_ENGINE_EDITOR"),
       "FMRB_FFT_SPINEL" => on.("FMRB_FFT_SPINEL", "1"),
@@ -65,6 +67,8 @@ module FmrbBuildOptions
       "FMRB_IMU" => p4 ? "1" : one.("FMRB_IMU"),
       "FMRB_EDITOR" => editor,
       "FMRB_OTHER_LANGS" => on.("FMRB_OTHER_LANGS", "1"),
+      "FMRB_DESKTOP" => desktop,
+      "FMRB_APPSTORE" => on.("FMRB_APPSTORE", "1"),
       "FMRB_GC_PROFILE" => one.("FMRB_GC_PROFILE"),
       "FMRB_TASK_SELF_TICK" => one.("FMRB_TASK_SELF_TICK"),
       # Only "cpu" changes anything (main/CMakeLists.txt).

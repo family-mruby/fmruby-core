@@ -66,7 +66,13 @@ static fmrb_system_config_t g_system_config = {
     /* One notch of the wheel moves three rows, the usual desktop default.
        Apps read it as FmrbConst::WHEEL_LINES. */
     .wheel_lines = 3,
+#ifdef FMRB_NO_DESKTOP
+    /* No desktop in this build (FMRB_DESKTOP=0, the Mini boards): with no
+       system_conf at all it is the one-app boot too (see below). */
+    .boot_mode = FMRB_BOOT_MODE_APP,
+#else
     .boot_mode = FMRB_BOOT_MODE_DESKTOP,
+#endif
     .startup_app_retries = 3,
     .language = "en"
 };
@@ -553,6 +559,17 @@ static bool read_system_config(void)
             g_startup_app[sizeof(g_startup_app) - 1] = '\0';
             fmrb_sys_free((void *)app);
         }
+#ifdef FMRB_NO_DESKTOP
+        // A build without the desktop (FMRB_DESKTOP=0, the Mini boards) has
+        // only the one-app boot: "desktop" (or no boot_mode) runs startup_app
+        // alone, and an empty startup_app stops on the screen that says why
+        // (the kernel's single-app boot), never on a desktop that is not there.
+        if (g_system_config.boot_mode == FMRB_BOOT_MODE_DESKTOP) {
+            FMRB_LOGW(TAG, "boot_mode desktop: the desktop is not in this build "
+                           "(FMRB_DESKTOP=0); starting startup_app alone");
+            g_system_config.boot_mode = FMRB_BOOT_MODE_APP;
+        }
+#endif
         if (g_system_config.boot_mode == FMRB_BOOT_MODE_APP) {
             FMRB_LOGI(TAG, "Boot mode: app (%s, %d retries)",
                       g_startup_app[0] ? g_startup_app : "<none>", retries);
