@@ -298,6 +298,12 @@ static int create_vm_mruby(fmrb_app_task_context_t* ctx) {
  * @return 0 on success, -1 on error
  */
 static int create_vm_lua(fmrb_app_task_context_t* ctx) {
+#ifdef FMRB_NO_OTHER_LANGS
+    // Not in this build (a Mini board, FMRB_OTHER_LANGS=0): the spawner
+    // refuses a .lua before it gets here.
+    FMRB_LOGE(TAG, "[%s] Lua is not in this build", ctx->app_name);
+    return -1;
+#else
     ctx->lua = fmrb_lua_newstate(ctx);
     if (!ctx->lua) {
         FMRB_LOGE(TAG, "[%s] Failed to open Lua VM", ctx->app_name);
@@ -308,6 +314,7 @@ static int create_vm_lua(fmrb_app_task_context_t* ctx) {
     FMRB_LOGI(TAG, "[%s] Lua VM created with mempool=%d",
               ctx->app_name, ctx->mempool_id);
     return 0;
+#endif
 }
 
 // Last error buffer (PSRAM on ESP32)
@@ -323,6 +330,10 @@ static int create_vm_lua(fmrb_app_task_context_t* ctx) {
  * @return 0 on success, -1 on error
  */
 static int create_vm_micropython(fmrb_app_task_context_t* ctx) {
+#ifdef FMRB_NO_OTHER_LANGS
+    FMRB_LOGE(TAG, "[%s] MicroPython is not in this build", ctx->app_name);
+    return -1;
+#else
     fmrb_err_t ret = fmrb_mp_acquire(ctx);
     if (ret == FMRB_ERR_BUSY) {
         FMRB_LOGE(TAG, "[%s] Another Python app is already running", ctx->app_name);
@@ -354,6 +365,7 @@ static int create_vm_micropython(fmrb_app_task_context_t* ctx) {
     FMRB_LOGI(TAG, "[%s] MicroPython VM created with mempool=%d",
               ctx->app_name, ctx->mempool_id);
     return 0;
+#endif
 }
 
 
@@ -628,6 +640,7 @@ static int execute_mruby_script(fmrb_app_task_context_t* ctx,
  * too long (fmrb_app_shell_unwind_now) by raising a Lua error, so the call
  * returns and the shell ends the app.
  */
+#ifndef FMRB_NO_OTHER_LANGS
 static void lua_exit_check_hook(lua_State* L, lua_Debug* ar) {
     (void)ar;
     fmrb_app_task_context_t* ctx = fmrb_current();
@@ -638,6 +651,7 @@ static void lua_exit_check_hook(lua_State* L, lua_Debug* ar) {
         lua_error(L);  // longjmp out of pcall; does not return
     }
 }
+#endif
 
 /**
  * Execute Lua script
@@ -646,6 +660,10 @@ static void lua_exit_check_hook(lua_State* L, lua_Debug* ar) {
 static int execute_lua_script(fmrb_app_task_context_t* ctx,
                               fmrb_load_mode_t load_mode,
                               void* load_data) {
+#ifdef FMRB_NO_OTHER_LANGS
+    (void)ctx; (void)load_mode; (void)load_data;
+    return -1;
+#else
     char* script_buffer = NULL;
 
     if (load_mode == FMRB_LOAD_MODE_BYTECODE) {
@@ -701,6 +719,7 @@ static int execute_lua_script(fmrb_app_task_context_t* ctx,
     }
 
     return 0;
+#endif
 }
 
 /**
@@ -714,6 +733,10 @@ static int execute_lua_script(fmrb_app_task_context_t* ctx,
 static int execute_micropython_script(fmrb_app_task_context_t* ctx,
                                       fmrb_load_mode_t load_mode,
                                       void* load_data) {
+#ifdef FMRB_NO_OTHER_LANGS
+    (void)ctx; (void)load_mode; (void)load_data;
+    return -1;
+#else
     if (load_mode != FMRB_LOAD_MODE_FILE) {
         // .mpy loading would need MICROPY_PERSISTENT_CODE_LOAD and a compiler
         // on the host side; apps ship as source for now.
@@ -742,6 +765,7 @@ static int execute_micropython_script(fmrb_app_task_context_t* ctx,
 
     FMRB_LOGI(TAG, "[%s] Python script executed successfully", ctx->app_name);
     return 0;
+#endif
 }
 
 /**
@@ -751,6 +775,10 @@ static int execute_micropython_script(fmrb_app_task_context_t* ctx,
 static int execute_basic_script(fmrb_app_task_context_t* ctx,
                                 fmrb_load_mode_t load_mode,
                                 void* load_data) {
+#ifdef FMRB_NO_OTHER_LANGS
+    (void)ctx; (void)load_mode; (void)load_data;
+    return -1;
+#else
     char* script_buffer = NULL;
 
     if (load_mode == FMRB_LOAD_MODE_BYTECODE) {
@@ -841,6 +869,7 @@ static int execute_basic_script(fmrb_app_task_context_t* ctx,
     }
 
     return 0;
+#endif
 }
 
 /**
@@ -913,7 +942,9 @@ void destroy_vm(fmrb_app_task_context_t* ctx, bool forced) {
                     FMRB_LOGI(TAG, "[%s] Dropping Lua VM (forced kill)", ctx->app_name);
                 } else {
                     FMRB_LOGI(TAG, "[%s] Closing Lua VM", ctx->app_name);
+#ifndef FMRB_NO_OTHER_LANGS
                     fmrb_lua_close(ctx->lua);
+#endif
                 }
                 ctx->lua = NULL;
             }
@@ -921,14 +952,18 @@ void destroy_vm(fmrb_app_task_context_t* ctx, bool forced) {
         case FMRB_VM_TYPE_BASIC:
             if (ctx->basic) {
                 FMRB_LOGI(TAG, "[%s] Closing BASIC VM", ctx->app_name);
+#ifndef FMRB_NO_OTHER_LANGS
                 fmrb_basic_close(ctx->basic);
+#endif
                 ctx->basic = NULL;
             }
             break;
         case FMRB_VM_TYPE_MICROPYTHON:
             if (ctx->mp_active) {
                 FMRB_LOGI(TAG, "[%s] Closing MicroPython VM", ctx->app_name);
+#ifndef FMRB_NO_OTHER_LANGS
                 fmrb_mp_close(ctx);
+#endif
                 ctx->mp_active = false;
             }
             break;
@@ -1105,7 +1140,11 @@ void app_task_main(void* arg) {
             break;
         case FMRB_VM_TYPE_BASIC:
             FMRB_LOGI(TAG, "[%s] Creating BASIC VM", ctx->app_name);
+#ifdef FMRB_NO_OTHER_LANGS
+            ctx->basic = NULL;  // not in this build (the spawner refuses a .bas)
+#else
             ctx->basic = fmrb_basic_newstate(ctx);
+#endif
             if (!ctx->basic) {
                 FMRB_LOGE(TAG, "[%s] Failed to create BASIC state", ctx->app_name);
                 goto cleanup;

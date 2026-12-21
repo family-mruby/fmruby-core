@@ -8,8 +8,11 @@
 # expressions on, instruction metering on; no AOT, JIT, WASI, libc, threads,
 # shared memory, multi-module or SIMD. invokeNative is replaced by a trap:
 # every host function is registered raw.
+# A Mini board's firmware (FMRB_OTHER_LANGS=0) has no wasm apps either: main
+# does not require this component there (main/CMakeLists.txt).
 if(NOT (IDF_TARGET STREQUAL "esp32p4" OR IDF_TARGET STREQUAL "esp32s3"
-        OR IDF_TARGET STREQUAL "linux"))
+        OR IDF_TARGET STREQUAL "linux")
+   OR (NOT IDF_TARGET STREQUAL "linux" AND "$ENV{FMRB_OTHER_LANGS}" STREQUAL "0"))
     idf_component_register()
     return()
 endif()

@@ -1,6 +1,15 @@
 # Family BASIC compatible interpreter core (C++). Host independent: no IDF /
 # fmruby headers, so the same sources build with a plain host g++ for the
 # golden tests (see test/, `rake basic:test`).
+# A Mini board's firmware (FMRB_OTHER_LANGS=0, the Rakefile's
+# MINI_BUILD_DEFAULTS) runs Ruby only: the component keeps its headers, which
+# main includes, and compiles nothing (main/CMakeLists.txt FMRB_NO_OTHER_LANGS).
+if(NOT IDF_TARGET STREQUAL "linux" AND "$ENV{FMRB_OTHER_LANGS}" STREQUAL "0")
+    idf_component_register(INCLUDE_DIRS "include" "core" "extension" "assets"
+                           REQUIRES fmrb_mem fmrb_common fmrb_msg fmrb_gfx fmrb_audio fmrb_hal log)
+    return()
+endif()
+
 set(BASIC_CORE_SRCS
     "core/basic_core.cpp"
     "core/basic_charset.cpp"

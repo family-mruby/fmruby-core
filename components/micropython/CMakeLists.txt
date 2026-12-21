@@ -4,6 +4,15 @@
 # port), committed so this build compiles plain C. Its source list comes from
 # mp_embed_srcs.cmake, which the same task rewrites -- do not glob and do not
 # hand-edit either of them; change port/mpconfigport.h and regenerate.
+# A Mini board's firmware (FMRB_OTHER_LANGS=0, the Rakefile's
+# MINI_BUILD_DEFAULTS) runs Ruby only: the component keeps its headers, which
+# main includes, and compiles nothing (main/CMakeLists.txt FMRB_NO_OTHER_LANGS).
+if(NOT IDF_TARGET STREQUAL "linux" AND "$ENV{FMRB_OTHER_LANGS}" STREQUAL "0")
+    idf_component_register(INCLUDE_DIRS "include"
+                           REQUIRES fmrb_mem fmrb_common fmrb_log fmrb_msg fmrb_gfx fmrb_hal fmrb_transport log)
+    return()
+endif()
+
 include(${CMAKE_CURRENT_LIST_DIR}/mp_embed_srcs.cmake)
 
 set(FMRB_MP_SRCS

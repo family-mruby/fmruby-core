@@ -46,6 +46,9 @@ DOTENV_KEYS = FmrbBuildEnv.load!(__dir__)
 #   defaults, plus its six-axis sensor (the BMI270 driver, FMRB_IMU).
 #   STOPWATCH: the StickS3's defaults (it has a BMI270 too); its 16 MB flash
 #   has room, but the board runs one app and needs nothing more.
+#   The three (the Mini boards) run Ruby apps only: Lua, BASIC, MicroPython
+#   and the wasm apps are left out (FMRB_OTHER_LANGS=0, 2026-12-21,
+#   doc/headless_s3/report/ms2.md).
 #   NARYAv3: Asterism is in, so a Retro board can send and receive a movable
 #   app (doc/checkpoint/report/f6_s3.md). It costs about 259 KB of flash.
 #   Its TLS path links mbedTLS's PSA core (692 B of .bss), which
@@ -69,6 +72,7 @@ MINI_BUILD_DEFAULTS = {
   "FMRB_FONT_JA" => "0",
   "FMRB_ASTERISM" => "1",
   "FMRB_EDITOR" => "0",
+  "FMRB_OTHER_LANGS" => "0",
 }.freeze
 MODERN_BUILD_DEFAULTS = { "FMRB_APP_ENGINE_DESKTOP" => "spinel" }.freeze
 BOARD_BUILD_DEFAULTS = {
@@ -404,6 +408,14 @@ FMRB_IMU = ENV["FMRB_IMU"] == "1"
 # firmware (rakelib/build_options.rb).
 FMRB_EDITOR = (ENV["FMRB_EDITOR"] || "1") != "0"
 
+# The other languages' runtimes (Lua, BASIC, MicroPython, WAMR for the wasm
+# apps). FMRB_OTHER_LANGS=0 leaves them out of the ESP32 firmware (the Mini
+# boards' default, MINI_BUILD_DEFAULTS): their components compile nothing,
+# main/CMakeLists.txt defines FMRB_NO_OTHER_LANGS and the spawner refuses
+# their apps. The Linux simulation, the native program and the browser build
+# always have them. Read by CMake when it configures, like FMRB_EDITOR.
+FMRB_OTHER_LANGS = (ENV["FMRB_OTHER_LANGS"] || "1") != "0"
+
 ESP_IDF_VERSION = ENV.fetch("ESP_IDF_VERSION", "v5.5.4")
 # Pin the build container to the IDF version tag above -- never :latest. Two
 # machines building this same commit ended up with different images (v5.5.1 with
@@ -449,6 +461,7 @@ ENGINE_ENV_OPTS = [
   "-e FMRB_ASTERISM=#{FMRB_ASTERISM ? 1 : 0}",
   "-e FMRB_IMU=#{FMRB_IMU ? 1 : 0}",
   "-e FMRB_EDITOR=#{FMRB_EDITOR ? 1 : 0}",
+  "-e FMRB_OTHER_LANGS=#{FMRB_OTHER_LANGS ? 1 : 0}",
   # Measurement build: MRB_GC_PROFILE adds the GC pause histograms to GC.stat
   # (doc/midi/report/p6.md). It grows mrb_gc, hence mrb_state, so the rake side
   # (lib/upstream/family_mruby_*.rb) and the CMake side

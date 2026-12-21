@@ -794,17 +794,36 @@ static fmrb_err_t spawn_user_app(const char* app_name, int32_t* out_pid)
             rack_app = true;
             FMRB_LOGI(TAG, "Detected Web app (rack): %s", app_name);
         } else if (strcmp(ext, ".lua") == 0) {
+#ifdef FMRB_NO_OTHER_LANGS
+            // A Mini board's build has Ruby only (FMRB_OTHER_LANGS=0).
+            FMRB_LOGE(TAG, "Lua apps are not in this build: %s", app_name);
+            result = FMRB_ERR_NOT_SUPPORTED;
+            goto cleanup_buffers;
+#else
             vm_type = FMRB_VM_TYPE_LUA;
             FMRB_LOGI(TAG, "Detected Lua script: %s", app_name);
+#endif
         } else if (strcmp(ext, ".rb") == 0) {
             vm_type = FMRB_VM_TYPE_MRUBY;
             FMRB_LOGI(TAG, "Detected mruby script: %s", app_name);
         } else if (strcmp(ext, ".bas") == 0) {
+#ifdef FMRB_NO_OTHER_LANGS
+            FMRB_LOGE(TAG, "BASIC apps are not in this build: %s", app_name);
+            result = FMRB_ERR_NOT_SUPPORTED;
+            goto cleanup_buffers;
+#else
             vm_type = FMRB_VM_TYPE_BASIC;
             FMRB_LOGI(TAG, "Detected BASIC script: %s", app_name);
+#endif
         } else if (strcmp(ext, ".py") == 0) {
+#ifdef FMRB_NO_OTHER_LANGS
+            FMRB_LOGE(TAG, "Python apps are not in this build: %s", app_name);
+            result = FMRB_ERR_NOT_SUPPORTED;
+            goto cleanup_buffers;
+#else
             vm_type = FMRB_VM_TYPE_MICROPYTHON;
             FMRB_LOGI(TAG, "Detected Python script: %s", app_name);
+#endif
         } else if (strcmp(ext, ".wasm") == 0) {
 #ifdef FMRB_HAVE_WASM
             vm_type = FMRB_VM_TYPE_WASM;
