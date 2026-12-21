@@ -176,7 +176,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - `stamp_p4/` [Stamp-P4 ヘッドレス機 (切符サイズの Modern)](stamp_p4/README.md) — **構想** (2026-08-31) M5Stamp-P4 + Stamp-AddOn C6 を殻に入れたヘッドレス Family mruby。まず殻 (case_design.md)、ファーム分岐は後続 〔2 files〕
 - `store_on_sd/` [ストアのアプリと漢字の辞書を SD に入れる](store_on_sd/plan.md) — **構想** (2026-12-10) ストアで入れる先に SD を選べるようにし、漢字の辞書もストアから SD へ入れる。まず読み込みの速さを測る (S0) 〔1 files〕
 - `store_pictures/` [ストアの絵: 一覧の 32x24 をやめ、押したときだけ大きな絵を見せる](store_pictures/plan.md) — **完了 (P1、regress の基準の更新待ち)** (2026-12-15) 一覧はサムネイルなしで 1 行の説明 (日英)。スペースか [Pictures] で選んだアプリの絵 (create_image で、入らなければ縮める)、左右で最大 4 枚。Retro は出さない。report/p1.md 〔3 files〕
-- `ui_widgets/` [汎用 UI 部品 (FmrbUI) の計画](ui_widgets/plan.md) — - 〔24 files〕
+- `ui_widgets/` [汎用 UI 部品 (FmrbUI) の計画](ui_widgets/plan.md) — - 〔25 files〕
 - `user_extension/` [ユーザによるシステム拡張の余地 (構想の棚卸し)](user_extension/ideas.md) — - 〔18 files〕
 - `vm_mem_pages/` [アプリの VM のメモリを 1 MB のページで配り、走っている途中でも足す](vm_mem_pages/plan.md) — **完了** (2026-12-20) P1〜P4 済 (P4-Nano で確認)。 Modern のアプリのプール (1 MB / 2 MB の決め打ち) を、PSRAM の 1 MB のページを配る簡単な割り当てに置き換え、足りなくなったら途中でもページを足す 〔10 files〕
 - `wasm/` [wasm (ブラウザ) 対応の検討と計画](wasm/plan.md) — **完了** (2026-09-26) P1-P5 完了。**自前の nginx で公開中** (置き先を選んだ経緯と nginx 設定は report/hosting.md)。音の可聴確認とスマホでの実操作も確認済み 〔28 files〕

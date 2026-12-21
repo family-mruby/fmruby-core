@@ -254,6 +254,10 @@ FmrbUI                 部品の入れ物。hit test、押下の追跡、dirty �
 メソッド 1 つ)。Spinel のプログラムには入れない。指示書は instruction_tabs.md、
 結果は report/tabs.md。
 
+焦点の印 (2026-12-21): 焦点のある間、選んでいるタブの字のすぐ下に強調色の 1 px の
+下線を引く。ストアは起動直後からタブに焦点を置き、ボタン・URL の欄・確認の後に
+タブへ戻す。指示書は instruction_tabs_focus.md、結果は report/tabs.md の 7。
+
 ### 完了条件
 
 - kamon / midi_apu / monitor が FmrbUI で動き、自前の hit test と
