@@ -550,7 +550,11 @@ static size_t canvas_commit_rows(p4_canvas_t *c, const uint16_t *sb, uint16_t *r
                 c->ink[y] = row_ink(src, w, c->ck565);
             }
         } else {
-            memcpy(rb + (size_t)y0 * w, sb + (size_t)y0 * w, (size_t)(y1 - y0) * w * 2);
+            const display_backend_t *be = display_backend();
+            if (!be->copy_rows ||
+                !be->copy_rows(sb, rb, c->buf_aligned_size, w, h, y0, y1)) {
+                memcpy(rb + (size_t)y0 * w, sb + (size_t)y0 * w, (size_t)(y1 - y0) * w * 2);
+            }
         }
     }
     c->ndirty = 0;
@@ -2308,6 +2312,32 @@ static void draw_tile_scaled(LGFX_Sprite *src, LGFX_Sprite *dst,
     }
 }
 
+// A solid fill of a canvas's own working buffer by the backend's engine
+// (display_backend_t.fill_pixels), when it has one and the target is that
+// buffer (not a SpriteImage). The rectangle is clipped the way LovyanGFX
+// clips a fillRect, and the pixel is the one LovyanGFX would write for the
+// RGB332 colour. False when the caller has to draw it.
+static bool canvas_fill_hw(uint16_t canvas_id, LGFX_Sprite *s,
+                           int x, int y, int w, int h, uint8_t color332) {
+    const display_backend_t *be = display_backend();
+    if (!be->fill_pixels || !s) return false;
+    p4_canvas_t *c = canvas_find(canvas_id);
+    if (!c || s != c->sprite) return false;
+    void *buf = s->getBuffer();
+    if (!buf) return false;
+    if (w < 0) { x += w; w = -w; }  // as LovyanGFX's fillRect takes them
+    if (h < 0) { y += h; h = -h; }
+    int32_t cx, cy, cw, ch;
+    s->getClipRect(&cx, &cy, &cw, &ch);
+    int x0 = imax(x, (int)cx), y0 = imax(y, (int)cy);
+    int x1 = imin(x + w, (int)(cx + cw)), y1 = imin(y + h, (int)(cy + ch));
+    if (x1 <= x0 || y1 <= y0) return true;  // nothing on the canvas to fill
+    lgfx::rgb332_t c332; c332.raw = color332;
+    lgfx::rgb565_t c565; c565 = c332;
+    return be->fill_pixels(buf, c->buf_aligned_size, (int)s->width(), (int)s->height(),
+                           x0, y0, x1 - x0, y1 - y0, c565.raw);
+}
+
 static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
                                 const uint8_t *data, size_t size) {
     switch (sub_cmd) {
@@ -2324,7 +2354,10 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
         // (doc/p4_display_flicker/) cannot recur.
         auto *s = get_sprite(cmd->canvas_id);
         mark_sprite_rows(cmd->canvas_id, s, 0, s ? (int)s->height() : 0);
-        if (s) s->fillScreen(cmd->color);
+        if (s && !canvas_fill_hw(cmd->canvas_id, s, 0, 0, (int)s->width(), (int)s->height(),
+                                 cmd->color)) {
+            s->fillScreen(cmd->color);
+        }
         return 0;
     }
 
@@ -2386,7 +2419,10 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
         auto *s = get_sprite(cmd->canvas_id);
         mark_sprite_rows(cmd->canvas_id, s, imin(cmd->y, cmd->y + cmd->height),
                          imax(cmd->y, cmd->y + cmd->height) + 1);
-        if (s) s->fillRect(cmd->x, cmd->y, cmd->width, cmd->height, cmd->color);
+        if (s && !canvas_fill_hw(cmd->canvas_id, s, cmd->x, cmd->y, cmd->width, cmd->height,
+                                 cmd->color)) {
+            s->fillRect(cmd->x, cmd->y, cmd->width, cmd->height, cmd->color);
+        }
         return 0;
     }
 

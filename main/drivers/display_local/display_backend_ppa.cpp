@@ -79,6 +79,38 @@ static uint16_t           *s_dsi_fb    = nullptr;
 #endif
 static size_t              s_cache_line = 64;
 
+#ifndef BOARD_DISPLAY_PPA_CANVAS_OPS
+#define BOARD_DISPLAY_PPA_CANVAS_OPS 0
+#endif
+#if BOARD_DISPLAY_PPA_CANVAS_OPS
+/* Canvas fills (PPA fill) and the present's commit copy (SRM at 1:1, clients
+ * of their own so the scale-out keeps its burst length), each at two burst
+ * lengths: [0] for a small canvas buffer, [1] for a large one. The board
+ * chooses them (board_display_conf.h): a long job at a long burst starves the
+ * panel's scan-out (doc/line_batch_3d/report/d1.md); the CPU time is the
+ * same, only the engine takes longer. In PSRAM: the internal RAM budget has
+ * no room for new statics. */
+FMRB_EXT_RAM_BSS_ATTR static ppa_client_handle_t s_ppa_fill[2];
+FMRB_EXT_RAM_BSS_ATTR static ppa_client_handle_t s_ppa_copy[2];
+
+static ppa_data_burst_length_t ppa_burst(int bytes)
+{
+    switch (bytes) {
+    case 8:   return PPA_DATA_BURST_LENGTH_8;
+    case 16:  return PPA_DATA_BURST_LENGTH_16;
+    case 32:  return PPA_DATA_BURST_LENGTH_32;
+    case 64:  return PPA_DATA_BURST_LENGTH_64;
+    default:  return PPA_DATA_BURST_LENGTH_128;
+    }
+}
+#ifndef BOARD_DISPLAY_PPA_CANVAS_BURST_SMALL
+#define BOARD_DISPLAY_PPA_CANVAS_BURST_SMALL BOARD_DISPLAY_PPA_CANVAS_BURST
+#define BOARD_DISPLAY_PPA_CANVAS_SMALL_BYTES 0
+#endif
+#define PPA_FILL_MIN_PIXELS BOARD_DISPLAY_PPA_FILL_MIN_PIXELS
+#define PPA_COPY_MIN_BYTES  BOARD_DISPLAY_PPA_COPY_MIN_BYTES
+#endif
+
 /* ------------------------------------------------------------------ init */
 
 static void ppa_init(int fb_w, int fb_h)
@@ -110,6 +142,26 @@ static void ppa_init(int fb_w, int fb_h)
         FMRB_LOGW(TAG, "PPA SRM init failed, using software scaling");
         s_ppa_srm = NULL;
     }
+
+#if BOARD_DISPLAY_PPA_CANVAS_OPS
+    const int bursts[2] = {BOARD_DISPLAY_PPA_CANVAS_BURST_SMALL, BOARD_DISPLAY_PPA_CANVAS_BURST};
+    for (int i = 0; i < 2; i++) {
+        ppa_client_config_t fill_cfg = {};
+        fill_cfg.oper_type = PPA_OPERATION_FILL;
+        fill_cfg.data_burst_length = ppa_burst(bursts[i]);
+        if (ppa_register_client(&fill_cfg, &s_ppa_fill[i]) != ESP_OK) {
+            FMRB_LOGW(TAG, "PPA Fill init failed, canvas fills stay on the CPU");
+            s_ppa_fill[i] = NULL;
+        }
+        ppa_client_config_t copy_cfg = {};
+        copy_cfg.oper_type = PPA_OPERATION_SRM;
+        copy_cfg.data_burst_length = ppa_burst(bursts[i]);
+        if (ppa_register_client(&copy_cfg, &s_ppa_copy[i]) != ESP_OK) {
+            FMRB_LOGW(TAG, "PPA SRM (copy) init failed, the commit stays on the CPU");
+            s_ppa_copy[i] = NULL;
+        }
+    }
+#endif
 }
 
 static void ppa_first_frame(void)
@@ -208,6 +260,12 @@ static void ppa_shutdown(void)
 {
     if (s_ppa_blend) { ppa_unregister_client(s_ppa_blend); s_ppa_blend = NULL; }
     if (s_ppa_srm)   { ppa_unregister_client(s_ppa_srm);   s_ppa_srm = NULL; }
+#if BOARD_DISPLAY_PPA_CANVAS_OPS
+    for (int i = 0; i < 2; i++) {
+        if (s_ppa_fill[i]) { ppa_unregister_client(s_ppa_fill[i]); s_ppa_fill[i] = NULL; }
+        if (s_ppa_copy[i]) { ppa_unregister_client(s_ppa_copy[i]); s_ppa_copy[i] = NULL; }
+    }
+#endif
     s_dsi_fb = nullptr;
 }
 
@@ -640,6 +698,101 @@ static void ppa_present_patch(const uint16_t *block, int x0, int y0, int w, int 
 
 #endif /* BOARD_DISPLAY_FB_BPP == 3 */
 
+/* ------------------------------------------------- canvas fill and commit
+ *
+ * The display task shares core 1 with the apps (doc/line_batch_3d/report/
+ * p0.md), so the CPU time of a full-canvas fill (3.9 ms at 426x240) and of
+ * the present's commit copy (6.7 ms) is time the app does not run. Both go
+ * to the PPA here and the task sleeps until the engine is done (blocking
+ * mode waits on a semaphore the PPA interrupt gives), so the result is in
+ * memory before the next command is handled, as with the CPU. Small jobs
+ * stay on the CPU, which finishes them sooner than the engine is set up. */
+#if BOARD_DISPLAY_PPA_CANVAS_OPS
+
+/* Which of the two burst lengths a canvas buffer of this size gets. */
+static inline int ppa_canvas_class(size_t buf_size)
+{
+    return buf_size <= (size_t)BOARD_DISPLAY_PPA_CANVAS_SMALL_BYTES ? 0 : 1;
+}
+
+static bool ppa_fill_pixels(void *buf, size_t buf_size, int pic_w, int pic_h,
+                            int x, int y, int w, int h, uint16_t px565)
+{
+    ppa_client_handle_t client = s_ppa_fill[ppa_canvas_class(buf_size)];
+    if (!client || w <= 0 || h <= 0) return false;
+    if ((size_t)w * (size_t)h < PPA_FILL_MIN_PIXELS) return false;
+    /* A narrow block stays on the CPU too: the driver writes back the whole
+     * rows it touches, which for a tall thin block costs more than filling
+     * it. */
+    if ((size_t)w * 6 < (size_t)pic_w) return false;
+    /* The engine takes ARGB8888 and keeps the top bits of each channel for
+     * RGB565 output, so expanding by repeating the top bits gives the same
+     * pixel back. */
+    const uint32_t r5 = (px565 >> 11) & 0x1F, g6 = (px565 >> 5) & 0x3F, b5 = px565 & 0x1F;
+    const uint32_t r8 = (r5 << 3) | (r5 >> 2);
+    const uint32_t g8 = (g6 << 2) | (g6 >> 4);
+    const uint32_t b8 = (b5 << 3) | (b5 >> 2);
+    ppa_fill_oper_config_t fc = {};
+    fc.out.buffer         = buf;
+    fc.out.buffer_size    = (uint32_t)buf_size;
+    fc.out.pic_w          = (uint32_t)pic_w;
+    fc.out.pic_h          = (uint32_t)pic_h;
+    fc.out.block_offset_x = (uint32_t)x;
+    fc.out.block_offset_y = (uint32_t)y;
+    fc.out.fill_cm        = PPA_FILL_COLOR_MODE_RGB565;
+    fc.fill_block_w       = (uint32_t)w;
+    fc.fill_block_h       = (uint32_t)h;
+    fc.fill_argb_color.val = 0xFF000000u | (r8 << 16) | (g8 << 8) | b8;
+    fc.mode               = PPA_TRANS_MODE_BLOCKING;
+    /* The driver writes back and invalidates the rows of the block before
+     * the engine writes them, so the CPU reads the fill afterwards. */
+    return ppa_do_fill(client, &fc) == ESP_OK;
+}
+
+static bool ppa_copy_rows(const void *src, void *dst, size_t buf_size,
+                          int pic_w, int pic_h, int y0, int y1)
+{
+    ppa_client_handle_t client = s_ppa_copy[ppa_canvas_class(buf_size)];
+    if (!client || y0 < 0 || y1 > pic_h || y0 >= y1) return false;
+    const size_t row = (size_t)pic_w * 2;
+    if ((size_t)(y1 - y0) * row < PPA_COPY_MIN_BYTES) return false;
+    /* The driver only invalidates the output rows (rounded out to cache
+     * lines) before the engine writes them. The first and the last of those
+     * lines can hold bytes of the rows next to the block, which the CPU may
+     * have written (a CPU commit, a video frame): write those two lines back
+     * first so the invalidate cannot drop them. */
+    const uintptr_t line = (uintptr_t)s_cache_line;
+    const uintptr_t first = ((uintptr_t)dst + (size_t)y0 * row) & ~(line - 1);
+    const uintptr_t last  = ((uintptr_t)dst + (size_t)y1 * row - 1) & ~(line - 1);
+    esp_cache_msync((void *)first, line, ESP_CACHE_MSYNC_FLAG_DIR_C2M);
+    if (last != first) esp_cache_msync((void *)last, line, ESP_CACHE_MSYNC_FLAG_DIR_C2M);
+
+    ppa_srm_oper_config_t c = {};
+    c.in.buffer         = src;
+    c.in.pic_w          = (uint32_t)pic_w;
+    c.in.pic_h          = (uint32_t)pic_h;
+    c.in.block_w        = (uint32_t)pic_w;
+    c.in.block_h        = (uint32_t)(y1 - y0);
+    c.in.block_offset_x = 0;
+    c.in.block_offset_y = (uint32_t)y0;
+    c.in.srm_cm         = PPA_SRM_COLOR_MODE_RGB565;
+    c.out.buffer         = dst;
+    c.out.buffer_size    = (uint32_t)buf_size;
+    c.out.pic_w          = (uint32_t)pic_w;
+    c.out.pic_h          = (uint32_t)pic_h;
+    c.out.block_offset_x = 0;
+    c.out.block_offset_y = (uint32_t)y0;
+    c.out.srm_cm         = PPA_SRM_COLOR_MODE_RGB565;
+    c.rotation_angle = PPA_SRM_ROTATION_ANGLE_0;
+    c.scale_x = 1.0f;
+    c.scale_y = 1.0f;
+    c.mode = PPA_TRANS_MODE_BLOCKING;
+    /* The driver writes the source rows back before the engine reads them. */
+    return ppa_do_scale_rotate_mirror(client, &c) == ESP_OK;
+}
+
+#endif /* BOARD_DISPLAY_PPA_CANVAS_OPS */
+
 /* ------------------------------------------------------------------------ */
 
 static const display_backend_t s_backend_ppa = {
@@ -650,6 +803,10 @@ static const display_backend_t s_backend_ppa = {
     .present       = ppa_present,
     .present_patch = ppa_present_patch,
     .shutdown      = ppa_shutdown,
+#if BOARD_DISPLAY_PPA_CANVAS_OPS
+    .fill_pixels   = ppa_fill_pixels,
+    .copy_rows     = ppa_copy_rows,
+#endif
 };
 
 const display_backend_t *display_backend_ppa(void)

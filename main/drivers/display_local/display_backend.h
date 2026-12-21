@@ -160,6 +160,22 @@ typedef struct {
                           int fb_w, int fb_h);
 
     void (*shutdown)(void);
+
+    /* Optional (NULL when the backend has none): fill the (x, y, w, h) block,
+     * already clipped, of an RGB565 pixel buffer of pic_w x pic_h (stride
+     * pic_w, cache-line aligned, buf_size its aligned size) with one pixel
+     * value, in hardware, returning once it is in memory. False when it did
+     * not (too small to be worth it, or the engine refused): the caller then
+     * draws it with the CPU. The CPU's view of the block is valid afterwards. */
+    bool (*fill_pixels)(void *buf, size_t buf_size, int pic_w, int pic_h,
+                        int x, int y, int w, int h, uint16_t px565);
+
+    /* Optional: copy rows [y0, y1) of src into the same rows of dst (both
+     * RGB565, pic_w x pic_h, cache-line aligned, buf_size their aligned size),
+     * returning once the copy is in memory. Rows outside [y0, y1) of dst are
+     * left as they are. False when it did not: the caller copies. */
+    bool (*copy_rows)(const void *src, void *dst, size_t buf_size,
+                      int pic_w, int pic_h, int y0, int y1);
 } display_backend_t;
 
 /* The one the build selected. */
