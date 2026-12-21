@@ -253,6 +253,9 @@ class AppStoreApp < FmrbApp
     id = @ui.handle(ev)
     if id
       case id
+      when :tabs
+        i = @ui.value(:tabs)
+        set_face(i == 0 ? :find : (i == 1 ? :installed : :sources))
       when :b_go       then a = current; gem_row?(a) ? start_gem_install(a) : (start_install(a) if a)
       when :b_del      then a = current; gem_row?(a) ? remove_gem(a) : (remove_app(a) if a)
       when :b_sd_del   then remove_sd_copy(current)
@@ -298,8 +301,9 @@ class AppStoreApp < FmrbApp
     end
     return unless t == :mouse_up && ev[:button] == 1
     y = ev[:y]
-    # The tabs, Reload and Pictures, and the place an install goes: drawn
-    # by the store rather than FmrbUI's widgets, so their clicks land here
+    # Reload and Pictures beside the tabs, and the place an install goes:
+    # drawn by the store rather than FmrbUI's widgets, so their clicks land
+    # here
     if tab_row_click(ev[:x].to_i, y) || choice_click(ev[:x].to_i, y)
       draw_screen
       return
@@ -343,6 +347,7 @@ class AppStoreApp < FmrbApp
     @face = f
     @sel = 0
     @scroll = 0
+    @ui.set_value(:tabs, face_index)
     show_face_widgets
   end
 

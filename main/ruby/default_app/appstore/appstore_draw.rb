@@ -66,6 +66,10 @@ class AppStoreApp < FmrbApp
 
   def build_ui
     w = area_w
+    # Which list to look at. The tabs draw the row's line; Reload and
+    # Pictures sit right of them in the same row (draw_screen). Once a tab is
+    # clicked the tabs have the focus, and Left and Right turn the faces.
+    @ui.tabs(:tabs, 0, TABS_TOP, w, TAB_ROW_H, TAB_LABELS, selected: face_index)
     # What to do with the selected app, under what is written about it.
     # Which of them show follows the selection (sync_actions).
     ay = act_y
@@ -160,7 +164,10 @@ class AppStoreApp < FmrbApp
       return
     end
     @choice_shown = false
-    draw_tabs
+    # The tabs are FmrbUI's and come with the flush; right of them in their
+    # row are Reload (here) and Pictures (with the details: it follows the
+    # selection).
+    draw_reload_icon
     if @face == :sources
       draw_sources
       draw_rules
@@ -184,37 +191,6 @@ class AppStoreApp < FmrbApp
     else
       @gfx.present
     end
-  end
-
-  # The tabs: outlined, not filled, so they do not read as buttons. The
-  # chosen one is taller, has the accent along its top and stands open to
-  # the list under it; the others are lower and in the faint colour.
-  def draw_tabs
-    w = area_w
-    ly = tab_line_y
-    @gfx.fill_rect(0, 0, w, ly + 1, theme_bg)
-    @gfx.draw_line(0, ly, w - 1, ly, theme_border)
-    x = 0
-    i = 0
-    while i < 3
-      label = TAB_LABELS[i]
-      tw = label.length * 6 + TAB_PAD
-      on = (i == face_index)
-      top = on ? TABS_TOP : TABS_TOP + 2
-      @gfx.draw_line(x, top, x + tw - 1, top, theme_border)
-      @gfx.draw_line(x, top, x, ly, theme_border)
-      @gfx.draw_line(x + tw - 1, top, x + tw - 1, ly, theme_border)
-      if on
-        @gfx.fill_rect(x + 1, top, tw - 2, 2, theme_accent)
-        @gfx.draw_line(x + 1, ly, x + tw - 2, ly, theme_bg)
-      end
-      @gfx.draw_text(x + TAB_PAD / 2, top + 3, label, on ? theme_fg : theme_border, theme_bg)
-      x += tw + 2
-      i += 1
-    end
-    # Pictures is drawn with the details (draw_detail): it follows the
-    # selection.
-    draw_reload_icon
   end
 
   def face_index
@@ -258,8 +234,8 @@ class AppStoreApp < FmrbApp
     @gfx.draw_text(x + 3, y + 1, "Pictures", theme_fg, theme_bg)
   end
 
-  # A click in the tab row: a tab, Reload or Pictures. True when it was one
-  # of them.
+  # A click in the tab row right of the tabs: Reload or Pictures. True when
+  # it was one of them.
   def tab_row_click(x, y)
     return false if y < 0 || y > tab_line_y
     if x >= area_w - RELOAD_W - 2
@@ -269,17 +245,6 @@ class AppStoreApp < FmrbApp
     if pic_box? && x >= pic_box_x && x < pic_box_x + PIC_BOX_W
       open_pictures
       return true
-    end
-    tx = 0
-    i = 0
-    while i < 3
-      tw = TAB_LABELS[i].length * 6 + TAB_PAD
-      if x >= tx && x < tx + tw
-        set_face(i == 0 ? :find : (i == 1 ? :installed : :sources)) unless i == face_index
-        return true
-      end
-      tx += tw + 2
-      i += 1
     end
     false
   end
@@ -455,7 +420,7 @@ class AppStoreApp < FmrbApp
     (head[0, room].to_s + mark)[0, row_cols].to_s
   end
 
-  # The line under the tabs is drawn with them (draw_tabs).
+  # The line under the tabs is drawn with them (FmrbUI#tabs).
   def draw_rules
     @gfx.draw_line(0, rule_y + 2, @user_area_width - 1, rule_y + 2, theme_border)
   end

@@ -40,11 +40,10 @@ class AppStoreApp < FmrbApp
   }
 
   # ---- the window (appstore_draw.rb) ----
-  # The tab row, user-area relative. A tab is its label and TAB_PAD around
-  # it; the row's bottom line runs under every tab but the chosen one.
+  # The tab row (FmrbUI#tabs), user-area relative: its top and height. The
+  # row's bottom line runs under every tab but the chosen one.
   TABS_TOP = 2
   TAB_ROW_H = 15
-  TAB_PAD = 12
   TAB_LABELS = ["Find", "Installed", "Lists"]
   # The round arrow that reads the lists again, at the row's right end, and
   # the small Pictures box left of it (not on Retro)
