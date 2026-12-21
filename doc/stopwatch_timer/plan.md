@@ -1,11 +1,11 @@
 # M5Stack StopWatch でプレゼンタイマー
 
-> 状態: 進行中 (W0〜W3 を 1 本で着手) | 更新: 2026-12-21 | 丸い AMOLED の M5Stack StopWatch (ESP32-S3) にヘッドレスの Family mruby (単一アプリの構成、doc/headless_s3) を入れ、発表の残り時間を出すタイマーを 1 本のアプリとして作る
+> 状態: 進行中 (W0〜W3 済、W2 の追加 (設定のファイル・音・起動の画面) 済、検収待ち) | 更新: 2026-12-21 | 丸い AMOLED の M5Stack StopWatch (ESP32-S3) に Mini の Family mruby (デスクトップの無い単一アプリの構成、doc/headless_s3) を入れ、発表の残り時間を出すタイマーを 1 本のアプリとして作る
 
 ## 目的
 
 - 発表の残り時間を、手元の丸い画面と振動で知らせる小さな道具を、Family mruby のアプリとして作る
-- ヘッドレス S3 の構成 (AtomS3R・StickS3) に 3 台目の市販機を足し、「Ruby で書いて WiFi で送って動かす」開発の仕方が
+- Mini の構成 (AtomS3R・StickS3) に 3 台目の市販機を足し、「Ruby で書いて WiFi で送って動かす」開発の仕方が
   丸い大きめの画面の機械でも使えることを示す
 
 ## 対象: M5Stack StopWatch (SKU C152、公式の資料 2026-12-21 時点)
@@ -33,7 +33,7 @@
 
 ### 機体の構成 (新しいボード STOPWATCH)
 
-- ヘッドレス S3 の単一アプリの構成 (`boot_mode = "app"`、startup_app) をそのまま使う。デスクトップ・Window・ランチャーは
+- Mini の単一アプリの構成 (`boot_mode = "app"`、startup_app) をそのまま使う。デスクトップ・Window・ランチャーは
   起こさない。画面は `display_mode = "spi_direct"` (この機体の上で描く)。StickS3 の形 (board_display_sticks3.cpp、
   M5PM1 の立ち上げ、システムの I2C を画面の側が持つ) に倣う
 - 違う所: flash 16 MB の区画、Octal の PSRAM の sdkconfig、M5IOE1 (画面の電源とリセット、振動の PWM) の立ち上げ、
@@ -43,7 +43,7 @@
 - **起動時にボタンを押していると設定のモード** (AtomS3R・StickS3 の setup_mode、doc/ruby_asterism/report/cf3.md): BLE だけを
   起こし、Family mruby Console から設定のファイル (タイマーの時間の一覧・知らせる残り時間・振動・明るさなど) を読み書きして
   細かい設定を変えられる。書いたらボタンで起動し直す。開発でアプリを送るのもこの経路かシリアル (serial_fs)
-- 音 (ES8311) はまず使わない。StickS3 も同じ部品で未対応なので、入れるなら両方に効く形で後の段に
+- 音 (ES8311): 知らせと 0 の短い音だけ。StopWatch だけの小さい部品 (FmrbAudio#note_on で鳴る。report/w2.md)。既定は鳴らさない
 
 ### プレゼンタイマー (アプリ)
 
@@ -62,7 +62,7 @@
   この機体を足す
 - **W2 タイマー**: プレゼンタイマーのアプリ (startup_app)。sim (466x466 の丸い画面の大きさで) と実機で確かめる
 - **W3 振動と電源**: M5IOE1 の PWM で振動、電池の残り (M5PM1) の表示、明るさ、使わない時に画面を消す
-- **W4 あると良いもの (後でよい)**: タッチ (CST820B) で時間を選ぶ、音で知らせる (ES8311、StickS3 と一緒に)、
+- **W4 あると良いもの (後でよい)**: タッチ (CST820B) で時間を選ぶ、StickS3 の音 (StopWatch の音は W2 で済)、
   PC や Tab5 から Asterism で始める・止める・残り時間を見る
 
 ## 受け入れ条件
@@ -77,6 +77,9 @@
 - StopWatch のバリエーション (ボード) として作る。選べる時間は 5・10・15・20・30 分
 - WiFi は有効にしない。起動時のボタンで BLE のコンソール (設定のモード) に入り、設定のファイルで細かい設定を変える
 - 工場出荷のファームは消してよい
+- 設定のファイルは、無いときにアプリが説明つきの既定で書き、その後はユーザの物として上書きしない。知らせは複数、
+  振動の回数と長さ・色・0 の後も数えるか・起動時の時間・音 (既定は鳴らさない) を設定で変えられる (2026-12-21 ユーザ、W2)
+- Console の Map のタブは外す (2026-12-21 ユーザ、W2)
 
 ## 未確定事項
 
@@ -86,4 +89,4 @@
 
 - 公式の資料: docs.m5stack.com/en/core/StopWatch、工場出荷のファーム M5StopWatch-UserDemo (ESP-IDF)、
   低電力の見本 M5StopWatch-PowerDemo
-- ヘッドレス S3 の計画と記録: doc/headless_s3/ (StickS3 は report/s1.md ほか)
+- Mini (旧称ヘッドレス S3) の計画と記録: doc/headless_s3/ (StickS3 は report/s1.md ほか)
