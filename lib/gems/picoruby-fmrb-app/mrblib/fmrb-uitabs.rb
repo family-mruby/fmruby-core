@@ -140,7 +140,7 @@ class FmrbUITabs < FmrbUI::Widget
     gfx.fill_rect(@x, @y, @tabs_w, @h - 1, @bg)
     gfx.draw_line(@x, ly, @x + @w - 1, ly, border)
     th = text_h
-    k = FmrbUI::CORNER_R - 1
+    k = FmrbGfx::CORNER_R - 1
     tx = @x
     n = @labels.size
     i = 0
@@ -150,7 +150,7 @@ class FmrbUITabs < FmrbUI::Widget
       on = (i == @sel)
       top = on ? @y : @y + 2
       r = tx + tw - 1
-      # The top corners round as a button's do (FmrbUI::CORNER_R; at 2 the
+      # The top corners round as a button's do (FmrbGfx::CORNER_R; at 2 the
       # drawing library leaves out the corner pixel). The bottom stays
       # square: it meets the line.
       gfx.draw_line(tx + k, top, r - k, top, border)

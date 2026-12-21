@@ -210,7 +210,7 @@ g.draw_button(210, 180, 60, 16, "立つ[S]", 0x13, 0xFF)
 b.add(:stand, 210, 180, 60, 16)
 g.draw_button(300, 100, 27, 15, "戻", 0x13, 0xFF)
 b.add(:undo, 300, 100, 27, 15)
-check("round box", g.log[0], [:round, 210, 180, 60, 16, 3, 0x13])
+check("round box, the radius FmrbUI uses", g.log[0], [:round, 210, 180, 60, 16, FmrbGfx::CORNER_R, 0x13])
 # "立つ[S]" is 2 x 12 + 3 x 6 = 42 px: centred in 60, 2 px down in 16 (the othello button).
 check("label centred (16 high)", g.log[1], [:text, 210 + (60 - 42) / 2, 182, "立つ[S]", 0xFF])
 # The board's 15 px button: 1 px down.

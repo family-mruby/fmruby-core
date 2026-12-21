@@ -551,7 +551,7 @@ class FmrbGfx
   #
   # 地を fill で塗り、label を fg で中央に描く (今のフォント)。**絵だけ**で、
   # 押せる範囲は持たない。毎回描く画面では FmrbUI::HitAreas#add と
-  # 2 行で使う。8 番目に角の半径を渡せる (既定 3)。
+  # 2 行で使う。8 番目に角の半径を渡せる (既定は FmrbUI の部品と同じ 2)。
   #
   # ```ruby
   # @gfx.draw_button(x, y, 60, 16, "OK",
@@ -562,7 +562,7 @@ class FmrbGfx
   # Fills it with fill and centres label in fg with the current font.
   # **Only the picture**: it has no click target. On a screen redrawn every time,
   # pair it with FmrbUI::HitAreas#add. An eighth argument sets the corner
-  # radius (default 3).
+  # radius (by default 2, as FmrbUI's widgets).
   #
   # ```ruby
   # @gfx.draw_button(x, y, 60, 16, "OK",

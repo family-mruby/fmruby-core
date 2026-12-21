@@ -9,6 +9,12 @@
 # callers fix. The rest of FmrbGfx (the C half for mruby, the FFI wrappers for
 # Spinel) stays in each base.
 class FmrbGfx
+  # Corner radius of a drawn control: a button (draw_button) and every box
+  # FmrbUI draws (Button, Toggle, the Stepper's outer corners, the top
+  # corners of a tab). The one place this radius is set. Not the window's
+  # corner, FmrbApp::CORNER_R, which is the shape of the window.
+  CORNER_R = 2
+
   # The canvas this object draws on has another size now (the window was
   # resized, or a restored app's window is on another screen, doc/checkpoint
   # F4): what :center and canvas_width / canvas_height answer.
@@ -99,8 +105,8 @@ class FmrbGfx
   # A rounded button: filled with fill, label centred in fg with the current
   # font. Only the picture -- the click target is the app's
   # (FmrbUI::HitAreas#add), so a screen redrawn every time draws a button
-  # and adds its target in two lines.
-  def draw_button(x, y, w, h, label, fill, fg, radius = 3)
+  # and adds its target in two lines. The corners are CORNER_R, as FmrbUI's.
+  def draw_button(x, y, w, h, label, fill, fg, radius = CORNER_R)
     fill_round_rect(x, y, w, h, radius, fill)
     draw_text(x + (w - text_width(label)) / 2, y + (h - font_height) / 2, label, fg)
     self

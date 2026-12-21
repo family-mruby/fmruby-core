@@ -93,10 +93,10 @@ class FmrbUI
   TEXT_H = 8
   # Width of the < and > halves of a Stepper at text size 1.
   STEP_W = 14
-  # Corner radius of every box the kit draws (Button, Toggle, the Stepper's
-  # outer corners, the top corners of a tab). The text field and the
-  # scrollbar stay square.
-  CORNER_R = 2
+  # Every box the kit draws (Button, Toggle, the Stepper's outer corners,
+  # the top corners of a tab) is rounded with FmrbGfx::CORNER_R, the radius
+  # FmrbGfx#draw_button uses too. The text field and the scrollbar stay
+  # square.
 
   # Where a widget's bg came from (Widget, @bg_from).
   BG_THEME = 0
@@ -289,12 +289,12 @@ class FmrbUI
     end
 
     # The ground in the corners a rounded box leaves out: the top and bottom
-    # CORNER_R rows in bg, before the box is drawn over them. Two fills
-    # rather than four corner pieces; the box then covers all but the
+    # FmrbGfx::CORNER_R rows in bg, before the box is drawn over them. Two
+    # fills rather than four corner pieces; the box then covers all but the
     # corners. Same rule as the rest of the widget's inside: bg.
     private def clear_corners(gfx)
-      gfx.fill_rect(@x, @y, @w, CORNER_R, @bg)
-      gfx.fill_rect(@x, @y + @h - CORNER_R, @w, CORNER_R, @bg)
+      gfx.fill_rect(@x, @y, @w, FmrbGfx::CORNER_R, @bg)
+      gfx.fill_rect(@x, @y + @h - FmrbGfx::CORNER_R, @w, FmrbGfx::CORNER_R, @bg)
       nil
     end
   end
@@ -401,12 +401,12 @@ class FmrbUI
       fill = @accent || C_BUTTON
       clear_corners(gfx)
       if @pressed
-        gfx.fill_round_rect(@x, @y, @w, @h, CORNER_R, C_TEXT_LIGHT)
-        gfx.draw_round_rect(@x, @y, @w, @h, CORNER_R, C_BORDER)
+        gfx.fill_round_rect(@x, @y, @w, @h, FmrbGfx::CORNER_R, C_TEXT_LIGHT)
+        gfx.draw_round_rect(@x, @y, @w, @h, FmrbGfx::CORNER_R, C_BORDER)
         gfx.draw_text_mixed(@tx, @ty, @show, fill)
       else
-        gfx.fill_round_rect(@x, @y, @w, @h, CORNER_R, fill)
-        gfx.draw_round_rect(@x, @y, @w, @h, CORNER_R, C_BORDER)
+        gfx.fill_round_rect(@x, @y, @w, @h, FmrbGfx::CORNER_R, fill)
+        gfx.draw_round_rect(@x, @y, @w, @h, FmrbGfx::CORNER_R, C_BORDER)
         color = @enabled ? C_TEXT_LIGHT : C_DISABLED_TEXT
         gfx.draw_text_mixed(@tx, @ty, @show, color)
       end
@@ -505,20 +505,20 @@ class FmrbUI
       if @on
         # An accent is a saturated colour chosen to mean something, so its
         # text is light; the theme highlight is pale and takes dark text.
-        gfx.fill_round_rect(@x, @y, @w, @h, CORNER_R, @accent || C_HIGHLIGHT)
+        gfx.fill_round_rect(@x, @y, @w, @h, FmrbGfx::CORNER_R, @accent || C_HIGHLIGHT)
         color = @accent ? C_TEXT_LIGHT : C_TEXT
       else
-        gfx.fill_round_rect(@x, @y, @w, @h, CORNER_R, C_BUTTON)
+        gfx.fill_round_rect(@x, @y, @w, @h, FmrbGfx::CORNER_R, C_BUTTON)
         color = @enabled ? C_TEXT_LIGHT : C_DISABLED_TEXT
       end
-      gfx.draw_round_rect(@x, @y, @w, @h, CORNER_R, C_BORDER)
+      gfx.draw_round_rect(@x, @y, @w, @h, FmrbGfx::CORNER_R, C_BORDER)
       # Pressed state is an inner border rather than an inversion: inverting
       # would read as the on/off state instead of "you are holding this". It
       # is drawn in the label color because the default theme has
       # THEME_BORDER == THEME_BUTTON, so a border-colored line on an off
       # toggle would be invisible.
       if @pressed && @w > 2 && @h > 2
-        gfx.draw_round_rect(@x + 1, @y + 1, @w - 2, @h - 2, CORNER_R - 1, color)
+        gfx.draw_round_rect(@x + 1, @y + 1, @w - 2, @h - 2, FmrbGfx::CORNER_R - 1, color)
       end
       gfx.draw_text_mixed(@tx, @ty, label, color)
       nil
@@ -629,20 +629,20 @@ class FmrbUI
       mid_x = @x + aw
       mid_w = @w - aw * 2
       clear_corners(gfx)
-      # The arrows are rounded boxes reaching CORNER_R into the value box, so
-      # only their outer corners show round: the value box goes on top and
-      # covers their inner ends. Its two fills give the same columns as two
+      # The arrows are rounded boxes reaching FmrbGfx::CORNER_R into the
+      # value box, so only their outer corners show round: the value box
+      # goes on top and covers their inner ends. Its two fills give the same columns as two
       # outlined boxes side by side (the arrow's edge, then the box's).
       draw_arrow(gfx, @x, @x, "<", @pressed == -1)
-      draw_arrow(gfx, @x + @w - aw - CORNER_R, @x + @w - aw, ">", @pressed == 1)
+      draw_arrow(gfx, @x + @w - aw - FmrbGfx::CORNER_R, @x + @w - aw, ">", @pressed == 1)
       gfx.fill_rect(mid_x - 1, @y, mid_w + 2, @h, C_BORDER)
       gfx.fill_rect(mid_x + 1, @y + 1, mid_w - 2, @h - 2, @bg)
       gfx.draw_text_mixed(@tx, @ty, @show, C_TEXT)
       nil
     end
 
-    # bx: left of the box drawn (CORNER_R wider than the arrow), ax: left
-    # of the arrow as it shows.
+    # bx: left of the box drawn (FmrbGfx::CORNER_R wider than the arrow),
+    # ax: left of the arrow as it shows.
     private def draw_arrow(gfx, bx, ax, glyph, pressed)
       if pressed
         bg = C_TEXT_LIGHT
@@ -652,9 +652,9 @@ class FmrbUI
         fg = @enabled ? C_TEXT_LIGHT : C_DISABLED_TEXT
       end
       aw = arrow_w
-      bw = aw + CORNER_R
-      gfx.fill_round_rect(bx, @y, bw, @h, CORNER_R, bg)
-      gfx.draw_round_rect(bx, @y, bw, @h, CORNER_R, C_BORDER)
+      bw = aw + FmrbGfx::CORNER_R
+      gfx.fill_round_rect(bx, @y, bw, @h, FmrbGfx::CORNER_R, bg)
+      gfx.draw_round_rect(bx, @y, bw, @h, FmrbGfx::CORNER_R, C_BORDER)
       gfx.draw_text_mixed(ax + (aw - 6 * @ts) / 2, @y + (@h - text_h) / 2, glyph, fg)
       nil
     end

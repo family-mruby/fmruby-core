@@ -13,6 +13,8 @@
 #   ruby test/fmrb_ui/run.rb        (or: rake ui:test)
 
 require_relative "fake_gfx"
+# FmrbGfx's Ruby half: the corner radius (FmrbGfx::CORNER_R) the widgets read
+load File.expand_path("../../lib/gems/picoruby-fmrb-app/mrblib/fmrb-gfx-common.rb", __dir__)
 load File.expand_path("../../lib/gems/picoruby-fmrb-app/mrblib/fmrb-ui.rb", __dir__)
 # Read on first use in the firmware (a lazy mrblib group); here, up front.
 load File.expand_path("../../lib/gems/picoruby-fmrb-app/mrblib/fmrb-uitabs.rb", __dir__)
@@ -347,7 +349,7 @@ check("an accented toggle replaces the highlight", fills[2][6], 0xC0)
 
 # --- rounded corners ---------------------------------------------------------
 #
-# A box is drawn with radius FmrbUI::CORNER_R, after its top and bottom rows
+# A box is drawn with radius FmrbGfx::CORNER_R, after its top and bottom rows
 # are put back to bg: the corners the box leaves out show the ground, not
 # whatever was there before. The stepper's arrows are rounded boxes reaching
 # under the value box, so only its four outer corners are round.
@@ -357,7 +359,7 @@ uir.button(:b, 0, 0, 40, 16, "B")
 uir.stepper(:s, 0, 20, 60, 14, 5, 0, 9)
 gr.log.clear
 uir.flush
-r = FmrbUI::CORNER_R
+r = FmrbGfx::CORNER_R
 bgc = FmrbConst::THEME_WINDOW_BG
 check("round: the button's corners are cleared first",
       gr.log[0, 4],

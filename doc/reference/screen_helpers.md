@@ -51,7 +51,7 @@ end
 
 | 口 | 中身 |
 |---|---|
-| `FmrbGfx#draw_button(x, y, w, h, label, fill, fg, radius = 3)` | 角丸の地と、中央の字 (今のフォント、`(w - text_width) / 2`・`(h - font_height) / 2`)。絵だけ |
+| `FmrbGfx#draw_button(x, y, w, h, label, fill, fg, radius = FmrbGfx::CORNER_R)` (2、FmrbUI の部品と同じ) | 角丸の地と、中央の字 (今のフォント、`(w - text_width) / 2`・`(h - font_height) / 2`)。絵だけ |
 | `FmrbUI::HitAreas.new` | 空の一覧 |
 | `clear` | 描き直しの前に空にする |
 | `add(id, x, y, w, h, data = nil)` | 押せる範囲を足す。`data` はクリックで返してほしい物 (麻雀の牌など) |

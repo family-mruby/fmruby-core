@@ -59,7 +59,7 @@ end
 
 # The app's fit and click targets are the firmware's own (FmrbText on its
 # @gfx, FmrbUI::HitAreas); they are plain Ruby and load as they ship.
-class FmrbGfx; end
+load File.join(GEM_DIR, "fmrb-gfx-common.rb")   # FmrbGfx::CORNER_R, read by fmrb-ui.rb
 load File.join(GEM_DIR, "fmrb-text.rb")
 load File.join(GEM_DIR, "fmrb-ui.rb")
 
