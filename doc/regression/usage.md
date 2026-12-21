@@ -309,7 +309,7 @@ rake regress:underrun BOARD=tab5 RUNS=3 IDLE=30 MAX=0
   アンダーランを probe の場面 (線 0・50・150・300 本、mixed ほか) ごとと「外」(待機・アプリの開け閉め) に分けて数える。
   probe は左上に場面とタグ (`TAG=`) を描くので、画面を見ている人が何が出ていたかを言える。送ったファイルは終わりに消す。
 - 結果は `tmp/regress/underrun/<端末>.json` と `.log`。合計が `MAX=` (既定 0) を超えたら失敗。
-- 2026-12-21 の時点で、P4-Nano と Tab5 は develop で全場面 0 件 (doc/line_batch_3d/report/d1.md)。
+- 2026-12-21 の時点で、P4-Nano と Tab5 は全場面 0 件 (D1 の前と後とも。doc/line_batch_3d/report/d1.md)。
 
 ## 9. 起動と動作の確認 (rake regress:screens)
 
