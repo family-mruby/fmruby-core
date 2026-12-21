@@ -171,7 +171,7 @@ AtomS3R の作り (H1-H3) には、描画の部品の中に AtomS3R 専用の分
 | S1 (完了 2026-10-24、report/s1.md) | StickS3 の BMI270 で一歩ごとに検知して Asterism に出す `step_sensor` (FIFO を全部読む、立ち上がりで数える、tune/save、生の加速度 20 Hz と dyn_peak)。振ったあと基準が戻らない不具合は 371ee7ce で直した。受け側の見本は `flash/app/demo/walk_scroller` |
 | MS1 (完了 2026-12-21、report/ms1.md、検収待ち) | Mini (StickS3・AtomS3R・StopWatch) の storage を許可の一覧 (`config/storage_include_common.txt` + `boards/<機種>/storage_include.txt`) にした。StickS3・AtomS3R の像の空きは約 1,064 KB。StopWatch のタイマーは `config/boards/stopwatch/storage/` (その端末の像だけ) へ |
 | MS2 (完了 2026-12-22、report/ms2.md、検収待ち) | Mini のファームから Lua・BASIC・MicroPython・WASM を外した (`FMRB_OTHER_LANGS=0`)。アプリ領域は約 529 KB 減、DIRAM −504 B。大きいフォントは元から無く外していない。StopWatch の実機確認は未 |
-| MS3 (完了 2026-12-22、report/ms3.md、検収待ち) | Mini のファームからデスクトップとストアを外した (`FMRB_DESKTOP=0`・`FMRB_APPSTORE=0`)。Mini は boot_mode が desktop でも startup_app だけで起動する。あわせて全端末の storage の像を git の追う物 (と rake setup の生成物) から作るようにし、git の外の物が載る不具合を直した |
+| MS3 (完了 2026-12-22、report/ms3.md、検収待ち) | Mini のファームからデスクトップとストアを外した (`FMRB_DESKTOP=0`・`FMRB_APPSTORE=0`)。Mini は boot_mode が desktop でも startup_app だけで起動する。あわせて全端末の storage の像を git の追う物 (と rake setup の生成物) から作るようにし、git の外の物が載る不具合を直した。AtomS3R・StickS3 は使われないプール (デスクトップ・overlay・エディタの文書) を 32 KB にして PSRAM が約 2.2 MB 空いた |
 | M4 (完了 2026-10-12、ATOMS3R のジョブ) | CI に `build-esp32 (ATOMS3R)` を足す (M3 の後は StickS3 も) |
 
 - 順はこのとおり (2026-10-12 ユーザ「その順でおすすめで」)。

@@ -89,7 +89,30 @@ W fmrb_kernel: boot_mode desktop: the desktop is not in this build (FMRB_DESKTOP
 
 ## 5. 残り・気づいたこと
 
-- デスクトップの VM のプール (`g_mempool_system_app`、S3 は 800 KB) は PSRAM の静的な領域 (components/fmrb_mem/fmrb_mempool.c) で、
-  デスクトップの無い Mini でも残り、使われない。`FMRB_NO_DESKTOP` のときに小さくすれば PSRAM を約 800 KB 空けられる見込み
-  (今回の範囲の外なので触っていない。やるかはユーザが決める)。
+- デスクトップの VM のプールは 6 章で小さくした。
 - regress:size の基準 (size_baseline.json) は MS1 より前のまま。Mini の値を基準にするかはユーザが決める (`rake regress:size:update`)。
+
+## 6. 追加 (2026-12-22): 使われないプールを小さくした (PSRAM)
+
+- `fmrb_mem_config.h` の StopWatch だけの節にあった「使わないプールを 32 KB にする」部分を、ビルドの選択の規則にした:
+  - `FMRB_NO_DESKTOP` (FMRB_DESKTOP=0): デスクトップのプール (`SYSTEM_APP`、S3 は 800 KB) と overlay のプール (500 KB) を 32 KB。
+    APP_TYPE_SYSTEM_APP はデスクトップだけで、overlay の枠に起こすアプリも無いので、どちらも誰にも渡らない。
+  - `FMRB_NO_EDITOR` (FMRB_EDITOR=0): エディタの文書の領域 (`EDITOR_DOC`、S3 は 1 MB) を 32 KB。使うのはエディタの gem だけで、
+    その gem は FMRB_EDITOR=0 のファームに入らない。
+  - 定義は `components/fmrb_mem/CMakeLists.txt` が main と同じ環境変数から付ける (大きさを使うのはこの部品だけ)。
+  - StopWatch の節に残したのは、そこで測って決めた物 (カーネル 256 KB、large のプール 500 KB を 1 つ、/tmp 64 KB) だけ。
+- **StopWatch の利用者のアプリのプールの決め方は、AtomS3R・StickS3 に広げていない**。StickS3 で使う step_sensor は
+  `large_memory = 1` (ソースが約 20 KB を超え、500 KB の普通のプールでは compile が入らない) で、StopWatch の large は 500 KB・1 つ。
+  転送のアプリも large を 1 つ取るので、2 つ (1 MB) のままにした。カーネルの 256 KB も StopWatch でしか測っていないので広げていない。
+  利用者のアプリのプールは変えていないので、welcome・step_sensor・step_view・rover_brain・draw_tile_test などは今までどおり入る。
+- **大きさ** (regress:size、同じ木の前後。fmrb_mem の静的な PSRAM):
+
+| 端末 | fmrb_mem の静的な PSRAM 前 → 後 | 起動時の PSRAM の空き | DIRAM | アプリ領域 |
+|---|---|---|---|---|
+| StickS3 | 6,668,288 → 4,386,816 (−2,281,472) | 約 2,228 KB 増える見込み | ±0 | −96 |
+| AtomS3R | 6,668,288 → 4,386,816 (−2,281,472) | 同上 | ±0 | −144 |
+| StopWatch | 2,093,056 → 2,093,056 (±0) | 変わらない | ±0 | ±0 |
+
+  プールは PSRAM の静的な領域 (ext RAM の bss) で、起動時の PSRAM の空きはこの差だけ増える (起動中の確保は変わらない)。
+  実機の M1| 行では測っていない (StopWatch は見えず、ほかの 2 台は使っていない)。
+- `rake regress`: host 48 組・描画の記録 446 回すべて通過。regress:size の基準は直していない。
