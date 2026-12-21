@@ -1,4 +1,4 @@
-# A character on the machine that Smalruby blocks move (trial, polling only).
+# A cat on the machine that Smalruby blocks move (trial, polling only).
 #
 # Joins the newest mesh group of its domain on a local mesh server
 # (tools/smalruby_mesh/mesh_server.rb) as smalruby_mesh.app.rb does, and acts
@@ -29,7 +29,7 @@ class SmalrubyStageApp < FmrbApp
   HEARTBEAT_MS = 100_000
   NOTE_MS = 400
   STATUS_H = 14
-  BODY_R = 14
+  BODY_R = 16
 
   def on_create
     @gfx.set_font(:ja, 12)
@@ -382,29 +382,48 @@ class SmalrubyStageApp < FmrbApp
     present_window
   end
 
+  # A cat face that stays upright (so it reads as a cat); its eyes look the
+  # way it faces and a small arrow outside the head points there too.
   def draw_character(px, py)
     body = @color_values[@color_index]
-    @gfx.fill_circle(px, py, BODY_R, body)
-    @gfx.draw_circle(px, py, BODY_R, 0x00)
+    ln = body == 0x00 ? 0xFF : 0x00
+    r = BODY_R
+    # Ears first, so the head covers their bases.
+    @gfx.fill_triangle(px - r, py - r - 5, px - r + 2, py - 4, px - 5, py - r + 1, body)
+    @gfx.draw_triangle(px - r, py - r - 5, px - r + 2, py - 4, px - 5, py - r + 1, 0x00)
+    @gfx.fill_triangle(px + r, py - r - 5, px + r - 2, py - 4, px + 5, py - r + 1, body)
+    @gfx.draw_triangle(px + r, py - r - 5, px + r - 2, py - 4, px + 5, py - r + 1, 0x00)
+    @gfx.fill_circle(px, py, r, body)
+    @gfx.draw_circle(px, py, r, 0x00)
     rad = @dir * ::Math::PI / 180.0
     sx = ::Math.sin(rad)
     cy = -::Math.cos(rad)
-    # A nose that points the way it faces.
-    tx = (px + (BODY_R + 7) * sx).to_i
-    ty = (py + (BODY_R + 7) * cy).to_i
-    lx = (px + (BODY_R - 2) * sx - 5 * cy).to_i
-    ly = (py + (BODY_R - 2) * cy + 5 * sx).to_i
-    rx = (px + (BODY_R - 2) * sx + 5 * cy).to_i
-    ry = (py + (BODY_R - 2) * cy - 5 * sx).to_i
-    @gfx.fill_triangle(tx, ty, lx, ly, rx, ry, body)
-    @gfx.draw_triangle(tx, ty, lx, ly, rx, ry, 0x00)
-    # Two eyes on the facing side.
-    ex = px + 6 * sx
-    ey = py + 6 * cy
-    @gfx.fill_circle((ex - 5 * cy).to_i, (ey + 5 * sx).to_i, 3, 0xFF)
-    @gfx.fill_circle((ex + 5 * cy).to_i, (ey - 5 * sx).to_i, 3, 0xFF)
-    @gfx.fill_circle((ex - 5 * cy).to_i, (ey + 5 * sx).to_i, 1, 0x00)
-    @gfx.fill_circle((ex + 5 * cy).to_i, (ey - 5 * sx).to_i, 1, 0x00)
+    # Eyes, the pupils turned the way it faces.
+    @gfx.fill_circle(px - 6, py - 4, 4, 0xFF)
+    @gfx.fill_circle(px + 6, py - 4, 4, 0xFF)
+    ox = (2 * sx).round
+    oy = (2 * cy).round
+    @gfx.fill_circle(px - 6 + ox, py - 4 + oy, 2, 0x00)
+    @gfx.fill_circle(px + 6 + ox, py - 4 + oy, 2, 0x00)
+    # Nose, mouth and whiskers.
+    nose = body == 0xEE ? 0xE0 : 0xEE
+    @gfx.fill_triangle(px - 2, py + 2, px + 2, py + 2, px, py + 4, nose)
+    @gfx.draw_line(px, py + 4, px, py + 6, ln)
+    @gfx.draw_line(px, py + 6, px - 2, py + 8, ln)
+    @gfx.draw_line(px - 2, py + 8, px - 4, py + 6, ln)
+    @gfx.draw_line(px, py + 6, px + 2, py + 8, ln)
+    @gfx.draw_line(px + 2, py + 8, px + 4, py + 6, ln)
+    @gfx.draw_line(px - 5, py + 3, px - r - 5, py + 1, ln)
+    @gfx.draw_line(px - 5, py + 5, px - r - 5, py + 7, ln)
+    @gfx.draw_line(px + 5, py + 3, px + r + 5, py + 1, ln)
+    @gfx.draw_line(px + 5, py + 5, px + r + 5, py + 7, ln)
+    # The heading arrow just outside the head.
+    tx = (px + (r + 11) * sx).to_i
+    ty = (py + (r + 11) * cy).to_i
+    bx = px + (r + 4) * sx
+    by = py + (r + 4) * cy
+    @gfx.fill_triangle(tx, ty, (bx - 4 * cy).to_i, (by + 4 * sx).to_i,
+                       (bx + 4 * cy).to_i, (by - 4 * sx).to_i, theme_accent)
   end
 
   def draw_bubble(px, py)
