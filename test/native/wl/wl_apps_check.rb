@@ -35,8 +35,10 @@
 #      by the list (Name[ja]); an xterm from the list gets keys ("hello" to a
 #      file) and the pointer (at the output's pixels), and resizes itself
 #      (the xterm window-ops sequence): the stand-in fits it, no black
-#   4. many entries: 300 more .desktop files; the launcher's open time with
-#      and without them, the group's list read again (Reload) and its count
+#   4. many entries: 300 more .desktop files; the launcher's open time and
+#      the group's list shown with and without them (both lists fill the
+#      launcher: 40 entries added first), the list read again (Reload) and
+#      its count
 #   5. the end: a windowless program from the list (sleep), xeyes stopped
 #      (SIGSTOP: it cannot answer), then Family mruby's Exit: the Wayland and
 #      X11 windows are asked to close, xeyes is ended after the wait, the
@@ -77,6 +79,9 @@ KEY_F5 = 63
 # the list for "+ Store" at its end (569aaeb2).
 BUILTINS = 2
 BULK = 300
+# Entries added before the "few" timing so that the list fills the launcher
+# (scene 4): more than its cells on any output the check is run with.
+FILL = 40
 
 opts = { engine: "standard", renderer: "pixman", keep: false, output: "1280x800" }
 OptionParser.new do |o|
@@ -332,6 +337,27 @@ class AppsRun
 
   def lists_shown = log_text.scan(/Launcher: Linux: (\d+) apps/).flatten.map(&:to_i)
 
+  # The group's list read again (Reload, F5) and shot: its size, and the ms
+  # from F5 to the list taken.
+  def reload_linux(label)
+    n0 = lists_shown.size
+    open_launcher
+    sleep 1.0
+    BUILTINS.times { tap(KEY_RIGHT) }
+    tap(KEY_ENTER)
+    wait_for("the Linux list", 15) { lists_shown.size > n0 }
+    t0 = now
+    tap(KEY_F5)
+    n1 = lists_shown.size
+    size = wait_for("the list read again", 30) { lists_shown.size > n1 && lists_shown.last }
+    ms = ((now - t0) * 1000).round
+    sleep 0.5
+    shot(File.join(@out, "#{label}.png"))
+    tap(KEY_ESC)
+    sleep 0.6
+    [size, ms]
+  end
+
   # The launcher open, the group entered: returns the list's size.
   def enter_linux
     n0 = lists_shown.size
@@ -541,32 +567,27 @@ class AppsRun
 
     # 4. many entries: the launcher's open time and the group's list shown
     #    (Enter to the grid on screen), with the windows above on screen,
-    #    before and after 300 more entries have been read (Reload).
+    #    before and after 300 more entries have been read (Reload). Before,
+    #    FILL entries are added so that the list fills the launcher both
+    #    times: the cost of showing the list goes with the cells on screen
+    #    (an icon sprite each), and the launcher is sized from the screen
+    #    (5 rows of 7 here), so 13 entries would leave most cells empty.
+    FILL.times do |i|
+      desktop(format("fmrb-fill-%03d.desktop", i), "Name=Fill #{format('%03d', i)}\nExec=sleep 1\nIcon=foot\n")
+    end
+    few, = reload_linux("linux_list_few")
     t_open_few = 3.times.map { |i| time_open_launcher("open_few#{i}") }.sort[1]
     t_enter_few = 3.times.map { |i| time_enter_linux("enter_few#{i}") }.sort[1]
     BULK.times do |i|
       desktop(format("fmrb-bulk-%03d.desktop", i), "Name=Bulk #{format('%03d', i)}\nExec=sleep 1\nIcon=foot\n")
     end
-    n0 = lists_shown.size
-    open_launcher
-    sleep 1.0
-    BUILTINS.times { tap(KEY_RIGHT) }
-    tap(KEY_ENTER)
-    wait_for("the Linux list", 15) { lists_shown.size > n0 }
-    t0 = now
-    tap(KEY_F5)
-    n1 = lists_shown.size
-    many = wait_for("the list read again", 30) { lists_shown.size > n1 && lists_shown.last }
-    t_reload = ((now - t0) * 1000).round
+    many, t_reload = reload_linux("linux_list_many")
     read = log_text.scan(/linux apps: (\d+) entries of (\d+) desktop files \(\w+\), (\d+) with icons; read in (\d+) ms, icons in (\d+) ms/).last
-    sleep 0.5
-    shot(File.join(@out, "linux_list_many.png"))
-    tap(KEY_ESC)
-    sleep 0.6
     t_open_many = 3.times.map { |i| time_open_launcher("open_many#{i}") }.sort[1]
     t_enter_many = 3.times.map { |i| time_enter_linux("enter_many#{i}") }.sort[1]
-    result("many entries", many == count + BULK && t_open_many < t_open_few + 50 && t_enter_many < t_enter_few + 200,
-           "launcher open #{t_open} ms (no Linux window), with the windows #{t_open_few} ms with #{count} entries " \
+    result("many entries", few == count + FILL && many == count + FILL + BULK && t_open_many < t_open_few + 50 &&
+           t_enter_many < t_enter_few + 200,
+           "launcher open #{t_open} ms (no Linux window), with the windows #{t_open_few} ms with #{few} entries " \
            "and #{t_open_many} ms with #{many}; the Linux list shown #{t_enter_few} ms / #{t_enter_many} ms " \
            "(medians of 3, from the click or Enter to the first frame showing it); Reload to #{many} entries " \
            "#{t_reload} ms (read #{read&.at(3)} ms, icons #{read&.at(4)} ms, #{read&.at(2)} with icons)")
