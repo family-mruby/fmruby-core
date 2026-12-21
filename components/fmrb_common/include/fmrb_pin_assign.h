@@ -568,7 +568,7 @@
 #define FMRB_PIN_LCD_SPI_RST   GPIO_NUM_NC
 #define FMRB_PIN_LCD_BACKLIGHT GPIO_NUM_NC   // AMOLED: brightness is a panel command
 
-// ES8311 codec (not driven yet; the board builds without sound output).
+// ES8311 codec: the beep of audio_stopwatch.cpp (output only).
 #define FMRB_PIN_I2S_MCLK      GPIO_NUM_18
 #define FMRB_PIN_I2S_SCLK      GPIO_NUM_17
 #define FMRB_PIN_I2S_LRCK      GPIO_NUM_15

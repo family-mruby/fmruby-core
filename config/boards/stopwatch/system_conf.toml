@@ -34,9 +34,10 @@ language = "en" # "ja" or "en"
 # straight into its app.
 boot_splash = false
 
-# The ES8311 codec and speaker are not driven yet (no sound output in this
-# build); muted so nothing tries.
-audio_mute = true
+# The ES8311 codec plays the timer's beep (audio_stopwatch.cpp; the app's
+# own `sound` setting turns it on). Not muted, or the beep would be silent:
+# there is no desktop here to unmute it. The volume step is not used.
+audio_mute = false
 audio_volume = 7
 
 # What the machine runs at boot. "desktop" is the ordinary desktop, launcher

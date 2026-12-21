@@ -15,13 +15,13 @@
 //
 // The M5IOE1 expander (0x4F) holds the rest:
 //   IO1 rear header USB/UART switch (high, as M5GFX leaves it)
-//   IO3 codec power (low: no sound yet)
+//   IO3 codec power (low; audio_stopwatch.cpp raises it for a beep)
 //   IO4 touch reset, IO5 panel reset (pulsed low together)
 //   IO8 panel power (L3B_EN, high)
 //   IO9 vibration motor, PWM channel 1 (0x1B/0x1C duty, 12 bits, bit 7 of
 //       the high byte enables it; 0x25/0x26 the shared frequency in Hz).
 //       Set up here as an output with the PWM off; apps write the duty.
-//   IO10 speaker amplifier (off)
+//   IO10 speaker amplifier (off; on only while a beep sounds)
 //
 // Panel: CO5300 in a 480x480 memory. M5GFX uses 468x468 from column 6 and
 // keeps a PSRAM frame buffer (Panel_AMOLED_Framebuffer) that sends the

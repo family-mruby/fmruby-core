@@ -65,5 +65,5 @@ fmrb_err_t board_display_i2c_write_reg8(uint8_t addr, uint8_t reg,
     return res.has_error() ? FMRB_ERR_FAILED : FMRB_OK;
 }
 
-// No headphone jack; the codec is not driven yet.
+// No headphone jack (the codec is audio_stopwatch.cpp's).
 void board_display_poll_headphone(void) {}
