@@ -6,10 +6,10 @@ sprite_clip 1 11 298 188
 composite_regions [0,0,0,0,4,4,1,296,0,296,0,4,4,1,0,196,0,196,4,4,1,296,196,296,196,4,4,1,4,0,4,0,292,4,0,4,196,4,196,292,4,0,0,4,0,4,300,192,0]
 fill_rect 1 11 298 188 #FF
 fill_rect 1 11 298 14 #80
-fill_rect 3 12 56 12 #60
-text 7 14 "Lv:E/W/I" #FF bg=#60 defaultx1
-fill_rect 63 12 32 12 #60
-text 67 14 "Wrap" #FF bg=#60 defaultx1
+fill_round_rect 3 12 56 12 2 #60
+text 7 14 "Lv:E/W/I" #FF defaultx1
+fill_round_rect 63 12 32 12 2 #60
+text 67 14 "Wrap" #FF defaultx1
 text 257 14 "[AUTO]" #1C bg=#80 defaultx1
 text 3 26 "[E] app: something failed at step 19" #E0 bg=#FF defaultx1
 text 3 34 "[I] kernel: app 20 spawned (pid 23)" #00 bg=#FF defaultx1
@@ -60,10 +60,10 @@ present
 == update
 fill_rect 1 11 298 188 #FF
 fill_rect 1 11 298 14 #80
-fill_rect 3 12 56 12 #60
-text 7 14 "Lv:E/W/I" #FF bg=#60 defaultx1
-fill_rect 63 12 32 12 #60
-text 67 14 "Wrap" #FF bg=#60 defaultx1
+fill_round_rect 3 12 56 12 2 #60
+text 7 14 "Lv:E/W/I" #FF defaultx1
+fill_round_rect 63 12 32 12 2 #60
+text 67 14 "Wrap" #FF defaultx1
 text 257 14 "[AUTO]" #1C bg=#80 defaultx1
 text 3 26 "[E] app: something failed at step 19" #E0 bg=#FF defaultx1
 text 3 34 "[I] kernel: app 20 spawned (pid 23)" #00 bg=#FF defaultx1

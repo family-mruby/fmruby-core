@@ -23,21 +23,16 @@ draw_line 0 215 0 217 #01
 draw_line 1 217 2 217 #01
 draw_line 331 215 331 217 #01
 draw_line 329 217 330 217 #01
-fill_rect 5 15 44 10 #03
-draw_rect 5 15 44 10 #60
-text 15 16 "Play" #FF bg=#03 defaultx1
-fill_rect 53 15 44 10 #03
-draw_rect 53 15 44 10 #60
-text 60 16 "Pause" #FF bg=#03 defaultx1
-fill_rect 101 15 44 10 #03
-draw_rect 101 15 44 10 #60
-text 105 16 "Rewind" #FF bg=#03 defaultx1
-fill_rect 149 15 44 10 #03
-draw_rect 149 15 44 10 #60
-text 159 16 "Open" #FF bg=#03 defaultx1
-fill_rect 197 15 44 10 #03
-draw_rect 197 15 44 10 #60
-text 204 16 "15fps" #FF bg=#03 defaultx1
+fill_round_rect 5 15 44 10 2 #03
+text 15 16 "Play" #FF defaultx1
+fill_round_rect 53 15 44 10 2 #03
+text 60 16 "Pause" #FF defaultx1
+fill_round_rect 101 15 44 10 2 #03
+text 105 16 "Rewind" #FF defaultx1
+fill_round_rect 149 15 44 10 2 #03
+text 159 16 "Open" #FF defaultx1
+fill_round_rect 197 15 44 10 2 #03
+text 204 16 "15fps" #FF defaultx1
 fill_rect 5 26 322 8 #FF
 present
 gfxblock 1 again
@@ -49,21 +44,16 @@ video_control 0
 fill_rect 1 11 330 206 #FF
 gfxblock 1 again
 gfxblock 2 again
-fill_rect 5 15 44 10 #03
-draw_rect 5 15 44 10 #60
-text 15 16 "Play" #FF bg=#03 defaultx1
-fill_rect 53 15 44 10 #03
-draw_rect 53 15 44 10 #60
-text 60 16 "Pause" #FF bg=#03 defaultx1
-fill_rect 101 15 44 10 #03
-draw_rect 101 15 44 10 #60
-text 105 16 "Rewind" #FF bg=#03 defaultx1
-fill_rect 149 15 44 10 #03
-draw_rect 149 15 44 10 #60
-text 159 16 "Open" #FF bg=#03 defaultx1
-fill_rect 197 15 44 10 #03
-draw_rect 197 15 44 10 #60
-text 204 16 "15fps" #FF bg=#03 defaultx1
+fill_round_rect 5 15 44 10 2 #03
+text 15 16 "Play" #FF defaultx1
+fill_round_rect 53 15 44 10 2 #03
+text 60 16 "Pause" #FF defaultx1
+fill_round_rect 101 15 44 10 2 #03
+text 105 16 "Rewind" #FF defaultx1
+fill_round_rect 149 15 44 10 2 #03
+text 159 16 "Open" #FF defaultx1
+fill_round_rect 197 15 44 10 2 #03
+text 204 16 "15fps" #FF defaultx1
 fill_rect 5 26 322 8 #FF
 text 5 26 "demo.mjpg 320x176  shown:0 drop:0" #00 defaultx1
 present
@@ -93,9 +83,9 @@ fill_rect 5 26 322 8 #FF
 text 5 26 "demo.mjpg 320x176  shown:0 drop:0" #00 defaultx1
 present
 == click 202,16
-fill_rect 197 15 44 10 #03
-draw_rect 197 15 44 10 #60
-text 204 16 "20fps" #FF bg=#03 defaultx1
+fill_round_rect 197 15 44 10 2 #03
+text 204 16 "20fps" #FF defaultx1
+present
 video_control 2
 fill_rect 5 36 322 179 #00
 video_open "/sd/movie/demo.mjpg" 5 36 20 true
@@ -103,21 +93,16 @@ video_control 0
 fill_rect 1 11 330 206 #FF
 gfxblock 1 again
 gfxblock 2 again
-fill_rect 5 15 44 10 #03
-draw_rect 5 15 44 10 #60
-text 15 16 "Play" #FF bg=#03 defaultx1
-fill_rect 53 15 44 10 #03
-draw_rect 53 15 44 10 #60
-text 60 16 "Pause" #FF bg=#03 defaultx1
-fill_rect 101 15 44 10 #03
-draw_rect 101 15 44 10 #60
-text 105 16 "Rewind" #FF bg=#03 defaultx1
-fill_rect 149 15 44 10 #03
-draw_rect 149 15 44 10 #60
-text 159 16 "Open" #FF bg=#03 defaultx1
-fill_rect 197 15 44 10 #03
-draw_rect 197 15 44 10 #60
-text 204 16 "20fps" #FF bg=#03 defaultx1
+fill_round_rect 5 15 44 10 2 #03
+text 15 16 "Play" #FF defaultx1
+fill_round_rect 53 15 44 10 2 #03
+text 60 16 "Pause" #FF defaultx1
+fill_round_rect 101 15 44 10 2 #03
+text 105 16 "Rewind" #FF defaultx1
+fill_round_rect 149 15 44 10 2 #03
+text 159 16 "Open" #FF defaultx1
+fill_round_rect 197 15 44 10 2 #03
+text 204 16 "20fps" #FF defaultx1
 fill_rect 5 26 322 8 #FF
 text 5 26 "demo.mjpg 320x176  shown:0 drop:0" #00 defaultx1
 present
@@ -125,9 +110,9 @@ gfxblock 1 again
 gfxblock 2 again
 present
 == click 202,16 button 3
-fill_rect 197 15 44 10 #03
-draw_rect 197 15 44 10 #60
-text 204 16 "15fps" #FF bg=#03 defaultx1
+fill_round_rect 197 15 44 10 2 #03
+text 204 16 "15fps" #FF defaultx1
+present
 video_control 2
 fill_rect 5 36 322 179 #00
 video_open "/sd/movie/demo.mjpg" 5 36 15 true
@@ -135,21 +120,16 @@ video_control 0
 fill_rect 1 11 330 206 #FF
 gfxblock 1 again
 gfxblock 2 again
-fill_rect 5 15 44 10 #03
-draw_rect 5 15 44 10 #60
-text 15 16 "Play" #FF bg=#03 defaultx1
-fill_rect 53 15 44 10 #03
-draw_rect 53 15 44 10 #60
-text 60 16 "Pause" #FF bg=#03 defaultx1
-fill_rect 101 15 44 10 #03
-draw_rect 101 15 44 10 #60
-text 105 16 "Rewind" #FF bg=#03 defaultx1
-fill_rect 149 15 44 10 #03
-draw_rect 149 15 44 10 #60
-text 159 16 "Open" #FF bg=#03 defaultx1
-fill_rect 197 15 44 10 #03
-draw_rect 197 15 44 10 #60
-text 204 16 "15fps" #FF bg=#03 defaultx1
+fill_round_rect 5 15 44 10 2 #03
+text 15 16 "Play" #FF defaultx1
+fill_round_rect 53 15 44 10 2 #03
+text 60 16 "Pause" #FF defaultx1
+fill_round_rect 101 15 44 10 2 #03
+text 105 16 "Rewind" #FF defaultx1
+fill_round_rect 149 15 44 10 2 #03
+text 159 16 "Open" #FF defaultx1
+fill_round_rect 197 15 44 10 2 #03
+text 204 16 "15fps" #FF defaultx1
 fill_rect 5 26 322 8 #FF
 text 5 26 "demo.mjpg 320x176  shown:0 drop:0" #00 defaultx1
 present
@@ -169,21 +149,16 @@ video_control 0
 fill_rect 1 11 330 206 #FF
 gfxblock 1 again
 gfxblock 2 again
-fill_rect 5 15 44 10 #03
-draw_rect 5 15 44 10 #60
-text 15 16 "Play" #FF bg=#03 defaultx1
-fill_rect 53 15 44 10 #03
-draw_rect 53 15 44 10 #60
-text 60 16 "Pause" #FF bg=#03 defaultx1
-fill_rect 101 15 44 10 #03
-draw_rect 101 15 44 10 #60
-text 105 16 "Rewind" #FF bg=#03 defaultx1
-fill_rect 149 15 44 10 #03
-draw_rect 149 15 44 10 #60
-text 159 16 "Open" #FF bg=#03 defaultx1
-fill_rect 197 15 44 10 #03
-draw_rect 197 15 44 10 #60
-text 204 16 "15fps" #FF bg=#03 defaultx1
+fill_round_rect 5 15 44 10 2 #03
+text 15 16 "Play" #FF defaultx1
+fill_round_rect 53 15 44 10 2 #03
+text 60 16 "Pause" #FF defaultx1
+fill_round_rect 101 15 44 10 2 #03
+text 105 16 "Rewind" #FF defaultx1
+fill_round_rect 149 15 44 10 2 #03
+text 159 16 "Open" #FF defaultx1
+fill_round_rect 197 15 44 10 2 #03
+text 204 16 "15fps" #FF defaultx1
 fill_rect 5 26 322 8 #FF
 text 5 26 "a_rather_long_movie_name_for_the_status_line.mjpg 320x176  shown:0 drop:0" #00 defaultx1
 present

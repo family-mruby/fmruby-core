@@ -7,46 +7,46 @@ composite_regions [0,0,0,0,4,4,1,174,0,174,0,4,4,1,0,210,0,210,4,4,1,174,210,174
 fill_rect 1 11 176 202 #FF
 text 9 15 "MML" #00 bg=#FF defaultx1
 text 9 27 "ready" #00 bg=#FF defaultx1
-fill_rect 9 37 160 15 #25
+fill_round_rect 9 37 160 15 2 #25
 text 15 41 "1 Scale" #FF defaultx1
-fill_rect 9 55 160 15 #25
+fill_round_rect 9 55 160 15 2 #25
 text 15 59 "2 Round" #FF defaultx1
-fill_rect 9 73 160 15 #25
+fill_round_rect 9 73 160 15 2 #25
 text 15 77 "3 March" #FF defaultx1
-fill_rect 9 91 160 15 #25
+fill_round_rect 9 91 160 15 2 #25
 text 15 95 "4 Chime" #FF defaultx1
-fill_rect 9 109 160 15 #25
+fill_round_rect 9 109 160 15 2 #25
 text 15 113 "5 (no file yet)" #FF defaultx1
-fill_rect 9 127 160 15 #25
+fill_round_rect 9 127 160 15 2 #25
 text 15 131 "f Open file..." #FF defaultx1
-fill_rect 9 145 160 15 #25
+fill_round_rect 9 145 160 15 2 #25
 text 15 149 "o Out: APU" #FF defaultx1
-fill_rect 9 163 160 15 #25
+fill_round_rect 9 163 160 15 2 #25
 text 15 167 "l Loop: off" #FF defaultx1
-fill_rect 9 181 160 15 #25
+fill_round_rect 9 181 160 15 2 #25
 text 15 185 "space Stop" #FF defaultx1
 present
 == key "f"
 fill_rect 1 11 176 202 #FF
 text 9 15 "MML" #00 bg=#FF defaultx1
 text 9 27 "pick a .mml file" #00 bg=#FF defaultx1
-fill_rect 9 37 160 15 #25
+fill_round_rect 9 37 160 15 2 #25
 text 15 41 "1 Scale" #FF defaultx1
-fill_rect 9 55 160 15 #25
+fill_round_rect 9 55 160 15 2 #25
 text 15 59 "2 Round" #FF defaultx1
-fill_rect 9 73 160 15 #25
+fill_round_rect 9 73 160 15 2 #25
 text 15 77 "3 March" #FF defaultx1
-fill_rect 9 91 160 15 #25
+fill_round_rect 9 91 160 15 2 #25
 text 15 95 "4 Chime" #FF defaultx1
-fill_rect 9 109 160 15 #25
+fill_round_rect 9 109 160 15 2 #25
 text 15 113 "5 (no file yet)" #FF defaultx1
-fill_rect 9 127 160 15 #25
+fill_round_rect 9 127 160 15 2 #25
 text 15 131 "f Open file..." #FF defaultx1
-fill_rect 9 145 160 15 #25
+fill_round_rect 9 145 160 15 2 #25
 text 15 149 "o Out: APU" #FF defaultx1
-fill_rect 9 163 160 15 #25
+fill_round_rect 9 163 160 15 2 #25
 text 15 167 "l Loop: off" #FF defaultx1
-fill_rect 9 181 160 15 #25
+fill_round_rect 9 181 160 15 2 #25
 text 15 185 "space Stop" #FF defaultx1
 present
 msg 1 {cmd:"file_select",mode:"open"}
@@ -54,23 +54,23 @@ msg 1 {cmd:"file_select",mode:"open"}
 fill_rect 1 11 176 202 #FF
 text 9 15 "MML" #00 bg=#FF defaultx1
 text 9 27 "round.mml -> APU" #00 bg=#FF defaultx1
-fill_rect 9 37 160 15 #25
+fill_round_rect 9 37 160 15 2 #25
 text 15 41 "1 Scale" #FF defaultx1
-fill_rect 9 55 160 15 #25
+fill_round_rect 9 55 160 15 2 #25
 text 15 59 "2 Round" #FF defaultx1
-fill_rect 9 73 160 15 #25
+fill_round_rect 9 73 160 15 2 #25
 text 15 77 "3 March" #FF defaultx1
-fill_rect 9 91 160 15 #25
+fill_round_rect 9 91 160 15 2 #25
 text 15 95 "4 Chime" #FF defaultx1
-fill_rect 9 109 160 15 #1C
+fill_round_rect 9 109 160 15 2 #1C
 text 15 113 "5 round.mml" #FF defaultx1
-fill_rect 9 127 160 15 #25
+fill_round_rect 9 127 160 15 2 #25
 text 15 131 "f Open file..." #FF defaultx1
-fill_rect 9 145 160 15 #25
+fill_round_rect 9 145 160 15 2 #25
 text 15 149 "o Out: APU" #FF defaultx1
-fill_rect 9 163 160 15 #25
+fill_round_rect 9 163 160 15 2 #25
 text 15 167 "l Loop: off" #FF defaultx1
-fill_rect 9 181 160 15 #25
+fill_round_rect 9 181 160 15 2 #25
 text 15 185 "space Stop" #FF defaultx1
 present
 == run 500 ms
@@ -78,23 +78,23 @@ present
 fill_rect 1 11 176 202 #FF
 text 9 15 "MML" #00 bg=#FF defaultx1
 text 9 27 "a_very_long_file_name_for_a_tune.mml: /home/a_very_long_file_name_for_a_tune.mml: No such file or directory - /home/a_very_long_file_name_for_a_tune.mml" #00 bg=#FF defaultx1
-fill_rect 9 37 160 15 #25
+fill_round_rect 9 37 160 15 2 #25
 text 15 41 "1 Scale" #FF defaultx1
-fill_rect 9 55 160 15 #25
+fill_round_rect 9 55 160 15 2 #25
 text 15 59 "2 Round" #FF defaultx1
-fill_rect 9 73 160 15 #25
+fill_round_rect 9 73 160 15 2 #25
 text 15 77 "3 March" #FF defaultx1
-fill_rect 9 91 160 15 #25
+fill_round_rect 9 91 160 15 2 #25
 text 15 95 "4 Chime" #FF defaultx1
-fill_rect 9 109 160 15 #25
+fill_round_rect 9 109 160 15 2 #25
 text 15 113 "5 (no file yet)" #FF defaultx1
-fill_rect 9 127 160 15 #25
+fill_round_rect 9 127 160 15 2 #25
 text 15 131 "f Open file..." #FF defaultx1
-fill_rect 9 145 160 15 #25
+fill_round_rect 9 145 160 15 2 #25
 text 15 149 "o Out: APU" #FF defaultx1
-fill_rect 9 163 160 15 #25
+fill_round_rect 9 163 160 15 2 #25
 text 15 167 "l Loop: off" #FF defaultx1
-fill_rect 9 181 160 15 #25
+fill_round_rect 9 181 160 15 2 #25
 text 15 185 "space Stop" #FF defaultx1
 present
 == update
@@ -102,23 +102,23 @@ present
 fill_rect 1 11 176 202 #FF
 text 9 15 "MML" #00 bg=#FF defaultx1
 text 9 27 "no file picked" #00 bg=#FF defaultx1
-fill_rect 9 37 160 15 #25
+fill_round_rect 9 37 160 15 2 #25
 text 15 41 "1 Scale" #FF defaultx1
-fill_rect 9 55 160 15 #25
+fill_round_rect 9 55 160 15 2 #25
 text 15 59 "2 Round" #FF defaultx1
-fill_rect 9 73 160 15 #25
+fill_round_rect 9 73 160 15 2 #25
 text 15 77 "3 March" #FF defaultx1
-fill_rect 9 91 160 15 #25
+fill_round_rect 9 91 160 15 2 #25
 text 15 95 "4 Chime" #FF defaultx1
-fill_rect 9 109 160 15 #25
+fill_round_rect 9 109 160 15 2 #25
 text 15 113 "5 (no file yet)" #FF defaultx1
-fill_rect 9 127 160 15 #25
+fill_round_rect 9 127 160 15 2 #25
 text 15 131 "f Open file..." #FF defaultx1
-fill_rect 9 145 160 15 #25
+fill_round_rect 9 145 160 15 2 #25
 text 15 149 "o Out: APU" #FF defaultx1
-fill_rect 9 163 160 15 #25
+fill_round_rect 9 163 160 15 2 #25
 text 15 167 "l Loop: off" #FF defaultx1
-fill_rect 9 181 160 15 #25
+fill_round_rect 9 181 160 15 2 #25
 text 15 185 "space Stop" #FF defaultx1
 present
 == update

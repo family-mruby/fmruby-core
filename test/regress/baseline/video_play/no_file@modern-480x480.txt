@@ -23,21 +23,16 @@ draw_line 0 215 0 217 #01
 draw_line 1 217 2 217 #01
 draw_line 331 215 331 217 #01
 draw_line 329 217 330 217 #01
-fill_rect 5 15 44 10 #03
-draw_rect 5 15 44 10 #60
-text 15 16 "Play" #FF bg=#03 defaultx1
-fill_rect 53 15 44 10 #03
-draw_rect 53 15 44 10 #60
-text 60 16 "Pause" #FF bg=#03 defaultx1
-fill_rect 101 15 44 10 #03
-draw_rect 101 15 44 10 #60
-text 105 16 "Rewind" #FF bg=#03 defaultx1
-fill_rect 149 15 44 10 #03
-draw_rect 149 15 44 10 #60
-text 159 16 "Open" #FF bg=#03 defaultx1
-fill_rect 197 15 44 10 #03
-draw_rect 197 15 44 10 #60
-text 204 16 "15fps" #FF bg=#03 defaultx1
+fill_round_rect 5 15 44 10 2 #03
+text 15 16 "Play" #FF defaultx1
+fill_round_rect 53 15 44 10 2 #03
+text 60 16 "Pause" #FF defaultx1
+fill_round_rect 101 15 44 10 2 #03
+text 105 16 "Rewind" #FF defaultx1
+fill_round_rect 149 15 44 10 2 #03
+text 159 16 "Open" #FF defaultx1
+fill_round_rect 197 15 44 10 2 #03
+text 204 16 "15fps" #FF defaultx1
 fill_rect 5 26 322 8 #FF
 present
 gfxblock 1 again
@@ -48,21 +43,16 @@ video_open "/sd/movie/demo.mjpg" 5 36 15 true
 fill_rect 1 11 330 206 #FF
 gfxblock 1 again
 gfxblock 2 again
-fill_rect 5 15 44 10 #03
-draw_rect 5 15 44 10 #60
-text 15 16 "Play" #FF bg=#03 defaultx1
-fill_rect 53 15 44 10 #03
-draw_rect 53 15 44 10 #60
-text 60 16 "Pause" #FF bg=#03 defaultx1
-fill_rect 101 15 44 10 #03
-draw_rect 101 15 44 10 #60
-text 105 16 "Rewind" #FF bg=#03 defaultx1
-fill_rect 149 15 44 10 #03
-draw_rect 149 15 44 10 #60
-text 159 16 "Open" #FF bg=#03 defaultx1
-fill_rect 197 15 44 10 #03
-draw_rect 197 15 44 10 #60
-text 204 16 "15fps" #FF bg=#03 defaultx1
+fill_round_rect 5 15 44 10 2 #03
+text 15 16 "Play" #FF defaultx1
+fill_round_rect 53 15 44 10 2 #03
+text 60 16 "Pause" #FF defaultx1
+fill_round_rect 101 15 44 10 2 #03
+text 105 16 "Rewind" #FF defaultx1
+fill_round_rect 149 15 44 10 2 #03
+text 159 16 "Open" #FF defaultx1
+fill_round_rect 197 15 44 10 2 #03
+text 204 16 "15fps" #FF defaultx1
 fill_rect 5 26 322 8 #FF
 text 5 26 "cannot play demo.mjpg" #00 defaultx1
 present

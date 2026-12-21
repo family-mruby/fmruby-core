@@ -106,8 +106,9 @@ fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
 fill_rect 205 14 54 11 #FF
-draw_rect 205 14 54 11 #00
-text 208 15 "Pictures" #00 bg=#FF defaultx1
+fill_round_rect 205 14 54 11 2 #FF
+text 208 15 "Pictures" #00 defaultx1
+draw_round_rect 205 14 54 11 2 #00
 text 3 121 "v1.2.0 tool" #00 bg=#FF defaultx1
 textm 3 131 "A clock with an alarm" #00 bg=#FF x1
 text 3 169 "3 apps - modern" #00 bg=#FF defaultx1
