@@ -155,9 +155,13 @@ MRuby::CrossBuild.new('family-mruby-native') do |conf|
   # CRuby's Thread, Mutex, ConditionVariable, Queue and Monitor over
   # mruby-task (doc/rack_server N10): a thread is a Task of the app's VM, so a
   # library that reads its socket from a thread of its own (mqtt) runs as it
-  # is. Lazy: set up when an app or the compat gem names Thread and the rest.
+  # is. Lazy: set up when an app names Thread and the rest.
   conf.gem gemdir: "#{dir}/mruby-task-thread"
   conf.gem gemdir: "#{dir}/mruby-task-monitor"
+  # The one-thread forms where those are missing, and the waits (IO.select,
+  # a socket's reads) that let the threads run (doc/rack_server N14). Lazy:
+  # with Thread and the rest, and with the compat gem, which depends on it.
+  conf.gem core: "picoruby-fmrb-thread-io"
 
   # Zenoh and Asterism, as on the simulation: zenoh-pico built single-threaded
   # for its unix platform (ZENOH_LINUX, the gem's default for this build name)

@@ -1,31 +1,12 @@
 /*
- * picoruby-cruby-compat: the C half (Process.clock_gettime's clock, and the
- * errno numbers of this platform for the Errno classes).
+ * picoruby-cruby-compat: the C half (the errno numbers of this platform for
+ * the Errno classes).
  */
-#include <time.h>
 #include <errno.h>
 #include <mruby.h>
 #include <mruby/class.h>
 #include <mruby/array.h>
 #include <mruby/variable.h>
-
-/* Process.__clock(id) -> Float seconds of the POSIX clock id */
-static mrb_value
-compat_clock(mrb_state *mrb, mrb_value self)
-{
-  mrb_int id;
-  mrb_get_args(mrb, "i", &id);
-  struct timespec ts;
-  clockid_t c = CLOCK_REALTIME;
-  if (id == 1) c = CLOCK_MONOTONIC;
-#ifdef CLOCK_PROCESS_CPUTIME_ID
-  else if (id == 2) c = CLOCK_PROCESS_CPUTIME_ID;
-#endif
-  if (clock_gettime(c, &ts) != 0) {
-    mrb_raise(mrb, E_ARGUMENT_ERROR, "clock_gettime failed");
-  }
-  return mrb_float_value(mrb, (mrb_float)ts.tv_sec + (mrb_float)ts.tv_nsec / 1e9);
-}
 
 /* The errno names this platform's errno.h has, with their numbers: the
    Errno classes (mrblib/05_errno.rb) are made from it, so Errno::ENOENT::Errno
@@ -251,8 +232,6 @@ compat_errno_table(mrb_state *mrb, mrb_value self)
 void
 mrb_picoruby_cruby_compat_gem_init(mrb_state *mrb)
 {
-  struct RClass *process = mrb_define_module(mrb, "Process");
-  mrb_define_module_function(mrb, process, "__clock", compat_clock, MRB_ARGS_REQ(1));
   struct RClass *sce = mrb_define_class(mrb, "SystemCallError", mrb->eStandardError_class);
   mrb_define_class_method(mrb, sce, "__errno_table", compat_errno_table, MRB_ARGS_NONE());
   /* $0 of a VM given no script (the browser's, the boards' apps): CRuby's

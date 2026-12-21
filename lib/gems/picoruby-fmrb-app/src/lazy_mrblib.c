@@ -122,7 +122,7 @@ enum {
     G_REGEXP, G_SYMBOL_EXT, G_CLASS_EXT, G_RANGE_EXT,
     G_ENCODING, G_PACK, G_BASE64, G_DIGEST,
     G_PROC_EXT, G_METHOD, G_TOPLEVEL_EXT, G_ENUM_CHAIN, G_PROC_BINDING, G_STRFTIME,
-    G_TASK_THREAD, G_TASK_MONITOR, G_CRUBY_COMPAT,
+    G_TASK_THREAD, G_TASK_MONITOR, G_THREAD_IO, G_CRUBY_COMPAT,
     G_COUNT
 };
 
@@ -136,7 +136,8 @@ static const char *const lazy_gem_names[G_COUNT] = {
     "mruby-regexp", "mruby-symbol-ext", "mruby-class-ext", "mruby-range-ext",
     "mruby-encoding", "mruby-pack", "picoruby-base64", "picoruby-digest",
     "mruby-proc-ext", "mruby-method", "mruby-toplevel-ext", "mruby-enum-chain", "mruby-proc-binding",
-    "mruby-strftime", "mruby-task-thread", "mruby-task-monitor", "picoruby-cruby-compat",
+    "mruby-strftime", "mruby-task-thread", "mruby-task-monitor", "picoruby-fmrb-thread-io",
+    "picoruby-cruby-compat",
 };
 
 // 64 bits: the table has more than 32 gems
@@ -146,11 +147,14 @@ typedef uint64_t lazy_mask_t;
 #define CRUBY_GEMS (GEM(G_REGEXP) | GEM(G_SYMBOL_EXT) | GEM(G_CLASS_EXT) | GEM(G_RANGE_EXT) | \
                     GEM(G_ENCODING) | GEM(G_PACK) | GEM(G_BASE64) | GEM(G_DIGEST) | GEM(G_PROC_EXT) | \
                     GEM(G_METHOD) | GEM(G_TOPLEVEL_EXT) | GEM(G_ENUM_CHAIN) | GEM(G_PROC_BINDING) | GEM(G_STRFTIME) | \
-                    GEM(G_CRUBY_COMPAT))
+                    GEM(G_THREAD_IO) | GEM(G_CRUBY_COMPAT))
 // CRuby's threads (doc/rack_server N10): set up when an app names Thread,
-// Mutex, Queue or Monitor, not with CRubyCompat (N11a). The compat gem leaves
-// these names to them where the build has them (Object.__lazy_threads?).
-#define THREAD_GEMS (GEM(G_TASK_THREAD) | GEM(G_TASK_MONITOR))
+// Mutex, Queue or Monitor, not with CRubyCompat (N11a), with the gem of the
+// waits that let them run (picoruby-fmrb-thread-io, N14; the compat gem
+// depends on it). That gem leaves these names to mruby-task-thread and
+// mruby-task-monitor where the build has them (Object.__lazy_threads?), and
+// defines its one-thread forms elsewhere (the browser build).
+#define THREAD_GEMS (GEM(G_TASK_THREAD) | GEM(G_TASK_MONITOR) | GEM(G_THREAD_IO))
 
 // The gems a top-level name needs: every gem that defines something under
 // it (Asterism is zenoh's C and asterism's mrblib, Net is net-http's and
@@ -215,9 +219,10 @@ static lazy_mask_t lazy_gems_of(mrb_state *mrb, mrb_sym name)
         return GEM(G_REGEXP);
     case MRB_SYM(Encoding):
         return GEM(G_ENCODING);
-    // CRuby's threads over mruby-task (doc/rack_server N10). Before the compat
-    // gem in the table: its one-thread Mutex, Queue and Monitor are defined
-    // only where these names are not there.
+    // CRuby's threads over mruby-task (doc/rack_server N10), and the waits
+    // that let them run (picoruby-fmrb-thread-io, N14). Before that gem in
+    // the table: its one-thread Mutex, Queue and Monitor are defined only
+    // where these names are not there.
     case MRB_SYM(Thread):
     case MRB_SYM(ThreadError):
     case MRB_SYM(Mutex):
@@ -225,10 +230,14 @@ static lazy_mask_t lazy_gems_of(mrb_state *mrb, mrb_sym name)
     case MRB_SYM(Queue):
     case MRB_SYM(SizedQueue):
     case MRB_SYM(ClosedQueueError):
-        return GEM(G_TASK_THREAD);
+        return GEM(G_TASK_THREAD) | GEM(G_THREAD_IO);
+    // the gem's own module: not with the threads (the compat gem's VM sets
+    // up this gem, and the threads only when the app names them, N11a)
+    case MRB_SYM(FmrbThreadIO):
+        return GEM(G_THREAD_IO);
     case MRB_SYM(Monitor):
     case MRB_SYM(MonitorMixin):
-        return GEM(G_TASK_THREAD) | GEM(G_TASK_MONITOR);
+        return GEM(G_TASK_THREAD) | GEM(G_TASK_MONITOR) | GEM(G_THREAD_IO);
     // what CRuby's libraries need of the VM (doc/rack_server N3): asked for
     // by name before the first file of the board's gems loads
     // (picoruby-fmrb-const). Regexp first: the compat gem reopens it. Not
@@ -253,6 +262,24 @@ static lazy_mask_t lazy_gems_of(mrb_state *mrb, mrb_sym name)
 // of this gem without that allocator only keeps the tables as they grew.
 void mrb_fmrb_trim_method_tables(mrb_state *mrb) __attribute__((weak));
 
+// The socket waits of picoruby-fmrb-thread-io (doc/rack_server N14) go on
+// the socket classes when both gems are there, whichever came first: the
+// gem puts them on at its own initialization when the socket gem is there
+// already, and here when the socket gem (named, or a dependency of another
+// gem) is set up after it. FmrbThreadIO.wrap_sockets does each part once.
+// The socket gem alone does not set up the thread gem: an app without
+// threads keeps the socket's own reads.
+static void lazy_thread_io_sockets(mrb_state *mrb)
+{
+    mrb_value object = mrb_obj_value(mrb->object_class);
+    if (!mrb_const_defined_at(mrb, object, MRB_SYM(FmrbThreadIO))) return;
+    if (!mrb_const_defined_at(mrb, object, MRB_SYM(TCPSocket))) return;
+    mrb_value tio = mrb_const_get(mrb, object, MRB_SYM(FmrbThreadIO));
+    // Not while the gem's own mrblib is still on its way to defining it
+    if (!mrb_respond_to(mrb, tio, MRB_SYM(wrap_sockets))) return;
+    mrb_funcall_id(mrb, tio, MRB_SYM(wrap_sockets), 0);
+}
+
 // How many lazy gems the VM has initialized (mrb_gem_init_by_name's record).
 static mrb_int lazy_gems_done(mrb_state *mrb)
 {
@@ -273,7 +300,10 @@ static mrb_bool lazy_gems_init(mrb_state *mrb, lazy_mask_t gems)
             if (mrb_gem_init_by_name(mrb, lazy_gem_names[g])) any = TRUE;
         }
     }
-    if (lazy_gems_done(mrb) != before && mrb_fmrb_trim_method_tables) mrb_fmrb_trim_method_tables(mrb);
+    if (lazy_gems_done(mrb) != before) {
+        lazy_thread_io_sockets(mrb);
+        if (mrb_fmrb_trim_method_tables) mrb_fmrb_trim_method_tables(mrb);
+    }
     return any;
 }
 
@@ -495,7 +525,7 @@ void fmrb_lazy_gems_init_all(mrb_state *mrb)
 void GENERATED_TMP_mrb_mruby_task_thread_gem_init(mrb_state *mrb) __attribute__((weak));
 
 // Object.__lazy_threads?: whether the build has CRuby's threads, so that the
-// compat gem (picoruby-cruby-compat, 10_thread.rb) leaves Thread, Mutex,
+// thread gem (picoruby-fmrb-thread-io, 10_thread.rb) leaves Thread, Mutex,
 // Queue and Monitor to them instead of defining its one-thread forms. Answers
 // without setting them up.
 static mrb_value lazy_threads_p(mrb_state *mrb, mrb_value self)
@@ -541,7 +571,7 @@ static mrb_value lazy_thread_new(mrb_state *mrb, mrb_value self)
     mrb_value blk;
     mrb_get_args(mrb, "*&", &argv, &argc, &blk);
     mrb_value keep = keep_call(mrb, self, blk, argc, argv);
-    lazy_gems_init(mrb, GEM(G_TASK_THREAD));
+    lazy_gems_init(mrb, GEM(G_TASK_THREAD) | GEM(G_THREAD_IO));
     lazy_thread_unstub(mrb);
     return mrb_funcall_with_block(mrb, RARRAY_PTR(keep)[0], MRB_SYM(new), KEPT_ARGC(keep), KEPT_ARGV(keep),
                                   RARRAY_PTR(keep)[1]);
@@ -555,7 +585,7 @@ static mrb_value lazy_thread_missing(mrb_state *mrb, mrb_value self)
     mrb_value blk;
     mrb_get_args(mrb, "n*&", &name, &argv, &argc, &blk);
     mrb_value keep = keep_call(mrb, self, blk, argc, argv);
-    lazy_gems_init(mrb, GEM(G_TASK_THREAD));
+    lazy_gems_init(mrb, GEM(G_TASK_THREAD) | GEM(G_THREAD_IO));
     lazy_thread_unstub(mrb);
     // A name the gem does not have either ends in Object's method_missing
     // now (NoMethodError), as it would have without this.

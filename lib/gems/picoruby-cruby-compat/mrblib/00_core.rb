@@ -59,28 +59,6 @@ module Kernel
   end
 end
 
-module Process
-  CLOCK_REALTIME = 0 unless const_defined?(:CLOCK_REALTIME)
-  CLOCK_MONOTONIC = 1 unless const_defined?(:CLOCK_MONOTONIC)
-  CLOCK_PROCESS_CPUTIME_ID = 2 unless const_defined?(:CLOCK_PROCESS_CPUTIME_ID)
-
-  unless respond_to?(:clock_gettime)
-    def self.clock_gettime(id, unit = :float_second)
-      t = __clock(id)
-      case unit
-      when :float_second then t
-      when :float_millisecond then t * 1000.0
-      when :float_microsecond then t * 1_000_000.0
-      when :second then t.to_i
-      when :millisecond then (t * 1000).to_i
-      when :microsecond then (t * 1_000_000).to_i
-      when :nanosecond then (t * 1_000_000_000).to_i
-      else raise ArgumentError, "unexpected unit: #{unit}"
-      end
-    end
-  end
-end
-
 class Module
   # ruby2_keywords: this VM passes keywords as CRuby 3 does, so marking a
   # method changes nothing (delegate.rb and rack call it)

@@ -142,6 +142,10 @@ MRuby::CrossBuild.new('family-mruby-wasm') do |conf|
   conf.gem gemdir: "#{dir}/mruby-proc-binding"
   conf.gem gemdir: "#{dir}/mruby-strftime"
   conf.gem core: "picoruby-digest"
+  # Thread.current, Mutex, Queue and Monitor in their one-thread forms (no
+  # mruby-task-thread here), and the waits of IO.select (doc/rack_server
+  # N14): lazy, with those names and with the compat gem below
+  conf.gem core: "picoruby-fmrb-thread-io"
   conf.gem core: "picoruby-cruby-compat"
 
   # Zenoh and Asterism (doc/ruby_asterism, B1): the same two gems as the

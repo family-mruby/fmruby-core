@@ -193,6 +193,10 @@ task :setup do
   # StringScanner, Monitor ...; doc/rack_server N3). fmruby-web builds the
   # same gem from here (its FMRB_CORE_DIR).
   setup_mirror "#{mrbgem_path}/picoruby-cruby-compat", "lib/gems/picoruby-cruby-compat"
+  # thread-io (Thread.current, Queue, Monitor where the build has no
+  # mruby-task-thread, and the socket waits that let threads run; doc/
+  # rack_server N14). The compat gem depends on it, so it sits beside it.
+  setup_mirror "#{mrbgem_path}/picoruby-fmrb-thread-io", "lib/gems/picoruby-fmrb-thread-io"
   # midi (imported from Midori; Ruby protocol layer only, see the gem's
   # FAMILY_MRUBY_PORT.md)
   setup_mirror "#{mrbgem_path}/picoruby-midi", "lib/gems/picoruby-midi"

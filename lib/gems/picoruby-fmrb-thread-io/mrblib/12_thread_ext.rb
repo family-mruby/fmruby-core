@@ -9,34 +9,34 @@ unless Object.respond_to?(:__lazy_threads?) && Object.__lazy_threads?
 
   class Thread
     unless respond_to?(:current)
-      def self.current = (@__compat_main ||= allocate)
+      def self.current = (@__tio_main ||= allocate)
       def self.main = current
       def self.list = [current]
 
-      def [](key) = __compat_locals[key.to_sym]
+      def [](key) = __tio_locals[key.to_sym]
 
       def []=(key, value)
-        __compat_locals[key.to_sym] = value
+        __tio_locals[key.to_sym] = value
       end
 
-      def key?(key) = __compat_locals.key?(key.to_sym)
-      def keys = __compat_locals.keys
-      def thread_variable_get(key) = __compat_vars[key.to_sym]
+      def key?(key) = __tio_locals.key?(key.to_sym)
+      def keys = __tio_locals.keys
+      def thread_variable_get(key) = __tio_vars[key.to_sym]
 
       def thread_variable_set(key, value)
-        __compat_vars[key.to_sym] = value
+        __tio_vars[key.to_sym] = value
       end
 
-      def thread_variable?(key) = __compat_vars.key?(key.to_sym)
-      def thread_variables = __compat_vars.keys
+      def thread_variable?(key) = __tio_vars.key?(key.to_sym)
+      def thread_variables = __tio_vars.keys
       def alive? = true
       def status = "run"
       def name = "main"
 
       private
 
-      def __compat_locals = (@__compat_locals ||= {})
-      def __compat_vars = (@__compat_vars ||= {})
+      def __tio_locals = (@__tio_locals ||= {})
+      def __tio_vars = (@__tio_vars ||= {})
     end
   end
 

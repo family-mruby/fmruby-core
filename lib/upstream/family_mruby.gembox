@@ -18,7 +18,7 @@ FMRB_LAZY_GEMS = %w[
   mruby-regexp mruby-symbol-ext mruby-class-ext mruby-range-ext
   mruby-encoding mruby-pack picoruby-base64 picoruby-digest
   mruby-proc-ext mruby-method mruby-toplevel-ext mruby-enum-chain mruby-proc-binding mruby-strftime
-  mruby-task-thread mruby-task-monitor picoruby-cruby-compat
+  mruby-task-thread mruby-task-monitor picoruby-fmrb-thread-io picoruby-cruby-compat
 ].freeze unless defined?(FMRB_LAZY_GEMS)
 
 unless defined?(FmrbLazyGems)
