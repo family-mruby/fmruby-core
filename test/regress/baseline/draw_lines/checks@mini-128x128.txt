@@ -1,0 +1,30 @@
+# scene draw_lines/checks
+# profile mini-128x128
+# window 200x120 lang en
+== start
+sprite_clip 1 11 198 108
+composite_regions [0,0,0,0,4,4,1,196,0,196,0,4,4,1,0,116,0,116,4,4,1,196,116,196,116,4,4,1,4,0,4,0,192,4,0,4,116,4,116,192,4,0,0,4,0,4,200,112,0]
+fill_rect 1 11 198 108 #FF
+gfxblock 1 {w:200,h:120}
+fill_round_rect 0 0 200 11 4 #C5
+fill_rect 0 4 200 7 #C5
+fill_rect 3 3 9 1 #FF
+fill_rect 3 5 9 1 #FF
+fill_rect 3 7 9 1 #FF
+text 15 2 "Lines" #FF defaultx1
+fill_circle 194 5 3 #FF
+draw_round_rect 0 0 200 120 4 #60
+gfxblock 2 {w:200,h:120}
+draw_line 0 0 2 0 #01
+draw_line 0 1 0 2 #01
+draw_line 197 0 199 0 #01
+draw_line 199 1 199 2 #01
+draw_line 0 117 0 119 #01
+draw_line 1 119 2 119 #01
+draw_line 199 117 199 119 #01
+draw_line 197 119 198 119 #01
+== max 1024
+== ArgumentError: draw_lines: coords has 3 numbers, not 4 a line
+== ArgumentError: draw_lines: 1 colors for 2 lines
+== ArgumentError: draw_lines: too many lines (1025, max 1024)
+== drew 1024 at the limit

@@ -230,7 +230,7 @@ module Regress
           outside += pending
           pending = 0
           size = m
-        elsif size && (m = l[/lb3d: (lines n=\d+|mixed n=\d+|ruby n=\d+|wait w=\d+ busy=\d+|done)/, 1])
+        elsif size && (m = l[/lb3d: ([a-z_]+ n=\d+|wait w=\d+ busy=\d+|done)/, 1])
           s = scenes["#{size} #{m}"]
           s["underruns"] += pending
           s["runs"] += 1
@@ -246,7 +246,7 @@ module Regress
     def show(r)
       puts "#{r['board']} #{r['tag']}: underruns per probe scene (#{r['runs'].size} runs, idle #{r['idle_secs']} s)"
       r["scenes"].sort.each do |k, s|
-        next if s["underruns"].zero? && k !~ /lines|mixed/
+        next if s["underruns"].zero? && k !~ /lines|mixed|batch|fps/
         printf("  %-28s %4d  (%d runs)\n", k, s["underruns"], s["runs"])
       end
       printf("  %-28s %4d\n", "outside (idle, open/close)", r["outside"])

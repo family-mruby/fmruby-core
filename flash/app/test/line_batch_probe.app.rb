@@ -14,14 +14,23 @@
 #   _spin_wait starts, _spin_wait itself (against w), and after it.
 # - mixed: 150 lines with the clear and a wait of 23 ms, the shape of the game
 #   that asked (a wireframe shooter).
+# - batch n / batch_each n (L1): as lines n, with one draw_lines call (one
+#   color / a color a line). The frame builds the coords Array from the table
+#   first (as a 3D app would), and that is in the lines time.
+# - fps_line n / fps_batch n: n lines with draw_line / draw_lines, the frame
+#   paced to a frame every 33.3 ms (the wait runs to the next frame's time,
+#   as a 30 fps game does). period shows whether n lines fit 30 fps.
 # A build with the line_batch_3d probes (not in the tree) also logs the C side
 # through present(-12345, phase); a build without them shows nothing there.
 
 class LineBatchProbeApp < FmrbApp
   FRAMES = 40
   LINES = [0, 50, 150, 300]
+  BATCH = [50, 150, 300]
+  FPS_LINE = [80, 100, 130, 160, 200]
+  FPS_BATCH = [200, 250, 300, 350, 400, 500]
   WAITS = [[1, 0], [10, 0], [23, 0], [33, 0], [23, 10], [5, 10]]
-  TABLE = 300
+  TABLE = 600
   TAG_FILE = "/app/test/line_batch_probe.tag"
 
   def on_create
@@ -48,6 +57,10 @@ class LineBatchProbeApp < FmrbApp
     end
     @plan = []
     LINES.each { |n| @plan << [:lines, n, 1] }
+    BATCH.each { |n| @plan << [:batch, n, 1] }
+    @plan << [:batch_each, 300, 1]
+    FPS_LINE.each { |n| @plan << [:fps_line, n, 1] }
+    FPS_BATCH.each { |n| @plan << [:fps_batch, n, 1] }
     @plan << [:ruby, 300, 1]
     WAITS.each { |wb| @plan << [:wait, wb[0], wb[1]] }
     @plan << [:mixed, 150, 23]
@@ -92,6 +105,27 @@ class LineBatchProbeApp < FmrbApp
       g.draw_line(x0[i], y0[i], x1[i], y1[i], 0xFF)
       i += 1
     end
+  end
+
+  # The same lines as lines(n), as one draw_lines call: the coords Array is
+  # built from the table in the frame, as a 3D app builds it.
+  def batch(n, each)
+    x0 = @x0
+    y0 = @y0
+    x1 = @x1
+    y1 = @y1
+    c = []
+    cols = each ? [] : nil
+    i = 0
+    while i < n
+      c << x0[i]
+      c << y0[i]
+      c << x1[i]
+      c << y1[i]
+      cols << (0x1F + i * 32) % 256 if each
+      i += 1
+    end
+    @gfx.draw_lines(c, each ? cols : 0xFF)
   end
 
   def ruby_calls(n)
@@ -140,10 +174,10 @@ class LineBatchProbeApp < FmrbApp
     s = @sum
     per = ->(k) { s[k] ? s[k] / n : 0 }
     case kind
-    when :lines, :mixed
+    when :lines, :mixed, :batch, :batch_each, :fps_line, :fps_batch
       lines_us = per.call(:lines)
       each = a > 0 ? (s[:lines] || 0) * 10 / n / a : 0
-      Log.info("lb3d: #{kind} n=#{a} us/frame: clear=#{per.call(:clear)} lines=#{lines_us} (#{each / 10}.#{each % 10}/line) present=#{per.call(:present)} after_present=#{per.call(:tail)} period=#{per.call(:period)} ret_to_spin=#{per.call(:pre)} spin=#{per.call(:spin)} spin_to_next=#{per.call(:post)} wait=#{kind == :mixed ? b : 30}")
+      Log.info("lb3d: #{kind} n=#{a} us/frame: clear=#{per.call(:clear)} lines=#{lines_us} (#{each / 10}.#{each % 10}/line) present=#{per.call(:present)} after_present=#{per.call(:tail)} period=#{per.call(:period)} ret_to_spin=#{per.call(:pre)} spin=#{per.call(:spin)} spin_to_next=#{per.call(:post)} wait=#{wait_of(kind, b)}")
     when :ruby
       r = (s[:ruby] || 0) * 10 / n / a
       e = (s[:empty] || 0) * 10 / n / a
@@ -154,6 +188,12 @@ class LineBatchProbeApp < FmrbApp
     # The C side of the same frames (instrumented builds only)
     @gfx.present(-12345, @step)
     @sum = {}
+  end
+
+  def wait_of(kind, b)
+    return b if kind == :mixed
+    return 33 if kind == :fps_line || kind == :fps_batch
+    30
   end
 
   def on_update
@@ -175,11 +215,17 @@ class LineBatchProbeApp < FmrbApp
     @t_prev = t_start
     wait = 1
     case kind
-    when :lines, :mixed
+    when :lines, :mixed, :batch, :batch_each, :fps_line, :fps_batch
       t0 = FmrbApp.uptime_us
       @gfx.fill_rect(0, 0, @w, @h, 0)
       t1 = FmrbApp.uptime_us
-      lines(a)
+      if kind == :batch || kind == :fps_batch
+        batch(a, false)
+      elsif kind == :batch_each
+        batch(a, true)
+      else
+        lines(a)
+      end
       t2 = FmrbApp.uptime_us
       label("#{kind} #{a} #{@w}x#{@h} #{@tag}")
       # The label is not part of the measured lines or present
@@ -192,7 +238,15 @@ class LineBatchProbeApp < FmrbApp
         add(:lines, t2 - t1)
         add(:present, t3 - t2b)
       end
-      wait = kind == :mixed ? b : 30
+      wait = wait_of(kind, b)
+      if kind == :fps_line || kind == :fps_batch
+        # Until the next frame's time, 33.3 ms after this one's (as a paced
+        # game does), so the display's work after the return is in it too
+        @next_t = t_start if @frame == 0 || @next_t.nil?
+        @next_t += 33333
+        left = (@next_t - FmrbApp.uptime_us) / 1000
+        wait = left < 1 ? 1 : left
+      end
     when :ruby
       t0 = FmrbApp.uptime_us
       ruby_calls(a)

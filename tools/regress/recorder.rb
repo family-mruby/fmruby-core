@@ -165,6 +165,25 @@ class FmrbGfx
     end
   end
 
+  # draw_lines (gfx.c in the firmware): the same checks and messages, and one
+  # line in the record with the canvas's coordinates and the colors (one, or
+  # a list a line).
+  def self.draw_lines_max = Regress::Env.target&.family == "modern" ? 4096 : 1024
+
+  def draw_lines(coords, colors)
+    raise ArgumentError, "draw_lines: coords has #{coords.length} numbers, not 4 a line" if coords.length % 4 != 0
+    n = coords.length / 4
+    max = FmrbGfx.draw_lines_max
+    raise ArgumentError, "draw_lines: too many lines (#{n}, max #{max})" if n > max
+    if colors.is_a?(Array) && colors.length != n
+      raise ArgumentError, "draw_lines: #{colors.length} colors for #{n} lines"
+    end
+    at = coords.each_with_index.map { |v, i| v + (i.even? ? __dx : __dy) }
+    c = colors.is_a?(Array) ? "[#{colors.map { |e| Regress::Fmt.c(e) }.join(',')}]" : Regress::Fmt.c(colors)
+    Regress::Rec.add("#{@__prefix}draw_lines #{Regress::Fmt.v(at)} #{c}")
+    n
+  end
+
   def blend_rect(*a) = (__rec(:blend_rect, *__at(a, [0], [1])); self)
   def clear(c = 0) = (Regress::Rec.add("#{@__prefix}clear #{Regress::Fmt.c(c)}"); self)
   def present_raw(_x, _y, _positioned) = (Regress::Rec.present(@__prefix); self)
