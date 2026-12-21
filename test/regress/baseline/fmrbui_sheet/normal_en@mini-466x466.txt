@@ -1,0 +1,92 @@
+# scene fmrbui_sheet/normal_en
+# profile mini-466x466
+# window 300x160 lang en
+== start
+sprite_clip 1 11 298 148
+composite_regions [0,0,0,0,4,4,1,296,0,296,0,4,4,1,0,156,0,156,4,4,1,296,156,296,156,4,4,1,4,0,4,0,292,4,0,4,156,4,156,292,4,0,0,4,0,4,300,152,0]
+fill_rect 1 11 298 148 #FF
+gfxblock 1 {w:300,h:160}
+fill_round_rect 0 0 300 11 4 #C5
+fill_rect 0 4 300 7 #C5
+fill_rect 3 3 9 1 #FF
+fill_rect 3 5 9 1 #FF
+fill_rect 3 7 9 1 #FF
+text 15 2 "FmrbUI" #FF defaultx1
+fill_circle 294 5 3 #FF
+draw_round_rect 0 0 300 160 4 #60
+gfxblock 2 {w:300,h:160}
+draw_line 0 0 2 0 #01
+draw_line 0 1 0 2 #01
+draw_line 297 0 299 0 #01
+draw_line 299 1 299 2 #01
+draw_line 0 157 0 159 #01
+draw_line 1 159 2 159 #01
+draw_line 299 157 299 159 #01
+draw_line 297 159 298 159 #01
+fill_rect 5 15 160 10 #FF
+textm 5 16 "Settings" #00 x1
+fill_rect 5 27 160 10 #FF
+textm 61 28 "Settings" #00 x1
+fill_rect 171 15 100 18 #FF
+textm 171 16 "Big" #00 x2
+fill_rect 5 41 70 2 #FF
+fill_rect 5 55 70 2 #FF
+fill_round_rect 5 41 70 16 2 #60
+draw_round_rect 5 41 70 16 2 #60
+textm 34 45 "OK" #FF x1
+fill_rect 81 41 70 2 #FF
+fill_rect 81 55 70 2 #FF
+fill_round_rect 81 41 70 16 2 #E0
+draw_round_rect 81 41 70 16 2 #60
+textm 110 45 "OK" #FF x1
+fill_rect 5 61 120 2 #FF
+fill_rect 5 75 120 2 #FF
+fill_round_rect 5 61 120 16 2 #60
+draw_round_rect 5 61 120 16 2 #60
+textm 50 65 "Sound" #FF x1
+fill_rect 131 61 40 2 #FF
+fill_rect 131 75 40 2 #FF
+fill_round_rect 131 61 40 16 2 #EE
+draw_round_rect 131 61 40 16 2 #60
+textm 142 65 "Low" #00 x1
+fill_rect 173 61 40 2 #FF
+fill_rect 173 75 40 2 #FF
+fill_round_rect 173 61 40 16 2 #60
+draw_round_rect 173 61 40 16 2 #60
+textm 184 65 "Mid" #FF x1
+fill_rect 5 81 80 2 #FF
+fill_rect 5 93 80 2 #FF
+fill_round_rect 5 81 16 14 2 #60
+draw_round_rect 5 81 16 14 2 #60
+textm 9 84 "<" #FF x1
+fill_round_rect 69 81 16 14 2 #60
+draw_round_rect 69 81 16 14 2 #60
+textm 75 84 ">" #FF x1
+fill_rect 18 81 54 14 #60
+fill_rect 20 82 50 12 #FF
+textm 42 84 "5" #00 x1
+fill_rect 91 81 120 2 #FF
+fill_rect 91 93 120 2 #FF
+fill_round_rect 91 81 16 14 2 #60
+draw_round_rect 91 81 16 14 2 #60
+textm 95 84 "<" #FF x1
+fill_round_rect 195 81 16 14 2 #60
+draw_round_rect 195 81 16 14 2 #60
+textm 201 84 ">" #FF x1
+fill_rect 104 81 94 14 #60
+fill_rect 106 82 90 12 #FF
+textm 142 84 "Mid" #00 x1
+fill_rect 5 101 150 12 #FF
+draw_rect 5 101 150 12 #60
+textm 7 103 "name" #00 x1
+fill_rect 252 41 9 120 #FF
+draw_line 251 41 251 160 #60
+fill_triangle 256 43 253 47 259 47 #60
+fill_triangle 256 158 253 154 259 154 #60
+fill_round_rect 253 63 7 25 3 #60
+fill_rect 5 121 70 2 #FF
+fill_rect 5 135 70 2 #FF
+fill_round_rect 5 121 70 16 2 #60
+draw_round_rect 5 121 70 16 2 #60
+textm 34 125 "OK" #AD x1
+present

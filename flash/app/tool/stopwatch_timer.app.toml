@@ -1,0 +1,7 @@
+app_handle_name = "stopwatch_timer"
+app_screen_name = "Timer"
+app_screen_name_ja = "タイマー"
+default_window_mode = "fullscreen"
+fullscreen_any_size = true   # lays itself out at any size (the ring only on a large screen)
+launcher_visible = false
+single_instance = true
