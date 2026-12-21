@@ -1,0 +1,6 @@
+# What the StopWatch's storage image carries beyond config/storage_include_common.txt
+# (the system's part). Nothing else of flash/ goes in (top-level
+# CMakeLists.txt, cmake/storage_keep_only.cmake). Its startup_app, the
+# presentation timer, is not in flash/: it is in config/boards/stopwatch/
+# storage/, the files only this board's image carries, which are added after
+# this list is applied. Other apps are sent over WiFi when they are wanted.

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 #
-# The presentation timer (flash/app/tool/stopwatch_timer.app.rb), the
+# The presentation timer (config/boards/stopwatch/storage/app/tool/
+# stopwatch_timer.app.rb, on the StopWatch only), the
 # StopWatch's startup_app: ready, running (digits and the ring drawn only
 # where they change), the warning colour and buzz, zero and the time over,
 # pause, the presets and a reset by holding the blue button, and the
@@ -64,7 +65,7 @@ module StopwatchScenes
   end
 end
 
-Regress.app "stopwatch_timer", "flash/app/tool/stopwatch_timer.app.rb" do
+Regress.app "stopwatch_timer", "config/boards/stopwatch/storage/app/tool/stopwatch_timer.app.rb" do
   on { |t| t.name == "stopwatch" }
   prelude { |_s| StopwatchScenes.hardware }
 

@@ -177,6 +177,35 @@ if(NOT IDF_TARGET STREQUAL "linux")
             ${FMRB_STORAGE_EXCLUDE_CMDS}
             COMMENT "${FMRB_STORAGE_EXCLUDE_TARGET} image: leaving out what config/storage_exclude_common.txt, boards/${FMRB_STORAGE_EXCLUDE_TARGET}/storage_exclude.txt and the image_exclude lists list")
     endif()
+    # A board with an allowlist (config/boards/<target>/storage_include.txt:
+    # the Mini boards) keeps of the staged tree only the paths it and
+    # config/storage_include_common.txt name, and the /etc files the build
+    # generates; the rest of flash/ and flash_local/ stays out, so a file
+    # added to flash/ later reaches it only once listed
+    # (cmake/storage_keep_only.cmake, doc/headless_s3/report/ms1.md). A board
+    # without one is left as the exclude lists made it.
+    set(FMRB_STORAGE_INCLUDE_FILE
+        ${CMAKE_SOURCE_DIR}/config/boards/${FMRB_STORAGE_EXCLUDE_TARGET}/storage_include.txt)
+    if(EXISTS ${FMRB_STORAGE_INCLUDE_FILE})
+        add_custom_command(TARGET storage_staging POST_BUILD
+            COMMAND ${CMAKE_COMMAND}
+                    -DROOT=${STORAGE_STAGING}
+                    -DLIST=${CMAKE_SOURCE_DIR}/config/storage_include_common.txt$<SEMICOLON>${FMRB_STORAGE_INCLUDE_FILE}
+                    -DETC_GEN=${FMRB_ETC_GEN}
+                    -P ${CMAKE_SOURCE_DIR}/cmake/storage_keep_only.cmake
+            VERBATIM
+            COMMENT "${FMRB_STORAGE_EXCLUDE_TARGET} image: keeping only what config/storage_include_common.txt and boards/${FMRB_STORAGE_EXCLUDE_TARGET}/storage_include.txt list")
+    endif()
+    # The files only this board's image carries (config/boards/<target>/
+    # storage/, laid out as the storage root: the StopWatch's timer), put in
+    # last. They are not in flash/, so the simulator, the native program,
+    # the browser bundle and the other boards never see them.
+    set(FMRB_STORAGE_BOARD_DIR ${CMAKE_SOURCE_DIR}/config/boards/${FMRB_STORAGE_EXCLUDE_TARGET}/storage)
+    if(IS_DIRECTORY ${FMRB_STORAGE_BOARD_DIR})
+        add_custom_command(TARGET storage_staging POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_directory ${FMRB_STORAGE_BOARD_DIR} ${STORAGE_STAGING}
+            COMMENT "${FMRB_STORAGE_EXCLUDE_TARGET} image: adding boards/${FMRB_STORAGE_EXCLUDE_TARGET}/storage")
+    endif()
     littlefs_create_partition_image(storage ${STORAGE_STAGING} FLASH_IN_PROJECT
                                     DEPENDS storage_staging)
 endif()

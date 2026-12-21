@@ -1,0 +1,46 @@
+# What every board with an allowlist keeps of the storage tree: the system's
+# part. A board has an allowlist when it has config/boards/<board>/
+# storage_include.txt (the Mini boards: AtomS3R, StickS3, StopWatch); its
+# image then carries only the paths in this file and in the board's, and the
+# rest of flash/ (and flash_local/) stays out -- a file added to flash/ later
+# reaches these boards only once it is listed. The top-level CMakeLists.txt
+# applies it (cmake/storage_keep_only.cmake) after the exclude lists, and
+# tools/regress/targets.rb reads it. Boards without an allowlist (Retro,
+# Modern) go by their exclude lists as before.
+#
+# Paths are relative to the storage root, one per line, # starts a comment.
+# A directory keeps what is under it. The /etc files the build generates
+# (system_conf.toml and its factory copy, associations.toml, wifi.toml, ...;
+# rake build:esp32) are always kept and are not listed here.
+#
+# What the firmware of a Mini board opens (2026-12-21, doc/headless_s3
+# report/ms1.md): no desktop, no editor, no USB host, no sound but the
+# StopWatch's beep. Left out on purpose: /boot (the desktop's boot screen and
+# chime), /etc/hid_devices.toml (USB host keyboards and mice), /lib and /bin
+# (samples and the editor's templates), usr/share/doc (read by the desktop's
+# viewers), usr/share/desktop.
+
+# The kernel: who may send files to this board (the transfer switches, the
+# remote shell's switch).
+etc/asterism/receive.toml
+
+# Asterism: the node's icon (picoruby-fmrb-asterism), the ROS 2 message
+# types (Asterism::ROS.require_type) and the SHA-256 that Asterism::Transfer
+# falls back to on a build without a digest (transfer.rb itself is built in
+# and left out by config/storage_exclude_common.txt). msgs and transfer are
+# made by rake setup, not tracked.
+usr/share/asterism/icon.png
+usr/share/asterism/msgs
+usr/share/asterism/transfer
+
+# The transfer app and the shell (both in the Mini firmware): the receiving
+# switches' reader, the shell's send and the ask-before-install app, and the
+# shell's templates for a new app.
+usr/share/transfer
+usr/share/template
+
+# Where apps are installed (the App Store, a transfer) and the launcher
+# index they write: the folders only. app/usr/ itself is not listed, so the
+# apps a simulator installed into flash/app/usr (not tracked) stay out.
+app/usr/.keep
+var/cache/.keep

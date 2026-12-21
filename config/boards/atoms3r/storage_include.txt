@@ -1,0 +1,9 @@
+# What the AtomS3R's storage image carries beyond config/storage_include_common.txt
+# (the system's part): the board's own apps. Nothing else of flash/ goes in
+# (top-level CMakeLists.txt, cmake/storage_keep_only.cmake). Other apps are
+# sent over WiFi when they are wanted (tools/fmrb_rd_fs.rb, the test apps with
+# tests push).
+
+# startup_app (config/boards/atoms3r/system_conf.toml): joining Wi-Fi.
+app/tool/welcome.app.rb
+app/tool/welcome.app.toml
