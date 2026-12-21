@@ -10,6 +10,7 @@
 // GFX commands carry RGB332 color values which are converted to RGB565
 // at the command dispatch layer.
 
+#include <climits>
 #include "display_local_task.h"
 #include "display_backend.h"
 #include "display_local_vm.h"
@@ -2380,6 +2381,36 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
         auto *s = get_sprite(cmd->canvas_id);
         mark_sprite_rows(cmd->canvas_id, s, imin(cmd->y1, cmd->y2), imax(cmd->y1, cmd->y2) + 1);
         if (s) s->drawLine(cmd->x1, cmd->y1, cmd->x2, cmd->y2, cmd->color);
+        return 0;
+    }
+
+    case FMRB_LINK_GFX_DRAW_LINES: {
+        // Every line as DRAW_LINE draws it, one after the other in one write
+        // transaction, and the rows they touch marked once for the message.
+        if (size < sizeof(fmrb_link_graphics_lines_t)) break;
+        const auto *cmd = (const fmrb_link_graphics_lines_t *)data;
+        if (size < fmrb_link_graphics_lines_size(cmd)) break;
+        const int n = cmd->count;
+        const uint8_t *xy = data + sizeof(*cmd);
+        const uint8_t *cols = xy + (size_t)n * 8;
+        auto *s = get_sprite(cmd->canvas_id);
+        if (!s || n == 0) return 0;
+        int ymin = INT_MAX, ymax = INT_MIN;
+        for (int i = 0; i < n; i++) {
+            const int y0 = fmrb_link_graphics_lines_coord(xy, 4 * i + 1);
+            const int y1 = fmrb_link_graphics_lines_coord(xy, 4 * i + 3);
+            ymin = imin(ymin, imin(y0, y1));
+            ymax = imax(ymax, imax(y0, y1));
+        }
+        mark_sprite_rows(cmd->canvas_id, s, ymin, ymax + 1);
+        s->startWrite();
+        for (int i = 0; i < n; i++) {
+            const size_t k = 4 * (size_t)i;
+            s->drawLine(fmrb_link_graphics_lines_coord(xy, k), fmrb_link_graphics_lines_coord(xy, k + 1),
+                        fmrb_link_graphics_lines_coord(xy, k + 2), fmrb_link_graphics_lines_coord(xy, k + 3),
+                        (uint8_t)(cmd->per_line ? cols[i] : cmd->color));  // RGB332, as DRAW_LINE's
+        }
+        s->endWrite();
         return 0;
     }
 

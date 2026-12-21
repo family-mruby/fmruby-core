@@ -191,6 +191,10 @@ typedef enum {
     // Pixel blending
     FMRB_LINK_GFX_BLEND_RECT = 0x68,
 
+    // Many lines in one message (fmrb_link_graphics_lines_t). Each message
+    // stands on its own: a long list is several of them, nothing carried over
+    FMRB_LINK_GFX_DRAW_LINES = 0x69,
+
     // Display output control (CVBS/NTSC)
     FMRB_LINK_GFX_SET_OUTPUT_LEVEL = 0x70,
     FMRB_LINK_GFX_SET_CHROMA_LEVEL = 0x71,
@@ -326,6 +330,28 @@ typedef struct __attribute__((packed)) {
     uint8_t color;  // RGB332 color operand
     uint8_t mode;   // FMRB_BLEND_MODE_*
 } fmrb_link_graphics_blend_rect_t;
+
+// DRAW_LINES: the header, then count lines of four int16 (x0, y0, x1, y1,
+// little-endian, signed), then count RGB332 colors when per_line is 1. Every
+// line is drawn as one DRAW_LINE with the same coordinates would be.
+typedef struct __attribute__((packed)) {
+    uint16_t canvas_id;  // Target canvas ID (0=screen)
+    uint8_t count;       // Lines in this message
+    uint8_t color;       // RGB332, every line's color when per_line is 0
+    uint8_t per_line;    // 1: a color per line follows the coordinates
+} fmrb_link_graphics_lines_t;
+
+// The bytes a DRAW_LINES message needs for the count its header gives.
+static inline size_t fmrb_link_graphics_lines_size(const fmrb_link_graphics_lines_t *h)
+{
+    return sizeof(*h) + (size_t)h->count * 8u + (h->per_line ? (size_t)h->count : 0u);
+}
+
+// One coordinate of a DRAW_LINES message (k counts int16 values after the header).
+static inline int16_t fmrb_link_graphics_lines_coord(const uint8_t *coords, size_t k)
+{
+    return (int16_t)(uint16_t)(coords[2 * k] | ((uint16_t)coords[2 * k + 1] << 8));
+}
 
 typedef struct __attribute__((packed)) {
     uint16_t canvas_id;  // Target canvas ID (0=screen)

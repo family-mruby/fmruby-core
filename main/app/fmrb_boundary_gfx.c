@@ -298,6 +298,60 @@ int32_t fmrb_bnd_gfx_draw_line(int32_t gfx, int32_t x0, int32_t y0, int32_t x1, 
     return submit(&t, &cmd);
 }
 
+/* The most lines one draw_lines takes: the app's own array is what grows
+   with it (the commands below are a fixed size whatever the count). 4096
+   lines are 16384 Integers, 64 KB of a 32-bit VM; the S3 machines (Retro
+   and Mini, and the Retro sim with them) give an app a VM pool of about
+   500 KB, so they take a quarter of that. */
+#if defined(FMRB_HW_FAMILY_MODERN) || defined(FMRB_PLATFORM_HOSTED)
+#define DRAW_LINES_MAX 4096
+#else
+#define DRAW_LINES_MAX 1024
+#endif
+
+int32_t fmrb_bnd_gfx_draw_lines_max(void)
+{
+    return DRAW_LINES_MAX;
+}
+
+// coords: four little-endian int16 a line; colors: one byte (every line) or
+// one a line. The lines go as LINES commands of FMRB_GFX_LINES_MAX (one
+// color) or FMRB_GFX_LINES_EACH_MAX (a color each), every one standing on its
+// own. A coordinate becomes what draw_line makes of it (TX / TY), so the
+// pixels are those of one draw_line a line.
+int32_t fmrb_bnd_gfx_draw_lines_raw(int32_t gfx, const uint8_t *coords, int32_t coords_len,
+                                    const uint8_t *colors, int32_t colors_len)
+{
+    TARGET(gfx, t);
+    if (coords_len < 0 || (coords_len % 8) != 0) {
+        return ERR_ARG;
+    }
+    const int32_t n = coords_len / 8;
+    if (n > DRAW_LINES_MAX || (colors_len != 1 && colors_len != n) || !colors) {
+        return ERR_ARG;
+    }
+    const bool per_line = colors_len != 1;
+    const int per_cmd = per_line ? FMRB_GFX_LINES_EACH_MAX : FMRB_GFX_LINES_MAX;
+    int32_t i = 0;
+    while (i < n) {
+        gfx_cmd_t cmd;
+        fmrb_gfx_cmd_lines(&cmd, t.canvas, (fmrb_color_t)colors[0], per_line);
+        for (int k = 0; k < per_cmd && i < n; k++, i++) {
+            const uint8_t *p = coords + 8 * i;
+            const int16_t x0 = (int16_t)(uint16_t)(p[0] | (p[1] << 8));
+            const int16_t y0 = (int16_t)(uint16_t)(p[2] | (p[3] << 8));
+            const int16_t x1 = (int16_t)(uint16_t)(p[4] | (p[5] << 8));
+            const int16_t y1 = (int16_t)(uint16_t)(p[6] | (p[7] << 8));
+            fmrb_gfx_cmd_lines_add(&cmd, TX(t, x0), TY(t, y0), TX(t, x1), TY(t, y1),
+                                   (fmrb_color_t)(per_line ? colors[i] : colors[0]));
+        }
+        if (submit(&t, &cmd) != 0) {
+            return ERR_FAILED;
+        }
+    }
+    return n;
+}
+
 static int32_t rect(int32_t gfx, int32_t x, int32_t y, int32_t w, int32_t h, int32_t color, bool filled)
 {
     TARGET(gfx, t);

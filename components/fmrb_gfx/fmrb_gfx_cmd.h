@@ -118,6 +118,23 @@ void fmrb_gfx_cmd_line(gfx_cmd_t *cmd, fmrb_canvas_handle_t canvas_id,
                        int16_t x1, int16_t y1, int16_t x2, int16_t y2,
                        fmrb_color_t color);
 
+/**
+ * @brief Start a LINES command (no lines yet).
+ *
+ * per_line: 0 draws every line in color, 1 takes a color per line
+ * (fmrb_gfx_cmd_lines_add's color). Up to FMRB_GFX_LINES_MAX lines, or
+ * FMRB_GFX_LINES_EACH_MAX with a color each.
+ */
+void fmrb_gfx_cmd_lines(gfx_cmd_t *cmd, fmrb_canvas_handle_t canvas_id,
+                        fmrb_color_t color, bool per_line);
+
+/**
+ * @brief Add a line to a LINES command.
+ * @return false (and nothing added) when the command is full.
+ */
+bool fmrb_gfx_cmd_lines_add(gfx_cmd_t *cmd, int16_t x0, int16_t y0,
+                            int16_t x1, int16_t y1, fmrb_color_t color);
+
 /** @brief Draw a rectangle, outlined or filled. */
 void fmrb_gfx_cmd_rect(gfx_cmd_t *cmd, fmrb_canvas_handle_t canvas_id,
                        int16_t x, int16_t y, uint16_t w, uint16_t h,

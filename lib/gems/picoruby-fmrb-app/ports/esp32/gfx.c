@@ -185,6 +185,64 @@ static mrb_value mrb_gfx_present(mrb_state *mrb, mrb_value self)
     return self;
 }
 
+// FmrbGfx#draw_lines(coords, colors): the wrapper of draw_lines_raw, in C so
+// the numbers go from the Array into the packed form without a Ruby loop or
+// a String the size of the list. The lines go a command's worth at a time
+// (fmrb_bnd_gfx_draw_lines_raw makes the commands), from a buffer on this
+// stack; the counts are checked before anything is drawn.
+#define GFX_LINES_CHUNK FMRB_GFX_LINES_MAX
+static mrb_value mrb_gfx_draw_lines(mrb_state *mrb, mrb_value self)
+{
+    mrb_value coords;
+    mrb_value colors;
+    mrb_get_args(mrb, "Ao", &coords, &colors);
+    const mrb_int len = RARRAY_LEN(coords);
+    if (len % 4 != 0) {
+        mrb_raisef(mrb, E_ARGUMENT_ERROR,
+                   "draw_lines: coords has %d numbers, not 4 a line", (int)len);
+    }
+    const mrb_int n = len / 4;
+    const int32_t max = fmrb_bnd_gfx_draw_lines_max();
+    if (n > max) {
+        mrb_raisef(mrb, E_ARGUMENT_ERROR, "draw_lines: too many lines (%d, max %d)", (int)n, (int)max);
+    }
+    const bool per_line = mrb_array_p(colors);
+    uint8_t one = 0;
+    if (per_line) {
+        if (RARRAY_LEN(colors) != n) {
+            mrb_raisef(mrb, E_ARGUMENT_ERROR, "draw_lines: %d colors for %d lines",
+                       (int)RARRAY_LEN(colors), (int)n);
+        }
+    } else {
+        one = (uint8_t)mrb_as_int(mrb, colors);
+    }
+    const int32_t gfx = fmrb_mrb_recv_gfx(mrb, self);
+    const mrb_int chunk = per_line ? FMRB_GFX_LINES_EACH_MAX : FMRB_GFX_LINES_MAX;
+    uint8_t xy[8 * GFX_LINES_CHUNK];
+    uint8_t cols[GFX_LINES_CHUNK];
+    mrb_int i = 0;
+    while (i < n) {
+        mrb_int k = 0;
+        for (; k < chunk && i < n; k++, i++) {
+            for (int j = 0; j < 4; j++) {
+                const uint16_t v = (uint16_t)(int16_t)mrb_as_int(mrb, mrb_ary_ref(mrb, coords, i * 4 + j));
+                xy[8 * k + 2 * j] = (uint8_t)(v & 0xFF);
+                xy[8 * k + 2 * j + 1] = (uint8_t)(v >> 8);
+            }
+            if (per_line) {
+                cols[k] = (uint8_t)mrb_as_int(mrb, mrb_ary_ref(mrb, colors, i));
+            }
+        }
+        // One line of a color each is one color: the raw call tells them
+        // apart by the color count.
+        int32_t ret = fmrb_bnd_gfx_draw_lines_raw(gfx, xy, (int32_t)(8 * k),
+                                                  per_line ? cols : &one,
+                                                  per_line ? (int32_t)k : 1);
+        if (ret < 0) fmrb_gen_mrb_check(mrb, ret, "draw_lines");
+    }
+    return mrb_fixnum_value(n);
+}
+
 // Graphics#destroy - Explicitly release graphics resources
 static mrb_value mrb_gfx_destroy(mrb_state *mrb, mrb_value self)
 {
@@ -448,6 +506,7 @@ void mrb_fmrb_gfx_init(mrb_state *mrb)
     // Everything on the app boundary (sig/fmrb_gfx.rbs), generated.
     FMRB_GEN_MRB_DEFINE_FmrbGfx(mrb, gfx_class);
     mrb_define_method(mrb, gfx_class, "present", mrb_gfx_present, MRB_ARGS_OPT(2));
+    mrb_define_method(mrb, gfx_class, "draw_lines", mrb_gfx_draw_lines, MRB_ARGS_REQ(2));
     mrb_define_method(mrb, gfx_class, "destroy", mrb_gfx_destroy, MRB_ARGS_NONE());
 #ifdef FMRB_HAVE_CHECKPOINT
     mrb_define_method(mrb, gfx_class, "_checkpoint_rebind", mrb_gfx_checkpoint_rebind, MRB_ARGS_NONE());

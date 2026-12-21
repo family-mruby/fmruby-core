@@ -417,6 +417,56 @@ class FmrbGfx
   # ```
   def draw_line: (Integer x0, Integer y0, Integer x1, Integer y1, Integer color) -> FmrbGfx
 
+  # 線をまとめて引く <<en>> Draw many lines in one call
+  #
+  # coords は `[x0, y0, x1, y1, ...]` の整数の配列 (線 1 本に 4 つ)。
+  # colors は全部の線の色 1 つか、線ごとの色の配列 (本数と同じ長さ)。
+  # 返り値は引いた本数。draw_line を本数だけ呼ぶのと同じ画素になり、
+  # 1 本ごとの手間が無いぶん速い (線の多い 3D やグラフに)。
+  #
+  # 1 回の本数には上限がある (FmrbGfx.draw_lines_max。Modern 4096、
+  # Retro と Mini 1024)。超えたとき、coords の数が 4 の倍数でないとき、色の数が
+  # 本数と合わないときは ArgumentError。
+  # ```ruby
+  # n = @gfx.draw_lines(
+  #   [0, 0, 100, 60, 0, 60, 100, 0],
+  #   FmrbGfx::WHITE)
+  # @gfx.draw_lines([0, 0, 50, 50],
+  #   [FmrbGfx::RED])
+  # ```
+  # <<en>>
+  # coords is an Array of Integers, `[x0, y0, x1, y1, ...]` (four a line).
+  # colors is one color for every line, or an Array with a color per line
+  # (as long as the lines). Returns how many lines it drew. The pixels are
+  # those of draw_line called for each line; it is faster, without the
+  # cost of one call a line (3D shapes, graphs).
+  #
+  # One call takes a limited number of lines (FmrbGfx.draw_lines_max:
+  # 4096 on Modern, 1024 on Retro and Mini). Past it, with a coords length that is
+  # not a multiple of 4, or with a color count that is not the line count,
+  # it raises ArgumentError.
+  # ```ruby
+  # n = @gfx.draw_lines(
+  #   [0, 0, 100, 60, 0, 60, 100, 0],
+  #   FmrbGfx::WHITE)
+  # @gfx.draw_lines([0, 0, 50, 50],
+  #   [FmrbGfx::RED])
+  # ```
+  %a{fmrb.internal}
+  def draw_lines: (Array[Integer] coords, (Integer | Array[Integer]) colors) -> Integer
+
+  # draw_lines の中身 (詰めた数のまま渡す) <<en>> What draw_lines sends, its numbers packed
+  #
+  # coords は線ごとに int16 を 4 つ (リトルエンディアン)、colors は 1 バイト
+  # (全部の線の色) か線ごとに 1 バイト。返り値は引いた本数。ふつうは
+  # draw_lines を使う。
+  # <<en>>
+  # coords holds four int16 a line (little-endian); colors is one byte
+  # (every line's color) or a byte a line. Returns how many lines it drew.
+  # Use draw_lines.
+  %a{fmrb.ruby}
+  def draw_lines_raw: (bin coords, bin colors) -> Integer
+
   # 太さのある線を引く <<en>> Draw a line with a thickness
   #
   # 描画側に太い線の命令が無いので、1 画素の線を thickness 本だけずらして
@@ -2101,6 +2151,21 @@ def transfer_file_raw: (String path, String dest) -> bool
   # FmrbGfx.rgb_to_332(255, 0, 0)  #=> 224
   # ```
   def self.rgb_to_332: (Integer r, Integer g, Integer b) -> Integer
+
+  # draw_lines が 1 回で引ける線の数 <<en>> The most lines one draw_lines takes
+  #
+  # Modern・ブラウザ版・ネイティブ版は 4096、Retro と Mini (S3 の機械と Retro の sim) は 1024。
+  # ```ruby
+  # FmrbGfx.draw_lines_max  #=> 4096
+  # ```
+  # <<en>>
+  # 4096 on Modern, the browser and the native builds; 1024 on Retro and
+  # Mini (the S3 machines, and the Retro sim).
+  # ```ruby
+  # FmrbGfx.draw_lines_max  #=> 4096
+  # ```
+  %a{fmrb.ruby}
+  def self.draw_lines_max: () -> Integer
 
   # 動画を流す・止める <<en>> Play, pause, stop or rewind the video
   #

@@ -479,6 +479,82 @@ class FmrbGfx
     FmrbBoundary.fmrb_bnd_gfx_create_sprite_instance(@d, buf, n, x, y, z)
   end
 
+  # ---- many lines (draw_lines) ----
+  # The numbers go a command's worth at a time into a small String (17 lines
+  # of one color, 15 with a color each: FMRB_GFX_LINES_MAX / _EACH_MAX), as
+  # the mruby C method does, so no String the size of the list is made. The
+  # counts are checked before anything is drawn.
+  def draw_lines(coords, colors)
+    len = coords.length
+    if len % 4 != 0
+      raise ArgumentError, "draw_lines: coords has #{len} numbers, not 4 a line"
+    end
+    n = len / 4
+    max = FmrbBoundary.fmrb_bnd_gfx_draw_lines_max
+    if n > max
+      raise ArgumentError, "draw_lines: too many lines (#{n}, max #{max})"
+    end
+    if colors.is_a?(Array)
+      if colors.length != n
+        raise ArgumentError, "draw_lines: #{colors.length} colors for #{n} lines"
+      end
+      _draw_lines_each(coords, colors, n)
+    else
+      _draw_lines_one(coords, colors, n)
+    end
+    n
+  end
+
+  def _draw_lines_one(coords, color, n)
+    col = "\x00" * 1
+    col.setbyte(0, color & 0xFF)
+    buf = "\x00" * (17 * 8)
+    i = 0
+    while i < n
+      k = 0
+      while k < 17 && i < n
+        b = i * 4
+        o = k * 8
+        SpxBytes.set_i16(buf, o, coords[b])
+        SpxBytes.set_i16(buf, o + 2, coords[b + 1])
+        SpxBytes.set_i16(buf, o + 4, coords[b + 2])
+        SpxBytes.set_i16(buf, o + 6, coords[b + 3])
+        k += 1
+        i += 1
+      end
+      FmrbBoundary.fmrb_bnd_gfx_draw_lines_raw(@d, buf, k * 8, col, 1)
+    end
+  end
+
+  def _draw_lines_each(coords, colors, n)
+    buf = "\x00" * (15 * 8)
+    col = "\x00" * 15
+    i = 0
+    while i < n
+      k = 0
+      while k < 15 && i < n
+        b = i * 4
+        o = k * 8
+        SpxBytes.set_i16(buf, o, coords[b])
+        SpxBytes.set_i16(buf, o + 2, coords[b + 1])
+        SpxBytes.set_i16(buf, o + 4, coords[b + 2])
+        SpxBytes.set_i16(buf, o + 6, coords[b + 3])
+        col.setbyte(k, colors[i] & 0xFF)
+        k += 1
+        i += 1
+      end
+      FmrbBoundary.fmrb_bnd_gfx_draw_lines_raw(@d, buf, k * 8, col, k)
+    end
+  end
+
+  def draw_lines_raw(coords, colors)
+    FmrbBoundary.fmrb_bnd_gfx_draw_lines_raw(@d, coords, coords.bytesize, colors, colors.bytesize)
+  end
+
+  def self.draw_lines_max
+    FmrbBoundary.fmrb_bnd_gfx_draw_lines_max
+  end
+
   # Lets the drawer go, and an extra canvas (create_canvas_gfx) with it, its
   # slot freed. The app's own canvases are freed in _cleanup.
   def destroy

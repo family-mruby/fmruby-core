@@ -22,6 +22,13 @@ extern "C" {
 // queue (fmrb_bnd_gfx_write_sprite_image splits a larger rect).
 #define FMRB_GFX_SPRITE_DATA_CHUNK 128
 
+// The most lines one LINES command carries: of one color, and with a color
+// per line. Sized so the command is no bigger than the text command (the
+// union, and so gfx_cmd_t, does not grow); fmrb_bnd_gfx_draw_lines_raw
+// splits a longer list into several commands, each standing on its own.
+#define FMRB_GFX_LINES_MAX      17
+#define FMRB_GFX_LINES_EACH_MAX 15
+
 // Graphics command types
 typedef enum {
     GFX_CMD_CLEAR = 0,
@@ -99,7 +106,10 @@ typedef enum {
     GFX_CMD_SET_SPRITE_Z,                 // Async
     // An app's extra canvas shown or hidden (FmrbGfx#set_visible), in order
     // with the presents around it.
-    GFX_CMD_SET_CANVAS_VISIBLE            // Async
+    GFX_CMD_SET_CANVAS_VISIBLE,           // Async
+    // Many lines at once (draw_lines): FMRB_GFX_LINES_MAX of one color or
+    // FMRB_GFX_LINES_EACH_MAX with a color each.
+    GFX_CMD_LINES                         // Async
 } gfx_cmd_type_t;
 
 // Graphics command structure
@@ -122,6 +132,20 @@ typedef struct {
             int16_t y2;
             fmrb_color_t color;
         } line;
+        // count lines of x0, y0, x1, y1: in xy when per_line is 0 (all of
+        // them color), in each.xy with each.colors when it is 1.
+        struct {
+            uint8_t count;
+            uint8_t per_line;
+            fmrb_color_t color;
+            union {
+                int16_t xy[4 * FMRB_GFX_LINES_MAX];
+                struct {
+                    int16_t xy[4 * FMRB_GFX_LINES_EACH_MAX];
+                    uint8_t colors[FMRB_GFX_LINES_EACH_MAX];
+                } each;
+            } u;
+        } lines;
         struct {
             fmrb_rect_t rect;
             fmrb_color_t color;

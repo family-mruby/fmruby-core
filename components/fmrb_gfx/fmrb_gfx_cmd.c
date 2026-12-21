@@ -106,6 +106,11 @@ static void cmd_begin(gfx_cmd_t *cmd, gfx_cmd_type_t type,
 _Static_assert(sizeof(gfx_cmd_t) <= FMRB_MAX_MSG_PAYLOAD_SIZE,
                "gfx_cmd_t must fit in an fmrb_msg_t payload "
                "(lower FMRB_GFX_MAX_TEXT_LEN or raise FMRB_MAX_MSG_PAYLOAD_SIZE)");
+/* The lines are sized to the text command's room, as the pixel chunk is. */
+_Static_assert(sizeof(((gfx_cmd_t *)0)->params.lines) <=
+                   sizeof(((gfx_cmd_t *)0)->params.text),
+               "a LINES command must not grow gfx_cmd_t "
+               "(lower FMRB_GFX_LINES_MAX or FMRB_GFX_LINES_EACH_MAX)");
 /* The pixel chunk is sized to sit inside the union the text command already
    sets, so carrying pixels costs no queue memory. */
 _Static_assert(sizeof(((gfx_cmd_t *)0)->params.sprite_image_data) <=
@@ -175,6 +180,39 @@ void fmrb_gfx_cmd_line(gfx_cmd_t *cmd, fmrb_canvas_handle_t canvas_id,
     cmd->params.line.x2 = x2;
     cmd->params.line.y2 = y2;
     cmd->params.line.color = color;
+}
+
+void fmrb_gfx_cmd_lines(gfx_cmd_t *cmd, fmrb_canvas_handle_t canvas_id,
+                        fmrb_color_t color, bool per_line)
+{
+    cmd_begin(cmd, GFX_CMD_LINES, canvas_id);
+    cmd->params.lines.per_line = per_line ? 1 : 0;
+    cmd->params.lines.color = color;
+}
+
+bool fmrb_gfx_cmd_lines_add(gfx_cmd_t *cmd, int16_t x0, int16_t y0,
+                            int16_t x1, int16_t y1, fmrb_color_t color)
+{
+    uint8_t n = cmd->params.lines.count;
+    int16_t *xy;
+    if (cmd->params.lines.per_line) {
+        if (n >= FMRB_GFX_LINES_EACH_MAX) {
+            return false;
+        }
+        xy = &cmd->params.lines.u.each.xy[4 * n];
+        cmd->params.lines.u.each.colors[n] = color;
+    } else {
+        if (n >= FMRB_GFX_LINES_MAX) {
+            return false;
+        }
+        xy = &cmd->params.lines.u.xy[4 * n];
+    }
+    xy[0] = x0;
+    xy[1] = y0;
+    xy[2] = x1;
+    xy[3] = y1;
+    cmd->params.lines.count = (uint8_t)(n + 1);
+    return true;
 }
 
 void fmrb_gfx_cmd_rect(gfx_cmd_t *cmd, fmrb_canvas_handle_t canvas_id,

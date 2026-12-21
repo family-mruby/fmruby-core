@@ -591,6 +591,33 @@ static int gfx_cmd_to_batch_entry(const gfx_cmd_t *cmd,
             memcpy(payload_buf, &c, sizeof(c));
             return sizeof(c);
         }
+        case GFX_CMD_LINES: {
+            const uint8_t n = cmd->params.lines.count;
+            const bool per_line = cmd->params.lines.per_line != 0;
+            if (n > (per_line ? FMRB_GFX_LINES_EACH_MAX : FMRB_GFX_LINES_MAX)) {
+                return -1;
+            }
+            fmrb_link_graphics_lines_t h = {
+                .canvas_id = cmd->canvas_id,
+                .count = n,
+                .color = cmd->params.lines.color,
+                .per_line = per_line ? 1 : 0
+            };
+            memcpy(payload_buf, &h, sizeof(h));
+            uint8_t *p = payload_buf + sizeof(h);
+            const int16_t *xy = per_line ? cmd->params.lines.u.each.xy : cmd->params.lines.u.xy;
+            for (int i = 0; i < 4 * n; i++) {
+                const uint16_t v = (uint16_t)xy[i];
+                *p++ = (uint8_t)(v & 0xFF);
+                *p++ = (uint8_t)(v >> 8);
+            }
+            if (per_line) {
+                memcpy(p, cmd->params.lines.u.each.colors, n);
+                p += n;
+            }
+            *sub_cmd_out = FMRB_LINK_GFX_DRAW_LINES;
+            return (int)(p - payload_buf);
+        }
         case GFX_CMD_TEXT: {
             size_t text_len = strlen(cmd->params.text.text);
             if (text_len > 255) text_len = 255;

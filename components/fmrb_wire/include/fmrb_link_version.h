@@ -10,9 +10,9 @@
 // number already raised (`git show <tag>:components/fmrb_wire/include/
 // fmrb_link_version.h` tells which).
 //
-//   10 x and y of DRAW_PIXEL, DRAW_LINE, the rects and BLEND_RECT are
-//      signed (they were read as unsigned, so a shape that started off the
-//      canvas was drawn wrong)
+//   10 DRAW_LINES (0x69): many lines in one message; x and y of DRAW_PIXEL,
+//      DRAW_LINE, the rects and BLEND_RECT are signed (they were read as
+//      unsigned, so a shape that started off the canvas was drawn wrong)
 //   9  sprites: SET_SPRITE_SOURCE (0x44), SET_SPRITE_Z (0x45), 16 frame
 //      slots in CREATE_SPRITE_INSTANCE, and INIT_DISPLAY's flags (the Modern
 //      limits)
