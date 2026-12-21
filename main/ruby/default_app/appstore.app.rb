@@ -105,9 +105,11 @@ class AppStoreApp < FmrbApp
   # the selection in sight and draws everything once.
   def on_resize(w, h)
     url = url_text
+    f = @ui ? @ui.focused : :tabs
     detach_ui(@ui) if @ui
     @ui = FmrbUI.new(self)
     build_ui
+    @ui.focus(f)
     set_url(url)
     keep_sel_visible
     draw_screen
@@ -191,6 +193,8 @@ class AppStoreApp < FmrbApp
   # gems to put in, appstore_gems.rb)
   def open_confirm(a, users, c = nil)
     @confirm = c || { app: a, users: users }
+    # The confirm has the keys now: the tabs' mark goes until it closes.
+    @ui.focus(nil)
     x, y, w, h = confirm_box
     by = y + h - BAR_H - 4
     @ui.move(:c_yes, x + w / 2 - CONFIRM_BTN_W - 6, by, CONFIRM_BTN_W, BAR_H)
@@ -204,6 +208,7 @@ class AppStoreApp < FmrbApp
     @confirm = nil
     @ui.set_visible(:c_yes, false)
     @ui.set_visible(:c_no, false)
+    @ui.focus(:tabs)
     return close_gems_confirm(c, yes) if c[:gems]
     if c[:not_sd]
       yes ? install_checked(c[:plan]) : (@note = "not installed")
@@ -250,6 +255,13 @@ class AppStoreApp < FmrbApp
   def on_event(ev)
     return confirm_event(ev) if @confirm
     return picture_event(ev) if @pic
+    t = ev[:type]
+    # Left or Right after Esc took the focus away: back to the tabs, and the
+    # key turns them.
+    if t == :key_down && @ui.focused.nil?
+      sc = ev[:scancode]
+      @ui.focus(:tabs) if sc == FmrbConst::KEY_LEFT || sc == FmrbConst::KEY_RIGHT
+    end
     id = @ui.handle(ev)
     if id
       case id
@@ -264,10 +276,10 @@ class AppStoreApp < FmrbApp
       when :s_def      then default_sources
       when :s_main     then edit_main
       end
+      keep_tabs_focus(id)
       draw_screen
       return
     end
-    t = ev[:type]
     if @face == :sources && t == :key_down
       # A key typed into the bar: the field scrolls, the wrapped copy under
       # the list follows, and the whole face when it takes or gives back a
@@ -287,6 +299,9 @@ class AppStoreApp < FmrbApp
         sc = ev[:scancode]
         move_sel(-1) if sc == FmrbConst::KEY_UP
         move_sel(1) if sc == FmrbConst::KEY_DOWN
+        # The tabs' mark when the key moved the focus (Esc, or Left / Right
+        # back to the tabs at an end); nothing is drawn otherwise.
+        @ui.flush
         if sc == FmrbConst::KEY_SPACE && pictures? && !gem_row?(current)
           open_pictures
           draw_screen
@@ -341,6 +356,16 @@ class AppStoreApp < FmrbApp
     else
       select(idx, items)
     end
+  end
+
+  # After a widget acted: a button took the focus away, and the URL field
+  # is done once Enter added its list (the field is empty again; a URL that
+  # was refused stays there to be put right). The tabs take it back, except
+  # while the confirm is open (it gives it back when it closes).
+  def keep_tabs_focus(id)
+    return if @confirm
+    f = @ui.focused
+    @ui.focus(:tabs) if f.nil? || (id == :s_url && url_text.empty?)
   end
 
   def set_face(f)

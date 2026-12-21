@@ -15,7 +15,10 @@
 #
 # Events: a click on a tab chooses it (on release, as every widget acts),
 # and Left / Right move the choice while the tabs have the focus (they take
-# it when clicked, or from FmrbUI#focus). #handle reports the id only when
+# it when clicked, or from FmrbUI#focus). While they have it, a 1 px line in
+# the highlight colour runs under the chosen tab's label (as wide as the
+# label, right under it): the same colour a text field's box turns when it
+# has the focus. Taking or giving back the focus draws only that line. #handle reports the id only when
 # the choice changed; FmrbUI#value is the index, FmrbUI#set_value moves it.
 # The ends do not wrap, as an Enum's do not.
 #
@@ -40,6 +43,9 @@ class FmrbUITabs < FmrbUI::Widget
     # Each label's width at this widget's size (fit_widget_text)
     @lab_w = Array.new(labels.size, 0)
     @tabs_w = 0
+    @focused = false
+    # true: only the focus mark changed since the last draw (draw_widget)
+    @mark_only = false
     set_value(selected)
     fit_widget_text(gfx)
   end
@@ -53,8 +59,22 @@ class FmrbUITabs < FmrbUI::Widget
     v = 0 if v < 0
     return false if v == @sel
     @sel = v
+    @mark_only = false
     @dirty = true
     true
+  end
+
+  # Anything else that marks the row (the container's invalidate_all,
+  # set_visible, set_enabled; and the flush clearing it) means the whole
+  # row is drawn next time, not only the mark.
+  def dirty=(v)
+    @mark_only = false
+    @dirty = v
+  end
+
+  def relayout
+    @mark_only = false
+    nil
   end
 
   def fit_widget_text(gfx)
@@ -93,9 +113,16 @@ class FmrbUITabs < FmrbUI::Widget
     set_value(@press_i)
   end
 
-  # The tabs can hold the focus, for Left and Right. Nothing shows it: the
-  # chosen tab is always marked, and that is what the keys move.
-  def focus(on); true; end
+  # The tabs can hold the focus, for Left and Right. The mark under the
+  # chosen label shows it; when nothing else is due, only the mark is drawn.
+  def focus(on)
+    if @focused != on
+      @focused = on
+      @mark_only = true unless @dirty
+      @dirty = true
+    end
+    true
+  end
 
   def type_key(code, scancode)
     return set_value(@sel - 1) if scancode == FmrbConst::KEY_LEFT
@@ -104,6 +131,10 @@ class FmrbUITabs < FmrbUI::Widget
   end
 
   def draw_widget(gfx)
+    if @mark_only
+      @mark_only = false
+      return draw_mark(gfx, @focused ? FmrbUI::C_HIGHLIGHT : @bg)
+    end
     ly = @y + @h - 1
     border = FmrbUI::C_BORDER
     gfx.fill_rect(@x, @y, @tabs_w, @h - 1, @bg)
@@ -130,6 +161,24 @@ class FmrbUITabs < FmrbUI::Widget
       tx += tw + 2
       i += 1
     end
+    draw_mark(gfx, FmrbUI::C_HIGHLIGHT) if @focused
+    nil
+  end
+
+  # The focus mark: one line right under the chosen tab's label, as wide as
+  # the label. It lies on the tab's own ground, so c = @bg takes it away.
+  private def draw_mark(gfx, c)
+    tx = @x
+    i = 0
+    while i < @sel
+      tx += tab_w(@lab_w[i]) + 2
+      i += 1
+    end
+    lw = @lab_w[@sel]
+    lx = tx + (tab_w(lw) - lw) / 2
+    th = text_h
+    my = @y + (@h - th) / 2 + th
+    gfx.draw_line(lx, my, lx + lw - 1, my, c)
     nil
   end
 

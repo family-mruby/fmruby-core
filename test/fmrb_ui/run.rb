@@ -708,6 +708,10 @@ uit.flush
 check("tabs: a choice redraws the row once", gt.count(:present), 1)
 check("tabs: the third is open now", gt.log.include?([:line, 108, 27, 147, 27, 0xFF]), true)
 check("tabs: nothing more to draw", uit.flush, false)
+# The click gave the focus, so that draw had the mark: 1 px in the
+# highlight colour right under the chosen label (Lists: 113..142, the
+# text's top 16 + 8).
+check("tabs: the focus mark under the chosen label", gt.log.include?([:line, 113, 24, 142, 24, 0xEE]), true)
 
 # Keys: only with the focus, which a click on a tab gave.
 check("tabs: the click gave the focus", uit.focused, :tabs)
@@ -732,6 +736,46 @@ check("tabs: moved", [tb.x, tb.y, tb.w], [10, 40, 200])
 check("tabs: hit follows the move", [tb.hit?(12, 45), tb.hit?(5, 45)], [true, false])
 uit.set_visible(:tabs, false)
 check("tabs: hidden, not hit", fires(uit, click_seq(20, 55), :tabs), 0)
+
+# The focus mark comes and goes alone: one line, the tabs not drawn again.
+gk = FakeGfx.new(1)
+uik = FmrbUI.new(FakeApp.new(gk))
+uik.tabs(:tabs, 0, 2, 278, 15, ["Find", "Installed", "Lists"])
+uik.flush
+check("tabs: no mark without the focus", gk.log.any? { |e| e[0] == :line && e[5] == 0xEE }, false)
+gk.log.clear
+uik.focus(:tabs)
+uik.flush
+check("tabs: focus draws only the mark", gk.log.reject { |e| e[0] == :present }, [[:line, 7, 24, 30, 24, 0xEE]])
+check("tabs: and presents once", gk.count(:present), 1)
+gk.log.clear
+uik.handle(skey(FmrbConst::KEY_RIGHT))
+uik.flush
+check("tabs: a move draws the row with the mark under the new choice",
+      [gk.log.include?([:line, 45, 24, 98, 24, 0xEE]), gk.log.any? { |e| e[0] == :fill }], [true, true])
+gk.log.clear
+uik.handle(key(27))
+check("tabs: Esc takes the focus", uik.focused, nil)
+uik.flush
+check("tabs: and only the mark goes, in the tab's ground",
+      gk.log.reject { |e| e[0] == :present }, [[:line, 45, 24, 98, 24, 0xFF]])
+# Escape as a board sends it: the scancode, no character.
+uik.focus(:tabs)
+uik.handle(skey(FmrbConst::KEY_ESC))
+check("tabs: Esc by its scancode takes the focus too", uik.focused, nil)
+uik.flush
+gk.log.clear
+uik.focus(:tabs)
+uik.invalidate_all
+uik.flush
+check("tabs: focus with a full redraw due draws the row and the mark",
+      [gk.log.any? { |e| e[0] == :fill }, gk.log.include?([:line, 45, 24, 98, 24, 0xEE])], [true, true])
+gk.log.clear
+uik.focus(nil)
+uik.move(:tabs, 0, 2, 278, 15)
+uik.flush
+check("tabs: a move after the focus went draws the whole row, no mark",
+      [gk.log.any? { |e| e[0] == :fill }, gk.log.any? { |e| e[0] == :line && e[5] == 0xEE }], [true, false])
 
 # A label shorter than the minimum gets the minimum width, centred.
 gm = FakeGfx.new(1)

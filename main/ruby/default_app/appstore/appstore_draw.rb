@@ -67,8 +67,9 @@ class AppStoreApp < FmrbApp
   def build_ui
     w = area_w
     # Which list to look at. The tabs draw the row's line; Reload and
-    # Pictures sit right of them in the same row (draw_screen). Once a tab is
-    # clicked the tabs have the focus, and Left and Right turn the faces.
+    # Pictures sit right of them in the same row (draw_screen). They have the
+    # focus from the start (the mark under the chosen label), so Left and
+    # Right turn the faces; on_event gives it back to them (keep_tabs_focus).
     @ui.tabs(:tabs, 0, TABS_TOP, w, TAB_ROW_H, TAB_LABELS, selected: face_index)
     # What to do with the selected app, under what is written about it.
     # Which of them show follows the selection (sync_actions).
@@ -97,6 +98,7 @@ class AppStoreApp < FmrbApp
     @ui.button(:c_no, 0, 0, CONFIRM_BTN_W, BAR_H, "No")
     @ui.set_visible(:c_yes, false)
     @ui.set_visible(:c_no, false)
+    @ui.focus(:tabs)
   end
 
   def show_face_widgets
