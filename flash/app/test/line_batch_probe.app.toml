@@ -1,0 +1,7 @@
+app_handle_name = "line_batch_probe"
+app_screen_name = "Line Batch Probe"
+app_screen_name_ja = "線の重さの測り"
+default_window_mode = "fullscreen"
+single_instance = true
+# doc/line_batch_3d P0: what one draw_line costs and what on_update's wait
+# really is. Writes its numbers to the log and ends (see the .app.rb).
