@@ -1,6 +1,6 @@
 # 線をまとめて描く・3D の線画
 
-> 状態: 進行中 (P0・D1 済、次は L1) | 更新: 2026-12-21 | 線をまとめて 1 つの命令で描く draw_lines と 3D の線画。P0 で、アプリと描画側が同じコア 1 で動くこと、esp-dsp より素の C の整数が速いことが分かった (report/p0.md)。D1 で P4-Nano と Tab5 の消去と present の写しを PPA にし、on_update の上乗せが約 11 ms → 0.1〜0.6 ms (report/d1.md)
+> 状態: 進行中 (P0・D1・L1 済、次は L2) | 更新: 2026-12-22 | 線をまとめて 1 つの命令で描く draw_lines と 3D の線画。P0 で、アプリと描画側が同じコア 1 で動くこと、esp-dsp より素の C の整数が速いことが分かった (report/p0.md)。D1 で P4-Nano と Tab5 の消去と present の写しを PPA にし、on_update の上乗せが約 11 ms → 0.1〜0.6 ms (report/d1.md)。L1 で draw_lines を足し、P4-Nano の 426x240 で 30 fps に入る線が約 160 → 約 300 本 (report/l1.md)
 
 ## 目的
 
@@ -46,7 +46,10 @@
   約 11 ms の上乗せを 1〜2 ms に。P4 の表示の内側だけで、見た目と命令は変わらない。**済** (report/d1.md): 塗りは
   PPA の fill、写しは 1:1 の SRM。バースト長は canvas の大きさで 64 / 16 (128 では 640x360 で毎こまアンダーラン)
 - **L1 `draw_lines`**: 2D の線をまとめて `@gfx.draw_lines([x0,y0,x1,y1, ...], color)` (色は 1 つか線ごと)。1 通の大きさ
-  (176 バイト) を超える分の渡し方 (共有の置き場か、続きの命令) を決める。描画側はまとめ描きで引く
+  (176 バイト) を超える分の渡し方 (共有の置き場か、続きの命令) を決める。描画側はまとめ描きで引く。**済** (report/l1.md):
+  1 通に 17 本 (線ごとの色なら 15 本) の前後に頼らない命令 DRAW_LINES、上限は Modern 4096・Retro と Mini 1024、
+  通信プロトコルのバージョン 10。30 fps に入る線は P4-Nano 426x240 で約 160 → 約 300 本、Tab5 で約 130〜160 → 約 250〜300 本。
+  途中で、draw_line・矩形・点の座標が描画側で符号なしに読まれていた不具合を直した
 - **L2 3D の形**: `FmrbGfx::Mesh.new(points, edges, color)` (core の側に C の配列で持つ)、`Camera3D`
   (位置・向き・焦点距離・中心・手前と奥の面)、`@gfx.draw_mesh(mesh, cam, x, y, z, yaw:, pitch:, roll:, scale:, color:)`
   (返り値は描いた線の数)、`@gfx.draw_lines3d(coords, cam, color)` (その場の線)。手前の面で切った線は切った所まで描く
@@ -70,9 +73,9 @@
 
 ## 未確定事項
 
-- 1 回で渡せる点・線・形の数の上限と、超えたときの例外の文 (機種ごと。Retro の WROVER は小さく)
+- 1 回で渡せる点・形の数の上限 (線は L1 で決めた: Modern 4096、Retro と Mini 1024、`draw_lines: too many lines (N, max M)`)
 - 描画側に形を置くメモリの置き場 (P4 は PSRAM)
-- 通信プロトコルのバージョンと graphics-audio の版を上げる時 (WROVER の書き直しが要る。リリースごとに 1 回)
+- graphics-audio の版を上げる時 (通信プロトコルのバージョンは L1 で 10 にした。WROVER の書き直しが要る。リリースごとに 1 回)
 
 ## 別に調べること
 
