@@ -21,7 +21,9 @@
 #     set; BUSID= names one: board_link.rb) needs nothing: the capture
 #     standing there is followed over ssh into tmp/regress/checkpoint/
 #     board_live.log for the rounds (started without a reset when it is not
-#     running, and stopped again after them)
+#     running, and stopped again after them; the opening may reset the board
+#     all the same, a CDC-ACM bridge such as the P4-Nano's CH343, so then the
+#     rounds wait until its remote control answers again)
 #   - WiFi: the board's address from the log ("Connected, ip="; on the USB
 #     host, the last one of its capture's logs there) or BOARD_IP=,
 #     and this machine's address on that network (HOST_IP=, else the source
@@ -95,6 +97,15 @@ module Regress
       # only flash leaves the storage as it was), and put back after it
       BOARD_FILES = [SELF_APP, COUNTER_APP, WINDOW_APP, CALLS_APP_B, REQUIRES_APP_B]
                     .flat_map { |p| [p, p.sub(/\.rb\z/, ".toml")] }.freeze
+      # The clock step allowed across a move that leaves the board: its
+      # periodic dump (every 10 s, some 30 lines on the serial line) can hold
+      # the safe point for about half a second when it falls on the request
+      # (seen: 645 ms from the request to the image, t step 950 ms). A lost
+      # or doubled clock still adds seconds.
+      BOARD_MAX_T_STEP_MS = 1500
+      # How long a board reset by the opening of its capture may take to
+      # answer again (WiFi connects some 10-25 s after the reset).
+      BOARD_BOOT_WAIT = 90
       MCP_LOG = File.expand_path(File.join(ENV["FMRB_MCP_STATE_DIR"] || "~/.fmrb_mcp", "current.log"))
 
       def board_check!
@@ -130,13 +141,14 @@ module Regress
         native("up", "--engine", config, "--machine", "sdl", "--user-dir", File.join(home, "user"),
                "--cache-dir", File.join(home, "cache"), "--timeout", "90", timeout: 120)
         board_follow_start
+        settle = board_settle_after_open
         put = board_files_setup
         board_asterism_setup
         wait_line(/Transfer app connected as #{NODE_A}/, 0, "the native program's transfer app connected", timeout: 30)
         notes = [board_round_self, board_round_in_out, board_round_window, board_round_calls,
                  board_round_requires, board_round_no_answer]
         put_note = put.empty? ? "" : "#{put.size} file(s) put there for the run; "
-        "board #{@board.name} (#{config}): ok (#{put_note}#{notes.join('; ')}; #{(now - t0).round}s)"
+        "board #{@board.name} (#{config}): ok (#{settle}#{put_note}#{notes.join('; ')}; #{(now - t0).round}s)"
       rescue Failure => e
         "board #{@board&.name} (#{config}): FAILED #{e.message}"
       ensure
@@ -197,6 +209,33 @@ module Regress
         return unless @board_busid && ENV["BOARD_LOG"].to_s.empty?
         @board_follow = BoardLink::Follow.new(@board_busid, @board_log, [File.join(OUT, "board_follow.err"), "w"])
         at_exit { board_follow_stop }
+      end
+
+      # When the run opened the capture itself, the opening may have reset
+      # the board (Follow#started): wait until its remote control answers
+      # again, taking its address from the new boot's "Connected, ip=" line.
+      # Returns a note for the result line ("" when the board kept running).
+      def board_settle_after_open
+        return "" unless @board_follow&.started
+        t0 = now
+        deadline = t0 + BOARD_BOOT_WAIT
+        down = false
+        loop do
+          ip = board_ip_from_log
+          @board_ip = ip if ip
+          begin
+            board_http(:get, "/app/list", timeout: 3)
+            break
+          rescue Failure
+            down = true
+            if now > deadline
+              raise Failure, "board: no answer on #{@board_ip} within #{BOARD_BOOT_WAIT}s after its capture " \
+                             "was opened (the opening resets some boards)"
+            end
+            sleep 1
+          end
+        end
+        down ? "rebooted when its capture was opened, up again in #{(now - t0).round}s; " : ""
       end
 
       def board_follow_stop
@@ -395,7 +434,8 @@ module Regress
         lines = board_lines
         w = (mark...lines.size).find { |k| lines[k] =~ /checkpoint written: / } or raise Failure, "board self: no 'checkpoint written'"
         r = (w...lines.size).find { |k| lines[k] =~ /ckpt_self: on_restore / }
-        c = continuity_of(lines[mark...w], lines[(r + 1)..], lines[w..r], lines[r], "board self", "ckpt_self")
+        c = continuity_of(lines[mark...w], lines[(r + 1)..], lines[w..r], lines[r], "board self", "ckpt_self",
+                            max_t_step: BOARD_MAX_T_STEP_MS)
         board_kill_named("Ckpt Self")
         "self on the board: a #{c[:a]}, b #{c[:b]}, main #{c[:main]}, t step #{c[:t_step]} ms, image #{c[:bytes]} B"
       end
@@ -412,7 +452,7 @@ module Regress
         a = log_lines
         w = (mark...a.size).find { |k| a[k] =~ /checkpoint written: / } or raise Failure, "board in: no image here"
         b = board_lines
-        c_in = continuity_of(a[0...w], b[(restored + 1)..], a[w..], b[restored], "board in")
+        c_in = continuity_of(a[0...w], b[(restored + 1)..], a[w..], b[restored], "board in", max_t_step: BOARD_MAX_T_STEP_MS)
         # and back
         there = r["pid"].to_i
         mark2 = log_lines.size
@@ -421,10 +461,14 @@ module Regress
         raise Failure, "board out: the board says #{st.inspect}" unless st["status"] == "closed"
         back = wait_line(/ckpt_counter: on_restore /, mark2, "on_restore back in the native program", timeout: 30)
         wait_line(/ckpt_counter: a=\d+ /, back + 1, "a step of a back here")
+        # The board's lines come over the serial line (and ssh from the USB
+        # host), so they can arrive after the native program's: wait for the
+        # move's last line there before reading the image's lines.
+        board_wait(/Move: PID #{there} moved to /, restored, "the end of the move on the board")
         b = board_lines
         w2 = (restored...b.size).find { |k| b[k] =~ /checkpoint written: / } or raise Failure, "board out: no image there"
         a = log_lines
-        c_out = continuity_of(b[0...w2], a[(back + 1)..], b[w2..], a[back], "board out")
+        c_out = continuity_of(b[0...w2], a[(back + 1)..], b[w2..], a[back], "board out", max_t_step: BOARD_MAX_T_STEP_MS)
         kill_counter
         "in: a #{c_in[:a]}, t step #{c_in[:t_step]} ms, image #{c_in[:bytes]} B (#{r['took_ms']} ms); " \
           "out: a #{c_out[:a]}, t step #{c_out[:t_step]} ms, image #{c_out[:bytes]} B (#{st['what']})"

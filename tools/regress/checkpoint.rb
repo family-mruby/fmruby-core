@@ -982,7 +982,7 @@ module Regress
       # before: the lines up to the image; after: those after on_restore;
       # written: from the image on (its size, on_checkpoint); restore: the
       # on_restore line. The two halves may come from two programs.
-      def continuity_of(before, after, written, restore, round, tag = "ckpt_counter")
+      def continuity_of(before, after, written, restore, round, tag = "ckpt_counter", max_t_step: MAX_T_STEP_MS)
         bytes = written.first[/\((\d+) bytes/, 1].to_i
         res = { bytes: bytes }
         %w[a b].each do |k|
@@ -996,7 +996,7 @@ module Regress
             t0 = last[/t=(-?\d+)/, 1].to_i
             t1 = first[/t=(-?\d+)/, 1].to_i
             step = t1 - t0
-            raise Failure, "#{round}: board_millis stepped #{step} ms across the move (#{t0} -> #{t1})" unless step.between?(0, MAX_T_STEP_MS)
+            raise Failure, "#{round}: board_millis stepped #{step} ms across the move (#{t0} -> #{t1})" unless step.between?(0, max_t_step)
             res[:t_step] = step
           end
         end

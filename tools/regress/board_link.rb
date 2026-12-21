@@ -167,7 +167,11 @@ module Regress
     # (from its end now), by a thread. Starts that capture (no reset) when it
     # is not running and stops it again in stop.
     class Follow
-      attr_reader :file
+      # started: this run opened the capture (none was running). Opening the
+      # port may reset the board even without a reset asked for: a CDC-ACM
+      # bridge (the CH343 of the P4-Nano) gets DTR and RTS raised by the
+      # host's driver when the port opens.
+      attr_reader :file, :started
 
       def initialize(busid, file, err)
         @busid = busid
