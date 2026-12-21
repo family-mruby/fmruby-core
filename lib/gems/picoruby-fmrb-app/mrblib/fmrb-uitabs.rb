@@ -140,7 +140,6 @@ class FmrbUITabs < FmrbUI::Widget
     gfx.fill_rect(@x, @y, @tabs_w, @h - 1, @bg)
     gfx.draw_line(@x, ly, @x + @w - 1, ly, border)
     th = text_h
-    k = FmrbGfx::CORNER_R - 1
     tx = @x
     n = @labels.size
     i = 0
@@ -149,18 +148,8 @@ class FmrbUITabs < FmrbUI::Widget
       tw = tab_w(lw)
       on = (i == @sel)
       top = on ? @y : @y + 2
-      r = tx + tw - 1
-      # The top corners round as a button's do (FmrbGfx::CORNER_R; at 2 the
-      # drawing library leaves out the corner pixel). The bottom stays
-      # square: it meets the line.
-      gfx.draw_line(tx + k, top, r - k, top, border)
-      gfx.draw_line(tx, top + k, tx, ly, border)
-      gfx.draw_line(r, top + k, r, ly, border)
-      if on
-        # The band starts where the top line does, so it follows the corners.
-        gfx.fill_rect(tx + k, top, tw - k * 2, 2, FmrbUI::C_HIGHLIGHT)
-        gfx.draw_line(tx + 1, ly, r - 1, ly, @bg)
-      end
+      # The shape is FmrbUI's, which the desktop's tab rows draw too.
+      FmrbUI.draw_tab_shape(gfx, tx, top, tw, ly, on, @bg)
       ink = (on && @enabled) ? FmrbUI::C_TEXT : border
       gfx.draw_text_mixed(tx + (tw - lw) / 2, top + (@h - th) / 2, @labels[i], ink)
       tx += tw + 2

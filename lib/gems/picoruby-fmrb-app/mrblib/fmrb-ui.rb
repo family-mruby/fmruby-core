@@ -899,6 +899,28 @@ class FmrbUI
     nil
   end
 
+  # One tab's outline, the look of FmrbUI#tabs: its left and right lines
+  # from top down to the line under the row (ly), its top line between
+  # rounded corners (FmrbGfx::CORNER_R; at 2 the drawing library leaves out
+  # the corner pixel). The chosen one (on) has the highlight along its top
+  # and opens the line under it to bg, the ground of the tab. The label and
+  # the line under the row are the caller's. A class method so the
+  # desktop's own tab rows (the Spinel program has no FmrbUITabs) draw what
+  # the widget draws.
+  def self.draw_tab_shape(gfx, tx, top, tw, ly, on, bg)
+    k = FmrbGfx::CORNER_R - 1
+    r = tx + tw - 1
+    gfx.draw_line(tx + k, top, r - k, top, C_BORDER)
+    gfx.draw_line(tx, top + k, tx, ly, C_BORDER)
+    gfx.draw_line(r, top + k, r, ly, C_BORDER)
+    if on
+      # The band starts where the top line does, so it follows the corners.
+      gfx.fill_rect(tx + k, top, tw - k * 2, 2, C_HIGHLIGHT)
+      gfx.draw_line(tx + 1, ly, r - 1, ly, bg)
+    end
+    nil
+  end
+
   # One line of typed text. Clicking it takes the focus; typing goes to
   # whichever field has it; Enter reports the id.
   #

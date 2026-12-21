@@ -237,7 +237,8 @@ module LauncherMixin
     lx = @launcher_x
     y = @launcher_y + LAUNCHER_TITLE_H
     @gfx.fill_rect(lx + 1, y, @lnc_w - 2, LAUNCHER_TAB_H, LAUNCHER_BG)
-    @gfx.fill_rect(lx + 1, y + LAUNCHER_TAB_H - 1, @lnc_w - 2, 1, FmrbConst::THEME_BORDER)
+    base = y + LAUNCHER_TAB_H - 1
+    @gfx.fill_rect(lx + 1, base, @lnc_w - 2, 1, FmrbConst::THEME_BORDER)
     lnc_reveal_tab(@lnc_tab)
     edges = lnc_tab_edges
     off = @lnc_tab_off
@@ -248,11 +249,16 @@ module LauncherMixin
       tw = edges[i + 1] - edges[i] - 2
       if tw > 0 && x0 >= 0 && x0 + tw <= @lnc_tabs_w
         tx = left + x0
-        if i == @lnc_tab && !@lnc_linux
-          @gfx.fill_rect(tx, y + 1, tw, LAUNCHER_TAB_H - 1, LAUNCHER_ICON_SEL)
-        end
-        @gfx.draw_rect(tx, y + 1, tw, LAUNCHER_TAB_H - 1, FmrbConst::THEME_BORDER)
-        @gfx.draw_text_mixed(tx + LNC_TAB_PAD / 2 - 1, y + 3, lnc_tab_label(i), LAUNCHER_TEXT)
+        # The look of FmrbUI#tabs (FmrbUI.draw_tab_shape): the tab chosen is
+        # taller, open to the list and has the dark ink, the others are
+        # lower and faint. The row is 12 px, not the widget's 15: the others
+        # are 1 px lower rather than 2, and every label stays at y + 3, so
+        # there is a clear row between a label and the lines above and
+        # below it.
+        on = i == @lnc_tab && !@lnc_linux
+        FmrbUI.draw_tab_shape(@gfx, tx, on ? y : y + 1, tw, base, on, LAUNCHER_BG)
+        @gfx.draw_text_mixed(tx + LNC_TAB_PAD / 2 - 1, y + 3, lnc_tab_label(i),
+                             on ? LAUNCHER_TEXT : FmrbConst::THEME_BORDER)
       end
       i += 1
     end

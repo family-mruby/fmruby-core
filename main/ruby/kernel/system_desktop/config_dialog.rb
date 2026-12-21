@@ -643,27 +643,29 @@ module ConfigDialogMixin
     cfg_draw_footer
   end
 
-  # The tab line: the page shown in the highlight colour and joined to the
-  # page below (no line under it), the others framed on the dialog's
-  # background. With the keyboard on the tab line (no row selected) the
-  # shown tab's label is underlined.
+  # The tab line, drawn as FmrbUI#tabs draws its row (FmrbUI.draw_tab_shape):
+  # outlined, not filled; the page shown is taller, has the highlight along
+  # its top, stands open to the page below and has the dark ink; the others
+  # are 2 px lower and faint. With the keyboard on the tab line (no row
+  # selected) the shown tab has the widget's focus mark: a line in the
+  # highlight colour right under its label. The tabs' places and widths
+  # (cfg_layout_tabs) are as before, so is what a click hits.
   def cfg_draw_tabs
     ty = cfg_tab_y
     base = ty + CFG_TAB_H - 1
+    # The ground under the tabs is the panel's: draw_config_dialog has just
+    # filled it (draw_panel_frame), and this is drawn only from there.
     @gfx.draw_line(@cfg_x + 1, base, @cfg_x + CFG_W - 2, base, CFG_BORDER)
     @cfg_page_keys.each_with_index do |k, i|
       tx = @cfg_tab_x[i]
       tw = @cfg_tab_w[i]
       cur = (i == @cfg_page)
-      bg = cur ? CFG_SEL : CFG_BG
-      fg = cur ? cfg_sel_text : CFG_TEXT
-      @gfx.fill_rect(tx, ty + 1, tw, CFG_TAB_H - 2, bg)
-      @gfx.draw_rect(tx, ty + 1, tw, CFG_TAB_H - 1, CFG_BORDER)
-      @gfx.draw_line(tx + 1, base, tx + tw - 2, base, bg) if cur
+      top = cur ? ty : ty + 2
+      FmrbUI.draw_tab_shape(@gfx, tx, top, tw, base, cur, CFG_BG)
       label = FmrbI18n.t(k)
-      @gfx.draw_text(tx + 6, ty + 3, label, fg, bg, mixed: true)
+      @gfx.draw_text_mixed(tx + 6, top + 3, label, cur ? CFG_TEXT : CFG_BORDER)
       if cur && @cfg_selected < 0
-        @gfx.draw_line(tx + 6, ty + 11, tx + 5 + FmrbI18n.text_width(label), ty + 11, fg)
+        @gfx.draw_line(tx + 6, ty + 11, tx + 5 + FmrbI18n.text_width(label), ty + 11, CFG_SEL)
       end
     end
     nil
@@ -762,7 +764,7 @@ module ConfigDialogMixin
     @gfx.draw_text(cfg_value_x, y + 2, cfg_value_text(s), fg, bg, mixed: true)
   end
 
-  # The ink on the highlight (the tab shown, the row selected). The theme's
+  # The ink on the highlight (the row selected). The theme's
   # text colour wherever it reads there, which leaves light (black on pink)
   # and dark (white on grey) as they were. Where it does not -- cyberpunk's
   # green 0x1C on magenta 0xE3, about 2.3:1 -- the theme colour that stands
