@@ -232,8 +232,9 @@ class AppStoreApp < FmrbApp
     h = TAB_ROW_H - 4
     @gfx.fill_rect(x, y, PIC_BOX_W, h, theme_bg)
     return unless pic_box?
-    @gfx.draw_rect(x, y, PIC_BOX_W, h, theme_fg)
-    @gfx.draw_text(x + 3, y + 1, "Pictures", theme_fg, theme_bg)
+    # A button picture (FmrbGfx#draw_button) with the outline it had
+    @gfx.draw_button(x, y, PIC_BOX_W, h, "Pictures", theme_bg, theme_fg)
+    @gfx.draw_round_rect(x, y, PIC_BOX_W, h, FmrbGfx::CORNER_R, theme_fg)
   end
 
   # A click in the tab row right of the tabs: Reload or Pictures. True when

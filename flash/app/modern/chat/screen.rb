@@ -126,7 +126,7 @@ class ChatApp < FmrbApp
 
   def bar_button(id, x, label)
     w = text_px(label) + 10
-    @gfx.draw_rect(x, 1, w, TOP_H - 2, @bar_fg)
+    @gfx.draw_round_rect(x, 1, w, TOP_H - 2, FmrbGfx::CORNER_R, @bar_fg)
     @gfx.draw_text(x + 5, 2, label, @bar_fg)
     @hits.add(id, x, 0, w, TOP_H)
   end

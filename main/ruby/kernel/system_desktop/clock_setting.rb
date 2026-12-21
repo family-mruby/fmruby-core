@@ -124,14 +124,14 @@ module ClockSettingMixin
       i += 1
     end
 
-    # Up buttons
+    # Up buttons: button pictures (FmrbGfx#draw_button), the clicks are
+    # handle_clock_setting_click's
     fy += 12
     i = 0
     while i < nf
       lx = fx + i * (CLK_FIELD_W + 2)
       bg = (i == @clk_selected) ? CLK_HL : CLK_BTN_BG
-      @gfx.fill_rect(lx, fy, CLK_FIELD_W, CLK_FIELD_H, bg)
-      @gfx.draw_text(lx + 10, fy + 1, "+", FmrbConst::THEME_TEXT_LIGHT, bg)
+      @gfx.draw_button(lx, fy, CLK_FIELD_W, CLK_FIELD_H, "+", bg, FmrbConst::THEME_TEXT_LIGHT)
       i += 1
     end
 
@@ -155,8 +155,7 @@ module ClockSettingMixin
     while i < nf
       lx = fx + i * (CLK_FIELD_W + 2)
       bg = (i == @clk_selected) ? CLK_HL : CLK_BTN_BG
-      @gfx.fill_rect(lx, fy, CLK_FIELD_W, CLK_FIELD_H, bg)
-      @gfx.draw_text(lx + 10, fy + 1, "-", FmrbConst::THEME_TEXT_LIGHT, bg)
+      @gfx.draw_button(lx, fy, CLK_FIELD_W, CLK_FIELD_H, "-", bg, FmrbConst::THEME_TEXT_LIGHT)
       i += 1
     end
 

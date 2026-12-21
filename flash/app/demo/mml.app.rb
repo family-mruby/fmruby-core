@@ -316,7 +316,9 @@ class MmlDemoApp < FmrbApp
     while i < BTN_COUNT
       r = button_rect(i)
       @hits.add(i, r[0], r[1], r[2], r[3])
-      @gfx.fill_rect(r[0], r[1], r[2], r[3], lit?(i) ? COL_ON : COL_BTN)
+      # The corners of a button picture (FmrbGfx#draw_button); the label
+      # stays at the left, where the column of key letters lines up.
+      @gfx.fill_round_rect(r[0], r[1], r[2], r[3], FmrbGfx::CORNER_R, lit?(i) ? COL_ON : COL_BTN)
       @gfx.draw_text(r[0] + 6, r[1] + 4, label_for(i), FmrbGfx::WHITE)
       i += 1
     end

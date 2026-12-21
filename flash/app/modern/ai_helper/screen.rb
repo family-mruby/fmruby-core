@@ -293,7 +293,7 @@ class AiHelperApp < FmrbApp
     fill = on ? theme_accent : theme_bg
     fg = on ? theme_fg_light : (enabled ? theme_fg : theme_border)
     @gfx.draw_button(x, y, w, BTN_H, label, fill, fg)
-    @gfx.draw_rect(x, y, w, BTN_H, theme_border) unless on
+    @gfx.draw_round_rect(x, y, w, BTN_H, FmrbGfx::CORNER_R, theme_border) unless on
     @hits.add(id, x, y, w, BTN_H)
   end
 

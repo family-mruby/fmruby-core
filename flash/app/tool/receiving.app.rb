@@ -381,7 +381,7 @@ class ReceivingApp < FmrbApp
     @gfx.draw_text_mixed(x + 4, ry + 1, @gfx.fit_text(s, room, "..", nil, :default), hand ? theme_fg : theme_border)
     return unless hand
     bx = x + @list_w - DEL_W - 2
-    @gfx.draw_rect(bx, ry, DEL_W, ROW_H - 1, theme_border)
+    @gfx.draw_round_rect(bx, ry, DEL_W, ROW_H - 1, FmrbGfx::CORNER_R, theme_border)
     @gfx.draw_text_mixed(bx + 3, ry + 1, "x", theme_fg)
     @hits.add(:del, bx, ry, DEL_W, ROW_H - 1, name)
   end

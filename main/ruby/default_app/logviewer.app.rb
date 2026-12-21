@@ -275,14 +275,13 @@ class LogViewerApp < FmrbApp
   def draw_toolbar(x0, y0, w)
     @gfx.fill_rect(x0, y0, w, TOOLBAR_H, TOOLBAR_BG)
 
-    # Level button, then the wrap toggle beside it.
+    # Level button, then the wrap toggle beside it: button pictures
+    # (FmrbGfx#draw_button); the clicks are on_event's own.
     btn_x = x0 + 2
     btn_y = y0 + 1
-    @gfx.fill_rect(btn_x, btn_y, level_btn_w, 12, BUTTON_BG)
-    @gfx.draw_text(btn_x + 4, btn_y + 2, level_label, BUTTON_TEXT, BUTTON_BG)
+    @gfx.draw_button(btn_x, btn_y, level_btn_w, 12, level_label, BUTTON_BG, BUTTON_TEXT)
     wrap_x = btn_x + level_btn_w + 4
-    @gfx.fill_rect(wrap_x, btn_y, wrap_btn_w, 12, BUTTON_BG)
-    @gfx.draw_text(wrap_x + 4, btn_y + 2, wrap_label, BUTTON_TEXT, BUTTON_BG)
+    @gfx.draw_button(wrap_x, btn_y, wrap_btn_w, 12, wrap_label, BUTTON_BG, BUTTON_TEXT)
 
     # Auto-scroll indicator
     as_label = @auto_scroll ? "[AUTO]" : "[HOLD]"

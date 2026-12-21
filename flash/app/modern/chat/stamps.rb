@@ -398,10 +398,10 @@ class ChatApp < FmrbApp
       w = text_px(t) + 10
       break if x + w > @area_w - 4
       if i == @pick_tab
-        @gfx.fill_rect(x, @ans_y, w, TAB_H - 2, theme_accent)
+        @gfx.fill_round_rect(x, @ans_y, w, TAB_H - 2, FmrbGfx::CORNER_R, theme_accent)
         @gfx.draw_text(x + 5, @ans_y + 1, t, theme_fg_light)
       else
-        @gfx.draw_rect(x, @ans_y, w, TAB_H - 2, theme_border)
+        @gfx.draw_round_rect(x, @ans_y, w, TAB_H - 2, FmrbGfx::CORNER_R, theme_border)
         @gfx.draw_text(x + 5, @ans_y + 1, t, theme_fg)
       end
       @hits.add(:tab, x, @ans_y, w, TAB_H - 2, i)

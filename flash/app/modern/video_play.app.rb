@@ -128,13 +128,10 @@ class VideoPlayApp < FmrbApp
     4 + index * (BTN_W + 4)
   end
 
+  # The rounded button picture every app draws (FmrbGfx#draw_button). When
+  # the rate's label changes in place, the fill covers the old one.
   def draw_button(index, label)
-    x = button_x(index)
-    y = BTN_Y
-    @gfx.fill_rect(x, y, BTN_W, BTN_H, FmrbGfx::BLUE)
-    @gfx.draw_rect(x, y, BTN_W, BTN_H, theme_border)
-    lx = x + (BTN_W - label.length * 6) / 2
-    @gfx.draw_text(lx, y + 1, label, FmrbGfx::WHITE, FmrbGfx::BLUE)
+    @gfx.draw_button(button_x(index), BTN_Y, BTN_W, BTN_H, label, FmrbGfx::BLUE, FmrbGfx::WHITE)
   end
 
   # One status line under the buttons. Kept outside the picture rect so the
@@ -167,6 +164,7 @@ class VideoPlayApp < FmrbApp
       # on picoruby matching Ruby.
       @rate_index = (@rate_index + step + RATES.length) % RATES.length
       draw_button(BTN_RATE, "#{fps}fps")
+      @gfx.present
       # The rate is fixed when the file is opened, so reopen to apply it.
       open_video(@path) if @video
       return

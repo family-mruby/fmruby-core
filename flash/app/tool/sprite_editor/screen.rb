@@ -326,7 +326,7 @@ class SpriteEditorApp < FmrbApp
       fg = on ? theme_fg_light : theme_fg
       y = tool_y(i)
       @gfx.draw_button(2, y, TOOL_W - 2, BTN_H, @w[id], fill, fg)
-      @gfx.draw_rect(2, y, TOOL_W - 2, BTN_H, theme_border) unless on
+      @gfx.draw_round_rect(2, y, TOOL_W - 2, BTN_H, FmrbGfx::CORNER_R, theme_border) unless on
       i += 1
     end
   end
@@ -666,7 +666,7 @@ class SpriteEditorApp < FmrbApp
     fill = main ? theme_accent : theme_bg
     fg = main ? theme_fg_light : theme_fg
     @gfx.draw_button(x, y, w, 16, label, fill, fg)
-    @gfx.draw_rect(x, y, w, 16, theme_border) unless main
+    @gfx.draw_round_rect(x, y, w, 16, FmrbGfx::CORNER_R, theme_border) unless main
     @dhits.add(id, x, y, w, 16)
   end
 end
