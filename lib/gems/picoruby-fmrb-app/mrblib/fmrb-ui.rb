@@ -1528,15 +1528,18 @@ class FmrbUI
 
   # Escape gives the focus back to nobody; Enter reports the field, Left
   # and Right the tabs when they moved. The scancode, not the keycode,
-  # names the key: the keycode differs between platforms.
+  # names the key: the keycode differs between platforms. Escape comes as
+  # its scancode: the keymap gives it no character (0), so the character
+  # 27 alone never matched on a board or in the sim.
   private def type_into_focus(ev)
     code = ev[:character].to_i
-    if code == TextField::ESCAPE
+    sc = ev[:scancode].to_i
+    if code == TextField::ESCAPE || sc == FmrbConst::KEY_ESC
       set_focus(nil)
       return nil
     end
     w = @focus
-    return nil unless w.type_key(code, ev[:scancode].to_i)
+    return nil unless w.type_key(code, sc)
     w.id
   end
 

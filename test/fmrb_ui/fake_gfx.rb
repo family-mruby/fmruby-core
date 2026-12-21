@@ -12,9 +12,11 @@ module FmrbConst
   THEME_HIGHLIGHT = 0xEE
   THEME_BORDER    = 0x60
   THEME_BUTTON    = 0x60
-  # The keys the tabs move on (USB HID usage IDs, as the firmware's)
+  # The keys the tabs move on, and Escape (USB HID usage IDs, as the
+  # firmware's)
   KEY_RIGHT = 79
   KEY_LEFT  = 80
+  KEY_ESC   = 0x29
 end
 
 # Records what was drawn instead of drawing it, and reproduces FmrbGfx's text
