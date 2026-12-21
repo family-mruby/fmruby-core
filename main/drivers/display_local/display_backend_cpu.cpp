@@ -63,6 +63,17 @@ static void cpu_present(LGFX_Sprite *fb, size_t fb_size)
     const int fb_w = fb->width();
     const int fb_h = fb->height();
     const int scale = display_scale_for(lcd->width(), lcd->height(), fb_w, fb_h);
+#if defined(FMRB_HW_STOPWATCH)
+    /* The StopWatch's AMOLED garbles a window that starts at an odd
+     * coordinate, and pushRotateZoom sends a frame line by line. A frame of
+     * the panel's size goes on as one window from (0, 0) instead. */
+    if (scale == 1 && fb_w == lcd->width() && fb_h == lcd->height()) {
+        fb->pushSprite(lcd, 0, 0);
+        s_last_fb_w = fb_w;
+        s_last_fb_h = fb_h;
+        return;
+    }
+#endif
     int scaled_w = fb_w * scale;
     int scaled_h = fb_h * scale;
     int center_x = (lcd->width()  - scaled_w) / 2 + scaled_w / 2;

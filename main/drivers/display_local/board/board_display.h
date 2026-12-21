@@ -18,6 +18,9 @@
 //   board/sticks3/  M5Stack StickS3: 135x240 SPI panel (ST7789P3) used
 //                   landscape, PWM backlight, the M5PM1 power manager
 //                   switching the panel's rail on the system I2C bus
+//   board/stopwatch/ M5Stack StopWatch: 466x466 round AMOLED (CO5300) on quad
+//                   SPI through a PSRAM frame buffer, powered and reset
+//                   through the M5IOE1 expander, the M5PM1 power manager
 //   board/none/     no panel at all (the browser build): the canvases and the
 //                   compositor run, nothing is put on glass
 //

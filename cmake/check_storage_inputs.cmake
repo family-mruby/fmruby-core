@@ -22,7 +22,7 @@
 #   ETC_DIR         where rake build:esp32 staged the generated /etc
 #                   (<build>/fmrb_etc)
 #   IDF_TARGET      esp32s3 / esp32p4
-#   FMRB_HW_TARGET  NARYAv3 / TAB5 / NARYAv4 / COREP4X / ATOM_DISPLAY / ATOMS3R / STICKS3
+#   FMRB_HW_TARGET  NARYAv3 / TAB5 / NARYAv4 / COREP4X / ATOM_DISPLAY / ATOMS3R / STICKS3 / STOPWATCH
 
 if(NOT ETC_DIR)
     message(FATAL_ERROR "check_storage_inputs: ETC_DIR is not given")
@@ -47,6 +47,8 @@ elseif(FMRB_HW_TARGET STREQUAL "ATOMS3R")
     set(EXPECTED "${SRC_DIR}/config/boards/atoms3r/system_conf.toml")
 elseif(FMRB_HW_TARGET STREQUAL "STICKS3")
     set(EXPECTED "${SRC_DIR}/config/boards/sticks3/system_conf.toml")
+elseif(FMRB_HW_TARGET STREQUAL "STOPWATCH")
+    set(EXPECTED "${SRC_DIR}/config/boards/stopwatch/system_conf.toml")
 else()
     set(EXPECTED "${SRC_DIR}/config/boards/naryav3/system_conf.toml")
 endif()

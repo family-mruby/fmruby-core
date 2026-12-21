@@ -85,7 +85,7 @@ module Regress
   # The Modern boards (Rakefile MODERN_BUILD_DEFAULTS).
   SPINEL_DESKTOP = { "FMRB_APP_ENGINE_DESKTOP" => "spinel" }.freeze
 
-  # The AtomS3R and StickS3 (Rakefile MINI_BUILD_DEFAULTS).
+  # The AtomS3R, StickS3 and StopWatch (Rakefile MINI_BUILD_DEFAULTS).
   MINI_BUILD = {
     "FMRB_APP_ENGINE_EDITOR" => "mruby",
     "FMRB_FFT_SPINEL" => "0",
@@ -181,6 +181,11 @@ module Regress
     Target.new(name: "atoms3r", family: "mini", screen: [128, 128], hires: nil, margin: [0, 0], app: [128, 128],
                font_ja: false, conf: "boards/atoms3r/system_conf.toml", exclude: "boards/atoms3r/storage_exclude.txt",
                firmware: "ATOMS3R", build: MINI_BUILD,
-               serial: { usb: "303a:1001", chip: "esp32s3", reset: "open", baud: 115_200, flash_baud: 115_200 })
+               serial: { usb: "303a:1001", chip: "esp32s3", reset: "open", baud: 115_200, flash_baud: 115_200 }),
+    # M5Stack StopWatch: a round 466x466 AMOLED (doc/stopwatch_timer/).
+    Target.new(name: "stopwatch", family: "mini", screen: [466, 466], hires: nil, margin: [0, 0], app: [466, 466],
+               font_ja: false, conf: "boards/stopwatch/system_conf.toml", exclude: "boards/stopwatch/storage_exclude.txt",
+               firmware: "STOPWATCH", build: MINI_BUILD.merge("FMRB_IMU" => "1"),
+               serial: { usb: "303a:1001", chip: "esp32s3", reset: "open", baud: 115_200, flash_baud: 460_800 })
   ].freeze
 end

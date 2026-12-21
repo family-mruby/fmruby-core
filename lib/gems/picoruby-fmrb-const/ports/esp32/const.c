@@ -393,6 +393,8 @@ void mrb_picoruby_fmrb_const_init_impl(mrb_state *mrb)
     mrb_define_const(mrb, const_module, "BOARD", mrb_str_new_cstr(mrb, "atoms3r"));
 #elif defined(FMRB_HW_STICKS3)
     mrb_define_const(mrb, const_module, "BOARD", mrb_str_new_cstr(mrb, "sticks3"));
+#elif defined(FMRB_HW_STOPWATCH)
+    mrb_define_const(mrb, const_module, "BOARD", mrb_str_new_cstr(mrb, "stopwatch"));
 #else
     mrb_define_const(mrb, const_module, "BOARD", mrb_str_new_cstr(mrb, "narya_v3"));
 #endif

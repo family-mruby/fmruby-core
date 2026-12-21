@@ -273,14 +273,19 @@ static void decide_setup_mode(const toml_table_t *conf)
     g_setup_reason = FMRB_SETUP_NONE;
     if (!g_setup_capable) return;
     bool button = setup_button_held();
-    bool wifi = wifi_settings_exist();
+    // A board that never starts WiFi (wifi_auto_start = false, the
+    // StopWatch) has no use for WiFi settings, so their absence is not a
+    // reason: only the button is. The other boards start WiFi and keep the
+    // rule as it was.
+    bool wifi = !g_system_config.wifi_auto_start || wifi_settings_exist();
     fmrb_setup_reason_t reason = fmrb_setup_mode_reason(true, wifi, button);
     g_setup_reason = (uint8_t)reason;
     if (reason != FMRB_SETUP_NONE) {
         g_system_config.boot_mode = FMRB_BOOT_MODE_SETUP;
         FMRB_LOGI(TAG, "setup mode: %s", fmrb_setup_reason_text(reason));
     } else {
-        FMRB_LOGI(TAG, "setup mode: not entered (WiFi settings present, button up)");
+        FMRB_LOGI(TAG, "setup mode: not entered (%s, button up)",
+                  g_system_config.wifi_auto_start ? "WiFi settings present" : "WiFi off");
     }
 }
 
@@ -1396,6 +1401,18 @@ void fmrb_kernel_fullscreen_size(uint16_t *width, uint16_t *height)
 #define HALT_BG      0x80   // RGB332 dark red
 #define HALT_FG      0xFF
 #define SETUP_BG     0x02   // RGB332 dark blue
+#if defined(FMRB_HW_STOPWATCH)
+// The round 466x466 AMOLED: the corners are not on the glass and the 6x8
+// font is under a millimetre tall, so the text is doubled and kept in the
+// square inside the circle.
+#define SCREEN_TEXT_SCALE 2
+#define SCREEN_INSET_X    93
+#define SCREEN_INSET_Y    100
+#else
+#define SCREEN_TEXT_SCALE 1
+#define SCREEN_INSET_X    HALT_MARGIN
+#define SCREEN_INSET_Y    HALT_MARGIN
+#endif
 
 // The halt canvas while one is up (0 = none). Only the kernel task touches it.
 // External RAM, like the startup_app path: internal RAM is the scarce one.
@@ -1421,13 +1438,17 @@ static fmrb_err_t show_screen(const char *text, uint8_t bg)
     fmrb_gfx_cmd_clear(&cmd, canvas, bg);
     fmrb_gfx_submit_unmetered(&cmd);
 
-    int cols = (w - 2 * HALT_MARGIN) / HALT_CHAR_W;
+    if (SCREEN_TEXT_SCALE != 1) {
+        fmrb_gfx_cmd_text_size(&cmd, canvas, SCREEN_TEXT_SCALE);
+        fmrb_gfx_submit_unmetered(&cmd);
+    }
+    int cols = (w - 2 * SCREEN_INSET_X) / (HALT_CHAR_W * SCREEN_TEXT_SCALE);
     if (cols < 1) cols = 1;
     if (cols > 79) cols = 79;
     char line[80];
-    int y = HALT_MARGIN;
+    int y = SCREEN_INSET_Y;
     const char *p = text;
-    while (*p && y + 8 <= h) {
+    while (*p && y + 8 * SCREEN_TEXT_SCALE <= h - (SCREEN_INSET_Y - HALT_MARGIN)) {
         int n = 0;
         while (p[n] && p[n] != '\n' && n < cols) n++;
         // Break at the last space when the line is full and the word goes on.
@@ -1438,10 +1459,10 @@ static fmrb_err_t show_screen(const char *text, uint8_t bg)
         }
         memcpy(line, p, (size_t)n);
         line[n] = '\0';
-        fmrb_gfx_cmd_text(&cmd, canvas, HALT_MARGIN, (int16_t)y, line,
+        fmrb_gfx_cmd_text(&cmd, canvas, SCREEN_INSET_X, (int16_t)y, line,
                           HALT_FG, bg, false, FMRB_FONT_SIZE_SMALL, 0);
         fmrb_gfx_submit_unmetered(&cmd);
-        y += HALT_LINE_H;
+        y += HALT_LINE_H * SCREEN_TEXT_SCALE;
         p += n;
         if (*p == '\n' || *p == ' ') p++;
     }

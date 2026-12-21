@@ -259,6 +259,10 @@ namespace :build do
       # (which name config/boards/atoms3r/partitions.csv).
       'STICKS3'      => { chip: 'esp32s3', sdkconfig: 'config/boards/atoms3r/sdkconfig.defaults',
                           system_conf: 'config/boards/sticks3/system_conf.toml' },
+      # M5Stack StopWatch (ESP32-S3, 16MB flash): the same shape with a round
+      # 466x466 AMOLED (doc/stopwatch_timer/). Its own partitions.
+      'STOPWATCH'    => { chip: 'esp32s3', sdkconfig: 'config/boards/stopwatch/sdkconfig.defaults',
+                          system_conf: 'config/boards/stopwatch/system_conf.toml' },
     }
     default_sdkconfig = 'config/boards/naryav3/sdkconfig.defaults'
     default_system_conf = 'config/boards/naryav3/system_conf.toml'

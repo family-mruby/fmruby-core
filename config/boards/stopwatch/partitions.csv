@@ -1,0 +1,15 @@
+# M5Stack StopWatch (ESP32-S3R8) - 16MB flash (doc/stopwatch_timer/)
+#
+# The same layout as the AtomS3R and the StickS3 (an app partition and a
+# littlefs storage, no font partition: the mini boards are built without the
+# Japanese fonts), with the space of the larger flash split in two halves:
+# factory 8M (0x10000 to 0x800000), storage 8M (0x800000 to the end of the
+# flash). /home gets several MB.
+#
+# A partition-table change cannot ship as an app-only update: it needs a full
+# flash (bootloader + table + app + storage), which erases /home.
+# Name,   Type, SubType,  Offset,  Size, Flags
+nvs,      data, nvs,      0x9000,  24K,
+phy_init, data, phy,             ,  4K,
+factory,  app,  factory,  0x10000, 0x7F0000,
+storage,  data, littlefs, 0x800000, 0x800000,

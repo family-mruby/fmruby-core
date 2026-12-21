@@ -3653,7 +3653,17 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
 
     // --- Output level (no-op stubs for API completeness) ---
 
+#if defined(FMRB_HW_STOPWATCH)
+    // The StopWatch's AMOLED has no video signal to scale: the level (0-255)
+    // is the panel's brightness, for the timer's dimming
+    // (doc/stopwatch_timer/). The other local-display boards keep the stub.
     case FMRB_LINK_GFX_SET_OUTPUT_LEVEL:
+        if (size < 1) break;
+        if (g_lcd_ready) lcd().setBrightness(data[0]);
+        return 0;
+#else
+    case FMRB_LINK_GFX_SET_OUTPUT_LEVEL:
+#endif
     case FMRB_LINK_GFX_SET_CHROMA_LEVEL:
     case FMRB_LINK_GFX_SET_COMPOSITE_REGIONS:
     case FMRB_LINK_GFX_DRAW_CHAR:

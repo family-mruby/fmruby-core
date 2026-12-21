@@ -44,6 +44,8 @@ DOTENV_KEYS = FmrbBuildEnv.load!(__dir__)
 #   (FMRB_EDITOR=0, doc/api_fixes/report/f8.md).
 #   STICKS3: the same chip, partitions and role as the AtomS3R, so the same
 #   defaults, plus its six-axis sensor (the BMI270 driver, FMRB_IMU).
+#   STOPWATCH: the StickS3's defaults (it has a BMI270 too); its 16 MB flash
+#   has room, but the board runs one app and needs nothing more.
 #   NARYAv3: Asterism is in, so a Retro board can send and receive a movable
 #   app (doc/checkpoint/report/f6_s3.md). It costs about 259 KB of flash.
 #   Its TLS path links mbedTLS's PSA core (692 B of .bss), which
@@ -72,6 +74,7 @@ MODERN_BUILD_DEFAULTS = { "FMRB_APP_ENGINE_DESKTOP" => "spinel" }.freeze
 BOARD_BUILD_DEFAULTS = {
   "ATOMS3R" => MINI_BUILD_DEFAULTS,
   "STICKS3" => MINI_BUILD_DEFAULTS.merge("FMRB_IMU" => "1").freeze,
+  "STOPWATCH" => MINI_BUILD_DEFAULTS.merge("FMRB_IMU" => "1").freeze,
   "NARYAv3" => { "FMRB_ASTERISM" => "1", "FMRB_APP_ENGINE_DESKTOP" => "spinel" }.freeze,
   "TAB5" => MODERN_BUILD_DEFAULTS,
   "NARYAv4" => MODERN_BUILD_DEFAULTS,

@@ -48,11 +48,21 @@ static const char *TAG = "pin_manager";
 #define RESERVED_SDMMC 0ULL
 #endif
 
+// A quad-SPI panel's three more data lines and its tearing-effect line
+// (FMRB_PIN_LCD_SPI_MOSI is data line 0).
+#ifdef FMRB_PIN_LCD_QSPI_D1
+#define RESERVED_LCD_QSPI \
+    (PIN_BIT(FMRB_PIN_LCD_QSPI_D1) | PIN_BIT(FMRB_PIN_LCD_QSPI_D2) | \
+     PIN_BIT(FMRB_PIN_LCD_QSPI_D3) | PIN_BIT(FMRB_PIN_LCD_TE))
+#else
+#define RESERVED_LCD_QSPI 0ULL
+#endif
+
 #ifdef FMRB_PIN_LCD_SPI_MOSI
 #define RESERVED_LCD_SPI \
     (PIN_BIT(FMRB_PIN_LCD_SPI_MOSI) | PIN_BIT(FMRB_PIN_LCD_SPI_SCLK) | \
      PIN_BIT(FMRB_PIN_LCD_SPI_CS) | PIN_BIT(FMRB_PIN_LCD_SPI_DC) | \
-     PIN_BIT(FMRB_PIN_LCD_SPI_RST))
+     PIN_BIT(FMRB_PIN_LCD_SPI_RST) | RESERVED_LCD_QSPI)
 #else
 #define RESERVED_LCD_SPI 0ULL
 #endif
@@ -262,6 +272,12 @@ void fmrb_pin_manager_init(void)
     register_system_pin(FMRB_PIN_LCD_SPI_DC);
     register_system_pin(FMRB_PIN_LCD_SPI_RST);
 #endif
+#ifdef FMRB_PIN_LCD_QSPI_D1
+    register_system_pin(FMRB_PIN_LCD_QSPI_D1);
+    register_system_pin(FMRB_PIN_LCD_QSPI_D2);
+    register_system_pin(FMRB_PIN_LCD_QSPI_D3);
+    register_system_pin(FMRB_PIN_LCD_TE);
+#endif
 
     // I2C pins: not system-reserved. Acquired dynamically via hw_proxy I2C init.
     // Kernel acquires first (e.g., for RTC), preventing user apps from conflicting.
@@ -398,7 +414,7 @@ fmrb_pin_status_t fmrb_pin_manager_get_app_status(int pin)
 #if defined(CONFIG_IDF_TARGET_ESP32P4)
 #define UART_UNIT_COUNT   5
 #define UART_APP_UNITS    0x1Eu  // 1, 2, 3, 4
-#elif defined(FMRB_HW_ATOMS3R) || defined(FMRB_HW_STICKS3)
+#elif defined(FMRB_HW_ATOMS3R) || defined(FMRB_HW_STICKS3) || defined(FMRB_HW_STOPWATCH)
 #define UART_UNIT_COUNT   3
 #define UART_APP_UNITS    0x06u  // 1, 2
 #else
