@@ -467,6 +467,93 @@ class FmrbGfx
   %a{fmrb.ruby}
   def draw_lines_raw: (bin coords, bin colors) -> Integer
 
+  # 3D の形を置いて線で描く <<en>> Draw a 3D shape's lines, placed and turned
+  #
+  # mesh (FmrbGfx::Mesh) を (x, y, z) に置き、yaw・pitch・roll で回し、scale
+  # (256 で 1 倍) で大きさを変えて、cam (FmrbGfx::Camera3D) から見た線を
+  # 描く。返り値は描いた線の数。計算は本体の C の整数で、どの機種でも同じ
+  # 線になる。
+  #
+  # - 角度は 1 周 1024 (256 で 90 度)。回す順は roll・pitch・yaw
+  # - 手前の面 (near) をまたぐ線はそこで切り、奥の面 (far) の先も切る
+  # - 描く区画の外にある線は送らない (数に入らない)
+  # - color を渡すと、その回だけ全部の線をその色にする (光る・点滅)
+  # - Float を渡すと整数に丸める。scale の Float は倍率 (1.5 → 384)
+  # ```ruby
+  # n = @gfx.draw_mesh(@cube, @cam,
+  #   0, 0, 300, yaw: @t, scale: 512)
+  # ```
+  # <<en>>
+  # Puts mesh (FmrbGfx::Mesh) at (x, y, z), turned by yaw, pitch and roll and
+  # sized by scale (256 is 1x), and draws its lines as cam
+  # (FmrbGfx::Camera3D) sees them. Returns how many lines it drew. The
+  # calculation is the firmware's integer C: the same lines on every
+  # machine.
+  #
+  # - An angle is 1024 a turn (256 is 90 degrees); the turns are roll,
+  #   then pitch, then yaw
+  # - A line across the near plane is cut there, and past the far plane too
+  # - Lines off the area being drawn are not sent (nor counted)
+  # - color draws every line in that color this once (a flash, a blink)
+  # - A Float is rounded to an integer; a Float scale is a factor (1.5 is
+  #   384)
+  # ```ruby
+  # n = @gfx.draw_mesh(@cube, @cam,
+  #   0, 0, 300, yaw: @t, scale: 512)
+  # ```
+  %a{fmrb.internal}
+  def draw_mesh: (FmrbGfx::Mesh mesh, FmrbGfx::Camera3D cam, Integer x, Integer y, Integer z, ?yaw: Integer, ?pitch: Integer, ?roll: Integer, ?scale: Integer, ?color: Integer?) -> Integer
+
+  # 3D の線をまとめて描く <<en>> Draw many 3D lines in one call
+  #
+  # coords は `[x0, y0, z0, x1, y1, z1, ...]` (線 1 本に 6 つ)。地面の
+  # 格子や弾の軌跡のような、形にしない線に。color は 1 つか線ごとの配列。
+  # 切り方と返り値は draw_mesh と同じ。本数の上限は
+  # FmrbGfx.draw_lines_max。数が 6 の倍数でない・色の数が合わない・
+  # 上限を超えたときは ArgumentError。
+  # ```ruby
+  # @gfx.draw_lines3d(
+  #   [-100, 0, 50, 100, 0, 50], @cam,
+  #   FmrbGfx::GREEN)
+  # ```
+  # <<en>>
+  # coords is `[x0, y0, z0, x1, y1, z1, ...]` (six a line): ground grids,
+  # shot trails and other lines that are no shape. color is one color or an
+  # Array with one a line. Cut and counted as draw_mesh does. The most lines
+  # is FmrbGfx.draw_lines_max. A length that is not 6 a line, a color count
+  # that is not the line count, or too many lines raise ArgumentError.
+  # ```ruby
+  # @gfx.draw_lines3d(
+  #   [-100, 0, 50, 100, 0, 50], @cam,
+  #   FmrbGfx::GREEN)
+  # ```
+  %a{fmrb.internal}
+  def draw_lines3d: (Array[Integer] coords, FmrbGfx::Camera3D cam, (Integer | Array[Integer]) colors) -> Integer
+
+  # draw_mesh の中身 (詰めた数のまま渡す) <<en>> What draw_mesh sends, its numbers packed
+  #
+  # cam は int32 を 11 (x y z yaw pitch roll focal cx cy near far)、points は
+  # 点ごとに int32 を 3、edges は線ごとに uint16 を 2、colors は 1 バイトか
+  # 線ごとに 1 バイト、pose は int32 を 8 (x y z yaw pitch roll scale color。
+  # color は -1 で形の色)。どれもリトルエンディアン。ふつうは draw_mesh を使う。
+  # <<en>>
+  # cam is 11 int32 (x y z yaw pitch roll focal cx cy near far), points 3
+  # int32 a point, edges 2 uint16 a line, colors one byte or one a line, pose
+  # 8 int32 (x y z yaw pitch roll scale color; color -1 for the shape's).
+  # All little-endian. Use draw_mesh.
+  %a{fmrb.ruby}
+  def draw_mesh_raw: (bin cam, bin points, bin edges, bin colors, bin pose) -> Integer
+
+  # draw_lines3d の中身 (詰めた数のまま渡す) <<en>> What draw_lines3d sends, its numbers packed
+  #
+  # cam は draw_mesh_raw と同じ、coords は線ごとに int32 を 6、colors は
+  # 1 バイトか線ごとに 1 バイト。ふつうは draw_lines3d を使う。
+  # <<en>>
+  # cam as for draw_mesh_raw, coords 6 int32 a line, colors one byte or one
+  # a line. Use draw_lines3d.
+  %a{fmrb.ruby}
+  def draw_lines3d_raw: (bin cam, bin coords, bin colors) -> Integer
+
   # 太さのある線を引く <<en>> Draw a line with a thickness
   #
   # 描画側に太い線の命令が無いので、1 画素の線を thickness 本だけずらして
@@ -2167,6 +2254,16 @@ def transfer_file_raw: (String path, String dest) -> bool
   %a{fmrb.ruby}
   def self.draw_lines_max: () -> Integer
 
+  # 3D の点の画面の位置 (詰めた数のまま) <<en>> Where a 3D point is on the screen, packed
+  #
+  # cam は draw_mesh_raw と同じ。int32 の sx・sy (8 バイト) か、手前の面より
+  # 手前なら nil。ふつうは FmrbGfx::Camera3D#project を使う。
+  # <<en>>
+  # cam as for draw_mesh_raw. Two int32, sx and sy (8 bytes), or nil before
+  # the near plane. Use FmrbGfx::Camera3D#project.
+  %a{fmrb.ruby}
+  def self.project3d_raw: (bin cam, Integer x, Integer y, Integer z) -> bin?
+
   # 動画を流す・止める <<en>> Play, pause, stop or rewind the video
   #
   # 流せる動画は 1 つ。video_open で開いた動画を操作して、そのあとのようすを返す (返事が無ければ
@@ -2220,6 +2317,282 @@ def transfer_file_raw: (String path, String dest) -> bool
   # ```
   %a{fmrb.internal}
   def self.hsv_to_rgb: (Integer h, Integer s, Integer v) -> Array
+end
+
+# 3D の形 (点と線の表) <<en>> A 3D shape: its points and the lines between them
+#
+# 作るときに一度だけ数を確かめて、本体の C の配列の形 (アプリの VM の中)
+# に写す。毎こま作り直さない。描くのは FmrbGfx#draw_mesh。
+# <<en>>
+# Checked once when made and copied into the packed form the firmware's C
+# reads (in the app's VM). Make it once, not every frame. Drawn with
+# FmrbGfx#draw_mesh.
+class FmrbGfx::Mesh
+  # 点と線から形を作る <<en>> Make a shape from points and lines
+  #
+  # points は `[x, y, z, ...]` の整数 (点 1 つに 3 つ)、edges は
+  # `[a, b, ...]` の点の番号の組 (線 1 本に 2 つ)。color は 1 つ (省略すると
+  # 白) か、線ごとの配列。点の数と線の数の上限は FmrbGfx.draw_lines_max。
+  # 数が合わない・番号が点の外・上限を超えたときは ArgumentError。
+  # Float は整数に丸める。
+  # ```ruby
+  # sq = FmrbGfx::Mesh.new(
+  #   [0, 0, 0, 40, 0, 0, 40, 40, 0],
+  #   [0, 1, 1, 2, 2, 0], FmrbGfx::RED)
+  # ```
+  # <<en>>
+  # points is `[x, y, z, ...]` (three a point), edges `[a, b, ...]` (two
+  # point numbers a line). color is one color (white when left out) or an
+  # Array with one a line. The most points and lines are
+  # FmrbGfx.draw_lines_max. Counts that do not match, a number past the
+  # points, or too many raise ArgumentError. A Float is rounded.
+  # ```ruby
+  # sq = FmrbGfx::Mesh.new(
+  #   [0, 0, 0, 40, 0, 0, 40, 40, 0],
+  #   [0, 1, 1, 2, 2, 0], FmrbGfx::RED)
+  # ```
+  def self.new: (Array[Integer] points, Array[Integer] edges, ?(Integer | Array[Integer])? color) -> FmrbGfx::Mesh
+
+  # 点の数 <<en>> How many points
+  #
+  # ```ruby
+  # sq.point_count  #=> 3
+  # ```
+  def point_count: () -> Integer
+
+  # 線の数 <<en>> How many lines
+  #
+  # ```ruby
+  # sq.line_count  #=> 3
+  # ```
+  def line_count: () -> Integer
+end
+
+# 3D を見るカメラ <<en>> The camera a 3D scene is seen from
+#
+# カメラは +z の向きを見る (x が右、y が上)。点 (x, y, z) は
+# `(cx + x * focal / z, cy - y * focal / z)` に映る (カメラから見た座標で)。
+# 角度は 1 周 1024 で、回す順は roll・pitch・yaw。値は全部整数 (Float は
+# 丸める)。FmrbGfx#draw_mesh・FmrbGfx#draw_lines3d に渡す。
+# <<en>>
+# The camera looks down +z, x to the right and y up; a point (x, y, z), as
+# the camera sees it, is at `(cx + x * focal / z, cy - y * focal / z)`.
+# Angles are 1024 a turn, turned roll, then pitch, then yaw. Every value is
+# an integer (a Float is rounded). Give it to FmrbGfx#draw_mesh and
+# FmrbGfx#draw_lines3d.
+class FmrbGfx::Camera3D
+  # カメラを作る <<en>> Make a camera
+  #
+  # 省略すると位置と向きは 0、focal 256、cx・cy 0、near 10、far 0 (奥の面
+  # 無し)。cx・cy は描く区画の中心にする。
+  # ```ruby
+  # @cam = FmrbGfx::Camera3D.new(
+  #   focal: 220, cx: 213, cy: 96,
+  #   near: 12, far: 2000)
+  # ```
+  # <<en>>
+  # Left out, the place and the angles are 0, focal 256, cx and cy 0, near
+  # 10 and far 0 (no far plane). Set cx and cy to the middle of the area.
+  # ```ruby
+  # @cam = FmrbGfx::Camera3D.new(
+  #   focal: 220, cx: 213, cy: 96,
+  #   near: 12, far: 2000)
+  # ```
+  def self.new: (?x: Integer, ?y: Integer, ?z: Integer, ?yaw: Integer, ?pitch: Integer, ?roll: Integer, ?focal: Integer, ?cx: Integer, ?cy: Integer, ?near: Integer, ?far: Integer) -> FmrbGfx::Camera3D
+
+  # 位置を移す <<en>> Move the camera
+  #
+  # ```ruby
+  # @cam.move_to(0, 40, -100)
+  # ```
+  def move_to: (Integer x, Integer y, Integer z) -> FmrbGfx::Camera3D
+
+  # 向きを変える <<en>> Turn the camera
+  #
+  # ```ruby
+  # @cam.turn_to(@yaw, 0, 0)
+  # ```
+  def turn_to: (Integer yaw, Integer pitch, Integer roll) -> FmrbGfx::Camera3D
+
+  # 3D の点の画面の位置 <<en>> Where a 3D point is on the screen
+  #
+  # `[sx, sy]` を返す。手前の面より手前 (カメラの後ろを含む) なら nil。
+  # 描かない (当たり判定・文字の位置に)。draw_mesh と同じ計算。
+  # ```ruby
+  # pos = @cam.project(0, 0, 300)
+  # @gfx.draw_text(pos[0], pos[1],
+  #   "A", FmrbGfx::WHITE) if pos
+  # ```
+  # <<en>>
+  # Returns `[sx, sy]`, or nil before the near plane (behind the camera
+  # too). Draws nothing (hit tests, labels). The same calculation as
+  # draw_mesh.
+  # ```ruby
+  # pos = @cam.project(0, 0, 300)
+  # @gfx.draw_text(pos[0], pos[1],
+  #   "A", FmrbGfx::WHITE) if pos
+  # ```
+  def project: (Integer x, Integer y, Integer z) -> [Integer, Integer]?
+
+  # カメラの位置 x <<en>> The camera's x
+  #
+  # ```ruby
+  # @cam.x
+  # ```
+  def x: () -> Integer
+
+  # x を変える <<en>> Set x
+  #
+  # ```ruby
+  # @cam.x = 10
+  # ```
+  def x=: (Integer v) -> Integer
+
+  # カメラの位置 y (上が +) <<en>> The camera's y (up is +)
+  #
+  # ```ruby
+  # @cam.y
+  # ```
+  def y: () -> Integer
+
+  # y を変える <<en>> Set y
+  #
+  # ```ruby
+  # @cam.y = 10
+  # ```
+  def y=: (Integer v) -> Integer
+
+  # カメラの位置 z (見る向きが +) <<en>> The camera's z (it looks down +z)
+  #
+  # ```ruby
+  # @cam.z
+  # ```
+  def z: () -> Integer
+
+  # z を変える <<en>> Set z
+  #
+  # ```ruby
+  # @cam.z = 10
+  # ```
+  def z=: (Integer v) -> Integer
+
+  # 左右の向き (1 周 1024、+ で右) <<en>> Turn left or right (1024 a turn, + is right)
+  #
+  # ```ruby
+  # @cam.yaw
+  # ```
+  def yaw: () -> Integer
+
+  # yaw を変える <<en>> Set yaw
+  #
+  # ```ruby
+  # @cam.yaw = 10
+  # ```
+  def yaw=: (Integer v) -> Integer
+
+  # 上下の向き (1 周 1024、+ で上) <<en>> Turn up or down (1024 a turn, + is up)
+  #
+  # ```ruby
+  # @cam.pitch
+  # ```
+  def pitch: () -> Integer
+
+  # pitch を変える <<en>> Set pitch
+  #
+  # ```ruby
+  # @cam.pitch = 10
+  # ```
+  def pitch=: (Integer v) -> Integer
+
+  # 傾き (1 周 1024) <<en>> The tilt (1024 a turn)
+  #
+  # + でカメラが左に傾く (映る景色は右回りに回る)。
+  # ```ruby
+  # @cam.roll
+  # ```
+  # <<en>>
+  # + tilts the camera to the left (the scene turns clockwise on the screen).
+  # ```ruby
+  # @cam.roll
+  # ```
+  def roll: () -> Integer
+
+  # roll を変える <<en>> Set roll
+  #
+  # ```ruby
+  # @cam.roll = 10
+  # ```
+  def roll=: (Integer v) -> Integer
+
+  # 焦点距離 (大きいほど望遠) <<en>> The focal length (larger zooms in)
+  #
+  # ```ruby
+  # @cam.focal
+  # ```
+  def focal: () -> Integer
+
+  # focal を変える <<en>> Set focal
+  #
+  # ```ruby
+  # @cam.focal = 10
+  # ```
+  def focal=: (Integer v) -> Integer
+
+  # 画面の中心 x <<en>> The screen center's x
+  #
+  # ```ruby
+  # @cam.cx
+  # ```
+  def cx: () -> Integer
+
+  # cx を変える <<en>> Set cx
+  #
+  # ```ruby
+  # @cam.cx = 10
+  # ```
+  def cx=: (Integer v) -> Integer
+
+  # 画面の中心 y <<en>> The screen center's y
+  #
+  # ```ruby
+  # @cam.cy
+  # ```
+  def cy: () -> Integer
+
+  # cy を変える <<en>> Set cy
+  #
+  # ```ruby
+  # @cam.cy = 10
+  # ```
+  def cy=: (Integer v) -> Integer
+
+  # 手前の面の距離 (1 以上) <<en>> The near plane's distance (1 or more)
+  #
+  # ```ruby
+  # @cam.near
+  # ```
+  def near: () -> Integer
+
+  # near を変える <<en>> Set near
+  #
+  # ```ruby
+  # @cam.near = 10
+  # ```
+  def near=: (Integer v) -> Integer
+
+  # 奥の面の距離 (0 で無し) <<en>> The far plane's distance (0 for none)
+  #
+  # ```ruby
+  # @cam.far
+  # ```
+  def far: () -> Integer
+
+  # far を変える <<en>> Set far
+  #
+  # ```ruby
+  # @cam.far = 10
+  # ```
+  def far=: (Integer v) -> Integer
 end
 
 # 流している動画の取っ手 <<en>> A handle on the video being played

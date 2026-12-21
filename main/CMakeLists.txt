@@ -21,6 +21,8 @@ set(COMPONENT_SRCS
     # app that only exports functions (Lua today).
     "app/fmrb_app_shell.c"
     "app/fmrb_boundary_gfx.c"
+    # draw_mesh / draw_lines3d / project3d (doc/line_batch_3d)
+    "app/fmrb_boundary_gfx3d.c"
     "app/fmrb_boundary_audio.c"
     "app/fmrb_boundary_app.c"
     "app/fmrb_boundary_file.c"

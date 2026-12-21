@@ -158,6 +158,16 @@ static inline int32_t fmrb_mrb_recv_gfx(mrb_state *mrb, mrb_value self)
     return data->drawer;
 }
 
+// The same for the 3D methods of gfx3d.c.
+int32_t fmrb_gfx_mrb_drawer(mrb_state *mrb, mrb_value gfx)
+{
+    return fmrb_mrb_recv_gfx(mrb, gfx);
+}
+
+// src/lazy_mrblib.c calls fmrb_gfx3d_mrb_define through a weak reference,
+// which alone does not bring gfx3d.c out of the library: this one does.
+__attribute__((used)) static void (*const keep_gfx3d)(mrb_state *) = fmrb_gfx3d_mrb_define;
+
 // FmrbGfx methods generated from sig/ (tools/boundary/gen.rb): every
 // method of the class on the app boundary (sig/fmrb_gfx.rbs). The Ruby
 // wrappers (draw_text, set_font ...) are in mrblib/fmrb-gfx.rb.

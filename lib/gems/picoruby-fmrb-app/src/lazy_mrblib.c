@@ -307,10 +307,36 @@ static mrb_bool lazy_gems_init(mrb_state *mrb, lazy_mask_t gems)
     return any;
 }
 
+// FmrbGfx::Mesh and FmrbGfx::Camera3D (doc/line_batch_3d): C classes of
+// this gem (ports/esp32/gfx3d.c) with FmrbGfx's 3D methods, set up when an
+// app first names one of them. Weak: a build of the gem without its ports
+// (a host tool's mruby) has none.
+void fmrb_gfx3d_mrb_define(mrb_state *mrb) __attribute__((weak));
+
+static mrb_bool gfx3d_name(mrb_state *mrb, mrb_value mod, mrb_sym name)
+{
+    if (!fmrb_gfx3d_mrb_define || (name != MRB_SYM(Mesh) && name != MRB_SYM(Camera3D))) return FALSE;
+    mrb_value object = mrb_obj_value(mrb->object_class);
+    if (!mrb_const_defined_at(mrb, object, MRB_SYM(FmrbGfx))) return FALSE;
+    return mrb_obj_equal(mrb, mod, mrb_const_get(mrb, object, MRB_SYM(FmrbGfx)));
+}
+
+static void gfx3d_define(mrb_state *mrb)
+{
+    int ai = mrb_gc_arena_save(mrb);
+    fmrb_gfx3d_mrb_define(mrb);
+    if (mrb_fmrb_trim_method_tables) mrb_fmrb_trim_method_tables(mrb);
+    mrb_gc_arena_restore(mrb, ai);
+}
+
 static mrb_value lazy_const_missing(mrb_state *mrb, mrb_value mod)
 {
     mrb_sym name;
     mrb_get_args(mrb, "n", &name);
+    if (gfx3d_name(mrb, mod, name)) {
+        if (!mrb_const_defined_at(mrb, mod, name)) gfx3d_define(mrb);
+        if (mrb_const_defined_at(mrb, mod, name)) return mrb_const_get(mrb, mod, name);
+    }
     mrb_value object = mrb_obj_value(mrb->object_class);
     int group = lazy_group_of(name);
     lazy_mask_t gems = group != L_NONE ? 0 : lazy_gems_of(mrb, name);
@@ -504,6 +530,8 @@ static mrb_value init_all_body(mrb_state *mrb, void *ud)
        CRuby's libraries need (Regexp and the compat gem, N3): large, and
        for the Web apps too. */
     lazy_gems_init(mrb, ALL_GEMS & ~(GEM(G_RACK) | GEM(G_RACK_LITE) | CRUBY_GEMS | THREAD_GEMS));
+    // and the 3D classes (small): an app may name them after it moved
+    if (fmrb_gfx3d_mrb_define) gfx3d_define(mrb);
     return mrb_nil_value();
 }
 

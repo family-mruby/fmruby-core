@@ -210,6 +210,7 @@ set(FMRB_HOSTED_CORE_SRCS
   # gfx / audio (transport side)
   ${FMRB_ROOT}/components/fmrb_gfx/fmrb_gfx.c
   ${FMRB_ROOT}/components/fmrb_gfx/fmrb_gfx_cmd.c
+  ${FMRB_ROOT}/components/fmrb_gfx/fmrb_gfx3d.c
   ${FMRB_ROOT}/components/fmrb_gfx/fmrb_app_canvas.c
   ${FMRB_ROOT}/components/fmrb_audio/fmrb_audio.c
   ${FMRB_ROOT}/components/fmrb_audio/fmrb_wav.c
@@ -338,6 +339,7 @@ list(APPEND FMRB_HOSTED_CORE_SRCS
   ${FMRB_ROOT}/main/app/fmrb_app_spawner.c
   ${FMRB_ROOT}/main/app/fmrb_app_shell.c
   ${FMRB_ROOT}/main/app/fmrb_boundary_gfx.c
+  ${FMRB_ROOT}/main/app/fmrb_boundary_gfx3d.c
   ${FMRB_ROOT}/main/app/fmrb_boundary_audio.c
   ${FMRB_ROOT}/main/app/fmrb_boundary_app.c
   ${FMRB_ROOT}/main/app/fmrb_boundary_file.c

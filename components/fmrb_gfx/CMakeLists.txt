@@ -2,6 +2,8 @@ idf_component_register(
     SRCS
         "fmrb_gfx.c"
         "fmrb_gfx_cmd.c"
+        # The integer 3D of draw_mesh / draw_lines3d (doc/line_batch_3d)
+        "fmrb_gfx3d.c"
         "fmrb_app_canvas.c"
     INCLUDE_DIRS "."
     REQUIRES fmrb_hal fmrb_transport fmrb_common fmrb_msg log

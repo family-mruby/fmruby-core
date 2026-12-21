@@ -122,6 +122,13 @@ module SpxBytes
   def self.set_i16(s, off, v)
     set_u16(s, off, v & 0xFFFF)
   end
+
+  def self.set_i32(s, off, v)
+    s.setbyte(off, v & 0xFF)
+    s.setbyte(off + 1, (v >> 8) & 0xFF)
+    s.setbyte(off + 2, (v >> 16) & 0xFF)
+    s.setbyte(off + 3, (v >> 24) & 0xFF)
+  end
 end
 
 # Graphics API: FFI reimplementation of gfx.c (C methods) + fmrb-gfx.rb (Ruby
@@ -555,6 +562,132 @@ class FmrbGfx
     FmrbBoundary.fmrb_bnd_gfx_draw_lines_max
   end
 
+  # ---- 3D lines (draw_mesh, draw_lines3d; FmrbGfx::Mesh, FmrbGfx::Camera3D
+  # below) ----
+  # The calculation is the firmware's (main/app/fmrb_boundary_gfx3d.c), as
+  # for the mruby C methods (gfx3d.c): the shape and the camera are packed
+  # Strings, the lines of draw_lines3d go 64 at a time into a small one.
+  def draw_mesh(mesh, cam, x, y, z, yaw: 0, pitch: 0, roll: 0, scale: 256, color: nil)
+    pose = "\x00" * 32
+    SpxBytes.set_i32(pose, 0, FmrbGfx._g3d_num(x))
+    SpxBytes.set_i32(pose, 4, FmrbGfx._g3d_num(y))
+    SpxBytes.set_i32(pose, 8, FmrbGfx._g3d_num(z))
+    SpxBytes.set_i32(pose, 12, FmrbGfx._g3d_num(yaw))
+    SpxBytes.set_i32(pose, 16, FmrbGfx._g3d_num(pitch))
+    SpxBytes.set_i32(pose, 20, FmrbGfx._g3d_num(roll))
+    SpxBytes.set_i32(pose, 24, FmrbGfx._g3d_scale(scale))
+    SpxBytes.set_i32(pose, 28, color.nil? ? -1 : (color & 0xFF))
+    c = cam._packed
+    p = mesh._points
+    e = mesh._edges
+    k = mesh._colors
+    n = FmrbBoundary.fmrb_bnd_gfx_draw_mesh_raw(@d, c, c.bytesize, p, p.bytesize, e, e.bytesize,
+                                                k, k.bytesize, pose, 32)
+    raise RuntimeError, "draw_mesh failed" if n < 0
+    n
+  end
+
+  def draw_lines3d(coords, cam, colors)
+    len = coords.length
+    if len % 6 != 0
+      raise ArgumentError, "draw_lines3d: coords has #{len} numbers, not 6 a line"
+    end
+    n = len / 6
+    max = FmrbBoundary.fmrb_bnd_gfx_draw_lines_max
+    if n > max
+      raise ArgumentError, "draw_lines3d: too many lines (#{n}, max #{max})"
+    end
+    if colors.is_a?(Array)
+      if colors.length != n
+        raise ArgumentError, "draw_lines3d: #{colors.length} colors for #{n} lines"
+      end
+      _draw_lines3d_each(coords, cam._packed, colors, n)
+    else
+      _draw_lines3d_one(coords, cam._packed, colors, n)
+    end
+  end
+
+  def _draw_lines3d_one(coords, c, color, n)
+    col = "\x00" * 1
+    col.setbyte(0, color & 0xFF)
+    buf = "\x00" * (64 * 24)
+    drawn = 0
+    i = 0
+    while i < n
+      k = 0
+      while k < 64 && i < n
+        _g3d_put6(buf, k * 24, coords, i * 6)
+        k += 1
+        i += 1
+      end
+      r = FmrbBoundary.fmrb_bnd_gfx_draw_lines3d_raw(@d, c, c.bytesize, buf, k * 24, col, 1)
+      raise RuntimeError, "draw_lines3d failed" if r < 0
+      drawn += r
+    end
+    drawn
+  end
+
+  def _draw_lines3d_each(coords, c, colors, n)
+    buf = "\x00" * (64 * 24)
+    col = "\x00" * 64
+    drawn = 0
+    i = 0
+    while i < n
+      k = 0
+      while k < 64 && i < n
+        _g3d_put6(buf, k * 24, coords, i * 6)
+        col.setbyte(k, colors[i] & 0xFF)
+        k += 1
+        i += 1
+      end
+      r = FmrbBoundary.fmrb_bnd_gfx_draw_lines3d_raw(@d, c, c.bytesize, buf, k * 24, col, k)
+      raise RuntimeError, "draw_lines3d failed" if r < 0
+      drawn += r
+    end
+    drawn
+  end
+
+  def _g3d_put6(buf, o, coords, b)
+    j = 0
+    while j < 6
+      SpxBytes.set_i32(buf, o + j * 4, FmrbGfx._g3d_num(coords[b + j]))
+      j += 1
+    end
+  end
+
+  def draw_mesh_raw(cam, points, edges, colors, pose)
+    FmrbBoundary.fmrb_bnd_gfx_draw_mesh_raw(@d, cam, cam.bytesize, points, points.bytesize, edges,
+                                            edges.bytesize, colors, colors.bytesize, pose, pose.bytesize)
+  end
+
+  def draw_lines3d_raw(cam, coords, colors)
+    FmrbBoundary.fmrb_bnd_gfx_draw_lines3d_raw(@d, cam, cam.bytesize, coords, coords.bytesize,
+                                               colors, colors.bytesize)
+  end
+
+  def self.project3d_raw(cam, x, y, z)
+    s = FmrbBoundary.fmrb_spx_b_gfx_project3d_raw(cam, cam.bytesize, x, y, z)
+    s.bytesize == 8 ? s : nil
+  end
+
+  # An Integer, or a Float rounded (half away from zero, as Float#round).
+  def self._g3d_num(v)
+    if v.is_a?(Float)
+      v >= 0 ? (v + 0.5).floor : -((0.5 - v).floor)
+    else
+      v
+    end
+  end
+
+  # scale: 256 is 1x; a Float is a factor (1.5 is 384).
+  def self._g3d_scale(v)
+    if v.is_a?(Float)
+      _g3d_num(v * 256)
+    else
+      v
+    end
+  end
+
   # Lets the drawer go, and an extra canvas (create_canvas_gfx) with it, its
   # slot freed. The app's own canvases are freed in _cleanup.
   def destroy
@@ -607,6 +740,152 @@ class FmrbGfx
       [v, p, q]
     end
   end
+end
+
+# A 3D shape (sig/fmrb_gfx.rbs): its points, lines and colors packed as the
+# app boundary reads them (main/app/fmrb_boundary_gfx3d.c), checked once
+# here, as the mruby C class does (gfx3d.c).
+class FmrbGfx::Mesh
+  def initialize(points, edges, color = nil)
+    max = FmrbBoundary.fmrb_bnd_gfx_draw_lines_max
+    pl = points.length
+    el = edges.length
+    raise ArgumentError, "Mesh: points has #{pl} numbers, not 3 a point" if pl % 3 != 0
+    raise ArgumentError, "Mesh: edges has #{el} numbers, not 2 a line" if el % 2 != 0
+    np = pl / 3
+    ne = el / 2
+    raise ArgumentError, "Mesh: too many points (#{np}, max #{max})" if np > max
+    raise ArgumentError, "Mesh: too many lines (#{ne}, max #{max})" if ne > max
+    if color.is_a?(Array) && color.length != ne
+      raise ArgumentError, "Mesh: #{color.length} colors for #{ne} lines"
+    end
+    i = 0
+    while i < el
+      v = edges[i]
+      if v < 0 || v >= np
+        raise ArgumentError, "Mesh: line #{i / 2} goes to point #{v}, not one of the #{np} points"
+      end
+      i += 1
+    end
+    @_p = "\x00" * (pl * 4)
+    i = 0
+    while i < pl
+      SpxBytes.set_i32(@_p, i * 4, FmrbGfx._g3d_num(points[i]))
+      i += 1
+    end
+    @_e = "\x00" * (el * 2)
+    i = 0
+    while i < el
+      SpxBytes.set_u16(@_e, i * 2, edges[i])
+      i += 1
+    end
+    if color.is_a?(Array)
+      @_c = "\x00" * ne
+      i = 0
+      while i < ne
+        @_c.setbyte(i, color[i] & 0xFF)
+        i += 1
+      end
+    else
+      @_c = "\x00" * 1
+      @_c.setbyte(0, color.nil? ? 0xFF : (color & 0xFF))
+    end
+  end
+
+  def point_count
+    @_p.bytesize / 12
+  end
+
+  def line_count
+    @_e.bytesize / 4
+  end
+
+  def _points
+    @_p
+  end
+
+  def _edges
+    @_e
+  end
+
+  def _colors
+    @_c
+  end
+end
+
+# The camera of a 3D scene (sig/fmrb_gfx.rbs): its 11 numbers packed as the
+# app boundary reads them (x y z yaw pitch roll focal cx cy near far).
+class FmrbGfx::Camera3D
+  def initialize(x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, focal: 256, cx: 0, cy: 0, near: 10, far: 0)
+    @_c = "\x00" * 44
+    _set(0, x)
+    _set(1, y)
+    _set(2, z)
+    _set(3, yaw)
+    _set(4, pitch)
+    _set(5, roll)
+    _set(6, focal)
+    _set(7, cx)
+    _set(8, cy)
+    _set(9, near)
+    _set(10, far)
+  end
+
+  def _packed
+    @_c
+  end
+
+  def _set(i, v)
+    SpxBytes.set_i32(@_c, i * 4, FmrbGfx._g3d_num(v))
+    v
+  end
+
+  def _get(i)
+    SpxBytes.i32(@_c, i * 4)
+  end
+
+  def move_to(x, y, z)
+    _set(0, x)
+    _set(1, y)
+    _set(2, z)
+    self
+  end
+
+  def turn_to(yaw, pitch, roll)
+    _set(3, yaw)
+    _set(4, pitch)
+    _set(5, roll)
+    self
+  end
+
+  def project(x, y, z)
+    s = FmrbGfx.project3d_raw(@_c, FmrbGfx._g3d_num(x), FmrbGfx._g3d_num(y), FmrbGfx._g3d_num(z))
+    return nil if s.nil?
+    [SpxBytes.i32(s, 0), SpxBytes.i32(s, 4)]
+  end
+
+  def x; _get(0); end
+  def y; _get(1); end
+  def z; _get(2); end
+  def yaw; _get(3); end
+  def pitch; _get(4); end
+  def roll; _get(5); end
+  def focal; _get(6); end
+  def cx; _get(7); end
+  def cy; _get(8); end
+  def near; _get(9); end
+  def far; _get(10); end
+  def x=(v); _set(0, v); end
+  def y=(v); _set(1, v); end
+  def z=(v); _set(2, v); end
+  def yaw=(v); _set(3, v); end
+  def pitch=(v); _set(4, v); end
+  def roll=(v); _set(5, v); end
+  def focal=(v); _set(6, v); end
+  def cx=(v); _set(7, v); end
+  def cy=(v); _set(8, v); end
+  def near=(v); _set(9, v); end
+  def far=(v); _set(10, v); end
 end
 
 # GfxBlock: immediate-mode port. The mruby version compiles the drawing block to
