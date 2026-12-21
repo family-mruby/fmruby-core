@@ -258,6 +258,15 @@ FmrbUI                 部品の入れ物。hit test、押下の追跡、dirty �
 下線を引く。ストアは起動直後からタブに焦点を置き、ボタン・URL の欄・確認の後に
 タブへ戻す。指示書は instruction_tabs_focus.md、結果は report/tabs.md の 7。
 
+### 見た目の統一 (2026-12-21)
+
+角の丸めの半径は `FmrbGfx::CORNER_R = 2` の 1 か所 (fmrb-gfx-common.rb)。FmrbUI の箱と
+`FmrbGfx#draw_button` の既定がこれを読む (窓の角 FmrbApp::CORNER_R = 4 は別)。デスクトップの
+2 つのタブ (設定のダイアログ・ランチャー) は FmrbUI#tabs と同じ見た目で、1 つのタブの枠は
+`FmrbUI.draw_tab_shape` を部品と共有する。アプリの自前のボタンは draw_button か丸い角に寄せた。
+指示書は instruction_round_corners.md・instruction_ui_unify.md、結果は report/round_corners.md・
+report/ui_unify.md。
+
 ### 完了条件
 
 - kamon / midi_apu / monitor が FmrbUI で動き、自前の hit test と
