@@ -44,7 +44,7 @@ text 5 29 "fmruby-a1b2c3 (tcp/192.0.2.1:7447)" #60 ja12x1
 fill_rect 3 44 366 14 #EE
 text 5 45 "games-host-a1b2c3/games/othello1" #FF ja12x1
 text 5 60 "games-host-a1b2c3/games/othello2" #00 ja12x1
-fill_round_rect 5 197 90 16 3 #EE
+fill_round_rect 5 197 90 16 2 #EE
 text 17 199 "入る[Enter]" #FF ja12x1
 present
 == update
@@ -56,7 +56,7 @@ text 5 29 "fmruby-a1b2c3 (tcp/192.0.2.1:7447)" #60 ja12x1
 fill_rect 3 44 366 14 #EE
 text 5 45 "games-host-a1b2c3/games/othello1  対局中  alice / とても長い" #FF ja12x1
 text 5 60 "games-host-a1b2c3/games/othello2  待ち合わせ  - / -" #00 ja12x1
-fill_round_rect 5 197 90 16 3 #EE
+fill_round_rect 5 197 90 16 2 #EE
 text 17 199 "入る[Enter]" #FF ja12x1
 present
 == key down
@@ -69,7 +69,7 @@ text 5 29 "fmruby-a1b2c3 (tcp/192.0.2.1:7447)" #60 ja12x1
 text 5 45 "games-host-a1b2c3/games/othello1  対局中  alice / とても長い" #00 ja12x1
 fill_rect 3 59 366 14 #EE
 text 5 60 "games-host-a1b2c3/games/othello2  待ち合わせ  - / -" #FF ja12x1
-fill_round_rect 5 197 90 16 3 #EE
+fill_round_rect 5 197 90 16 2 #EE
 text 17 199 "入る[Enter]" #FF ja12x1
 present
 == key enter
@@ -148,7 +148,7 @@ text 210 64 "あなたの番 (6 手目)" #E0 ja12x1
 text 210 79 "残り 30 秒 (切れたら CPU" #60 ja12x1
 text 210 94 "が打つ)" #60 ja12x1
 text 210 109 "最後: c3" #60 ja12x1
-fill_round_rect 210 201 60 16 3 #EE
+fill_round_rect 210 201 60 16 2 #EE
 text 228 203 "投了" #FF ja12x1
 present
 == update 3/3
@@ -200,7 +200,7 @@ text 210 64 "あなたの番 (6 手目)" #E0 ja12x1
 text 210 79 "残り 30 秒 (切れたら CPU" #60 ja12x1
 text 210 94 "が打つ)" #60 ja12x1
 text 210 109 "最後: c3" #60 ja12x1
-fill_round_rect 210 201 60 16 3 #EE
+fill_round_rect 210 201 60 16 2 #EE
 text 228 203 "投了" #FF ja12x1
 present
 == key esc
@@ -254,8 +254,8 @@ text 210 79 "残り 30 秒 (切れたら CPU" #60 ja12x1
 text 210 94 "が打つ)" #60 ja12x1
 text 210 109 "最後: c3" #60 ja12x1
 text 210 183 "投了しますか?" #E0 ja12x1
-fill_round_rect 210 201 60 16 3 #EE
+fill_round_rect 210 201 60 16 2 #EE
 text 228 203 "はい" #FF ja12x1
-fill_round_rect 276 201 60 16 3 #EE
+fill_round_rect 276 201 60 16 2 #EE
 text 288 203 "いいえ" #FF ja12x1
 present

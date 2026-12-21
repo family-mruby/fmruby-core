@@ -27,7 +27,7 @@ text 5 14 "オセロ: 相手を選んで誘う" #00 ja12x1
 text 165 14 "名前: Player" #00 ja12x1
 text 5 29 "つないでいます: tcp/192.0.2.1:7447" #60 ja12x1
 text 5 45 "-" #60 ja12x1
-fill_round_rect 103 197 90 16 3 #EE
+fill_round_rect 103 197 90 16 2 #EE
 text 121 199 "名前 (F2)" #FF ja12x1
 present
 == run 1500 ms
@@ -40,9 +40,9 @@ text 5 29 "fmruby-a1b2c3 (tcp/192.0.2.1:7447)" #60 ja12x1
 fill_rect 3 44 366 14 #EE
 text 5 45 "fmruby-d4e5f6  ?" #FF ja12x1
 text 5 60 "wasm-0f0f0f  ?" #00 ja12x1
-fill_round_rect 5 197 90 16 3 #EE
+fill_round_rect 5 197 90 16 2 #EE
 text 14 199 "誘う (Enter)" #FF ja12x1
-fill_round_rect 103 197 90 16 3 #EE
+fill_round_rect 103 197 90 16 2 #EE
 text 121 199 "名前 (F2)" #FF ja12x1
 present
 fill_rect 1 11 370 210 #FF
@@ -54,9 +54,9 @@ text 5 29 "fmruby-a1b2c3 (tcp/192.0.2.1:7447)" #60 ja12x1
 fill_rect 3 44 366 14 #EE
 text 5 45 "とても長い名前のプレイヤーさん (fmruby-d4e5f6)  待っている" #FF ja12x1
 text 5 60 "wasm-0f0f0f  ?" #00 ja12x1
-fill_round_rect 5 197 90 16 3 #EE
+fill_round_rect 5 197 90 16 2 #EE
 text 14 199 "誘う (Enter)" #FF ja12x1
-fill_round_rect 103 197 90 16 3 #EE
+fill_round_rect 103 197 90 16 2 #EE
 text 121 199 "名前 (F2)" #FF ja12x1
 present
 == update
@@ -70,9 +70,9 @@ fill_rect 3 44 366 14 #EE
 text 5 45 "とても長い名前のプレイヤーさん (fmruby-d4e5f6)  待っている" #FF ja12x1
 text 5 60 "wasm-0f0f0f  ?" #00 ja12x1
 text 5 179 "Alice から誘い。受ける?" #EE ja12x1
-fill_round_rect 5 197 90 16 3 #EE
+fill_round_rect 5 197 90 16 2 #EE
 text 20 199 "受ける (Y)" #FF ja12x1
-fill_round_rect 103 197 90 16 3 #EE
+fill_round_rect 103 197 90 16 2 #EE
 text 124 199 "断る (N)" #FF ja12x1
 present
 == key "y"
@@ -120,7 +120,7 @@ text 224 29 "Alice 2" #00 ja12x1
 text 210 48 "あなたの番 (黒)" #EE ja12x1
 text 210 78 "0 手目 最後: -" #60 ja12x1
 text 210 93 "Alice と対戦 (黒、黒が先)" #60 ja12x1
-fill_round_rect 276 201 60 16 3 #EE
+fill_round_rect 276 201 60 16 2 #EE
 text 294 203 "投了" #FF ja12x1
 present
 == update 2/2
@@ -170,8 +170,8 @@ text 210 48 "あなたの番 (黒)" #EE ja12x1
 text 210 78 "0 手目 最後: -" #60 ja12x1
 text 210 93 "Alice と対戦 (黒、黒が先)" #60 ja12x1
 text 210 185 "投了しますか?" #E0 ja12x1
-fill_round_rect 210 201 60 16 3 #EE
+fill_round_rect 210 201 60 16 2 #EE
 text 228 203 "はい" #FF ja12x1
-fill_round_rect 276 201 60 16 3 #EE
+fill_round_rect 276 201 60 16 2 #EE
 text 288 203 "いいえ" #FF ja12x1
 present

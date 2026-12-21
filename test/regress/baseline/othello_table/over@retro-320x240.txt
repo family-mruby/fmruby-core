@@ -34,7 +34,7 @@ fill_rect 0 0 318 224 #FF
 text 4 3 "オセロ (卓): 卓を選ぶ (Enter で入る)" #00 ja12x1
 text 4 18 "つないでいます: tcp/192.0.2.1:7447" #60 ja12x1
 text 4 34 "-" #60 ja12x1
-fill_round_rect 100 200 90 16 3 #EE
+fill_round_rect 100 200 90 16 2 #EE
 text 103 202 "閉じる[Ctrl+Q]" #FF ja12x1
 present
 == update 2/2
@@ -44,9 +44,9 @@ text 4 18 "fmruby-a1b2c3 (tcp/192.0.2.1:7447)" #60 ja12x1
 fill_rect 2 33 314 14 #EE
 text 4 34 "games-host-a1b2c3/games/othello1" #FF ja12x1
 text 4 49 "games-host-a1b2c3/games/othello2" #00 ja12x1
-fill_round_rect 4 200 90 16 3 #EE
+fill_round_rect 4 200 90 16 2 #EE
 text 16 202 "入る[Enter]" #FF ja12x1
-fill_round_rect 100 200 90 16 3 #EE
+fill_round_rect 100 200 90 16 2 #EE
 text 103 202 "閉じる[Ctrl+Q]" #FF ja12x1
 present
 == update
@@ -56,9 +56,9 @@ text 4 18 "fmruby-a1b2c3 (tcp/192.0.2.1:7447)" #60 ja12x1
 fill_rect 2 33 314 14 #EE
 text 4 34 "games-host-a1b2c3/games/othello1  対局中  alice / " #FF ja12x1
 text 4 49 "games-host-a1b2c3/games/othello2  待ち合わせ  - / -" #00 ja12x1
-fill_round_rect 4 200 90 16 3 #EE
+fill_round_rect 4 200 90 16 2 #EE
 text 16 202 "入る[Enter]" #FF ja12x1
-fill_round_rect 100 200 90 16 3 #EE
+fill_round_rect 100 200 90 16 2 #EE
 text 103 202 "閉じる[Ctrl+Q]" #FF ja12x1
 present
 == key down
@@ -69,9 +69,9 @@ text 4 18 "fmruby-a1b2c3 (tcp/192.0.2.1:7447)" #60 ja12x1
 text 4 34 "games-host-a1b2c3/games/othello1  対局中  alice / " #00 ja12x1
 fill_rect 2 48 314 14 #EE
 text 4 49 "games-host-a1b2c3/games/othello2  待ち合わせ  - / -" #FF ja12x1
-fill_round_rect 4 200 90 16 3 #EE
+fill_round_rect 4 200 90 16 2 #EE
 text 16 202 "入る[Enter]" #FF ja12x1
-fill_round_rect 100 200 90 16 3 #EE
+fill_round_rect 100 200 90 16 2 #EE
 text 103 202 "閉じる[Ctrl+Q]" #FF ja12x1
 present
 == key enter
@@ -139,11 +139,11 @@ draw_circle 182 41 5 #60
 text 191 35 "CPU 3" #00 ja12x1
 text 177 53 "終局 20-44 投了" #EE ja12x1
 text 177 68 "あなたの負け" #EE ja12x1
-fill_round_rect 177 184 60 16 3 #EE
+fill_round_rect 177 184 60 16 2 #EE
 text 186 186 "立つ[S]" #FF ja12x1
-fill_round_rect 177 204 60 16 3 #EE
+fill_round_rect 177 204 60 16 2 #EE
 text 189 206 "始める" #FF ja12x1
-fill_round_rect 243 204 60 16 3 #EE
+fill_round_rect 243 204 60 16 2 #EE
 text 261 206 "出る" #FF ja12x1
 present
 == update 3/3

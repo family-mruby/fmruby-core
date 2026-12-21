@@ -44,7 +44,7 @@ text 5 29 "fmruby-a1b2c3 (tcp/192.0.2.1:7447)" #60 ja12x1
 fill_rect 3 44 366 14 #EE
 text 5 45 "games-host-a1b2c3/games/board1" #FF ja12x1
 text 5 60 "games-host-a1b2c3/games/board2" #00 ja12x1
-fill_round_rect 5 197 90 15 3 #EE
+fill_round_rect 5 197 90 15 2 #EE
 text 17 198 "入る[Enter]" #FF ja12x1
 present
 == update
@@ -56,7 +56,7 @@ text 5 29 "fmruby-a1b2c3 (tcp/192.0.2.1:7447)" #60 ja12x1
 fill_rect 3 44 366 14 #EE
 text 5 45 "games-host-a1b2c3/games/board1  線 12  0 人" #FF ja12x1
 text 5 60 "games-host-a1b2c3/games/board2  線 0  0 人" #00 ja12x1
-fill_round_rect 5 197 90 15 3 #EE
+fill_round_rect 5 197 90 15 2 #EE
 text 17 198 "入る[Enter]" #FF ja12x1
 present
 == key enter
@@ -115,11 +115,11 @@ fill_rect 343 105 4 4 #00
 fill_rect 353 101 13 13 #FF
 draw_rect 353 101 13 13 #92
 fill_rect 355 103 8 8 #00
-fill_round_rect 311 119 27 15 3 #EE
+fill_round_rect 311 119 27 15 2 #EE
 text 318 120 "戻" #FF ja12x1
-fill_round_rect 311 136 27 15 3 #EE
+fill_round_rect 311 136 27 15 2 #EE
 text 318 137 "読" #FF ja12x1
-fill_round_rect 340 136 27 15 3 #EE
+fill_round_rect 340 136 27 15 2 #EE
 text 347 137 "出" #FF ja12x1
 present
 == update 2/5
@@ -177,13 +177,13 @@ fill_rect 343 105 4 4 #00
 fill_rect 353 101 13 13 #FF
 draw_rect 353 101 13 13 #92
 fill_rect 355 103 8 8 #00
-fill_round_rect 311 119 27 15 3 #EE
+fill_round_rect 311 119 27 15 2 #EE
 text 318 120 "戻" #FF ja12x1
-fill_round_rect 340 119 27 15 3 #EE
+fill_round_rect 340 119 27 15 2 #EE
 text 347 120 "消" #FF ja12x1
-fill_round_rect 311 136 27 15 3 #EE
+fill_round_rect 311 136 27 15 2 #EE
 text 318 137 "読" #FF ja12x1
-fill_round_rect 340 136 27 15 3 #EE
+fill_round_rect 340 136 27 15 2 #EE
 text 347 137 "出" #FF ja12x1
 text 311 155 "主" #60 ja12x1
 present
@@ -245,13 +245,13 @@ fill_rect 343 105 4 4 #00
 fill_rect 353 101 13 13 #FF
 draw_rect 353 101 13 13 #92
 fill_rect 355 103 8 8 #00
-fill_round_rect 311 119 27 15 3 #EE
+fill_round_rect 311 119 27 15 2 #EE
 text 318 120 "戻" #FF ja12x1
-fill_round_rect 340 119 27 15 3 #EE
+fill_round_rect 340 119 27 15 2 #EE
 text 347 120 "消" #FF ja12x1
-fill_round_rect 311 136 27 15 3 #EE
+fill_round_rect 311 136 27 15 2 #EE
 text 318 137 "読" #FF ja12x1
-fill_round_rect 340 136 27 15 3 #EE
+fill_round_rect 340 136 27 15 2 #EE
 text 347 137 "出" #FF ja12x1
 text 311 155 "主" #60 ja12x1
 present
@@ -309,13 +309,13 @@ fill_rect 343 105 4 4 #00
 fill_rect 353 101 13 13 #FF
 draw_rect 353 101 13 13 #92
 fill_rect 355 103 8 8 #00
-fill_round_rect 311 119 27 15 3 #EE
+fill_round_rect 311 119 27 15 2 #EE
 text 318 120 "戻" #FF ja12x1
-fill_round_rect 340 119 27 15 3 #EE
+fill_round_rect 340 119 27 15 2 #EE
 text 347 120 "消" #FF ja12x1
-fill_round_rect 311 136 27 15 3 #EE
+fill_round_rect 311 136 27 15 2 #EE
 text 318 137 "読" #FF ja12x1
-fill_round_rect 340 136 27 15 3 #EE
+fill_round_rect 340 136 27 15 2 #EE
 text 347 137 "出" #FF ja12x1
 text 311 155 "主" #60 ja12x1
 present
@@ -373,9 +373,9 @@ fill_rect 353 101 13 13 #FF
 draw_rect 353 101 13 13 #92
 fill_rect 355 103 8 8 #00
 text 311 119 "全部消す?" #EE ja12x1
-fill_round_rect 311 134 27 15 3 #EE
+fill_round_rect 311 134 27 15 2 #EE
 text 312 135 "はい" #FF ja12x1
-fill_round_rect 340 134 27 15 3 #EE
+fill_round_rect 340 134 27 15 2 #EE
 text 341 135 "いや" #FF ja12x1
 text 311 155 "主" #60 ja12x1
 present
