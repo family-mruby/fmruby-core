@@ -296,20 +296,20 @@ typedef struct __attribute__((packed)) {
 
 typedef struct __attribute__((packed)) {
     uint16_t canvas_id;  // Target canvas ID (0=screen)
-    uint16_t x, y;
+    int16_t x, y;        // signed: it may start off the canvas
     uint8_t color;  // RGB332 format
 } fmrb_link_graphics_pixel_t;
 
 typedef struct __attribute__((packed)) {
     uint16_t canvas_id;  // Target canvas ID (0=screen)
-    uint16_t x1, y1;
-    uint16_t x2, y2;
+    int16_t x1, y1;      // signed: a line may start or end off the canvas
+    int16_t x2, y2;
     uint8_t color;  // RGB332 format
 } fmrb_link_graphics_line_t;
 
 typedef struct __attribute__((packed)) {
     uint16_t canvas_id;  // Target canvas ID (0=screen)
-    uint16_t x, y;
+    int16_t x, y;        // signed: it may start off the canvas
     uint16_t width, height;
     uint8_t color;  // RGB332 format
     bool filled;
@@ -321,7 +321,7 @@ typedef struct __attribute__((packed)) {
 
 typedef struct __attribute__((packed)) {
     uint16_t canvas_id;  // Target canvas ID (0=screen)
-    uint16_t x, y;
+    int16_t x, y;        // signed: it may start off the canvas
     uint16_t width, height;
     uint8_t color;  // RGB332 color operand
     uint8_t mode;   // FMRB_BLEND_MODE_*
