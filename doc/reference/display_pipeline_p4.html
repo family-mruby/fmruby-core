@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32-P4 の描画の仕組みと重さ</title>
+<meta name="claude:search" content="Family mruby の ESP32-P4 (Modern) で、アプリの draw_line が画面に出るまでの道筋、コアと優先度の割り振り、1 本の線と 1 こまの決まった仕事の重さ、on_update の待ちに上乗せが出る理由、esp-dsp と PPA と DMA の測った数を、図と表でまとめた参照資料。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#eee);--sub:light-dark(#666,#9a9a9a);--line:light-dark(#111,#ddd);--grey:light-dark(#ececec,#262626);--red:#e4002b;--blue:light-dark(#1f5fbf,#6ea4ff);--green:light-dark(#1a7f37,#5bd27a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,"Noto Sans JP",sans-serif}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px);border-top:6px solid var(--line)}
+.w{max-width:1160px;margin:0 auto}
+h1{font-size:clamp(28px,4.5vw,44px);line-height:1.15;margin:0}
+h2{font-size:clamp(22px,3vw,30px);margin:0 0 14px}
+h3{font-size:17px;margin:18px 0 6px}
+p{max-width:72ch;margin:0 0 12px}
+.sub{color:var(--sub);font-size:14px}
+code{font-size:.92em;background:var(--grey);padding:0 4px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0 14px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--grey);vertical-align:top}
+th{border-bottom:2px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+svg{max-width:100%;height:auto;display:block;margin:10px 0}
+svg text{fill:var(--ink);font:13px system-ui,sans-serif}
+svg .s{fill:var(--sub);font-size:12px}
+svg .box{fill:var(--bg);stroke:var(--line);stroke-width:2}
+svg .c1{fill:light-dark(#fde8ec,#3a1018);stroke:var(--red);stroke-width:2}
+svg .c0{fill:light-dark(#e6eefb,#0f2240);stroke:var(--blue);stroke-width:2}
+svg .hw{fill:light-dark(#e7f5ea,#0f2a17);stroke:var(--green);stroke-width:2}
+svg .ar{stroke:var(--line);stroke-width:2;fill:none;marker-end:url(#a)}
+svg .lane{fill:var(--grey)}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.k1::before{background:var(--red)}.k0::before{background:var(--blue)}.kh::before{background:var(--green)}
+.bars{display:grid;gap:6px;margin:8px 0 14px}
+.bar{display:grid;grid-template-columns:15em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:14px}
+.bar .tr{background:var(--grey);height:16px}
+.bar .tr i{display:block;height:100%}
+.bar .v{text-align:right;font-weight:700}
+.note{border-left:4px solid var(--red);padding:6px 12px;margin:10px 0;max-width:80ch}
+</style>
+</head>
+<body>
+
+<div class="band"><div class="w">
+<h1>ESP32-P4 の描画の仕組みと重さ</h1>
+<p class="sub">参照資料 | 2026-12-21 | Modern (P4-Nano、426x240) で測った値。出典は doc/line_batch_3d/report/p0.md (測り方と生の数はそちら)。D1 (消去を PPA、写しを DMA) の後の数は report/d1.md に足す</p>
+<p>アプリが <code>@gfx.draw_line</code> を呼んでから画面に出るまでに、どのタスクがどのコアで何をしているか、どこにどれだけ時間がかかっているかの記録。描画の速さの改善 (線の一括描き、3D の線画、スプライトのまとめて生成) を考えるときの土台にする。</p>
+<div class="note"><b>いちばん大事な事実</b>: 利用者のアプリ (優先度 2) と表示のタスク display_local (優先度 5) は、<b>どちらもコア 1</b> で動く。表示へ仕事を渡しても<b>並んでは動かず</b>、表示の仕事はそのままアプリの時間を取る。コア 0 には host タスク (優先度 10)・音・USB がいる。この割り振りは変えない (doc/reference/cpu_usage.md)。</div>
+</div></div>
+
+<div class="band"><div class="w">
+<h2>1. draw_line 1 本の道筋</h2>
+<div class="key"><span class="k1">コア 1</span><span class="k0">コア 0</span><span class="kh">ハードウェア (PPA・DMA)</span></div>
+<svg viewBox="0 0 1100 420" role="img" aria-label="draw_line の道筋の図">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+<!-- app -->
+<rect class="c1" x="10" y="20" width="250" height="110" rx="4"/>
+<text x="22" y="44" font-weight="700">アプリ (Ruby、優先度 2)</text>
+<text x="22" y="66">@gfx.draw_line → C の boundary</text>
+<text x="22" y="86">gfx_cmd_t を組む (176 B まで)</text>
+<text x="22" y="106">流れの制御 → キューへ送る</text>
+<text class="s" x="22" y="124">約 24 µs (Ruby 11 + C 13)</text>
+<!-- host -->
+<rect class="c0" x="300" y="20" width="250" height="110" rx="4"/>
+<text x="312" y="44" font-weight="700">host タスク (優先度 10)</text>
+<text x="312" y="66">リンクの形に変える</text>
+<text x="312" y="86">msgpack に詰める (malloc 2 回)</text>
+<text x="312" y="106">メッセージバッファへ</text>
+<text class="s" x="312" y="124">53〜82 µs (1 回に 1.05 命令)</text>
+<!-- display -->
+<rect class="c1" x="590" y="20" width="250" height="110" rx="4"/>
+<text x="602" y="44" font-weight="700">display_local (優先度 5)</text>
+<text x="602" y="66">msgpack をほどく 29 µs</text>
+<text x="602" y="86">LovyanGFX drawLine 53 µs</text>
+<text x="602" y="106">振り分け・行の印など 26 µs</text>
+<text class="s" x="602" y="124">約 108 µs</text>
+<!-- work canvas -->
+<rect class="box" x="880" y="20" width="200" height="110" rx="4"/>
+<text x="892" y="44" font-weight="700">作業用の canvas</text>
+<text x="892" y="66">アプリごと、PSRAM</text>
+<text x="892" y="86">RGB565</text>
+<path class="ar" d="M260,75 H296" style="color:var(--line)"/>
+<path class="ar" d="M550,75 H586" style="color:var(--line)"/>
+<path class="ar" d="M840,75 H876" style="color:var(--line)"/>
+<!-- present row -->
+<text x="10" y="180" font-weight="700">アプリが present を呼ぶと (1 こまに 1 回)</text>
+<rect class="c1" x="10" y="200" width="250" height="90" rx="4"/>
+<text x="22" y="224" font-weight="700">消去 (fill_rect / clear)</text>
+<text x="22" y="246">LovyanGFX の fillRect、CPU</text>
+<text class="s" x="22" y="268">426x240 で 3.9 ms</text>
+<rect class="c1" x="300" y="200" width="250" height="90" rx="4"/>
+<text x="312" y="224" font-weight="700">写し (canvas_commit_rows)</text>
+<text x="312" y="246">作業用 → 表示用の canvas</text>
+<text class="s" x="312" y="268">memcpy 6.8 ms (全行のとき)</text>
+<rect class="hw" x="590" y="200" width="250" height="90" rx="4"/>
+<text x="602" y="224" font-weight="700">合成と拡大・回転 (PPA)</text>
+<text x="602" y="246">render 19.6 ms のうち</text>
+<text class="s" x="602" y="268">15 ms は PPA の完了待ちで眠る</text>
+<rect class="hw" x="880" y="200" width="200" height="90" rx="4"/>
+<text x="892" y="224" font-weight="700">画面 (パネル)</text>
+<text x="892" y="246">framebuffer → 出力</text>
+<path class="ar" d="M260,245 H296" style="color:var(--line)"/>
+<path class="ar" d="M550,245 H586" style="color:var(--line)"/>
+<path class="ar" d="M840,245 H876" style="color:var(--line)"/>
+<text x="10" y="330" font-weight="700">合わせて</text>
+<text x="10" y="352">コア 1 の上で 1 本 約 130 µs (アプリ 24 + 表示 108)。1 こまの決まった仕事 (消去 3.9 + 写し 6.8 + 描画の CPU 約 1) が約 11.7 ms。</text>
+<text x="10" y="374">30 fps の 33.3 ms から引くと線に使えるのは約 21 ms → 約 160 本 (vector_wing の「150 本」と合う)。</text>
+<text class="s" x="10" y="400">数は計装した平均 (割り込みを含まない最小は別表)。Ruby から見た 1 本は計装なしで 75 µs (キューが空いているとき。表示の仕事は後でまとめて走る)。</text>
+</svg>
+</div></div>
+
+<div class="band"><div class="w">
+<h2>2. コア 1 の時間の取り合い (1 こまの並び)</h2>
+<p>優先度の高い display_local は、仕事が届くとアプリを止めて走る。アプリが on_update で「23 ms 待つ」と返しても、その前後に表示の写しと描画が入るので、こまの間が延びる。</p>
+<svg viewBox="0 0 1100 230" role="img" aria-label="コア 1 の時間の並びの図">
+<text x="10" y="20" font-weight="700">今 (150 本を引いて 23 ms を返す、vector_wing の形)</text>
+<rect class="lane" x="130" y="35" width="960" height="34"/>
+<text x="10" y="57">アプリ (2)</text>
+<rect x="130" y="37" width="275" height="30" fill="var(--red)" opacity=".85"/><text x="138" y="57" style="fill:#fff">線 150 本 12.8 ms</text>
+<rect class="lane" x="130" y="80" width="960" height="34"/>
+<text x="10" y="102">表示 (5)</text>
+<rect x="405" y="82" width="146" height="30" fill="var(--red)"/><text x="410" y="102" style="fill:#fff">写し 6.8</text>
+<rect x="551" y="82" width="84" height="30" fill="var(--red)" opacity=".7"/><text x="556" y="102" style="fill:#fff">消去 3.9</text>
+<rect x="405" y="125" width="685" height="22" fill="none" stroke="var(--sub)" stroke-dasharray="4 3"/>
+<text x="412" y="141" class="s">アプリの待ち 23 ms のつもりが 30.5 ms に (表示が止めた分が乗る)</text>
+<text x="10" y="180" font-weight="700">こまの間 44.8 ms (返した値の想定は 12.8 + 23 = 35.8 ms)。present だけのこまでも、present から on_update が戻るまで 11.2〜11.6 ms。</text>
+<text x="10" y="205" class="s">FreeRTOS の刻み (P4 は 1000 Hz) のせいではない。描かずに待つだけなら、こまの間は返した値のとおり (23 → 23.0 ms)。</text>
+</svg>
+</div></div>
+
+<div class="band"><div class="w">
+<h2>3. 1 本の線の重さの内訳 (コア 1、平均)</h2>
+<div class="bars">
+<div class="bar"><span>Ruby の輪と呼び出し</span><span class="tr"><i style="width:11%;background:var(--red)"></i></span><span class="v">11 µs</span></div>
+<div class="bar"><span>C: 命令を組む・キューへ</span><span class="tr"><i style="width:13%;background:var(--red)"></i></span><span class="v">13 µs</span></div>
+<div class="bar"><span>表示: msgpack をほどく</span><span class="tr"><i style="width:29%;background:var(--red)"></i></span><span class="v">29 µs</span></div>
+<div class="bar"><span>表示: 線を引く (PSRAM)</span><span class="tr"><i style="width:53%;background:var(--red)"></i></span><span class="v">53 µs</span></div>
+<div class="bar"><span>表示: 振り分けほか</span><span class="tr"><i style="width:26%;background:var(--red)"></i></span><span class="v">26 µs</span></div>
+<div class="bar"><span>(コア 0) host の msgpack</span><span class="tr"><i style="width:68%;background:var(--blue)"></i></span><span class="v">53〜82 µs</span></div>
+</div>
+<p>線を引く所 (53 µs) 以外は「1 本ごとの決まった手間」。線をまとめて 1 つの命令で送ると (1 通に 20 本)、それが 1/20 になり、1 本 約 60 µs → 30 fps で約 350 本。消去と写しも軽くすると約 500 本の見込み。その先は線を引く所が支配する (PSRAM の上で 1 行ごとに別のキャッシュ行に触れる。110 px の線で 1 画素 0.5 µs)。</p>
+</div></div>
+
+<div class="band"><div class="w">
+<h2>4. P4 の機能を測った数</h2>
+<h3>画面の消去と写し (5 回の最小)</h3>
+<div class="scroll"><table>
+<tr><th></th><th class="n">426x240</th><th class="n">640x360</th></tr>
+<tr><td>CPU で塗る (今)</td><td class="n">3.5〜3.9 ms</td><td class="n">8.3〜9.7 ms</td></tr>
+<tr><td>PPA で塗る (待つ間 CPU は眠る)</td><td class="n">1.5〜1.7 ms</td><td class="n">2.0〜2.3 ms</td></tr>
+<tr><td>写し: CPU の memcpy (今)</td><td class="n">6.5〜6.7 ms</td><td class="n">15.2〜15.9 ms</td></tr>
+<tr><td>写し: DMA (終わりまで)</td><td class="n">6.2 ms</td><td class="n">14.0 ms</td></tr>
+<tr><td>写し: DMA のうち CPU が使う時間</td><td class="n">0.5 ms</td><td class="n">0.55 ms</td></tr>
+</table></div>
+<p>写しは PSRAM の帯域で決まるので DMA でも時間は同じだが、CPU は 0.5 ms で離れ、その間アプリが動ける。消去より写しの方が重い。</p>
+<h3>点の変換 (4x4、1000 点)</h3>
+<div class="scroll"><table>
+<tr><th>方法</th><th class="n">1000 点</th><th class="n">1 点</th></tr>
+<tr><td>esp-dsp <code>dspm_mult_s16</code> 4x4 (SIMD に乗らず普通の C に落ちる)</td><td class="n">1,005 µs</td><td class="n">1.0 µs</td></tr>
+<tr><td>同、8x8 に 0 で詰めて SIMD に乗せる</td><td class="n">213 µs</td><td class="n">0.21 µs</td></tr>
+<tr><td>esp-dsp <code>dspm_mult_f32</code></td><td class="n">624 µs</td><td class="n">0.62 µs</td></tr>
+<tr><td><b>素の C の整数、変換 + 投影</b></td><td class="n"><b>114 µs</b></td><td class="n"><b>0.11 µs</b></td></tr>
+</table></div>
+<p>esp-dsp の s16 の SIMD 版は m・n・k がすべて 8 の倍数のときだけ使われる。丸め (shift が 0 だと 0.5 にならない) と飽和にも難がある。3D の計算は素の C の整数で書き、全機種で同じコードを使う。</p>
+<h3>GfxBlock (描画側の小さなプログラム)</h3>
+<p>命令は 9 つで、計算・繰り返し・配列が無い。1 つのプログラムは 384 B (線 34 本) まで、動かせる値は 16 個まで。線の一括描きと 3D の代わりにはならない。</p>
+</div></div>
+
+<div class="band"><div class="w">
+<h2>5. ここから決めたこと (2026-12-21)</h2>
+<table>
+<tr><th>段</th><th>中身</th></tr>
+<tr><td>D1</td><td>P4 の消去を PPA、写しを DMA に。on_update の約 11 ms の上乗せを 1〜2 ms に。見た目と命令は変わらない。線の一括描きより先に入れる</td></tr>
+<tr><td>L1</td><td><code>@gfx.draw_lines</code>: 1 通に 20 本 (線ごとの色なら 16 本) を詰めた、前後に頼らない命令を繰り返し送る。通信プロトコルに足す命令はこの 1 つ</td></tr>
+<tr><td>L2・L3</td><td>3D の形と回転・投影の計算は<b>アプリ側</b> (core の C の整数)。描画側へは計算後の 2D の線を L1 で送る。描画側と WROVER は変えない</td></tr>
+</table>
+<p class="sub">計画: doc/line_batch_3d/plan.md。依頼のもと: family-mruby-apps の apps/vector_wing/doc/core_request_wire3d.md。</p>
+</div></div>
+
+</body>
+</html>
