@@ -104,8 +104,10 @@ module LauncherMixin
       inst.visible = false
       @icon_sprite_instances[idx - 1] = inst
       @icon_sprite_metrics[idx - 1] = { bmp_w: ICON_SPRITE_W, bmp_h: ICON_SPRITE_H }
-      # Yield so status_led gets to toggle while sprites are being built.
-      Machine.delay_ms(1)
+      # No delay_ms(1) to let other tasks run: SpriteInstance.new already
+      # blocks on the graphics side's answer. The delay cost a tick (10 ms
+      # on the native program) per icon cell coming into view, half of the
+      # time to show a full Linux list.
     end
   end
 
