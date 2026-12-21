@@ -6,5 +6,7 @@
 // M5IOE1 expander, which the board code drives through LovyanGFX's I2C
 // helpers before the panel comes up, so the display side owns the bus and
 // lends it out (apps reach the motor and the battery reading through it).
-// The panel keeps its frame in the controller: no frame buffer facts.
+// The panel's frame buffer is LovyanGFX's own (Panel_AMOLED_Framebuffer in
+// PSRAM), written by the CPU backend through the device: no frame buffer
+// facts for a PPA.
 #define BOARD_DISPLAY_OWNS_I2C 1

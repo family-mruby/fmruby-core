@@ -2,9 +2,9 @@
 // StopWatch.
 //
 // configure() sets the M5PM1 and the M5IOE1 up, powers and resets the panel
-// and attaches the CO5300 (lgfx_stopwatch.hpp). The panel garbles a window
-// that starts at an odd coordinate, so frames go on whole from (0, 0)
-// (display_backend_cpu.cpp). The panel is square; there is no rotation. The system I2C bus is
+// and attaches the CO5300 (lgfx_stopwatch.hpp). After init() the device
+// draws through LovyanGFX's PSRAM frame buffer (the panel cannot take a
+// direct push, see there). The panel is square; there is no rotation. The system I2C bus is
 // driven through lgfx's I2C helpers, so every other transaction on it goes
 // through them under the display's I2C lock, as on the StickS3.
 
@@ -29,14 +29,19 @@ bool board_display_configure(void) {
 }
 
 void board_display_after_init(void) {
+    bool fb = g_lcd.attach_framebuffer();
     g_lcd.setRotation(0);
     g_lcd.setBrightness(STOPWATCH_BOOT_BRIGHTNESS);
-    FMRB_LOGI(TAG, "StopWatch panel %dx%d", (int)g_lcd.width(), (int)g_lcd.height());
+    if (fb) {
+        FMRB_LOGI(TAG, "StopWatch panel %dx%d, PSRAM frame buffer", (int)g_lcd.width(), (int)g_lcd.height());
+    } else {
+        FMRB_LOGE(TAG, "StopWatch panel %dx%d: NO frame buffer (out of PSRAM)", (int)g_lcd.width(), (int)g_lcd.height());
+    }
 }
 
 void board_display_after_audio(void) {}
 
-// The panel keeps its frame in the controller.
+// The frame buffer is LovyanGFX's, reached through the device: no PPA here.
 void *board_display_panel_framebuffer(void) { return NULL; }
 
 fmrb_err_t board_display_i2c_write(uint8_t addr, const uint8_t *data,

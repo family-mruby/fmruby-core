@@ -26,11 +26,14 @@
 // Panel: CO5300 in a 480x480 memory. M5GFX uses 468x468 from column 6 and
 // keeps a PSRAM frame buffer (Panel_AMOLED_Framebuffer) that sends the
 // changed range rounded to even coordinates, because the panel garbles a
-// window that starts at an odd coordinate. Here the panel is 466x466 from
-// column 6 (one column off M5GFX's centre, not visible on the round glass)
-// and nothing else draws on it: the CPU backend sends each whole frame as
-// one window from (0, 0) (display_backend_cpu.cpp), which is even, so the
-// frame buffer and its 438 KB of PSRAM are not needed.
+// window that starts at an odd coordinate. The same here: the device draws
+// into that frame buffer after init() (attach_framebuffer()), and its flush
+// sends whole rows of the changed range, from an even column and row, each
+// copied to an internal DMA buffer first. Pushing straight to the panel
+// does not work: Panel_AMOLED drops windows with an odd x or width, sends a
+// long push in pieces that each restart at the window's corner (RAMWR), and
+// its DMA reads PSRAM without the S3's cache being written back -- a frame
+// pushed that way came out as horizontal stripes.
 #pragma once
 
 #include <M5GFX.h>  // LovyanGFX library headers (the M5GFX device object is not used)
@@ -131,8 +134,8 @@ public:
         pc.pin_cs          = FMRB_PIN_LCD_SPI_CS;
         pc.pin_rst         = -1;
         pc.pin_busy        = -1;
-        pc.panel_width     = 466;
-        pc.panel_height    = 466;
+        pc.panel_width     = 468;
+        pc.panel_height    = 468;
         pc.offset_x        = 6;
         pc.offset_y        = 0;
         pc.offset_rotation = 0;
@@ -144,7 +147,21 @@ public:
         lgfx::pinMode(FMRB_PIN_LCD_TE, lgfx::pin_mode_t::input_pullup);
 
         setPanel(&_panel);
-        FMRB_LOGI(TAG, "CO5300 466x466 (QSPI) attached");
+        FMRB_LOGI(TAG, "CO5300 468x468 (QSPI) attached");
+        return true;
+    }
+
+    // After init(): draw through the PSRAM frame buffer, which sends what
+    // changed at the end of every write. false: no frame buffer (out of
+    // PSRAM); the panel is then drawn directly and frames come out wrong.
+    bool attach_framebuffer(void)
+    {
+        if (!_panel.initPanelFb()) return false;
+        auto fb = _panel.getPanelFb();
+        if (!fb) return false;
+        fb->setBus(&_bus);
+        fb->setAutoDisplay(true);
+        setPanel(fb);
         return true;
     }
 
@@ -152,36 +169,54 @@ private:
     lgfx::Bus_SPI        _bus;
     Panel_StopWatchFmrb  _panel;
 
+    // The M5IOE1 now and then NAKs one transaction of the bring-up (seen as
+    // one failed step in a few boots): every helper tries up to three times.
+    // All of them are idempotent (bitOn/bitOff read and write back).
+    static constexpr int TRIES = 3;
+
     static bool rd(uint8_t addr, uint8_t reg, uint8_t *data, size_t len)
     {
-        auto r = lgfx::i2c::readRegister(STOPWATCH_I2C_PORT, addr, reg, data, len,
-                                         STOPWATCH_I2C_FREQ);
-        return !r.has_error();
+        for (int i = 0; i < TRIES; i++) {
+            if (!lgfx::i2c::readRegister(STOPWATCH_I2C_PORT, addr, reg, data, len,
+                                         STOPWATCH_I2C_FREQ).has_error()) return true;
+        }
+        return false;
     }
 
     static bool wr(uint8_t addr, uint8_t reg, uint8_t value)
     {
-        auto r = lgfx::i2c::writeRegister8(STOPWATCH_I2C_PORT, addr, reg, value, 0,
-                                           STOPWATCH_I2C_FREQ);
-        return !r.has_error();
+        for (int i = 0; i < TRIES; i++) {
+            if (!lgfx::i2c::writeRegister8(STOPWATCH_I2C_PORT, addr, reg, value, 0,
+                                           STOPWATCH_I2C_FREQ).has_error()) return true;
+        }
+        return false;
     }
 
     static bool bit_on(uint8_t addr, uint8_t reg, uint8_t bits)
     {
-        return !lgfx::i2c::bitOn(STOPWATCH_I2C_PORT, addr, reg, bits,
-                                 STOPWATCH_I2C_FREQ).has_error();
+        for (int i = 0; i < TRIES; i++) {
+            if (!lgfx::i2c::bitOn(STOPWATCH_I2C_PORT, addr, reg, bits,
+                                  STOPWATCH_I2C_FREQ).has_error()) return true;
+        }
+        return false;
     }
 
     static bool bit_off(uint8_t addr, uint8_t reg, uint8_t bits)
     {
-        return !lgfx::i2c::bitOff(STOPWATCH_I2C_PORT, addr, reg, bits,
-                                  STOPWATCH_I2C_FREQ).has_error();
+        for (int i = 0; i < TRIES; i++) {
+            if (!lgfx::i2c::bitOff(STOPWATCH_I2C_PORT, addr, reg, bits,
+                                   STOPWATCH_I2C_FREQ).has_error()) return true;
+        }
+        return false;
     }
 
     static bool write_block(uint8_t addr, const uint8_t *data, size_t len)
     {
-        return !lgfx::i2c::transactionWrite(STOPWATCH_I2C_PORT, addr, data, len,
-                                            STOPWATCH_I2C_FREQ).has_error();
+        for (int i = 0; i < TRIES; i++) {
+            if (!lgfx::i2c::transactionWrite(STOPWATCH_I2C_PORT, addr, data, len,
+                                             STOPWATCH_I2C_FREQ).has_error()) return true;
+        }
+        return false;
     }
 
     static bool power_up(const char *TAG)
