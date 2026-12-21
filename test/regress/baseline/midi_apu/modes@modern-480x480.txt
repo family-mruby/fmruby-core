@@ -27,94 +27,130 @@ fill_rect 9 17 142 10 #FF
 textm 9 18 "MIDI -> APU" #00 x1
 fill_rect 9 29 142 10 #FF
 textm 9 30 "ready" #00 x1
-fill_rect 9 45 142 18 #60
-draw_rect 9 45 142 18 #60
+fill_rect 9 45 142 2 #FF
+fill_rect 9 61 142 2 #FF
+fill_round_rect 9 45 142 18 2 #60
+draw_round_rect 9 45 142 18 2 #60
 textm 59 50 "1 Scale" #FF x1
-fill_rect 9 67 142 18 #60
-draw_rect 9 67 142 18 #60
+fill_rect 9 67 142 2 #FF
+fill_rect 9 83 142 2 #FF
+fill_round_rect 9 67 142 18 2 #60
+draw_round_rect 9 67 142 18 2 #60
 textm 59 72 "2 Chord" #FF x1
-fill_rect 9 89 142 18 #60
-draw_rect 9 89 142 18 #60
+fill_rect 9 89 142 2 #FF
+fill_rect 9 105 142 2 #FF
+fill_round_rect 9 89 142 18 2 #60
+draw_round_rect 9 89 142 18 2 #60
 textm 59 94 "3 Drums" #FF x1
-fill_rect 9 111 142 18 #60
-draw_rect 9 111 142 18 #60
+fill_rect 9 111 142 2 #FF
+fill_rect 9 127 142 2 #FF
+fill_round_rect 9 111 142 18 2 #60
+draw_round_rect 9 111 142 18 2 #60
 textm 65 116 "4 BGM" #FF x1
-fill_rect 9 133 142 18 #60
-draw_rect 9 133 142 18 #60
+fill_rect 9 133 142 2 #FF
+fill_rect 9 149 142 2 #FF
+fill_round_rect 9 133 142 18 2 #60
+draw_round_rect 9 133 142 18 2 #60
 textm 65 138 "5 SMF" #FF x1
-fill_rect 9 155 142 18 #60
-draw_rect 9 155 142 18 #60
+fill_rect 9 155 142 2 #FF
+fill_rect 9 171 142 2 #FF
+fill_round_rect 9 155 142 18 2 #60
+draw_round_rect 9 155 142 18 2 #60
 textm 62 160 "6 Fast" #FF x1
-fill_rect 9 177 142 18 #60
-draw_rect 9 177 142 18 #60
+fill_rect 9 177 142 2 #FF
+fill_rect 9 193 142 2 #FF
+fill_round_rect 9 177 142 18 2 #60
+draw_round_rect 9 177 142 18 2 #60
 textm 65 182 "7 Out" #FF x1
 present
 == update
 == click 80,76
-fill_rect 9 67 142 18 #60
-draw_rect 9 67 142 18 #60
-draw_rect 10 68 140 16 #FF
+fill_rect 9 67 142 2 #FF
+fill_rect 9 83 142 2 #FF
+fill_round_rect 9 67 142 18 2 #60
+draw_round_rect 9 67 142 18 2 #60
+draw_round_rect 10 68 140 16 1 #FF
 textm 59 72 "2 Chord" #FF x1
 present
 fill_rect 9 29 142 10 #FF
 textm 9 30 "chord playing" #00 x1
-fill_rect 9 67 142 18 #EE
-draw_rect 9 67 142 18 #60
+fill_rect 9 67 142 2 #FF
+fill_rect 9 83 142 2 #FF
+fill_round_rect 9 67 142 18 2 #EE
+draw_round_rect 9 67 142 18 2 #60
 textm 59 72 "2 Chord" #00 x1
 present
 == run 300 ms
 == click 80,98
-fill_rect 9 89 142 18 #60
-draw_rect 9 89 142 18 #60
-draw_rect 10 90 140 16 #FF
+fill_rect 9 89 142 2 #FF
+fill_rect 9 105 142 2 #FF
+fill_round_rect 9 89 142 18 2 #60
+draw_round_rect 9 89 142 18 2 #60
+draw_round_rect 10 90 140 16 1 #FF
 textm 59 94 "3 Drums" #FF x1
 present
 fill_rect 9 29 142 10 #FF
 textm 9 30 "drums playing" #00 x1
-fill_rect 9 67 142 18 #60
-draw_rect 9 67 142 18 #60
+fill_rect 9 67 142 2 #FF
+fill_rect 9 83 142 2 #FF
+fill_round_rect 9 67 142 18 2 #60
+draw_round_rect 9 67 142 18 2 #60
 textm 59 72 "2 Chord" #FF x1
-fill_rect 9 89 142 18 #EE
-draw_rect 9 89 142 18 #60
+fill_rect 9 89 142 2 #FF
+fill_rect 9 105 142 2 #FF
+fill_round_rect 9 89 142 18 2 #EE
+draw_round_rect 9 89 142 18 2 #60
 textm 59 94 "3 Drums" #00 x1
 present
 == run 300 ms
 == click 80,120
-fill_rect 9 111 142 18 #60
-draw_rect 9 111 142 18 #60
-draw_rect 10 112 140 16 #FF
+fill_rect 9 111 142 2 #FF
+fill_rect 9 127 142 2 #FF
+fill_round_rect 9 111 142 18 2 #60
+draw_round_rect 9 111 142 18 2 #60
+draw_round_rect 10 112 140 16 1 #FF
 textm 65 116 "4 BGM" #FF x1
 present
 fill_rect 9 29 142 10 #FF
 textm 9 30 "BGM on" #00 x1
-fill_rect 9 111 142 18 #EE
-draw_rect 9 111 142 18 #60
+fill_rect 9 111 142 2 #FF
+fill_rect 9 127 142 2 #FF
+fill_round_rect 9 111 142 18 2 #EE
+draw_round_rect 9 111 142 18 2 #60
 textm 65 116 "4 BGM" #00 x1
 present
 == run 300 ms
 == click 80,164
-fill_rect 9 155 142 18 #60
-draw_rect 9 155 142 18 #60
-draw_rect 10 156 140 16 #FF
+fill_rect 9 155 142 2 #FF
+fill_rect 9 171 142 2 #FF
+fill_round_rect 9 155 142 18 2 #60
+draw_round_rect 9 155 142 18 2 #60
+draw_round_rect 10 156 140 16 1 #FF
 textm 62 160 "6 Fast" #FF x1
 present
 fill_rect 9 29 142 10 #FF
 textm 9 30 "tempo x1.5" #00 x1
-fill_rect 9 155 142 18 #EE
-draw_rect 9 155 142 18 #60
+fill_rect 9 155 142 2 #FF
+fill_rect 9 171 142 2 #FF
+fill_round_rect 9 155 142 18 2 #EE
+draw_round_rect 9 155 142 18 2 #60
 textm 62 160 "6 Fast" #00 x1
 present
 == run 300 ms
 == click 80,186
-fill_rect 9 177 142 18 #60
-draw_rect 9 177 142 18 #60
-draw_rect 10 178 140 16 #FF
+fill_rect 9 177 142 2 #FF
+fill_rect 9 193 142 2 #FF
+fill_round_rect 9 177 142 18 2 #60
+draw_round_rect 9 177 142 18 2 #60
+draw_round_rect 10 178 140 16 1 #FF
 textm 65 182 "7 Out" #FF x1
 present
 fill_rect 9 29 142 10 #FF
 textm 9 30 "out: serial" #00 x1
-fill_rect 9 177 142 18 #EE
-draw_rect 9 177 142 18 #60
+fill_rect 9 177 142 2 #FF
+fill_rect 9 193 142 2 #FF
+fill_round_rect 9 177 142 18 2 #EE
+draw_round_rect 9 177 142 18 2 #60
 textm 41 182 "7 Out: serial" #00 x1
 present
 == run 300 ms

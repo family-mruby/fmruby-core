@@ -15,29 +15,41 @@ text 3 64 "old_100th.mid" #00 bg=#FF defaultx1
 text 3 74 "scale.mid" #00 bg=#FF defaultx1
 text 3 84 "tempo_change.mid" #00 bg=#FF defaultx1
 fill_rect 269 13 10 130 #FF
-fill_rect 3 174 35 11 #60
-draw_rect 3 174 35 11 #60
+fill_rect 3 174 35 2 #FF
+fill_rect 3 183 35 2 #FF
+fill_round_rect 3 174 35 11 2 #60
+draw_round_rect 3 174 35 11 2 #60
 textm 8 175 "Play" #FF x1
-fill_rect 57 174 34 11 #FF
-draw_rect 57 174 34 11 #60
-textm 62 175 "x1.0" #00 x1
-fill_rect 43 174 14 11 #60
-draw_rect 43 174 14 11 #60
+fill_rect 43 174 62 2 #FF
+fill_rect 43 183 62 2 #FF
+fill_round_rect 43 174 16 11 2 #60
+draw_round_rect 43 174 16 11 2 #60
 textm 47 175 "<" #FF x1
-fill_rect 91 174 14 11 #60
-draw_rect 91 174 14 11 #60
+fill_round_rect 89 174 16 11 2 #60
+draw_round_rect 89 174 16 11 2 #60
 textm 95 175 ">" #FF x1
-fill_rect 219 174 56 11 #60
-draw_rect 219 174 56 11 #60
+fill_rect 56 174 36 11 #60
+fill_rect 58 175 32 9 #FF
+textm 62 175 "x1.0" #00 x1
+fill_rect 219 174 56 2 #FF
+fill_rect 219 183 56 2 #FF
+fill_round_rect 219 174 56 11 2 #60
+draw_round_rect 219 174 56 11 2 #60
 textm 238 175 "APU" #FF x1
-fill_rect 3 188 12 11 #60
-draw_rect 3 188 12 11 #60
+fill_rect 3 188 12 2 #FF
+fill_rect 3 197 12 2 #FF
+fill_round_rect 3 188 12 11 2 #60
+draw_round_rect 3 188 12 11 2 #60
 textm 6 189 "-" #FF x1
-fill_rect 17 188 12 11 #60
-draw_rect 17 188 12 11 #60
+fill_rect 17 188 12 2 #FF
+fill_rect 17 197 12 2 #FF
+fill_round_rect 17 188 12 11 2 #60
+draw_round_rect 17 188 12 11 2 #60
 textm 20 189 "+" #FF x1
-fill_rect 235 188 40 11 #60
-draw_rect 235 188 40 11 #60
+fill_rect 235 188 40 2 #FF
+fill_rect 235 197 40 2 #FF
+fill_round_rect 235 188 40 11 2 #60
+draw_round_rect 235 188 40 11 2 #60
 textm 243 189 "File" #FF x1
 present
 draw_line 1 151 279 151 #60
@@ -48,20 +60,26 @@ fill_rect 3 188 12 11 #FF
 fill_rect 17 188 12 11 #FF
 fill_rect 235 188 40 11 #FF
 fill_rect 269 13 10 130 #FF
-fill_rect 3 174 35 11 #60
-draw_rect 3 174 35 11 #60
+fill_rect 3 174 35 2 #FF
+fill_rect 3 183 35 2 #FF
+fill_round_rect 3 174 35 11 2 #60
+draw_round_rect 3 174 35 11 2 #60
 textm 8 175 "Play" #FF x1
-fill_rect 57 174 34 11 #FF
-draw_rect 57 174 34 11 #60
-textm 62 175 "x1.0" #00 x1
-fill_rect 43 174 14 11 #60
-draw_rect 43 174 14 11 #60
+fill_rect 43 174 62 2 #FF
+fill_rect 43 183 62 2 #FF
+fill_round_rect 43 174 16 11 2 #60
+draw_round_rect 43 174 16 11 2 #60
 textm 47 175 "<" #FF x1
-fill_rect 91 174 14 11 #60
-draw_rect 91 174 14 11 #60
+fill_round_rect 89 174 16 11 2 #60
+draw_round_rect 89 174 16 11 2 #60
 textm 95 175 ">" #FF x1
-fill_rect 219 174 56 11 #60
-draw_rect 219 174 56 11 #60
+fill_rect 56 174 36 11 #60
+fill_rect 58 175 32 9 #FF
+textm 62 175 "x1.0" #00 x1
+fill_rect 219 174 56 2 #FF
+fill_rect 219 183 56 2 #FF
+fill_round_rect 219 174 56 11 2 #60
+draw_round_rect 219 174 56 11 2 #60
 textm 238 175 "APU" #FF x1
 present
 == key enter
@@ -76,20 +94,26 @@ text 3 64 "old_100th.mid" #00 bg=#FF defaultx1
 text 3 74 "scale.mid" #00 bg=#FF defaultx1
 text 3 84 "tempo_change.mid" #00 bg=#FF defaultx1
 fill_rect 269 13 10 130 #FF
-fill_rect 3 174 35 11 #60
-draw_rect 3 174 35 11 #60
+fill_rect 3 174 35 2 #FF
+fill_rect 3 183 35 2 #FF
+fill_round_rect 3 174 35 11 2 #60
+draw_round_rect 3 174 35 11 2 #60
 textm 8 175 "Play" #FF x1
-fill_rect 57 174 34 11 #FF
-draw_rect 57 174 34 11 #60
-textm 62 175 "x1.0" #00 x1
-fill_rect 43 174 14 11 #60
-draw_rect 43 174 14 11 #60
+fill_rect 43 174 62 2 #FF
+fill_rect 43 183 62 2 #FF
+fill_round_rect 43 174 16 11 2 #60
+draw_round_rect 43 174 16 11 2 #60
 textm 47 175 "<" #FF x1
-fill_rect 91 174 14 11 #60
-draw_rect 91 174 14 11 #60
+fill_round_rect 89 174 16 11 2 #60
+draw_round_rect 89 174 16 11 2 #60
 textm 95 175 ">" #FF x1
-fill_rect 219 174 56 11 #60
-draw_rect 219 174 56 11 #60
+fill_rect 56 174 36 11 #60
+fill_rect 58 175 32 9 #FF
+textm 62 175 "x1.0" #00 x1
+fill_rect 219 174 56 2 #FF
+fill_rect 219 183 56 2 #FF
+fill_round_rect 219 174 56 11 2 #60
+draw_round_rect 219 174 56 11 2 #60
 textm 238 175 "APU" #FF x1
 present
 draw_line 1 151 279 151 #60
@@ -97,20 +121,26 @@ text 3 153 "a_very_long_name_of_a_standard_midi_file_song.mid" #00 bg=#FF defaul
 text 3 163 "1 trk  1 ch  8 notes" #00 bg=#FF defaultx1
 text 3 189 "Enter play  < > tempo  o output" #00 bg=#FF defaultx1
 fill_rect 269 13 10 130 #FF
-fill_rect 3 174 35 11 #E0
-draw_rect 3 174 35 11 #60
+fill_rect 3 174 35 2 #FF
+fill_rect 3 183 35 2 #FF
+fill_round_rect 3 174 35 11 2 #E0
+draw_round_rect 3 174 35 11 2 #60
 textm 8 175 "Stop" #FF x1
-fill_rect 57 174 34 11 #FF
-draw_rect 57 174 34 11 #60
-textm 62 175 "x1.0" #00 x1
-fill_rect 43 174 14 11 #60
-draw_rect 43 174 14 11 #60
+fill_rect 43 174 62 2 #FF
+fill_rect 43 183 62 2 #FF
+fill_round_rect 43 174 16 11 2 #60
+draw_round_rect 43 174 16 11 2 #60
 textm 47 175 "<" #FF x1
-fill_rect 91 174 14 11 #60
-draw_rect 91 174 14 11 #60
+fill_round_rect 89 174 16 11 2 #60
+draw_round_rect 89 174 16 11 2 #60
 textm 95 175 ">" #FF x1
-fill_rect 219 174 56 11 #60
-draw_rect 219 174 56 11 #60
+fill_rect 56 174 36 11 #60
+fill_rect 58 175 32 9 #FF
+textm 62 175 "x1.0" #00 x1
+fill_rect 219 174 56 2 #FF
+fill_rect 219 183 56 2 #FF
+fill_round_rect 219 174 56 11 2 #60
+draw_round_rect 219 174 56 11 2 #60
 textm 238 175 "APU" #FF x1
 present
 == run 600 ms
@@ -126,20 +156,26 @@ text 3 64 "old_100th.mid" #00 bg=#FF defaultx1
 text 3 74 "scale.mid" #00 bg=#FF defaultx1
 text 3 84 "tempo_change.mid" #00 bg=#FF defaultx1
 fill_rect 269 13 10 130 #FF
-fill_rect 3 174 35 11 #E0
-draw_rect 3 174 35 11 #60
+fill_rect 3 174 35 2 #FF
+fill_rect 3 183 35 2 #FF
+fill_round_rect 3 174 35 11 2 #E0
+draw_round_rect 3 174 35 11 2 #60
 textm 8 175 "Stop" #FF x1
-fill_rect 57 174 34 11 #FF
-draw_rect 57 174 34 11 #60
-textm 59 175 "x1.25" #00 x1
-fill_rect 43 174 14 11 #60
-draw_rect 43 174 14 11 #60
+fill_rect 43 174 62 2 #FF
+fill_rect 43 183 62 2 #FF
+fill_round_rect 43 174 16 11 2 #60
+draw_round_rect 43 174 16 11 2 #60
 textm 47 175 "<" #FF x1
-fill_rect 91 174 14 11 #60
-draw_rect 91 174 14 11 #60
+fill_round_rect 89 174 16 11 2 #60
+draw_round_rect 89 174 16 11 2 #60
 textm 95 175 ">" #FF x1
-fill_rect 219 174 56 11 #60
-draw_rect 219 174 56 11 #60
+fill_rect 56 174 36 11 #60
+fill_rect 58 175 32 9 #FF
+textm 59 175 "x1.25" #00 x1
+fill_rect 219 174 56 2 #FF
+fill_rect 219 183 56 2 #FF
+fill_round_rect 219 174 56 11 2 #60
+draw_round_rect 219 174 56 11 2 #60
 textm 238 175 "APU" #FF x1
 present
 draw_line 1 151 279 151 #60
@@ -147,20 +183,26 @@ text 3 153 "a_very_long_name_of_a_standard_midi_file_song.mid" #00 bg=#FF defaul
 text 3 163 "1 trk  1 ch  8 notes" #00 bg=#FF defaultx1
 text 3 189 "Enter play  < > tempo  o output" #00 bg=#FF defaultx1
 fill_rect 269 13 10 130 #FF
-fill_rect 3 174 35 11 #E0
-draw_rect 3 174 35 11 #60
+fill_rect 3 174 35 2 #FF
+fill_rect 3 183 35 2 #FF
+fill_round_rect 3 174 35 11 2 #E0
+draw_round_rect 3 174 35 11 2 #60
 textm 8 175 "Stop" #FF x1
-fill_rect 57 174 34 11 #FF
-draw_rect 57 174 34 11 #60
-textm 59 175 "x1.25" #00 x1
-fill_rect 43 174 14 11 #60
-draw_rect 43 174 14 11 #60
+fill_rect 43 174 62 2 #FF
+fill_rect 43 183 62 2 #FF
+fill_round_rect 43 174 16 11 2 #60
+draw_round_rect 43 174 16 11 2 #60
 textm 47 175 "<" #FF x1
-fill_rect 91 174 14 11 #60
-draw_rect 91 174 14 11 #60
+fill_round_rect 89 174 16 11 2 #60
+draw_round_rect 89 174 16 11 2 #60
 textm 95 175 ">" #FF x1
-fill_rect 219 174 56 11 #60
-draw_rect 219 174 56 11 #60
+fill_rect 56 174 36 11 #60
+fill_rect 58 175 32 9 #FF
+textm 59 175 "x1.25" #00 x1
+fill_rect 219 174 56 2 #FF
+fill_rect 219 183 56 2 #FF
+fill_round_rect 219 174 56 11 2 #60
+draw_round_rect 219 174 56 11 2 #60
 textm 238 175 "APU" #FF x1
 present
 == click 247,179
@@ -175,20 +217,26 @@ text 3 64 "old_100th.mid" #00 bg=#FF defaultx1
 text 3 74 "scale.mid" #00 bg=#FF defaultx1
 text 3 84 "tempo_change.mid" #00 bg=#FF defaultx1
 fill_rect 269 13 10 130 #FF
-fill_rect 3 174 35 11 #E0
-draw_rect 3 174 35 11 #60
+fill_rect 3 174 35 2 #FF
+fill_rect 3 183 35 2 #FF
+fill_round_rect 3 174 35 11 2 #E0
+draw_round_rect 3 174 35 11 2 #60
 textm 8 175 "Stop" #FF x1
-fill_rect 57 174 34 11 #FF
-draw_rect 57 174 34 11 #60
-textm 59 175 "x1.25" #00 x1
-fill_rect 43 174 14 11 #60
-draw_rect 43 174 14 11 #60
+fill_rect 43 174 62 2 #FF
+fill_rect 43 183 62 2 #FF
+fill_round_rect 43 174 16 11 2 #60
+draw_round_rect 43 174 16 11 2 #60
 textm 47 175 "<" #FF x1
-fill_rect 91 174 14 11 #60
-draw_rect 91 174 14 11 #60
+fill_round_rect 89 174 16 11 2 #60
+draw_round_rect 89 174 16 11 2 #60
 textm 95 175 ">" #FF x1
-fill_rect 219 174 56 11 #1C
-draw_rect 219 174 56 11 #60
+fill_rect 56 174 36 11 #60
+fill_rect 58 175 32 9 #FF
+textm 59 175 "x1.25" #00 x1
+fill_rect 219 174 56 2 #FF
+fill_rect 219 183 56 2 #FF
+fill_round_rect 219 174 56 11 2 #1C
+draw_round_rect 219 174 56 11 2 #60
 textm 223 175 "MIDI out" #FF x1
 present
 draw_line 1 151 279 151 #60
@@ -196,29 +244,41 @@ text 3 153 "a_very_long_name_of_a_standard_midi_file_song.mid" #00 bg=#FF defaul
 text 3 163 "1 trk  1 ch  8 notes" #00 bg=#FF defaultx1
 text 33 189 "0 Ac Grand Piano" #60 bg=#FF defaultx1
 fill_rect 269 13 10 130 #FF
-fill_rect 3 174 35 11 #E0
-draw_rect 3 174 35 11 #60
+fill_rect 3 174 35 2 #FF
+fill_rect 3 183 35 2 #FF
+fill_round_rect 3 174 35 11 2 #E0
+draw_round_rect 3 174 35 11 2 #60
 textm 8 175 "Stop" #FF x1
-fill_rect 57 174 34 11 #FF
-draw_rect 57 174 34 11 #60
-textm 59 175 "x1.25" #00 x1
-fill_rect 43 174 14 11 #60
-draw_rect 43 174 14 11 #60
+fill_rect 43 174 62 2 #FF
+fill_rect 43 183 62 2 #FF
+fill_round_rect 43 174 16 11 2 #60
+draw_round_rect 43 174 16 11 2 #60
 textm 47 175 "<" #FF x1
-fill_rect 91 174 14 11 #60
-draw_rect 91 174 14 11 #60
+fill_round_rect 89 174 16 11 2 #60
+draw_round_rect 89 174 16 11 2 #60
 textm 95 175 ">" #FF x1
-fill_rect 219 174 56 11 #1C
-draw_rect 219 174 56 11 #60
+fill_rect 56 174 36 11 #60
+fill_rect 58 175 32 9 #FF
+textm 59 175 "x1.25" #00 x1
+fill_rect 219 174 56 2 #FF
+fill_rect 219 183 56 2 #FF
+fill_round_rect 219 174 56 11 2 #1C
+draw_round_rect 219 174 56 11 2 #60
 textm 223 175 "MIDI out" #FF x1
-fill_rect 3 188 12 11 #60
-draw_rect 3 188 12 11 #60
+fill_rect 3 188 12 2 #FF
+fill_rect 3 197 12 2 #FF
+fill_round_rect 3 188 12 11 2 #60
+draw_round_rect 3 188 12 11 2 #60
 textm 6 189 "-" #FF x1
-fill_rect 17 188 12 11 #60
-draw_rect 17 188 12 11 #60
+fill_rect 17 188 12 2 #FF
+fill_rect 17 197 12 2 #FF
+fill_round_rect 17 188 12 11 2 #60
+draw_round_rect 17 188 12 11 2 #60
 textm 20 189 "+" #FF x1
-fill_rect 235 188 40 11 #60
-draw_rect 235 188 40 11 #60
+fill_rect 235 188 40 2 #FF
+fill_rect 235 197 40 2 #FF
+fill_round_rect 235 188 40 11 2 #60
+draw_round_rect 235 188 40 11 2 #60
 textm 243 189 "File" #FF x1
 present
 == update
@@ -234,29 +294,41 @@ text 3 64 "old_100th.mid" #00 bg=#FF defaultx1
 text 3 74 "scale.mid" #00 bg=#FF defaultx1
 text 3 84 "tempo_change.mid" #00 bg=#FF defaultx1
 fill_rect 269 13 10 130 #FF
-fill_rect 3 174 35 11 #E0
-draw_rect 3 174 35 11 #60
+fill_rect 3 174 35 2 #FF
+fill_rect 3 183 35 2 #FF
+fill_round_rect 3 174 35 11 2 #E0
+draw_round_rect 3 174 35 11 2 #60
 textm 8 175 "Stop" #FF x1
-fill_rect 57 174 34 11 #FF
-draw_rect 57 174 34 11 #60
-textm 59 175 "x1.25" #00 x1
-fill_rect 43 174 14 11 #60
-draw_rect 43 174 14 11 #60
+fill_rect 43 174 62 2 #FF
+fill_rect 43 183 62 2 #FF
+fill_round_rect 43 174 16 11 2 #60
+draw_round_rect 43 174 16 11 2 #60
 textm 47 175 "<" #FF x1
-fill_rect 91 174 14 11 #60
-draw_rect 91 174 14 11 #60
+fill_round_rect 89 174 16 11 2 #60
+draw_round_rect 89 174 16 11 2 #60
 textm 95 175 ">" #FF x1
-fill_rect 219 174 56 11 #1C
-draw_rect 219 174 56 11 #60
+fill_rect 56 174 36 11 #60
+fill_rect 58 175 32 9 #FF
+textm 59 175 "x1.25" #00 x1
+fill_rect 219 174 56 2 #FF
+fill_rect 219 183 56 2 #FF
+fill_round_rect 219 174 56 11 2 #1C
+draw_round_rect 219 174 56 11 2 #60
 textm 223 175 "MIDI out" #FF x1
-fill_rect 3 188 12 11 #60
-draw_rect 3 188 12 11 #60
+fill_rect 3 188 12 2 #FF
+fill_rect 3 197 12 2 #FF
+fill_round_rect 3 188 12 11 2 #60
+draw_round_rect 3 188 12 11 2 #60
 textm 6 189 "-" #FF x1
-fill_rect 17 188 12 11 #60
-draw_rect 17 188 12 11 #60
+fill_rect 17 188 12 2 #FF
+fill_rect 17 197 12 2 #FF
+fill_round_rect 17 188 12 11 2 #60
+draw_round_rect 17 188 12 11 2 #60
 textm 20 189 "+" #FF x1
-fill_rect 235 188 40 11 #1C
-draw_rect 235 188 40 11 #60
+fill_rect 235 188 40 2 #FF
+fill_rect 235 197 40 2 #FF
+fill_round_rect 235 188 40 11 2 #1C
+draw_round_rect 235 188 40 11 2 #60
 textm 246 189 "Own" #FF x1
 present
 draw_line 1 151 279 151 #60
@@ -264,29 +336,41 @@ text 3 153 "a_very_long_name_of_a_standard_midi_file_song.mid" #00 bg=#FF defaul
 text 3 163 "1 trk  1 ch  8 notes" #00 bg=#FF defaultx1
 text 33 189 "0 Ac Grand Piano" #00 bg=#FF defaultx1
 fill_rect 269 13 10 130 #FF
-fill_rect 3 174 35 11 #E0
-draw_rect 3 174 35 11 #60
+fill_rect 3 174 35 2 #FF
+fill_rect 3 183 35 2 #FF
+fill_round_rect 3 174 35 11 2 #E0
+draw_round_rect 3 174 35 11 2 #60
 textm 8 175 "Stop" #FF x1
-fill_rect 57 174 34 11 #FF
-draw_rect 57 174 34 11 #60
-textm 59 175 "x1.25" #00 x1
-fill_rect 43 174 14 11 #60
-draw_rect 43 174 14 11 #60
+fill_rect 43 174 62 2 #FF
+fill_rect 43 183 62 2 #FF
+fill_round_rect 43 174 16 11 2 #60
+draw_round_rect 43 174 16 11 2 #60
 textm 47 175 "<" #FF x1
-fill_rect 91 174 14 11 #60
-draw_rect 91 174 14 11 #60
+fill_round_rect 89 174 16 11 2 #60
+draw_round_rect 89 174 16 11 2 #60
 textm 95 175 ">" #FF x1
-fill_rect 219 174 56 11 #1C
-draw_rect 219 174 56 11 #60
+fill_rect 56 174 36 11 #60
+fill_rect 58 175 32 9 #FF
+textm 59 175 "x1.25" #00 x1
+fill_rect 219 174 56 2 #FF
+fill_rect 219 183 56 2 #FF
+fill_round_rect 219 174 56 11 2 #1C
+draw_round_rect 219 174 56 11 2 #60
 textm 223 175 "MIDI out" #FF x1
-fill_rect 3 188 12 11 #60
-draw_rect 3 188 12 11 #60
+fill_rect 3 188 12 2 #FF
+fill_rect 3 197 12 2 #FF
+fill_round_rect 3 188 12 11 2 #60
+draw_round_rect 3 188 12 11 2 #60
 textm 6 189 "-" #FF x1
-fill_rect 17 188 12 11 #60
-draw_rect 17 188 12 11 #60
+fill_rect 17 188 12 2 #FF
+fill_rect 17 197 12 2 #FF
+fill_round_rect 17 188 12 11 2 #60
+draw_round_rect 17 188 12 11 2 #60
 textm 20 189 "+" #FF x1
-fill_rect 235 188 40 11 #1C
-draw_rect 235 188 40 11 #60
+fill_rect 235 188 40 2 #FF
+fill_rect 235 197 40 2 #FF
+fill_round_rect 235 188 40 11 2 #1C
+draw_round_rect 235 188 40 11 2 #60
 textm 246 189 "Own" #FF x1
 present
 == click 23,193
@@ -301,29 +385,41 @@ text 3 64 "old_100th.mid" #00 bg=#FF defaultx1
 text 3 74 "scale.mid" #00 bg=#FF defaultx1
 text 3 84 "tempo_change.mid" #00 bg=#FF defaultx1
 fill_rect 269 13 10 130 #FF
-fill_rect 3 174 35 11 #E0
-draw_rect 3 174 35 11 #60
+fill_rect 3 174 35 2 #FF
+fill_rect 3 183 35 2 #FF
+fill_round_rect 3 174 35 11 2 #E0
+draw_round_rect 3 174 35 11 2 #60
 textm 8 175 "Stop" #FF x1
-fill_rect 57 174 34 11 #FF
-draw_rect 57 174 34 11 #60
-textm 59 175 "x1.25" #00 x1
-fill_rect 43 174 14 11 #60
-draw_rect 43 174 14 11 #60
+fill_rect 43 174 62 2 #FF
+fill_rect 43 183 62 2 #FF
+fill_round_rect 43 174 16 11 2 #60
+draw_round_rect 43 174 16 11 2 #60
 textm 47 175 "<" #FF x1
-fill_rect 91 174 14 11 #60
-draw_rect 91 174 14 11 #60
+fill_round_rect 89 174 16 11 2 #60
+draw_round_rect 89 174 16 11 2 #60
 textm 95 175 ">" #FF x1
-fill_rect 219 174 56 11 #1C
-draw_rect 219 174 56 11 #60
+fill_rect 56 174 36 11 #60
+fill_rect 58 175 32 9 #FF
+textm 59 175 "x1.25" #00 x1
+fill_rect 219 174 56 2 #FF
+fill_rect 219 183 56 2 #FF
+fill_round_rect 219 174 56 11 2 #1C
+draw_round_rect 219 174 56 11 2 #60
 textm 223 175 "MIDI out" #FF x1
-fill_rect 3 188 12 11 #60
-draw_rect 3 188 12 11 #60
+fill_rect 3 188 12 2 #FF
+fill_rect 3 197 12 2 #FF
+fill_round_rect 3 188 12 11 2 #60
+draw_round_rect 3 188 12 11 2 #60
 textm 6 189 "-" #FF x1
-fill_rect 17 188 12 11 #60
-draw_rect 17 188 12 11 #60
+fill_rect 17 188 12 2 #FF
+fill_rect 17 197 12 2 #FF
+fill_round_rect 17 188 12 11 2 #60
+draw_round_rect 17 188 12 11 2 #60
 textm 20 189 "+" #FF x1
-fill_rect 235 188 40 11 #1C
-draw_rect 235 188 40 11 #60
+fill_rect 235 188 40 2 #FF
+fill_rect 235 197 40 2 #FF
+fill_round_rect 235 188 40 11 2 #1C
+draw_round_rect 235 188 40 11 2 #60
 textm 246 189 "Own" #FF x1
 present
 draw_line 1 151 279 151 #60
@@ -331,29 +427,41 @@ text 3 153 "a_very_long_name_of_a_standard_midi_file_song.mid" #00 bg=#FF defaul
 text 3 163 "1 trk  1 ch  8 notes" #00 bg=#FF defaultx1
 text 33 189 "1 Bright Piano" #00 bg=#FF defaultx1
 fill_rect 269 13 10 130 #FF
-fill_rect 3 174 35 11 #E0
-draw_rect 3 174 35 11 #60
+fill_rect 3 174 35 2 #FF
+fill_rect 3 183 35 2 #FF
+fill_round_rect 3 174 35 11 2 #E0
+draw_round_rect 3 174 35 11 2 #60
 textm 8 175 "Stop" #FF x1
-fill_rect 57 174 34 11 #FF
-draw_rect 57 174 34 11 #60
-textm 59 175 "x1.25" #00 x1
-fill_rect 43 174 14 11 #60
-draw_rect 43 174 14 11 #60
+fill_rect 43 174 62 2 #FF
+fill_rect 43 183 62 2 #FF
+fill_round_rect 43 174 16 11 2 #60
+draw_round_rect 43 174 16 11 2 #60
 textm 47 175 "<" #FF x1
-fill_rect 91 174 14 11 #60
-draw_rect 91 174 14 11 #60
+fill_round_rect 89 174 16 11 2 #60
+draw_round_rect 89 174 16 11 2 #60
 textm 95 175 ">" #FF x1
-fill_rect 219 174 56 11 #1C
-draw_rect 219 174 56 11 #60
+fill_rect 56 174 36 11 #60
+fill_rect 58 175 32 9 #FF
+textm 59 175 "x1.25" #00 x1
+fill_rect 219 174 56 2 #FF
+fill_rect 219 183 56 2 #FF
+fill_round_rect 219 174 56 11 2 #1C
+draw_round_rect 219 174 56 11 2 #60
 textm 223 175 "MIDI out" #FF x1
-fill_rect 3 188 12 11 #60
-draw_rect 3 188 12 11 #60
+fill_rect 3 188 12 2 #FF
+fill_rect 3 197 12 2 #FF
+fill_round_rect 3 188 12 11 2 #60
+draw_round_rect 3 188 12 11 2 #60
 textm 6 189 "-" #FF x1
-fill_rect 17 188 12 11 #60
-draw_rect 17 188 12 11 #60
+fill_rect 17 188 12 2 #FF
+fill_rect 17 197 12 2 #FF
+fill_round_rect 17 188 12 11 2 #60
+draw_round_rect 17 188 12 11 2 #60
 textm 20 189 "+" #FF x1
-fill_rect 235 188 40 11 #1C
-draw_rect 235 188 40 11 #60
+fill_rect 235 188 40 2 #FF
+fill_rect 235 197 40 2 #FF
+fill_round_rect 235 188 40 11 2 #1C
+draw_round_rect 235 188 40 11 2 #60
 textm 246 189 "Own" #FF x1
 present
 == update

@@ -29,19 +29,19 @@ fill_rect 271 15 4 3 #FF
 fill_triangle 273 15 270 13 270 17 #00
 fill_rect 1 13 148 14 #FF
 draw_line 1 27 278 27 #60
-draw_line 1 13 36 13 #60
-draw_line 1 13 1 27 #60
-draw_line 36 13 36 27 #60
+draw_line 2 13 35 13 #60
+draw_line 1 14 1 27 #60
+draw_line 36 14 36 27 #60
 fill_rect 2 13 34 2 #EE
 draw_line 2 27 35 27 #FF
 textm 7 16 "Find" #00 x1
-draw_line 39 15 104 15 #60
-draw_line 39 15 39 27 #60
-draw_line 104 15 104 27 #60
+draw_line 40 15 103 15 #60
+draw_line 39 16 39 27 #60
+draw_line 104 16 104 27 #60
 textm 45 18 "Installed" #60 x1
-draw_line 107 15 148 15 #60
-draw_line 107 15 107 27 #60
-draw_line 148 15 148 27 #60
+draw_line 108 15 147 15 #60
+draw_line 107 16 107 27 #60
+draw_line 148 16 148 27 #60
 textm 113 18 "Lists" #60 x1
 draw_line 7 24 30 24 #EE
 present
@@ -66,26 +66,30 @@ fill_rect 271 15 4 3 #FF
 fill_triangle 273 15 270 13 270 17 #00
 fill_rect 1 13 148 14 #FF
 draw_line 1 27 278 27 #60
-draw_line 1 13 36 13 #60
-draw_line 1 13 1 27 #60
-draw_line 36 13 36 27 #60
+draw_line 2 13 35 13 #60
+draw_line 1 14 1 27 #60
+draw_line 36 14 36 27 #60
 fill_rect 2 13 34 2 #EE
 draw_line 2 27 35 27 #FF
 textm 7 16 "Find" #00 x1
-draw_line 39 15 104 15 #60
-draw_line 39 15 39 27 #60
-draw_line 104 15 104 27 #60
+draw_line 40 15 103 15 #60
+draw_line 39 16 39 27 #60
+draw_line 104 16 104 27 #60
 textm 45 18 "Installed" #60 x1
-draw_line 107 15 148 15 #60
-draw_line 107 15 107 27 #60
-draw_line 148 15 148 27 #60
+draw_line 108 15 147 15 #60
+draw_line 107 16 107 27 #60
+draw_line 148 16 148 27 #60
 textm 113 18 "Lists" #60 x1
 draw_line 7 24 30 24 #EE
-fill_rect 3 152 52 14 #60
-draw_rect 3 152 52 14 #60
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
 textm 11 155 "Update" #FF x1
-fill_rect 59 152 52 14 #60
-draw_rect 59 152 52 14 #60
+fill_rect 59 152 52 2 #FF
+fill_rect 59 164 52 2 #FF
+fill_round_rect 59 152 52 14 2 #60
+draw_round_rect 59 152 52 14 2 #60
 textm 67 155 "Remove" #FF x1
 present
 fill_rect 1 30 278 11 #FF
@@ -114,26 +118,30 @@ fill_rect 271 15 4 3 #FF
 fill_triangle 273 15 270 13 270 17 #00
 fill_rect 1 13 148 14 #FF
 draw_line 1 27 278 27 #60
-draw_line 1 13 36 13 #60
-draw_line 1 13 1 27 #60
-draw_line 36 13 36 27 #60
+draw_line 2 13 35 13 #60
+draw_line 1 14 1 27 #60
+draw_line 36 14 36 27 #60
 fill_rect 2 13 34 2 #EE
 draw_line 2 27 35 27 #FF
 textm 7 16 "Find" #00 x1
-draw_line 39 15 104 15 #60
-draw_line 39 15 39 27 #60
-draw_line 104 15 104 27 #60
+draw_line 40 15 103 15 #60
+draw_line 39 16 39 27 #60
+draw_line 104 16 104 27 #60
 textm 45 18 "Installed" #60 x1
-draw_line 107 15 148 15 #60
-draw_line 107 15 107 27 #60
-draw_line 148 15 148 27 #60
+draw_line 108 15 147 15 #60
+draw_line 107 16 107 27 #60
+draw_line 148 16 148 27 #60
 textm 113 18 "Lists" #60 x1
 draw_line 7 24 30 24 #EE
-fill_rect 3 152 52 14 #60
-draw_rect 3 152 52 14 #60
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
 textm 11 155 "Update" #FF x1
-fill_rect 59 152 52 14 #60
-draw_rect 59 152 52 14 #60
+fill_rect 59 152 52 2 #FF
+fill_rect 59 164 52 2 #FF
+fill_round_rect 59 152 52 14 2 #60
+draw_round_rect 59 152 52 14 2 #60
 textm 67 155 "Remove" #FF x1
 present
 fill_rect 1 30 278 11 #FF
@@ -163,26 +171,30 @@ fill_rect 271 15 4 3 #FF
 fill_triangle 273 15 270 13 270 17 #00
 fill_rect 1 13 148 14 #FF
 draw_line 1 27 278 27 #60
-draw_line 1 13 36 13 #60
-draw_line 1 13 1 27 #60
-draw_line 36 13 36 27 #60
+draw_line 2 13 35 13 #60
+draw_line 1 14 1 27 #60
+draw_line 36 14 36 27 #60
 fill_rect 2 13 34 2 #EE
 draw_line 2 27 35 27 #FF
 textm 7 16 "Find" #00 x1
-draw_line 39 15 104 15 #60
-draw_line 39 15 39 27 #60
-draw_line 104 15 104 27 #60
+draw_line 40 15 103 15 #60
+draw_line 39 16 39 27 #60
+draw_line 104 16 104 27 #60
 textm 45 18 "Installed" #60 x1
-draw_line 107 15 148 15 #60
-draw_line 107 15 107 27 #60
-draw_line 148 15 148 27 #60
+draw_line 108 15 147 15 #60
+draw_line 107 16 107 27 #60
+draw_line 148 16 148 27 #60
 textm 113 18 "Lists" #60 x1
 draw_line 7 24 30 24 #EE
-fill_rect 3 152 52 14 #60
-draw_rect 3 152 52 14 #60
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
 textm 11 155 "Update" #FF x1
-fill_rect 59 152 52 14 #60
-draw_rect 59 152 52 14 #60
+fill_rect 59 152 52 2 #FF
+fill_rect 59 164 52 2 #FF
+fill_round_rect 59 152 52 14 2 #60
+draw_round_rect 59 152 52 14 2 #60
 textm 67 155 "Remove" #FF x1
 present
 fill_rect 1 30 278 11 #FF
@@ -212,26 +224,30 @@ fill_rect 271 15 4 3 #FF
 fill_triangle 273 15 270 13 270 17 #00
 fill_rect 1 13 148 14 #FF
 draw_line 1 27 278 27 #60
-draw_line 1 13 36 13 #60
-draw_line 1 13 1 27 #60
-draw_line 36 13 36 27 #60
+draw_line 2 13 35 13 #60
+draw_line 1 14 1 27 #60
+draw_line 36 14 36 27 #60
 fill_rect 2 13 34 2 #EE
 draw_line 2 27 35 27 #FF
 textm 7 16 "Find" #00 x1
-draw_line 39 15 104 15 #60
-draw_line 39 15 39 27 #60
-draw_line 104 15 104 27 #60
+draw_line 40 15 103 15 #60
+draw_line 39 16 39 27 #60
+draw_line 104 16 104 27 #60
 textm 45 18 "Installed" #60 x1
-draw_line 107 15 148 15 #60
-draw_line 107 15 107 27 #60
-draw_line 148 15 148 27 #60
+draw_line 108 15 147 15 #60
+draw_line 107 16 107 27 #60
+draw_line 148 16 148 27 #60
 textm 113 18 "Lists" #60 x1
 draw_line 7 24 30 24 #EE
-fill_rect 3 152 52 14 #60
-draw_rect 3 152 52 14 #60
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
 textm 11 155 "Update" #FF x1
-fill_rect 59 152 52 14 #60
-draw_rect 59 152 52 14 #60
+fill_rect 59 152 52 2 #FF
+fill_rect 59 164 52 2 #FF
+fill_round_rect 59 152 52 14 2 #60
+draw_round_rect 59 152 52 14 2 #60
 textm 67 155 "Remove" #FF x1
 present
 fill_rect 1 30 278 11 #FF
@@ -261,26 +277,30 @@ fill_rect 271 15 4 3 #FF
 fill_triangle 273 15 270 13 270 17 #00
 fill_rect 1 13 148 14 #FF
 draw_line 1 27 278 27 #60
-draw_line 1 13 36 13 #60
-draw_line 1 13 1 27 #60
-draw_line 36 13 36 27 #60
+draw_line 2 13 35 13 #60
+draw_line 1 14 1 27 #60
+draw_line 36 14 36 27 #60
 fill_rect 2 13 34 2 #EE
 draw_line 2 27 35 27 #FF
 textm 7 16 "Find" #00 x1
-draw_line 39 15 104 15 #60
-draw_line 39 15 39 27 #60
-draw_line 104 15 104 27 #60
+draw_line 40 15 103 15 #60
+draw_line 39 16 39 27 #60
+draw_line 104 16 104 27 #60
 textm 45 18 "Installed" #60 x1
-draw_line 107 15 148 15 #60
-draw_line 107 15 107 27 #60
-draw_line 148 15 148 27 #60
+draw_line 108 15 147 15 #60
+draw_line 107 16 107 27 #60
+draw_line 148 16 148 27 #60
 textm 113 18 "Lists" #60 x1
 draw_line 7 24 30 24 #EE
-fill_rect 3 152 52 14 #60
-draw_rect 3 152 52 14 #60
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
 textm 11 155 "Update" #FF x1
-fill_rect 59 152 52 14 #60
-draw_rect 59 152 52 14 #60
+fill_rect 59 152 52 2 #FF
+fill_rect 59 164 52 2 #FF
+fill_round_rect 59 152 52 14 2 #60
+draw_round_rect 59 152 52 14 2 #60
 textm 67 155 "Remove" #FF x1
 present
 fill_rect 1 30 278 11 #FF
@@ -310,26 +330,30 @@ fill_rect 271 15 4 3 #FF
 fill_triangle 273 15 270 13 270 17 #00
 fill_rect 1 13 148 14 #FF
 draw_line 1 27 278 27 #60
-draw_line 1 13 36 13 #60
-draw_line 1 13 1 27 #60
-draw_line 36 13 36 27 #60
+draw_line 2 13 35 13 #60
+draw_line 1 14 1 27 #60
+draw_line 36 14 36 27 #60
 fill_rect 2 13 34 2 #EE
 draw_line 2 27 35 27 #FF
 textm 7 16 "Find" #00 x1
-draw_line 39 15 104 15 #60
-draw_line 39 15 39 27 #60
-draw_line 104 15 104 27 #60
+draw_line 40 15 103 15 #60
+draw_line 39 16 39 27 #60
+draw_line 104 16 104 27 #60
 textm 45 18 "Installed" #60 x1
-draw_line 107 15 148 15 #60
-draw_line 107 15 107 27 #60
-draw_line 148 15 148 27 #60
+draw_line 108 15 147 15 #60
+draw_line 107 16 107 27 #60
+draw_line 148 16 148 27 #60
 textm 113 18 "Lists" #60 x1
 draw_line 7 24 30 24 #EE
-fill_rect 3 152 52 14 #60
-draw_rect 3 152 52 14 #60
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
 textm 11 155 "Update" #FF x1
-fill_rect 59 152 52 14 #60
-draw_rect 59 152 52 14 #60
+fill_rect 59 152 52 2 #FF
+fill_rect 59 164 52 2 #FF
+fill_round_rect 59 152 52 14 2 #60
+draw_round_rect 59 152 52 14 2 #60
 textm 67 155 "Remove" #FF x1
 present
 fill_rect 1 30 278 11 #FF

@@ -29,39 +29,53 @@ fill_rect 5 27 160 10 #FF
 textm 7 28 "部品の幅よりずっと長い文字の見出しが.." #00 x1
 fill_rect 171 15 100 18 #FF
 textm 171 16 "大きすぎ.." #00 x2
-fill_rect 5 41 70 16 #60
-draw_rect 5 41 70 16 #60
+fill_rect 5 41 70 2 #FF
+fill_rect 5 55 70 2 #FF
+fill_round_rect 5 41 70 16 2 #60
+draw_round_rect 5 41 70 16 2 #60
 textm 6 45 "変更をすぐに反.." #FF x1
-fill_rect 81 41 70 16 #E0
-draw_rect 81 41 70 16 #60
+fill_rect 81 41 70 2 #FF
+fill_rect 81 55 70 2 #FF
+fill_round_rect 81 41 70 16 2 #E0
+draw_round_rect 81 41 70 16 2 #60
 textm 82 45 "変更をすぐに反.." #FF x1
-fill_rect 5 61 120 16 #60
-draw_rect 5 61 120 16 #60
+fill_rect 5 61 120 2 #FF
+fill_rect 5 75 120 2 #FF
+fill_round_rect 5 61 120 16 2 #60
+draw_round_rect 5 61 120 16 2 #60
 textm 13 65 "背景の音楽と効果音を鳴らす" #FF x1
-fill_rect 131 61 40 16 #EE
-draw_rect 131 61 40 16 #60
+fill_rect 131 61 40 2 #FF
+fill_rect 131 75 40 2 #FF
+fill_round_rect 131 61 40 16 2 #EE
+draw_round_rect 131 61 40 16 2 #60
 textm 133 65 "いちば.." #00 x1
-fill_rect 173 61 40 16 #60
-draw_rect 173 61 40 16 #60
+fill_rect 173 61 40 2 #FF
+fill_rect 173 75 40 2 #FF
+fill_round_rect 173 61 40 16 2 #60
+draw_round_rect 173 61 40 16 2 #60
 textm 175 65 "中くら.." #FF x1
-fill_rect 19 81 52 14 #FF
-draw_rect 19 81 52 14 #60
-textm 42 84 "5" #00 x1
-fill_rect 5 81 14 14 #60
-draw_rect 5 81 14 14 #60
+fill_rect 5 81 80 2 #FF
+fill_rect 5 93 80 2 #FF
+fill_round_rect 5 81 16 14 2 #60
+draw_round_rect 5 81 16 14 2 #60
 textm 9 84 "<" #FF x1
-fill_rect 71 81 14 14 #60
-draw_rect 71 81 14 14 #60
+fill_round_rect 69 81 16 14 2 #60
+draw_round_rect 69 81 16 14 2 #60
 textm 75 84 ">" #FF x1
-fill_rect 105 81 92 14 #FF
-draw_rect 105 81 92 14 #60
-textm 127 84 "中くらいの音" #00 x1
-fill_rect 91 81 14 14 #60
-draw_rect 91 81 14 14 #60
+fill_rect 18 81 54 14 #60
+fill_rect 20 82 50 12 #FF
+textm 42 84 "5" #00 x1
+fill_rect 91 81 120 2 #FF
+fill_rect 91 93 120 2 #FF
+fill_round_rect 91 81 16 14 2 #60
+draw_round_rect 91 81 16 14 2 #60
 textm 95 84 "<" #FF x1
-fill_rect 197 81 14 14 #60
-draw_rect 197 81 14 14 #60
+fill_round_rect 195 81 16 14 2 #60
+draw_round_rect 195 81 16 14 2 #60
 textm 201 84 ">" #FF x1
+fill_rect 104 81 94 14 #60
+fill_rect 106 82 90 12 #FF
+textm 127 84 "中くらいの音" #00 x1
 fill_rect 5 101 150 12 #FF
 draw_rect 5 101 150 12 #60
 textm 7 103 "とても長いファイルの名前です.txt" #00 x1
@@ -70,61 +84,75 @@ draw_line 251 41 251 160 #60
 fill_triangle 256 43 253 47 259 47 #60
 fill_triangle 256 158 253 154 259 154 #60
 fill_round_rect 253 63 7 25 3 #60
-fill_rect 5 121 70 16 #60
-draw_rect 5 121 70 16 #60
+fill_rect 5 121 70 2 #FF
+fill_rect 5 135 70 2 #FF
+fill_round_rect 5 121 70 16 2 #60
+draw_round_rect 5 121 70 16 2 #60
 textm 6 125 "変更をすぐに反.." #AD x1
 present
 == click 65,69
-fill_rect 5 61 120 16 #60
-draw_rect 5 61 120 16 #60
-draw_rect 6 62 118 14 #FF
+fill_rect 5 61 120 2 #FF
+fill_rect 5 75 120 2 #FF
+fill_round_rect 5 61 120 16 2 #60
+draw_round_rect 5 61 120 16 2 #60
+draw_round_rect 6 62 118 14 1 #FF
 textm 13 65 "背景の音楽と効果音を鳴らす" #FF x1
 present
-fill_rect 5 61 120 16 #EE
-draw_rect 5 61 120 16 #60
+fill_rect 5 61 120 2 #FF
+fill_rect 5 75 120 2 #FF
+fill_round_rect 5 61 120 16 2 #EE
+draw_round_rect 5 61 120 16 2 #60
 textm 7 65 "背景の音楽と効果音を鳴らす.." #00 x1
 present
 == click 207,88
-fill_rect 105 81 92 14 #FF
-draw_rect 105 81 92 14 #60
-textm 127 84 "中くらいの音" #00 x1
-fill_rect 91 81 14 14 #60
-draw_rect 91 81 14 14 #60
+fill_rect 91 81 120 2 #FF
+fill_rect 91 93 120 2 #FF
+fill_round_rect 91 81 16 14 2 #60
+draw_round_rect 91 81 16 14 2 #60
 textm 95 84 "<" #FF x1
-fill_rect 197 81 14 14 #FF
-draw_rect 197 81 14 14 #60
+fill_round_rect 195 81 16 14 2 #FF
+draw_round_rect 195 81 16 14 2 #60
 textm 201 84 ">" #60 x1
+fill_rect 104 81 94 14 #60
+fill_rect 106 82 90 12 #FF
+textm 127 84 "中くらいの音" #00 x1
 present
-fill_rect 105 81 92 14 #FF
-draw_rect 105 81 92 14 #60
-textm 119 84 "いちばん大きな音" #00 x1
-fill_rect 91 81 14 14 #60
-draw_rect 91 81 14 14 #60
+fill_rect 91 81 120 2 #FF
+fill_rect 91 93 120 2 #FF
+fill_round_rect 91 81 16 14 2 #60
+draw_round_rect 91 81 16 14 2 #60
 textm 95 84 "<" #FF x1
-fill_rect 197 81 14 14 #60
-draw_rect 197 81 14 14 #60
+fill_round_rect 195 81 16 14 2 #60
+draw_round_rect 195 81 16 14 2 #60
 textm 201 84 ">" #FF x1
+fill_rect 104 81 94 14 #60
+fill_rect 106 82 90 12 #FF
+textm 119 84 "いちばん大きな音" #00 x1
 present
 == click 207,88
-fill_rect 105 81 92 14 #FF
-draw_rect 105 81 92 14 #60
-textm 119 84 "いちばん大きな音" #00 x1
-fill_rect 91 81 14 14 #60
-draw_rect 91 81 14 14 #60
+fill_rect 91 81 120 2 #FF
+fill_rect 91 93 120 2 #FF
+fill_round_rect 91 81 16 14 2 #60
+draw_round_rect 91 81 16 14 2 #60
 textm 95 84 "<" #FF x1
-fill_rect 197 81 14 14 #FF
-draw_rect 197 81 14 14 #60
+fill_round_rect 195 81 16 14 2 #FF
+draw_round_rect 195 81 16 14 2 #60
 textm 201 84 ">" #60 x1
-present
-fill_rect 105 81 92 14 #FF
-draw_rect 105 81 92 14 #60
+fill_rect 104 81 94 14 #60
+fill_rect 106 82 90 12 #FF
 textm 119 84 "いちばん大きな音" #00 x1
-fill_rect 91 81 14 14 #60
-draw_rect 91 81 14 14 #60
+present
+fill_rect 91 81 120 2 #FF
+fill_rect 91 93 120 2 #FF
+fill_round_rect 91 81 16 14 2 #60
+draw_round_rect 91 81 16 14 2 #60
 textm 95 84 "<" #FF x1
-fill_rect 197 81 14 14 #60
-draw_rect 197 81 14 14 #60
+fill_round_rect 195 81 16 14 2 #60
+draw_round_rect 195 81 16 14 2 #60
 textm 201 84 ">" #FF x1
+fill_rect 104 81 94 14 #60
+fill_rect 106 82 90 12 #FF
+textm 119 84 "いちばん大きな音" #00 x1
 present
 == click 80,107
 fill_rect 5 101 150 12 #FF

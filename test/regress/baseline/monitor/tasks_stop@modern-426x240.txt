@@ -89,14 +89,18 @@ text 3 24 "0  kernel         running      " #00 bg=#FF defaultx1
 text 3 33 "2  desktop        running      " #00 bg=#FF defaultx1
 text 3 42 "3  app            running      " #00 bg=#FF defaultx1
 text 3 51 "4  a_rather_long_ suspended    " #60 bg=#FF defaultx1
-fill_rect 193 51 44 9 #60
-draw_rect 193 51 44 9 #60
+fill_rect 193 51 44 2 #FF
+fill_rect 193 58 44 2 #FF
+fill_round_rect 193 51 44 9 2 #60
+draw_round_rect 193 51 44 9 2 #60
 textm 197 51 "[stop]" #FF x1
 present
 == update
 == click 215,55
-fill_rect 193 51 44 9 #FF
-draw_rect 193 51 44 9 #60
+fill_rect 193 51 44 2 #FF
+fill_rect 193 58 44 2 #FF
+fill_round_rect 193 51 44 9 2 #FF
+draw_round_rect 193 51 44 9 2 #60
 textm 197 51 "[stop]" #60 x1
 present
 fill_rect 3 24 234 156 #FF
@@ -106,14 +110,18 @@ text 3 42 "3  app            running      " #00 bg=#FF defaultx1
 text 3 51 "4  a_rather_long_ suspended    " #60 bg=#FF defaultx1
 fill_rect 3 180 234 8 #FF
 text 3 180 "click again to end PID 4" #00 bg=#FF defaultx1
-fill_rect 193 51 44 9 #60
-draw_rect 193 51 44 9 #60
+fill_rect 193 51 44 2 #FF
+fill_rect 193 58 44 2 #FF
+fill_round_rect 193 51 44 9 2 #60
+draw_round_rect 193 51 44 9 2 #60
 textm 194 51 "[sure?]" #FF x1
 present
 == update
 == click 215,55
-fill_rect 193 51 44 9 #FF
-draw_rect 193 51 44 9 #60
+fill_rect 193 51 44 2 #FF
+fill_rect 193 58 44 2 #FF
+fill_round_rect 193 51 44 9 2 #FF
+draw_round_rect 193 51 44 9 2 #60
 textm 194 51 "[sure?]" #60 x1
 present
 fill_rect 3 24 234 156 #FF
@@ -123,8 +131,10 @@ text 3 42 "3  app            running      " #00 bg=#FF defaultx1
 text 3 51 "4  a_rather_long_ suspended    " #60 bg=#FF defaultx1
 fill_rect 3 180 234 8 #FF
 text 3 180 "asking PID 4 ..." #00 bg=#FF defaultx1
-fill_rect 193 51 44 9 #60
-draw_rect 193 51 44 9 #60
+fill_rect 193 51 44 2 #FF
+fill_rect 193 58 44 2 #FF
+fill_round_rect 193 51 44 9 2 #60
+draw_round_rect 193 51 44 9 2 #60
 textm 197 51 "[stop]" #FF x1
 present
 msg 1 {cmd:"kill",pid:4}
@@ -136,8 +146,10 @@ text 3 42 "3  app            running      " #00 bg=#FF defaultx1
 text 3 51 "4  a_rather_long_ suspended    " #60 bg=#FF defaultx1
 fill_rect 3 180 234 8 #FF
 text 3 180 "asked a_rather_long_application_name (P" #00 bg=#FF defaultx1
-fill_rect 193 51 44 9 #60
-draw_rect 193 51 44 9 #60
+fill_rect 193 51 44 2 #FF
+fill_rect 193 58 44 2 #FF
+fill_round_rect 193 51 44 9 2 #60
+draw_round_rect 193 51 44 9 2 #60
 textm 197 51 "[stop]" #FF x1
 present
 == update

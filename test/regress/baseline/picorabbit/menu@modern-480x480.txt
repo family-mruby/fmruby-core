@@ -16,14 +16,20 @@ text 6 36 "/usr/share/samples/slides/intro_ja.md" #00 bg=#FF defaultx1
 fill_rect 0 448 480 10 #FF
 draw_line 2 448 478 448 #60
 text 4 450 "no card at /mnt/sd - nothing to export to" #60 bg=#FF defaultx1
-fill_rect 4 460 64 16 #60
-draw_rect 4 460 64 16 #60
+fill_rect 4 460 64 2 #FF
+fill_rect 4 474 64 2 #FF
+fill_round_rect 4 460 64 16 2 #60
+draw_round_rect 4 460 64 16 2 #60
 textm 21 464 "Start" #FF x1
-fill_rect 72 460 64 16 #60
-draw_rect 72 460 64 16 #60
+fill_rect 72 460 64 2 #FF
+fill_rect 72 474 64 2 #FF
+fill_round_rect 72 460 64 16 2 #60
+draw_round_rect 72 460 64 16 2 #60
 textm 86 464 "Export" #AD x1
-fill_rect 140 460 64 16 #60
-draw_rect 140 460 64 16 #60
+fill_rect 140 460 64 2 #FF
+fill_rect 140 474 64 2 #FF
+fill_round_rect 140 460 64 16 2 #60
+draw_round_rect 140 460 64 16 2 #60
 textm 160 464 "Quit" #FF x1
 present
 == update
