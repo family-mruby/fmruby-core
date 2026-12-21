@@ -258,7 +258,7 @@ static bool setup_button_held(void)
 #endif
 }
 
-static bool wifi_settings_exist(void)
+static bool __attribute__((unused)) wifi_settings_exist(void)
 {
     fmrb_file_info_t info;
     return fmrb_hal_file_stat(FMRB_WIFI_TOML_HOME_PATH, &info) == FMRB_OK ||
@@ -273,19 +273,24 @@ static void decide_setup_mode(const toml_table_t *conf)
     g_setup_reason = FMRB_SETUP_NONE;
     if (!g_setup_capable) return;
     bool button = setup_button_held();
-    // A board that never starts WiFi (wifi_auto_start = false, the
-    // StopWatch) has no use for WiFi settings, so their absence is not a
-    // reason: only the button is. The other boards start WiFi and keep the
-    // rule as it was.
-    bool wifi = !g_system_config.wifi_auto_start || wifi_settings_exist();
+#if defined(FMRB_HW_STOPWATCH)
+    // The StopWatch never starts WiFi, so the absence of WiFi settings is
+    // not a reason: only the button is. The other boards keep the rule.
+    bool wifi = true;
+#else
+    bool wifi = wifi_settings_exist();
+#endif
     fmrb_setup_reason_t reason = fmrb_setup_mode_reason(true, wifi, button);
     g_setup_reason = (uint8_t)reason;
     if (reason != FMRB_SETUP_NONE) {
         g_system_config.boot_mode = FMRB_BOOT_MODE_SETUP;
         FMRB_LOGI(TAG, "setup mode: %s", fmrb_setup_reason_text(reason));
     } else {
-        FMRB_LOGI(TAG, "setup mode: not entered (%s, button up)",
-                  g_system_config.wifi_auto_start ? "WiFi settings present" : "WiFi off");
+#if defined(FMRB_HW_STOPWATCH)
+        FMRB_LOGI(TAG, "setup mode: not entered (WiFi off, button up)");
+#else
+        FMRB_LOGI(TAG, "setup mode: not entered (WiFi settings present, button up)");
+#endif
     }
 }
 
