@@ -47,7 +47,9 @@
 
 - **flash/ は「git 追跡分 = 配布してよいもの」を不変条件とする**。ローカル
   専用の中身 (音楽、個人のデッキ、認証情報の生成物) は flash_local/
-  (gitignore) に置く — 実機の storage は flash/ + flash_local/ の合成、
+  (gitignore) に置く — 実機の storage は flash/ の追跡分 (と rake setup の生成物) +
+  flash_local/ の合成 (flash/ の git の外の物、sim の /home・/app/usr・cache などは
+  入らない。一覧は rake build:esp32 が build/fmrb_storage_files.txt に作る、2026-12-22)、
   web (wasm) の bundle は追跡分 + config/boards/wasm/system_conf.toml だけをまとめる。
   **/home は空で出荷する** (2026-08-31)。/home はユーザの物だけを置く場所で、
   更新で入れ替わってよいもの (手本・サンプル・案内) は /usr/share/ 配下

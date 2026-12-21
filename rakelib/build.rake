@@ -26,6 +26,38 @@ LINUX_SDKCONFIG = "#{LINUX_BUILD_DIR}/sdkconfig"
 # flash/ by the storage_staging target (CMakeLists.txt). flash/etc holds the
 # sim's, which it reads live.
 ESP32_ETC_DIR = 'build/fmrb_etc'
+# The files of flash/ the ESP32 storage image is made from (one path per
+# line, relative to flash/): the ones git tracks, and the ones rake setup
+# generates there from tracked sources (STORAGE_GENERATED_DIRS). Written by
+# build:esp32 on the host -- the build container has no git -- and read by
+# the storage_staging target (cmake/storage_copy_list.cmake). Nothing else in
+# flash/ reaches an image: the simulator's /home, the apps the store put in
+# /app/usr, flash/cache and flash/data are this checkout's own
+# (doc/headless_s3/report/ms3.md). flash_local/ and config/boards/<board>/
+# storage/ are laid over it as before.
+ESP32_STORAGE_LIST = 'build/fmrb_storage_files.txt'
+# What rake setup writes into flash/ (gitignored, made from tracked sources:
+# the editor's F1 help from sig/, Asterism's ROS 2 types and Transfer from the
+# pinned asterism checkout). A clean checkout's image has always carried them.
+STORAGE_GENERATED_DIRS = ['flash/help', ASTERISM_MSGS_DIR, ASTERISM_TRANSFER_DIR].freeze
+
+def write_storage_file_list(path = ESP32_STORAGE_LIST)
+  rm_f path
+  out = IO.popen(%w[git ls-files -z -- flash], err: File::NULL, &:read)
+  unless $?.success?
+    warn "storage: git ls-files failed (not a git checkout?); the image takes the whole of flash/, " \
+         "files outside git included"
+    return
+  end
+  files = out.split("\0").select { |f| File.file?(f) }
+  STORAGE_GENERATED_DIRS.each do |dir|
+    files.concat(Dir.glob("#{dir}/**/*", File::FNM_DOTMATCH).select { |f| File.file?(f) })
+  end
+  files = files.map { |f| f.delete_prefix('flash/') }.uniq.sort
+  File.write(path, files.join("\n") + "\n")
+  puts "storage: #{files.size} files of flash/ for the image (#{path})"
+end
+
 # idf.py arguments that put the Linux build in its own place.
 LINUX_IDF_ARGS = "-B #{LINUX_BUILD_DIR} -DSDKCONFIG=#{LINUX_SDKCONFIG} " \
                  "-DSDKCONFIG_DEFAULTS=config/boards/linux/sdkconfig.defaults"
@@ -350,6 +382,10 @@ namespace :build do
       warn 'config/wifi_p4.toml is deprecated; rename it to config/wifi.toml'
       cp 'config/wifi_p4.toml', "#{etc}/wifi.toml", verbose: true
     end
+
+    # The files of flash/ that go into the storage image (git's and rake
+    # setup's, ESP32_STORAGE_LIST above).
+    write_storage_file_list
 
     # Link transport: default is UART. To use SPI instead:
     #   CMAKE_OPTS="-DFMRB_LINK_TRANSPORT=SPI" rake build:esp32
