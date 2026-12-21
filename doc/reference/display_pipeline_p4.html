@@ -46,7 +46,7 @@ svg .lane{fill:var(--grey)}
 
 <div class="band"><div class="w">
 <h1>ESP32-P4 の描画の仕組みと重さ</h1>
-<p class="sub">参照資料 | 2026-12-21 | Modern (P4-Nano、426x240) で測った値。出典は doc/line_batch_3d/report/p0.md (測り方と生の数はそちら)。D1 (消去を PPA、写しを DMA) の後の数は report/d1.md に足す</p>
+<p class="sub">参照資料 | 2026-12-21 | Modern (P4-Nano、426x240) で測った値。出典は doc/line_batch_3d/report/p0.md (測り方と生の数はそちら)。D1 (消去と写しを PPA) の後の数は 6 章 (詳しくは report/d1.md)</p>
 <p>アプリが <code>@gfx.draw_line</code> を呼んでから画面に出るまでに、どのタスクがどのコアで何をしているか、どこにどれだけ時間がかかっているかの記録。描画の速さの改善 (線の一括描き、3D の線画、スプライトのまとめて生成) を考えるときの土台にする。</p>
 <div class="note"><b>いちばん大事な事実</b>: 利用者のアプリ (優先度 2) と表示のタスク display_local (優先度 5) は、<b>どちらもコア 1</b> で動く。表示へ仕事を渡しても<b>並んでは動かず</b>、表示の仕事はそのままアプリの時間を取る。コア 0 には host タスク (優先度 10)・音・USB がいる。この割り振りは変えない (doc/reference/cpu_usage.md)。</div>
 </div></div>
@@ -178,6 +178,21 @@ svg .lane{fill:var(--grey)}
 <tr><td>L2・L3</td><td>3D の形と回転・投影の計算は<b>アプリ側</b> (core の C の整数)。描画側へは計算後の 2D の線を L1 で送る。描画側と WROVER は変えない</td></tr>
 </table>
 <p class="sub">計画: doc/line_batch_3d/plan.md。依頼のもと: family-mruby-apps の apps/vector_wing/doc/core_request_wire3d.md。</p>
+</div></div>
+<div class="band"><div class="w">
+<h2>6. D1 の後 (2026-12-21、消去と写しを PPA に)</h2>
+<p>消去 (全体の塗り・clear・大きい fill_rect) を PPA の塗りに、present の写しを PPA の 1:1 の写し (SRM) にした。終わるまで表示のタスクは眠るので、その間コア 1 のアプリが動く。見た目と命令は変わらない。値を入れた機種 (P4-Nano・Tab5) だけが使い、CoreP4X ほかは CPU の道のまま。</p>
+<div class="scroll"><table>
+<tr><th></th><th class="n">present から次の on_update まで (前 → 後)</th><th class="n">こまの間 (前 → 後)</th></tr>
+<tr><td>P4-Nano 426x240</td><td class="n">11.4 → 0.1〜0.6 ms</td><td class="n">43.6 → 32〜35 ms</td></tr>
+<tr><td>P4-Nano 640x360</td><td class="n">24.3 → 0.1 ms</td><td class="n">56.7 → 31〜32 ms</td></tr>
+<tr><td>Tab5 426x240</td><td class="n"></td><td class="n">43.8 → 33.0 ms</td></tr>
+<tr><td>Tab5 640x360</td><td class="n"></td><td class="n">50〜55 → 32 ms</td></tr>
+</table></div>
+<h3>PSRAM の帯域と HDMI の青いちらつき</h3>
+<p>PPA の 1 回の転送の長さ (バースト長) が長いと、PSRAM を長く占めて画面の送り出し (DSI) の読み出しが間に合わず、ブリッジが残りのこまを青で塗る (アンダーラン)。既定の 128 では 640x360 で 1 場面に 66〜80 件、64 で 0〜2 件、32 はアプリの開け閉めで数件、16 と 8 は 0 件。96 行ずつに分けても効かず、効くのはバーストを短くすること。採った値は canvas 256 KB 以下 (426x240) で 64、それより大きい (640x360) で 16。件数は <code>rake regress:underrun</code> で場面ごとに数える (doc/regression/usage.md 8.3)。</p>
+<p>短いバーストの PPA が PSRAM を使う間は、CPU の線引き (これも PSRAM) が待たされる。426x240 の 50・150 本の場面は前と同じか少し遅い回がある (50 本 38 → 41〜45 ms)。640x360 と 300 本以上では速くなった。</p>
+<div class="note">描画の速さとアンダーランは、P4 の設定 (PSRAM・クロック) と画面のつなぎ方 (直結のパネル、DSI→HDMI の変換 IC) で変わる。調整の値は機種ごとの <code>board/&lt;機種&gt;/board_display_conf.h</code> の 1 か所に置き、機種を足すときは regress:underrun で測ってから値を入れる。</div>
 </div></div>
 
 </body>
