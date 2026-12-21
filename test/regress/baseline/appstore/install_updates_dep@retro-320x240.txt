@@ -43,6 +43,7 @@ draw_line 107 15 148 15 #60
 draw_line 107 15 107 27 #60
 draw_line 148 15 148 27 #60
 textm 113 18 "Lists" #60 x1
+draw_line 7 24 30 24 #EE
 present
 fill_rect 1 30 278 86 #FF
 text 3 32 "(nothing yet)" #00 defaultx1
@@ -79,6 +80,7 @@ draw_line 107 15 148 15 #60
 draw_line 107 15 107 27 #60
 draw_line 148 15 148 27 #60
 textm 113 18 "Lists" #60 x1
+draw_line 7 24 30 24 #EE
 fill_rect 3 152 52 14 #60
 draw_rect 3 152 52 14 #60
 textm 11 155 "Update" #FF x1
@@ -152,6 +154,7 @@ draw_line 107 15 148 15 #60
 draw_line 107 15 107 27 #60
 draw_line 148 15 148 27 #60
 textm 113 18 "Lists" #60 x1
+draw_line 7 24 30 24 #EE
 fill_rect 3 152 52 14 #60
 draw_rect 3 152 52 14 #60
 textm 8 155 "Install" #FF x1
@@ -201,6 +204,7 @@ draw_line 107 15 148 15 #60
 draw_line 107 15 107 27 #60
 draw_line 148 15 148 27 #60
 textm 113 18 "Lists" #60 x1
+draw_line 7 24 30 24 #EE
 fill_rect 3 152 52 14 #60
 draw_rect 3 152 52 14 #60
 textm 8 155 "Install" #FF x1
@@ -250,6 +254,7 @@ draw_line 107 15 148 15 #60
 draw_line 107 15 107 27 #60
 draw_line 148 15 148 27 #60
 textm 113 18 "Lists" #60 x1
+draw_line 7 24 30 24 #EE
 fill_rect 3 152 52 14 #60
 draw_rect 3 152 52 14 #60
 textm 8 155 "Install" #FF x1
@@ -299,6 +304,7 @@ draw_line 107 15 148 15 #60
 draw_line 107 15 107 27 #60
 draw_line 148 15 148 27 #60
 textm 113 18 "Lists" #60 x1
+draw_line 7 24 30 24 #EE
 fill_rect 3 152 52 14 #60
 draw_rect 3 152 52 14 #60
 textm 8 155 "Install" #FF x1
@@ -348,6 +354,7 @@ draw_line 107 15 148 15 #60
 draw_line 107 15 107 27 #60
 draw_line 148 15 148 27 #60
 textm 113 18 "Lists" #60 x1
+draw_line 7 24 30 24 #EE
 fill_rect 3 152 52 14 #60
 draw_rect 3 152 52 14 #60
 textm 8 155 "Install" #FF x1
@@ -397,6 +404,7 @@ draw_line 107 15 148 15 #60
 draw_line 107 15 107 27 #60
 draw_line 148 15 148 27 #60
 textm 113 18 "Lists" #60 x1
+draw_line 7 24 30 24 #EE
 fill_rect 3 152 52 14 #60
 draw_rect 3 152 52 14 #60
 textm 8 155 "Install" #FF x1
@@ -446,6 +454,7 @@ draw_line 107 15 148 15 #60
 draw_line 107 15 107 27 #60
 draw_line 148 15 148 27 #60
 textm 113 18 "Lists" #60 x1
+draw_line 7 24 30 24 #EE
 fill_rect 3 152 52 14 #60
 draw_rect 3 152 52 14 #60
 textm 8 155 "Install" #FF x1
@@ -495,6 +504,7 @@ draw_line 107 15 148 15 #60
 draw_line 107 15 107 27 #60
 draw_line 148 15 148 27 #60
 textm 113 18 "Lists" #60 x1
+draw_line 7 24 30 24 #EE
 fill_rect 3 152 52 14 #60
 draw_rect 3 152 52 14 #60
 textm 8 155 "Install" #FF x1

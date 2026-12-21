@@ -43,6 +43,7 @@ draw_line 107 15 148 15 #60
 draw_line 107 15 107 27 #60
 draw_line 148 15 148 27 #60
 textm 113 18 "Lists" #60 x1
+draw_line 7 24 30 24 #EE
 present
 fill_rect 1 30 278 86 #FF
 text 3 32 "(nothing yet)" #00 defaultx1
@@ -79,6 +80,7 @@ draw_line 107 15 148 15 #60
 draw_line 107 15 107 27 #60
 draw_line 148 15 148 27 #60
 textm 113 18 "Lists" #60 x1
+draw_line 7 24 30 24 #EE
 fill_rect 3 152 52 14 #60
 draw_rect 3 152 52 14 #60
 textm 8 155 "Install" #FF x1
@@ -112,7 +114,46 @@ present
 == update 1/2
 == update 2/2
 == key right
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 3 152 52 14 #FF
+fill_rect 1 13 148 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 1 15 36 15 #60
+draw_line 1 15 1 27 #60
+draw_line 36 15 36 27 #60
+textm 7 18 "Find" #60 x1
+draw_line 39 13 104 13 #60
+draw_line 39 13 39 27 #60
+draw_line 104 13 104 27 #60
+fill_rect 40 13 64 2 #EE
+draw_line 40 27 103 27 #FF
+textm 45 16 "Installed" #00 x1
+draw_line 107 15 148 15 #60
+draw_line 107 15 107 27 #60
+draw_line 148 15 148 27 #60
+textm 113 18 "Lists" #60 x1
+draw_line 45 24 98 24 #EE
+present
+fill_rect 1 30 278 86 #FF
+text 3 32 "(none installed)" #00 defaultx1
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+text 3 169 "3 apps - retro" #00 bg=#FF defaultx1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
 == update 1/2
 == update 2/2
 == key esc
+draw_line 45 24 98 24 #FF
+present
 == update
