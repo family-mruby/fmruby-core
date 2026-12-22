@@ -32,7 +32,6 @@ class SystemDesktopApp < FmrbApp
   include TaskbarMixin
   include AboutDialogMixin
   include ShortcutsDialogMixin
-  include TbdDialogMixin
   include NoticesMixin
   include WindowMenuMixin
   include RshellMarkMixin
@@ -200,8 +199,6 @@ class SystemDesktopApp < FmrbApp
     @dropdown_hover_idx = -1
     @about_open = false
     @skey_open = false
-    @tbd_open = false
-    @tbd_title = "TBD"
     @about_x = 0
     @about_y = 0
     @launcher_open = false
@@ -467,7 +464,7 @@ class SystemDesktopApp < FmrbApp
   def desktop_overlay_open?
     @dropdown_open || @launcher_open || @file_selector_open || @file_manager_open ||
       @cdlg_open || @error_dlg_open || @clk_open || @cfg_open || @str_open ||
-      @net_open || @about_open || @tbd_open || @skey_open || @wm_open
+      @net_open || @about_open || @skey_open || @wm_open
   end
 
   def handle_shortcut(character)
@@ -522,7 +519,6 @@ class SystemDesktopApp < FmrbApp
     draw_about_dialog if @about_open
     draw_shortcuts_dialog if @skey_open
     draw_starting if @starting_name
-    draw_tbd_dialog if @tbd_open
     draw_window_menu if @wm_open
     draw_window_menu_note
     draw_resize_preview if @resize_preview_active
@@ -1002,12 +998,6 @@ class SystemDesktopApp < FmrbApp
     # Shortcuts list — any click closes it
     if @skey_open
       close_shortcuts_dialog
-      return
-    end
-
-    # TBD dialog — any click closes it
-    if @tbd_open
-      close_tbd_dialog
       return
     end
 

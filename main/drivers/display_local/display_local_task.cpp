@@ -3761,9 +3761,6 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
 #endif
     case FMRB_LINK_GFX_SET_CHROMA_LEVEL:
     case FMRB_LINK_GFX_SET_COMPOSITE_REGIONS:
-    case FMRB_LINK_GFX_DRAW_CHAR:
-    case FMRB_LINK_GFX_DRAW_BITMAP:
-    case FMRB_LINK_GFX_CREATE_IMAGE_FROM_MEM:
         FMRB_LOGD(TAG, "GFX cmd 0x%02x: ACK only (not implemented)", sub_cmd);
         return 0;
 

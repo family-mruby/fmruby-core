@@ -728,10 +728,6 @@ class FmrbKernelImpl < FmrbKernel
       end
     when "power"
       forward_power(pid, data)
-    when "suspend"
-      Log.info("Suspend request (not implemented)")
-    when "resume"
-      Log.info("Resume request (not implemented)")
     else
       handled = keys_control(cmd, pid, data)
       Log.warn("Unknown app control command: #{cmd}") unless handled

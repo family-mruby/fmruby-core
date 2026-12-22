@@ -99,14 +99,10 @@ typedef struct __attribute__((packed)) {
 // Graphics sub-commands (LovyanGFX API in snake_case)
 typedef enum {
     // Window management
-    FMRB_LINK_GFX_CREATE_WINDOW = 0x01,
     FMRB_LINK_GFX_SET_WINDOW_ORDER = 0x02,
-    FMRB_LINK_GFX_SET_WINDOW_PREF = 0x03,
-    FMRB_LINK_GFX_REFRESH_ALL_WINDOWS = 0x04,
     FMRB_LINK_GFX_UPDATE_WINDOW = 0x05,
 
     // Image management
-    FMRB_LINK_GFX_CREATE_IMAGE_FROM_MEM = 0x06,
     FMRB_LINK_GFX_CREATE_IMAGE_FROM_FILE = 0x07,
     FMRB_LINK_GFX_DELETE_IMAGE = 0x08,
 
@@ -134,7 +130,6 @@ typedef enum {
 
     // Text drawing
     FMRB_LINK_GFX_DRAW_STRING = 0x20,
-    FMRB_LINK_GFX_DRAW_CHAR = 0x21,
     FMRB_LINK_GFX_SET_TEXT_SIZE = 0x22,
     FMRB_LINK_GFX_SET_TEXT_COLOR = 0x23,
     FMRB_LINK_GFX_SET_FONT = 0x24,
@@ -151,7 +146,6 @@ typedef enum {
 
     // Image/bitmap drawing
     FMRB_LINK_GFX_DRAW_IMAGE = 0x40,
-    FMRB_LINK_GFX_DRAW_BITMAP = 0x41,
     // RGB332 pixels written into a rect of a sprite image (async). The core
     // splits a large rect so each message fits one entry of the host queue.
     FMRB_LINK_GFX_SPRITE_IMAGE_DATA = 0x42,
@@ -239,16 +233,6 @@ typedef enum {
     FMRB_LINK_GFX_VIDEO_CONTROL = 0xA1,   // sync; returns video_status
     FMRB_LINK_GFX_VIDEO_STATUS = 0xA2     // sync; returns video_status
 } fmrb_link_graphics_cmd_t;
-
-// Audio sub-commands
-typedef enum {
-    FMRB_LINK_MSG_AUDIO_PLAY = 0x20,
-    FMRB_LINK_MSG_AUDIO_STOP = 0x21,
-    FMRB_LINK_MSG_AUDIO_PAUSE = 0x22,
-    FMRB_LINK_MSG_AUDIO_RESUME = 0x23,
-    FMRB_LINK_MSG_AUDIO_SET_VOLUME = 0x24,
-    FMRB_LINK_MSG_AUDIO_QUEUE_SAMPLES = 0x25
-} fmrb_link_audio_cmd_t;
 
 // Frame header (based on IPC_spec.md)
 typedef struct __attribute__((packed)) {
@@ -924,19 +908,6 @@ typedef struct __attribute__((packed)) {
     uint32_t deleted_count;  // Files and directories removed
     uint8_t  status;         // 0=success, 1=path rejected, 2=fs error
 } fmrb_link_file_transfer_rmdir_resp_t;
-
-// Audio message structures
-typedef struct __attribute__((packed)) {
-    uint32_t sample_rate;
-    uint8_t channels;
-    uint8_t bits_per_sample;
-    uint32_t data_len;
-    // Followed by audio data
-} fmrb_link_audio_play_t;
-
-typedef struct __attribute__((packed)) {
-    uint8_t volume; // 0-100
-} fmrb_link_audio_volume_t;
 
 // Response structures
 typedef struct __attribute__((packed)) {

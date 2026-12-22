@@ -3,5 +3,5 @@ idf_component_register(
         "fmrb_audio.c"
         "fmrb_wav.c"
     INCLUDE_DIRS "."
-    REQUIRES fmrb_transport fmrb_common log
+    REQUIRES fmrb_common
 )

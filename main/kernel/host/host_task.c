@@ -118,8 +118,6 @@ typedef enum {
     HOST_MSG_HID_KEY_UP = 2,
     HOST_MSG_HID_MOUSE_MOVE = 3,
     HOST_MSG_HID_MOUSE_CLICK = 4,
-    HOST_MSG_DRAW_COMMAND = 5,
-    HOST_MSG_AUDIO_COMMAND = 6,
     HOST_MSG_HID_GAMEPAD_BUTTON = 7,
     HOST_MSG_HID_GAMEPAD_AXIS = 8,
     HOST_MSG_HID_MOUSE_WHEEL = 9,
@@ -366,14 +364,6 @@ static int init_gfx_audio(void)
         FMRB_LOGI(TAG, "Graphics fully initialized: %dx%d", gfx_config.screen_width, gfx_config.screen_height);
     }
 
-    // Initialize Audio subsystem (APU emulator)
-    fmrb_audio_err_t audio_ret = fmrb_audio_init();
-    if (audio_ret != FMRB_AUDIO_OK) {
-        FMRB_LOGE(TAG, "Failed to initialize Audio: %d", audio_ret);
-        return -1;
-    } else {
-        FMRB_LOGI(TAG, "Audio subsystem (APU emulator) initialized");
-    }
     // Tell the audio side the output settings now that the link is up (the
     // INIT_DISPLAY exchange above is the connection). Sent whatever they are:
     // the backend keeps its own copy across reboots, and this corrects it.
@@ -2981,15 +2971,6 @@ static void host_task_process_host_message(const host_message_t *msg)
             }
             break;
         }
-
-        case HOST_MSG_DRAW_COMMAND:
-            // TODO: Implement command buffering and execution
-            break;
-
-        case HOST_MSG_AUDIO_COMMAND:
-            FMRB_LOGD(TAG, "Audio command (not yet implemented)");
-            // TODO: Implement audio command processing
-            break;
 
         case HOST_MSG_HID_GAMEPAD_BUTTON: {
             FMRB_LOGD(TAG, "Gamepad button: id=%d, button=%d, state=%s",

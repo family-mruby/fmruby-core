@@ -112,10 +112,6 @@ class SystemDesktopApp < FmrbApp
       regions << { dst_x: @error_dlg_x, dst_y: @error_dlg_y,
                    w: ErrorDialogMixin::EDLG_W, h: @error_dlg_h, transparent: false }
     end
-    if @tbd_open
-      regions << { dst_x: @tbd_x, dst_y: @tbd_y,
-                   w: TbdDialogMixin::TBD_W, h: TbdDialogMixin::TBD_H, transparent: false }
-    end
 
     window_menu_regions(regions)
     notice_regions(regions)
@@ -242,10 +238,6 @@ class SystemDesktopApp < FmrbApp
       return true if panel_has_point?(@skey_x, @skey_y, ShortcutsDialogMixin::SKEY_W, @skey_h,
                                       px, py, sx, sy)
     end
-    if @tbd_open
-      return true if panel_has_point?(@tbd_x, @tbd_y, TbdDialogMixin::TBD_W,
-                                      TbdDialogMixin::TBD_H, px, py, sx, sy)
-    end
     false
   end
 
@@ -268,7 +260,7 @@ class SystemDesktopApp < FmrbApp
   # is the panel, and the key would punch a hole through it.
   #
   # Called from FmrbUI#flush, so: no allocation, no present, integer
-  # comparisons only. The static dialogs (about, shortcuts, error, tbd) are
+  # comparisons only. The static dialogs (about, shortcuts, error) are
   # not listed because none of their widgets is ever hidden while they are
   # open; add one here if that changes.
   def paint_bg_rect(gfx, x, y, w, h)
