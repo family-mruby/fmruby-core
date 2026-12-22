@@ -144,8 +144,10 @@ int fmrb_task_get_status_list(fmrb_task_info_t *out, int max_count)
 void fmrb_task_dump_status(void)
 {
     FMRB_CONSOLE_LOGI(TAG, "--- Task Status (%d tracked) ---", s_task_count);
+    fmrb_task_delay_ms(FMRB_DUMP_LINE_INTERVAL_MS);
     FMRB_CONSOLE_LOGI(TAG, "%-16s %s %4s %5s %5s %-5s %s",
              "Name", "Act", "Core", "Stack", "Free", "Mem", "Pin");
+    fmrb_task_delay_ms(FMRB_DUMP_LINE_INTERVAL_MS);
     for (int i = 0; i < s_task_count; i++) {
         task_entry_t *e = &s_tasks[i];
         uint32_t free_bytes = 0;
@@ -188,13 +190,12 @@ void fmrb_task_dump_status(void)
                  (unsigned)free_bytes,
                  mem_str,
                  pin_str);
-        /* One line is a few ms of synchronous UART write at this task's
-           priority; without a yield the whole table blocks every lower
-           priority task on this core for the duration. */
-        fmrb_task_delay_ms(1);
+        fmrb_task_delay_ms(FMRB_DUMP_LINE_INTERVAL_MS);
     }
     FMRB_CONSOLE_LOGI(TAG, "IRAM free: %u bytes, PSRAM free: %u bytes",
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+    fmrb_task_delay_ms(FMRB_DUMP_LINE_INTERVAL_MS);
     FMRB_CONSOLE_LOGI(TAG, "--------------------------------");
+    fmrb_task_delay_ms(FMRB_DUMP_LINE_INTERVAL_MS);
 }

@@ -174,8 +174,10 @@ void fmrb_app_dump_vm_pools(void)
     }
 
     FMRB_LOGI(TAG, "--- VM Pools ---");
+    fmrb_task_delay_ms(FMRB_DUMP_LINE_INTERVAL_MS);
     FMRB_LOGI(TAG, "%-16s %4s %8s %8s %8s %8s %8s %5s %6s %5s",
               "Name", "VM", "Used", "Free", "Total", "Peak", "Largest", "Frag", "ExcHW", "Pages");
+    fmrb_task_delay_ms(FMRB_DUMP_LINE_INTERVAL_MS);
     for (int i = 0; i < count; i++) {
         char pages[8] = "-";
         if (rows[i].pages > 0) {
@@ -186,21 +188,22 @@ void fmrb_app_dump_vm_pools(void)
                   rows[i].used, rows[i].free_bytes, rows[i].total,
                   rows[i].peak, rows[i].largest, rows[i].frag,
                   rows[i].exc_hw, pages);
-        /* See fmrb_task_dump_status: one line of synchronous UART is a few
-           ms above every app's priority; yield so they run between lines. */
-        fmrb_task_delay_ms(1);
+        fmrb_task_delay_ms(FMRB_DUMP_LINE_INTERVAL_MS);
     }
     FMRB_LOGI(TAG, "----------------");
+    fmrb_task_delay_ms(FMRB_DUMP_LINE_INTERVAL_MS);
 #ifdef FMRB_MEM_PAGED_APP_POOLS
     int pages_used = 0, pages_total = 0;
     fmrb_mempool_page_usage(&pages_used, &pages_total);
     FMRB_LOGI(TAG, "App pages: %d of %d in use (%d KB each)", pages_used, pages_total,
               (int)(FMRB_MEM_PAGE_SIZE / 1024));
+    fmrb_task_delay_ms(FMRB_DUMP_LINE_INTERVAL_MS);
 #endif
 #ifdef FMRB_HAVE_WASM
     /* The wasm runtime's shared pool and each wasm app's linear memory are
        not in the VM pools above. */
     fmrb_wasm_dump_stats();
+    fmrb_task_delay_ms(FMRB_DUMP_LINE_INTERVAL_MS);
 #endif
 }
 

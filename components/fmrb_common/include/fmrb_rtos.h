@@ -84,6 +84,12 @@ void fmrb_task_delete_ex(TaskHandle_t handle);
 // Get snapshot of all tracked tasks. Returns number of entries written.
 int fmrb_task_get_status_list(fmrb_task_info_t *out, int max_count);
 
+// Wait after each line of the periodic status dump. Without a UART driver a
+// console write spins until the line fits the 128-byte TX FIFO, holding the
+// core above every app. 10 ms is enough for 115200 bps to empty the FIFO of
+// one line, so the next line is only copied and the UART sends it by itself.
+#define FMRB_DUMP_LINE_INTERVAL_MS 10
+
 // Print task status summary to log
 void fmrb_task_dump_status(void);
 

@@ -146,15 +146,15 @@ static void status_led_task(void *pvParameters)
             // each task's stack via uxTaskGetStackHighWaterMark and the heap
             // free list twice, so the measurement itself is the dominant cost.
             if (fmrb_debug_mode_enabled()) {
-                /* Both dumps yield between output lines (see their loops):
-                   printed in one go at this priority they hold the core above
-                   every app for ~200ms, which MIDI playback measured as
-                   ~190ms late notes. Lowering our priority instead is not
+                /* Both dumps wait for the UART to send each line
+                   (FMRB_DUMP_LINE_INTERVAL_MS): printed back to back they
+                   spin on the TX FIFO above every app for ~200ms, which
+                   showed as late MIDI notes and 110-210ms game frames.
+                   Lowering our priority instead is not
                    safe -- a busy app would then starve this task and the
                    heartbeat (the hang detector) would never come back. */
-                /* Timed because a monolithic section in here already stalled
-                   apps for ~200ms once (P7, the "190ms stall"); the numbers
-                   say where the next one grows. */
+                /* Wall time, mostly the waits between lines (about 10ms a
+                   line); more than that is work that held the core. */
                 uint32_t t0 = (uint32_t)(fmrb_hal_time_get_us() / 1000);
                 fmrb_task_dump_status();
                 uint32_t t1 = (uint32_t)(fmrb_hal_time_get_us() / 1000);

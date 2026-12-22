@@ -1388,6 +1388,6 @@ void fmrb_wasm_dump_stats(void)
                   pids[i], names[i], (unsigned)as.pages, (unsigned)as.max_pages,
                   (unsigned)as.binary_size, (unsigned)as.hook_us, (unsigned)as.hook_max_us,
                   (unsigned)as.calls);
-        fmrb_task_delay_ms(1);
+        fmrb_task_delay_ms(FMRB_DUMP_LINE_INTERVAL_MS);
     }
 }
