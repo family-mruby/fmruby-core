@@ -808,6 +808,7 @@ static bool         g_cursor_drawn   = false;
 #define RENDER_MIN_INTERVAL_US  33000u
 #define PRESENT_SETTLE_US        2000u
 #define PRESENT_MIN_INTERVAL_US 25000u
+#define PRESENT_MAX_WAIT_US     20000u
 // After each render the loop reads every command already queued, for up to
 // this long, before it may render again (doc/archive/p4_cursor_lag/). Reading one
 // command per pass let a ~35 ms render follow every present: commands got a
@@ -823,6 +824,7 @@ struct render_pace_t {
     uint32_t last_render_us;          // any render
     uint32_t last_present_render_us;  // the last render a present asked for
     uint32_t last_present_us;         // the last present (canvas commit)
+    uint32_t first_present_us;        // the first present not shown yet
     bool     by_present;              // a present is waiting to be shown
 };
 FMRB_EXT_RAM_BSS_ATTR static render_pace_t s_pace;
@@ -834,8 +836,9 @@ static uint32_t pace_now_us(void) {
 // A present (a canvas commit to the screen): ask for a render that follows it.
 static void note_present(void) {
     g_needs_render = true;
-    s_pace.by_present = true;
     s_pace.last_present_us = pace_now_us();
+    if (!s_pace.by_present) s_pace.first_present_us = s_pace.last_present_us;
+    s_pace.by_present = true;
 }
 
 // How long the pending render must still wait, in microseconds (0 = now).
@@ -844,7 +847,12 @@ static uint32_t render_wait_us(uint32_t now) {
     if (s_pace.by_present) {
         uint32_t since_present = now - s_pace.last_present_us;
         uint32_t since_last = now - s_pace.last_present_render_us;
-        if (since_present < PRESENT_SETTLE_US) wait = PRESENT_SETTLE_US - since_present;
+        // Commands that come without a gap can end every reading window right
+        // behind a present; one waiting this long is shown all the same.
+        if (since_present < PRESENT_SETTLE_US &&
+            now - s_pace.first_present_us < PRESENT_MAX_WAIT_US) {
+            wait = PRESENT_SETTLE_US - since_present;
+        }
         if (since_last < PRESENT_MIN_INTERVAL_US &&
             PRESENT_MIN_INTERVAL_US - since_last > wait) {
             wait = PRESENT_MIN_INTERVAL_US - since_last;
