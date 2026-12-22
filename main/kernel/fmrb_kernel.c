@@ -58,7 +58,7 @@ static fmrb_system_config_t g_system_config = {
     .display_mode = FMRB_DISPLAY_MODE_NTSC_IPC,
     .max_apps = FMRB_MAX_APPS,
     .app_spawn_margin_kb = FMRB_APP_SPAWN_MARGIN / 1024,
-    .debug_mode = true,
+    .uart_stats = false,
     .ble_auto_start = true,
     .wifi_auto_start = false,
     .mouse_scale_x = 1.0,
@@ -425,6 +425,34 @@ static void apply_native_machine(const toml_table_t *conf)
 }
 #endif
 
+// uart_log: what goes out on the serial line. The log buffer the log viewer
+// reads takes its lines whatever the level here (fmrb_log.c). Without a UART
+// driver each line spins until it is sent, and outside development nothing is
+// connected, so "auto" (also a missing key: an update keeps the board's file)
+// keeps a release firmware to warnings and errors. Applied once the
+// configuration is read: the lines before it always go out.
+static void apply_uart_log(toml_table_t *conf)
+{
+    char *mode = (char *)fmrb_toml_get_string(conf, "uart_log", NULL);
+#if defined(FMRB_SERIAL_FS) && !defined(FMRB_DEV_REMOTE_CTL)
+    bool warn_only = true;    // a release firmware on a board
+#else
+    bool warn_only = false;
+#endif
+    if (mode && strcmp(mode, "warn") == 0) {
+        warn_only = true;
+    } else if (mode && strcmp(mode, "all") == 0) {
+        warn_only = false;
+    } else if (mode && strcmp(mode, "auto") != 0) {
+        FMRB_LOGW(TAG, "uart_log = \"%s\" is not all, warn or auto; using auto", mode);
+    }
+    if (mode) fmrb_sys_free(mode);
+    if (warn_only) {
+        FMRB_LOGI(TAG, "UART log: warnings and errors only from here (uart_log)");
+        fmrb_log_level_set("*", FMRB_LOG_WARN);
+    }
+}
+
 static bool read_system_config(void)
 {
     const char *config_path = "/etc/system_conf.toml";
@@ -520,9 +548,8 @@ static bool read_system_config(void)
     }
     g_system_config.max_apps = (uint8_t)max_apps;
 
-    // Read debug mode
-    g_system_config.debug_mode = fmrb_toml_get_bool(conf, "debug_mode", g_system_config.debug_mode);
-    fmrb_debug_mode_set(g_system_config.debug_mode);
+    g_system_config.uart_stats = fmrb_toml_get_bool(conf, "uart_stats", g_system_config.uart_stats);
+    fmrb_uart_stats_set(g_system_config.uart_stats);
 
     // BLE boot policy: true (default) keeps today's behavior; false leaves the
     // ~75 KB of internal RAM unclaimed until the desktop menu starts BLE by
@@ -677,7 +704,7 @@ static bool read_system_config(void)
     FMRB_LOGI(TAG, "Max Apps: %d (build ceiling %d)",
               g_system_config.max_apps, FMRB_MAX_APPS);
     FMRB_LOGI(TAG, "App spawn margin: %u KB", (unsigned)g_system_config.app_spawn_margin_kb);
-    FMRB_LOGI(TAG, "Debug Mode: %s", g_system_config.debug_mode ? "enabled" : "disabled");
+    FMRB_LOGI(TAG, "UART stats: %s", g_system_config.uart_stats ? "on" : "off");
     FMRB_LOGI(TAG, "Mouse Scale: x=%.2f, y=%.2f, wheel=%d rows",
               g_system_config.mouse_scale_x, g_system_config.mouse_scale_y,
               (int)g_system_config.wheel_lines);
@@ -703,9 +730,9 @@ static bool read_system_config(void)
     FMRB_LOGI(TAG, "Full configuration:");
     dump_toml_table(conf, 0);
 
-    // Clean up
-    toml_free(conf);
     FMRB_LOGI(TAG, "System configuration loaded successfully");
+    apply_uart_log(conf);
+    toml_free(conf);
     return true;
 }
 

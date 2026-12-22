@@ -18,6 +18,7 @@
 
 #include "fmrb.h"
 #include "fmrb_app.h"
+#include "fmrb_attr.h"
 #include "fmrb_hal_file.h"
 #include "fmrb_hal_time.h"
 #include "fmrb_limits.h"
@@ -36,6 +37,9 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+
+// /sys/info's task list; the HTTP server's one task is the only user.
+FMRB_EXT_RAM_BSS_ATTR static fmrb_task_info_t s_tasks[FMRB_TASK_MONITOR_MAX];
 
 // An appender that never runs past cap: once the document is full, the rest
 // is dropped and the caller gets what fitted (always terminated).
@@ -172,7 +176,30 @@ size_t devctl_info_sys_json(char *buf, size_t cap, bool with_fs)
                 "\"sprite_images\":[%u,%u],\"sprite_instances\":[%u,%u]}",
             g.canvases, g.canvases_max, g.images, g.images_max,
             g.sprite_images, g.sprite_images_max, g.sprite_instances, g.sprite_instances_max);
+    display_local_stats_t st;
+    display_local_stats(&st);
+    if (st.closed_ms) {
+        out_add(&o, ",\"frames\":{\"age_ms\":%u,\"n\":%u,\"render_ms\":[%u,%u],\"frame_us\":[%u,%u],"
+                    "\"shown_us\":[%u,%u,%u]}",
+                (unsigned)((uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS) - st.closed_ms),
+                (unsigned)st.frames, (unsigned)st.render_avg_ms, (unsigned)st.render_max_ms,
+                (unsigned)st.frame_avg_us, (unsigned)st.frame_max_us, (unsigned)st.shown_median_us,
+                (unsigned)st.shown_p95_us, (unsigned)st.shown_max_us);
+    }
 #endif
+
+    // [name, stack size, lowest free so far]: the serial task table.
+    int tn = fmrb_task_get_status_list(s_tasks, FMRB_TASK_MONITOR_MAX);
+    out_add(&o, ",\"tasks\":[");
+    bool first = true;
+    for (int i = 0; i < tn; i++) {
+        if (!s_tasks[i].active) continue;
+        out_add(&o, first ? "[" : ",[");
+        out_str(&o, s_tasks[i].name);
+        out_add(&o, ",%u,%u]", (unsigned)s_tasks[i].stack_size, (unsigned)s_tasks[i].stack_free);
+        first = false;
+    }
+    out_add(&o, "]");
 
     // The signal only; the record also names the network, which stays here.
     if (wifi_is_connected()) {

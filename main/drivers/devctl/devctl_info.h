@@ -26,7 +26,9 @@ size_t devctl_info_apps_json(char *buf, size_t cap);
  *
  * Versions and board, time since boot, internal RAM and PSRAM (free, lowest
  * free, largest block, total), the apps running against the slots, the
- * display's tables (boards that draw for themselves) and the WiFi signal.
+ * display's tables and last frame statistics (boards that draw for themselves:
+ * "frames", [avg, max] and shown_us [median, p95, max]), every system task's
+ * [name, stack, lowest free] and the WiFi signal.
  * with_fs adds the storage partition and the SD card; asking the filesystems
  * walks their metadata, so it is the caller's choice (?fs=1).
  * Nothing secret: no SSID, address, host or node name, key or token.

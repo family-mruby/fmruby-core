@@ -9,7 +9,7 @@
 #                display_margin_x/y
 #   Input        keyboard_layout, mouse_scale_x/y
 #   Sound & Time audio_volume, timezone
-#   System       language, debug_mode, ble/wifi_auto_start, the store's
+#   System       language, uart_stats, ble/wifi_auto_start, the store's
 #                "show apps in development" (kept in /home, not in the file)
 # and, on System in a release build with WiFi up, one that is not in the
 # file: the remote control (doc/remote_guard G2). Its arrows step OFF -> ON
@@ -166,7 +166,7 @@ module ConfigDialogMixin
       options: ["JST-9", "UTC", "EST5", "PST8", "CET-1", "CST-8"] },
     { key: :language,         field: "language",         type: :enum,  page: CFG_PAGE_SYSTEM,
       options: ["en", "ja"] },
-    { key: :debug_mode,       field: "debug_mode",       type: :bool,  page: CFG_PAGE_SYSTEM },
+    { key: :uart_stats,       field: "uart_stats",       type: :bool,  page: CFG_PAGE_SYSTEM },
     { key: :ble_auto_start,   field: "ble_auto_start",   type: :bool,  page: CFG_PAGE_SYSTEM },
     { key: :wifi_auto_start,  field: "wifi_auto_start",  type: :bool,  page: CFG_PAGE_SYSTEM },
     # The store's, not the kernel's: kept in cfg_store_dev_path (cfg_load,

@@ -40,7 +40,7 @@
 #      back to an earlier release's (with values of the user's own in them)
 #      and associations.toml removed; the next start must add what is
 #      missing, log it, and keep every line the user had
-#   7. the package's rules (L3c): the release system_conf (debug_mode false,
+#   7. the package's rules (L3c): the release system_conf (uart_stats false,
 #      no "Development mode", zenoh_router empty), debugd not listening; with
 #      debugd = true it listens on 127.0.0.1:5565 only
 #   8. amd64: the session itself (L9b), headless (WLR_BACKENDS=headless) with
@@ -299,9 +299,9 @@ begin
   # 3b. the package's rules (L3c): the release system_conf, no debugd.
   boot_text = File.read(log)
   conf_now, = dexec("cat /root/.local/share/family-mruby/etc/system_conf.toml")
-  result("release settings", !boot_text.include?("Development mode") && conf_now =~ /^debug_mode = false$/ &&
+  result("release settings", !boot_text.include?("Development mode") && conf_now =~ /^uart_stats = false$/ &&
          conf_now =~ /^zenoh_router = ""$/ && conf_now =~ /^debugd = false$/,
-         "boot line: #{boot_text[/Running as a native Linux program.*/]}; debug_mode = false, zenoh_router = \"\", debugd = false in the user's system_conf")
+         "boot line: #{boot_text[/Running as a native Linux program.*/]}; uart_stats = false, zenoh_router = \"\", debugd = false in the user's system_conf")
   listen = tcp_listeners
   result("debugd off by default", listen.none? { |a| a.end_with?(":#{DEBUGD_PORT}") } && boot_text.include?("debugd off"),
          "TCP listeners: #{listen.empty? ? 'none' : listen.join(' ')}")

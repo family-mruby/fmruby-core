@@ -16,6 +16,10 @@
 #define BOOT_BLINK_HALF_MS      150
 #define ERROR_LED_SELFTEST_MS   1000
 #define TASK_DUMP_INTERVAL_MS   10000
+// With uart_stats off the tables are printed once, at this interval after the
+// start (about 30 s): WiFi is up by then, and it is the dump the boot
+// regression's baseline is made from (tools/regress/boot.rb).
+#define BOOT_DUMP_INTERVAL      3
 
 // VERSION_MISMATCH pattern: [on 100, off 100] x 3 + off 1000 = 1600ms cycle (16 ticks)
 #define VERSION_MISMATCH_CYCLE_TICKS  16
@@ -99,6 +103,7 @@ static int compute_red_level(int pattern, uint32_t step)
 static void status_led_task(void *pvParameters)
 {
     uint32_t dump_counter = 0;
+    uint32_t dump_intervals = 0;
     uint32_t red_step = 0;
     uint32_t last_idle_ticks = 0;
 
@@ -142,10 +147,10 @@ static void status_led_task(void *pvParameters)
         }
 
         if (dump_counter >= TASK_DUMP_INTERVAL_MS) {
-            // Skip the dump entirely when debug mode is off: the dump walks
-            // each task's stack via uxTaskGetStackHighWaterMark and the heap
-            // free list twice, so the measurement itself is the dominant cost.
-            if (fmrb_debug_mode_enabled()) {
+            if (dump_intervals < BOOT_DUMP_INTERVAL) dump_intervals++;
+            const bool boot_dump = dump_intervals == BOOT_DUMP_INTERVAL;
+            if (boot_dump) dump_intervals++;   // once
+            if (boot_dump || fmrb_uart_stats_enabled()) {
                 /* Both dumps wait for the UART to send each line
                    (FMRB_DUMP_LINE_INTERVAL_MS): printed back to back they
                    spin on the TX FIFO above every app for ~200ms, which

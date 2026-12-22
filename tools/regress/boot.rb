@@ -31,8 +31,8 @@
 #      BUSID=, at the host's speeds) and puts the build tree back
 #   3. resets the board (RTS pulse, or just opening the port on a native
 #      USB-Serial-JTAG board) and captures the boot with
-#      tools/fmrb_serial_capture.py until the periodic dump has come DUMPS
-#      times (default 3, about 35 s after the reset), each line stamped with
+#      tools/fmrb_serial_capture.py until the task and VM pool tables have
+#      come DUMPS times (default 1, about 35 s after the reset), each line stamped with
 #      its arrival time (a board on the USB host: the same script runs there
 #      and its bytes come over ssh, stamped here)
 #   4. reads the log (boot_log.rb), writes tmp/regress/boot/<board>.json and
@@ -203,8 +203,13 @@ module Regress
 
     # --- capture --------------------------------------------------------------
 
-    # Reset the board and capture its boot until `dumps` periodic dumps (and
-    # the VM pool table after the last one) have come, a crash has had a few
+    # The dump the numbers come from is the one about 30 s after the start
+    # (WiFi is up by then): the only one with uart_stats off, the third with it
+    # on or with firmware from before the setting.
+    SETTLED_SECS = 28
+
+    # Reset the board and capture its boot until `dumps` dumps (and the VM pool
+    # table after the last one, SETTLED_SECS or later) have come, a crash has had a few
     # seconds to print, or MAX_CAPTURE_SECS passed. Writes the stamped,
     # masked log; returns its text.
     def capture(t, where, dumps, log)
@@ -224,7 +229,7 @@ module Regress
           seen_dumps += 1 if line.include?("IRAM free:")
           crash_at ||= now if BootLog::CRASH.match?(line)
           # the VM pool table closes a dump
-          stop_at ||= now + 0.5 if seen_dumps >= dumps && line =~ /fmrb_app: -{8,}/
+          stop_at ||= now + 0.5 if seen_dumps >= dumps && now >= SETTLED_SECS && line =~ /fmrb_app: -{8,}/
         end
       end
       begin
@@ -320,7 +325,7 @@ module Regress
 
     def main(argv)
       opts = { board: ENV["BOARD"], flash: ENV["FLASH"] != "0", table: ENV["TABLE"] == "1", update: false,
-               dumps: (ENV["DUMPS"] || 3).to_i, calibrate: nil, apply: false }
+               dumps: (ENV["DUMPS"] || 1).to_i, calibrate: nil, apply: false }
       OptionParser.new do |o|
         o.on("--board NAME") { |v| opts[:board] = v }
         o.on("--no-flash") { opts[:flash] = false }

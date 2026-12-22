@@ -3,7 +3,6 @@
 # first-start /etc/system_conf.toml (and the factory copy). It is the
 # development file with what a release wants instead -- keep the two in step
 # and the difference to these lines (rake native:root checks it):
-#   debug_mode    false (no periodic debug statistics in the log)
 #   zenoh_router  empty (the user names their router; nothing is assumed)
 #   debugd        false (no remote app control unless the user turns it on;
 #                 the package then listens on 127.0.0.1 only)
@@ -30,7 +29,14 @@ max_apps = 32
 # does not name one (doc/ruby_asterism; FmrbAsterism.settings). Empty: the
 # user sets it (Config, or this file).
 zenoh_router = ""
-debug_mode = false
+# The periodic statistics (task and VM pool tables, frame times) in the log.
+# false: the tables once, about 30 seconds after boot. true: all of them, every
+# 5-10 seconds, for a soak or a stutter hunt.
+uart_stats = false
+# What goes out on the serial line: "all", "warn" (warnings and errors only) or
+# "auto" ("warn" on a release firmware, else "all"). The log viewer's log is
+# the same whichever is chosen.
+uart_log = "auto"
 # The remote debugger (start, kill and inspect apps over TCP 5565, with no
 # authentication). Off here; when turned on, this build listens on
 # 127.0.0.1 only -- reach it from another machine through an ssh forward.

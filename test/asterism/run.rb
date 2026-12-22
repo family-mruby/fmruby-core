@@ -183,7 +183,7 @@ s, = settings
 check("the credentials' router is used", s.router, "tls/203.0.113.5:7447")
 check("and there is no error either", s.error, nil)
 reset
-put("#{ETC}/system_conf.toml", "debug_mode = true\n")
+put("#{ETC}/system_conf.toml", "uart_stats = false\n")
 s, = settings
 check("without the key the sim's router stays", s.router, "tcp/zenohd:7447")
 FmrbConst.send(:remove_const, :BOARD)

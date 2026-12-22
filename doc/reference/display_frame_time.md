@@ -86,6 +86,8 @@ report/r0b.md = 手当てと測り直し)。ここは結果と、測り方・ロ
 
 ## 7. 測り方とログの読み方
 
+- 端末の `/etc/system_conf.toml` を `uart_stats = true` にすると出る (doc/uart_log。既定は false で、直近の値だけを
+  `GET /sys/info` の `frames` で読める)。
 - 5 秒周期の `display_local: render:` の行の直後に 2 行出る (描画の無い 5 秒には出ない。
   P4 の実機とネイティブ版。計装は常設で、コストは時刻の読み取りだけ)。
 

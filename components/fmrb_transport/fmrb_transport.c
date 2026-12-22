@@ -894,7 +894,7 @@ fmrb_err_t fmrb_transport_process(void) {
             uint32_t tx_bps = (ctx->stats_tx_bytes * 1000) / elapsed_ms;
             uint32_t tx_mps = (ctx->stats_tx_msgs * 1000) / elapsed_ms;
             uint32_t rx_mps = (ctx->stats_rx_msgs * 1000) / elapsed_ms;
-            if (fmrb_debug_mode_enabled()) {
+            if (fmrb_uart_stats_enabled()) {
                 FMRB_LOGI(TAG, "stats: tx=%lu B/s tx_msg=%lu/s rx_msg=%lu/s",
                           tx_bps, tx_mps, rx_mps);
             }

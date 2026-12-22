@@ -37,7 +37,7 @@
 #
 # Board (--board): the same rounds over the development remote control
 # (/app/launch, /app/kill, /app/list on WiFi), the numbers from the periodic
-# dump (every 10 s, debug mode on) read from the fmrb MCP server's serial
+# dump (every 10 s, uart_stats = true) read from the fmrb MCP server's serial
 # capture file (~/.fmrb_mcp/current.log, or BOARD_LOG=): the parent starts
 # serial_start and leaves it running; this tool never opens the port (Tab5
 # reboots when it is opened), so it needs no lock and resets nothing. After a
@@ -463,7 +463,7 @@ module Regress
 
       def next_dumps(want, what)
         from = lines.size
-        Soak.wait(15 * want + 20, "#{want} periodic dumps (#{what}); is debug mode on?") do
+        Soak.wait(15 * want + 20, "#{want} periodic dumps (#{what}); is uart_stats = true in the board's /etc/system_conf.toml?") do
           got = Soak.parse_dumps(lines.drop(from))
           got.size >= want ? got.first(want) : nil
         end

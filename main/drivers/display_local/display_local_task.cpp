@@ -25,6 +25,7 @@
 #include "audio_commands.h"
 
 #include "fmrb_log.h"
+#include "fmrb_debug.h"
 #include "fmrb_hal_link.h"
 #include "fmrb_hal_file.h"
 #include "fmrb_link_protocol.h"
@@ -925,6 +926,13 @@ struct frame_timing_t {
 };
 FMRB_EXT_RAM_BSS_ATTR static frame_timing_t s_ft;
 
+// The last window's figures (display_local_stats).
+FMRB_EXT_RAM_BSS_ATTR static display_local_stats_t s_last_stats;
+
+extern "C" void display_local_stats(display_local_stats_t *out) {
+    if (out) *out = s_last_stats;
+}
+
 // Shown frames (doc/scroll_lab S1): when each render went out, and how many
 // canvas commits (presents) it took in. Over the 5-second window: the
 // intervals between renders (median / p95 / max) and how many renders took
@@ -965,14 +973,19 @@ static void shown_log(void) {
         uint32_t med = s_shown.iv_us[(n - 1) / 2];
         uint32_t p95 = s_shown.iv_us[(n * 95 + 99) / 100 - 1];
         uint32_t mx = s_shown.iv_us[n - 1];
-        FMRB_LOGI(TAG, "shown: n=%lu iv_ms median=%lu.%lu p95=%lu.%lu max=%lu.%lu "
-                  "commits/render 0:%lu 1:%lu 2:%lu 3+:%lu",
-                  (unsigned long)n,
-                  (unsigned long)(med / 1000), (unsigned long)(med % 1000 / 100),
-                  (unsigned long)(p95 / 1000), (unsigned long)(p95 % 1000 / 100),
-                  (unsigned long)(mx / 1000), (unsigned long)(mx % 1000 / 100),
-                  (unsigned long)s_shown.per_render[0], (unsigned long)s_shown.per_render[1],
-                  (unsigned long)s_shown.per_render[2], (unsigned long)s_shown.per_render[3]);
+        s_last_stats.shown_median_us = med;
+        s_last_stats.shown_p95_us = p95;
+        s_last_stats.shown_max_us = mx;
+        if (fmrb_uart_stats_enabled()) {
+            FMRB_LOGI(TAG, "shown: n=%lu iv_ms median=%lu.%lu p95=%lu.%lu max=%lu.%lu "
+                      "commits/render 0:%lu 1:%lu 2:%lu 3+:%lu",
+                      (unsigned long)n,
+                      (unsigned long)(med / 1000), (unsigned long)(med % 1000 / 100),
+                      (unsigned long)(p95 / 1000), (unsigned long)(p95 % 1000 / 100),
+                      (unsigned long)(mx / 1000), (unsigned long)(mx % 1000 / 100),
+                      (unsigned long)s_shown.per_render[0], (unsigned long)s_shown.per_render[1],
+                      (unsigned long)s_shown.per_render[2], (unsigned long)s_shown.per_render[3]);
+        }
     }
     s_shown.n = 0;
     memset(s_shown.per_render, 0, sizeof(s_shown.per_render));
@@ -987,6 +1000,12 @@ static void frame_timing_log(void) {
     if (s_ft.frames == 0) return;
     const uint32_t n = s_ft.frames;
     const uint32_t nc = s_ft.captures;
+    s_last_stats.frame_avg_us = (uint32_t)(s_ft.sum_us[FT_TOTAL] / n);
+    s_last_stats.frame_max_us = s_ft.max_us[FT_TOTAL];
+    if (!fmrb_uart_stats_enabled()) {
+        memset(&s_ft, 0, sizeof(s_ft));
+        return;
+    }
 #define FT_AVG(s)  (unsigned long)(s_ft.sum_us[s] / n)
 #define FT_MAX(s)  (unsigned long)s_ft.max_us[s]
     FMRB_LOGI(TAG, "frame: n=%lu fb=%dx%d cv=%lu/%lu blk=%lu | us avg/max total=%lu/%lu "
@@ -1055,19 +1074,21 @@ static void cursor_stats_on_command(void) {
 static void cursor_stats_log(void) {
     uint32_t smax = s_cur_send_max;
     s_cur_send_max = 0;
-    FMRB_LOGI(TAG, "cursor: n=%lu wait avg=%lums max=%lums lost=%lu q@cur avg=%luB max=%luB "
-              "qmax=%luB | cmds=%lu (%lums) per-render max=%lu | host send max=%lums",
-              (unsigned long)s_cst.n,
-              (unsigned long)(s_cst.n ? s_cst.sum_us / s_cst.n / 1000 : 0),
-              (unsigned long)(s_cst.max_us / 1000),
-              (unsigned long)s_cst.lost,
-              (unsigned long)(s_cst.n ? s_cst.pend_sum / s_cst.n : 0),
-              (unsigned long)s_cst.pend_max,
-              (unsigned long)s_cst.qmax,
-              (unsigned long)s_cst.msgs,
-              (unsigned long)(s_cst.msg_us / 1000),
-              (unsigned long)s_cst.msgs_per_render_max,
-              (unsigned long)(smax / 1000));
+    if (fmrb_uart_stats_enabled()) {
+        FMRB_LOGI(TAG, "cursor: n=%lu wait avg=%lums max=%lums lost=%lu q@cur avg=%luB max=%luB "
+                  "qmax=%luB | cmds=%lu (%lums) per-render max=%lu | host send max=%lums",
+                  (unsigned long)s_cst.n,
+                  (unsigned long)(s_cst.n ? s_cst.sum_us / s_cst.n / 1000 : 0),
+                  (unsigned long)(s_cst.max_us / 1000),
+                  (unsigned long)s_cst.lost,
+                  (unsigned long)(s_cst.n ? s_cst.pend_sum / s_cst.n : 0),
+                  (unsigned long)s_cst.pend_max,
+                  (unsigned long)s_cst.qmax,
+                  (unsigned long)s_cst.msgs,
+                  (unsigned long)(s_cst.msg_us / 1000),
+                  (unsigned long)s_cst.msgs_per_render_max,
+                  (unsigned long)(smax / 1000));
+    }
     uint32_t keep = s_cst.msgs_since_render;
     memset(&s_cst, 0, sizeof(s_cst));
     s_cst.msgs_since_render = keep;
@@ -2035,7 +2056,8 @@ static void send_ack(uint8_t msg_type, uint8_t seq, const uint8_t *data, size_t 
 // its bars and composite the blank intermediate (doc/p4_display_flicker/).
 // g_needs_render is only set at a frame boundary, so this fires at most once
 // per frame (the first command after a present).
-// Account one render that started at start_ms and log throughput every 5 s.
+// Account one render that started at start_ms; every 5 s keep the window's
+// figures (display_local_stats) and, with uart_stats, log them.
 static void note_render(uint32_t start_ms) {
     uint32_t render_ms =
         (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS) - start_ms;
@@ -2047,10 +2069,16 @@ static void note_render(uint32_t start_ms) {
     s_cst.msgs_since_render = 0;
     if (render_ms > g_stat_render_ms_max) g_stat_render_ms_max = render_ms;
     if ((uint32_t)(start_ms - g_stat_last_ms) >= 5000) {
-        FMRB_LOGI(TAG, "render: %lu frames/5s avg=%lums max=%lums",
-                  (unsigned long)g_stat_frames,
-                  (unsigned long)(g_stat_render_ms_total / g_stat_frames),
-                  (unsigned long)g_stat_render_ms_max);
+        s_last_stats.closed_ms = start_ms;
+        s_last_stats.frames = g_stat_frames;
+        s_last_stats.render_avg_ms = g_stat_render_ms_total / g_stat_frames;
+        s_last_stats.render_max_ms = g_stat_render_ms_max;
+        if (fmrb_uart_stats_enabled()) {
+            FMRB_LOGI(TAG, "render: %lu frames/5s avg=%lums max=%lums",
+                      (unsigned long)s_last_stats.frames,
+                      (unsigned long)s_last_stats.render_avg_ms,
+                      (unsigned long)s_last_stats.render_max_ms);
+        }
         cursor_stats_log();
         frame_timing_log();
         shown_log();

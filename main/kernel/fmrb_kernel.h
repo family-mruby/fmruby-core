@@ -47,7 +47,7 @@ typedef struct {
     fmrb_display_mode_t display_mode;       // Display output mode
     uint8_t max_apps;                       // Concurrent app ceiling (<= FMRB_MAX_APPS)
     uint16_t app_spawn_margin_kb;           // Internal RAM floor a spawn must leave standing (KB)
-    bool debug_mode;                        // Debug mode enabled/disabled
+    bool uart_stats;                        // Log the periodic statistics
     bool ble_auto_start;                    // Start BLE at boot (false = manual via menu)
     bool wifi_auto_start;                   // Start WiFi STA at boot (needs /etc/wifi.toml creds)
     double mouse_scale_x;                   // Mouse X sensitivity multiplier

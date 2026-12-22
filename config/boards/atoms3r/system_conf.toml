@@ -9,7 +9,14 @@ display_margin_y = 0
 default_user_app_width = 128
 default_user_app_height = 128
 display_mode = "spi_direct" # drawn by this chip on its SPI panel (ntsc_ipc / spi_direct / headless / tab5_dsi / sdl2 / atom_display)
-debug_mode = true
+# The periodic statistics (task and VM pool tables, frame times) in the log.
+# false: the tables once, about 30 seconds after boot. true: all of them, every
+# 5-10 seconds, for a soak or a stutter hunt.
+uart_stats = false
+# What goes out on the serial line: "all", "warn" (warnings and errors only) or
+# "auto" ("warn" on a release firmware, else "all"). The log viewer's log is
+# the same whichever is chosen.
+uart_log = "auto"
 # BLE runs only in the setup mode (below); every other boot is WiFi alone.
 ble_auto_start = false
 # WiFi is how this board is reached (needs ssid/password in wifi.toml).

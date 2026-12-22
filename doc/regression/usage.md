@@ -221,7 +221,7 @@ rake regress:boot:calibrate APPLY=1 BOARD=naryav4    # 前回の calibrate を�
   - fmruby-core の worktree から流すときは `FMRB_ROOT=` (13 章) が要る (capture の台本 `tools/fmrb_serial_capture.py` を USB ホスト PC へ送るため)。
 - **焼くのは app の区画だけ** (`rake flash:app`)。storage と /home は消えない。全体の書き込み (`rake flash`) はしない。焼く速さは targets.rb の `flash_baud` (落ちたら 115200 で 1 回やり直す)。ビルドの設定は `rake regress:size` と同じ固定のもの (`firmware_env`) で、`.env` には左右されない。build/ は退避して戻す (7 章と同じ)。
 - **ポートを使っている物がいたら始めない**: MCP サーバの serial_start・flash (ポートごとの錠 `~/.fmrb_mcp/<port>.lock`) か、ポートを開いているほかのプロセス (ユーザのモニタなど) が見つかると、ポートに触らずに止まる (`port busy: ...`)。MCP の capture なら serial_stop してから流す。流している間は同じ錠を取るので、MCP の serial_* と flash は断られる。
-- 起動ログは、リセットしてから周期ダンプ (10 秒ごと) が 3 回出るまで取る (`DUMPS=n` で変えられる)。リセットは端末ごと (targets.rb の `reset`): 外付けの USB-UART (NARYAv3・P4-Nano) は RTS で EN を引く。チップの USB-Serial-JTAG (Tab5・StickS3・AtomS3R) はポートを開くだけでリブートするので、何も送らない。
+- 起動ログは、リセットしてから、起動の約 30 秒後に出る状態の表 (タスクと VM プール) まで取る。ふだん (`uart_stats = false`) はこの 1 回だけ出る。true の端末と 3.7.0 までのファームは 10 秒ごとに出て、その 3 回目に当たる。リセットは端末ごと (targets.rb の `reset`): 外付けの USB-UART (NARYAv3・P4-Nano) は RTS で EN を引く。チップの USB-Serial-JTAG (Tab5・StickS3・AtomS3R) はポートを開くだけでリブートするので、何も送らない。
 - 集めるもの: crash マーカー (`Guru Meditation`・`abort()`・`Backtrace:`・`panic'ed`・`assert failed`・stack overflow・`CORRUPT HEAP` など)、リセット原因 (`rst:0x..`) と取っている間に起動した回数、`M1|` の各段 (internal・largest・psram)、最後の周期ダンプの `IRAM free:`・タスクごとの stack の空き・VM プール (used・peak・ExcHW)、`Boot complete` までの秒数 (行が届いた時刻から。0.5 秒刻み)。
 - 結果は `tmp/regress/boot/<端末>.json`、全文のログは `<端末>.log` (各行に届いた時刻。mDNS の名前・IP・MAC・アクセスポイントの名前は伏せてある)、ビルドと焼いたときのログは `.build.log`・`.flash.log`。基準は `test/regress/boot_baseline.json`。
 
@@ -638,7 +638,7 @@ rake regress:soak BOARD=naryav4            # つないだ実機 (下)
 ### 14.1 実機で流す (BOARD=)
 
 ```
-# 先に MCP の serial_start で capture を開いたままにしておく (WiFi につながった実機、debug mode ON)
+# 先に MCP の serial_start で capture を開いたままにしておく (WiFi につながった実機、/etc/system_conf.toml の uart_stats = true)
 rake regress:soak BOARD=naryav4 [ROUNDS=10] [DUMPS=1] [GROUP=...]
 ```
 

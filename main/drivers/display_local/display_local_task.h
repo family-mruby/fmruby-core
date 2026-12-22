@@ -143,6 +143,23 @@ typedef struct {
  */
 void display_local_usage(display_local_usage_t *out);
 
+/** The frame statistics of the last closed window (5 s or more of renders). */
+typedef struct {
+    uint32_t closed_ms;             // when it closed (tick time), 0 = none yet
+    uint32_t frames;
+    uint32_t render_avg_ms, render_max_ms;
+    uint32_t frame_avg_us, frame_max_us;                 // clear to panel
+    uint32_t shown_median_us, shown_p95_us, shown_max_us; // between renders
+} display_local_stats_t;
+
+/**
+ * @brief The latest window, kept whether or not uart_stats logs it.
+ *
+ * Read from another task without a lock: a read just as a window closes may
+ * mix two windows' figures. An idle screen closes none (see closed_ms).
+ */
+void display_local_stats(display_local_stats_t *out);
+
 #ifdef __cplusplus
 }
 #endif
