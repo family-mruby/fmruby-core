@@ -320,9 +320,22 @@ class AppStoreApp < FmrbApp
       @note = "could not remove all of it: #{e.message}"
       return
     end
+    drop_picture_copies(a["id"].to_s) unless twin
     drop_launcher_cache
     tell_launcher(a["id"].to_s)
     @note = twin ? "removed. The copy on SD is the one now." : "removed."
+  end
+
+  # The copies of its pictures an app keeps on the display side, by the custom
+  # /cache/app/<its id>. They are made again from the originals; what cannot
+  # be removed only takes room.
+  def drop_picture_copies(id)
+    r = FmrbApp._clear_cache("/cache/app/#{id}")
+    Log.info("appstore: #{id}: #{r[:deleted]} picture copies removed") if r[:ok]
+    # The folder itself, where the display side's storage is this machine's.
+    Dir.rmdir("/cache/app/#{id}") if Dir.exist?("/cache/app/#{id}")
+  rescue => e
+    Log.warn("appstore: could not remove the picture copies of #{id}: #{e.message}")
   end
 
   # Remove SD: the card's copy of an app that is in this machine's storage

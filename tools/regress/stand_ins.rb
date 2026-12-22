@@ -192,6 +192,7 @@ class FmrbApp
   def self.wasm_app_stats(pid) = (Regress::Env.extra[:wasm_apps] || {})[pid]
   def self.enable_cursor = nil
   def self.set_cursor_visible(*) = nil
+  def self._clear_cache(_path) = { ok: true, deleted: 0, status: 0 }
   def self.set_kana_mode(*) = nil
   def self.audio_muted? = false
   def self.language = Regress::Env.lang.to_s
