@@ -180,6 +180,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - `stopwatch_timer/` [M5Stack StopWatch でプレゼンタイマー](stopwatch_timer/plan.md) — **進行中 (W0〜W3 済、W2 の追加 (設定のファイル・音・起動の画面) 済、検収待ち)** (2026-12-21) 丸い AMOLED の M5Stack StopWatch (ESP32-S3) に Mini の Family mruby (デスクトップの無い単一アプリの構成、doc/headless_s3) を入れ、発表の残り時間を出すタイマーを 1 本のアプリとして作る 〔5 files〕
 - `store_on_sd/` [ストアのアプリと漢字の辞書を SD に入れる](store_on_sd/plan.md) — **構想** (2026-12-10) ストアで入れる先に SD を選べるようにし、漢字の辞書もストアから SD へ入れる。まず読み込みの速さを測る (S0) 〔1 files〕
 - `store_pictures/` [ストアの絵: 一覧の 32x24 をやめ、押したときだけ大きな絵を見せる](store_pictures/plan.md) — **完了 (P1、regress の基準の更新待ち)** (2026-12-15) 一覧はサムネイルなしで 1 行の説明 (日英)。スペースか [Pictures] で選んだアプリの絵 (create_image で、入らなければ縮める)、左右で最大 4 枚。Retro は出さない。report/p1.md 〔3 files〕
+- `uart_log/` [UART に出すログを設定で選ぶ](uart_log/plan.md) — **計画済** (2026-12-22) つないでいない UART へのログの送り待ちをなくす。リリースのビルドでは UART は警告とエラーだけ、開発のビルドは今のまま全部。ログアプリが読むバッファの中身は変えない。U1 (設定)・U2 (周期の統計)・U3 (リリースの設定)、未着手 〔1 files〕
 - `ui_widgets/` [汎用 UI 部品 (FmrbUI) の計画](ui_widgets/plan.md) — - 〔29 files〕
 - `user_extension/` [ユーザによるシステム拡張の余地 (構想の棚卸し)](user_extension/ideas.md) — - 〔18 files〕
 - `vm_mem_pages/` [アプリの VM のメモリを 1 MB のページで配り、走っている途中でも足す](vm_mem_pages/plan.md) — **完了** (2026-12-20) P1〜P4 済 (P4-Nano で確認)。 Modern のアプリのプール (1 MB / 2 MB の決め打ち) を、PSRAM の 1 MB のページを配る簡単な割り当てに置き換え、足りなくなったら途中でもページを足す 〔10 files〕
