@@ -1,0 +1,12 @@
+app_handle_name = "tile_probe"
+app_screen_name = "Tile probe"
+default_window_mode = "window"
+default_window_width = 240
+default_window_height = 180
+default_window_pos_x = 10
+default_window_pos_y = 20
+launcher_visible = false
+# draw_tile: how long large and small tiles take on the display side (one log
+# line each), then a still picture of the cases that can go wrong (see-through
+# colour, all four edges, a source reaching out of its image, an image drawn
+# onto itself), to be compared between two builds.

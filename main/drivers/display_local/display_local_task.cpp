@@ -31,6 +31,7 @@
 #include "fmrb_hal_file.h"
 #include "fmrb_link_protocol.h"
 #include "fmrb_link_types.h"
+#include "fmrb_tile_copy.h"
 #include "fmrb_mem.h"
 #include "fmrb.h"
 #include "fmrb_task_config.h"
@@ -1464,18 +1465,22 @@ static void canvas_screen_pos(const p4_canvas_t *c, int *x, int *y) {
 }
 
 // A canvas that writes every framebuffer pixel when it is blended: no colour
-// key, no viewport (a viewport canvas is composited in up to four blocks;
-// left to the general path), and its committed frame covering the whole
-// framebuffer from where it is placed. Nothing composited before it can show,
+// key, and what is shown of its committed frame (the viewport, when it has
+// one: up to four blocks that leave no gap) covering the whole framebuffer
+// from where it is placed. Nothing composited before it can show,
 // so render_frame starts at the topmost such canvas and skips the clear
 // (doc/modern_resolution/report/r0b.md).
 static bool canvas_covers_frame(const p4_canvas_t *c, int fb_w, int fb_h) {
-    if (c->create_use_transparency || c->view_w != 0) return false;
+    if (c->create_use_transparency) return false;
+    int w = c->render_sprite->width();
+    int h = c->render_sprite->height();
+    if (c->view_w != 0) {
+        if (c->view_w < w) w = c->view_w;
+        if (c->view_h < h) h = c->view_h;
+    }
     int x, y;
     canvas_screen_pos(c, &x, &y);
-    return x <= 0 && y <= 0 &&
-           x + (int)c->render_sprite->width()  >= fb_w &&
-           y + (int)c->render_sprite->height() >= fb_h;
+    return x <= 0 && y <= 0 && x + w >= fb_w && y + h >= fb_h;
 }
 
 static void render_frame(void) {
@@ -3634,19 +3639,10 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
         lgfx::rgb332_t tc332; tc332.raw = trans_color_332;
         lgfx::rgb565_t tc565; tc565 = tc332;
         uint16_t trans_raw = tc565.raw;
-        int sw = src->width();
-        int sh = src->height();
-        for (int yy = 0; yy < (int)cmd->h; yy++) {
-            int sy = cmd->src_y + yy;
-            if (sy < 0 || sy >= sh) continue;
-            for (int xx = 0; xx < (int)cmd->w; xx++) {
-                int sx = cmd->src_x + xx;
-                if (sx < 0 || sx >= sw) continue;
-                uint16_t pixel = (uint16_t)src->readPixelValue(sx, sy);
-                if (use_trans && pixel == trans_raw) continue;
-                dst->drawPixel(cmd->dst_x + xx, cmd->dst_y + yy, (lgfx::rgb565_t){pixel});
-            }
-        }
+        const fmrb_tile_span_t t = {cmd->src_x, cmd->src_y, cmd->dst_x, cmd->dst_y, cmd->w, cmd->h};
+        fmrb_tile_copy_16((const uint16_t *)src->getBuffer(), src->width(), src->height(),
+                          (uint16_t *)dst->getBuffer(), dst->width(), dst->height(),
+                          t, use_trans, trans_raw);
         return 0;
     }
 

@@ -1243,6 +1243,10 @@ class FmrbApp
   # **全画面のアプリ向け**です。Window のアプリで使うと、フォーカスが移ったとき
   # に Window の管理側が追いかけてくれません。
   #
+  # 画面ほどの大きい絵を毎こまずらす (流れる景色など) なら、絵を canvas に
+  # 1 回だけ描いて `set_viewport` で動かす。毎こま draw_tile で描き直すより
+  # 軽い。`set_viewport` の効かない Retro では draw_tile で描く。
+  #
   # 見せる・隠すは返った FmrbGfx の `set_visible`。包みでない形は
   # `create_canvas_gfx_raw` (Lua・Python・wasm 向け)。
   # <<en>>
@@ -1261,6 +1265,11 @@ class FmrbApp
   #   map, make the upper canvas this way
   # - `transparent_color:` (RGB332, 0 when left out): the colour left out.
   #   A new canvas is all 0, so with 0 it is see-through until drawn on
+  #
+  # To move a picture about as large as the screen every frame (scrolling
+  # scenery), draw it once on a canvas and move that with `set_viewport`: it
+  # costs less than drawing it again with draw_tile. On Retro, where
+  # `set_viewport` does nothing, draw it with draw_tile.
   #
   # ```ruby
   # map = create_canvas_gfx(
