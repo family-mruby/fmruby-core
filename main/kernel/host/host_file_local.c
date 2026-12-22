@@ -151,10 +151,12 @@ fmrb_err_t host_file_local_write(const char *path, uint16_t path_len,
     }
 
     size_t written = (len > 0 && data) ? fwrite(data, 1, len, fp) : 0;
-    fclose(fp);
+    // The last part is written by fclose: on a full storage a small file
+    // fails there and nowhere else.
+    const bool closed = fclose(fp) == 0;
 
-    if (written != len) {
-        FMRB_LOGE(TAG, "write: short write %zu/%u to %s",
+    if (written != len || !closed) {
+        FMRB_LOGE(TAG, "write: %s, %zu/%u to %s", closed ? "short write" : "close failed (storage full?)",
                   written, (unsigned)len, full_path);
         remove(full_path);
         return FMRB_ERR_FAILED;
