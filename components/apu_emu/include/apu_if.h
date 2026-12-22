@@ -62,6 +62,12 @@ int apuif_process_mix(int16_t* buff, int len, uint32_t main_gain_q16);
  * detector reads it to tell a song that has gone silent. */
 uint32_t apuif_main_level(void);
 
+/* Hold the MAIN instance (nonzero) or let it go on (0): while held,
+ * apuif_process_mix leaves its APU untouched and mixes silence for it; SUB
+ * goes on. The caller stops ticking the player on MAIN for as long. */
+void apuif_main_hold(int held);
+int  apuif_main_is_held(void);
+
 /*
  * Memory allocation proxy for apu_emu component.
  * Both map to heap_caps_malloc (PSRAM) / heap_caps_free, implemented in

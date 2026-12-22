@@ -53,6 +53,8 @@ int  audio_p4_engine_nsf_play(const char *path, int track);
 void audio_p4_engine_nsf_status(fmrb_audio_nsf_status_t *st);
 // Stops every player (NSF and both FMSQ instances) and silences the APU.
 void audio_p4_engine_stop_all(void);
+// Hold the song on MAIN where it is, or let it go on (pause / resume).
+void audio_p4_engine_hold_main(bool held);
 // instance picks the APU instance the FMSQ plays on: 0 = MAIN (shared with
 // NSF), 1 = SUB (shared with the note_on/off effects).
 int  audio_p4_engine_fmsq_play_slot(uint32_t music_id, uint8_t instance);

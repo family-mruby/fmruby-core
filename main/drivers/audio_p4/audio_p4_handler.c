@@ -284,7 +284,7 @@ int audio_p4_process_command(const uint8_t *data, size_t size) {
 
         case FMRB_AUDIO_CMD_PAUSE:
         case FMRB_AUDIO_CMD_RESUME:
-            // Not implemented (parity with the WROVER backend)
+            audio_p4_engine_hold_main(cmd_type == FMRB_AUDIO_CMD_PAUSE);
             return 0;
 
         case FMRB_AUDIO_CMD_SET_VOLUME:

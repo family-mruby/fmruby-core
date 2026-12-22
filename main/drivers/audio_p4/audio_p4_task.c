@@ -131,7 +131,7 @@ static uint32_t main_gain_now(void) {
 // the song once it is over (faded out, or fell silent by itself).
 static void nsf_end_after_mix(void) {
     nsf_player_t *p = g_nsf_player;
-    if (!p || !p->playing) return;
+    if (!p || !p->playing || apuif_main_is_held()) return;
     nsf_player_end_frame(p, apuif_main_level());
     if (!p->end.done) return;
     p->playing = 0;
@@ -347,6 +347,7 @@ int audio_p4_engine_nsf_play(const char *path, int track) {
 
     apuif_select(APUIF_INSTANCE_MAIN);
     nsf_player_start(g_nsf_player, track);
+    apuif_main_hold(0);
     s_nsf_gen++;
 
     engine_unlock();
@@ -377,8 +378,20 @@ void audio_p4_engine_stop_all(void) {
     apuif_write_reg(0x4015, 0x00);
     apuif_select(APUIF_INSTANCE_SUB);
     apuif_write_reg(0x4015, 0x00);
+    apuif_main_hold(0);
 
     FMRB_LOGI(TAG, "audio stop");
+    engine_unlock();
+}
+
+// FmrbAudio#pause and #resume: the song on MAIN (NSF or FMSQ) stands still,
+// its player and its APU both, and goes on from there. Effects on SUB and a
+// WAV are not the song and keep sounding. "stop" and a new song on MAIN let
+// go of the hold, so it cannot outlive the app that asked for it.
+void audio_p4_engine_hold_main(bool held) {
+    if (!g_engine_ready) return;
+    engine_lock();
+    apuif_main_hold(held);
     engine_unlock();
 }
 
@@ -430,6 +443,7 @@ int audio_p4_engine_fmsq_play_slot(uint32_t music_id, uint8_t instance) {
     }
 
     fmsq_player_reset(player);
+    if (instance == 0) apuif_main_hold(0);
     engine_unlock();
 
     FMRB_LOGI(TAG, "FMSQ play_slot: playing track %lu on %s",
@@ -628,14 +642,16 @@ static void audio_p4_task(void *arg) {
     while (1) {
         engine_lock();
 
+        const bool main_held = apuif_main_is_held();
+
         // Tick NSF player on the main APU instance
-        if (g_nsf_player && g_nsf_player->playing) {
+        if (!main_held && g_nsf_player && g_nsf_player->playing) {
             apuif_select(APUIF_INSTANCE_MAIN);
             nsf_player_tick(g_nsf_player);
         }
 
         // Tick each FMSQ player on the instance it was started on
-        if (g_fmsq_players[0] && g_fmsq_players[0]->playing) {
+        if (!main_held && g_fmsq_players[0] && g_fmsq_players[0]->playing) {
             apuif_select(APUIF_INSTANCE_MAIN);
             fmsq_player_tick(g_fmsq_players[0]);
         }

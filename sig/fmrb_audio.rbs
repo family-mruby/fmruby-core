@@ -241,6 +241,15 @@ class FmrbAudio
 
   # 曲をいったん止める <<en>> Pause the song
   #
+  # 止まるのは play と MAIN の play_slot の曲。`resume` でその場所から続く。
+  # 効果音 (SUB)・WAV は止まらない。`stop` か、次の曲を鳴らすと、一時停止は解ける。
+  # ```ruby
+  # @audio.pause
+  # ```
+  # <<en>>
+  # Holds the song of play, or of play_slot on MAIN; `resume` goes on from
+  # there. The effects (SUB) and WAVs keep sounding. `stop`, or playing
+  # another song, ends the pause.
   # ```ruby
   # @audio.pause
   # ```

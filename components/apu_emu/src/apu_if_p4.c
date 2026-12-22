@@ -151,17 +151,23 @@ uint32_t apuif_main_level(void)
     return _main_level;
 }
 
-int apuif_process_mix(int16_t* buff, int len, uint32_t main_gain_q16)
-{
-    /* Process main APU */
-    apu_setcontext(_apu);
-    int n = apuif_frame_sample_count();
-    if (n > len) {
-        printf("bad buffer size %d > %d\n", n, len);
-        return -1;
-    }
+/* MAIN is held (apuif_main_hold): its APU is not run at all, so its notes,
+ * envelopes and counters are where they were when it is let go. */
+FMRB_EXT_RAM_BSS_ATTR static volatile int _main_held;
 
-    int16_t main_buf[528];
+void apuif_main_hold(int held)
+{
+    _main_held = held;
+}
+
+int apuif_main_is_held(void)
+{
+    return _main_held;
+}
+
+/* One frame of the MAIN APU as signed 16-bit, and its level */
+static void main_frame(int16_t* main_buf, int n)
+{
     apu_process(main_buf, n);
     uint8_t* b8 = (uint8_t*)main_buf;
     int lo = 127, hi = -128;
@@ -173,6 +179,24 @@ int apuif_process_mix(int16_t* buff, int len, uint32_t main_gain_q16)
     }
     _main_level = (n > 0) ? (uint32_t)(hi - lo) << 8 : 0;
     apu_getcontext(_apu);
+}
+
+int apuif_process_mix(int16_t* buff, int len, uint32_t main_gain_q16)
+{
+    /* Process main APU */
+    apu_setcontext(_apu);
+    int n = apuif_frame_sample_count();
+    if (n > len) {
+        printf("bad buffer size %d > %d\n", n, len);
+        return -1;
+    }
+
+    int16_t main_buf[528];
+    if (_main_held) {
+        memset(main_buf, 0, (size_t)n * sizeof(main_buf[0]));
+    } else {
+        main_frame(main_buf, n);
+    }
 
     /* The MAIN volume (the BGM's own level). A gain of at most unity cannot
      * push a sample out of range, so nothing saturates here. */
