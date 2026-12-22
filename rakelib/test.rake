@@ -19,7 +19,7 @@
 # code they test (rake asterism:test runs them on the pinned checkout); they
 # live there with the code they test.
 desc "Run all native host test suites (FmrbUI + FmrbText/HitAreas + FmrbToml + receive.toml + the remote shell + the app package (W6) + the kernel's msgpack + services + assoc + desktop icons + Asterism link and table client + WAV + the sprite editor's PNG + NSF end of a song + tts + native backends + secret files + the debug server's TCP transport + saved Wi-Fi networks + CA bundle + mahjong screen overflow and voices + BMI270 and step detector + boot log reader and calibration + the browser CRT look's curve + the browser page's router pass + the kanji dictionary + the font partition image + the shared wire headers + no FmrbSystem call left on FmrbApp + both app bases against sig + the sig coverage tool + the F1 help files + the API fixes found while writing sig (File.path, JSON, MIDI) + File.read / write / readlines / foreach / gets + the core methods from sig and Integer#round(-n) + an app's UART (ring, pins, the UART class) + the integer 3D of draw_mesh + files over serial (the board's protocol and the PC's tool) + the ESP32 build option guard + picoruby-ti + BASIC + MicroPython)"
-task :test => ["ui:test", "text:test", "toml:test", "receive_conf:test", "rshell:test", "app_package:test", "msgpack:test", "services:test", "assoc:test", "desktop_icons:test", "file_copy:test", "asterism:link_test", "asterism:table_test", "wav:test", "png332:test", "nsf:test", "apu:test", "tts:test", "native:test",
+task :test => ["ui:test", "text:test", "toml:test", "receive_conf:test", "rshell:test", "app_package:test", "msgpack:test", "services:test", "assoc:test", "desktop_icons:test", "file_copy:test", "reply:test", "asterism:link_test", "asterism:table_test", "wav:test", "png332:test", "nsf:test", "apu:test", "tts:test", "native:test",
                "secret:test", "remote_guard:test", "debug_tcp:test", "wificonf:test", "certs:test", "mahjong:overflow", "voice:test", "imu:test", "regress:boot:test", "webcrt:test", "web_pass:test", "kanji:test", "font_ja:test", "wire:check", "system:check", "boundary:check", "app_base:check", "sig:test", "api_fixes:test", "file_helpers:test", "core_ext:test", "app_uart:test", "serial_fs:test", "lean_printf:test", "fmrb_mem:test", "gfx3d:test", "build_options:test", "ti:site:test", "ti:help:test", "ti:test", "basic:test", "micropython:smoke"]
 
 namespace :web_pass do
@@ -250,6 +250,16 @@ namespace :file_copy do
   desc "File Manager copy and paste tests (host Ruby, no docker)"
   task :test do
     sh "ruby test/file_copy/run.rb"
+  end
+end
+
+namespace :reply do
+  # An answer that comes after its waiter has given up
+  # (components/fmrb_common/src/fmrb_reply.c): many of both at the same moment,
+  # under ASan, where a write to a freed block or a leak stops the test.
+  desc "Late answers: fmrb_reply under threads (C, gcc, ASan)"
+  task :test do
+    sh "ruby test/reply/run.rb"
   end
 end
 

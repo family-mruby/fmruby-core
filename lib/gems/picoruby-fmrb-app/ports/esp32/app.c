@@ -2198,45 +2198,23 @@ static mrb_value mrb_fmrb_app_s_clear_cache(mrb_state *mrb, mrb_value klass)
         mrb_raise(mrb, E_ARGUMENT_ERROR, "Invalid path length");
     }
 
+    file_cmd_t cmd = {0};
     file_cmd_result_t result;
-    result.done_sem = fmrb_semaphore_create_binary();
-    if (!result.done_sem) {
-        mrb_raise(mrb, E_RUNTIME_ERROR, "Failed to create semaphore");
-    }
-    result.result = -1;
-    memset(&result.data, 0, sizeof(result.data));
-
-    fmrb_msg_t msg;
-    memset(&msg, 0, sizeof(msg));
-    msg.type = FMRB_MSG_TYPE_FILE_TRANSFER;
-    msg.size = sizeof(file_cmd_t);
-
-    file_cmd_t *cmd = (file_cmd_t *)msg.data;
-    cmd->cmd_type = FILE_CMD_RMDIR;
-    cmd->result = &result;
-    cmd->path_len = (uint16_t)path_len;
-    memcpy(cmd->path, path, path_len);
-
-    fmrb_err_t ret = fmrb_msg_send(PROC_ID_HOST, &msg, 5000);
-    if (ret != FMRB_OK) {
-        fmrb_semaphore_delete(result.done_sem);
+    cmd.cmd_type = FILE_CMD_RMDIR;
+    cmd.path_len = (uint16_t)path_len;
+    memcpy(cmd.path, path, path_len);
+    // Long enough for the WROVER walk to finish on a large cache.
+    fmrb_err_t ret = fmrb_file_cmd_sync(&cmd, &result, 20000);
+    if (ret != FMRB_OK && ret != FMRB_ERR_TIMEOUT) {
         mrb_raise(mrb, E_RUNTIME_ERROR, "Failed to enqueue clear_cache request");
     }
-
-    // Wait long enough for the WROVER walk to finish on a large cache.
-        // The reply context is on this stack; hold off a forced delete.
-    fmrb_app_sync_io_begin();
-    fmrb_base_type_t wait_ret = fmrb_semaphore_take(result.done_sem,
-                                                    FMRB_MS_TO_TICKS(20000));
-    fmrb_app_sync_io_end();
-    fmrb_semaphore_delete(result.done_sem);
 
     mrb_value hash = mrb_hash_new(mrb);
     mrb_value k_ok      = mrb_symbol_value(mrb_intern_lit(mrb, "ok"));
     mrb_value k_deleted = mrb_symbol_value(mrb_intern_lit(mrb, "deleted"));
     mrb_value k_status  = mrb_symbol_value(mrb_intern_lit(mrb, "status"));
 
-    if (wait_ret != FMRB_PASS) {
+    if (ret != FMRB_OK) {
         mrb_hash_set(mrb, hash, k_ok, mrb_false_value());
         mrb_hash_set(mrb, hash, k_deleted, mrb_fixnum_value(0));
         mrb_hash_set(mrb, hash, k_status, mrb_fixnum_value(-1));

@@ -96,7 +96,9 @@ fmrb_err_t fmrb_transport_send_batch(const fmrb_transport_batch_entry_t *entries
  * @param payload_len Payload length
  * @param callback Response callback (invoked in host_task context)
  * @param user_data User data passed to callback
- * @param timeout_ms Timeout (slot freed if no response within this time)
+ * @param timeout_ms With no response within this time the slot is freed and the
+ *        callback is told (status 1, no payload). Once this function has
+ *        returned FMRB_OK the callback is called exactly once.
  * @return FMRB_OK on success, error code otherwise
  */
 fmrb_err_t fmrb_transport_send_async(uint8_t link_type,

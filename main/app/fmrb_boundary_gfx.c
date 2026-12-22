@@ -261,30 +261,14 @@ int32_t fmrb_bnd_gfx_get_pixel(int32_t gfx, int32_t x, int32_t y)
 {
     TARGET(gfx, t);
     fmrb_link_graphics_pixel_value_t resp = { .color = 0, .status = 0xFF };
-    gfx_cmd_sync_ctx_t sync = {
-        .done = fmrb_semaphore_create_binary(),
-        .response_buf = (uint8_t *)&resp,
-        .response_len = sizeof(resp),
-        .result = -1,
-    };
-    if (!sync.done) {
-        return ERR_FAILED;
-    }
+    size_t resp_len = sizeof(resp);
     gfx_cmd_t cmd;
-    fmrb_gfx_cmd_get_pixel(&cmd, t.canvas, TX(t, x), TY(t, y), &sync);
-    if (fmrb_gfx_submit_from(t.ctx, &cmd) != FMRB_OK) {
-        fmrb_semaphore_delete(sync.done);
+    fmrb_gfx_cmd_get_pixel(&cmd, t.canvas, TX(t, x), TY(t, y));
+    fmrb_err_t ret = fmrb_gfx_submit_sync(t.ctx, &cmd, NULL, 0, &resp, &resp_len, 5000);
+    if (ret != FMRB_OK && ret != FMRB_ERR_FAILED) {
         return ERR_FAILED;
     }
-    // The reply context is on this stack; hold off a forced delete.
-    fmrb_app_sync_io_begin();
-    fmrb_base_type_t took = fmrb_semaphore_take(sync.done, FMRB_MS_TO_TICKS(5000));
-    fmrb_app_sync_io_end();
-    fmrb_semaphore_delete(sync.done);
-    if (took != FMRB_TRUE) {
-        return ERR_FAILED;
-    }
-    if (sync.result != 0 || sync.response_len < sizeof(resp) || resp.status == 0xFF) {
+    if (ret != FMRB_OK || resp_len < sizeof(resp) || resp.status == 0xFF) {
         return 0;
     }
     return (int32_t)resp.color;
@@ -916,40 +900,6 @@ int32_t fmrb_bnd_gfx_set_chroma_level(int32_t gfx, int32_t level)
 
 /* ---- files on the graphics side ------------------------------------------ */
 
-/* A file_cmd_t to host_task, waiting for its result (*result is the caller's
-   stack and host_task writes through it, so a forced delete is held off). */
-static fmrb_err_t file_cmd_sync(file_cmd_t *cmd, file_cmd_result_t *result, uint32_t timeout_ms)
-{
-    result->done_sem = fmrb_semaphore_create_binary();
-    if (!result->done_sem) {
-        return FMRB_ERR_NO_MEMORY;
-    }
-    result->result = -99;
-    cmd->result = result;
-
-    fmrb_msg_t msg = {
-        .type = FMRB_MSG_TYPE_FILE_TRANSFER,
-        .src_pid = 0,
-        .size = sizeof(file_cmd_t),
-    };
-    fmrb_app_task_context_t *ctx = fmrb_current();
-    if (ctx) {
-        msg.src_pid = ctx->app_id;
-    }
-    memcpy(msg.data, cmd, sizeof(file_cmd_t));
-
-    fmrb_err_t ret = fmrb_msg_send(PROC_ID_HOST, &msg, 5000);
-    if (ret != FMRB_OK) {
-        fmrb_semaphore_delete(result->done_sem);
-        return ret;
-    }
-    fmrb_app_sync_io_begin();
-    fmrb_base_type_t sem_ret = fmrb_semaphore_take(result->done_sem, FMRB_MS_TO_TICKS(timeout_ms));
-    fmrb_app_sync_io_end();
-    fmrb_semaphore_delete(result->done_sem);
-    return (sem_ret == FMRB_PASS) ? FMRB_OK : FMRB_ERR_TIMEOUT;
-}
-
 // Transfers only when the graphics-side copy differs (size + CRC32). 1 when
 // the two match afterwards.
 int32_t fmrb_bnd_gfx_sync_file_raw(int32_t gfx, const char *path, int32_t path_len, const char *dest,
@@ -1004,8 +954,7 @@ int32_t fmrb_bnd_gfx_transfer_file_raw(int32_t gfx, const char *path, int32_t pa
     memcpy(cmd.path, dst, (size_t)dest_len);
     cmd.params.transfer.data = file_data;
     cmd.params.transfer.data_len = file_size;
-    if (file_cmd_sync(&cmd, &result, 30000) != FMRB_OK) {
-        fmrb_sys_free(file_data);  // not sent: still ours
+    if (fmrb_file_cmd_sync(&cmd, &result, 30000) != FMRB_OK) {
         return ERR_FAILED;
     }
     return result.result == 0 ? 1 : ERR_FAILED;
@@ -1022,33 +971,16 @@ int32_t fmrb_bnd_gfx_file_status(int32_t gfx, const char *path, int32_t path_len
     out->exists = 0;
     out->size = 0;
 
+    file_cmd_t cmd = {0};
     file_cmd_result_t result;
-    result.done_sem = fmrb_semaphore_create_binary();
-    if (!result.done_sem) {
+    cmd.cmd_type = FILE_CMD_STATUS;
+    cmd.path_len = (uint16_t)path_len;
+    memcpy(cmd.path, path, (size_t)path_len);
+    fmrb_err_t ret = fmrb_file_cmd_sync(&cmd, &result, 5000);
+    if (ret == FMRB_ERR_NO_MEMORY) {
         return ERR_FAILED;
     }
-    result.result = -1;
-    memset(&result.data, 0, sizeof(result.data));
-
-    fmrb_msg_t msg;
-    memset(&msg, 0, sizeof(msg));
-    msg.type = FMRB_MSG_TYPE_FILE_TRANSFER;
-    msg.size = sizeof(file_cmd_t);
-    file_cmd_t *cmd = (file_cmd_t *)msg.data;
-    cmd->cmd_type = FILE_CMD_STATUS;
-    cmd->result = &result;
-    cmd->path_len = (uint16_t)path_len;
-    memcpy(cmd->path, path, (size_t)path_len);
-
-    if (fmrb_msg_send(PROC_ID_HOST, &msg, 5000) != FMRB_OK) {
-        fmrb_semaphore_delete(result.done_sem);
-        return ERR_FAILED;
-    }
-    fmrb_app_sync_io_begin();
-    fmrb_base_type_t wait_ret = fmrb_semaphore_take(result.done_sem, FMRB_MS_TO_TICKS(5000));
-    fmrb_app_sync_io_end();
-    fmrb_semaphore_delete(result.done_sem);
-    if (wait_ret == FMRB_TRUE && result.result == 0 && result.data.status.exists) {
+    if (ret == FMRB_OK && result.result == 0 && result.data.status.exists) {
         out->exists = 1;
         out->size = (uint32_t)result.data.status.file_size;
     }

@@ -28,49 +28,21 @@ static bool is_clipped(fmrb_gfx_context_impl_t *ctx, int16_t x, int16_t y) {
             y >= ctx->clip_rect.y + ctx->clip_rect.height);
 }
 
-// Helper: send sync GFX command via Host Task queue.
-// Builds a gfx_cmd_t with sync context, sends to Host Task, blocks until response.
+// Send a command that has an answer and wait for it. FAILED also when the
+// answer is late or shorter than response_size.
 static fmrb_gfx_err_t send_gfx_sync_via_host(
     gfx_cmd_t *cmd,
-    uint8_t *response_data,
-    uint16_t response_buf_size,
+    const void *data, size_t data_len,
+    void *response, size_t response_size,
     uint32_t timeout_ms)
 {
-    // Sync context on caller's stack (valid while we block)
-    gfx_cmd_sync_ctx_t sc;
-    sc.done = fmrb_semaphore_create_binary();
-    if (!sc.done) {
+    size_t got = response_size;
+    fmrb_err_t ret = fmrb_gfx_submit_sync(fmrb_current(), cmd, data, data_len, response, &got,
+                                          timeout_ms);
+    if (ret == FMRB_ERR_NO_MEMORY) {
         return FMRB_GFX_ERR_NO_MEMORY;
     }
-    sc.response_buf = response_data;
-    sc.response_len = response_buf_size;
-    sc.result = -1;
-
-    cmd->sync = &sc;
-
-    // Metered like any other app command: these run on the app's task, so they
-    // belong inside its share of the host queue.
-    fmrb_err_t ret = fmrb_gfx_submit(cmd);
-    if (ret != FMRB_OK) {
-        fmrb_semaphore_delete(sc.done);
-        return FMRB_GFX_ERR_FAILED;
-    }
-
-    // Block calling task until Host Task signals completion. sc lives on this
-    // stack and the host task writes through it, so the forced kill must not
-    // delete us while we are in here.
-    fmrb_tick_t ticks = (timeout_ms == UINT32_MAX) ? FMRB_TICK_MAX : FMRB_MS_TO_TICKS(timeout_ms);
-    fmrb_app_sync_io_begin();
-    fmrb_base_type_t wait_result = fmrb_semaphore_take(sc.done, ticks);
-    fmrb_app_sync_io_end();
-    fmrb_semaphore_delete(sc.done);
-
-    if (wait_result != FMRB_TRUE) {
-        FMRB_CONSOLE_LOGW(TAG, "send_gfx_sync_via_host: timeout");
-        return FMRB_GFX_ERR_FAILED;
-    }
-
-    return (sc.result == 0) ? FMRB_GFX_OK : FMRB_GFX_ERR_FAILED;
+    return (ret == FMRB_OK && got == response_size) ? FMRB_GFX_OK : FMRB_GFX_ERR_FAILED;
 }
 
 fmrb_gfx_err_t fmrb_gfx_init(const fmrb_gfx_config_t *config) {
@@ -160,7 +132,7 @@ fmrb_gfx_err_t fmrb_gfx_create_canvas(
     cmd.params.create_canvas.transparent_color = transparent_color;
 
     uint8_t response_data[sizeof(uint16_t)];
-    fmrb_gfx_err_t ret = send_gfx_sync_via_host(&cmd, response_data, sizeof(response_data), 1000);
+    fmrb_gfx_err_t ret = send_gfx_sync_via_host(&cmd, NULL, 0, response_data, sizeof(response_data), 1000);
 
     if (ret == FMRB_GFX_OK) {
         uint16_t canvas_id;
@@ -336,7 +308,7 @@ uint16_t fmrb_gfx_create_sprite_image(
     cmd.params.create_sprite_image.use_transparent = use_transparent ? 1 : 0;
 
     uint8_t response_data[sizeof(uint16_t)];
-    fmrb_gfx_err_t ret = send_gfx_sync_via_host(&cmd, response_data, sizeof(response_data), 1000);
+    fmrb_gfx_err_t ret = send_gfx_sync_via_host(&cmd, NULL, 0, response_data, sizeof(response_data), 1000);
 
     if (ret == FMRB_GFX_OK) {
         uint16_t image_id;
@@ -370,7 +342,7 @@ uint16_t fmrb_gfx_create_sprite_instance(
     cmd.params.create_sprite_instance.z_order = z_order;
 
     uint8_t response_data[sizeof(uint16_t)];
-    fmrb_gfx_err_t ret = send_gfx_sync_via_host(&cmd, response_data, sizeof(response_data), 1000);
+    fmrb_gfx_err_t ret = send_gfx_sync_via_host(&cmd, NULL, 0, response_data, sizeof(response_data), 1000);
 
     if (ret == FMRB_GFX_OK) {
         uint16_t instance_id;
@@ -414,18 +386,21 @@ fmrb_gfx_err_t fmrb_gfx_define_prog(
         return FMRB_GFX_ERR_INVALID_PARAM;
     }
 
-    // Caller blocks on semaphore, so its buffers stay valid while Host Task reads them.
+    // Both parts travel with the answer block, one behind the other: this call
+    // may give up before the host task reads them.
+    uint8_t prog[FMRB_GFX_DEFINE_PROG_SINGLE_FRAME_LIMIT];
+    if (bytecode_len > 0) memcpy(prog, bytecode, bytecode_len);
+    if (strtable_len > 0) memcpy(prog + bytecode_len, strtable, strtable_len);
     gfx_cmd_t cmd;
     memset(&cmd, 0, sizeof(cmd));
     cmd.cmd_type = GFX_CMD_DEFINE_PROG;
     cmd.canvas_id = canvas_id;
-    cmd.params.define_prog.bytecode_buf = (uint8_t *)bytecode;
     cmd.params.define_prog.bytecode_len = bytecode_len;
-    cmd.params.define_prog.strtable_buf = (uint8_t *)strtable;
     cmd.params.define_prog.strtable_len = strtable_len;
 
     uint8_t response[1] = { FMRB_GFX_VM_INVALID_PROG_ID };
-    fmrb_gfx_err_t ret = send_gfx_sync_via_host(&cmd, response, sizeof(response), 2000);
+    fmrb_gfx_err_t ret = send_gfx_sync_via_host(&cmd, prog, (size_t)bytecode_len + strtable_len,
+                                                response, sizeof(response), 2000);
     if (ret != FMRB_GFX_OK) {
         FMRB_CONSOLE_LOGE(TAG, "define_prog: send failed: %d", ret);
         return ret;

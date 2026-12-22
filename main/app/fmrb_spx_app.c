@@ -915,35 +915,12 @@ const char *fmrb_spx_app_clear_cache(const char *path, int len)
         return (const char *)&buf;
     }
 
+    file_cmd_t cmd = {0};
     file_cmd_result_t result;
-    result.done_sem = fmrb_semaphore_create_binary();
-    if (!result.done_sem) {
-        return (const char *)&buf;
-    }
-    result.result = -1;
-    memset(&result.data, 0, sizeof(result.data));
-
-    fmrb_msg_t msg;
-    memset(&msg, 0, sizeof(msg));
-    msg.type = FMRB_MSG_TYPE_FILE_TRANSFER;
-    msg.size = sizeof(file_cmd_t);
-    file_cmd_t *cmd = (file_cmd_t *)msg.data;
-    cmd->cmd_type = FILE_CMD_RMDIR;
-    cmd->result = &result;
-    cmd->path_len = (uint16_t)len;
-    memcpy(cmd->path, path, (size_t)len);
-
-    if (fmrb_msg_send(PROC_ID_HOST, &msg, 5000) != FMRB_OK) {
-        fmrb_semaphore_delete(result.done_sem);
-        return (const char *)&buf;
-    }
-        // The reply context is on this stack; hold off a forced delete.
-    fmrb_app_sync_io_begin();
-    fmrb_base_type_t wait_ret = fmrb_semaphore_take(result.done_sem, FMRB_MS_TO_TICKS(20000));
-    fmrb_app_sync_io_end();
-    fmrb_semaphore_delete(result.done_sem);
-
-    if (wait_ret == FMRB_PASS) {
+    cmd.cmd_type = FILE_CMD_RMDIR;
+    cmd.path_len = (uint16_t)len;
+    memcpy(cmd.path, path, (size_t)len);
+    if (fmrb_file_cmd_sync(&cmd, &result, 20000) == FMRB_OK) {
         buf.ok = (result.result == 0) ? 1 : 0;
         buf.deleted = (uint32_t)result.data.rmdir.deleted_count;
         buf.status = (int32_t)result.data.rmdir.remote_status;

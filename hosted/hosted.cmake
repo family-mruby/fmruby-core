@@ -186,6 +186,7 @@ set(FMRB_HOSTED_CORE_SRCS
   ${FMRB_ROOT}/components/fmrb_common/src/fmrb_debug.c
   ${FMRB_ROOT}/components/fmrb_common/src/fmrb_sysinfo.c
   ${FMRB_ROOT}/components/fmrb_common/src/fmrb_task.c
+  ${FMRB_ROOT}/components/fmrb_common/src/fmrb_reply.c
   ${FMRB_ROOT}/components/fmrb_common/src/fmrb_printf.c
   ${FMRB_ROOT}/components/fmrb_common/src/fmrb_log_console.c
   # mem_allocator + fmrb_mem
@@ -200,6 +201,7 @@ set(FMRB_HOSTED_CORE_SRCS
   # fmrb_msg / cobs / transport
   ${FMRB_ROOT}/components/fmrb_msg/fmrb_msg.c
   ${FMRB_ROOT}/components/fmrb_msg/fmrb_hid_decode.c
+  ${FMRB_ROOT}/components/fmrb_msg/fmrb_file_transfer_msg.c
   ${FMRB_ROOT}/components/fmrb_cobs/fmrb_link_cobs.c
   ${FMRB_ROOT}/components/fmrb_transport/fmrb_transport.c
   ${FMRB_ROOT}/components/fmrb_transport/fmrb_transport_fragment.c

@@ -1011,14 +1011,8 @@ static int gfx_cmd_to_batch_entry(const gfx_cmd_t *cmd,
                 .strtable_len = st_len,
             };
             memcpy(payload_buf, &hdr, sizeof(hdr));
-            if (bc_len > 0 && cmd->params.define_prog.bytecode_buf) {
-                memcpy(payload_buf + sizeof(hdr),
-                       cmd->params.define_prog.bytecode_buf, bc_len);
-            }
-            if (st_len > 0 && cmd->params.define_prog.strtable_buf) {
-                memcpy(payload_buf + sizeof(hdr) + bc_len,
-                       cmd->params.define_prog.strtable_buf, st_len);
-            }
+            if (!cmd->sync) return -1;   // the program is in there
+            memcpy(payload_buf + sizeof(hdr), cmd->sync->data, (size_t)bc_len + st_len);
             *sub_cmd_out = FMRB_LINK_GFX_DEFINE_PROG;
             return (int)total;
         }
@@ -1061,23 +1055,69 @@ static int gfx_cmd_to_batch_entry(const gfx_cmd_t *cmd,
     }
 }
 
-// Callback for sync GFX command response (called from transport layer context)
+// How long the display may take over a command that has an answer. Longer than
+// any caller waits: the late answer is what tells that something was made for
+// nobody (gfx_undo_unclaimed), and one that never comes gives the slot back.
+#define GFX_SYNC_ANSWER_MS 30000
+
+// The display made what a command asked for after its app had given up on it
+// (and may have ended). Nobody knows the id, so nobody would ever delete it.
+static void gfx_undo_unclaimed(uint8_t made_by, fmrb_canvas_handle_t canvas_id,
+                               const uint8_t *response, uint16_t len)
+{
+    gfx_cmd_t undo;
+    memset(&undo, 0, sizeof(undo));
+    undo.canvas_id = canvas_id;
+    uint16_t id = 0;
+    if (len >= sizeof(id)) memcpy(&id, response, sizeof(id));
+    switch (made_by) {
+        case GFX_CMD_CREATE_CANVAS:
+            if (len < sizeof(id) || id == FMRB_CANVAS_SCREEN || id == FMRB_CANVAS_INVALID) return;
+            undo.cmd_type = GFX_CMD_DELETE_CANVAS;
+            undo.canvas_id = id;
+            break;
+        case GFX_CMD_CREATE_SPRITE_IMAGE:
+            if (id == 0) return;
+            undo.cmd_type = GFX_CMD_DELETE_SPRITE_IMAGE;
+            undo.params.delete_sprite_image.image_id = id;
+            break;
+        case GFX_CMD_CREATE_SPRITE_INSTANCE:
+            if (id == 0) return;
+            undo.cmd_type = GFX_CMD_DELETE_SPRITE_INSTANCE;
+            undo.params.delete_sprite_instance.instance_id = id;
+            break;
+        case GFX_CMD_DEFINE_PROG:
+            id = (len > 0) ? response[0] : FMRB_GFX_VM_INVALID_PROG_ID;
+            if (id == FMRB_GFX_VM_INVALID_PROG_ID) return;
+            undo.cmd_type = GFX_CMD_DELETE_PROG;
+            undo.params.delete_prog.prog_id = (uint8_t)id;
+            break;
+        default:
+            return;
+    }
+    FMRB_LOGW(TAG, "Graphics command %d answered too late, id %u deleted", (int)made_by, id);
+    host_send_gfx_list(&undo, 1);
+}
+
+// Callback for sync GFX command response (called from transport layer context),
+// also when there was none (status not 0, no payload).
 static void gfx_sync_response_cb(uint8_t status, const uint8_t *payload,
                                   uint32_t payload_len, void *user_data) {
     gfx_cmd_sync_ctx_t *sc = (gfx_cmd_sync_ctx_t *)user_data;
-    if (!sc) return;
-
-    sc->result = (status == 0) ? 0 : -1;
-    if (sc->response_buf && payload && payload_len > 0) {
-        uint16_t copy_len = (payload_len < sc->response_len) ? (uint16_t)payload_len : sc->response_len;
-        memcpy(sc->response_buf, payload, copy_len);
-        sc->response_len = copy_len;
-    } else {
-        sc->response_len = 0;
+    uint8_t made_by = sc->cmd_type;
+    fmrb_canvas_handle_t canvas_id = sc->canvas_id;
+    uint8_t response[GFX_SYNC_RESPONSE_MAX] = {0};
+    uint16_t len = 0;
+    if (payload) {
+        len = (payload_len < sizeof(response)) ? (uint16_t)payload_len : (uint16_t)sizeof(response);
+        memcpy(response, payload, len);
     }
 
-    if (sc->done) {
-        fmrb_semaphore_give(sc->done);
+    sc->result = (status == 0) ? 0 : -1;
+    sc->response_len = len;
+    memcpy(sc->response, response, sizeof(response));
+    if (!fmrb_reply_done(sc) && status == 0) {
+        gfx_undo_unclaimed(made_by, canvas_id, response, len);
     }
 }
 
@@ -1124,7 +1164,7 @@ typedef struct {
     uint8_t *data;
     uint32_t total_len;
     uint32_t offset;
-    file_cmd_result_t *cmd_result;  // Points to caller's stack variable
+    file_cmd_result_t *cmd_result;  // the answer, NULL when nobody waits
 } file_transfer_state_t;
 
 // PSRAM: only the host task touches it; the path is copied into a stack
@@ -1211,7 +1251,7 @@ static void file_transfer_complete(file_transfer_state_t *ft, int32_t result)
     // Write result and signal completion to caller
     if (ft->cmd_result) {
         ft->cmd_result->result = result;
-        fmrb_semaphore_give(ft->cmd_result->done_sem);
+        fmrb_reply_done(ft->cmd_result);
         ft->cmd_result = NULL;
     }
 }
@@ -1279,7 +1319,7 @@ static void file_transfer_start(const file_cmd_t *cmd)
     }
     if (cmd->result) {
         cmd->result->result = (ret == FMRB_OK) ? 0 : -1;
-        fmrb_semaphore_give(cmd->result->done_sem);
+        fmrb_reply_done(cmd->result);
     }
     return;
 #endif
@@ -1287,9 +1327,10 @@ static void file_transfer_start(const file_cmd_t *cmd)
 
     if (ft->active) {
         FMRB_LOGE(TAG, "file_transfer: already active, rejecting new transfer");
+        fmrb_sys_free(cmd->params.transfer.data);   // ours, like the one below
         if (cmd->result) {
             cmd->result->result = -4;
-            fmrb_semaphore_give(cmd->result->done_sem);
+            fmrb_reply_done(cmd->result);
         }
         return;
     }
@@ -1325,7 +1366,7 @@ static void file_status_response_cb(uint8_t status, const uint8_t *payload,
         result->data.status.checksum = 0;
         result->result = -1;
     }
-    fmrb_semaphore_give(result->done_sem);
+    fmrb_reply_done(result);
 }
 
 // Handle FILE_CMD_STATUS asynchronously (non-blocking for host_task)
@@ -1341,7 +1382,7 @@ static void file_transfer_handle_status(const file_cmd_t *cmd)
         cmd->result->data.status.file_size = size;
         cmd->result->data.status.checksum = checksum;  // same CRC the WROVER reports
         cmd->result->result = 0;
-        fmrb_semaphore_give(cmd->result->done_sem);
+        fmrb_reply_done(cmd->result);
     }
     return;
 #endif
@@ -1362,9 +1403,9 @@ static void file_transfer_handle_status(const file_cmd_t *cmd)
     if (ret != FMRB_OK && cmd->result) {
         // Send failed: signal caller immediately
         cmd->result->result = -1;
-        fmrb_semaphore_give(cmd->result->done_sem);
+        fmrb_reply_done(cmd->result);
     }
-    // On success: callback will signal cmd->result->done_sem when response arrives
+    // On success: callback will answer cmd->result when the response arrives
 }
 
 // Handle FILE_CMD_DELETE synchronously
@@ -1374,7 +1415,7 @@ static void file_transfer_handle_delete(const file_cmd_t *cmd)
     fmrb_err_t local_ret = host_file_local_delete(cmd->path, cmd->path_len);
     if (cmd->result) {
         cmd->result->result = (local_ret == FMRB_OK) ? 0 : -1;
-        fmrb_semaphore_give(cmd->result->done_sem);
+        fmrb_reply_done(cmd->result);
     }
     return;
 #endif
@@ -1393,7 +1434,7 @@ static void file_transfer_handle_delete(const file_cmd_t *cmd)
 
     if (cmd->result) {
         cmd->result->result = (ret == FMRB_OK) ? 0 : -1;
-        fmrb_semaphore_give(cmd->result->done_sem);
+        fmrb_reply_done(cmd->result);
     }
 }
 
@@ -1414,7 +1455,7 @@ static void file_rmdir_response_cb(uint8_t status, const uint8_t *payload,
         result->data.rmdir.remote_status = 0xFF;
         result->result = -1;
     }
-    fmrb_semaphore_give(result->done_sem);
+    fmrb_reply_done(result);
 }
 
 // Handle FILE_CMD_RMDIR asynchronously: WROVER walks the tree and replies with
@@ -1431,7 +1472,7 @@ static void file_transfer_handle_rmdir(const file_cmd_t *cmd)
         cmd->result->data.rmdir.deleted_count = deleted;
         cmd->result->data.rmdir.remote_status = status;
         cmd->result->result = (local_ret == FMRB_OK) ? 0 : -2;
-        fmrb_semaphore_give(cmd->result->done_sem);
+        fmrb_reply_done(cmd->result);
     }
     return;
 #endif
@@ -1451,7 +1492,7 @@ static void file_transfer_handle_rmdir(const file_cmd_t *cmd)
 
     if (ret != FMRB_OK && cmd->result) {
         cmd->result->result = -1;
-        fmrb_semaphore_give(cmd->result->done_sem);
+        fmrb_reply_done(cmd->result);
     }
 }
 
@@ -1576,10 +1617,18 @@ handle_sync:
     if (pending_sync_cmd != NULL) {
         uint8_t sub_cmd;
         uint8_t sync_payload[GFX_BATCH_PAYLOAD_BUF_SIZE];
+        gfx_cmd_sync_ctx_t *sc = pending_sync_cmd->sync;
         int payload_len = gfx_cmd_to_batch_entry(pending_sync_cmd, &sub_cmd, sync_payload);
+        sc->cmd_type = (uint8_t)pending_sync_cmd->cmd_type;
+        sc->canvas_id = pending_sync_cmd->canvas_id;
 
-        if (payload_len >= 0 && pending_sync_cmd->sync != NULL) {
-            gfx_cmd_sync_ctx_t *sc = pending_sync_cmd->sync;
+        if (payload_len < 0 || fmrb_reply_abandoned(sc)) {
+            // Its app got tired of waiting while the batch above was sent:
+            // not worth starting.
+            FMRB_LOGW(TAG, "Sync GFX command %d not sent (%s)", (int)sc->cmd_type,
+                      payload_len < 0 ? "bad command" : "nobody waits");
+            fmrb_reply_done(sc);   // result is still -1
+        } else {
             fmrb_err_t ret = fmrb_transport_send_async(
                 FMRB_LINK_TYPE_GRAPHICS | FMRB_LINK_FLAG_ACK_REQUIRED,
                 sub_cmd,
@@ -1587,13 +1636,11 @@ handle_sync:
                 (uint32_t)payload_len,
                 gfx_sync_response_cb,
                 sc,
-                5000  // 5 second timeout
+                GFX_SYNC_ANSWER_MS
             );
             if (ret != FMRB_OK) {
                 FMRB_LOGE(TAG, "Sync GFX send_async failed: %d", ret);
-                sc->result = -1;
-                sc->response_len = 0;
-                fmrb_semaphore_give(sc->done);
+                fmrb_reply_done(sc);
             }
         }
         // Count sync command for semaphore release

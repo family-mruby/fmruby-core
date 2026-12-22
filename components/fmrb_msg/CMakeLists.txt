@@ -1,6 +1,7 @@
 set(COMMON_SRCS
     "fmrb_msg.c"
     "fmrb_hid_decode.c"
+    "fmrb_file_transfer_msg.c"
 )
 
 idf_component_register(

@@ -100,18 +100,32 @@ fmrb_err_t fmrb_gfx_submit_unmetered(const gfx_cmd_t *cmd);
 void fmrb_gfx_cmd_clear(gfx_cmd_t *cmd, fmrb_canvas_handle_t canvas_id,
                         fmrb_color_t color);
 
+/**
+ * @brief Send a command that has an answer, and wait for the answer.
+ *
+ * When the time runs out (the display is behind), the command is dropped if
+ * the host task has not sent it yet; what it still makes is deleted again.
+ *
+ * @param data What the command refers to (DEFINE_PROG's program), copied. NULL
+ *             for the others.
+ * @param response_len In: room (at most GFX_SYNC_RESPONSE_MAX). Out: bytes got.
+ * @return FMRB_OK, FMRB_ERR_FAILED (the display said no), FMRB_ERR_TIMEOUT.
+ */
+fmrb_err_t fmrb_gfx_submit_sync(const struct fmrb_app_task_context_s *ctx, gfx_cmd_t *cmd,
+                                const void *data, size_t data_len,
+                                void *response, size_t *response_len, uint32_t timeout_ms);
+
 /** @brief Set a single pixel. */
 void fmrb_gfx_cmd_pixel(gfx_cmd_t *cmd, fmrb_canvas_handle_t canvas_id,
                         int16_t x, int16_t y, fmrb_color_t color);
 
 /**
  * @brief Read a single pixel back (synchronous).
- * @param sync Sync context on the caller's stack; the caller blocks on it
- *             until the host task fills in the response.
+ * Sent with fmrb_gfx_submit_sync; the answer is a
+ * fmrb_link_graphics_pixel_value_t.
  */
 void fmrb_gfx_cmd_get_pixel(gfx_cmd_t *cmd, fmrb_canvas_handle_t canvas_id,
-                            int16_t x, int16_t y,
-                            struct gfx_cmd_sync_ctx *sync);
+                            int16_t x, int16_t y);
 
 /** @brief Draw a line between two points. */
 void fmrb_gfx_cmd_line(gfx_cmd_t *cmd, fmrb_canvas_handle_t canvas_id,

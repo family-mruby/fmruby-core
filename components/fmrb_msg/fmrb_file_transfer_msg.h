@@ -2,7 +2,8 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "fmrb_rtos.h"
+#include "fmrb_err.h"
+#include "fmrb_reply.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -16,9 +17,10 @@ typedef enum {
     FILE_CMD_RMDIR,         // Recursively delete a directory (cache root only)
 } file_cmd_type_t;
 
-// Shared result structure (allocated by caller, pointed to by file_cmd_t)
+// The answer to a file command. The one a file_cmd_t points to is a heap block
+// of fmrb_reply_new; the host task fills it in and calls fmrb_reply_done on it.
 typedef struct {
-    fmrb_semaphore_t done_sem;  // Binary semaphore for synchronous completion
+    fmrb_reply_t reply;         // first: the block is waited for through it
     int32_t result;             // Result code (set by host_task: 0=success, <0=error)
     union {
         struct {
@@ -37,7 +39,7 @@ typedef struct {
 // Fits within FMRB_MAX_MSG_PAYLOAD_SIZE (160 bytes)
 typedef struct {
     file_cmd_type_t cmd_type;
-    file_cmd_result_t *result;  // Pointer to caller-allocated result (survives msg copy)
+    file_cmd_result_t *result;  // Where the answer goes, or NULL when nobody waits
     uint16_t path_len;
     char path[120];             // Destination path on graphics-audio
     union {
@@ -47,6 +49,17 @@ typedef struct {
         } transfer;
     } params;
 } file_cmd_t;
+
+/**
+ * @brief Send a file command to the host task and wait for its answer.
+ *
+ * FILE_CMD_TRANSFER's data (fmrb_sys_malloc) is taken over in every case, a
+ * failure to send included.
+ *
+ * @param out Filled in with the answer; result is negative when there is none.
+ * @return FMRB_OK when the host task answered (out->result says how it went).
+ */
+fmrb_err_t fmrb_file_cmd_sync(file_cmd_t *cmd, file_cmd_result_t *out, uint32_t timeout_ms);
 
 #ifdef __cplusplus
 }

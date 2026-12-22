@@ -866,32 +866,8 @@ done:
 // Send file command to host_task and wait for completion
 static fmrb_err_t send_file_cmd(file_cmd_t *cmd, file_cmd_result_t *result, uint32_t timeout_ms)
 {
-    result->done_sem = fmrb_semaphore_create_binary();
-    if (!result->done_sem) {
-        return FMRB_ERR_NO_MEMORY;
-    }
-    result->result = -99;
-    cmd->result = result;
-
-    fmrb_msg_t msg = {
-        .type = FMRB_MSG_TYPE_FILE_TRANSFER,
-        .src_pid = 0,
-        .size = sizeof(file_cmd_t)
-    };
-    memcpy(msg.data, cmd, sizeof(file_cmd_t));
-
-    fmrb_err_t ret = fmrb_msg_send(PROC_ID_HOST, &msg, 5000);
-    if (ret != FMRB_OK) {
-        fmrb_semaphore_delete(result->done_sem);
-        return ret;
-    }
-
-    fmrb_base_type_t sem_ret = fmrb_semaphore_take(result->done_sem, FMRB_MS_TO_TICKS(timeout_ms));
-    fmrb_semaphore_delete(result->done_sem);
-
-    if (sem_ret != FMRB_PASS) {
-        return FMRB_ERR_TIMEOUT;
-    }
+    fmrb_err_t ret = fmrb_file_cmd_sync(cmd, result, timeout_ms);
+    if (ret != FMRB_OK) return ret;
     return (result->result == 0) ? FMRB_OK : FMRB_ERR_FAILED;
 }
 
@@ -921,9 +897,8 @@ static uint32_t calc_file_crc32(const char *path, uint32_t *out_size)
 
 // Serializes fmrb_kernel_sync_file. The boot-time [[sync_files]] pass runs on
 // the kernel task and apps reach the same function through FmrbGfx#sync_file,
-// so the shared result below needs one caller at a time. Syncing is rare and
-// slow, so a plain mutex is enough - and it keeps the large read buffer from
-// being allocated by several tasks at once.
+// so this keeps the large read buffer from being allocated by several tasks at
+// once. Syncing is rare and slow, so a plain mutex is enough.
 static fmrb_semaphore_t g_sync_file_mutex = NULL;
 
 static bool init_file_sync(void)
@@ -956,22 +931,19 @@ static fmrb_err_t sync_file_locked(const char *src, const char *dest)
         rel_dest += 1;
     }
 
-    // Static result so a late host_task response cannot write through a
-    // pointer into a dead stack frame. The mutex above keeps it to one user.
-    static file_cmd_result_t s_sync_result;
+    file_cmd_result_t result;
 
     // Query remote file status
     file_cmd_t cmd = {0};
-    memset(&s_sync_result, 0, sizeof(s_sync_result));
     cmd.cmd_type = FILE_CMD_STATUS;
     cmd.path_len = (uint16_t)strlen(rel_dest);
     memcpy(cmd.path, rel_dest, cmd.path_len);
 
-    fmrb_err_t ret = send_file_cmd(&cmd, &s_sync_result, 5000);
+    fmrb_err_t ret = send_file_cmd(&cmd, &result, 5000);
     if (ret == FMRB_OK &&
-        s_sync_result.data.status.exists &&
-        s_sync_result.data.status.file_size == local_size &&
-        s_sync_result.data.status.checksum == local_crc) {
+        result.data.status.exists &&
+        result.data.status.file_size == local_size &&
+        result.data.status.checksum == local_crc) {
         FMRB_LOGI(TAG, "File sync: %s up-to-date (size=%lu, crc=0x%08lx)",
                    rel_dest, (unsigned long)local_size, (unsigned long)local_crc);
         return FMRB_OK;
@@ -1003,14 +975,13 @@ static fmrb_err_t sync_file_locked(const char *src, const char *dest)
 
     // Send transfer command (host_task will chunk and send to WROVER)
     memset(&cmd, 0, sizeof(cmd));
-    memset(&s_sync_result, 0, sizeof(s_sync_result));
     cmd.cmd_type = FILE_CMD_TRANSFER;
     cmd.path_len = (uint16_t)strlen(rel_dest);
     memcpy(cmd.path, rel_dest, cmd.path_len);
     cmd.params.transfer.data = file_data;  // Ownership transfers to host_task
     cmd.params.transfer.data_len = local_size;
 
-    ret = send_file_cmd(&cmd, &s_sync_result, 30000);  // 30s timeout for large files
+    ret = send_file_cmd(&cmd, &result, 30000);  // 30s timeout for large files
     if (ret == FMRB_OK) {
         FMRB_LOGI(TAG, "File sync: transfer complete");
     } else {

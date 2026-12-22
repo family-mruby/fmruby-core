@@ -88,6 +88,43 @@ fmrb_err_t fmrb_gfx_submit_from(const struct fmrb_app_task_context_s *ctx, const
     return submit_queued(ctx, cmd, sem);
 }
 
+fmrb_err_t fmrb_gfx_submit_sync(const struct fmrb_app_task_context_s *ctx, gfx_cmd_t *cmd,
+                                const void *data, size_t data_len,
+                                void *response, size_t *response_len, uint32_t timeout_ms)
+{
+    if (!cmd || !response || !response_len || *response_len > GFX_SYNC_RESPONSE_MAX) {
+        return FMRB_ERR_INVALID_PARAM;
+    }
+    gfx_cmd_sync_ctx_t *sc = (gfx_cmd_sync_ctx_t *)fmrb_reply_new(sizeof(*sc) + data_len);
+    if (!sc) {
+        return FMRB_ERR_NO_MEMORY;
+    }
+    sc->result = -1;
+    if (data_len > 0) {
+        memcpy(sc->data, data, data_len);
+    }
+    cmd->sync = sc;
+    // Metered like any other app command: it belongs inside the app's share
+    // of the host queue.
+    fmrb_err_t ret = fmrb_gfx_submit_from(ctx, cmd);
+    cmd->sync = NULL;
+    if (ret != FMRB_OK) {
+        fmrb_reply_discard(sc);
+        return ret;
+    }
+    if (!fmrb_reply_wait(sc, timeout_ms)) {
+        FMRB_LOGW(TAG, "No answer to graphics command %d within %u ms", (int)cmd->cmd_type,
+                  (unsigned)timeout_ms);
+        return FMRB_ERR_TIMEOUT;
+    }
+    ret = (sc->result == 0) ? FMRB_OK : FMRB_ERR_FAILED;
+    size_t n = sc->response_len < *response_len ? sc->response_len : *response_len;
+    memcpy(response, sc->response, n);
+    *response_len = n;
+    fmrb_reply_discard(sc);
+    return ret;
+}
+
 /* ---- command constructors ---------------------------------------------- */
 
 // Every constructor starts here, so no field of the outgoing command is left
@@ -161,13 +198,11 @@ void fmrb_gfx_cmd_pixel(gfx_cmd_t *cmd, fmrb_canvas_handle_t canvas_id,
 }
 
 void fmrb_gfx_cmd_get_pixel(gfx_cmd_t *cmd, fmrb_canvas_handle_t canvas_id,
-                            int16_t x, int16_t y,
-                            struct gfx_cmd_sync_ctx *sync)
+                            int16_t x, int16_t y)
 {
     cmd_begin(cmd, GFX_CMD_GET_PIXEL, canvas_id);
     cmd->params.get_pixel.x = x;
     cmd->params.get_pixel.y = y;
-    cmd->sync = sync;
 }
 
 void fmrb_gfx_cmd_line(gfx_cmd_t *cmd, fmrb_canvas_handle_t canvas_id,

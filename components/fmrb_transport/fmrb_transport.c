@@ -4,6 +4,7 @@
 #include "fmrb_transport_fragment.h"
 #include "fmrb_hal.h"
 #include "fmrb_rtos.h"
+#include "fmrb_reply.h"
 #include "fmrb_mem.h"
 #include "fmrb_log.h"
 #include "fmrb_attr.h"
@@ -527,7 +528,20 @@ fmrb_err_t fmrb_transport_send_async(uint8_t link_type,
         return FMRB_ERR_BUSY;
     }
 
-    uint16_t sequence = ctx->next_sequence++;
+    // The answer names only the low 8 bits, so step over those of a request
+    // still waiting (one can wait for more than 256 messages).
+    uint16_t sequence;
+    bool taken;
+    do {
+        sequence = ctx->next_sequence++;
+        taken = false;
+        for (int i = 0; i < MAX_SYNC_REQUESTS; i++) {
+            if (ctx->sync_requests[i].active &&
+                ((ctx->sync_requests[i].sequence ^ sequence) & 0xFF) == 0) {
+                taken = true;
+            }
+        }
+    } while (taken);
     uint8_t seq = (uint8_t)(sequence & 0xFF);
 
     sync_request_t *req = &ctx->sync_requests[slot];
@@ -550,32 +564,35 @@ fmrb_err_t fmrb_transport_send_async(uint8_t link_type,
     if (ret != FMRB_OK) {
         FMRB_LOGE(TAG, "send_async: send_raw_message failed: %d (seq=%u)", ret, sequence);
         fmrb_semaphore_take(ctx->sync_mutex, FMRB_TICK_MAX);
-        req->active = false;
+        // Expired while the send was stuck: the callback has it, and it is
+        // called once only.
+        bool ours = req->active && req->sequence == sequence;
+        if (ours) req->active = false;
         fmrb_semaphore_give(ctx->sync_mutex);
-        return ret;
+        return ours ? ret : FMRB_OK;
     }
 
     return FMRB_OK;
 }
 
-// Sync wrapper callback context
+// The answer send_sync waits for (fmrb_reply.h: it may come too late)
 typedef struct {
-    fmrb_semaphore_t done;
+    fmrb_reply_t reply;
     uint8_t status;
-    uint8_t *buf;
     uint32_t buf_max;
     uint32_t len;
-} sync_wrapper_t;
+    uint8_t buf[];
+} sync_answer_t;
 
 static void sync_response_callback(uint8_t status, const uint8_t *payload,
                                     uint32_t payload_len, void *user_data) {
-    sync_wrapper_t *w = (sync_wrapper_t *)user_data;
-    w->status = status;
-    if (payload && payload_len > 0 && w->buf && payload_len <= w->buf_max) {
-        memcpy(w->buf, payload, payload_len);
-        w->len = payload_len;
+    sync_answer_t *a = (sync_answer_t *)user_data;
+    a->status = status;
+    if (payload && payload_len > 0 && payload_len <= a->buf_max) {
+        memcpy(a->buf, payload, payload_len);
+        a->len = payload_len;
     }
-    fmrb_semaphore_give(w->done);
+    fmrb_reply_done(a);
 }
 
 fmrb_err_t fmrb_transport_send_sync(uint8_t link_type,
@@ -585,44 +602,39 @@ fmrb_err_t fmrb_transport_send_sync(uint8_t link_type,
                                          uint8_t *response_payload,
                                          uint32_t *response_len,
                                          uint32_t timeout_ms) {
-    sync_wrapper_t wrapper = {
-        .done = fmrb_semaphore_create_binary(),
-        .status = 0xFF,
-        .buf = response_payload,
-        .buf_max = (response_payload && response_len) ? *response_len : 0,
-        .len = 0,
-    };
-    if (!wrapper.done) {
+    uint32_t buf_max = (response_payload && response_len) ? *response_len : 0;
+    sync_answer_t *answer = (sync_answer_t *)fmrb_reply_new(sizeof(*answer) + buf_max);
+    if (!answer) {
         return FMRB_ERR_NO_MEMORY;
     }
+    answer->status = 0xFF;
+    answer->buf_max = buf_max;
 
     fmrb_err_t ret = fmrb_transport_send_async(link_type, sub_cmd, payload, payload_len,
-                                                sync_response_callback, &wrapper, timeout_ms);
+                                                sync_response_callback, answer, timeout_ms);
     if (ret != FMRB_OK) {
-        fmrb_semaphore_delete(wrapper.done);
+        fmrb_reply_discard(answer);
         return ret;
     }
 
     // Block calling task until callback signals or timeout
-    fmrb_tick_t ticks = (timeout_ms == UINT32_MAX) ? FMRB_TICK_MAX : FMRB_MS_TO_TICKS(timeout_ms);
     FMRB_LOGD(TAG, "send_sync: waiting for response (timeout_ms=%u)", (unsigned)timeout_ms);
-        // The reply context is on this stack; hold off a forced delete.
-    fmrb_app_sync_io_begin();
-    fmrb_base_type_t wait_result = fmrb_semaphore_take(wrapper.done, ticks);
-    fmrb_app_sync_io_end();
-    fmrb_semaphore_delete(wrapper.done);
-
-    if (wait_result != FMRB_TRUE) {
+    if (!fmrb_reply_wait(answer, timeout_ms)) {
         FMRB_LOGW(TAG, "send_sync: timeout");
         return FMRB_ERR_TIMEOUT;
     }
 
+    uint8_t status = answer->status;
     if (response_len) {
-        *response_len = wrapper.len;
+        *response_len = answer->len;
     }
+    if (answer->len > 0) {
+        memcpy(response_payload, answer->buf, answer->len);
+    }
+    fmrb_reply_discard(answer);
 
-    if (wrapper.status != 0) {
-        FMRB_LOGW(TAG, "send_sync: error response status=%u", wrapper.status);
+    if (status != 0) {
+        FMRB_LOGW(TAG, "send_sync: error response status=%u", status);
         return FMRB_ERR_FAILED;
     }
 
@@ -871,17 +883,23 @@ fmrb_err_t fmrb_transport_process(void) {
         }
     }
 
-    // Expire timed-out async request slots
+    // Expire timed-out async request slots. The callback is told (status 1, no
+    // payload), outside the lock: what it waits with is freed there.
     fmrb_tick_t now = fmrb_task_get_tick_count();
-    fmrb_semaphore_take(ctx->sync_mutex, FMRB_TICK_MAX);
     for (int i = 0; i < MAX_SYNC_REQUESTS; i++) {
         sync_request_t *req = &ctx->sync_requests[i];
+        fmrb_transport_response_cb_t cb = NULL;
+        void *ud = NULL;
+        fmrb_semaphore_take(ctx->sync_mutex, FMRB_TICK_MAX);
         if (req->active && req->callback && req->timeout_tick > 0 && now >= req->timeout_tick) {
             FMRB_LOGW(TAG, "Async request expired: seq=%u", req->sequence);
+            cb = req->callback;
+            ud = req->callback_user_data;
             req->active = false;
         }
+        fmrb_semaphore_give(ctx->sync_mutex);
+        if (cb) cb(1, NULL, 0, ud);
     }
-    fmrb_semaphore_give(ctx->sync_mutex);
 
     // Periodic throughput statistics
     fmrb_time_t now_us = fmrb_hal_time_get_us();

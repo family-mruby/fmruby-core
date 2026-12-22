@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include "fmrb_msg.h"
 #include "fmrb_gfx.h"
-#include "fmrb_rtos.h"
+#include "fmrb_reply.h"
 #include "fmrb_link_protocol.h"  // FMRB_SPRITE_MAX_FRAMES
 
 #ifdef __cplusplus
@@ -17,6 +17,9 @@ extern "C" {
  * This header defines the message payload structure for graphics commands
  * sent via the fmrb_msg system to the Host Task.
  */
+
+// The longest answer a gfx command has (an id, a pixel and its status).
+#define GFX_SYNC_RESPONSE_MAX 4
 
 // The most pixels one SPRITE_IMAGE_DATA command carries through the host
 // queue (fmrb_bnd_gfx_write_sprite_image splits a larger rect).
@@ -296,13 +299,10 @@ typedef struct {
             int16_t x, y;
             int16_t z_order;
         } create_sprite_instance;
-        // GfxBlock VM: define program. bytecode_buf/strtable_buf are fmrb_malloc'd
-        // in the caller; the Host Task copies their contents into the payload and
-        // frees them after send. Ownership transfers to Host Task.
+        // GfxBlock VM: define program. The bytecode and then the string table
+        // are in sync->data.
         struct {
-            uint8_t *bytecode_buf;
             uint16_t bytecode_len;
-            uint8_t *strtable_buf;
             uint16_t strtable_len;
         } define_prog;
         // GfxBlock VM: execute program. Inlined fixed-size buffer so the
@@ -373,7 +373,7 @@ typedef struct {
     } params;
 
     // Sync context pointer (NULL = fire-and-forget, non-NULL = response expected)
-    // Points to caller's stack. Caller blocks on sync->done until Host Task signals.
+    // A heap block (fmrb_gfx_sync_new); the host task answers it exactly once.
     struct gfx_cmd_sync_ctx *sync;
 
     // Set when the sender did NOT take a flow-control slot, so the host task
@@ -384,12 +384,18 @@ typedef struct {
     uint8_t unmetered;
 } gfx_cmd_t;
 
-// Sync context for response-awaiting GFX commands (allocated on caller's stack)
+// The answer to a command that has one. Made by fmrb_gfx_sync_new, waited for
+// with fmrb_reply_wait, given by the host task with fmrb_reply_done.
 typedef struct gfx_cmd_sync_ctx {
-    fmrb_semaphore_t done;        // Signaled when response is ready
-    uint8_t *response_buf;        // Response data buffer (caller-owned)
-    uint16_t response_len;        // in: buffer size, out: actual data length
+    fmrb_reply_t reply;           // first: the block is waited for through it
+    // What the command makes, so that it can be deleted again when the answer
+    // comes after the waiter has given up. Set by the host task.
+    uint8_t cmd_type;
+    fmrb_canvas_handle_t canvas_id;
     int8_t result;                // 0=success, <0=error
+    uint16_t response_len;        // bytes of response filled in
+    uint8_t response[GFX_SYNC_RESPONSE_MAX];
+    uint8_t data[];               // what the command points to (DEFINE_PROG)
 } gfx_cmd_sync_ctx_t;
 
 #ifdef __cplusplus
