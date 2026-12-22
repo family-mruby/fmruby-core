@@ -114,6 +114,7 @@ class FmrbKernelImpl < FmrbKernel
     # for an anywhere-drag: the press held back, then the drag)
     @drag_offset_x = 0
     @drag_offset_y = 0
+    @drag_min_y = 0
     @drag_moved = false
     # Anywhere-drag: where the held press went down, and the press itself
     # (sent to the app at mouse_up if the press turns out to be a click)

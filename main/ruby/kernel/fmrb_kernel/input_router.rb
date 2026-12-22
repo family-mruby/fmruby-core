@@ -177,6 +177,7 @@ module InputRouterMixin
           @capture_pid = target_pid
           @drag_offset_x = x - win_x
           @drag_offset_y = y - win_y
+          @drag_min_y = drag_min_y(frameless)
           @drag_moved = false
           Log.info("Start drag: PID #{target_pid}, offset=(#{@drag_offset_x},#{@drag_offset_y})")
         elsif !in_fullscreen && drag_mode == WINDOW_DRAG_ANYWHERE && button == 1 &&
@@ -189,6 +190,7 @@ module InputRouterMixin
           @capture_pid = target_pid
           @drag_offset_x = x - win_x
           @drag_offset_y = y - win_y
+          @drag_min_y = drag_min_y(frameless)
           @drag_moved = false
           @press_x = x
           @press_y = y
@@ -267,7 +269,7 @@ module InputRouterMixin
           # mruby-task context on ESP32. Clamp here to avoid the raise.
           new_x = 0 if new_x < 0
           new_x = 65535 if new_x > 65535
-          new_y = 0 if new_y < 0
+          new_y = @drag_min_y if new_y < @drag_min_y
           new_y = 65535 if new_y > 65535
 
           # Update window position
@@ -566,6 +568,15 @@ module InputRouterMixin
     return unless @pending_move_pid == pid
     _try_send_raw_message(@pending_move_pid, FmrbConst::MSG_TYPE_HID_EVENT, @pending_move_data)
     @pending_move_pid = nil
+  end
+
+  # How far up a drag may take a window. The menu bar covers the top rows and
+  # takes their clicks, so a title bar moved under it could not be grabbed
+  # again. A frameless window has no title bar to lose; without a desktop
+  # there is no menu bar.
+  def drag_min_y(frameless)
+    return 0 if frameless || !@desktop_pid
+    $menu_bar_height
   end
 
   # From tick_process: a held press that stayed still for LONG_PRESS_MS on a

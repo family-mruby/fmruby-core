@@ -92,6 +92,7 @@ class TestKernel
     # drag / resize state
     @drag_offset_x = 0
     @drag_offset_y = 0
+    @drag_min_y = 0
     @resize_start_width = 0
     @resize_start_height = 0
     @resize_start_x = 0
