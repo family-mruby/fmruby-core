@@ -1,0 +1,298 @@
+diff --git a/main/drivers/display_local/display_backend.h b/main/drivers/display_local/display_backend.h
+index 43965734..aa1c10bb 100644
+--- a/main/drivers/display_local/display_backend.h
++++ b/main/drivers/display_local/display_backend.h
+@@ -116,6 +116,11 @@ typedef struct {
+ 
+ extern display_backend_timing_t g_display_backend_timing;
+ 
++/* PROTOTYPE: present returns while the engine still writes the panel. */
++extern bool g_present_overlap;
++typedef struct { uint32_t n, hw_us, hw_max, wait_us, wait_max; } display_overlap_stats_t;
++extern display_overlap_stats_t g_overlap_stats;
++
+ /* The software compositing core behind display_backend_cpu.cpp: plain C with
+  * no ESP-IDF in it, shared with the wasm target. Defined in
+  * display_blend_cpu.c. */
+@@ -161,6 +166,9 @@ typedef struct {
+ 
+     void (*shutdown)(void);
+ 
++    /* PROTOTYPE: wait for the scale-out a present left running. */
++    void (*present_finish)(void);
++
+     /* Optional (NULL when the backend has none): fill the (x, y, w, h) block,
+      * already clipped, of an RGB565 pixel buffer of pic_w x pic_h (stride
+      * pic_w, cache-line aligned, buf_size its aligned size) with one pixel
+diff --git a/main/drivers/display_local/display_backend_ppa.cpp b/main/drivers/display_local/display_backend_ppa.cpp
+index 8247b300..72d85a1b 100644
+--- a/main/drivers/display_local/display_backend_ppa.cpp
++++ b/main/drivers/display_local/display_backend_ppa.cpp
+@@ -26,6 +26,9 @@
+ #include "fmrb_hal_time.h"
+ 
+ #include <cstring>
++#include "esp_timer.h"
++#include "freertos/FreeRTOS.h"
++#include "freertos/semphr.h"
+ 
+ static const char *TAG = "display_ppa";
+ 
+@@ -111,6 +114,42 @@ static ppa_data_burst_length_t ppa_burst(int bytes)
+ #define PPA_COPY_MIN_BYTES  BOARD_DISPLAY_PPA_COPY_MIN_BYTES
+ #endif
+ 
++/* PROTOTYPE: the scale-out running behind the display task's back. */
++bool g_present_overlap = false;
++display_overlap_stats_t g_overlap_stats;
++static SemaphoreHandle_t s_out_done;
++static bool s_out_running;
++static uint64_t s_out_start_us;
++static volatile uint64_t s_out_end_us;
++
++static bool IRAM_ATTR out_done_cb(ppa_client_handle_t c, ppa_event_data_t *e, void *ud)
++{
++    BaseType_t woken = pdFALSE;
++    if (ud) {
++        s_out_end_us = esp_timer_get_time();
++        xSemaphoreGiveFromISR((SemaphoreHandle_t)ud, &woken);
++    }
++    return woken == pdTRUE;
++}
++
++static void note_out(uint32_t hw, uint32_t wait)
++{
++    g_overlap_stats.n++;
++    g_overlap_stats.hw_us += hw;
++    if (hw > g_overlap_stats.hw_max) g_overlap_stats.hw_max = hw;
++    g_overlap_stats.wait_us += wait;
++    if (wait > g_overlap_stats.wait_max) g_overlap_stats.wait_max = wait;
++}
++
++static void ppa_present_finish(void)
++{
++    if (!s_out_running) return;
++    uint64_t t = esp_timer_get_time();
++    xSemaphoreTake(s_out_done, portMAX_DELAY);
++    s_out_running = false;
++    note_out((uint32_t)(s_out_end_us - s_out_start_us), (uint32_t)(esp_timer_get_time() - t));
++}
++
+ /* ------------------------------------------------------------------ init */
+ 
+ static void ppa_init(int fb_w, int fb_h)
+@@ -129,6 +168,10 @@ static void ppa_init(int fb_w, int fb_h)
+     ppa_client_config_t srm_cfg = {};
+     srm_cfg.oper_type = PPA_OPERATION_SRM;
+     if (ppa_register_client(&srm_cfg, &s_ppa_srm) == ESP_OK) {
++        s_out_done = xSemaphoreCreateBinary();
++        ppa_event_callbacks_t cbs = {};
++        cbs.on_trans_done = out_done_cb;
++        ppa_client_register_event_callbacks(s_ppa_srm, &cbs);
+         s_dsi_fb = (decltype(s_dsi_fb))board_display_panel_framebuffer();
+         if (s_dsi_fb) {
+             FMRB_LOGI(TAG, "PPA SRM initialized: %dx%d -> DSI fb %dx%d @%p",
+@@ -479,11 +522,17 @@ static void ppa_present(LGFX_Sprite *fb, size_t fb_size)
+     srm.mirror_y       = false;
+     srm.rgb_swap       = false;
+     srm.byte_swap      = false;
+-    srm.mode           = PPA_TRANS_MODE_BLOCKING;
++    const bool overlap = g_present_overlap && fb_w == s_last_fb_w && fb_h == s_last_fb_h;
++    srm.mode      = overlap ? PPA_TRANS_MODE_NON_BLOCKING : PPA_TRANS_MODE_BLOCKING;
++    srm.user_data = overlap ? s_out_done : NULL;
+ 
+     uint64_t t_srm = fmrb_hal_time_get_us();
++    s_out_start_us = esp_timer_get_time();
+     esp_err_t err = ppa_do_scale_rotate_mirror(s_ppa_srm, &srm);
+-    g_display_backend_timing.out_hw_us += (uint32_t)(fmrb_hal_time_get_us() - t_srm);
++    uint32_t took = (uint32_t)(fmrb_hal_time_get_us() - t_srm);
++    g_display_backend_timing.out_hw_us += took;
++    if (overlap && err == ESP_OK) s_out_running = true;
++    else note_out(took, took);
+     if (err != ESP_OK) {
+         FMRB_LOGE(TAG, "PPA SRM failed: %d", err);
+     }
+@@ -728,6 +777,7 @@ static bool ppa_fill_pixels(void *buf, size_t buf_size, int pic_w, int pic_h,
+     /* The engine takes ARGB8888 and keeps the top bits of each channel for
+      * RGB565 output, so expanding by repeating the top bits gives the same
+      * pixel back. */
++    ppa_present_finish();
+     const uint32_t r5 = (px565 >> 11) & 0x1F, g6 = (px565 >> 5) & 0x3F, b5 = px565 & 0x1F;
+     const uint32_t r8 = (r5 << 3) | (r5 >> 2);
+     const uint32_t g8 = (g6 << 2) | (g6 >> 4);
+@@ -761,6 +811,7 @@ static bool ppa_copy_rows(const void *src, void *dst, size_t buf_size,
+      * lines can hold bytes of the rows next to the block, which the CPU may
+      * have written (a CPU commit, a video frame): write those two lines back
+      * first so the invalidate cannot drop them. */
++    ppa_present_finish();
+     const uintptr_t line = (uintptr_t)s_cache_line;
+     const uintptr_t first = ((uintptr_t)dst + (size_t)y0 * row) & ~(line - 1);
+     const uintptr_t last  = ((uintptr_t)dst + (size_t)y1 * row - 1) & ~(line - 1);
+@@ -803,6 +854,7 @@ static const display_backend_t s_backend_ppa = {
+     .present       = ppa_present,
+     .present_patch = ppa_present_patch,
+     .shutdown      = ppa_shutdown,
++    .present_finish = ppa_present_finish,
+ #if BOARD_DISPLAY_PPA_CANVAS_OPS
+     .fill_pixels   = ppa_fill_pixels,
+     .copy_rows     = ppa_copy_rows,
+diff --git a/main/drivers/display_local/display_local_task.cpp b/main/drivers/display_local/display_local_task.cpp
+index f164cae1..a7adaf58 100644
+--- a/main/drivers/display_local/display_local_task.cpp
++++ b/main/drivers/display_local/display_local_task.cpp
+@@ -808,6 +808,7 @@ static bool         g_cursor_drawn   = false;
+ #define RENDER_MIN_INTERVAL_US  33000u
+ #define PRESENT_SETTLE_US        2000u
+ #define PRESENT_MIN_INTERVAL_US 25000u
++#define PRESENT_MAX_WAIT_US     20000u
+ // After each render the loop reads every command already queued, for up to
+ // this long, before it may render again (doc/archive/p4_cursor_lag/). Reading one
+ // command per pass let a ~35 ms render follow every present: commands got a
+@@ -823,6 +824,7 @@ struct render_pace_t {
+     uint32_t last_render_us;          // any render
+     uint32_t last_present_render_us;  // the last render a present asked for
+     uint32_t last_present_us;         // the last present (canvas commit)
++    uint32_t first_present_us;        // the first present not shown yet
+     bool     by_present;              // a present is waiting to be shown
+ };
+ FMRB_EXT_RAM_BSS_ATTR static render_pace_t s_pace;
+@@ -834,8 +836,9 @@ static uint32_t pace_now_us(void) {
+ // A present (a canvas commit to the screen): ask for a render that follows it.
+ static void note_present(void) {
+     g_needs_render = true;
+-    s_pace.by_present = true;
+     s_pace.last_present_us = pace_now_us();
++    if (!s_pace.by_present) s_pace.first_present_us = s_pace.last_present_us;
++    s_pace.by_present = true;
+ }
+ 
+ // How long the pending render must still wait, in microseconds (0 = now).
+@@ -844,7 +847,12 @@ static uint32_t render_wait_us(uint32_t now) {
+     if (s_pace.by_present) {
+         uint32_t since_present = now - s_pace.last_present_us;
+         uint32_t since_last = now - s_pace.last_present_render_us;
+-        if (since_present < PRESENT_SETTLE_US) wait = PRESENT_SETTLE_US - since_present;
++        // Commands that come without a gap can end every reading window right
++        // behind a present; one waiting this long is shown all the same.
++        if (since_present < PRESENT_SETTLE_US &&
++            now - s_pace.first_present_us < PRESENT_MAX_WAIT_US) {
++            wait = PRESENT_SETTLE_US - since_present;
++        }
+         if (since_last < PRESENT_MIN_INTERVAL_US &&
+             PRESENT_MIN_INTERVAL_US - since_last > wait) {
+             wait = PRESENT_MIN_INTERVAL_US - since_last;
+@@ -1168,7 +1176,9 @@ static void cursor_init(void) {
+ 
+ // Push the framebuffer region under (fx,fy), optionally with the cursor
+ // composited on top, to the LCD as a scaled patch.
++static void out_finish(void);
+ static void cursor_patch(int fx, int fy, bool with_cursor) {
++    out_finish();
+     if (!g_framebuffer || !g_cursor_sprite) return;
+     const int fb_w = g_framebuffer->width();
+     const int fb_h = g_framebuffer->height();
+@@ -1289,6 +1299,18 @@ static void framebuffer_restore_cursor(const uint16_t *save,
+ 
+ static bool g_first_render = true;
+ 
++// PROTOTYPE: the cursor stays baked in until the scale-out has read it.
++FMRB_EXT_RAM_BSS_ATTR static uint16_t s_cursor_save[CURSOR_W * CURSOR_H];
++static bool s_bake_baked;
++static int s_bake_x0, s_bake_y0, s_bake_w, s_bake_h;
++static void out_finish(void) {
++    if (display_backend()->present_finish) display_backend()->present_finish();
++    if (s_bake_baked) {
++        framebuffer_restore_cursor(s_cursor_save, s_bake_x0, s_bake_y0, s_bake_w, s_bake_h);
++        s_bake_baked = false;
++    }
++}
++
+ // Blend one source block of a canvas into the framebuffer at (dst_x, dst_y),
+ // clipping to framebuffer bounds. render_frame composites a normal canvas
+ // with a single block; a viewport canvas (torus addressing) with up to four.
+@@ -1485,6 +1507,7 @@ static bool canvas_covers_frame(const p4_canvas_t *c, int fb_w, int fb_h) {
+ 
+ static void render_frame(void) {
+     if (!g_framebuffer || g_canvas_count == 0) return;
++    out_finish();
+ 
+     if (g_first_render) {
+         display_backend()->first_frame();
+@@ -1645,7 +1668,6 @@ static void render_frame(void) {
+     // which would flicker on the live-scanned buffer at high render rates).
+     // Restored right after the push so the framebuffer stays cursor-free.
+     // PSRAM: a CPU copy of the pixels under the cursor, like the framebuffer.
+-    FMRB_EXT_RAM_BSS_ATTR static uint16_t s_cursor_save[CURSOR_W * CURSOR_H];
+     bool cur_baked = false;
+     int cur_x0 = 0, cur_y0 = 0, cur_w = 0, cur_h = 0;
+     if (g_cursor_visible) {
+@@ -1661,7 +1683,9 @@ static void render_frame(void) {
+     // DSI buffer as part of the pushed frame). Record it as drawn so a later
+     // fast-path move erases it from the right place.
+     if (cur_baked) {
+-        framebuffer_restore_cursor(s_cursor_save, cur_x0, cur_y0, cur_w, cur_h);
++        s_bake_baked = true;
++        s_bake_x0 = cur_x0; s_bake_y0 = cur_y0; s_bake_w = cur_w; s_bake_h = cur_h;
++        if (!g_present_overlap) out_finish();
+         g_cursor_drawn   = true;
+         g_cursor_drawn_x = g_cursor_x;
+         g_cursor_drawn_y = g_cursor_y;
+@@ -1779,6 +1803,7 @@ static void screen_mode_apply(bool alt, const char *why) {
+     g_smode.pending = false;
+     if (!to) return;
+ 
++    out_finish();
+     const int ow = g_framebuffer ? g_framebuffer->width()  : to->width();
+     const int oh = g_framebuffer ? g_framebuffer->height() : to->height();
+     g_framebuffer     = to;
+@@ -2064,6 +2089,7 @@ static void send_ack(uint8_t msg_type, uint8_t seq, const uint8_t *data, size_t
+ // per frame (the first command after a present).
+ // Account one render that started at start_ms; every 5 s keep the window's
+ // figures (display_local_stats) and, with uart_stats, log them.
++static uint32_t s_ovl_msgs, s_ovl_msg_us;   // PROTOTYPE
+ static void note_render(uint32_t start_ms) {
+     uint32_t render_ms =
+         (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS) - start_ms;
+@@ -2079,6 +2105,25 @@ static void note_render(uint32_t start_ms) {
+         s_last_stats.frames = g_stat_frames;
+         s_last_stats.render_avg_ms = g_stat_render_ms_total / g_stat_frames;
+         s_last_stats.render_max_ms = g_stat_render_ms_max;
++        {   // PROTOTYPE: one line a window, and the switch: /tmp/overlap
++            const display_overlap_stats_t o = g_overlap_stats;
++            g_overlap_stats = {};
++            if (o.n) {
++                FMRB_LOGI(TAG, "OVL %s %dx%d frames=%u out avg=%u max=%u us, wait avg=%u max=%u us, cmds=%u in %u us a frame",
++                          g_present_overlap ? "on" : "off", (int)g_framebuffer->width(), (int)g_framebuffer->height(),
++                          (unsigned)o.n, (unsigned)(o.hw_us / o.n), (unsigned)o.hw_max,
++                          (unsigned)(o.wait_us / o.n), (unsigned)o.wait_max,
++                          (unsigned)(s_ovl_msgs / o.n),
++                          (unsigned)(s_ovl_msg_us / o.n));
++            }
++            s_ovl_msgs = s_ovl_msg_us = 0;
++            char p[64];
++            resolve_vfs_path("/tmp/overlap", 12, p, sizeof(p));
++            FILE *f = fopen(p, "rb");
++            const bool on = f != nullptr;
++            if (f) fclose(f);
++            if (on != g_present_overlap) { out_finish(); g_present_overlap = on; }
++        }
+         if (fmrb_uart_stats_enabled()) {
+             FMRB_LOGI(TAG, "render: %lu frames/5s avg=%lums max=%lums",
+                       (unsigned long)s_last_stats.frames,
+@@ -2210,6 +2255,7 @@ static bool export_frame_bmp(const char *path)
+ 
+ static bool export_frame_jpeg(const char *path)
+ {
++    out_finish();
+     if (!g_framebuffer) {
+         FMRB_LOGE(TAG, "EXPORT_FRAME: no framebuffer");
+         return false;
+@@ -4831,6 +4877,8 @@ static void display_local_task(void *arg) {
+             process_message(g_recv_buf, msg.size);
+             s_cst.msg_us += (uint64_t)((int64_t)fmrb_hal_time_get_us() - t0);
+             s_cst.msgs++;
++            s_ovl_msgs++;
++            s_ovl_msg_us += (uint32_t)((int64_t)fmrb_hal_time_get_us() - t0);
+             s_cst.msgs_since_render++;
+             if ((uint32_t)(now_ms() - drain_start) >= CMD_DRAIN_BUDGET_MS) break;
+             msg.data = g_recv_buf;
