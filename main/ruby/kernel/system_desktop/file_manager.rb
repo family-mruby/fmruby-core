@@ -226,7 +226,10 @@ module FileManagerMixin
     @gfx.draw_text(size_col_x, header_y + 2, "Size", FMGR_TEXT, header_bg)
 
     # Copy indicator — themed accent so it pops against the header band.
-    if @fmgr_copy_path
+    # While a paste runs it counts the files done (file_copy.rb).
+    if @fcopy_active
+      @gfx.draw_text(x + 40, header_y + 2, "[Copying #{@fcopy_done}]", FmrbConst::THEME_DIR_COLOR, header_bg)
+    elsif @fmgr_copy_path
       @gfx.draw_text(x + 40, header_y + 2, "[Copy]", FmrbConst::THEME_DIR_COLOR, header_bg)
     end
 
@@ -1059,6 +1062,7 @@ module FileManagerMixin
   def fmgr_copy_file(idx)
     return if idx < 0 || idx >= @file_manager_entries.size
     entry = @file_manager_entries[idx]
+    return if entry[:name] == ".."
     return fmgr_cannot_open(entry) if entry[:special]
     vpath = if @file_manager_dir == "/"
               "/#{entry[:name]}"
@@ -1066,47 +1070,40 @@ module FileManagerMixin
               "#{@file_manager_dir}/#{entry[:name]}"
             end
     @fmgr_copy_path = vpath
-    @fmgr_copy_is_dir = entry[:is_dir]
     Log.info("File manager: copied #{vpath}")
     draw_foreground
   end
 
+  # What was copied, a file or a folder with everything in it, into the folder
+  # shown (file_copy.rb does the work, over the next updates).
   def fmgr_paste_file
-    return unless @fmgr_copy_path
-    return if @fmgr_copy_is_dir  # Directory copy not supported yet
-
-    src_name = @fmgr_copy_path.split("/").last
-    dest_vpath = if @file_manager_dir == "/"
-                   "/#{src_name}"
-                 else
-                   "#{@file_manager_dir}/#{src_name}"
-                 end
-
-    src_file = @fmgr_copy_path
-    dest_file = dest_vpath
-
-    if src_file == dest_file
-      Log.warn("File manager: cannot copy to same location")
-      return
+    return nil unless @fmgr_copy_path
+    if @fcopy_active
+      fmgr_notice("The last copy is still running.")
+      return nil
     end
 
-    begin
-      f = File.open(src_file, "r")
-      data = f.read
-      f.close
-
-      f = File.open(dest_file, "w")
-      f.write(data)
-      f.close
-
-      Log.info("File manager: pasted #{src_file} -> #{dest_file}")
-      @fmgr_copy_path = nil
-      scan_file_manager_dir
-      draw_foreground
-    rescue => e
-      Log.error("File manager: paste failed: #{e.message}")
+    src = @fmgr_copy_path.to_s
+    name = src.split("/").last.to_s
+    dst = @file_manager_dir == "/" ? "/#{name}" : "#{@file_manager_dir}/#{name}"
+    if src == dst
+      fmgr_notice("#{name} is already\nin this folder.")
+      return nil
     end
-    nil  # begin arm ends in a void-typed call (Spinel) -> pin a concrete return
+    if dst.start_with?("#{src}/")
+      fmgr_notice("Cannot copy #{name}\ninto itself.")
+      return nil
+    end
+    if FmrbApp.path_read_only?(dst)
+      fmgr_notice("Cannot paste #{name}:\n#{@file_manager_dir} is read-only.")
+      return nil
+    end
+
+    @fmgr_copy_path = nil
+    file_copy_start(src, dst)
+    request_early_update
+    draw_foreground
+    nil
   end
 
   # Delete asks first (L7c): /mnt/host shows the user's own files, so one

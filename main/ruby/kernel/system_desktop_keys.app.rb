@@ -28,7 +28,7 @@
 # and spawn_app (desktop_common.rb). The rake side combines the files named
 # on the next line with this one (hosted_regen_mrb!).
 #
-# combine: system_desktop/i18n.rb system_desktop/desktop_common.rb system_desktop/error_dialog.rb system_desktop/file_manager.rb system_desktop/file_selector.rb
+# combine: system_desktop/i18n.rb system_desktop/desktop_common.rb system_desktop/error_dialog.rb system_desktop/file_manager.rb system_desktop/file_copy.rb system_desktop/file_selector.rb
 
 FmrbI18n.add(
   "en" => {
@@ -51,6 +51,7 @@ class KeysDesktopApp < FmrbApp
   include DesktopCommonMixin
   include FileSelectorMixin
   include FileManagerMixin
+  include FileCopyMixin
   include ErrorDialogMixin
 
   # The bar. Ten rows: the 8-pixel font with a row above and below. The
@@ -130,7 +131,19 @@ class KeysDesktopApp < FmrbApp
     @fmgr_lx_x = 0
     @fmgr_lx_y = 0
     @fmgr_copy_path = nil
-    @fmgr_copy_is_dir = false
+    # A paste going on (file_copy.rb).
+    @fcopy_active = false
+    @fcopy_src = []
+    @fcopy_dst = []
+    @fcopy_depth = []
+    @fcopy_name = ""
+    @fcopy_at = ""
+    @fcopy_to = ""
+    @fcopy_bytes = 0
+    @fcopy_done = 0
+    @fcopy_drawn = 0
+    @fcopy_in = nil
+    @fcopy_out = nil
     @fmgr_pressed_idx = -1
     @fmgr_delete_path = nil
     @fmgr_confirm = nil
@@ -755,6 +768,11 @@ class KeysDesktopApp < FmrbApp
   # ---- Update loop ----
 
   def on_update
+    # A paste of the File Manager, a slice at a time (file_copy.rb).
+    if tick_file_copy
+      GC.start if FmrbApp.pool_usage >= 70
+      return 10
+    end
     @counter += 1
     if @counter % 2 == 0
       if @starting_name && Machine.board_millis - @starting_at > 25000

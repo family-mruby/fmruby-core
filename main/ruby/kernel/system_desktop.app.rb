@@ -23,6 +23,7 @@ class SystemDesktopApp < FmrbApp
   include DesktopIconsMixin
   include FileSelectorMixin
   include FileManagerMixin
+  include FileCopyMixin
   include ConfirmDialogMixin
   include ConfigDialogMixin
   include StorageDialogMixin
@@ -282,7 +283,19 @@ class SystemDesktopApp < FmrbApp
     @fmgr_lx_x = 0
     @fmgr_lx_y = 0
     @fmgr_copy_path = nil
-    @fmgr_copy_is_dir = false
+    # A paste going on (file_copy.rb).
+    @fcopy_active = false
+    @fcopy_src = []
+    @fcopy_dst = []
+    @fcopy_depth = []
+    @fcopy_name = ""
+    @fcopy_at = ""
+    @fcopy_to = ""
+    @fcopy_bytes = 0
+    @fcopy_done = 0
+    @fcopy_drawn = 0
+    @fcopy_in = nil
+    @fcopy_out = nil
     @fmgr_delete_path = nil
     # The click that closed a dialog over the File Manager (L7d): until when
     # its press may still arrive, and whether its release is to be dropped.
@@ -585,6 +598,11 @@ class SystemDesktopApp < FmrbApp
     # below, which means Modern (1536 KB, peaks at 55%) never pays it and
     # Retro (800 KB) gets a slow rescan instead of a dead desktop.
     if tick_rescan
+      collect_some if FmrbApp.pool_usage >= 64
+      return RESCAN_SLICE_GAP_MS
+    end
+    # A paste of the File Manager, a slice at a time like the rescan.
+    if tick_file_copy
       collect_some if FmrbApp.pool_usage >= 64
       return RESCAN_SLICE_GAP_MS
     end
