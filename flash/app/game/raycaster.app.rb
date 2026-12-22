@@ -166,6 +166,7 @@ class RaycasterApp < FmrbApp
 
   def on_create
     Log.info("Raycaster on_create")
+    FmrbApp.set_cursor_visible(false)   # played with keys only
     @frame_ms = FAST_BOARDS.include?(FmrbConst::BOARD) ? FRAME_MS_FAST : FRAME_MS_SLOW
     Log.info("Raycaster board=#{FmrbConst::BOARD} frame=#{@frame_ms}ms")
     open_caster

@@ -62,6 +62,7 @@ class RpgDemoApp < FmrbApp
   BUMP_SE_TICKS = 2          # short thump, auto-silenced after this many ticks
 
   def on_create
+    FmrbApp.set_cursor_visible(false)   # played with keys only
     splash("Loading map...")
     @map = TileMap.new(MAP_PATH)
     Log.info("Map loaded: #{@map.width}x#{@map.height}, sheet=#{@map.tilesheet_path}")
