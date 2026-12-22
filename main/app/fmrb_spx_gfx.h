@@ -49,6 +49,12 @@ int fmrb_spx_gfx_drawer_open(int canvas_id, int width, int height);
 int fmrb_spx_gfx_drawer_set_origin(int drawer, int x, int y, int w, int h);
 int fmrb_spx_gfx_destroy(int drawer);
 
+/* --- FmrbGfx::Mesh's cull data (fmrb_gfx3d.h), as :binstr --- */
+/** The bounding sphere of packed points (16 bytes). */
+const char *fmrb_spx_g3d_bound(const char *points, int len);
+/** A face's plane from its packed point numbers (20 bytes). */
+const char *fmrb_spx_g3d_face(const char *points, int len, const char *idx, int idx_len);
+
 #ifdef __cplusplus
 }
 #endif

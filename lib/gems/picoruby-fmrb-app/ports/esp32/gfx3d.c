@@ -1,11 +1,12 @@
 // FmrbGfx::Mesh, FmrbGfx::Camera3D and FmrbGfx#draw_mesh / #draw_lines3d for
-// the mruby apps (doc/line_batch_3d L2, L3; sig/fmrb_gfx.rbs). Set up only
+// the mruby apps (doc/line_batch_3d L2, L3, L4; sig/fmrb_gfx.rbs). Set up only
 // when an app first names FmrbGfx::Mesh or FmrbGfx::Camera3D
 // (src/lazy_mrblib.c), so an app that draws no 3D pays nothing in its VM.
 //
-// A Mesh keeps its points, lines and colors as Strings in the packed form of
-// the app boundary (main/app/fmrb_boundary_gfx3d.c), checked once when it is
-// made; a Camera3D keeps its 11 numbers as one such String. Both are plain
+// A Mesh keeps its points, lines, colors and cull data (the bounding sphere
+// and the faces, made by fmrb_g3d_cull_build) as Strings in the packed form
+// of the app boundary (main/app/fmrb_boundary_gfx3d.c), checked once when it
+// is made; a Camera3D keeps its 15 numbers as one such String. Both are plain
 // objects of the VM, so a checkpoint carries them as they are. The drawing
 // calls the boundary's raw functions with what is on this stack, and
 // project calls the shared calculation (components/fmrb_gfx/fmrb_gfx3d.c)
@@ -96,12 +97,62 @@ static int32_t check_ret(mrb_state *mrb, int32_t r, const char *what)
 
 /* ---- FmrbGfx::Mesh ------------------------------------------------------- */
 
-// Mesh.new(points, edges, color = nil)
+// faces: (an Array of Arrays of point numbers) packed for
+// fmrb_g3d_cull_build: each face its count, then its numbers (uint16).
+static mrb_value mesh_faces(mrb_state *mrb, mrb_value faces, mrb_int np, mrb_int max)
+{
+    if (mrb_undef_p(faces) || mrb_nil_p(faces)) return mrb_str_new(mrb, NULL, 0);
+    if (!mrb_array_p(faces)) {
+        mrb_raise(mrb, E_TYPE_ERROR, "Mesh: faces is not an Array of faces");
+    }
+    const mrb_int nf = RARRAY_LEN(faces);
+    if (nf > max) {
+        mrb_raisef(mrb, E_ARGUMENT_ERROR, "Mesh: too many faces (%d, max %d)", (int)nf, (int)max);
+    }
+    mrb_int bytes = 0;
+    for (mrb_int f = 0; f < nf; f++) {
+        mrb_value face = mrb_ary_ref(mrb, faces, f);
+        if (!mrb_array_p(face)) {
+            mrb_raisef(mrb, E_TYPE_ERROR, "Mesh: face %d is not an Array of point numbers", (int)f);
+        }
+        const mrb_int n = RARRAY_LEN(face);
+        if (n < 3 || n > 0xFFFF) {
+            mrb_raisef(mrb, E_ARGUMENT_ERROR, "Mesh: face %d has %d points, not 3 or more", (int)f, (int)n);
+        }
+        for (mrb_int i = 0; i < n; i++) {
+            const mrb_int v = mrb_as_int(mrb, mrb_ary_ref(mrb, face, i));
+            if (v < 0 || v >= np) {
+                mrb_raisef(mrb, E_ARGUMENT_ERROR, "Mesh: face %d goes to point %d, not one of the %d points",
+                           (int)f, (int)v, (int)np);
+            }
+        }
+        bytes += 2 + 2 * n;
+    }
+    mrb_value fs = mrb_str_new(mrb, NULL, bytes);
+    uint8_t *p = (uint8_t *)RSTRING_PTR(fs);
+    for (mrb_int f = 0; f < nf; f++) {
+        mrb_value face = mrb_ary_ref(mrb, faces, f);
+        const mrb_int n = RARRAY_LEN(face);
+        *p++ = (uint8_t)n;
+        *p++ = (uint8_t)(n >> 8);
+        for (mrb_int i = 0; i < n; i++) {
+            const uint16_t v = (uint16_t)mrb_as_int(mrb, mrb_ary_ref(mrb, face, i));
+            *p++ = (uint8_t)v;
+            *p++ = (uint8_t)(v >> 8);
+        }
+    }
+    return fs;
+}
+
+// Mesh.new(points, edges, color = nil, faces: nil)
 static mrb_value mesh_initialize(mrb_state *mrb, mrb_value self)
 {
     mrb_value points, edges;
     mrb_value color = mrb_nil_value();
-    mrb_get_args(mrb, "AA|o", &points, &edges, &color);
+    const mrb_sym kw_names[1] = { mrb_intern_lit(mrb, "faces") };
+    mrb_value kw_values[1];
+    mrb_kwargs kwargs = { 1, 0, kw_names, kw_values, NULL };
+    mrb_get_args(mrb, "AA|o:", &points, &edges, &color, &kwargs);
     const mrb_int max = fmrb_bnd_gfx_draw_lines_max();
     const mrb_int pl = RARRAY_LEN(points);
     const mrb_int el = RARRAY_LEN(edges);
@@ -153,9 +204,24 @@ static mrb_value mesh_initialize(mrb_state *mrb, mrb_value self)
         const uint8_t one = mrb_nil_p(color) ? 0xFF : (uint8_t)mrb_as_int(mrb, color);
         cs = mrb_str_new(mrb, (const char *)&one, 1);
     }
+    // the bounding sphere and the faces' planes, once (fmrb_gfx3d.h)
+    mrb_value fs = mesh_faces(mrb, kw_values[0], np, max);
+    int32_t nf = 0;
+    for (mrb_int at = 0; at < RSTRING_LEN(fs); nf++) {
+        const uint8_t *q = (const uint8_t *)RSTRING_PTR(fs) + at;
+        at += 2 + 2 * (q[0] | (q[1] << 8));
+    }
+    const int32_t cull_size = fmrb_g3d_cull_size(nf, (int32_t)ne);
+    mrb_value us = mrb_str_new(mrb, NULL, cull_size);
+    if (fmrb_g3d_cull_build((const uint8_t *)RSTRING_PTR(ps), (int32_t)np, (const uint8_t *)RSTRING_PTR(es),
+                            (int32_t)ne, (const uint8_t *)RSTRING_PTR(fs), (int32_t)RSTRING_LEN(fs),
+                            (uint8_t *)RSTRING_PTR(us), cull_size) != cull_size) {
+        mrb_raise(mrb, E_RUNTIME_ERROR, "Mesh: faces could not be worked out");
+    }
     mrb_iv_set(mrb, self, mrb_intern_lit(mrb, "@_p"), ps);
     mrb_iv_set(mrb, self, mrb_intern_lit(mrb, "@_e"), es);
     mrb_iv_set(mrb, self, mrb_intern_lit(mrb, "@_c"), cs);
+    mrb_iv_set(mrb, self, mrb_intern_lit(mrb, "@_u"), us);
     return self;
 }
 
@@ -167,6 +233,13 @@ static mrb_value mesh_point_count(mrb_state *mrb, mrb_value self)
 static mrb_value mesh_line_count(mrb_state *mrb, mrb_value self)
 {
     return mrb_fixnum_value(RSTRING_LEN(STR_OF(mrb, self, "@_e", "not a FmrbGfx::Mesh")) / 4);
+}
+
+static mrb_value mesh_face_count(mrb_state *mrb, mrb_value self)
+{
+    mrb_value us = STR_OF(mrb, self, "@_u", "not a FmrbGfx::Mesh");
+    if (RSTRING_LEN(us) < FMRB_G3D_CULL_HEAD) return mrb_fixnum_value(0);
+    return mrb_fixnum_value(get32((const uint8_t *)RSTRING_PTR(us) + 16));
 }
 
 /* ---- FmrbGfx::Camera3D --------------------------------------------------- */
@@ -182,13 +255,17 @@ static uint8_t *cam_bytes(mrb_state *mrb, mrb_value cam)
 }
 
 // Camera3D.new(x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, focal: 256,
-//              cx: 0, cy: 0, near: 10, far: 0)
+//              cx: 0, cy: 0, near: 10, far: 0,
+//              fog_near: 0, fog_far: 0, fog_color: 0, fog_steps: 8)
 static mrb_value cam_initialize(mrb_state *mrb, mrb_value self)
 {
     static const char *const names[FMRB_G3D_CAM_INTS] = {
         "x", "y", "z", "yaw", "pitch", "roll", "focal", "cx", "cy", "near", "far",
+        "fog_near", "fog_far", "fog_color", "fog_steps",
     };
-    static const int32_t defaults[FMRB_G3D_CAM_INTS] = { 0, 0, 0, 0, 0, 0, 256, 0, 0, 10, 0 };
+    static const int32_t defaults[FMRB_G3D_CAM_INTS] = {
+        0, 0, 0, 0, 0, 0, 256, 0, 0, 10, 0, 0, 0, 0, FMRB_G3D_FOG_STEPS,
+    };
     mrb_sym kw_names[FMRB_G3D_CAM_INTS];
     for (int i = 0; i < FMRB_G3D_CAM_INTS; i++) kw_names[i] = mrb_intern_cstr(mrb, names[i]);
     mrb_value kw_values[FMRB_G3D_CAM_INTS];
@@ -226,6 +303,10 @@ CAM_FIELD(cx, FMRB_G3D_CAM_CX)
 CAM_FIELD(cy, FMRB_G3D_CAM_CY)
 CAM_FIELD(near, FMRB_G3D_CAM_NEAR)
 CAM_FIELD(far, FMRB_G3D_CAM_FAR)
+CAM_FIELD(fog_near, FMRB_G3D_CAM_FOG_NEAR)
+CAM_FIELD(fog_far, FMRB_G3D_CAM_FOG_FAR)
+CAM_FIELD(fog_color, FMRB_G3D_CAM_FOG_COLOR)
+CAM_FIELD(fog_steps, FMRB_G3D_CAM_FOG_STEPS)
 
 // Three numbers into the camera from index at.
 static mrb_value cam_set3(mrb_state *mrb, mrb_value self, int at)
@@ -282,6 +363,7 @@ static mrb_value gfx_draw_mesh(mrb_state *mrb, mrb_value self)
     mrb_value ps = STR_OF(mrb, mesh, "@_p", "draw_mesh: not a FmrbGfx::Mesh");
     mrb_value es = STR_OF(mrb, mesh, "@_e", "draw_mesh: not a FmrbGfx::Mesh");
     mrb_value cs = STR_OF(mrb, mesh, "@_c", "draw_mesh: not a FmrbGfx::Mesh");
+    mrb_value us = STR_OF(mrb, mesh, "@_u", "draw_mesh: not a FmrbGfx::Mesh");
     const uint8_t *c = cam_bytes(mrb, cam);
     uint8_t pose[4 * FMRB_G3D_POSE_INTS];
     put32(pose + 4 * FMRB_G3D_POSE_X, num(mrb, x));
@@ -298,6 +380,7 @@ static mrb_value gfx_draw_mesh(mrb_state *mrb, mrb_value self)
                                                  (const uint8_t *)RSTRING_PTR(ps), (int32_t)RSTRING_LEN(ps),
                                                  (const uint8_t *)RSTRING_PTR(es), (int32_t)RSTRING_LEN(es),
                                                  (const uint8_t *)RSTRING_PTR(cs), (int32_t)RSTRING_LEN(cs),
+                                                 (const uint8_t *)RSTRING_PTR(us), (int32_t)RSTRING_LEN(us),
                                                  pose, (int32_t)sizeof(pose));
     return mrb_fixnum_value(check_ret(mrb, r, "draw_mesh"));
 }
@@ -351,16 +434,17 @@ void fmrb_gfx3d_mrb_define(mrb_state *mrb)
         return;  // set up already
     }
     struct RClass *mesh = mrb_define_class_under(mrb, gfx, "Mesh", mrb->object_class);
-    mrb_define_method(mrb, mesh, "initialize", mesh_initialize, MRB_ARGS_ARG(2, 1));
+    mrb_define_method(mrb, mesh, "initialize", mesh_initialize, MRB_ARGS_ARG(2, 1) | MRB_ARGS_KEY(1, 0));
     mrb_define_method(mrb, mesh, "point_count", mesh_point_count, MRB_ARGS_NONE());
     mrb_define_method(mrb, mesh, "line_count", mesh_line_count, MRB_ARGS_NONE());
+    mrb_define_method(mrb, mesh, "face_count", mesh_face_count, MRB_ARGS_NONE());
 
     struct RClass *cam = mrb_define_class_under(mrb, gfx, "Camera3D", mrb->object_class);
-    mrb_define_method(mrb, cam, "initialize", cam_initialize, MRB_ARGS_KEY(11, 0));
+    mrb_define_method(mrb, cam, "initialize", cam_initialize, MRB_ARGS_KEY(FMRB_G3D_CAM_INTS, 0));
     mrb_define_method(mrb, cam, "move_to", cam_move_to, MRB_ARGS_REQ(3));
     mrb_define_method(mrb, cam, "turn_to", cam_turn_to, MRB_ARGS_REQ(3));
     mrb_define_method(mrb, cam, "project", cam_project, MRB_ARGS_REQ(3));
-    // the 11 numbers, each read and set (spelled out: tools/app_base reads these lines)
+    // the 15 numbers, each read and set (spelled out: tools/app_base reads these lines)
     mrb_define_method(mrb, cam, "x", cam_get_x, MRB_ARGS_NONE());
     mrb_define_method(mrb, cam, "x=", cam_set_x, MRB_ARGS_REQ(1));
     mrb_define_method(mrb, cam, "y", cam_get_y, MRB_ARGS_NONE());
@@ -383,6 +467,14 @@ void fmrb_gfx3d_mrb_define(mrb_state *mrb)
     mrb_define_method(mrb, cam, "near=", cam_set_near, MRB_ARGS_REQ(1));
     mrb_define_method(mrb, cam, "far", cam_get_far, MRB_ARGS_NONE());
     mrb_define_method(mrb, cam, "far=", cam_set_far, MRB_ARGS_REQ(1));
+    mrb_define_method(mrb, cam, "fog_near", cam_get_fog_near, MRB_ARGS_NONE());
+    mrb_define_method(mrb, cam, "fog_near=", cam_set_fog_near, MRB_ARGS_REQ(1));
+    mrb_define_method(mrb, cam, "fog_far", cam_get_fog_far, MRB_ARGS_NONE());
+    mrb_define_method(mrb, cam, "fog_far=", cam_set_fog_far, MRB_ARGS_REQ(1));
+    mrb_define_method(mrb, cam, "fog_color", cam_get_fog_color, MRB_ARGS_NONE());
+    mrb_define_method(mrb, cam, "fog_color=", cam_set_fog_color, MRB_ARGS_REQ(1));
+    mrb_define_method(mrb, cam, "fog_steps", cam_get_fog_steps, MRB_ARGS_NONE());
+    mrb_define_method(mrb, cam, "fog_steps=", cam_set_fog_steps, MRB_ARGS_REQ(1));
 
     mrb_define_method(mrb, gfx, "draw_mesh", gfx_draw_mesh, MRB_ARGS_REQ(5) | MRB_ARGS_KEY(5, 0));
     mrb_define_method(mrb, gfx, "draw_lines3d", gfx_draw_lines3d, MRB_ARGS_REQ(3));

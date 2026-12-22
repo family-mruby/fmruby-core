@@ -581,8 +581,9 @@ class FmrbGfx
     p = mesh._points
     e = mesh._edges
     k = mesh._colors
+    u = mesh._cull
     n = FmrbBoundary.fmrb_bnd_gfx_draw_mesh_raw(@d, c, c.bytesize, p, p.bytesize, e, e.bytesize,
-                                                k, k.bytesize, pose, 32)
+                                                k, k.bytesize, u, u.bytesize, pose, 32)
     raise RuntimeError, "draw_mesh failed" if n < 0
     n
   end
@@ -655,9 +656,10 @@ class FmrbGfx
     end
   end
 
-  def draw_mesh_raw(cam, points, edges, colors, pose)
+  def draw_mesh_raw(cam, points, edges, colors, cull, pose)
     FmrbBoundary.fmrb_bnd_gfx_draw_mesh_raw(@d, cam, cam.bytesize, points, points.bytesize, edges,
-                                            edges.bytesize, colors, colors.bytesize, pose, pose.bytesize)
+                                            edges.bytesize, colors, colors.bytesize, cull, cull.bytesize,
+                                            pose, pose.bytesize)
   end
 
   def draw_lines3d_raw(cam, coords, colors)
@@ -668,6 +670,83 @@ class FmrbGfx
   def self.project3d_raw(cam, x, y, z)
     s = FmrbBoundary.fmrb_spx_b_gfx_project3d_raw(cam, cam.bytesize, x, y, z)
     s.bytesize == 8 ? s : nil
+  end
+
+  # A shape's cull data (components/fmrb_gfx/fmrb_gfx3d.h): the bounding
+  # sphere and each face's plane from the firmware's C, the faces each line
+  # is a side of worked out here as fmrb_g3d_cull_build does.
+  def self._g3d_cull(pts, edges, ne, faces, np, max)
+    nf = faces.nil? ? 0 : faces.length
+    raise ArgumentError, "Mesh: too many faces (#{nf}, max #{max})" if nf > max
+    u = "\x00" * (20 + nf * 20 + (nf > 0 ? ne * 4 : 0))
+    sphere = FmrbSpxGfx.fmrb_spx_g3d_bound(pts, pts.bytesize)
+    i = 0
+    while i < 16
+      u.setbyte(i, sphere.getbyte(i))
+      i += 1
+    end
+    SpxBytes.set_i32(u, 16, nf)
+    return u if nf == 0
+    base = 20 + nf * 20
+    i = 0
+    while i < ne * 4
+      u.setbyte(base + i, 0xFF)
+      i += 1
+    end
+    f = 0
+    while f < nf
+      face = faces[f]
+      n = face.length
+      raise ArgumentError, "Mesh: face #{f} has #{n} points, not 3 or more" if n < 3
+      idx = "\x00" * (n * 2)
+      j = 0
+      while j < n
+        v = face[j]
+        if v < 0 || v >= np
+          raise ArgumentError, "Mesh: face #{f} goes to point #{v}, not one of the #{np} points"
+        end
+        SpxBytes.set_u16(idx, j * 2, v)
+        j += 1
+      end
+      pl = FmrbSpxGfx.fmrb_spx_g3d_face(pts, pts.bytesize, idx, idx.bytesize)
+      k = 0
+      while k < 20
+        u.setbyte(20 + f * 20 + k, pl.getbyte(k))
+        k += 1
+      end
+      _g3d_edge_faces(u, base, edges, ne, face, f)
+      f += 1
+    end
+    u
+  end
+
+  # The lines along face f's sides get f (the first two faces a line meets).
+  def self._g3d_edge_faces(u, base, edges, ne, face, f)
+    n = face.length
+    j = 0
+    while j < n
+      a = face[j]
+      b = face[(j + 1) % n]
+      e = 0
+      while e < ne
+        ea = SpxBytes.u16(edges, e * 4)
+        eb = SpxBytes.u16(edges, e * 4 + 2)
+        if (ea == a && eb == b) || (ea == b && eb == a)
+          o = base + e * 4
+          f0 = SpxBytes.u16(u, o)
+          f1 = SpxBytes.u16(u, o + 2)
+          if f0 != f && f1 != f
+            if f0 == 0xFFFF
+              SpxBytes.set_u16(u, o, f)
+            elsif f1 == 0xFFFF
+              SpxBytes.set_u16(u, o + 2, f)
+            end
+          end
+        end
+        e += 1
+      end
+      j += 1
+    end
   end
 
   # An Integer, or a Float rounded (half away from zero, as Float#round).
@@ -746,7 +825,7 @@ end
 # app boundary reads them (main/app/fmrb_boundary_gfx3d.c), checked once
 # here, as the mruby C class does (gfx3d.c).
 class FmrbGfx::Mesh
-  def initialize(points, edges, color = nil)
+  def initialize(points, edges, color = nil, faces: nil)
     max = FmrbBoundary.fmrb_bnd_gfx_draw_lines_max
     pl = points.length
     el = edges.length
@@ -790,6 +869,7 @@ class FmrbGfx::Mesh
       @_c = "\x00" * 1
       @_c.setbyte(0, color.nil? ? 0xFF : (color & 0xFF))
     end
+    @_u = FmrbGfx._g3d_cull(@_p, @_e, ne, faces, np, max)
   end
 
   def point_count
@@ -798,6 +878,10 @@ class FmrbGfx::Mesh
 
   def line_count
     @_e.bytesize / 4
+  end
+
+  def face_count
+    SpxBytes.i32(@_u, 16)
   end
 
   def _points
@@ -811,13 +895,19 @@ class FmrbGfx::Mesh
   def _colors
     @_c
   end
+
+  def _cull
+    @_u
+  end
 end
 
-# The camera of a 3D scene (sig/fmrb_gfx.rbs): its 11 numbers packed as the
-# app boundary reads them (x y z yaw pitch roll focal cx cy near far).
+# The camera of a 3D scene (sig/fmrb_gfx.rbs): its 15 numbers packed as the
+# app boundary reads them (x y z yaw pitch roll focal cx cy near far fog_near
+# fog_far fog_color fog_steps).
 class FmrbGfx::Camera3D
-  def initialize(x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, focal: 256, cx: 0, cy: 0, near: 10, far: 0)
-    @_c = "\x00" * 44
+  def initialize(x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, focal: 256, cx: 0, cy: 0, near: 10, far: 0,
+                 fog_near: 0, fog_far: 0, fog_color: 0, fog_steps: 8)
+    @_c = "\x00" * 60
     _set(0, x)
     _set(1, y)
     _set(2, z)
@@ -829,6 +919,10 @@ class FmrbGfx::Camera3D
     _set(8, cy)
     _set(9, near)
     _set(10, far)
+    _set(11, fog_near)
+    _set(12, fog_far)
+    _set(13, fog_color)
+    _set(14, fog_steps)
   end
 
   def _packed
@@ -875,6 +969,10 @@ class FmrbGfx::Camera3D
   def cy; _get(8); end
   def near; _get(9); end
   def far; _get(10); end
+  def fog_near; _get(11); end
+  def fog_far; _get(12); end
+  def fog_color; _get(13); end
+  def fog_steps; _get(14); end
   def x=(v); _set(0, v); end
   def y=(v); _set(1, v); end
   def z=(v); _set(2, v); end
@@ -886,6 +984,10 @@ class FmrbGfx::Camera3D
   def cy=(v); _set(8, v); end
   def near=(v); _set(9, v); end
   def far=(v); _set(10, v); end
+  def fog_near=(v); _set(11, v); end
+  def fog_far=(v); _set(12, v); end
+  def fog_color=(v); _set(13, v); end
+  def fog_steps=(v); _set(14, v); end
 end
 
 # GfxBlock: immediate-mode port. The mruby version compiles the drawing block to

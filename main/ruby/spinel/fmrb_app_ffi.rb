@@ -35,6 +35,11 @@ module FmrbSpxGfx
   ffi_func :fmrb_spx_gfx_drawer_open, [:int, :int, :int], :int
   ffi_func :fmrb_spx_gfx_drawer_set_origin, [:int, :int, :int, :int, :int], :int
   ffi_func :fmrb_spx_gfx_destroy, [:int], :int
+
+  # --- FmrbGfx::Mesh's cull data (doc/line_batch_3d L4): the bounding
+  # sphere (16 bytes) and a face's plane (20 bytes), from the firmware's C ---
+  ffi_func :fmrb_spx_g3d_bound, [:str, :int], :binstr
+  ffi_func :fmrb_spx_g3d_face, [:str, :int, :str, :int], :binstr
 end
 
 module FmrbSpxApp

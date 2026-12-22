@@ -58,12 +58,29 @@ module Regress
       [Array.new(n) { |i| [*Array.new(4) { |j| xy.call(4 * i + j) }, col.call(i)] }, r]
     end
 
-    def draw_mesh(w, h, max, cam, points, edges, colors, pose)
-      f = fn("fmrb_bnd_gfx_draw_mesh_raw", [I32] + [PTR, I32] * 5, I32)
+    def draw_mesh(w, h, max, cam, points, edges, colors, cull, pose)
+      f = fn("fmrb_bnd_gfx_draw_mesh_raw", [I32] + [PTR, I32] * 6, I32)
       run(w, h, max) do
         f.call(0, cam, cam.bytesize, points, points.bytesize, edges, edges.bytesize,
-               colors, colors.bytesize, pose, pose.bytesize)
+               colors, colors.bytesize, cull, cull.bytesize, pose, pose.bytesize)
       end
+    end
+
+    # A shape's cull data (fmrb_g3d_cull_build): faces is the packed form
+    # (each face its count, then its point numbers, all uint16).
+    def cull(points, edges, faces)
+      nf = 0
+      at = 0
+      while at < faces.bytesize
+        at += 2 + 2 * faces.byteslice(at, 2).unpack1("S<")
+        nf += 1
+      end
+      size = fn("fmrb_g3d_cull_size", [I32, I32], I32).call(nf, edges.bytesize / 4)
+      out = "\0" * size
+      f = fn("fmrb_g3d_cull_build", [PTR, I32, PTR, I32, PTR, I32, PTR, I32], I32)
+      r = f.call(points, points.bytesize / 12, edges, edges.bytesize / 4, faces, faces.bytesize, out, size)
+      raise "gfx3d_host: cull data not made" unless r == size
+      out
     end
 
     def draw_lines3d(w, h, max, cam, coords, colors)

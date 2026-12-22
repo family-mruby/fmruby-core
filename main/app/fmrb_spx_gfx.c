@@ -30,6 +30,7 @@
 #include "fmrb_hal_time.h"
 #include "fmrb_attr.h"
 #include "fmrb_gfx_drawer.h"
+#include "fmrb_gfx3d.h"
 #ifndef CONFIG_IDF_TARGET_LINUX
 #include "esp_heap_caps.h"
 #endif
@@ -54,6 +55,31 @@ int fmrb_spx_gfx_destroy(int drawer)
 {
     fmrb_gfx_drawer_destroy(drawer);
     return 0;
+}
+
+/* ---- FmrbGfx::Mesh's cull data (fmrb_gfx3d.h, doc/line_batch_3d L4) ------ */
+
+/* The bounding sphere of packed points: center x, y, z and radius. */
+const char *fmrb_spx_g3d_bound(const char *points, int len)
+{
+    FMRB_EXT_RAM_BSS_ATTR static uint8_t buf[16];
+    int32_t s[4];
+    fmrb_g3d_bound((const uint8_t *)points, len > 0 ? len / 12 : 0, s);
+    for (int i = 0; i < 16; i++) buf[i] = (uint8_t)((uint32_t)s[i / 4] >> (8 * (i % 4)));
+    *sp_ctx_ffi_bin_len() = (int)sizeof(buf);
+    return (const char *)buf;
+}
+
+/* A face's plane (FMRB_G3D_FACE_INTS int32) from its packed point numbers. */
+const char *fmrb_spx_g3d_face(const char *points, int len, const char *idx, int idx_len)
+{
+    FMRB_EXT_RAM_BSS_ATTR static uint8_t buf[4 * FMRB_G3D_FACE_INTS];
+    int32_t pl[FMRB_G3D_FACE_INTS];
+    fmrb_g3d_face_plane((const uint8_t *)points, len > 0 ? len / 12 : 0, (const uint8_t *)idx,
+                        idx_len > 0 ? idx_len / 2 : 0, pl);
+    for (int i = 0; i < (int)sizeof(buf); i++) buf[i] = (uint8_t)((uint32_t)pl[i / 4] >> (8 * (i % 4)));
+    *sp_ctx_ffi_bin_len() = (int)sizeof(buf);
+    return (const char *)buf;
 }
 
 /* The adaptors of the boundary functions that give back a record or bytes

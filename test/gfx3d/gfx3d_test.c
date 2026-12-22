@@ -3,12 +3,14 @@
  * boundary's draw_mesh_raw / draw_lines3d_raw / project3d_raw
  * (main/app/fmrb_boundary_gfx3d.c), with draw_lines_raw and the drawer's
  * area stood in here: the projection, the cuts at the near and far planes
- * and at the area, the counts and the commands the lines go out in.
+ * and at the area, the counts and the commands the lines go out in; the
+ * fog's colors, the faces' fronts and the bounding sphere (L4).
  * Built with -fsanitize=undefined, which also catches an overflow.
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
 #include "fmrb_gen/fmrb_boundary.h"
 #include "fmrb_gfx3d.h"
 
@@ -63,8 +65,9 @@ static void pack_cam(uint8_t *c, const int32_t *v)
     for (int i = 0; i < FMRB_G3D_CAM_INTS; i++) put32(c + 4 * i, v[i]);
 }
 
-/* x y z yaw pitch roll focal cx cy near far */
-static const int32_t CAM0[FMRB_G3D_CAM_INTS] = { 0, 0, 0, 0, 0, 0, 220, 213, 96, 12, 2000 };
+/* x y z yaw pitch roll focal cx cy near far fog_near fog_far fog_color fog_steps */
+static const int32_t CAM0[FMRB_G3D_CAM_INTS] = { 0, 0, 0, 0, 0, 0, 220, 213, 96, 12, 2000, 0, 0, 0, 8 };
+#define CAM_BYTES (4 * FMRB_G3D_CAM_INTS)
 
 /* ---- the calculation ----------------------------------------------------- */
 
@@ -119,50 +122,50 @@ static void test_lines(void)
 
     fmrb_g3d_point(&xf, -100, 0, 200, &a);
     fmrb_g3d_point(&xf, 100, 0, 200, &b);
-    CHECK(fmrb_g3d_line(&xf, &a, &b, 426, 240, l) && l[0] == 103 && l[1] == 96 && l[2] == 323 && l[3] == 96,
+    CHECK(fmrb_g3d_line(&xf, &a, &b, 426, 240, l, NULL) && l[0] == 103 && l[1] == 96 && l[2] == 323 && l[3] == 96,
           "plain line %d %d %d %d", l[0], l[1], l[2], l[3]);
 
     /* across the near plane: cut at z = 12 */
     fmrb_g3d_point(&xf, 6, 0, -100, &a);
     fmrb_g3d_point(&xf, 6, 0, 100, &b);
-    CHECK(fmrb_g3d_line(&xf, &a, &b, 426, 240, l) && l[0] == 213 + 6 * 220 / 12 && l[2] == 213 + 6 * 220 / 100,
+    CHECK(fmrb_g3d_line(&xf, &a, &b, 426, 240, l, NULL) && l[0] == 213 + 6 * 220 / 12 && l[2] == 213 + 6 * 220 / 100,
           "cut at near: %d %d", l[0], l[2]);
-    CHECK(fmrb_g3d_line(&xf, &b, &a, 426, 240, l) && l[2] == 213 + 6 * 220 / 12, "cut at near, reversed");
+    CHECK(fmrb_g3d_line(&xf, &b, &a, 426, 240, l, NULL) && l[2] == 213 + 6 * 220 / 12, "cut at near, reversed");
     /* all before it */
     fmrb_g3d_point(&xf, 6, 0, -100, &a);
     fmrb_g3d_point(&xf, 6, 0, 11, &b);
-    CHECK(!fmrb_g3d_line(&xf, &a, &b, 426, 240, l), "all before near");
+    CHECK(!fmrb_g3d_line(&xf, &a, &b, 426, 240, l, NULL), "all before near");
     /* past the far plane, and across it */
     fmrb_g3d_point(&xf, 0, 0, 2100, &a);
     fmrb_g3d_point(&xf, 10, 0, 3000, &b);
-    CHECK(!fmrb_g3d_line(&xf, &a, &b, 426, 240, l), "all past far");
+    CHECK(!fmrb_g3d_line(&xf, &a, &b, 426, 240, l, NULL), "all past far");
     fmrb_g3d_point(&xf, 1000, 0, 1000, &a);
     fmrb_g3d_point(&xf, 1000, 0, 3000, &b);
-    CHECK(fmrb_g3d_line(&xf, &a, &b, 426, 240, l) && l[2] == 213 + 1000 * 220 / 2000, "cut at far: %d", l[2]);
+    CHECK(fmrb_g3d_line(&xf, &a, &b, 426, 240, l, NULL) && l[2] == 213 + 1000 * 220 / 2000, "cut at far: %d", l[2]);
     /* off the area: all to the right, all above */
     fmrb_g3d_point(&xf, 2000, 0, 200, &a);
     fmrb_g3d_point(&xf, 3000, 50, 300, &b);
-    CHECK(!fmrb_g3d_line(&xf, &a, &b, 426, 240, l), "off to the right");
+    CHECK(!fmrb_g3d_line(&xf, &a, &b, 426, 240, l, NULL), "off to the right");
     fmrb_g3d_point(&xf, -10, 500, 200, &a);
     fmrb_g3d_point(&xf, 10, 600, 200, &b);
-    CHECK(!fmrb_g3d_line(&xf, &a, &b, 426, 240, l), "off the top");
+    CHECK(!fmrb_g3d_line(&xf, &a, &b, 426, 240, l, NULL), "off the top");
     /* a long line through the area: cut to the band around it */
     fmrb_g3d_point(&xf, -100000, 0, 200, &a);
     fmrb_g3d_point(&xf, 100000, 0, 200, &b);
-    CHECK(fmrb_g3d_line(&xf, &a, &b, 426, 240, l) && l[0] == -512 && l[2] == 425 + 512 && l[1] == 96,
+    CHECK(fmrb_g3d_line(&xf, &a, &b, 426, 240, l, NULL) && l[0] == -512 && l[2] == 425 + 512 && l[1] == 96,
           "band: %d %d", l[0], l[2]);
     /* no area: +-8192 */
-    CHECK(fmrb_g3d_line(&xf, &a, &b, 0, 0, l) && l[0] == -8192 && l[2] == 8192, "free band: %d %d", l[0], l[2]);
+    CHECK(fmrb_g3d_line(&xf, &a, &b, 0, 0, l, NULL) && l[0] == -8192 && l[2] == 8192, "free band: %d %d", l[0], l[2]);
     /* huge numbers do not overflow (the sanitizer watches) */
     fmrb_g3d_point(&xf, 2000000000, -2000000000, 13, &a);
     fmrb_g3d_point(&xf, -2000000000, 2000000000, 2000000000, &b);
-    (void)fmrb_g3d_line(&xf, &a, &b, 426, 240, l);
+    (void)fmrb_g3d_line(&xf, &a, &b, 426, 240, l, NULL);
     int32_t big[FMRB_G3D_CAM_INTS] = { -2000000000, 2000000000, -2000000000, 7, 9, 11, 32767, 0, 0, 1, 0 };
     int32_t pose[FMRB_G3D_POSE_INTS] = { 2000000000, -2000000000, 2000000000, 3, 5, 7, 65535, -1 };
     fmrb_g3d_setup(&xf, big, pose);
     fmrb_g3d_point(&xf, 2147483647, -2147483647, 2147483647, &a);
     fmrb_g3d_point(&xf, -2147483647, 0, 1, &b);
-    (void)fmrb_g3d_line(&xf, &a, &b, 640, 360, l);
+    (void)fmrb_g3d_line(&xf, &a, &b, 640, 360, l, NULL);
 }
 
 /* ---- the boundary -------------------------------------------------------- */
@@ -190,7 +193,7 @@ static void pose_at(uint8_t *p, int32_t x, int32_t y, int32_t z, int32_t yaw, in
 
 static void test_mesh(void)
 {
-    uint8_t cam[44], pts[96], edges[48], pose[32];
+    uint8_t cam[CAM_BYTES], pts[96], edges[48], pose[32];
     uint8_t white = 0xFF;
     pack_cam(cam, CAM0);
     cube(pts, edges, 20);
@@ -199,59 +202,59 @@ static void test_mesh(void)
     for (int yaw = 0; yaw < 1024; yaw += 37) {
         reset();
         pose_at(pose, 0, 0, 300, yaw, 256, -1);
-        int32_t n = fmrb_bnd_gfx_draw_mesh_raw(0, cam, 44, pts, 96, edges, 48, &white, 1, pose, 32);
+        int32_t n = fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, &white, 1, NULL, 0, pose, 32);
         CHECK(n == 12 && lines_out == 12 && calls == 1, "cube at yaw %d: %d lines, %d calls", yaw, n, calls);
     }
     /* scale 2x: the front face twice as wide */
     reset();
     pose_at(pose, 0, 0, 300, 0, 512, -1);
-    fmrb_bnd_gfx_draw_mesh_raw(0, cam, 44, pts, 96, edges, 48, &white, 1, pose, 32);
+    fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, &white, 1, NULL, 0, pose, 32);
     /* line 0: (-40,-40,260)-(40,-40,260) after scaling; its x from 213 - 40*220/260 */
     CHECK(got[0][0] == 213 - 40 * 220 / 260 && got[0][2] == 213 + 40 * 220 / 260, "2x: %d %d", got[0][0], got[0][2]);
     /* behind the camera: nothing */
     reset();
     pose_at(pose, 0, 0, -300, 0, 256, -1);
-    CHECK(fmrb_bnd_gfx_draw_mesh_raw(0, cam, 44, pts, 96, edges, 48, &white, 1, pose, 32) == 0 && calls == 0,
+    CHECK(fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, &white, 1, NULL, 0, pose, 32) == 0 && calls == 0,
           "behind");
     /* across the near plane (z -8..32): the near face is not drawn, the 4
        lines along z are cut at 12; the top ones and the far face's top
        (y 20: above the area, cy 96) are off the area: 3 + 2 */
     reset();
     pose_at(pose, 0, 0, 12, 0, 256, -1);
-    int32_t n = fmrb_bnd_gfx_draw_mesh_raw(0, cam, 44, pts, 96, edges, 48, &white, 1, pose, 32);
+    int32_t n = fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, &white, 1, NULL, 0, pose, 32);
     CHECK(n == 5, "across near: %d", n);
     /* off the screen to the side */
     reset();
     pose_at(pose, 5000, 0, 300, 0, 256, -1);
-    CHECK(fmrb_bnd_gfx_draw_mesh_raw(0, cam, 44, pts, 96, edges, 48, &white, 1, pose, 32) == 0, "off screen");
+    CHECK(fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, &white, 1, NULL, 0, pose, 32) == 0, "off screen");
     /* a color a line, and the color of the call over it */
     uint8_t cols[12];
     for (int i = 0; i < 12; i++) cols[i] = (uint8_t)(i + 1);
     reset();
     pose_at(pose, 0, 0, 300, 0, 256, -1);
-    fmrb_bnd_gfx_draw_mesh_raw(0, cam, 44, pts, 96, edges, 48, cols, 12, pose, 32);
+    fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, cols, 12, NULL, 0, pose, 32);
     CHECK(got_col[5] == 6 && last_colors_len == 12, "a color a line");
     reset();
     pose_at(pose, 0, 0, 300, 0, 256, 0x1C);
-    fmrb_bnd_gfx_draw_mesh_raw(0, cam, 44, pts, 96, edges, 48, cols, 12, pose, 32);
+    fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, cols, 12, NULL, 0, pose, 32);
     CHECK(got_col[5] == 0x1C && last_colors_len == 1, "the call's color");
     /* bad shapes */
-    CHECK(fmrb_bnd_gfx_draw_mesh_raw(0, cam, 40, pts, 96, edges, 48, &white, 1, pose, 32) == FMRB_BOUNDARY_ERR_ARG,
+    CHECK(fmrb_bnd_gfx_draw_mesh_raw(0, cam, 40, pts, 96, edges, 48, &white, 1, NULL, 0, pose, 32) == FMRB_BOUNDARY_ERR_ARG,
           "short cam");
-    CHECK(fmrb_bnd_gfx_draw_mesh_raw(0, cam, 44, pts, 95, edges, 48, &white, 1, pose, 32) == FMRB_BOUNDARY_ERR_ARG,
+    CHECK(fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 95, edges, 48, &white, 1, NULL, 0, pose, 32) == FMRB_BOUNDARY_ERR_ARG,
           "points");
-    CHECK(fmrb_bnd_gfx_draw_mesh_raw(0, cam, 44, pts, 96, edges, 48, cols, 11, pose, 32) == FMRB_BOUNDARY_ERR_ARG,
+    CHECK(fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, cols, 11, NULL, 0, pose, 32) == FMRB_BOUNDARY_ERR_ARG,
           "colors");
     uint8_t bad[48];
     memcpy(bad, edges, 48);
     bad[0] = 8;  /* a point that is not there: the line is left out */
     reset();
-    CHECK(fmrb_bnd_gfx_draw_mesh_raw(0, cam, 44, pts, 96, bad, 48, &white, 1, pose, 32) == 11, "index past");
+    CHECK(fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, bad, 48, &white, 1, NULL, 0, pose, 32) == 11, "index past");
 }
 
 static void test_lines3d(void)
 {
-    uint8_t cam[44];
+    uint8_t cam[CAM_BYTES];
     pack_cam(cam, CAM0);
     /* a ground grid: 21 lines across, 21 along, y = -60 */
     static uint8_t buf[42 * 24];
@@ -266,19 +269,229 @@ static void test_lines3d(void)
     }
     uint8_t c = 0x0C;
     reset();
-    int32_t n = fmrb_bnd_gfx_draw_lines3d_raw(0, cam, 44, buf, 24 * k, &c, 1);
+    int32_t n = fmrb_bnd_gfx_draw_lines3d_raw(0, cam, CAM_BYTES, buf, 24 * k, &c, 1);
     /* the nearest line across (z 60) is below the area (y 316); the rest
        are drawn, those near the camera reaching past the sides: 41 lines,
        in commands of 17 */
     CHECK(n == 41 && lines_out == 41 && calls == 3, "grid: %d lines in %d commands", n, calls);
-    CHECK(fmrb_bnd_gfx_draw_lines3d_raw(0, cam, 44, buf, 23, &c, 1) == FMRB_BOUNDARY_ERR_ARG, "not 6 a line");
+    CHECK(fmrb_bnd_gfx_draw_lines3d_raw(0, cam, CAM_BYTES, buf, 23, &c, 1) == FMRB_BOUNDARY_ERR_ARG, "not 6 a line");
 
     /* project3d_raw */
     uint8_t out[8];
-    CHECK(fmrb_bnd_gfx_project3d_raw(cam, 44, 100, 50, 200, out, 8) == 8 && out[0] == 323 % 256 && out[1] == 1 &&
+    CHECK(fmrb_bnd_gfx_project3d_raw(cam, CAM_BYTES, 100, 50, 200, out, 8) == 8 && out[0] == 323 % 256 && out[1] == 1 &&
               out[4] == 41,
           "project3d_raw");
-    CHECK(fmrb_bnd_gfx_project3d_raw(cam, 44, 0, 0, 0, out, 8) == FMRB_BOUNDARY_NONE, "project3d_raw behind");
+    CHECK(fmrb_bnd_gfx_project3d_raw(cam, CAM_BYTES, 0, 0, 0, out, 8) == FMRB_BOUNDARY_NONE, "project3d_raw behind");
+}
+
+/* ---- L4: fog, faces, the bounding sphere ---------------------------------- */
+
+static void test_fog(void)
+{
+    CHECK(fmrb_g3d_mix332(0xFF, 0x00, 0, 8) == 0xFF, "level 0 keeps the color");
+    CHECK(fmrb_g3d_mix332(0xFF, 0x00, 8, 8) == 0x00, "the last level is the fog");
+    CHECK(fmrb_g3d_mix332(0xFF, 0x00, 4, 8) == 0x92, "half: %02x", fmrb_g3d_mix332(0xFF, 0x00, 4, 8));
+    CHECK(fmrb_g3d_mix332(0xE0, 0x03, 2, 4) == 0x82, "red to blue half: %02x", fmrb_g3d_mix332(0xE0, 0x03, 2, 4));
+    int32_t c[FMRB_G3D_CAM_INTS];
+    memcpy(c, CAM0, sizeof(c));
+    fmrb_g3d_xf_t xf;
+    fmrb_g3d_setup(&xf, c, NULL);
+    CHECK(!fmrb_g3d_fog_on(&xf) && fmrb_g3d_fog(&xf, 16 * 5000, 0xFF) == 0xFF, "no fog by default");
+    c[FMRB_G3D_CAM_FOG_NEAR] = 100;
+    c[FMRB_G3D_CAM_FOG_FAR] = 500;
+    c[FMRB_G3D_CAM_FOG_STEPS] = 4;
+    fmrb_g3d_setup(&xf, c, NULL);
+    CHECK(fmrb_g3d_fog_on(&xf), "fog on");
+    CHECK(fmrb_g3d_fog(&xf, 16 * 100, 0xFF) == 0xFF, "before fog_near");
+    CHECK(fmrb_g3d_fog(&xf, 16 * 300, 0xFF) == fmrb_g3d_mix332(0xFF, 0, 2, 4), "halfway: level 2");
+    CHECK(fmrb_g3d_fog(&xf, 16 * 600, 0xFF) == 0x00, "past fog_far");
+
+    /* the cube: per-line colors, the far face darker than the near one */
+    uint8_t cam[CAM_BYTES], pts[96], edges[48], pose[32];
+    uint8_t white = 0xFF;
+    c[FMRB_G3D_CAM_FOG_NEAR] = 250;
+    c[FMRB_G3D_CAM_FOG_FAR] = 400;
+    c[FMRB_G3D_CAM_FOG_STEPS] = 8;
+    pack_cam(cam, c);
+    cube(pts, edges, 20);
+    reset();
+    pose_at(pose, 0, 0, 300, 0, 256, -1);
+    int32_t n = fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, &white, 1, NULL, 0, pose, 32);
+    CHECK(n == 12 && calls == 1 && last_colors_len == 12, "fogged cube: %d lines, %d colors", n, last_colors_len);
+    /* line 0 is on the near face (z 280: level 1), line 2 on the far face (z 320: level 3) */
+    CHECK(got_col[0] == fmrb_g3d_mix332(0xFF, 0, 1, 8) && got_col[2] == fmrb_g3d_mix332(0xFF, 0, 3, 8),
+          "near and far colors: %02x %02x", got_col[0], got_col[2]);
+    /* the grid of draw_lines3d: 41 lines, now 15 a command */
+    static uint8_t buf[42 * 24];
+    int k = 0;
+    for (int i = 0; i <= 20; i++, k++) {
+        const int32_t v[6] = { -480, -60, 60 * (i + 1), 480, -60, 60 * (i + 1) };
+        for (int j = 0; j < 6; j++) put32(buf + 24 * k + 4 * j, v[j]);
+    }
+    for (int i = 0; i <= 20; i++, k++) {
+        const int32_t v[6] = { -480 + 48 * i, -60, 12, -480 + 48 * i, -60, 1500 };
+        for (int j = 0; j < 6; j++) put32(buf + 24 * k + 4 * j, v[j]);
+    }
+    uint8_t col = 0x1C;
+    reset();
+    n = fmrb_bnd_gfx_draw_lines3d_raw(0, cam, CAM_BYTES, buf, 24 * k, &col, 1);
+    CHECK(n == 41 && calls == 3 && last_colors_len == 11, "fogged grid: %d in %d commands", n, calls);
+}
+
+/* the cube's six faces, counter-clockwise from outside (cube(): bit 0 x,
+   bit 1 y, bit 2 z) */
+static const uint16_t CUBE_FACES[6][4] = {
+    { 0, 1, 3, 2 }, { 4, 6, 7, 5 }, { 4, 0, 2, 6 }, { 1, 5, 7, 3 }, { 0, 4, 5, 1 }, { 2, 3, 7, 6 },
+};
+
+static int32_t cube_cull(const uint8_t *pts, const uint8_t *edges, int faces, uint8_t *out, int32_t size)
+{
+    uint8_t f[6 * 10];
+    int at = 0;
+    for (int i = 0; i < faces; i++) {
+        f[at++] = 4;
+        f[at++] = 0;
+        for (int j = 0; j < 4; j++) {
+            f[at++] = (uint8_t)CUBE_FACES[i][j];
+            f[at++] = 0;
+        }
+    }
+    return fmrb_g3d_cull_build(pts, 8, edges, 12, f, at, out, size);
+}
+
+static void test_faces(void)
+{
+    uint8_t pts[96], edges[48], pose[32], cam[CAM_BYTES];
+    uint8_t white = 0xFF;
+    cube(pts, edges, 20);
+    pack_cam(cam, CAM0);
+
+    /* a face's plane: the square at z = -20 faces -z */
+    int32_t pl[FMRB_G3D_FACE_INTS];
+    const uint8_t idx[8] = { 0, 0, 1, 0, 3, 0, 2, 0 };
+    fmrb_g3d_face_plane(pts, 8, idx, 4, pl);
+    CHECK(pl[0] == 0 && pl[1] == 0 && pl[2] == -16384, "front normal: %d %d %d", pl[0], pl[1], pl[2]);
+    const int64_t before[3] = { 0, 0, -100 * 16 }, behind[3] = { 0, 0, 100 * 16 }, on[3] = { 5 * 16, 0, -20 * 16 };
+    CHECK(fmrb_g3d_face_front(pl, before) && !fmrb_g3d_face_front(pl, behind) && !fmrb_g3d_face_front(pl, on),
+          "front, back, edge-on");
+    /* three points on a line: no front, always shown */
+    const uint8_t flat[6] = { 0, 0, 1, 0, 0, 0 };
+    fmrb_g3d_face_plane(pts, 8, flat, 3, pl);
+    CHECK(fmrb_g3d_face_front(pl, behind), "a flat face is always shown");
+
+    /* the cull data of the cube with its faces */
+    uint8_t cull[20 + 6 * 20 + 12 * 4];
+    CHECK(cube_cull(pts, edges, 6, cull, (int32_t)sizeof(cull)) == (int32_t)sizeof(cull), "cull size");
+    CHECK(cube_cull(pts, edges, 6, cull, (int32_t)sizeof(cull) - 1) == -1, "short out");
+    int32_t sphere[4];
+    fmrb_g3d_bound(pts, 8, sphere);
+    CHECK(sphere[0] == 0 && sphere[1] == 0 && sphere[2] == 0 && sphere[3] == 35, "sphere r %d", sphere[3]);
+    /* every line is between two faces */
+    for (int e = 0; e < 12; e++) {
+        const uint8_t *ef = cull + 20 + 6 * 20 + 4 * e;
+        CHECK((ef[0] | (ef[1] << 8)) < 6 && (ef[2] | (ef[3] << 8)) < 6, "line %d has two faces", e);
+    }
+
+    /* straight ahead only the near face shows: its 4 lines */
+    reset();
+    pose_at(pose, 0, 0, 300, 0, 256, -1);
+    int32_t n = fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, &white, 1, cull,
+                                           (int32_t)sizeof(cull), pose, 32);
+    CHECK(n == 4, "near face only: %d", n);
+    /* turned 45 degrees and seen from above-right: three faces, 9 lines */
+    pose_at(pose, 100, -100, 300, 128, 256, -1);
+    n = fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, &white, 1, cull, (int32_t)sizeof(cull),
+                                   pose, 32);
+    CHECK(n == 9, "three faces: %d", n);
+    /* the camera inside: every face is turned away */
+    pose_at(pose, 0, 0, 5, 0, 256, -1);
+    n = fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, &white, 1, cull, (int32_t)sizeof(cull),
+                                   pose, 32);
+    CHECK(n == 0, "inside: %d", n);
+    /* scale 0: no front can be told, all drawn as before */
+    uint8_t c0[20];
+    memcpy(c0, cull, 20);
+    put32(c0 + 16, 0);
+    pose_at(pose, 0, 0, 300, 0, 0, -1);
+    const int32_t a = fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, &white, 1, cull,
+                                                 (int32_t)sizeof(cull), pose, 32);
+    const int32_t b = fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, &white, 1, NULL, 0, pose, 32);
+    CHECK(a == b, "scale 0: %d %d", a, b);
+    /* only the near face given: the lines on it follow it, the others are drawn */
+    uint8_t one[20 + 20 + 12 * 4];
+    CHECK(cube_cull(pts, edges, 1, one, (int32_t)sizeof(one)) == (int32_t)sizeof(one), "one face");
+    pose_at(pose, 0, 0, 300, 512, 256, -1);  /* turned round: the face is at the back */
+    n = fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, &white, 1, one, (int32_t)sizeof(one),
+                                   pose, 32);
+    CHECK(n == 8, "one face turned away: %d", n);
+    /* bad cull data */
+    CHECK(fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, &white, 1, cull, 19, pose, 32) ==
+              FMRB_BOUNDARY_ERR_ARG,
+          "short cull");
+    CHECK(fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, &white, 1, cull, (int32_t)sizeof(cull) - 4,
+                                     pose, 32) == FMRB_BOUNDARY_ERR_ARG,
+          "cull size");
+    uint8_t badf[6] = { 2, 0, 0, 0, 1, 0 };
+    CHECK(fmrb_g3d_cull_build(pts, 8, edges, 12, badf, 6, cull, (int32_t)sizeof(cull)) == -1, "a face of 2");
+}
+
+static void test_sphere(void)
+{
+    uint8_t pts[96], edges[48], pose[32], cam[CAM_BYTES];
+    uint8_t white = 0xFF;
+    cube(pts, edges, 20);
+    uint8_t cull[20];
+    CHECK(fmrb_g3d_cull_build(pts, 8, edges, 12, NULL, 0, cull, 20) == 20, "cull without faces");
+    int32_t c[FMRB_G3D_CAM_INTS];
+    memcpy(c, CAM0, sizeof(c));
+    /* well off: nothing worked out */
+    pack_cam(cam, c);
+    reset();
+    pose_at(pose, 5000, 0, 300, 0, 256, -1);
+    CHECK(fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, &white, 1, cull, 20, pose, 32) == 0 &&
+              calls == 0,
+          "off to the side");
+    /* the same count with and without the sphere, all over and round the
+       edges of the view, turned, scaled, with the camera turned */
+    int checked = 0, culled = 0;
+    for (int cy = 0; cy < 3; cy++) {
+        c[FMRB_G3D_CAM_YAW] = cy * 100 - 100;
+        c[FMRB_G3D_CAM_PITCH] = cy * 40 - 40;
+        pack_cam(cam, c);
+        fmrb_g3d_xf_t xf;
+        fmrb_g3d_setup(&xf, c, NULL);
+        for (int32_t z = -400; z <= 2400; z += 70) {
+            for (int32_t x = -1500; x <= 1500; x += 45) {
+                for (int32_t y = -600; y <= 600; y += 150) {
+                    const int32_t yaw = (x + y + z) & 1023;
+                    const int32_t scale = 128 + ((x * 7 + z) & 511);
+                    pose_at(pose, x, y, z, yaw, scale, -1);
+                    reset();
+                    const int32_t a = fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, &white, 1,
+                                                                 cull, 20, pose, 32);
+                    const int sent = lines_out;
+                    reset();
+                    const int32_t b = fmrb_bnd_gfx_draw_mesh_raw(0, cam, CAM_BYTES, pts, 96, edges, 48, &white, 1,
+                                                                 NULL, 0, pose, 32);
+                    CHECK(a == b && sent == lines_out, "sphere at %d %d %d cam %d: %d, without %d", x, y, z, cy, a, b);
+                    checked++;
+                    if (a == 0) culled++;
+                }
+            }
+        }
+    }
+    CHECK(culled > checked / 4 && culled < checked, "culled %d of %d", culled, checked);
+    /* a large shape: the radius does not overflow */
+    uint8_t big[24];
+    put32(big, -2147483647);
+    put32(big + 4, 2147483647);
+    put32(big + 8, -2147483647);
+    put32(big + 12, 2147483647);
+    put32(big + 16, -2147483647);
+    put32(big + 20, 2147483647);
+    int32_t s[4];
+    fmrb_g3d_bound(big, 2, s);
+    CHECK(s[3] == INT32_MAX, "big radius %d", s[3]);
 }
 
 int main(void)
@@ -288,6 +501,9 @@ int main(void)
     test_lines();
     test_mesh();
     test_lines3d();
+    test_fog();
+    test_faces();
+    test_sphere();
     if (fails) {
         printf("gfx3d: %d FAILED\n", fails);
         return 1;

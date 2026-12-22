@@ -197,7 +197,7 @@ class FmrbGfx
     pose = [num.call(x), num.call(y), num.call(z), num.call(yaw), num.call(pitch), num.call(roll), sc,
             color.nil? ? -1 : (num.call(color) & 0xFF)].pack("l<8")
     lines, n = Regress::Gfx3dHost.draw_mesh(@__aw, @__ah, FmrbGfx.draw_lines_max, cam._packed,
-                                            mesh._points, mesh._edges, mesh._colors, pose)
+                                            mesh._points, mesh._edges, mesh._colors, mesh._cull, pose)
     __rec_3d(:draw_mesh, lines)
     n
   end
@@ -320,7 +320,7 @@ end
 # FmrbGfx::Mesh and FmrbGfx::Camera3D (gfx3d.c in the firmware): the same
 # checks, messages and packed forms.
 class FmrbGfx::Mesh
-  def initialize(points, edges, color = nil)
+  def initialize(points, edges, color = nil, faces: nil)
     max = FmrbGfx.draw_lines_max
     raise ArgumentError, "Mesh: points has #{points.length} numbers, not 3 a point" if points.length % 3 != 0
     raise ArgumentError, "Mesh: edges has #{edges.length} numbers, not 2 a line" if edges.length % 2 != 0
@@ -338,17 +338,35 @@ class FmrbGfx::Mesh
     @_p = points.map { |v| FmrbGfx::Camera3D.num(v) }.pack("l<*")
     @_e = edges.pack("S<*")
     @_c = color.is_a?(Array) ? color.map { |c| c & 0xFF }.pack("C*") : [color.nil? ? 0xFF : color & 0xFF].pack("C")
+    @_u = Regress::Gfx3dHost.cull(@_p, @_e, __faces(faces, np, max))
+  end
+
+  def __faces(faces, np, max)
+    return "" if faces.nil?
+    raise TypeError, "Mesh: faces is not an Array of faces" unless faces.is_a?(Array)
+    raise ArgumentError, "Mesh: too many faces (#{faces.length}, max #{max})" if faces.length > max
+    faces.each_with_index.map do |face, f|
+      raise TypeError, "Mesh: face #{f} is not an Array of point numbers" unless face.is_a?(Array)
+      raise ArgumentError, "Mesh: face #{f} has #{face.length} points, not 3 or more" if face.length < 3
+      face.each do |v|
+        next if v >= 0 && v < np
+        raise ArgumentError, "Mesh: face #{f} goes to point #{v}, not one of the #{np} points"
+      end
+      [face.length, *face].pack("S<*")
+    end.join
   end
 
   def point_count = @_p.bytesize / 12
   def line_count = @_e.bytesize / 4
+  def face_count = @_u.byteslice(16, 4).unpack1("l<")
   def _points = @_p
   def _edges = @_e
   def _colors = @_c
+  def _cull = @_u
 end
 
 class FmrbGfx::Camera3D
-  FIELDS = %i[x y z yaw pitch roll focal cx cy near far].freeze unless const_defined?(:FIELDS)
+  FIELDS = %i[x y z yaw pitch roll focal cx cy near far fog_near fog_far fog_color fog_steps].freeze unless const_defined?(:FIELDS)
 
   # An Integer kept inside int32, or a Float rounded half away from zero.
   def self.num(v)
@@ -356,8 +374,10 @@ class FmrbGfx::Camera3D
     v.clamp(-0x80000000, 0x7fffffff)
   end
 
-  def initialize(x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, focal: 256, cx: 0, cy: 0, near: 10, far: 0)
-    @v = [x, y, z, yaw, pitch, roll, focal, cx, cy, near, far].map { |e| self.class.num(e) }
+  def initialize(x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, focal: 256, cx: 0, cy: 0, near: 10, far: 0,
+                 fog_near: 0, fog_far: 0, fog_color: 0, fog_steps: 8)
+    @v = [x, y, z, yaw, pitch, roll, focal, cx, cy, near, far, fog_near, fog_far, fog_color, fog_steps]
+         .map { |e| self.class.num(e) }
   end
 
   FIELDS.each_with_index do |f, i|
@@ -368,7 +388,7 @@ class FmrbGfx::Camera3D
   def move_to(x, y, z) = (@v[0, 3] = [x, y, z].map { |e| self.class.num(e) }; self)
   def turn_to(yaw, pitch, roll) = (@v[3, 3] = [yaw, pitch, roll].map { |e| self.class.num(e) }; self)
   def project(x, y, z) = Regress::Gfx3dHost.project(_packed, self.class.num(x), self.class.num(y), self.class.num(z))
-  def _packed = @v.pack("l<11")
+  def _packed = @v.pack("l<15")
 end
 
 # A drawing block (gfx_block.rb compiles it into a program on the display

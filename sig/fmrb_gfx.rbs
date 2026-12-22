@@ -476,7 +476,10 @@ class FmrbGfx
   #
   # - 角度は 1 周 1024 (256 で 90 度)。回す順は roll・pitch・yaw
   # - 手前の面 (near) をまたぐ線はそこで切り、奥の面 (far) の先も切る
-  # - 描く区画の外にある線は送らない (数に入らない)
+  # - 描く区画の外にある線は送らない (数に入らない)。形がまるごと画面の外
+  #   (外接球が見える範囲の外) なら計算もせずに 0 を返す
+  # - 形に面 (faces:) があれば、裏を向いた面だけにある線は描かない
+  # - カメラに霧 (fog_far) があれば、奥の線ほど fog_color に近い色になる
   # - color を渡すと、その回だけ全部の線をその色にする (光る・点滅)
   # - Float を渡すと整数に丸める。scale の Float は倍率 (1.5 → 384)
   # ```ruby
@@ -493,7 +496,11 @@ class FmrbGfx
   # - An angle is 1024 a turn (256 is 90 degrees); the turns are roll,
   #   then pitch, then yaw
   # - A line across the near plane is cut there, and past the far plane too
-  # - Lines off the area being drawn are not sent (nor counted)
+  # - Lines off the area being drawn are not sent (nor counted). A shape
+  #   wholly off the view (its bounding sphere) returns 0 without the maths
+  # - With faces (Mesh's faces:), a line only on faces turned away is not
+  #   drawn
+  # - With the camera's fog (fog_far), deeper lines come nearer fog_color
   # - color draws every line in that color this once (a flash, a blink)
   # - A Float is rounded to an integer; a Float scale is a factor (1.5 is
   #   384)
@@ -508,7 +515,7 @@ class FmrbGfx
   #
   # coords は `[x0, y0, z0, x1, y1, z1, ...]` (線 1 本に 6 つ)。地面の
   # 格子や弾の軌跡のような、形にしない線に。color は 1 つか線ごとの配列。
-  # 切り方と返り値は draw_mesh と同じ。本数の上限は
+  # 切り方・霧・返り値は draw_mesh と同じ。本数の上限は
   # FmrbGfx.draw_lines_max。数が 6 の倍数でない・色の数が合わない・
   # 上限を超えたときは ArgumentError。
   # ```ruby
@@ -519,7 +526,7 @@ class FmrbGfx
   # <<en>>
   # coords is `[x0, y0, z0, x1, y1, z1, ...]` (six a line): ground grids,
   # shot trails and other lines that are no shape. color is one color or an
-  # Array with one a line. Cut and counted as draw_mesh does. The most lines
+  # Array with one a line. Cut, fogged and counted as draw_mesh does. The most lines
   # is FmrbGfx.draw_lines_max. A length that is not 6 a line, a color count
   # that is not the line count, or too many lines raise ArgumentError.
   # ```ruby
@@ -532,17 +539,21 @@ class FmrbGfx
 
   # draw_mesh の中身 (詰めた数のまま渡す) <<en>> What draw_mesh sends, its numbers packed
   #
-  # cam は int32 を 11 (x y z yaw pitch roll focal cx cy near far)、points は
-  # 点ごとに int32 を 3、edges は線ごとに uint16 を 2、colors は 1 バイトか
-  # 線ごとに 1 バイト、pose は int32 を 8 (x y z yaw pitch roll scale color。
-  # color は -1 で形の色)。どれもリトルエンディアン。ふつうは draw_mesh を使う。
+  # cam は int32 を 15 (x y z yaw pitch roll focal cx cy near far fog_near
+  # fog_far fog_color fog_steps)、points は点ごとに int32 を 3、edges は線
+  # ごとに uint16 を 2、colors は 1 バイトか線ごとに 1 バイト、cull は形の
+  # 外接球と面 (本体の C が作る。空なら省かない)、pose は int32 を 8 (x y z
+  # yaw pitch roll scale color。color は -1 で形の色)。どれもリトル
+  # エンディアン。ふつうは draw_mesh を使う。
   # <<en>>
-  # cam is 11 int32 (x y z yaw pitch roll focal cx cy near far), points 3
-  # int32 a point, edges 2 uint16 a line, colors one byte or one a line, pose
-  # 8 int32 (x y z yaw pitch roll scale color; color -1 for the shape's).
-  # All little-endian. Use draw_mesh.
+  # cam is 15 int32 (x y z yaw pitch roll focal cx cy near far fog_near
+  # fog_far fog_color fog_steps), points 3 int32 a point, edges 2 uint16 a
+  # line, colors one byte or one a line, cull the shape's bounding sphere and
+  # faces (made by the firmware's C; empty for no culling), pose 8 int32 (x
+  # y z yaw pitch roll scale color; color -1 for the shape's). All
+  # little-endian. Use draw_mesh.
   %a{fmrb.ruby}
-  def draw_mesh_raw: (bin cam, bin points, bin edges, bin colors, bin pose) -> Integer
+  def draw_mesh_raw: (bin cam, bin points, bin edges, bin colors, bin cull, bin pose) -> Integer
 
   # draw_lines3d の中身 (詰めた数のまま渡す) <<en>> What draw_lines3d sends, its numbers packed
   #
@@ -2322,10 +2333,12 @@ end
 # 3D の形 (点と線の表) <<en>> A 3D shape: its points and the lines between them
 #
 # 作るときに一度だけ数を確かめて、本体の C の配列の形 (アプリの VM の中)
-# に写す。毎こま作り直さない。描くのは FmrbGfx#draw_mesh。
+# に写す。外接球 (形を囲む球) と面の向きもこのときに 1 回だけ求める。
+# 毎こま作り直さない。描くのは FmrbGfx#draw_mesh。
 # <<en>>
 # Checked once when made and copied into the packed form the firmware's C
-# reads (in the app's VM). Make it once, not every frame. Drawn with
+# reads (in the app's VM); its bounding sphere and its faces' planes are
+# worked out then, once. Make it once, not every frame. Drawn with
 # FmrbGfx#draw_mesh.
 class FmrbGfx::Mesh
   # 点と線から形を作る <<en>> Make a shape from points and lines
@@ -2335,10 +2348,17 @@ class FmrbGfx::Mesh
   # 白) か、線ごとの配列。点の数と線の数の上限は FmrbGfx.draw_lines_max。
   # 数が合わない・番号が点の外・上限を超えたときは ArgumentError。
   # Float は整数に丸める。
+  #
+  # faces: は面の表 (面ごとに 3 つ以上の点の番号の配列)。点は、面を表から
+  # 見て画面の上で左回り (反時計回り) の順に並べる。渡すと、裏を向いた面
+  # だけにある線を描かない (両側に面のある線は両方が裏のとき、片側だけの
+  # 線はその面が裏のとき)。どの面の辺でもない線はいつも描く。面の数の
+  # 上限も FmrbGfx.draw_lines_max。
   # ```ruby
   # sq = FmrbGfx::Mesh.new(
   #   [0, 0, 0, 40, 0, 0, 40, 40, 0],
-  #   [0, 1, 1, 2, 2, 0], FmrbGfx::RED)
+  #   [0, 1, 1, 2, 2, 0], FmrbGfx::RED,
+  #   faces: [[0, 1, 2]])
   # ```
   # <<en>>
   # points is `[x, y, z, ...]` (three a point), edges `[a, b, ...]` (two
@@ -2346,12 +2366,20 @@ class FmrbGfx::Mesh
   # Array with one a line. The most points and lines are
   # FmrbGfx.draw_lines_max. Counts that do not match, a number past the
   # points, or too many raise ArgumentError. A Float is rounded.
+  #
+  # faces: lists the faces (an Array of three or more point numbers each),
+  # their points going counter-clockwise on the screen when the face is
+  # seen from its front. With them, a line only on faces turned away is not
+  # drawn (a line between two faces when both are, a line on one face when
+  # that one is). A line on no face is always drawn. The most faces is
+  # FmrbGfx.draw_lines_max too.
   # ```ruby
   # sq = FmrbGfx::Mesh.new(
   #   [0, 0, 0, 40, 0, 0, 40, 40, 0],
-  #   [0, 1, 1, 2, 2, 0], FmrbGfx::RED)
+  #   [0, 1, 1, 2, 2, 0], FmrbGfx::RED,
+  #   faces: [[0, 1, 2]])
   # ```
-  def self.new: (Array[Integer] points, Array[Integer] edges, ?(Integer | Array[Integer])? color) -> FmrbGfx::Mesh
+  def self.new: (Array[Integer] points, Array[Integer] edges, ?(Integer | Array[Integer])? color, ?faces: Array[Array[Integer]]?) -> FmrbGfx::Mesh
 
   # 点の数 <<en>> How many points
   #
@@ -2366,6 +2394,13 @@ class FmrbGfx::Mesh
   # sq.line_count  #=> 3
   # ```
   def line_count: () -> Integer
+
+  # 面の数 (faces: の数、無ければ 0) <<en>> How many faces (faces:, 0 without)
+  #
+  # ```ruby
+  # sq.face_count  #=> 1
+  # ```
+  def face_count: () -> Integer
 end
 
 # 3D を見るカメラ <<en>> The camera a 3D scene is seen from
@@ -2385,20 +2420,34 @@ class FmrbGfx::Camera3D
   #
   # 省略すると位置と向きは 0、focal 256、cx・cy 0、near 10、far 0 (奥の面
   # 無し)。cx・cy は描く区画の中心にする。
+  #
+  # 霧: fog_far を fog_near より大きくすると、線の色が奥行き fog_near から
+  # fog_far にかけて fog_color (背景の色にする) へ fog_steps 段で近づく
+  # (既定は霧なし、fog_color 0、fog_steps 8)。線の奥行きは線の中点。色は
+  # どの機種でも RGB332 の赤・緑・青をそれぞれ段にする。霧のあいだは
+  # 線ごとの色で送るので、1 通に入る線が 17 本から 15 本になる。
   # ```ruby
   # @cam = FmrbGfx::Camera3D.new(
   #   focal: 220, cx: 213, cy: 96,
-  #   near: 12, far: 2000)
+  #   near: 12, far: 2000,
+  #   fog_near: 300, fog_far: 1500)
   # ```
   # <<en>>
   # Left out, the place and the angles are 0, focal 256, cx and cy 0, near
   # 10 and far 0 (no far plane). Set cx and cy to the middle of the area.
+  #
+  # Fog: with fog_far past fog_near, a line's color goes toward fog_color
+  # (make it the background's) in fog_steps steps from depth fog_near to
+  # fog_far (no fog by default, fog_color 0, fog_steps 8). A line's depth is
+  # its middle. The steps are those of RGB332's red, green and blue on every
+  # board. With fog the lines go with a color each, 15 to a command, not 17.
   # ```ruby
   # @cam = FmrbGfx::Camera3D.new(
   #   focal: 220, cx: 213, cy: 96,
-  #   near: 12, far: 2000)
+  #   near: 12, far: 2000,
+  #   fog_near: 300, fog_far: 1500)
   # ```
-  def self.new: (?x: Integer, ?y: Integer, ?z: Integer, ?yaw: Integer, ?pitch: Integer, ?roll: Integer, ?focal: Integer, ?cx: Integer, ?cy: Integer, ?near: Integer, ?far: Integer) -> FmrbGfx::Camera3D
+  def self.new: (?x: Integer, ?y: Integer, ?z: Integer, ?yaw: Integer, ?pitch: Integer, ?roll: Integer, ?focal: Integer, ?cx: Integer, ?cy: Integer, ?near: Integer, ?far: Integer, ?fog_near: Integer, ?fog_far: Integer, ?fog_color: Integer, ?fog_steps: Integer) -> FmrbGfx::Camera3D
 
   # 位置を移す <<en>> Move the camera
   #
@@ -2593,6 +2642,62 @@ class FmrbGfx::Camera3D
   # @cam.far = 10
   # ```
   def far=: (Integer v) -> Integer
+
+  # 霧の始まる奥行き <<en>> The depth the fog starts at
+  #
+  # ```ruby
+  # @cam.fog_near
+  # ```
+  def fog_near: () -> Integer
+
+  # fog_near を変える <<en>> Set fog_near
+  #
+  # ```ruby
+  # @cam.fog_near = 300
+  # ```
+  def fog_near=: (Integer v) -> Integer
+
+  # 霧だけになる奥行き (0 で霧なし) <<en>> The depth that is all fog (0 for none)
+  #
+  # ```ruby
+  # @cam.fog_far
+  # ```
+  def fog_far: () -> Integer
+
+  # fog_far を変える <<en>> Set fog_far
+  #
+  # ```ruby
+  # @cam.fog_far = 1500
+  # ```
+  def fog_far=: (Integer v) -> Integer
+
+  # 霧の色 (背景の色) <<en>> The fog's color (the background's)
+  #
+  # ```ruby
+  # @cam.fog_color
+  # ```
+  def fog_color: () -> Integer
+
+  # fog_color を変える <<en>> Set fog_color
+  #
+  # ```ruby
+  # @cam.fog_color = FmrbGfx::BLACK
+  # ```
+  def fog_color=: (Integer v) -> Integer
+
+  # 霧の段の数 (1〜64) <<en>> How many steps the fog has (1 to 64)
+  #
+  # ```ruby
+  # @cam.fog_steps
+  # ```
+  def fog_steps: () -> Integer
+
+  # fog_steps を変える <<en>> Set fog_steps
+  #
+  # ```ruby
+  # @cam.fog_steps = 4
+  # ```
+  def fog_steps=: (Integer v) -> Integer
 end
 
 # 流している動画の取っ手 <<en>> A handle on the video being played

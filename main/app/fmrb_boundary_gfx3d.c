@@ -1,19 +1,24 @@
 /*
- * The app boundary's 3D lines (doc/line_batch_3d L2, L3): FmrbGfx's
+ * The app boundary's 3D lines (doc/line_batch_3d L2, L3, L4): FmrbGfx's
  * draw_mesh_raw, draw_lines3d_raw and project3d_raw, the C bodies behind
  * fmrb_gen/fmrb_boundary.h (Ruby only, %a{fmrb.ruby}).
  *
  * The calculation is components/fmrb_gfx/fmrb_gfx3d.c (integers, the same on
  * every build); what comes out are 2D lines, sent with draw_lines_raw a
  * command's worth at a time, so the drawing side and the link have nothing
- * new. A line off the drawer's area is not sent.
+ * new. A line off the drawer's area is not sent. With the camera's fog each
+ * line gets its own color (a command then holds 15 lines, not 17); a shape
+ * whose bounding sphere is off the view is not worked out at all, and a
+ * line whose faces all turn their backs is left out.
  *
  * The packed forms (what FmrbGfx::Mesh and FmrbGfx::Camera3D keep, little
  * endian):
- *   cam     11 int32 (fmrb_gfx3d.h FMRB_G3D_CAM_*)
+ *   cam     15 int32 (fmrb_gfx3d.h FMRB_G3D_CAM_*)
  *   points  3 int32 a point
  *   edges   2 uint16 a line (point numbers)
  *   colors  1 byte (every line), or one a line
+ *   cull    the shape's cull data (fmrb_gfx3d.h, fmrb_g3d_cull_build), or
+ *           empty for none
  *   pose    8 int32 (FMRB_G3D_POSE_*; the color -1 for the shape's own)
  *   coords  6 int32 a line (draw_lines3d: x0, y0, z0, x1, y1, z1)
  */
@@ -89,10 +94,14 @@ static int32_t out_end(out_t *o)
     return o->failed ? ERR_FAILED : o->sent;
 }
 
+// The most faces a shape has: the most lines (Modern's draw_lines_max).
+#define FACES_MAX 4096
+
 int32_t fmrb_bnd_gfx_draw_mesh_raw(int32_t gfx, const uint8_t *cam, int32_t cam_len,
                                    const uint8_t *points, int32_t points_len,
                                    const uint8_t *edges, int32_t edges_len,
                                    const uint8_t *colors, int32_t colors_len,
+                                   const uint8_t *cull, int32_t cull_len,
                                    const uint8_t *pose, int32_t pose_len)
 {
     const int32_t max = fmrb_bnd_gfx_draw_lines_max();
@@ -105,6 +114,12 @@ int32_t fmrb_bnd_gfx_draw_mesh_raw(int32_t gfx, const uint8_t *cam, int32_t cam_
     if (np > max || ne > max || !colors || (colors_len != 1 && colors_len != ne)) {
         return ERR_ARG;
     }
+    int32_t nf = 0;
+    if (cull_len != 0) {
+        if (!cull || cull_len < FMRB_G3D_CULL_HEAD) return ERR_ARG;
+        nf = rd32(cull + 16);
+        if (nf < 0 || nf > max || nf > FACES_MAX || cull_len != fmrb_g3d_cull_size(nf, ne)) return ERR_ARG;
+    }
     const int32_t w = fmrb_bnd_gfx_area_width(gfx);
     const int32_t h = fmrb_bnd_gfx_area_height(gfx);
     if (w < 0 || h < 0) return ERR_FAILED;
@@ -113,11 +128,44 @@ int32_t fmrb_bnd_gfx_draw_mesh_raw(int32_t gfx, const uint8_t *cam, int32_t cam_
     rd32s(pose, ps, FMRB_G3D_POSE_INTS);
     fmrb_g3d_xf_t xf;
     fmrb_g3d_setup(&xf, c, ps);
+    if (cull_len != 0) {
+        int32_t sphere[4];
+        rd32s(cull, sphere, 4);
+        // off the view as a whole: it would send nothing
+        if (fmrb_g3d_sphere_off(&xf, sphere, ps[FMRB_G3D_POSE_SCALE], w, h)) return 0;
+    }
+    // the faces that show their fronts, one bit each
+    uint32_t front[FACES_MAX / 32];
+    const uint8_t *edge_faces = NULL;
+    int64_t eye[3];
+    if (nf > 0 && fmrb_g3d_eye(c, ps, eye)) {
+        const uint8_t *pl = cull + FMRB_G3D_CULL_HEAD;
+        for (int32_t f = 0; f < nf; f++) {
+            int32_t plane[FMRB_G3D_FACE_INTS];
+            rd32s(pl + 4 * FMRB_G3D_FACE_INTS * f, plane, FMRB_G3D_FACE_INTS);
+            if (f % 32 == 0) front[f / 32] = 0;
+            if (fmrb_g3d_face_front(plane, eye)) front[f / 32] |= 1u << (f % 32);
+        }
+        edge_faces = pl + 4 * FMRB_G3D_FACE_INTS * nf;
+    }
+    const bool fog = fmrb_g3d_fog_on(&xf);
     const int32_t over = ps[FMRB_G3D_POSE_COLOR];
-    const bool per_line = over < 0 && colors_len != 1;
+    const bool per_line = fog || (over < 0 && colors_len != 1);
+    const uint8_t one = (uint8_t)(over >= 0 ? over : colors[0]);
+    const bool each = over < 0 && colors_len != 1;
     out_t o;
-    out_init(&o, gfx, per_line, (uint8_t)(over >= 0 ? over : colors[0]));
+    out_init(&o, gfx, per_line, one);
     for (int32_t e = 0; e < ne; e++) {
+        if (edge_faces) {
+            // a line on faces is drawn when one of them shows its front
+            const int32_t f0 = edge_faces[4 * e] | (edge_faces[4 * e + 1] << 8);
+            const int32_t f1 = edge_faces[4 * e + 2] | (edge_faces[4 * e + 3] << 8);
+            if (f0 != FMRB_G3D_NO_FACE || f1 != FMRB_G3D_NO_FACE) {
+                const bool s0 = f0 < nf && (front[f0 / 32] >> (f0 % 32)) & 1u;
+                const bool s1 = f1 < nf && (front[f1 / 32] >> (f1 % 32)) & 1u;
+                if (!s0 && !s1) continue;
+            }
+        }
         const uint8_t *q = edges + 4 * e;
         const int32_t a = q[0] | (q[1] << 8);
         const int32_t b = q[2] | (q[3] << 8);
@@ -128,8 +176,10 @@ int32_t fmrb_bnd_gfx_draw_mesh_raw(int32_t gfx, const uint8_t *cam, int32_t cam_
         fmrb_g3d_point(&xf, rd32(pa), rd32(pa + 4), rd32(pa + 8), &va);
         fmrb_g3d_point(&xf, rd32(pb), rd32(pb + 4), rd32(pb + 8), &vb);
         int16_t l[4];
-        if (fmrb_g3d_line(&xf, &va, &vb, w, h, l)) {
-            out_add(&o, l, per_line ? colors[e] : o.one);
+        int32_t zmid;
+        if (fmrb_g3d_line(&xf, &va, &vb, w, h, l, &zmid)) {
+            const uint8_t col = each ? colors[e] : one;
+            out_add(&o, l, fog ? fmrb_g3d_fog(&xf, zmid, col) : col);
         }
     }
     return out_end(&o);
@@ -153,9 +203,10 @@ int32_t fmrb_bnd_gfx_draw_lines3d_raw(int32_t gfx, const uint8_t *cam, int32_t c
     rd32s(cam, c, FMRB_G3D_CAM_INTS);
     fmrb_g3d_xf_t xf;
     fmrb_g3d_setup(&xf, c, NULL);
-    const bool per_line = colors_len != 1;
+    const bool each = colors_len != 1;
+    const bool fog = fmrb_g3d_fog_on(&xf);
     out_t o;
-    out_init(&o, gfx, per_line, colors[0]);
+    out_init(&o, gfx, each || fog, colors[0]);
     for (int32_t i = 0; i < n; i++) {
         int32_t v[6];
         rd32s(coords + 24 * i, v, 6);
@@ -163,8 +214,10 @@ int32_t fmrb_bnd_gfx_draw_lines3d_raw(int32_t gfx, const uint8_t *cam, int32_t c
         fmrb_g3d_point(&xf, v[0], v[1], v[2], &va);
         fmrb_g3d_point(&xf, v[3], v[4], v[5], &vb);
         int16_t l[4];
-        if (fmrb_g3d_line(&xf, &va, &vb, w, h, l)) {
-            out_add(&o, l, per_line ? colors[i] : o.one);
+        int32_t zmid;
+        if (fmrb_g3d_line(&xf, &va, &vb, w, h, l, &zmid)) {
+            const uint8_t col = each ? colors[i] : o.one;
+            out_add(&o, l, fog ? fmrb_g3d_fog(&xf, zmid, col) : col);
         }
     }
     return out_end(&o);
