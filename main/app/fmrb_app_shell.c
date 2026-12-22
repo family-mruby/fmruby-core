@@ -141,7 +141,7 @@ static void present(shell_t *s)
     fmrb_gfx_cmd_present(&cmd, (fmrb_canvas_handle_t)s->canvas,
                          (int16_t)s->ctx->window_pos_x, (int16_t)s->ctx->window_pos_y,
                          0xFF);
-    submit(&cmd);
+    fmrb_gfx_submit_present(s->ctx, &cmd);
 }
 
 /* _apply_rounded_corner_regions: per-pixel colour-key compare on the four

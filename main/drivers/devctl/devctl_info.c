@@ -28,6 +28,7 @@
 #include "wifi_task.h"
 #if defined(FMRB_HAS_LOCAL_DISPLAY)
 #include "display_local_task.h"
+#include "fmrb_present_pace.h"
 #endif
 
 #include "esp_app_desc.h"
@@ -176,6 +177,10 @@ size_t devctl_info_sys_json(char *buf, size_t cap, bool with_fs)
                 "\"sprite_images\":[%u,%u],\"sprite_instances\":[%u,%u]}",
             g.canvases, g.canvases_max, g.images, g.images_max,
             g.sprite_images, g.sprite_images_max, g.sprite_instances, g.sprite_instances_max);
+    // How often and for how many ms presents slept, and how often one gave up.
+    uint32_t waits, wait_ms, gave_up;
+    fmrb_present_pace_stats(&waits, &wait_ms, &gave_up);
+    out_add(&o, ",\"present_waits\":[%u,%u,%u]", (unsigned)waits, (unsigned)wait_ms, (unsigned)gave_up);
     display_local_stats_t st;
     display_local_stats(&st);
     if (st.closed_ms) {

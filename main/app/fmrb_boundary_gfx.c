@@ -779,7 +779,7 @@ int32_t fmrb_bnd_gfx_present_raw(int32_t gfx, int32_t x, int32_t y, int32_t posi
     gfx_cmd_t cmd;  // 0xFF = no transparency
     fmrb_gfx_cmd_present(&cmd, t.canvas, positioned ? (int16_t)x : (int16_t)t.ctx->window_pos_x,
                          positioned ? (int16_t)y : (int16_t)t.ctx->window_pos_y, 0xFF);
-    return submit(&t, &cmd);
+    return fmrb_gfx_submit_present(t.ctx, &cmd) == FMRB_OK ? 0 : ERR_FAILED;
 }
 
 // Only an extra canvas of the app (create_canvas_gfx): the window and the

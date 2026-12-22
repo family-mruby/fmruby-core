@@ -12,6 +12,7 @@
 
 #include <climits>
 #include "display_local_task.h"
+#include "fmrb_present_pace.h"
 #include "display_backend.h"
 #include "display_local_vm.h"
 #include "display_local_sprite.h"
@@ -3880,6 +3881,11 @@ static void process_message(const uint8_t *msgpack_data, size_t msgpack_len) {
         // as "no data". Every case that dereferences the payload checks its
         // size first, so handing it a zero-length one is safe.
         int result = process_gfx_command(type, sub_cmd, seq, payload, payload_len);
+        // Whatever came of it, the present is behind us (doc/present_pacing).
+        if (sub_cmd == FMRB_LINK_GFX_PUSH_CANVAS) {
+            static uint8_t s_presents_done;
+            fmrb_present_pace_done(++s_presents_done);
+        }
         // 0 = success, no ACK yet; 1 = ACK already sent; -1 = error
         if (result == 0 && ack_required) {
             send_ack(type, seq, nullptr, 0);

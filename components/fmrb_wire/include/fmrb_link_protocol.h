@@ -95,6 +95,10 @@ typedef struct __attribute__((packed)) {
 // Protocol response codes
 #define FMRB_LINK_RESPONSE_MSG_ACK     0xF0
 #define FMRB_LINK_RESPONSE_MSG_NACK    0xF1
+// Not an answer to anything: how many PUSH_CANVAS the display side has handled
+// (1 byte, the running total). The socket link sends it after each one; the
+// UART link carries the same total in every frame (uart_link_frame.h).
+#define FMRB_LINK_RESPONSE_MSG_PRESENTS 0xF2
 
 // Graphics sub-commands (LovyanGFX API in snake_case)
 typedef enum {

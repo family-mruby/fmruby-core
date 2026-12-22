@@ -230,7 +230,7 @@ void basic_console_present(void* user_data) {
     gfx_cmd_t cmd;
     fmrb_gfx_cmd_present(&cmd, console->canvas_id, console->origin_x,
                          console->origin_y, 0xFF);  // 0xFF = no transparency
-    fmrb_gfx_submit(&cmd);
+    fmrb_gfx_submit_present(fmrb_current(), &cmd);
 }
 
 /**

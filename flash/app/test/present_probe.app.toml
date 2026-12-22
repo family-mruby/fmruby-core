@@ -1,0 +1,14 @@
+app_handle_name = "present_probe"
+app_screen_name = "Present probe"
+default_window_mode = "window"
+default_window_width = 240
+default_window_height = 180
+default_window_pos_x = 10
+default_window_pos_y = 20
+launcher_visible = false
+# How far the display side falls behind (doc/present_pacing). Four sections of
+# 4 s, each with a number of full-area fills in a frame; one log line each:
+# the frames, how long present took, and "behind", the ms until the answer to
+# a command queued last. Where the display side keeps up, present takes 0-1 ms;
+# where it does not, present sleeps and "behind" stays within two or three
+# frames.

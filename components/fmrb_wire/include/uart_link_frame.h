@@ -25,11 +25,12 @@ extern "C" {
 #define UART_LINK_STS_RX_OK     0x10
 #define UART_LINK_STS_APP_OK    0x12
 #define UART_LINK_STS_APP_ERR   0x13
+#define UART_LINK_STS_PRESENTS  0x14  // UART only: sent unasked, for seq alone
 #define UART_LINK_STS_CRC_ERR   0xE1
 
 typedef struct __attribute__((packed)) {
     uint8_t magic;          // UART_LINK_MAGIC (0xA5)
-    uint8_t seq;            // Master: command sequence / Slave: 0
+    uint8_t seq;            // Master: command sequence / Slave: PUSH_CANVAS handled so far
     uint8_t ack_seq;        // Slave: ack target seq / Master: 0
     uint8_t status;         // Slave: STS_* / Master: 0
     uint16_t data_len;      // Payload length in bytes (little-endian)

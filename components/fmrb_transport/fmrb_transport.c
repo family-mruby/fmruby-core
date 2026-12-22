@@ -1,3 +1,4 @@
+#include "fmrb_present_pace.h"
 #include "fmrb_transport.h"
 #include "fmrb.h"
 #include "fmrb_link_protocol.h"
@@ -95,6 +96,21 @@ static const char *TAG = "fmrb_transport";
 // Forward declarations
 static void handle_received_message(transport_context_t *ctx, uint8_t type, uint8_t seq,
                                     uint8_t sub_cmd, const uint8_t *payload, uint32_t payload_len);
+
+// Tells the pacing about a present on its way out. 1 if it is one.
+static uint32_t note_present(uint8_t link_type, uint8_t sub_cmd, const uint8_t *payload,
+                             uint32_t payload_len)
+{
+    if ((link_type & FMRB_LINK_TYPE_MASK) != FMRB_LINK_TYPE_GRAPHICS ||
+        sub_cmd != FMRB_LINK_GFX_PUSH_CANVAS ||
+        payload_len < sizeof(fmrb_link_graphics_push_canvas_t)) {
+        return 0;
+    }
+    fmrb_link_graphics_push_canvas_t c;
+    memcpy(&c, payload, sizeof(c));
+    fmrb_present_pace_sent(c.canvas_id);
+    return 1;
+}
 
 fmrb_err_t fmrb_transport_init(const fmrb_transport_config_t *config) {
     if (!config) {
@@ -367,8 +383,10 @@ fmrb_err_t fmrb_transport_send(uint8_t link_type,
     }
 
     // Send message (HAL send is synchronous - blocks until ACK received)
+    uint32_t presents = note_present(link_type, sub_cmd, payload, payload_len);
     fmrb_err_t ret = send_raw_message(link_type, seq, sub_cmd, payload, payload_len, effective_timeout);
     if (ret != FMRB_OK) {
+        fmrb_present_pace_unsent(presents);
         return ret;
     }
 
@@ -475,9 +493,20 @@ fmrb_err_t fmrb_transport_send_batch(const fmrb_transport_batch_entry_t *entries
         FMRB_LOGW(TAG, "Batch: %zu/%zu entries encoded successfully", valid_count, entry_count);
     }
 
+    // Counted before they leave: the display side may be done with one while
+    // the rest of the batch is still going out.
+    uint32_t presents = 0;
+    for (size_t i = 0; i < entry_count; i++) {
+        presents += note_present(entries[i].link_type, entries[i].sub_cmd,
+                                 entries[i].payload, entries[i].payload_len);
+    }
+
     // Send batch via HAL (fire-and-forget)
     fmrb_link_channel_t hal_channel = FMRB_LINK_CHANNEL_DEFAULT;
     fmrb_err_t ret = fmrb_hal_link_send_noack(hal_channel, hal_msgs, valid_count, effective_timeout);
+    if (ret != FMRB_OK) {
+        fmrb_present_pace_unsent(presents);
+    }
 
     if (ret != FMRB_OK) {
         FMRB_LOGE(TAG, "Batch send failed: ret=%d, count=%zu", ret, valid_count);
@@ -689,6 +718,13 @@ fmrb_err_t fmrb_transport_unregister_callback(uint8_t msg_type) {
 
 static void handle_received_message(transport_context_t *ctx, uint8_t type, uint8_t seq,
                                     uint8_t sub_cmd, const uint8_t *payload, uint32_t payload_len) {
+    if (sub_cmd == FMRB_LINK_RESPONSE_MSG_PRESENTS) {
+        if (payload_len >= 1) {
+            fmrb_present_pace_done(payload[0]);
+        }
+        return;
+    }
+
     // Handle ACK/NACK messages
     if (sub_cmd == FMRB_LINK_RESPONSE_MSG_ACK || sub_cmd == FMRB_LINK_RESPONSE_MSG_NACK) {
         uint8_t response_status = (sub_cmd == FMRB_LINK_RESPONSE_MSG_ACK) ? 0 : 1;

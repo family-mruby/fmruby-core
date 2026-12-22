@@ -187,6 +187,7 @@ set(FMRB_HOSTED_CORE_SRCS
   ${FMRB_ROOT}/components/fmrb_common/src/fmrb_sysinfo.c
   ${FMRB_ROOT}/components/fmrb_common/src/fmrb_task.c
   ${FMRB_ROOT}/components/fmrb_common/src/fmrb_reply.c
+  ${FMRB_ROOT}/components/fmrb_common/src/fmrb_present_pace.c
   ${FMRB_ROOT}/components/fmrb_common/src/fmrb_printf.c
   ${FMRB_ROOT}/components/fmrb_common/src/fmrb_log_console.c
   # mem_allocator + fmrb_mem

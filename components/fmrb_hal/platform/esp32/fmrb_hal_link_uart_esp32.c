@@ -2,6 +2,7 @@
 #include "fmrb_link_cobs.h"
 #include "fmrb_mem.h"
 #include "fmrb_pin_assign.h"
+#include "fmrb_present_pace.h"
 #include "uart_link_frame.h"
 #include "esp_log.h"
 #include "driver/uart.h"
@@ -83,6 +84,12 @@ static void process_received_frame(fmrb_link_channel_t channel,
     uart_link_channel_t *ch = &channels[channel];
 
     if (hdr->ack_seq == 0 && hdr->status == UART_LINK_STS_BOOT) {
+        return;
+    }
+
+    // Every frame of the display side carries its total of handled presents.
+    fmrb_present_pace_done(hdr->seq);
+    if (hdr->status == UART_LINK_STS_PRESENTS) {
         return;
     }
 

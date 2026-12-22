@@ -101,6 +101,12 @@ void fmrb_gfx_cmd_clear(gfx_cmd_t *cmd, fmrb_canvas_handle_t canvas_id,
                         fmrb_color_t color);
 
 /**
+ * @brief fmrb_gfx_submit_from for a present, asleep while the display side has
+ * FMRB_PRESENT_PACE_MAX unfinished presents of the canvas (user apps only).
+ */
+fmrb_err_t fmrb_gfx_submit_present(const struct fmrb_app_task_context_s *ctx, const gfx_cmd_t *cmd);
+
+/**
  * @brief Send a command that has an answer, and wait for the answer.
  *
  * When the time runs out (the display is behind), the command is dropped if

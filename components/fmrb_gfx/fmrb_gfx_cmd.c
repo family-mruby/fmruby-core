@@ -5,6 +5,7 @@
 #include "fmrb_app.h"
 #include "fmrb_log.h"
 #include "fmrb_msg.h"
+#include "fmrb_present_pace.h"
 
 static const char *TAG = "gfx_cmd";
 
@@ -86,6 +87,20 @@ fmrb_err_t fmrb_gfx_submit_from(const struct fmrb_app_task_context_s *ctx, const
     }
 
     return submit_queued(ctx, cmd, sem);
+}
+
+fmrb_err_t fmrb_gfx_submit_present(const struct fmrb_app_task_context_s *ctx, const gfx_cmd_t *cmd)
+{
+    // The desktop brings the input to the apps: it does not sleep on drawing.
+    bool paced = cmd && ctx && ctx->type == APP_TYPE_USER_APP;
+    if (paced) {
+        fmrb_present_pace_begin(cmd->canvas_id);
+    }
+    fmrb_err_t ret = fmrb_gfx_submit_from(ctx, cmd);
+    if (ret != FMRB_OK && paced) {
+        fmrb_present_pace_cancel(cmd->canvas_id);
+    }
+    return ret;
 }
 
 fmrb_err_t fmrb_gfx_submit_sync(const struct fmrb_app_task_context_s *ctx, gfx_cmd_t *cmd,
