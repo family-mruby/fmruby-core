@@ -2241,13 +2241,13 @@ static mrb_value mrb_fmrb_app_s_enable_cursor(mrb_state *mrb, mrb_value klass)
 }
 
 // FmrbApp.set_cursor_visible(visible) -> nil
-// Show or hide the OS cursor immediately. Fullscreen apps use this to
-// suppress the cursor while running and restore it on exit.
+// Show or hide the OS cursor. Hidden for as long as the app is running and
+// in front: the system shows it again when the app ends or is suspended.
 static mrb_value mrb_fmrb_app_s_set_cursor_visible(mrb_state *mrb, mrb_value klass)
 {
     mrb_bool visible;
     mrb_get_args(mrb, "b", &visible);
-    fmrb_host_set_cursor_visible(visible ? true : false);
+    fmrb_app_set_cursor_visible(visible ? true : false);
     return mrb_nil_value();
 }
 

@@ -1,7 +1,8 @@
 // App windows: the window list, z-order, position and size, fullscreen and
-// screen modes, and the hit shapes of frameless windows.
+// screen modes, the hit shapes of frameless windows, and who hid the pointer.
 
 #include "fmrb_app_internal.h"
+#include "host_task.h"
 
 static const char *TAG = "fmrb_app";
 
@@ -818,4 +819,26 @@ bool fmrb_app_fullscreen_size(uint8_t pid, uint16_t *width, uint16_t *height)
     }
     fmrb_app_fullscreen_size_for(flags, width, height);
     return found;
+}
+
+void fmrb_app_sync_cursor(void)
+{
+    bool hidden = false;
+    fmrb_semaphore_take(g_ctx_lock, FMRB_TICK_MAX);
+    for (int32_t i = 0; i < FMRB_MAX_APPS; i++) {
+        if (g_ctx_pool[i].state == PROC_STATE_RUNNING && g_ctx_pool[i].cursor_hidden) {
+            hidden = true;
+            break;
+        }
+    }
+    fmrb_semaphore_give(g_ctx_lock);
+    fmrb_host_set_cursor_hidden(hidden);
+}
+
+void fmrb_app_set_cursor_visible(bool visible)
+{
+    fmrb_app_task_context_t *ctx = fmrb_current();
+    if (!ctx) return;
+    ctx->cursor_hidden = !visible;
+    fmrb_app_sync_cursor();
 }

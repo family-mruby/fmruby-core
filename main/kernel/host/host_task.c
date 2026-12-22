@@ -70,6 +70,11 @@ static bool g_cursor_shown = false;
 // Gates the auto-show on first mouse event. Stays false until system_desktop
 // finishes its boot animation (calls fmrb_host_enable_cursor via FmrbApp.enable_cursor).
 static bool g_cursor_enabled = false;
+// A running app hid the cursor (fmrb_app_sync_cursor).
+static bool g_cursor_hidden = false;
+// The platform draws a cursor of its own in its place (the native
+// compositor, over another program's window).
+static bool g_cursor_replaced = false;
 
 // Mouse move leading + trailing throttle state.
 // Without trailing flush, the very last position before the cursor stops can be
@@ -92,11 +97,23 @@ void fmrb_host_enable_cursor(void)
     g_cursor_enabled = true;
 }
 
+static void host_apply_cursor(void)
+{
+    host_send_cursor_visible(g_cursor_shown && !g_cursor_hidden && !g_cursor_replaced);
+}
+
+void fmrb_host_set_cursor_hidden(bool hidden)
+{
+    if (g_cursor_hidden == hidden) return;
+    g_cursor_hidden = hidden;
+    host_apply_cursor();
+}
+
 void fmrb_host_set_cursor_visible(bool visible)
 {
-    // Bypass the first-mouse-move latch — Ruby callers (fullscreen apps)
-    // need direct control over visibility while running.
-    host_send_cursor_visible(visible);
+    g_cursor_replaced = !visible;
+    if (visible) g_cursor_shown = true;
+    host_apply_cursor();
 }
 
 // Text committed by an IME outside Family mruby: the PC's on the native
@@ -2920,8 +2937,8 @@ static void host_task_process_host_message(const host_message_t *msg)
             // animation free of a stray cursor).
             if (!g_cursor_shown && g_cursor_enabled) {
                 g_cursor_shown = true;
-                host_send_cursor_visible(true);
-                FMRB_LOGI(TAG, "Cursor made visible on first mouse event");
+                host_apply_cursor();
+                FMRB_LOGI(TAG, "First mouse event: cursor %s", g_cursor_hidden ? "hidden by the app" : "shown");
             }
             host_send_cursor_position(x, y);
 

@@ -207,6 +207,9 @@ typedef struct fmrb_app_task_context_s {
     // so a canvas the app hid stays hidden across a suspend. It sits in what
     // was padding before load_mode, so the context does not grow.
     uint8_t               extra_canvas_hidden;
+    // The app hid the mouse pointer (FmrbApp.set_cursor_visible(false)). It
+    // counts only while the app is RUNNING: fmrb_app_sync_cursor.
+    bool                  cursor_hidden;
 
     // Load mode and data (replaces encoded user_data pointer tagging)
     fmrb_load_mode_t      load_mode;         // How to load the script
@@ -475,6 +478,23 @@ bool fmrb_app_mark_expected_stop(int32_t id);
 bool fmrb_app_was_expected_stop(int32_t id);
 bool fmrb_app_suspend(int32_t id);
 bool fmrb_app_resume(int32_t id);
+
+/**
+ * @brief Show or hide the mouse pointer for the calling app
+ *
+ * The pointer is hidden while an app that hid it is RUNNING. It comes back
+ * by itself when the app ends (however it ends) or is suspended, and is
+ * hidden again when the app is resumed.
+ */
+void fmrb_app_set_cursor_visible(bool visible);
+
+/**
+ * @brief Work out again whether the mouse pointer is hidden
+ *
+ * Called where an app stops or starts being RUNNING. Not under the context
+ * lock: it takes it, and sends to the drawing side.
+ */
+void fmrb_app_sync_cursor(void);
 int32_t fmrb_app_ps(fmrb_app_info_t* list, int32_t max_count);
 
 // What fmrb_app_ps leaves out, for one app: read only when asked (the remote

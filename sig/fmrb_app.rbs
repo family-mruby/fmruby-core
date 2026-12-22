@@ -2230,6 +2230,15 @@ class FmrbApp
 
   # マウスの矢印を見せるか隠すか <<en>> Show or hide the mouse pointer
   #
+  # マウスを使わない全画面のゲームで、on_create で隠す。アプリが終わったときや裏に退いたときは、
+  # システムが矢印を戻す (表に戻るとまた隠れる)。
+  # ```ruby
+  # FmrbApp.set_cursor_visible(false)
+  # ```
+  # <<en>>
+  # For a fullscreen game played without the mouse: hide it in on_create. The
+  # system shows it again when the app ends or is put behind (and hides it
+  # again when the app comes back).
   # ```ruby
   # FmrbApp.set_cursor_visible(false)
   # ```

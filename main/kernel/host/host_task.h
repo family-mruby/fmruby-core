@@ -224,14 +224,19 @@ void fmrb_host_audio_flush_save(void);
 void fmrb_host_enable_cursor(void);
 
 /**
- * @brief Explicitly show or hide the on-screen cursor.
+ * @brief Hide the on-screen cursor, or stop hiding it.
  *
- * Sends FMRB_LINK_GFX_CURSOR_SET_VISIBLE to GA directly, bypassing the
- * one-shot first-mouse-move latch used by fmrb_host_enable_cursor().
- * Intended for fullscreen apps that want to suppress the cursor during
- * gameplay and restore it on exit.
+ * For fmrb_app_sync_cursor() alone, which knows whether a running app hid
+ * it; apps go through fmrb_app_set_cursor_visible(). A cursor that has not
+ * appeared yet (no mouse event so far) still waits for the first one.
+ */
+void fmrb_host_set_cursor_hidden(bool hidden);
+
+/**
+ * @brief Hide the cursor while the platform shows one of its own, or show it.
  *
- * @param visible true to show, false to hide
+ * For the native program's compositor. Showing it does not override an app
+ * that hid the cursor.
  */
 void fmrb_host_set_cursor_visible(bool visible);
 

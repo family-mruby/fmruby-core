@@ -576,6 +576,7 @@ fmrb_err_t fmrb_app_spawn(const fmrb_spawn_attr_t* attr, int32_t* out_id) {
     ctx->rounded_corners = attr->rounded_corners;
     ctx->frameless = attr->frameless;
     ctx->window_drag = attr->window_drag;
+    ctx->cursor_hidden = false;
     if (ctx->has_background_canvas) {
         ctx->z_order = 254;  // Main canvas is foreground (menu bar)
     } else if (strcmp(ctx->app_name, "system_overlay") == 0) {
@@ -1019,6 +1020,7 @@ bool fmrb_app_kill(int32_t id) {
     }
     fmrb_semaphore_give(g_ctx_lock);
 
+    fmrb_app_sync_cursor();
     notify_kernel_app_exited(ctx->app_id);
 
     FMRB_LOGW(TAG, "[%s gen=%u] Killed by force; system may be degraded "
@@ -1171,6 +1173,7 @@ bool fmrb_app_suspend(int32_t id) {
                 );
             }
         }
+        fmrb_app_sync_cursor();
 
         return true;
     }
@@ -1243,6 +1246,7 @@ bool fmrb_app_resume(int32_t id) {
                 );
             }
         }
+        fmrb_app_sync_cursor();
 
         return true;
     }

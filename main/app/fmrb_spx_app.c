@@ -763,7 +763,7 @@ int fmrb_spx_app_enable_cursor(void)
 
 int fmrb_spx_app_set_cursor_visible(int visible)
 {
-    fmrb_host_set_cursor_visible(visible ? true : false);
+    fmrb_app_set_cursor_visible(visible ? true : false);
     return 0;
 }
 

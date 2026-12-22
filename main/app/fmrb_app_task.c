@@ -1328,6 +1328,7 @@ cleanup:
     // Slot stays in STOPPING; the kernel reaper transitions to FREE after
     // deleting this task externally (see fmrb_app_reap).
     fmrb_semaphore_give(g_ctx_lock);
+    fmrb_app_sync_cursor();  // no longer RUNNING: a pointer it hid comes back
 
     FMRB_LOGI(TAG, "[%s gen=%u] Resources cleaned up", ctx->app_name, ctx->gen);
 
