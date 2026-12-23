@@ -745,7 +745,7 @@ class KeysDesktopApp < FmrbApp
     end
     if @error_dlg_open
       regions << { dst_x: @error_dlg_x, dst_y: @error_dlg_y,
-                   w: ErrorDialogMixin::EDLG_W, h: @error_dlg_h, transparent: false }
+                   w: @error_dlg_w, h: @error_dlg_h, transparent: false }
     end
     @gfx.set_composite_regions(regions)
   end

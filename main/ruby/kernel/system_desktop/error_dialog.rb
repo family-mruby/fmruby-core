@@ -2,9 +2,9 @@
 # Displays script compilation errors and uncaught exceptions with backtrace
 
 module ErrorDialogMixin
-  EDLG_W = 310
+  # As wide as the screen allows, up to this (310 on a 320 px screen)
+  EDLG_MAX_W = 480
   EDLG_LINE_H = 10
-  EDLG_MAX_LINES = 12
   # Near-black opaque color. FmrbGfx::BLACK (0x00) collides with the foreground
   # canvas color-key on some paths and renders transparent.
   EDLG_BG = 0x24
@@ -60,9 +60,8 @@ module ErrorDialogMixin
 
   # +line+ cut into pieces no wider than +max_px+ as the mixed renderer draws
   # them (FmrbI18n.text_width: 6 px for ASCII, 8 px for a full-width glyph), on
-  # character boundaries. An ASCII line breaks where it always did (49
-  # characters of 6 px in the 294 px of this dialog) unless it has a space to
-  # break at.
+  # character boundaries. An ASCII line breaks at
+  # a space when it has one, else at the last character that fits.
   def edlg_wrap(line, max_px)
     out = []
     cur = ""
@@ -114,7 +113,9 @@ module ErrorDialogMixin
     # Split error message into lines (backtrace separated by \n)
     # Then wrap long lines by their drawn width (a Japanese line is 8 px a
     # glyph, not 6).
-    max_px = EDLG_W - 16
+    @error_dlg_w = @window_width - 10
+    @error_dlg_w = EDLG_MAX_W if @error_dlg_w > EDLG_MAX_W
+    max_px = @error_dlg_w - 16
     raw_lines = (error_msg || "").split("\n")
     @error_dlg_lines = []
     @error_dlg_colors = []
@@ -126,13 +127,17 @@ module ErrorDialogMixin
       end
     end
 
-    # Calculate dialog height based on content
+    # As tall as the text, up to what fits under the menu bar. What does not
+    # fit is left out, and the last line shows that there was more.
     n_lines = @error_dlg_lines.length
-    if n_lines > EDLG_MAX_LINES
-      n_lines = EDLG_MAX_LINES
+    max_lines = (@window_height - 12 - 4 - 34) / EDLG_LINE_H
+    if n_lines > max_lines
+      n_lines = max_lines
+      @error_dlg_lines = @error_dlg_lines[0, n_lines - 1]
+      @error_dlg_lines << "..."
     end
     @error_dlg_h = 18 + n_lines * EDLG_LINE_H + 16
-    @error_dlg_x = (@window_width - EDLG_W) / 2
+    @error_dlg_x = (@window_width - @error_dlg_w) / 2
     @error_dlg_y = (@window_height - @error_dlg_h) / 2
     if @error_dlg_y < 12
       @error_dlg_y = 12
@@ -142,7 +147,7 @@ module ErrorDialogMixin
     # it stays with whatever app had it (e.g. the one a refused launch fell
     # back to). take_keys: while the dialog is up the desktop holds the
     # keyboard, so that Return closes it, and the kernel gives it back then.
-    notify_overlay_state(true, @error_dlg_x, @error_dlg_y, EDLG_W, @error_dlg_h, true, true)
+    notify_overlay_state(true, @error_dlg_x, @error_dlg_y, @error_dlg_w, @error_dlg_h, true, true)
     update_composite_regions
     draw_foreground
   end
@@ -162,36 +167,33 @@ module ErrorDialogMixin
     h = @error_dlg_h
 
     # Window frame
-    @gfx.fill_rect(x, y, EDLG_W, h, EDLG_BG)
-    @gfx.draw_rect(x, y, EDLG_W, h, EDLG_BORDER)
-    @gfx.draw_rect(x + 1, y + 1, EDLG_W - 2, h - 2, EDLG_BORDER)
+    @gfx.fill_rect(x, y, @error_dlg_w, h, EDLG_BG)
+    @gfx.draw_rect(x, y, @error_dlg_w, h, EDLG_BORDER)
+    @gfx.draw_rect(x + 1, y + 1, @error_dlg_w - 2, h - 2, EDLG_BORDER)
 
     # Title bar
-    @gfx.fill_rect(x + 2, y + 2, EDLG_W - 4, 13, EDLG_TITLE_BG)
+    @gfx.fill_rect(x + 2, y + 2, @error_dlg_w - 4, 13, EDLG_TITLE_BG)
     # Cut by drawn width, inside the bar (4 px each side): an app's name may
     # be Japanese (app_screen_name_ja), 8 px a glyph.
     title = "#{FmrbI18n.t(:err_title)}: #{@error_dlg_name}"
-    title = FmrbI18n.truncate_to(title, EDLG_W - 12)
+    title = FmrbI18n.truncate_to(title, @error_dlg_w - 12)
     @gfx.draw_text(x + 4, y + 4, title, FmrbGfx::WHITE, EDLG_TITLE_BG, mixed: true)
 
     # Error message + backtrace lines (pre-wrapped)
     ty = y + 18
     lines = @error_dlg_lines || []
     colors = @error_dlg_colors || []
-    displayed = 0
     lines.each_with_index do |line, i|
-      break if displayed >= EDLG_MAX_LINES
       color = colors[i] || EDLG_TRACE
       @gfx.draw_text(x + 8, ty, line, color, EDLG_BG, mixed: true)
       ty += EDLG_LINE_H
-      displayed += 1
     end
 
     # Footer
     # Right-aligned by its drawn width, with the same 8 px margin the text
     # lines keep on the left (the English one: 25 characters of 6 px, at -158).
     hint = FmrbI18n.t(:err_close_hint)
-    @gfx.draw_text(x + EDLG_W - 8 - FmrbI18n.text_width(hint), y + h - 12, hint, EDLG_HINT, EDLG_BG, mixed: true)
+    @gfx.draw_text(x + @error_dlg_w - 8 - FmrbI18n.text_width(hint), y + h - 12, hint, EDLG_HINT, EDLG_BG, mixed: true)
   end
 
   def handle_error_dialog_click(x, y)
@@ -200,7 +202,7 @@ module ErrorDialogMixin
 
   def hit_error_dialog?(x, y)
     @error_dlg_open &&
-      x >= @error_dlg_x && x < @error_dlg_x + EDLG_W &&
+      x >= @error_dlg_x && x < @error_dlg_x + @error_dlg_w &&
       y >= @error_dlg_y && y < @error_dlg_y + @error_dlg_h
   end
 end

@@ -213,7 +213,7 @@ module LauncherMixin
     # them again.
     lnc_hide_sprites_under(@cdlg_x, @cdlg_y, ConfirmDialogMixin::CDLG_W,
                            ConfirmDialogMixin::CDLG_H) if @cdlg_open
-    lnc_hide_sprites_under(@error_dlg_x, @error_dlg_y, ErrorDialogMixin::EDLG_W,
+    lnc_hide_sprites_under(@error_dlg_x, @error_dlg_y, @error_dlg_w,
                            @error_dlg_h) if @error_dlg_open
     nil
   end

@@ -110,7 +110,7 @@ class SystemDesktopApp < FmrbApp
     end
     if @error_dlg_open
       regions << { dst_x: @error_dlg_x, dst_y: @error_dlg_y,
-                   w: ErrorDialogMixin::EDLG_W, h: @error_dlg_h, transparent: false }
+                   w: @error_dlg_w, h: @error_dlg_h, transparent: false }
     end
 
     window_menu_regions(regions)
@@ -227,7 +227,7 @@ class SystemDesktopApp < FmrbApp
                                       NetworkDialogMixin::NET_H, px, py, sx, sy)
     end
     if @error_dlg_open
-      return true if panel_has_point?(@error_dlg_x, @error_dlg_y, ErrorDialogMixin::EDLG_W,
+      return true if panel_has_point?(@error_dlg_x, @error_dlg_y, @error_dlg_w,
                                       @error_dlg_h, px, py, sx, sy)
     end
     if @about_open
