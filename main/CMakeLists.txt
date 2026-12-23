@@ -529,8 +529,8 @@ else()
 endif()
 
 # Machine code for an app's marked methods (doc/pico_aot), made here when the
-# app starts; only when asked for. The gem is compiled here and not into
-# libmruby, so that a build without it is the same as before. FMRB_PICO_AOT=2,
+# app starts; only when asked for. The gem (a submodule: it is a repository of
+# its own) is compiled here and not into libmruby, so that a build without it is the same as before. FMRB_PICO_AOT=2,
 # for working on it, also takes <name>.paot files, which is code from outside
 # the firmware, and on the S3 tmp/pico_aot/flash_unit.c too where there is one:
 # the same methods in flash, to compare (tools/pico_aot_s3).
@@ -538,30 +538,26 @@ set(FMRB_PICO_AOT 0)
 if(IDF_TARGET MATCHES "^esp32(p4|s3)$" AND "$ENV{FMRB_PICO_AOT}" MATCHES "^[12]$")
     set(FMRB_PICO_AOT $ENV{FMRB_PICO_AOT})
     set(PAOT_DIR ${CMAKE_CURRENT_LIST_DIR}/../lib/gems/mruby-pico-aot)
-    # All of the compiler but paot_emit.c, which writes C for the PC, and the
-    # part that writes this CPU's machine code
     if(IDF_TARGET STREQUAL "esp32p4")
-        set(PAOT_CPU rv32 rv32_float rv32_int rv32_reg)
+        set(PAOT_CPU rv32)
     else()
-        set(PAOT_CPU xtensa xtensa_float xtensa_int xtensa_reg)
+        set(PAOT_CPU xtensa)
     endif()
-    set(PAOT_COMPILER_SRCS "${PAOT_DIR}/src/paot_const.c")
-    foreach(name alloc expr front gen image lower make opt range share util ${PAOT_CPU})
-        list(APPEND PAOT_COMPILER_SRCS "${PAOT_DIR}/compiler/paot_${name}.c")
-    endforeach()
+    set(PAOT_PORT esp32)
+    include(${PAOT_DIR}/paot_sources.cmake)
+    set(PAOT_SMALL_SRCS ${PAOT_CONST_SRCS} ${PAOT_MAKE_SRCS})
     if(IDF_TARGET STREQUAL "esp32s3" AND FMRB_PICO_AOT EQUAL 2 AND EXISTS ${CMAKE_CURRENT_LIST_DIR}/../tmp/pico_aot/flash_unit.c)
         set(PAOT_FLASH_UNIT ${CMAKE_CURRENT_LIST_DIR}/../tmp/pico_aot/flash_unit.c)
         message(STATUS "FMRB_PICO_AOT: tmp/pico_aot/flash_unit.c goes into the firmware")
-        list(APPEND PAOT_COMPILER_SRCS ${PAOT_FLASH_UNIT})
+        list(APPEND COMPONENT_SRCS ${PAOT_FLASH_UNIT})
     endif()
     list(APPEND COMPONENT_SRCS
         "app/fmrb_app_native.c"
-        "${PAOT_DIR}/src/paot_bind.c"
-        "${PAOT_DIR}/src/paot_load.c"
-        "${PAOT_DIR}/src/paot_verify.c"
-        ${PAOT_COMPILER_SRCS})
+        ${PAOT_BIND_SRCS}
+        ${PAOT_PORT_SRCS}
+        ${PAOT_SMALL_SRCS})
     if(FMRB_PICO_AOT EQUAL 2)
-        list(APPEND COMPONENT_SRCS "${PAOT_DIR}/src/paot_blob.c")
+        list(APPEND COMPONENT_SRCS ${PAOT_BLOB_SRCS})
     endif()
     list(APPEND COMPONENT_REQUIRES esp_mm)
     message(STATUS "FMRB_PICO_AOT=${FMRB_PICO_AOT}: marked methods of apps become machine code")
@@ -703,10 +699,10 @@ if(FMRB_PICO_AOT)
     if(PAOT_FLASH_UNIT)
         target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_PICO_AOT_FLASH_UNIT=1)
     endif()
-    target_include_directories(${COMPONENT_LIB} PRIVATE ${PAOT_DIR}/include ${PAOT_DIR}/compiler)
+    target_include_directories(${COMPONENT_LIB} PRIVATE ${PAOT_INCLUDE_DIRS})
     # Small rather than fast, and Prism's headers (its generated ones come with
     # picoruby-esp32's public include directories)
-    set_source_files_properties(${PAOT_COMPILER_SRCS} PROPERTIES COMPILE_OPTIONS "-Os")
+    set_source_files_properties(${PAOT_SMALL_SRCS} PROPERTIES COMPILE_OPTIONS "-Os")
     if(PAOT_FLASH_UNIT)
         # as tools/paotblob compiles it
         set_source_files_properties(${PAOT_FLASH_UNIT} PROPERTIES

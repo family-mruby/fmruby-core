@@ -16,6 +16,7 @@ ROOT = File.expand_path("../..", __dir__)
 GEM = "#{ROOT}/lib/gems/mruby-pico-aot"
 OUT = "#{ROOT}/tmp/pico_aot/s3"
 ENV["PAOT_BUILD"] ||= "#{ROOT}/tmp/pico_aot/build"
+ENV["PAOT_PRISM"] ||= "#{ROOT}/components/picoruby-esp32/picoruby/mrbgems/mruby-compiler/lib/prism"
 abort "s3check: PAOT_IMAGE is not set, and there is no xtensa-esp32s3-elf-gcc" unless
   ENV["PAOT_IMAGE"] || system("command -v xtensa-esp32s3-elf-gcc > /dev/null")
 FileUtils.mkdir_p(OUT)

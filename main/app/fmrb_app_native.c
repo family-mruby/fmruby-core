@@ -1,6 +1,6 @@
 // Machine code for an app's marked methods: made when the app's file is read,
 // put in when its class has been defined (fmrb_app_native.h). How is the gem's
-// business (lib/gems/mruby-pico-aot); this file has the parts that are this
+// business (lib/gems/mruby-pico-aot, whose ports/esp32 makes PSRAM run code); this file has the parts that are this
 // OS's: whose memory, which stack, and what a kill in the middle leaves.
 //
 // The compile's memory comes from the PSRAM heap, not from the app's pool, and
@@ -18,9 +18,6 @@
 #include <string.h>
 
 #include "sdkconfig.h"
-#include "soc/soc_caps.h"
-#include "esp_cache.h"
-#include "esp_heap_caps.h"
 #include "esp_memory_utils.h"
 #include "esp_rom_crc.h"
 #include <mruby.h>
@@ -44,19 +41,14 @@
 #include "fmrb_rtos.h"
 #include "fmrb_toml.h"
 #include "paot_bind.h"
+#include "paot_esp32.h"
 #include "paot_make.h"
 
 // 1: machine code made here only. 2: for working on it, <name>.paot files too.
 #define FROM_FILES (FMRB_PICO_AOT == 2)
 
-#if !SOC_MMU_DI_VADDR_SHARED
-#include "hal/mmu_ll.h"
-#endif
-
 static const char *TAG = "native";
 
-// A line of the P4's L2 cache at most; the L1 lines are shorter.
-#define CODE_LINE 128
 #define MAX_PAOT_SIZE (256 * 1024)
 // For one compile. Ordinary code takes 14 times its text, and a file may be
 // 64 KB (MAX_SCRIPT_FILE_SIZE). The boards with an ESP32-S3 have about 1.3 MB
@@ -94,36 +86,6 @@ typedef struct {
 #endif
 } native_t;
 FMRB_EXT_RAM_BSS_ATTR static native_t s_native[FMRB_MAX_APPS];
-
-// Where the CPU runs what is written at code. The ESP32-S3 has one bus for
-// data and another for instructions: the same PSRAM is at an address of each,
-// by one MMU table (soc/ext_mem_defs.h). NULL: nowhere.
-static void *code_runs_at(void *code, size_t size)
-{
-#if SOC_MMU_DI_VADDR_SHARED
-    (void)size;
-    return code;
-#else
-    if (!esp_ptr_external_ram(code) || !esp_ptr_external_ram((uint8_t *)code + size - 1)) return NULL;
-    const uint32_t at = mmu_ll_laddr_to_vaddr(mmu_ll_vaddr_to_laddr((uint32_t)code), MMU_VADDR_INSTRUCTION, MMU_TARGET_PSRAM0);
-    return mmu_ll_check_valid_ext_vaddr_region(0, at, size, MMU_VADDR_INSTRUCTION) ? (void *)at : NULL;
-#endif
-}
-
-// Write the code back to PSRAM, then drop what the instruction side holds.
-static bool code_ready(void *code, size_t size)
-{
-    void *runs = code_runs_at(code, size);
-    if (esp_cache_msync(code, size, ESP_CACHE_MSYNC_FLAG_DIR_C2M) != ESP_OK ||
-        esp_cache_msync(runs, size, ESP_CACHE_MSYNC_FLAG_DIR_M2C | ESP_CACHE_MSYNC_FLAG_TYPE_INST) != ESP_OK) return false;
-#if !SOC_MMU_DI_VADDR_SHARED
-    // Is it the same memory? Better to stay Ruby than to jump into something else.
-    const volatile uint32_t *a = code, *b = runs;
-    const size_t last = size / 4 - 1;
-    if (a[0] != b[0] || a[last / 2] != b[last / 2] || a[last] != b[last]) return false;
-#endif
-    return true;
-}
 
 static void log_line(const char *line)
 {
@@ -193,14 +155,6 @@ static __attribute__((noinline)) bool read_setting(const char *filepath, native_
 
 // ---- making it -------------------------------------------------------------
 
-static void *psram_realloc(void *ud, void *p, size_t n)
-{
-    (void)ud;
-    if (n) return heap_caps_realloc(p, n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    heap_caps_free(p);
-    return NULL;
-}
-
 static void wait_a_tick(void)
 {
     fmrb_task_delay(1);
@@ -269,7 +223,7 @@ static void make(fmrb_app_task_context_t *ctx, native_t *n, code_t *k, const cha
         FMRB_LOGI(TAG, "[%s] %smarked methods stay Ruby: native = \"off\"", ctx->app_name, file);
         return;
     }
-    k->pool.fn = psram_realloc;
+    k->pool.fn = paot_esp32_realloc;
     k->pool.wait = wait_a_tick;
     k->pool.limit = n->limit;
     // A flag of one byte, set by fmrb_app_kill and by a stop command
@@ -372,7 +326,7 @@ static void attach(fmrb_app_task_context_t *ctx, mrb_state *mrb, native_t *n, at
 {
     a->port = (paot_port){
         .stop = (const volatile uint8_t *)&ctx->should_exit, .log = log_line, .now_us = now_us,
-        .code_align = CODE_LINE, .code_runs_at = code_runs_at, .code_ready = code_ready,
+        .code_align = PAOT_ESP32_CODE_ALIGN, .code_runs_at = paot_esp32_code_runs_at, .code_ready = paot_esp32_code_ready,
         .verify = n->verify, .count = n->count
     };
     mrb_bool raised = FALSE;

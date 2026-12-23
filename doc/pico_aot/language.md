@@ -194,6 +194,7 @@ end
 端末が作る機械語を PC で作って比べるには、定数の値を渡す。ログの大きさと `crc` が一致する。
 
 ```
+export PAOT_PRISM=$PWD/components/picoruby-esp32/picoruby/mrbgems/mruby-compiler/lib/prism
 ruby lib/gems/mruby-pico-aot/tools/paotconsts art.rb map.rb > consts.txt
 ruby lib/gems/mruby-pico-aot/tools/paotc map.rb --rv32 --consts consts.txt -o map.img
 ```

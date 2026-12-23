@@ -94,30 +94,34 @@ namespace :compile_stack do
 end
 
 namespace :pico_aot do
+  # The gem is a repository of its own and does not know where Prism is here
+  paot = { "PAOT_BUILD" => "#{ROOT_DIR}/tmp/pico_aot/build",
+           "PAOT_PRISM" => "#{ROOT_DIR}/components/picoruby-esp32/picoruby/mrbgems/mruby-compiler/lib/prism" }
+
   # The compiler of numeric Ruby methods (lib/gems/mruby-pico-aot,
   # doc/pico_aot): what it accepts and refuses, three existing programs and
   # random methods, each the same in generated C (gcc, ASan, UBSan), CRuby and
   # the host mruby that core_ext:test builds.
   desc "mruby-pico-aot compiler: generated C against CRuby and a host mruby (gcc, no docker)"
   task :test => "core_ext:test" do
-    sh({ "PAOT_BUILD" => "#{ROOT_DIR}/tmp/pico_aot/build",
+    sh({ **paot,
          "PAOT_MRUBY" => "#{ROOT_DIR}/tmp/core_ext/build/bin/mruby",
          "PAOT_MRUBY_SRC" => "#{ROOT_DIR}/tmp/core_ext/src",
          "PAOT_IMAGE" => IMAGE },    # for the boards' machine code: its gcc, and qemu for the S3 (the P4's needs qemu-riscv32-static)
        "ruby lib/gems/mruby-pico-aot/test/run.rb")
     # The files an app requires: the firmware's side of it, with the P4's libmruby
-    sh({ "PAOT_BUILD" => "#{ROOT_DIR}/tmp/pico_aot/build", "FMRB_BUILD_IMAGE" => IMAGE }, "ruby test/pico_aot/run.rb")
+    sh({ **paot, "FMRB_BUILD_IMAGE" => IMAGE }, "ruby test/pico_aot/run.rb")
   end
 
   desc "Machine code for the P4 (CPU=s3: the S3) from an app's marked methods: RB=x.app.rb [OUT=x.paot] [OWN=1: without gcc]"
   task :blob do
-    sh({ "PAOT_BUILD" => "#{ROOT_DIR}/tmp/pico_aot/build", "PAOT_IMAGE" => IMAGE },
+    sh({ **paot, "PAOT_IMAGE" => IMAGE },
        "ruby", "lib/gems/mruby-pico-aot/tools/paotblob", ENV.fetch("RB"), "--cpu", ENV["CPU"] || "p4", *("--own" if ENV["OWN"]), *(ENV["OUT"] ? ["-o", ENV["OUT"]] : []))
   end
 
   desc "Generated FFT against the one written by hand for the M0 probe (gcc)"
   task :speed do
-    sh({ "PAOT_BUILD" => "#{ROOT_DIR}/tmp/pico_aot/build", "PAOT_HAND" => "#{ROOT_DIR}/tools/pico_aot_poc" },
+    sh({ **paot, "PAOT_HAND" => "#{ROOT_DIR}/tools/pico_aot_poc" },
        "ruby lib/gems/mruby-pico-aot/test/run.rb speed")
   end
 end

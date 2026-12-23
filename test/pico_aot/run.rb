@@ -15,8 +15,10 @@ require "zlib"
 
 ROOT = File.expand_path("../..", __dir__)
 GEM = "#{ROOT}/lib/gems/mruby-pico-aot"
+require "#{GEM}/tools/sources"
 WORK = "#{ROOT}/tmp/pico_aot/app"
 PICORUBY = "#{ROOT}/components/picoruby-esp32/picoruby"
+ENV["PAOT_PRISM"] ||= "#{PICORUBY}/mrbgems/mruby-compiler/lib/prism"
 LIB = "#{PICORUBY}/build/esp32p4/lib/libmruby.a"
 QEMU = "qemu-riscv32-static"
 GCC = "riscv32-esp-elf-gcc"
@@ -47,8 +49,8 @@ end
 # ---- the program ------------------------------------------------------------
 
 SOURCES = ["#{ROOT}/main/app/fmrb_app_native.c", "#{ROOT}/components/fmrb_common/include/fmrb_app_native.h", "#{__dir__}/app.c", "#{__dir__}/stub.h",
-           "#{GEM}/test/board_run.c", *Dir["#{GEM}/src/paot_{bind,const,load,verify}.c"], *Dir["#{GEM}/{include,src}/*.h"],
-           *Dir["#{GEM}/compiler/*.[ch]"].reject { |f| f.end_with?("/paot_emit.c") }].freeze
+           "#{GEM}/test/board_run.c", *PaotSources[:bind, :const, *PaotSources::MAKE, :esp32].map { |f| "#{GEM}/#{f}" },
+           *Dir["#{GEM}/{include,src,compiler,backends,ports/esp32}/**/*.h"]].freeze
 EXE = "#{WORK}/app.exe"
 unless File.exist?(EXE) && [*SOURCES, LIB, __FILE__].all? { |f| File.mtime(f) <= File.mtime(EXE) }
   FileUtils.rm_rf(WORK)

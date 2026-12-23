@@ -22,3 +22,6 @@
 [submodule "components/micropython/micropython"]
 	path = components/micropython/micropython
 	url = https://github.com/micropython/micropython.git
+[submodule "lib/gems/mruby-pico-aot"]
+	path = lib/gems/mruby-pico-aot
+	url = https://github.com/family-mruby/mruby-pico-aot.git
