@@ -45,8 +45,12 @@ i.k0{background:var(--ink)}i.k1{background:light-dark(#777,#a5a5a5)}i.k2{backgro
 <p>Family mruby のアプリは mruby の VM で動く。ゲームの当たり判定や信号処理のような繰り返しの計算は、VM の命令の実行が時間の多くを占める。これまでは、該当する部分を Spinel (Ruby を C に変換するコンパイラ) で変換し、ファームに組み込んでいた。この方法は速いが、1 つ足すたびに C の受け皿とビルドの設定が要り、ファームの書き直しも必要になる。</p>
 <p>本方式の目的は、アプリの <code>.rb</code> を端末に置くだけで、計算の部分を機械語にすることである。扱う範囲は数値計算に限り、Ruby 全体の高速化は目的としない。</p>
 <h3>関連する方式</h3>
-<figure><figcaption>表 1. 関連する方式との違い</figcaption><div class="scroll"><table><thead><tr><th>方式</th><th>変換する場所</th><th>対象</th><th>型の決め方</th></tr></thead><tbody><tr><td>Spinel</td><td>PC</td><td>文字列やハッシュを含む、広い範囲の Ruby</td><td>コンパイラの推論</td></tr><tr><td>MicroPython の viper [1]</td><td>端末</td><td>注釈を付けた関数</td><td>注釈</td></tr><tr><td>mruby/c を元にした JIT [2]</td><td>端末</td><td>実行された経路</td><td>実行時に観測</td></tr><tr><td>本方式</td><td>端末</td><td>注釈を付けたメソッド</td><td>注釈</td></tr></tbody></table></div><p class="note">[2] は低消費電力のコプロセッサで Ruby を動かすことを目的としており、本方式とは狙いが異なる。[2] は紹介ページと発表スライドだけを読み、論文の本文は読めていない。</p></figure>
-<p>端末の上で Ruby を機械語にする試みとしては [2] が先にあり、本方式が最初ではない。</p><p><b>関連技術の調査は十分ではない。</b>表 1 は開発の途中で知ったものを挙げただけで、文献を系統立てて探していない。ほかの言語の組み込み向けの事前コンパイルや JIT、型の注釈を使う部分的なコンパイル、mruby 自体の高速化の研究は調べていない。このため、本方式の新しさや、関連技術の中での位置づけについては主張しない。</p></section>
+<figure><figcaption>表 1. 関連する方式との違い</figcaption><div class="scroll"><table><thead><tr><th>方式</th><th>変換する場所</th><th>対象</th><th>型の決め方</th><th>配列の範囲の検査</th></tr></thead><tbody><tr><td>Spinel</td><td>PC</td><td>広い範囲の Ruby</td><td>推論</td><td>あり</td></tr><tr><td>MicroPython の viper [1]</td><td>端末</td><td>選んだ関数</td><td>注釈</td><td>なし</td></tr><tr><td>Espruino の JIT [3]</td><td>端末</td><td>選んだ関数 (JavaScript)</td><td>記載なし</td><td>記載なし</td></tr><tr><td>mruby/c を元にした JIT [2, 4]</td><td>端末</td><td>実行された経路</td><td>実行時に観測</td><td>未確認</td></tr><tr><td>BlueScript [5, 6]</td><td>PC</td><td>TypeScript に似た言語</td><td>注釈と推論、実行時の情報</td><td>未確認</td></tr><tr><td>Java の事前コンパイル [7]</td><td>端末</td><td>アプリ全体</td><td>バイトコードの型</td><td>未確認</td></tr><tr><td>wasmc [8]</td><td>端末</td><td>WebAssembly のモジュール全体</td><td>バイトコードの型</td><td>なし</td></tr><tr><td>本方式</td><td>端末</td><td>選んだメソッド</td><td>注釈</td><td>あり</td></tr></tbody></table></div><p class="note">「記載なし」は読んだ資料に書かれていないこと、「未確認」は資料を全部は読めておらず分からないことを表す。</p></figure>
+<p>マイコンの上で機械語を作ること自体は、新しくない。Java では 2002 年と 2006 年に、メモリの少ない機器向けの JIT が発表されている ([4] の参考文献による)。その後も、8 ビットのマイコンで Java のバイトコードを変換するもの [7]、WebAssembly を変換するもの [8] がある。Ruby でも、ESP32-S3 と ESP32-C6 で動く JIT [2, 4] が先にある。これは低消費電力のコプロセッサで動かすことが目的で、速さを主な目的とはしていない。</p>
+<p>関数を選び、注釈の型を使って変換する点は、viper [1] に最も近い。違いは、viper が整数を 32 ビットで折り返し、ポインタの範囲を検査しないのに対し、本方式は桁あふれと範囲外を例外にする点である。その検査をループの前にまとめる最適化は、Java の実行環境などで以前から使われている手法 [9] で、本方式の考案ではない。</p>
+<p>変換に使うメモリは、本方式のほうが大きい。[8] は ESP32-C3 の上で、10 個の題材を最大 16.8 KB のヒープと 26.6 ms 以下で変換したと報告している。本方式は 110〜610 KB と 31〜221 ms を使う。[8] は最適化済みのバイトコードを受け取って関数を 1 つずつ変換し、小数と 64 ビット整数は扱わない。本方式は Ruby のソースの解析から行うので、条件は同じではない。PSRAM の無い端末では、本方式の今の作りは使えない。</p>
+<p>以上から、本方式を構成する技術の多くは既に知られている。本方式は、それらを mruby の既存のアプリに 1 メソッドずつ使える形に組み合わせたものと位置づける。同じ組み合わせが過去に無いとは確認していない。</p>
+<p><b>調査の範囲。</b>Web 検索で見つかった資料を読んだもので、論文のデータベースを系統立てて調べたものではない。[4] と [8] は本文の関係する部分、[5]・[6] は要旨と一部、[7] は本文の一部を読んだ。[2] は紹介ページと発表スライドだけを読んだ。PC 向けの Ruby の事前コンパイラ (Sorbet Compiler、Konpeito など) もあるが、比較の対象にしていない。</p></section>
 
 <section><h2>2. 方式</h2>
 <h3>2.1 記述の方法</h3>
@@ -126,15 +130,15 @@ end</code></pre>
 <li><b>測定の回数。</b>ゲームの測定は、S3 の raycaster の 2 版を除いて各版 1 回ずつで、最大の値は偶然の影響を受けやすい。遅い回の原因 (GC など) は分けていない。</li>
 <li><b>比較の時点。</b>mruby、Spinel、自作の値に、異なる段階のファームで測ったものが混ざる。</li>
 <li><b>精度。</b>小数の比較は倍精度の mruby と単精度の機械語の間のもので、同じ精度での比較ではない。</li>
-<li><b>関連技術。</b>調査が十分でないため、既存の方式との性能の比較は Spinel の 2 題材だけである。viper や JIT とは比べていない。</li><li><b>端末の数。</b>P4、S3 とも 1 台で測った。</li></ul>
+<li><b>関連技術。</b>性能を同じ条件で比べた既存の方式は Spinel だけで、題材は 2 つである。表 1 のほかの方式とは比べておらず、速さの優劣は分からない。調査は系統立ったものではない (1 章)。</li><li><b>端末の数。</b>P4、S3 とも 1 台で測った。</li></ul>
 <p>理由が分かっていない現象は次のとおり。</p>
 <ul><li>FFT で約 1.5 ms の回がまれに出る。GCC の版でも起きた。</li><li>レイキャストで、GCC の機械語が自作より約 3 倍遅い。</li><li>S3 で、mruby の FFT が 107 ms の回と 124 ms の回がある。アプリのメモリの設定が違う。</li><li>S3 の制御の計算が、11.6 µs と 16 µs のどちらかになる。</li><li>FFT の変換時間が、回によって 40〜77 ms と変わる。</li><li>FFT のアプリの起動と終了 1 回ごとに、内蔵 RAM の空きが平均約 65 バイト減る。機械語を使わない設定でも同じように減る。</li></ul></section>
 
 <section><h2>7. 今後の作業</h2>
-<ol><li>関連技術を調べ直し、本方式の位置づけを書き直す。</li><li>ESP32-S3 で、実行中と変換中の強制終了を端末で確認する。</li><li>倒立振子の制御に使う。</li><li>数値を持つほかのオブジェクトの読み書きと、描画をまとめて呼ぶ方法を検討する。</li><li>独立したリポジトリに分ける。</li></ol>
+<ol><li>同じ題材を MicroPython の viper で動かし、速さを比べる。</li><li>変換に使うメモリを減らす。</li><li>ESP32-S3 で、実行中と変換中の強制終了を端末で確認する。</li><li>倒立振子の制御に使う。</li><li>数値を持つほかのオブジェクトの読み書きと、描画をまとめて呼ぶ方法を検討する。</li><li>独立したリポジトリに分ける。</li></ol>
 <p>現在は既定で無効にしており、リリースには含めていない。</p></section>
 
-<section><h2>参考</h2><ol class="ref"><li>MicroPython, “Maximising MicroPython speed: The Viper code emitter”.</li><li>Suzuki, Watanabe, Moriguchi, “Co-operative JIT Compilation for Resource-Constrained Low-Power Coprocessors”, MPLR 2025. doi:10.1145/3759426.3760980</li></ol></section>
+<section><h2>参考</h2><ol class="ref"><li>MicroPython, “Maximising MicroPython speed: The Viper code emitter”.</li><li>Suzuki, Watanabe, Moriguchi, “Co-operative JIT Compilation for Resource-Constrained Low-Power Coprocessors”, MPLR 2025. doi:10.1145/3759426.3760980</li><li>Espruino, “JIT Compiler”.</li><li>Suzuki, Watanabe, Moriguchi, “mruby on Resource-Constrained Low-Power Coprocessors of Embedded Devices”, MPLR 2024. doi:10.1145/3679007.3685064</li><li>Mochizuki, Yamazaki, Chiba, “Interactive Programming for Microcontrollers by Offloading Dynamic Incremental Compilation”, MPLR 2024. doi:10.1145/3679007.3685062</li><li>Mochizuki, Yamazaki, Chiba, “BlueScript: A Disaggregated Virtual Machine for Microcontrollers”, The Art, Science, and Engineering of Programming, 2025. doi:10.22152/programming-journal.org/2025/10/21</li><li>Reijers, Shih, “Improved Ahead-of-Time Compilation of Stack-Based JVM Bytecode on Resource-Constrained Devices”. arXiv:1712.05590</li><li>Orlandello, “An Ahead-of-Time and On-Device WebAssembly Compiler for Resource Constrained Devices”, Università di Bologna, 修士論文, 2026.</li><li>Würthinger, Wimmer, Mössenböck, “Array Bounds Check Elimination for the Java HotSpot Client Compiler”, 2007 (要旨のみ).</li></ol></section>
 
 <section id="asm"><h2>付録 A. 生成された RISC-V の命令の例</h2>
 <p>自作の生成部の出力を、処理ごとに区切って説明する。左端は命令の位置 (16 進数)。飛び先は名前に、シフトの量は 10 進数に書き直した。この例の速さは測っていない。</p>
