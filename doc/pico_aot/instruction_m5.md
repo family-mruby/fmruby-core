@@ -1,6 +1,6 @@
 # mruby-pico-aot 独立したリポジトリにする 指示書
 
-> 状態: 進行中 | 更新: 2026-12-23 | gem を MIT の独立したリポジトリに切り出し、fmruby-core は submodule で参照する
+> 状態: 完了 | 更新: 2026-12-23 | gem を MIT の独立したリポジトリに切り出し、fmruby-core は submodule で参照する
 
 ## 目的
 
