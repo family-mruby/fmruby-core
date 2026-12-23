@@ -431,11 +431,13 @@ FMRB_OTHER_LANGS = (ENV["FMRB_OTHER_LANGS"] || "1") != "0"
 FMRB_DESKTOP = (ENV["FMRB_DESKTOP"] || "1") != "0"
 FMRB_APPSTORE = (ENV["FMRB_APPSTORE"] || "1") != "0"
 
-# Machine code for an app's marked methods, read from <name>.paot beside the
-# app (doc/pico_aot). An experiment, and it runs code from outside the
-# firmware: off unless FMRB_PICO_AOT=1, on the P4 only. Read by CMake when it
-# configures (main/CMakeLists.txt, components/picoruby-esp32/CMakeLists.txt).
-FMRB_PICO_AOT = ENV["FMRB_PICO_AOT"] == "1"
+# Machine code for an app's marked methods, made on the board when the app
+# starts (doc/pico_aot). An experiment: off unless FMRB_PICO_AOT=1, on the P4
+# only. FMRB_PICO_AOT=2 is for working on it: <name>.paot beside the app, made
+# on the PC, is then used where there is one, which runs code from outside the
+# firmware. Read by CMake when it configures (main/CMakeLists.txt,
+# components/picoruby-esp32/CMakeLists.txt).
+FMRB_PICO_AOT = %w[1 2].include?(ENV["FMRB_PICO_AOT"]) ? ENV["FMRB_PICO_AOT"] : "0"
 
 ESP_IDF_VERSION = ENV.fetch("ESP_IDF_VERSION", "v5.5.4")
 # Pin the build container to the IDF version tag above -- never :latest. Two
@@ -485,7 +487,7 @@ ENGINE_ENV_OPTS = [
   "-e FMRB_OTHER_LANGS=#{FMRB_OTHER_LANGS ? 1 : 0}",
   "-e FMRB_DESKTOP=#{FMRB_DESKTOP ? 1 : 0}",
   "-e FMRB_APPSTORE=#{FMRB_APPSTORE ? 1 : 0}",
-  "-e FMRB_PICO_AOT=#{FMRB_PICO_AOT ? 1 : 0}",
+  "-e FMRB_PICO_AOT=#{FMRB_PICO_AOT}",
   # Measurement build: MRB_GC_PROFILE adds the GC pause histograms to GC.stat
   # (doc/midi/report/p6.md). It grows mrb_gc, hence mrb_state, so the rake side
   # (lib/upstream/family_mruby_*.rb) and the CMake side

@@ -472,6 +472,11 @@ static int execute_mruby_script(fmrb_app_task_context_t* ctx,
         }
         need_free_script = true;
 
+#ifdef FMRB_PICO_AOT
+        // Before mruby's compiler takes anything, so that only one of the two
+        // holds a parsed file at a time
+        fmrb_app_native_make(ctx, script_buffer, script_size);
+#endif
         mrc_ccontext *cc = mrc_ccontext_new(ctx->mrb);
         if (!cc) {
             FMRB_LOGE(TAG, "[%s] Failed to create compile context", ctx->app_name);
@@ -489,9 +494,6 @@ static int execute_mruby_script(fmrb_app_task_context_t* ctx,
         }
 #ifdef FMRB_HAVE_CHECKPOINT
         fmrb_app_checkpoint_add_source(ctx, script_buffer, script_size);
-#endif
-#ifdef FMRB_PICO_AOT
-        fmrb_app_native_note_source(ctx, script_buffer, script_size);
 #endif
         // The file as written goes to the checkpoint (shown, not run); the
         // start call goes after it (load_script_file left room for it).
@@ -899,6 +901,9 @@ static int execute_native_function(fmrb_app_task_context_t* ctx, void* load_data
  * of any C call, and this runs in the killer's task.
  */
 void destroy_vm(fmrb_app_task_context_t* ctx, bool forced) {
+#ifdef FMRB_PICO_AOT
+    fmrb_app_native_release(ctx);
+#endif
     switch (ctx->vm_type) {
         case FMRB_VM_TYPE_MRUBY:
             if (ctx->mrb) {

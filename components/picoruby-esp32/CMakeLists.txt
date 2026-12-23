@@ -309,7 +309,7 @@ fmrb_add_mruby_abi_defines()
 
 # Machine code for apps (doc/pico_aot): FmrbApp#_init (picoruby-fmrb-app) has
 # the call, main/ the rest.
-if(IDF_TARGET STREQUAL "esp32p4" AND "$ENV{FMRB_PICO_AOT}" STREQUAL "1")
+if(IDF_TARGET STREQUAL "esp32p4" AND "$ENV{FMRB_PICO_AOT}" MATCHES "^[12]$")
   target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_PICO_AOT)
 endif()
 

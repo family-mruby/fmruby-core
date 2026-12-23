@@ -461,6 +461,7 @@ static void used_karrays(paot_unit *u)
 static paot_status run(paot_comp *c, pm_parser_t *parser)
 {
     const pm_node_t *root = pm_parse(parser);
+    if (c->parsed) c->parsed(c->parsed_ud);
     c->lines = pm_parser_line_offsets(parser);
     if (pm_parser_errors_size(parser) > 0) {
         for (const pm_diagnostic_t *d = pm_parser_errors_first(parser); d; d = pm_diagnostic_next(d)) {
@@ -496,7 +497,8 @@ static paot_status guarded(paot_comp *c, pm_parser_t *parser)
     return run(c, parser);
 }
 
-paot_status paot_compile(const paot_alloc *a, const uint8_t *src, size_t len, unsigned flags, paot_unit **out)
+paot_status paot_compile_watched(const paot_alloc *a, const uint8_t *src, size_t len, unsigned flags,
+                                 void (*parsed)(void *ud), void *ud, paot_unit **out)
 {
     *out = NULL;
     paot_unit *u = a->fn(a->ud, NULL, sizeof *u);
@@ -513,6 +515,8 @@ paot_status paot_compile(const paot_alloc *a, const uint8_t *src, size_t len, un
     c->src = src;
     c->len = len;
     c->flags = flags;
+    c->parsed = parsed;
+    c->parsed_ud = ud;
     pm_arena_t *arena = pm_arena_new();
     pm_parser_t *parser = pm_parser_new(arena, src, len, NULL);
     c->parser = parser;
@@ -523,6 +527,11 @@ paot_status paot_compile(const paot_alloc *a, const uint8_t *src, size_t len, un
     if (s == PAOT_C_NOMEM) paot_unit_free(u);
     else *out = u;
     return s;
+}
+
+paot_status paot_compile(const paot_alloc *a, const uint8_t *src, size_t len, unsigned flags, paot_unit **out)
+{
+    return paot_compile_watched(a, src, len, flags, NULL, NULL, out);
 }
 
 int32_t paot_unit_methods(const paot_unit *u) { return u->nfuncs; }

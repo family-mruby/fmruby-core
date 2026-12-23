@@ -13,6 +13,8 @@ def layout
   own = Dir["#{gem}/{compiler,include,src,tools}/*"].select { |f| File.file?(f) }
   used = own.flat_map { |f| File.readlines(f).grep(/^\s*#\s*include/).map { |l| "#{File.basename(f)}: #{l.strip}" } }
   check(used.none? { |l| l =~ /fmrb|esp_|freertos/i }, "no header of Family mruby or ESP-IDF", used.grep(/fmrb|esp_|freertos/i).join("\n"))
+  named = (own + Dir["#{gem}/{mrbgem.rake,test/**/*}"].select { |f| File.file?(f) } - [__FILE__]).select { |f| File.read(f) =~ /fmrb_|FMRB_|esp_cache|heap_caps/ }
+  check(named.empty?, "no name of Family mruby's or ESP-IDF's functions in the gem", named.join("\n"))
   bind = Dir["#{gem}/src/*"] + ["#{gem}/include/paot_bind.h"]
   mruby = used.grep(/mruby/).reject { |l| bind.any? { |f| l.start_with?("#{File.basename(f)}:") } }
   check(mruby.empty?, "no header of mruby outside the binding and the tests", mruby.join("\n"))
@@ -24,7 +26,7 @@ def layout
   # No allocation, output or other libc surprise in the compiler
   objs = PaotBuild.sources.map { |s| "#{PaotBuild::DIR}/obj/#{File.basename(s)}.o" }
   outside = objs.flat_map { |o| Harness.sh("nm", "-u", o).scan(/U (\S+)/).flatten }.uniq
-  allowed = /\A(pm_\w+|paot_\w+|pg_\w+|mem(cpy|set|cmp|move)|str(len|cmp|chr|cspn)|_?setjmp|longjmp|__stack_chk_fail|_GLOBAL_OFFSET_TABLE_|__longjmp_chk|fmodf?|sqrtf?)\z/
+  allowed = /\A(pm_\w+|paot_\w+|pg_\w+|mem(cpy|set|cmp|move|chr)|str(len|cmp|chr|cspn)|_?setjmp|longjmp|__stack_chk_fail|_GLOBAL_OFFSET_TABLE_|__longjmp_chk|fmodf?|sqrtf?)\z/
   check(outside.all? { |s| s =~ allowed }, "the compiler calls only Prism and string functions", outside.reject { |s| s =~ allowed }.join(" "))
   data = objs.flat_map { |o| Harness.sh("objdump", "-t", o).lines.grep(/ O (\.data|\.bss|\.data\.rel|\*COM\*)\s/) }
   check(data.empty?, "the compiler has no variables of its own", data.join)

@@ -74,6 +74,8 @@ typedef struct {
     jmp_buf refuse;
     paot_chunk *work;            /* what paot_new gives while `working`: freed by paot_work_done */
     bool working;
+    void (*parsed)(void *ud);
+    void *parsed_ud;
     const char *why;
     int32_t why_line;
     PAOT_VEC(paot_comment) comments;

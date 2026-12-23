@@ -2,6 +2,7 @@
 // kill, reap, stop, suspend, resume and the full-collection requests.
 
 #include "fmrb_app_internal.h"
+#include "fmrb_app_native.h"
 
 static const char *TAG = "fmrb_app";
 
@@ -996,6 +997,10 @@ bool fmrb_app_kill(int32_t id) {
         const bool registry_taken = fmrb_msg_registry_lock();
 #ifndef FMRB_NO_OTHER_LANGS
         const bool mp_taken = fmrb_mp_lock();
+#endif
+#ifdef FMRB_PICO_AOT
+        // Not a lock: a flag that the compile of machine code looks at
+        fmrb_app_native_hold(ctx);
 #endif
         fmrb_task_delete(task);
 #ifndef FMRB_NO_OTHER_LANGS

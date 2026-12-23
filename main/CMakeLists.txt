@@ -528,21 +528,31 @@ else()
     list(APPEND COMPONENT_SRCS "boot/sim_log_guard.c")
 endif()
 
-# Machine code for an app's marked methods (doc/pico_aot), the P4 only and
-# only when asked for: it runs code from outside the firmware. The gem's
-# binding is compiled here and not into libmruby, so that a build without it
-# is the same as before.
-set(FMRB_PICO_AOT OFF)
-if(IDF_TARGET STREQUAL "esp32p4" AND "$ENV{FMRB_PICO_AOT}" STREQUAL "1")
-    set(FMRB_PICO_AOT ON)
+# Machine code for an app's marked methods (doc/pico_aot), made here when the
+# app starts; the P4 only and only when asked for. The gem is compiled here
+# and not into libmruby, so that a build without it is the same as before.
+# FMRB_PICO_AOT=2, for working on it, also takes <name>.paot files, which is
+# code from outside the firmware.
+set(FMRB_PICO_AOT 0)
+if(IDF_TARGET STREQUAL "esp32p4" AND "$ENV{FMRB_PICO_AOT}" MATCHES "^[12]$")
+    set(FMRB_PICO_AOT $ENV{FMRB_PICO_AOT})
     set(PAOT_DIR ${CMAKE_CURRENT_LIST_DIR}/../lib/gems/mruby-pico-aot)
+    # All of the compiler but paot_emit.c, which writes C for the PC
+    set(PAOT_COMPILER_SRCS)
+    foreach(name alloc expr front image lower make opt range rv32 rv32_float rv32_int rv32_reg share util)
+        list(APPEND PAOT_COMPILER_SRCS "${PAOT_DIR}/compiler/paot_${name}.c")
+    endforeach()
     list(APPEND COMPONENT_SRCS
         "app/fmrb_app_native.c"
         "${PAOT_DIR}/src/paot_bind.c"
-        "${PAOT_DIR}/src/paot_blob.c"
-        "${PAOT_DIR}/src/paot_verify.c")
+        "${PAOT_DIR}/src/paot_load.c"
+        "${PAOT_DIR}/src/paot_verify.c"
+        ${PAOT_COMPILER_SRCS})
+    if(FMRB_PICO_AOT EQUAL 2)
+        list(APPEND COMPONENT_SRCS "${PAOT_DIR}/src/paot_blob.c")
+    endif()
     list(APPEND COMPONENT_REQUIRES esp_mm)
-    message(STATUS "FMRB_PICO_AOT=1: apps may bring machine code (.paot)")
+    message(STATUS "FMRB_PICO_AOT=${FMRB_PICO_AOT}: marked methods of apps become machine code")
 endif()
 
 # The board half of the local display: one implementation of the board
@@ -677,8 +687,11 @@ if(IDF_TARGET STREQUAL "linux")
 endif()
 
 if(FMRB_PICO_AOT)
-    target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_PICO_AOT)
-    target_include_directories(${COMPONENT_LIB} PRIVATE ${PAOT_DIR}/include)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_PICO_AOT=${FMRB_PICO_AOT})
+    target_include_directories(${COMPONENT_LIB} PRIVATE ${PAOT_DIR}/include ${PAOT_DIR}/compiler)
+    # Small rather than fast, and Prism's headers (its generated ones come with
+    # picoruby-esp32's public include directories)
+    set_source_files_properties(${PAOT_COMPILER_SRCS} PROPERTIES COMPILE_OPTIONS "-Os")
 endif()
 
 # Flash-write flicker probe: hook the flash cache-off window, the flash

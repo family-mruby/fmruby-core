@@ -1,6 +1,7 @@
-// Machine code for an app's marked methods (doc/pico_aot): <name>.paot beside
-// <name>.app.rb, made on the PC by lib/gems/mruby-pico-aot/tools/paotblob.
-// Only in a P4 build made with FMRB_PICO_AOT=1.
+// Machine code for an app's marked methods ("# @native", doc/pico_aot), made on
+// the board each time the app starts. Only in a P4 build made with
+// FMRB_PICO_AOT=1; with 2, a <name>.paot beside <name>.app.rb, made on the PC
+// by lib/gems/mruby-pico-aot/tools/paotblob, is used instead when it is there.
 #pragma once
 
 #ifdef FMRB_PICO_AOT
@@ -9,12 +10,22 @@
 #include <mruby.h>
 #include "fmrb_app.h"
 
-// The app's file as it is about to be compiled: a .paot made from other text
-// is not used.
-void fmrb_app_native_note_source(fmrb_app_task_context_t *ctx, const char *src, size_t len);
+// The app's file as written, before mruby compiles it. Makes the machine code
+// when there is a mark in it, on the shared compile stack, and says in the log
+// what it made and what stays Ruby. Whatever goes wrong, the app runs in Ruby.
+void fmrb_app_native_make(fmrb_app_task_context_t *ctx, const char *src, size_t len);
 
 // The file's classes exist (FmrbApp#_init, the app's first instance): put the
-// machine code in, when there is some for this very file.
+// machine code in.
 void fmrb_app_native_attach(fmrb_app_task_context_t *ctx, mrb_state *mrb);
+
+// The app ends: what was made and never put in, and what a compile cut short
+// by fmrb_app_kill held, goes back.
+void fmrb_app_native_release(fmrb_app_task_context_t *ctx);
+
+// fmrb_app_kill, right before it deletes the app's task: returns when the task
+// is not in the middle of taking or giving back memory, and keeps it from
+// starting to. fmrb_app_native_release afterwards.
+void fmrb_app_native_hold(fmrb_app_task_context_t *ctx);
 
 #endif

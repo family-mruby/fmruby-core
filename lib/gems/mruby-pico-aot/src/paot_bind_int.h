@@ -54,6 +54,10 @@ struct paot_state {
 /* The code block, if any, is given to the state even when this raises. */
 int paot_attach_code(mrb_state *mrb, const paot_unit_desc *unit, const paot_port *port, void *code);
 
+/* The relocations with the image after them, as in a compiled file; not looked at */
+paot_blob_error paot_load_code(mrb_state *mrb, const void *relocs, uint32_t nrelocs,
+                               uint32_t image_size, uint32_t unit, const paot_port *port, int *replaced);
+
 /* Is b's method what a call finds now? */
 bool paot_is_in(mrb_state *mrb, const paot_bound *b);
 void paot_put_method(mrb_state *mrb, const paot_bound *b, bool native);

@@ -17,7 +17,7 @@ typedef struct {
      * by verifying. May be NULL. */
     void (*log)(const char *line);
     int64_t (*now_us)(void);     /* for the times of PicoAOT.stats; may be NULL */
-    /* For paot_load_blob only: the code gets whole lines of code_align bytes
+    /* For paot_load_blob and paot_load_made: the code gets whole lines of code_align bytes
      * (a power of two up to 4096), and code_ready makes them fit to run. */
     uint32_t code_align;
     bool (*code_ready)(void *code, size_t size);
@@ -74,5 +74,9 @@ paot_blob_error paot_load_blob(mrb_state *mrb, const void *blob, size_t size,
                                uint64_t source_hash, uint32_t source_size,
                                const paot_port *port, int *replaced);
 const char *paot_blob_error_text(paot_blob_error e);
+
+/* The same for code this program has just made (paot_make): head is
+ * paot_made's. Only NOMEM and CODE can come back. May raise. */
+paot_blob_error paot_load_made(mrb_state *mrb, const uint32_t *head, const paot_port *port, int *replaced);
 
 #endif

@@ -1,0 +1,128 @@
+# paot_make, what the board calls: the same bytes as the PC's paotc makes,
+# within the stack it has there, and nothing left when it is cut short.
+module Make
+  DIR = "#{Harness::WORK}/make"
+  # As libmruby of the P4 is built (its build config and mruby-compiler's rake)
+  PRISM = "-DPRISM_XALLOCATOR -DPRISM_BUILD_MINIMAL -DPRISM_DEPTH_MAXIMUM=256 -DPM_ARENA_INITIAL_SIZE=2048 " \
+          "-DPM_CONSTANT_POOL_MIN_CAPACITY=128 -DNDEBUG".freeze
+  STACK = 32 * 1024                    # what a compile gets there
+  LEFT = 4 * 1024
+
+  module_function
+
+  def prism_sources
+    gen = "#{PaotBuild::DIR}/prism/src"
+    names = Dir["#{PaotBuild::PRISM}/src/*.c"].map { |f| File.basename(f) } | Dir["#{gen}/*.c"].map { |f| File.basename(f) }
+    names.map { |n| File.exist?("#{gen}/#{n}") ? "#{gen}/#{n}" : "#{PaotBuild::PRISM}/src/#{n}" }
+  end
+
+  def compiler_sources = PaotBuild.sources.reject { |f| f.end_with?("/paot_emit.c") }
+
+  def fresh?(out, ins) = File.exist?(out) && ins.all? { |i| File.mtime(i) <= File.mtime(out) }
+
+  def inputs = [*Dir["#{Harness::GEM}/{compiler,include}/*.[ch]"], "#{__dir__}/make.c", "#{__dir__}/rv32_run.c", *Dir["#{__dir__}/make/*"], __FILE__]
+
+  def host
+    exe = "#{DIR}/host.exe"
+    return exe if fresh?(exe, inputs)
+    FileUtils.mkdir_p("#{DIR}/host")
+    san = %w[-g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all]
+    jobs = prism_sources.map { |c| [c, ["-w", *PRISM.split]] } + [*compiler_sources, "#{__dir__}/make.c"].map { |c| [c, PaotBuild::WARN] }
+    jobs = jobs.map do |c, flags|
+      o = "#{DIR}/host/#{File.basename(c)}.o"
+      [o, inputs, [PaotBuild::CC, "-std=gnu11", *san, *flags, "-I#{__dir__}/make", *PaotBuild.includes, "-c", c, "-o", o]]
+    end
+    PaotBuild.make(jobs)
+    Harness.sh(PaotBuild::CC, *san, *jobs.map(&:first), "-lm", "-lpthread", "-o", exe)
+    exe
+  end
+
+  # The compiler and Prism as the firmware has them
+  def p4
+    exe = "#{Rv32::RUN}/make.exe"
+    return exe if fresh?(exe, inputs)
+    dir = "#{Rv32::RUN}/make"
+    FileUtils.rm_rf(dir)
+    %w[prism own inc].each { |d| FileUtils.mkdir_p("#{dir}/#{d}") }
+    PaotBuild.includes.reverse_each { |i| FileUtils.cp_r("#{i[2..]}/.", "#{dir}/inc") }
+    FileUtils.cp("#{__dir__}/make/prism_xallocator.h", "#{dir}/inc")
+    FileUtils.cp(prism_sources, "#{dir}/prism")
+    FileUtils.cp([*compiler_sources, "#{__dir__}/make.c"], "#{dir}/own")
+    FileUtils.cp("#{__dir__}/rv32_run.c", dir)
+    gcc = "riscv32-esp-elf-gcc #{Rv32::FLAGS} -std=gnu11 -Os -Iinc"
+    Rv32.tools(<<~SH)
+      cd make
+      ls prism/*.c | xargs -P 8 -I{} #{gcc} -w #{PRISM} -c {} -o {}.o
+      ls own/*.c | xargs -P 8 -I{} #{gcc} -Wall -Wextra -c {} -o {}.o
+      #{gcc} -Wno-prio-ctor-dtor -nostartfiles -static -Wl,-e,_start rv32_run.c prism/*.o own/*.o -lm -o ../make.exe
+    SH
+    exe
+  end
+
+  def show(*cmd)
+    out, st = Open3.capture2e("timeout", "100", *cmd, "show")
+    [out, st, [out.scan(/^image (\h+)$/).join].pack("H*")]
+  end
+
+  # What paotc writes for the same file
+  def paotc(rb)
+    img = "#{DIR}/paotc.img"
+    _, st = Open3.capture2e(PaotBuild.paotc, rb, "--rv32", "-o", img)
+    [0, 1].include?(st.exitstatus) ? File.binread(img) : ""
+  end
+
+  def text(name, source) = "#{DIR}/#{name}.rb".tap { |f| File.write(f, source) }
+
+  # Long chains are deep for the compiler (its limit is 100 nodes) but not for
+  # Prism, which takes about 1.6 KB of stack for each nesting of parentheses:
+  # it is mruby's compile that sets how many of those an app may have.
+  def deep(name, expr)
+    text(name, "class X\n  # @native\n  #: (int32) -> int32\n  def m(a)\n    #{expr}\n  end\nend\n")
+  end
+
+  def odd
+    {
+      "syntax" => ["class X\n  # @native\n  #: () -> void\n  def m(\n", 1, 0],
+      "refused" => ["class X\n  # @native\n  #: () -> int32\n  def m\n    puts 1\n    1\n  end\nend\n", 0, 0],
+      "none" => ["class X\n  def m = \"@native\"\nend\n", 0, 0],
+      "empty" => ["", 0, 0]
+    }
+  end
+end
+
+def make
+  FileUtils.mkdir_p(Make::DIR)
+  exe = Make.host
+  files = Dir["#{__dir__}/subjects/*.rb"].sort + ENV["PAOT_MORE"].to_s.split(":")
+  files.each do |rb|
+    name = File.basename(rb)
+    want = Make.paotc(rb)
+    out, st, image = Make.show(exe, rb)
+    check(st.success? && image == want && want.size > 100, "make: #{name}, the same as paotc's", out[0, 600])
+    step = File.size(rb) > 20_000 ? "37" : "1"
+    out, st = Open3.capture2e("timeout", "110", exe, rb, "each", step)
+    check(st.success?, "make: #{name}, cut short anywhere", "#{st}\n#{out}")
+    puts "make: #{name}: #{out.strip}"
+  end
+  Make.odd.each do |name, (source, status, methods)|
+    out, st = Make.show(exe, Make.text(name, source))
+    check(st.success? && out.include?("status #{status}, #{methods} methods") && !out.include?("image"), "make: #{name}", out)
+  end
+  out, st = Open3.capture2e("timeout", "60", exe, files.first, "take")
+  check(st.success?, "make: the pool taken by another task", "#{st}\n#{out}")
+
+  return puts("make: not with the P4's build of it") unless Rv32.ready?
+  p4 = Make.p4
+  deep = [Make.deep("chain90", "a#{" + a" * 90}"), Make.deep("chain300", "a#{" + a" * 300}"), Make.deep("parens14", "#{"(a + " * 14}1#{")" * 14}")]
+  worst = 0
+  (files + deep).each do |rb|
+    out, st, image = Make.show(Rv32::QEMU, p4, rb)
+    name = File.basename(rb)
+    check(st.success? && image == (out.include?(", 0 methods") ? "" : Make.paotc(rb)), "make: #{name} by the P4's build, the same as paotc's", out[0, 600])
+    stack = out[/stack (\d+)/, 1].to_i
+    worst = [worst, stack].max
+    check(stack <= Make::STACK - Make::LEFT, "make: #{name} within the stack", "#{stack} bytes")
+    puts "make: #{name}: P4's build: #{image.bytesize} bytes, the same; #{out[/peak.*/]}"
+  end
+  puts "make: the deepest stack is #{worst} bytes of #{Make::STACK}"
+end

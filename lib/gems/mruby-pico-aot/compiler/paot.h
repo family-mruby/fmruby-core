@@ -2,7 +2,7 @@
  * mruby-pico-aot: the compiler, as a library.
  *
  * Ruby source in, a unit of checked methods in IR out; then a backend. The
- * same code runs as the PC command and (later) on the board, so:
+ * same code runs as the PC command and on the board, so:
  *  - all memory comes from paot_alloc and goes back with paot_unit_free
  *    (Prism's own comes from Prism's allocator hooks),
  *  - the tree is walked to a fixed depth (PAOT_MAX_DEPTH nodes), a deeper
@@ -42,6 +42,9 @@ enum {
 };
 
 paot_status paot_compile(const paot_alloc *a, const uint8_t *src, size_t len, unsigned flags, paot_unit **out);
+/* The same; parsed(ud) is called when Prism has read the file */
+paot_status paot_compile_watched(const paot_alloc *a, const uint8_t *src, size_t len, unsigned flags,
+                                 void (*parsed)(void *ud), void *ud, paot_unit **out);
 
 /* Methods that were compiled */
 int32_t paot_unit_methods(const paot_unit *u);
