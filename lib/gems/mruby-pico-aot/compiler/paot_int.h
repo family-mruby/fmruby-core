@@ -33,8 +33,15 @@ typedef struct {
     uint8_t claimed;
 } paot_comment;
 
+/* A class body: what `cls` is in, for the lookup of constants */
 typedef struct {
     int32_t cls;
+    int32_t outer;               /* -1: none */
+} paot_scope;
+
+typedef struct {
+    int32_t cls;
+    int32_t scope;
     const char *name;
     const pm_node_t *value;      /* NULL: defined more than once */
     int32_t karray;              /* -1 until used as an array */
@@ -56,6 +63,7 @@ typedef struct {
     const char *name;
     const char *full;
     int32_t cls;
+    int32_t scope;
     int32_t line;
     int32_t type_comment;
     int32_t func;                /* index into unit->funcs when MS_DONE */
@@ -76,10 +84,13 @@ typedef struct {
     bool working;
     void (*parsed)(void *ud);
     void *parsed_ud;
+    const paot_consts *outside;
     const char *why;
     int32_t why_line;
     PAOT_VEC(paot_comment) comments;
+    PAOT_VEC(paot_scope) scopes;
     PAOT_VEC(paot_kdef) consts;
+    PAOT_VEC(int32_t) shared;    /* karrays that came from outside */
     PAOT_VEC(paot_ivdef) ivars;
     PAOT_VEC(paot_mdef) methods;
 } paot_comp;
@@ -125,11 +136,13 @@ void paot_sort_notes(paot_unit *u);
 int paot_parse_type(const char *s, size_t n);
 
 /* ---- constants (paot_front.c) ---- */
-typedef struct { bool is_float; int64_t i; double f; } paot_kval;
 paot_kdef *paot_find_const(paot_comp *c, int32_t cls, const char *name);
 bool paot_const_is_array(const paot_kdef *k);
-void paot_const_number(paot_comp *c, int32_t cls, const pm_node_t *n, int depth, paot_kval *out);
+void paot_const_number(paot_comp *c, int32_t scope, const pm_node_t *n, int depth, paot_number *out);
 int32_t paot_const_array(paot_comp *c, paot_kdef *k, int32_t line);
+/* The same for a constant this file does not have in the class: n is its name
+ * or its path. True: a number; false: *karray. Refuses what is neither. */
+bool paot_const_outside(paot_comp *c, int32_t scope, const pm_node_t *n, int32_t line, paot_number *out, int32_t *karray);
 bool paot_int_literal(const pm_integer_t *v, int64_t *out);
 
 /* ---- a method (paot_lower.c) ---- */

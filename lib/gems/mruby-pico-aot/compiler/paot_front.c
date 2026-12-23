@@ -82,12 +82,14 @@ static void read_ivars(paot_comp *c, int32_t cls, const pm_node_t *whole)
     }
 }
 
-static void add_method(paot_comp *c, int32_t cls, const pm_def_node_t *def)
+static void add_method(paot_comp *c, int32_t scope, const pm_def_node_t *def)
 {
+    int32_t cls = c->scopes.v[scope].cls;
     paot_mdef m;
     memset(&m, 0, sizeof m);
     m.def = def;
     m.cls = cls;
+    m.scope = scope;
     m.name = paot_id(c, def->name);
     m.full = paot_fmt(c, "%s#%s", c->u->classes.v[cls].name, m.name);
     m.line = paot_line(c, &def->base);
@@ -106,8 +108,9 @@ static void add_method(paot_comp *c, int32_t cls, const pm_def_node_t *def)
     *PUSH(c, c->methods) = m;
 }
 
-static void add_const(paot_comp *c, int32_t cls, const pm_constant_write_node_t *w)
+static void add_const(paot_comp *c, int32_t scope, const pm_constant_write_node_t *w)
 {
+    int32_t cls = c->scopes.v[scope].cls;
     const char *name = paot_id(c, w->name);
     paot_kdef *k = paot_find_const(c, cls, name);
     if (k) {
@@ -116,24 +119,29 @@ static void add_const(paot_comp *c, int32_t cls, const pm_constant_write_node_t 
     }
     k = PUSH(c, c->consts);
     k->cls = cls;
+    k->scope = scope;
     k->name = name;
     k->value = w->value;
     k->karray = -1;
 }
 
-static void read_body(paot_comp *c, int32_t cls, const pm_node_t *body, int depth);
+static void read_body(paot_comp *c, int32_t scope, const pm_node_t *body, int depth);
 
-static void read_class(paot_comp *c, int32_t outer, const pm_node_t *whole, const pm_node_t *path,
+static void read_class(paot_comp *c, int32_t scope, const pm_node_t *whole, const pm_node_t *path,
                        const pm_node_t *body, int depth)
 {
     const char *name = paot_dup(c, c->src + path->location.start, path->location.length);
+    int32_t outer = c->scopes.v[scope].cls;
     if (outer != 0) name = paot_fmt(c, "%s::%s", c->u->classes.v[outer].name, name);
     int32_t cls = class_named(c, name);
-    read_body(c, cls, body, depth + 1);      /* inner classes take their comments first */
+    paot_scope *s = PUSH(c, c->scopes);
+    s->cls = cls;
+    s->outer = outer != 0 ? scope : -1;
+    read_body(c, c->scopes.n - 1, body, depth + 1);      /* inner classes take their comments first */
     read_ivars(c, cls, whole);
 }
 
-static void read_body(paot_comp *c, int32_t cls, const pm_node_t *body, int depth)
+static void read_body(paot_comp *c, int32_t scope, const pm_node_t *body, int depth)
 {
     if (!body || !PM_NODE_TYPE_P(body, PM_STATEMENTS_NODE) || depth > PAOT_MAX_NESTING) return;
     const pm_node_list_t *l = &((const pm_statements_node_t *)body)->body;
@@ -142,19 +150,19 @@ static void read_body(paot_comp *c, int32_t cls, const pm_node_t *body, int dept
         switch (PM_NODE_TYPE(n)) {
         case PM_CLASS_NODE: {
             const pm_class_node_t *k = (const pm_class_node_t *)n;
-            read_class(c, cls, n, k->constant_path, k->body, depth);
+            read_class(c, scope, n, k->constant_path, k->body, depth);
             break;
         }
         case PM_MODULE_NODE: {
             const pm_module_node_t *k = (const pm_module_node_t *)n;
-            read_class(c, cls, n, k->constant_path, k->body, depth);
+            read_class(c, scope, n, k->constant_path, k->body, depth);
             break;
         }
         case PM_DEF_NODE:
-            add_method(c, cls, (const pm_def_node_t *)n);
+            add_method(c, scope, (const pm_def_node_t *)n);
             break;
         case PM_CONSTANT_WRITE_NODE:
-            add_const(c, cls, (const pm_constant_write_node_t *)n);
+            add_const(c, scope, (const pm_constant_write_node_t *)n);
             break;
         default:
             break;
@@ -211,8 +219,8 @@ static _Noreturn void bad_const(paot_comp *c, const pm_node_t *n)
 }
 
 /* Integers as mruby computes them (64 bits), floats in double */
-static void const_op(paot_comp *c, const pm_call_node_t *k, const paot_kval *a, const paot_kval *b,
-                     paot_kval *out)
+static void const_op(paot_comp *c, const pm_call_node_t *k, const paot_number *a, const paot_number *b,
+                     paot_number *out)
 {
     const pm_constant_t *id = pm_parser_constant(c->parser, k->name);
     const char *op = (const char *)pm_constant_start(id);
@@ -246,7 +254,7 @@ static void const_op(paot_comp *c, const pm_call_node_t *k, const paot_kval *a, 
     if (wide) paot_refuse(c, paot_line(c, &k->base), "the constant needs more than 64 bits");
 }
 
-void paot_const_number(paot_comp *c, int32_t cls, const pm_node_t *n, int depth, paot_kval *out)
+void paot_const_number(paot_comp *c, int32_t scope, const pm_node_t *n, int depth, paot_number *out)
 {
     if (depth > PAOT_MAX_NESTING) paot_refuse(c, paot_line(c, n), "the constant is nested too deeply");
     memset(out, 0, sizeof *out);
@@ -264,23 +272,30 @@ void paot_const_number(paot_comp *c, int32_t cls, const pm_node_t *n, int depth,
         if (!b || !PM_NODE_TYPE_P(b, PM_STATEMENTS_NODE)) break;
         const pm_node_list_t *l = &((const pm_statements_node_t *)b)->body;
         if (l->size != 1) break;
-        paot_const_number(c, cls, l->nodes[0], depth + 1, out);
+        paot_const_number(c, scope, l->nodes[0], depth + 1, out);
         return;
     }
     case PM_CONSTANT_READ_NODE: {
         const char *name = paot_id(c, ((const pm_constant_read_node_t *)n)->name);
-        paot_kdef *k = paot_find_const(c, cls, name);
+        paot_kdef *k = paot_find_const(c, c->scopes.v[scope].cls, name);
+        if (!k && c->outside) {
+            if (paot_const_outside(c, scope, n, paot_line(c, n), out, NULL)) return;
+            break;
+        }
         if (!k || !k->value || k->busy || paot_const_is_array(k)) break;
         k->busy = 1;
-        paot_const_number(c, cls, k->value, depth + 1, out);
+        paot_const_number(c, k->scope, k->value, depth + 1, out);
         k->busy = 0;
         return;
     }
+    case PM_CONSTANT_PATH_NODE:
+        if (c->outside && paot_const_outside(c, scope, n, paot_line(c, n), out, NULL)) return;
+        break;
     case PM_CALL_NODE: {
         const pm_call_node_t *k = (const pm_call_node_t *)n;
         if (!k->receiver || k->block) break;
-        paot_kval a, b;
-        paot_const_number(c, cls, k->receiver, depth + 1, &a);
+        paot_number a, b;
+        paot_const_number(c, scope, k->receiver, depth + 1, &a);
         if (!k->arguments) {
             if (paot_id_is(c, k->name, "-@")) {
                 if (!a.is_float && a.i == INT64_MIN) break;
@@ -296,7 +311,7 @@ void paot_const_number(paot_comp *c, int32_t cls, const pm_node_t *n, int depth,
             break;
         }
         if (k->arguments->arguments.size != 1) break;
-        paot_const_number(c, cls, k->arguments->arguments.nodes[0], depth + 1, &b);
+        paot_const_number(c, scope, k->arguments->arguments.nodes[0], depth + 1, &b);
         const_op(c, k, &a, &b, out);
         return;
     }
@@ -306,33 +321,101 @@ void paot_const_number(paot_comp *c, int32_t cls, const pm_node_t *n, int depth,
     bad_const(c, n);
 }
 
+/* From n numbers. share: the same numbers from outside are one array */
+static int32_t new_karray(paot_comp *c, const char *name, const paot_number *ks, size_t n, bool share)
+{
+    paot_karray a;
+    memset(&a, 0, sizeof a);
+    a.name = name;
+    a.type = PAOT_AI32;
+    a.n = (int32_t)n;
+    for (size_t i = 0; i < n; i++) {
+        if (ks[i].is_float) a.type = PAOT_AF32;
+        else if (a.type == PAOT_AI32 && !paot_fits(ks[i].i, PAOT_I32)) a.type = PAOT_AI64;
+    }
+    bool was = paot_keep(c);
+    a.v = paot_new(c, n * sizeof *a.v);
+    paot_keep_end(c, was);
+    for (size_t i = 0; i < n; i++) {
+        if (a.type != PAOT_AF32) a.v[i].i = ks[i].i;
+        else a.v[i].f = ks[i].is_float ? (float)ks[i].f : (float)ks[i].i;
+    }
+    for (int32_t i = 0; share && i < c->shared.n; i++) {
+        const paot_karray *o = &c->u->karrays.v[c->shared.v[i]];
+        if (o->type != a.type || o->n != a.n || memcmp(o->v, a.v, n * sizeof *a.v) != 0) continue;
+        was = paot_keep(c);
+        paot_drop(c, a.v);
+        paot_keep_end(c, was);
+        return c->shared.v[i];
+    }
+    *PUSH_KEPT(c, c->u->karrays) = a;
+    if (share) *PUSH_KEPT(c, c->shared) = c->u->karrays.n - 1;
+    return c->u->karrays.n - 1;
+}
+
 int32_t paot_const_array(paot_comp *c, paot_kdef *k, int32_t line)
 {
     if (k->karray >= 0) return k->karray;
     const pm_node_t *v = unfrozen(c, k->value);
     if (!PM_NODE_TYPE_P(v, PM_ARRAY_NODE)) bad_const(c, v);
     const pm_node_list_t *l = &((const pm_array_node_t *)v)->elements;
-    paot_karray a;
-    memset(&a, 0, sizeof a);
-    a.name = k->name;
-    a.type = PAOT_AI32;
-    a.n = (int32_t)l->size;
-    bool was = paot_keep(c);
-    a.v = paot_new(c, l->size * sizeof *a.v);
-    paot_keep_end(c, was);
-    paot_kval *ks = paot_new(c, l->size * sizeof *ks);
-    for (size_t i = 0; i < l->size; i++) {
-        paot_const_number(c, k->cls, l->nodes[i], 0, &ks[i]);
-        if (ks[i].is_float) a.type = PAOT_AF32;
-        else if (a.type == PAOT_AI32 && !paot_fits(ks[i].i, PAOT_I32)) a.type = PAOT_AI64;
+    if (l->size == 0) paot_refuse(c, line, paot_fmt(c, "%s is an empty array", k->name));
+    paot_number *ks = paot_new(c, l->size * sizeof *ks);
+    for (size_t i = 0; i < l->size; i++) paot_const_number(c, k->scope, l->nodes[i], 0, &ks[i]);
+    return k->karray = new_karray(c, k->name, ks, l->size, false);
+}
+
+/* ---- constants from outside ---------------------------------------------- */
+
+/* "Mod::X" as written, without the blanks; *last: X */
+static const char *path_text(paot_comp *c, const pm_node_t *n, int32_t line, int depth, const char **last)
+{
+    if (PM_NODE_TYPE_P(n, PM_CONSTANT_READ_NODE))
+        return *last = paot_id(c, ((const pm_constant_read_node_t *)n)->name);
+    if (!PM_NODE_TYPE_P(n, PM_CONSTANT_PATH_NODE) || depth > PAOT_MAX_NESTING)
+        paot_refuse(c, line, "only names can be in front of ::");
+    const pm_constant_path_node_t *p = (const pm_constant_path_node_t *)n;
+    const char *before = p->parent ? path_text(c, p->parent, line, depth + 1, last) : "";
+    *last = paot_id(c, p->name);
+    return paot_fmt(c, "%s::%s", before, *last);
+}
+
+static bool finite_number(const paot_number *v) { return !v->is_float || v->f - v->f == 0; }
+
+bool paot_const_outside(paot_comp *c, int32_t scope, const pm_node_t *n, int32_t line, paot_number *out, int32_t *karray)
+{
+    const paot_consts *o = c->outside;
+    const char *last, *path = path_text(c, n, line, 0, &last), *scopes[PAOT_MAX_NESTING + 2];
+    int32_t ns = 0;
+    for (int32_t s = scope; s >= 0 && ns < PAOT_MAX_NESTING + 2; s = c->scopes.v[s].outer)
+        scopes[ns++] = c->u->classes.v[c->scopes.v[s].cls].name;
+    /* Whatever has the name now, the file may give it another value or put a
+     * nearer one in front of it */
+    for (int32_t i = 0; !o->ran && i < c->consts.n; i++)
+        if (strcmp(c->consts.v[i].name, last) == 0)
+            paot_refuse(c, line, paot_fmt(c, "%s is not a constant of this class, and this file, which defines a %s, has not run yet", path, last));
+    paot_const_value v;
+    memset(&v, 0, sizeof v);
+    switch (o->find(o->ud, scopes, ns, path, &v)) {
+    case PAOT_CONST_OK: break;
+    case PAOT_CONST_NONE: paot_refuse(c, line, paot_fmt(c, "%s is not a constant of this class, and not defined elsewhere yet", path));
+    case PAOT_CONST_NO_CLASS: paot_refuse(c, line, paot_fmt(c, "%s is not a constant of this class (in this file), and %s does not exist yet", path, scopes[0]));
+    default: paot_refuse(c, line, paot_fmt(c, "%s is neither a number nor an array of numbers", path));
     }
-    for (size_t i = 0; i < l->size; i++) {
-        if (a.type != PAOT_AF32) a.v[i].i = ks[i].i;
-        else a.v[i].f = ks[i].is_float ? (float)ks[i].f : (float)ks[i].i;
+    if (!v.array) {
+        if (!finite_number(&v.v)) paot_refuse(c, line, paot_fmt(c, "%s is not a finite number", path));
+        *out = v.v;
+        return true;
     }
-    if (a.n == 0) paot_refuse(c, line, paot_fmt(c, "%s is an empty array", k->name));
-    *PUSH_KEPT(c, c->u->karrays) = a;
-    return k->karray = c->u->karrays.n - 1;
+    if (!karray) paot_refuse(c, line, paot_fmt(c, "%s is an array", path));
+    if (v.n <= 0) paot_refuse(c, line, paot_fmt(c, "%s is an empty array", path));
+    paot_number *ks = paot_new(c, (size_t)v.n * sizeof *ks);
+    for (int32_t i = 0; i < v.n; i++)
+        if (!o->at(o->ud, v.array, i, &ks[i]) || !finite_number(&ks[i]))
+            paot_refuse(c, line, paot_fmt(c, "%s[%d] is not a finite number", path, i));
+    *karray = new_karray(c, path, ks, (size_t)v.n, true);
+    paot_drop(c, ks);
+    return false;
 }
 
 /* ---- the order of the methods -------------------------------------------- */
@@ -473,6 +556,7 @@ static paot_status run(paot_comp *c, pm_parser_t *parser)
     }
     PUSH(c, c->u->sites);        /* 0 is "no error" */
     class_named(c, "Object");
+    PUSH(c, c->scopes)->outer = -1;
     read_comments(c);
     read_body(c, 0, &((const pm_program_node_t *)root)->statements->base, 0);
     read_ivars(c, 0, root);
@@ -497,8 +581,8 @@ static paot_status guarded(paot_comp *c, pm_parser_t *parser)
     return run(c, parser);
 }
 
-paot_status paot_compile_watched(const paot_alloc *a, const uint8_t *src, size_t len, unsigned flags,
-                                 void (*parsed)(void *ud), void *ud, paot_unit **out)
+paot_status paot_compile_with(const paot_alloc *a, const uint8_t *src, size_t len, unsigned flags,
+                              const paot_consts *consts, void (*parsed)(void *ud), void *ud, paot_unit **out)
 {
     *out = NULL;
     paot_unit *u = a->fn(a->ud, NULL, sizeof *u);
@@ -515,6 +599,7 @@ paot_status paot_compile_watched(const paot_alloc *a, const uint8_t *src, size_t
     c->src = src;
     c->len = len;
     c->flags = flags;
+    c->outside = consts;
     c->parsed = parsed;
     c->parsed_ud = ud;
     pm_arena_t *arena = pm_arena_new();
@@ -531,7 +616,7 @@ paot_status paot_compile_watched(const paot_alloc *a, const uint8_t *src, size_t
 
 paot_status paot_compile(const paot_alloc *a, const uint8_t *src, size_t len, unsigned flags, paot_unit **out)
 {
-    return paot_compile_watched(a, src, len, flags, NULL, NULL, out);
+    return paot_compile_with(a, src, len, flags, NULL, NULL, NULL, out);
 }
 
 int32_t paot_unit_methods(const paot_unit *u) { return u->nfuncs; }

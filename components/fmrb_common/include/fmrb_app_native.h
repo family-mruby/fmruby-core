@@ -13,6 +13,8 @@
 // The app's file as written, before mruby compiles it. Makes the machine code
 // when there is a mark in it, on the shared compile stack, and says in the log
 // what it made and what stays Ruby. Whatever goes wrong, the app runs in Ruby.
+// From here on the same is done with every .rb the app requires, when it has
+// run and before require returns. ctx->mrb is open and nothing has run in it.
 void fmrb_app_native_make(fmrb_app_task_context_t *ctx, const char *src, size_t len);
 
 // The file's classes exist (FmrbApp#_init, the app's first instance): put the

@@ -2,7 +2,7 @@
 # The tests of mruby-pico-aot. Needs gcc, CRuby and a Prism checkout; nothing
 # else of the tree around it.
 #
-#   ruby test/run.rb [rv32] [make] [language] [subjects] [binding] [fuzz] [layout] [speed]
+#   ruby test/run.rb [rv32] [make] [language] [consts] [subjects] [binding] [fuzz] [layout] [speed]
 #
 #   PAOT_MRUBY      a host mruby (MRB_INT64) to compare with as well
 #   PAOT_MRUBY_SRC  its source tree, for the check of the value's layout
@@ -13,7 +13,7 @@
 # Without arguments: everything but speed.
 require_relative "harness"
 require_relative "language_cases"
-Dir["#{__dir__}/{layout,subjects,fuzz,binding,speed,rv32,make}.rb"].each { |f| require f }
+Dir["#{__dir__}/{layout,consts,subjects,fuzz,binding,speed,rv32,make}.rb"].each { |f| require f }
 
 $failed = 0
 def check(ok, title, detail = nil)
@@ -93,7 +93,7 @@ def files
         "one refused method does not stop the others", o)
 end
 
-what = ARGV.empty? ? %w[layout rv32 make language subjects binding fuzz] : ARGV
+what = ARGV.empty? ? %w[layout rv32 make language consts subjects binding fuzz] : ARGV
 start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 puts "pico_aot: no PAOT_MRUBY, comparing with CRuby only" unless Harness::MRUBY
 PaotBuild.paotc

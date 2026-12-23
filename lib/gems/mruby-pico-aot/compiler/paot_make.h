@@ -62,9 +62,9 @@ typedef struct {
     int64_t parse_us, compile_us, generate_us;  /* when now_us was given */
 } paot_made;
 
-/* `note` gets what was refused and why, and may be NULL. Afterwards made->head
+/* consts, for the constants of other classes and files, may be NULL. `note` gets what was refused and why, and may be NULL. Afterwards made->head
  * is the pool's only block, or there is none. */
-paot_make_status paot_make(paot_pool *pool, const uint8_t *src, size_t len, int64_t (*now_us)(void),
+paot_make_status paot_make(paot_pool *pool, const uint8_t *src, size_t len, const paot_consts *consts, int64_t (*now_us)(void),
                            void (*note)(void *ud, const paot_note *n), void *ud, paot_made *made);
 
 /* Is there anything to make? false: no mark, Prism is not worth starting */

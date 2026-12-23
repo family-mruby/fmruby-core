@@ -8,6 +8,12 @@
 // more than the 500 KB of that one. What was made stays there until the app's
 // first instance, and then goes into the app's own pool (PSRAM), so that every
 // way an app can end gives it back with the pool.
+//
+// A file the app requires is made and put in when it has been run, before
+// require returns: its classes are there then, and so are the constants of the
+// files it required itself. Kernel#require has no place of its own for that,
+// but it closes its Sandbox when the file is through, so Sandbox#close is
+// wrapped, in the VMs of apps that come from a file.
 
 #include <string.h>
 
@@ -16,7 +22,13 @@
 #include "esp_memory_utils.h"
 #include "esp_rom_crc.h"
 #include <mruby.h>
+#include <mruby/array.h>
+#include <mruby/class.h>
+#include <mruby/debug.h>
 #include <mruby/error.h>
+#include <mruby/proc.h>
+#include <mruby/string.h>
+#include <mruby/variable.h>
 
 #include "fmrb_app_native.h"
 #include "fmrb_app_meta.h"
@@ -26,6 +38,7 @@
 #include "fmrb_hal_time.h"
 #include "fmrb_log.h"
 #include "fmrb_mem.h"
+#include "fmrb_printf.h"
 #include "fmrb_rtos.h"
 #include "fmrb_toml.h"
 #include "paot_bind.h"
@@ -49,12 +62,21 @@ extern void fmrb_prism_set_scratch_allocator(void *(*fn)(void *p, size_t size));
 // fmrb_compile_stack.c
 extern void mrc_run_on_compile_stack(void (*fn)(void *), void *arg);
 
-// One app's code between its script and its first instance
 typedef struct {
     paot_pool pool;             // holds made.head, or nothing
     paot_made made;
+} code_t;
+
+typedef struct {
+    code_t app;                 // from the script to the app's first instance
+    code_t file;                // a required file, while it is made and put in: one at a time,
+                                // as a file is done with the ones it requires before that
+    code_t *making;             // where Prism's memory comes from now
+    mrb_func_t close;           // Sandbox#close as it was
     uint32_t gen;               // of the app that prepared it
-    bool verify, count;         // .app.toml native
+    size_t limit;
+    bool read, on;              // .app.toml native: has it been read
+    bool verify, count;
 #if FROM_FILES
     uint64_t hash;              // of the .rb
     uint32_t size;
@@ -117,20 +139,22 @@ static uint8_t *read_file(const char *path, uint32_t *size)
 // Not inlined: its frame is gone when the compile starts.
 static __attribute__((noinline)) bool read_setting(const char *filepath, native_t *n)
 {
+    if (n->read) return n->on;
     fmrb_app_meta_t meta;
     fmrb_app_meta_load(filepath, &meta);
     const char *v = fmrb_toml_get_string(fmrb_app_meta_table(&meta, "native"), "native", NULL);
-    const bool on = !v || strcmp(v, "off") != 0;
+    n->read = true;
+    n->on = !v || strcmp(v, "off") != 0;
     n->verify = v && strcmp(v, "verify") == 0;
     n->count = v && strcmp(v, "count") == 0;
-    n->pool.limit = COMPILE_LIMIT;
+    n->limit = COMPILE_LIMIT;
 #if FROM_FILES
     // For trying what happens when there is no memory
     const int64_t kb = fmrb_toml_get_int(fmrb_app_meta_table(&meta, "native_limit_kb"), "native_limit_kb", 0);
-    if (kb > 0) n->pool.limit = (size_t)kb * 1024;
+    if (kb > 0) n->limit = (size_t)kb * 1024;
 #endif
     fmrb_app_meta_free(&meta);
-    return on;
+    return n->on;
 }
 
 // ---- making it -------------------------------------------------------------
@@ -150,22 +174,24 @@ static void wait_a_tick(void)
 
 static void *prism_realloc(void *p, size_t n)
 {
-    return paot_pool_realloc(&s_native[fmrb_current()->app_id].pool, p, n);
+    return paot_pool_realloc(&s_native[fmrb_current()->app_id].making->pool, p, n);
 }
 
 typedef struct {
     fmrb_app_task_context_t *ctx;
-    native_t *n;
+    code_t *k;
+    const char *file;           // "" for the app's own, or "rr_map.rb "
     const uint8_t *src;
     size_t len;
+    paot_consts consts;
     paot_make_status status;
     int stack_used;
 } job_t;
 
 static void log_note(void *ud, const paot_note *t)
 {
-    const fmrb_app_task_context_t *ctx = ((job_t *)ud)->ctx;
-    FMRB_LOGW(TAG, "[%s] line %d: %s%sstays Ruby: %s", ctx->app_name, (int)t->line,
+    const job_t *j = ud;
+    FMRB_LOGW(TAG, "[%s] %sline %d: %s%sstays Ruby: %s", j->ctx->app_name, j->file, (int)t->line,
               t->method ? t->method : "", t->method ? " " : "", t->text);
 }
 
@@ -181,7 +207,7 @@ static void make_job(void *p)
     const bool measure = esp_ptr_external_ram(low);
     if (measure) memset(low, 0xa5, here - low);
     fmrb_prism_set_scratch_allocator(prism_realloc);
-    j->status = paot_make(&j->n->pool, j->src, j->len, now_us, log_note, j, &j->n->made);
+    j->status = paot_make(&j->k->pool, j->src, j->len, &j->consts, now_us, log_note, j, &j->k->made);
     fmrb_prism_set_scratch_allocator(NULL);
     if (measure) {
         const uint8_t *q = low;
@@ -190,11 +216,72 @@ static void make_job(void *p)
     }
 }
 
+// Machine code for one file into k, when there is a mark in it. file: see job_t
+static void make(fmrb_app_task_context_t *ctx, native_t *n, code_t *k, const char *file, const char *src, size_t len)
+{
+    const int64_t t0 = now_us();
+    const bool any = paot_any_mark((const uint8_t *)src, len);
+    const int64_t searched = now_us() - t0;
+    if (!any) {
+        FMRB_LOGI(TAG, "[%s] %sno marked methods (%d us)", ctx->app_name, file, (int)searched);
+        return;
+    }
+    if (ctx->movable) {
+        // An image of the VM would carry addresses of code that is not in it.
+        FMRB_LOGW(TAG, "[%s] %smarked methods stay Ruby: the app is movable", ctx->app_name, file);
+        return;
+    }
+    if (!read_setting(ctx->filepath, n)) {
+        FMRB_LOGI(TAG, "[%s] %smarked methods stay Ruby: native = \"off\"", ctx->app_name, file);
+        return;
+    }
+    k->pool.fn = psram_realloc;
+    k->pool.wait = wait_a_tick;
+    k->pool.limit = n->limit;
+    // A flag of one byte, set by fmrb_app_kill and by a stop command
+    _Static_assert(sizeof(ctx->should_exit) == 1, "the stop flag");
+    k->pool.stop = (const volatile uint8_t *)&ctx->should_exit;
+    k->pool.now = k->pool.peak = 0;
+    k->pool.calls = 0;
+    job_t j = { .ctx = ctx, .k = k, .file = file, .src = (const uint8_t *)src, .len = len };
+    paot_vm_consts(ctx->mrb, k == &n->file, &j.consts);
+    n->making = k;
+    const int64_t t1 = now_us();
+    mrc_run_on_compile_stack(make_job, &j);
+    const int all = (int)(now_us() - t1);
+    const paot_made *m = &k->made;
+    const unsigned peak = (unsigned)((k->pool.peak + 1023) / 1024);
+    switch (j.status) {
+    case PAOT_M_OK:
+        FMRB_LOGI(TAG, "[%s] %smade %d methods, %d stay Ruby: search %d, prism %d, compile %d, generate %d, all %d us",
+                  ctx->app_name, file, (int)m->methods, (int)m->refused, (int)searched, (int)m->parse_us,
+                  (int)m->compile_us, (int)m->generate_us, all);
+        FMRB_LOGI(TAG, "[%s] %s%u bytes crc %08x; memory: peak %u KB, %u allocations, %u bytes left; stack %d",
+                  ctx->app_name, file, (unsigned)m->size, m->head ? (unsigned)esp_rom_crc32_le(0, (const uint8_t *)m->head, m->size) : 0u,
+                  peak, (unsigned)k->pool.calls, (unsigned)k->pool.now, j.stack_used);
+        break;
+    case PAOT_M_SYNTAX:
+        FMRB_LOGI(TAG, "[%s] %snot Ruby (%d us, peak %u KB)", ctx->app_name, file, all, peak);
+        break;
+    case PAOT_M_NOMEM:
+        FMRB_LOGW(TAG, "[%s] %smarked methods stay Ruby: no memory to compile them (peak %u KB, limit %u KB, %u bytes left)",
+                  ctx->app_name, file, peak, (unsigned)(k->pool.limit / 1024), (unsigned)k->pool.now);
+        break;
+    case PAOT_M_STOPPED:
+        FMRB_LOGI(TAG, "[%s] %sstopped while compiling (%d us, %u bytes left)", ctx->app_name, file, all, (unsigned)k->pool.now);
+        break;
+    }
+}
+
+static void watch_requires(fmrb_app_task_context_t *ctx, native_t *n);
+
 void fmrb_app_native_make(fmrb_app_task_context_t *ctx, const char *src, size_t len)
 {
     native_t *n = &s_native[ctx->app_id];
     fmrb_app_native_release(ctx);       // nothing is left from the last app; to be sure
     n->gen = ctx->gen;
+    n->read = false;
+    watch_requires(ctx, n);
 #if FROM_FILES
     n->hash = paot_hash(PAOT_HASH_INIT, src, len);
     n->size = (uint32_t)len;
@@ -206,55 +293,7 @@ void fmrb_app_native_make(fmrb_app_task_context_t *ctx, const char *src, size_t 
         return;                         // fmrb_app_native_attach reads it
     }
 #endif
-    const int64_t t0 = now_us();
-    const bool any = paot_any_mark((const uint8_t *)src, len);
-    const int64_t searched = now_us() - t0;
-    if (!any) {
-        FMRB_LOGI(TAG, "[%s] no marked methods (%d us)", ctx->app_name, (int)searched);
-        return;
-    }
-    if (ctx->movable) {
-        // An image of the VM would carry addresses of code that is not in it.
-        FMRB_LOGW(TAG, "[%s] marked methods stay Ruby: the app is movable", ctx->app_name);
-        return;
-    }
-    if (!read_setting(ctx->filepath, n)) {
-        FMRB_LOGI(TAG, "[%s] marked methods stay Ruby: native = \"off\"", ctx->app_name);
-        return;
-    }
-    n->pool.fn = psram_realloc;
-    n->pool.wait = wait_a_tick;
-    // A flag of one byte, set by fmrb_app_kill and by a stop command
-    _Static_assert(sizeof(ctx->should_exit) == 1, "the stop flag");
-    n->pool.stop = (const volatile uint8_t *)&ctx->should_exit;
-    n->pool.now = n->pool.peak = 0;
-    n->pool.calls = 0;
-    job_t j = { .ctx = ctx, .n = n, .src = (const uint8_t *)src, .len = len };
-    const int64_t t1 = now_us();
-    mrc_run_on_compile_stack(make_job, &j);
-    const int all = (int)(now_us() - t1);
-    const paot_made *m = &n->made;
-    const unsigned peak = (unsigned)((n->pool.peak + 1023) / 1024);
-    switch (j.status) {
-    case PAOT_M_OK:
-        FMRB_LOGI(TAG, "[%s] made %d methods, %d stay Ruby: search %d, prism %d, compile %d, generate %d, all %d us",
-                  ctx->app_name, (int)m->methods, (int)m->refused, (int)searched, (int)m->parse_us,
-                  (int)m->compile_us, (int)m->generate_us, all);
-        FMRB_LOGI(TAG, "[%s] %u bytes crc %08x; memory: peak %u KB, %u allocations, %u bytes left; stack %d",
-                  ctx->app_name, (unsigned)m->size, m->head ? (unsigned)esp_rom_crc32_le(0, (const uint8_t *)m->head, m->size) : 0u,
-                  peak, (unsigned)n->pool.calls, (unsigned)n->pool.now, j.stack_used);
-        break;
-    case PAOT_M_SYNTAX:
-        FMRB_LOGI(TAG, "[%s] not Ruby (%d us, peak %u KB)", ctx->app_name, all, peak);
-        break;
-    case PAOT_M_NOMEM:
-        FMRB_LOGW(TAG, "[%s] marked methods stay Ruby: no memory to compile them (peak %u KB, limit %u KB, %u bytes left)",
-                  ctx->app_name, peak, (unsigned)(n->pool.limit / 1024), (unsigned)n->pool.now);
-        break;
-    case PAOT_M_STOPPED:
-        FMRB_LOGI(TAG, "[%s] stopped while compiling (%d us, %u bytes left)", ctx->app_name, all, (unsigned)n->pool.now);
-        break;
-    }
+    make(ctx, n, &n->app, "", src, len);
 }
 
 // ---- putting it in ---------------------------------------------------------
@@ -319,14 +358,21 @@ static void attach_file(fmrb_app_task_context_t *ctx, mrb_state *mrb, native_t *
 }
 #endif
 
+// By the app itself: when a kill has just asked for the pool, this waits for it
+static void drop(code_t *k)
+{
+    paot_pool_free(&k->pool);
+    k->made.head = NULL;
+}
+
 void fmrb_app_native_attach(fmrb_app_task_context_t *ctx, mrb_state *mrb)
 {
     native_t *n = &s_native[ctx->app_id];
     if (ctx->load_mode != FMRB_LOAD_MODE_FILE || n->gen != ctx->gen) return;
-    if (n->made.head) {
-        attach_t a = { .head = n->made.head };
+    if (n->app.made.head) {
+        attach_t a = { .head = n->app.made.head };
         attach(ctx, mrb, n, &a, "the machine code");
-        fmrb_app_native_release(ctx);
+        drop(&n->app);
         return;
     }
 #if FROM_FILES
@@ -334,19 +380,103 @@ void fmrb_app_native_attach(fmrb_app_task_context_t *ctx, mrb_state *mrb)
 #endif
 }
 
+// ---- required files --------------------------------------------------------
+
+// Nothing here may raise: it would come out of require.
+
+static mrb_value get_iv(mrb_state *mrb, mrb_value obj, const char *name)
+{
+    const mrb_sym s = mrb_intern_check_cstr(mrb, name);
+    return s ? mrb_iv_get(mrb, obj, s) : mrb_nil_value();
+}
+
+// Is path in the Array of Strings $name
+static bool listed(mrb_state *mrb, const char *name, const char *path)
+{
+    const mrb_sym s = mrb_intern_check_cstr(mrb, name);
+    const mrb_value list = s ? mrb_gv_get(mrb, s) : mrb_nil_value();
+    if (!mrb_array_p(list)) return false;
+    const size_t len = strlen(path);
+    for (mrb_int i = RARRAY_LEN(list) - 1; i >= 0; i--) {
+        const mrb_value v = RARRAY_PTR(list)[i];
+        if (mrb_string_p(v) && (size_t)RSTRING_LEN(v) == len && memcmp(RSTRING_PTR(v), path, len) == 0) return true;
+    }
+    return false;
+}
+
+// The path of the .rb that `require` has just run in this Sandbox, or NULL:
+// it raised, or is no such file, or was not run by `require`. What tells is
+// what Kernel#require has at that moment: the path is still among those being
+// loaded, and already among the loaded ones.
+static const char *required_path(mrb_state *mrb, mrb_value sandbox)
+{
+    const mrb_value proc = get_iv(mrb, sandbox, "__irep_proc__");
+    if (mrb_type(proc) != MRB_TT_PROC || MRB_PROC_CFUNC_P(mrb_proc_ptr(proc))) return NULL;
+    const char *path = mrb_debug_get_filename(mrb, mrb_proc_ptr(proc)->body.irep, 0);
+    return path && listed(mrb, "$__require_loading", path) && listed(mrb, "$LOADED_FEATURES", path) ? path : NULL;
+}
+
+static void make_required(fmrb_app_task_context_t *ctx, native_t *n, mrb_value sandbox)
+{
+    mrb_state *mrb = ctx->mrb;
+    const char *path = required_path(mrb, sandbox);
+    const mrb_value src = get_iv(mrb, sandbox, "@code");
+    if (!path || !mrb_string_p(src) || (RSTRING_LEN(src) >= 4 && memcmp(RSTRING_PTR(src), "RITE", 4) == 0)) return;
+    const char *slash = strrchr(path, '/');
+    char file[40];
+    fmrb_snprintf(file, sizeof(file), "%.38s ", slash ? slash + 1 : path);
+    make(ctx, n, &n->file, file, RSTRING_PTR(src), (size_t)RSTRING_LEN(src));
+    if (n->file.made.head) {
+        attach_t a = { .head = n->file.made.head };
+        file[strlen(file) - 1] = '\0';
+        attach(ctx, mrb, n, &a, file);
+    }
+    drop(&n->file);
+}
+
+static mrb_value sandbox_close(mrb_state *mrb, mrb_value self)
+{
+    fmrb_app_task_context_t *ctx = fmrb_current();
+    native_t *n = &s_native[ctx->app_id];
+    const mrb_value r = n->close(mrb, self);
+    if (ctx->mrb == mrb && n->gen == ctx->gen) make_required(ctx, n, self);
+    return r;
+}
+
+static mrb_value wrap_close(mrb_state *mrb, void *p)
+{
+    native_t *n = p;
+    if (!mrb_class_defined(mrb, "Sandbox")) return mrb_nil_value();
+    struct RClass *own = mrb_class_get(mrb, "Sandbox"), *c = own;
+    const mrb_method_t m = mrb_method_search_vm(mrb, &c, mrb_intern_lit(mrb, "close"));
+    if (MRB_METHOD_UNDEF_P(m) || !MRB_METHOD_CFUNC_P(m)) return mrb_nil_value();
+    n->close = MRB_METHOD_CFUNC(m);
+    mrb_define_method(mrb, own, "close", sandbox_close, MRB_ARGS_NONE());
+    return mrb_true_value();
+}
+
+static void watch_requires(fmrb_app_task_context_t *ctx, native_t *n)
+{
+    mrb_bool raised = FALSE;
+    const mrb_value ok = mrb_protect_error(ctx->mrb, wrap_close, n, &raised);
+    if (raised || !mrb_true_p(ok)) FMRB_LOGW(TAG, "[%s] marked methods of required files stay Ruby", ctx->app_name);
+}
+
 // ---- the app ends ----------------------------------------------------------
 
 void fmrb_app_native_release(fmrb_app_task_context_t *ctx)
 {
     native_t *n = &s_native[ctx->app_id];
-    paot_pool_untake(&n->pool);
-    paot_pool_free(&n->pool);
-    n->made.head = NULL;
+    paot_pool_untake(&n->app.pool);
+    paot_pool_untake(&n->file.pool);
+    drop(&n->app);
+    drop(&n->file);
 }
 
 void fmrb_app_native_hold(fmrb_app_task_context_t *ctx)
 {
     // An allocation is over in no time unless the task is kept from running;
     // then a block may be lost, which is better than a kill that never ends.
-    for (int i = 0; i < 100 && !paot_pool_take(&s_native[ctx->app_id].pool); i++) wait_a_tick();
+    native_t *n = &s_native[ctx->app_id];
+    for (int i = 0; i < 100 && !(paot_pool_take(&n->app.pool) & paot_pool_take(&n->file.pool)); i++) wait_a_tick();
 }

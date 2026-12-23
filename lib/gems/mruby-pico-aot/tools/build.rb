@@ -68,7 +68,7 @@ module PaotBuild
     File.open("#{DIR}/.lock", "w") do |lock|
       lock.flock(File::LOCK_EX)
       lib = prism
-      heads = Dir["#{GEM}/{include,compiler}/*.h"]
+      heads = Dir["#{GEM}/{include,compiler,tools}/*.h"]
       jobs = [*sources, "#{GEM}/tools/paotc.c"].map do |c|
         o = "#{DIR}/obj/#{File.basename(c)}.o"
         [o, [c, *heads], [CC, *WARN, "-O2", "-g", *includes, "-c", c, "-o", o]]

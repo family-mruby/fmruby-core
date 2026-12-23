@@ -77,7 +77,7 @@ static int each(const uint8_t *src, long step)
         paot_made m;
         asked = 0;
         fail_at = n;
-        paot_make_status s = paot_make(&pool, src, length(src), NULL, NULL, NULL, &m);
+        paot_make_status s = paot_make(&pool, src, length(src), NULL, NULL, NULL, NULL, &m);
         if (s == PAOT_M_OK) made = asked;
         else if (s != PAOT_M_NOMEM || live || pool.now || m.head) return 3;
         paot_pool_free(&pool);
@@ -90,7 +90,7 @@ static int each(const uint8_t *src, long step)
         paot_made m;
         asked = 0;
         stop_at = k;
-        paot_make_status s = paot_make(&pool, src, length(src), NULL, NULL, NULL, &m);
+        paot_make_status s = paot_make(&pool, src, length(src), NULL, NULL, NULL, NULL, &m);
         stop = 0;
         if (s != PAOT_M_STOPPED) return 5;      /* the next one looks at the flag */
         if (live || pool.now) return 6;
@@ -99,7 +99,7 @@ static int each(const uint8_t *src, long step)
     for (size_t k = 1000; k < pool.peak; k += pool.peak / 40) {
         paot_made m;
         pool.limit = k;
-        if (paot_make(&pool, src, length(src), NULL, NULL, NULL, &m) != PAOT_M_NOMEM || live || pool.now) return 7;
+        if (paot_make(&pool, src, length(src), NULL, NULL, NULL, NULL, &m) != PAOT_M_NOMEM || live || pool.now) return 7;
     }
     printf("%ld allocations failed, %ld stops, nothing left\n", (made + step - 1) / step, stops);
     return 0;
@@ -112,7 +112,7 @@ static void *maker(void *src)
 {
     for (;;) {
         paot_made m;
-        paot_make(&pool, src, length(src), NULL, NULL, NULL, &m);
+        paot_make(&pool, src, length(src), NULL, NULL, NULL, NULL, &m);
         paot_pool_free(&pool);
     }
     return NULL;
@@ -158,7 +158,7 @@ int main(int argc, char **argv)
     memset(low, 0xa5, DEEP - 256);
     used_up = low + DEEP - 32768;
 #endif
-    paot_make_status s = paot_make(&pool, src, len, NULL, note, NULL, &m);
+    paot_make_status s = paot_make(&pool, src, len, NULL, NULL, note, NULL, &m);
     long stack = -1;
 #ifdef __riscv
     for (stack = DEEP; *low == 0xa5; low++) stack--;

@@ -95,11 +95,11 @@ module Harness
   end
 
   # With opt false the code is NAME.plain.c, for run_c("NAME.plain", ...)
-  def compile(name, source, opt: true)
+  def compile(name, source, opt: true, consts: nil)
     FileUtils.mkdir_p(WORK)
     rb = "#{WORK}/#{name}.rb"
     File.write(rb, source)
-    notes, st = Open3.capture2e(PaotBuild.paotc, rb, "-o", "#{WORK}/#{name}#{".plain" unless opt}.c", *("--no-opt" unless opt))
+    notes, st = Open3.capture2e(PaotBuild.paotc, rb, "-o", "#{WORK}/#{name}#{".plain" unless opt}.c", *("--no-opt" unless opt), *(["--consts", consts] if consts))
     abort "paotc: #{notes}" unless [0, 1].include?(st.exitstatus)
     notes.lines.map { |l| l.chomp.delete_prefix("#{rb}:") }
   end

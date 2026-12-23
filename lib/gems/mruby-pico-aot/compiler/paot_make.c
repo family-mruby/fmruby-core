@@ -122,13 +122,13 @@ static void take(void *ud, const char *p, size_t n)
     k->at += n;
 }
 
-static __attribute__((noinline)) paot_make_status work(maker *k, const uint8_t *src, size_t len,
+static __attribute__((noinline)) paot_make_status work(maker *k, const uint8_t *src, size_t len, const paot_consts *consts,
                                         void (*note)(void *ud, const paot_note *n), void *ud)
 {
     paot_alloc a = { paot_pool_realloc, k->pool };
     paot_unit *u;
     lap(k);
-    paot_status s = paot_compile_watched(&a, src, len, 0, parsed, k, &u);
+    paot_status s = paot_compile_with(&a, src, len, 0, consts, parsed, k, &u);
     k->m->compile_us = lap(k);
     if (s == PAOT_C_OK && paot_unit_methods(u) > 0) {
         s = paot_emit_rv32(u, 0, take, k);
@@ -148,7 +148,7 @@ static __attribute__((noinline)) paot_make_status work(maker *k, const uint8_t *
 }
 
 /* setjmp is here alone, so nothing of work() is alive across it */
-paot_make_status paot_make(paot_pool *pool, const uint8_t *src, size_t len, int64_t (*now_us)(void),
+paot_make_status paot_make(paot_pool *pool, const uint8_t *src, size_t len, const paot_consts *consts, int64_t (*now_us)(void),
                            void (*note)(void *ud, const paot_note *n), void *ud, paot_made *made)
 {
     maker k = { .pool = pool, .m = made, .now_us = now_us };
@@ -160,7 +160,7 @@ paot_make_status paot_make(paot_pool *pool, const uint8_t *src, size_t len, int6
         return (paot_make_status)pool->why;
     }
     pool->armed = true;
-    paot_make_status s = work(&k, src, len, note, ud);
+    paot_make_status s = work(&k, src, len, consts, note, ud);
     pool->armed = false;
     if (s != PAOT_M_OK || made->methods == 0) {
         paot_pool_free(pool);

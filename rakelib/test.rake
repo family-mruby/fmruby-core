@@ -105,6 +105,8 @@ namespace :pico_aot do
          "PAOT_MRUBY_SRC" => "#{ROOT_DIR}/tmp/core_ext/src",
          "PAOT_IMAGE" => IMAGE },    # for the P4's machine code; skipped without qemu-riscv32-static
        "ruby lib/gems/mruby-pico-aot/test/run.rb")
+    # The files an app requires: the firmware's side of it, with the P4's libmruby
+    sh({ "PAOT_BUILD" => "#{ROOT_DIR}/tmp/pico_aot/build", "FMRB_BUILD_IMAGE" => IMAGE }, "ruby test/pico_aot/run.rb")
   end
 
   desc "Machine code for the P4 from an app's marked methods: RB=x.app.rb [OUT=x.paot] [OWN=1: without gcc]"

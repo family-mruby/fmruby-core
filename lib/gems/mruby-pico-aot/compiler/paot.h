@@ -15,6 +15,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "paot_const.h"
+
 typedef struct {
     /* realloc(): p NULL allocates, n 0 frees; NULL when out of memory */
     void *(*fn)(void *ud, void *p, size_t n);
@@ -42,9 +44,9 @@ enum {
 };
 
 paot_status paot_compile(const paot_alloc *a, const uint8_t *src, size_t len, unsigned flags, paot_unit **out);
-/* The same; parsed(ud) is called when Prism has read the file */
-paot_status paot_compile_watched(const paot_alloc *a, const uint8_t *src, size_t len, unsigned flags,
-                                 void (*parsed)(void *ud), void *ud, paot_unit **out);
+/* The same; consts may be NULL, and so may parsed: it is called when Prism has read the file */
+paot_status paot_compile_with(const paot_alloc *a, const uint8_t *src, size_t len, unsigned flags,
+                              const paot_consts *consts, void (*parsed)(void *ud), void *ud, paot_unit **out);
 
 /* Methods that were compiled */
 int32_t paot_unit_methods(const paot_unit *u);

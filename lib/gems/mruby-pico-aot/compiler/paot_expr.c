@@ -1038,28 +1038,50 @@ static APART void call(low *w, const pm_call_node_t *n, const dest *to, ev *out)
     binary(w, name, &a, &b, to, out);
 }
 
-static APART void read_const(low *w, pm_constant_id_t id, ev *out)
+static void number_ev(low *w, const paot_number *v, ev *out)
 {
-    const char *name = paot_id(w->c, id);
+    if (v->is_float) {
+        out->kind = K_FLT;
+        out->op = konst(w, true, 0, (float)v->f);
+    } else {
+        kint(w, v->i, out);
+    }
+}
+
+static void const_array_ev(low *w, int32_t i, const char *name, ev *out)
+{
+    out->kind = K_ARR;
+    out->aref = paot_aref_of(w, AR_CONST, i, w->c->u->karrays.v[i].type, name);
+}
+
+/* A constant of another class or file */
+static APART void read_outside(low *w, const pm_node_t *n, ev *out)
+{
+    paot_number v;
+    int32_t i;
+    if (paot_const_outside(w->c, w->m->scope, n, w->line, &v, &i)) number_ev(w, &v, out);
+    else const_array_ev(w, i, w->c->u->karrays.v[i].name, out);
+}
+
+static APART void read_const(low *w, const pm_node_t *n, ev *out)
+{
+    const char *name = paot_id(w->c, ((const pm_constant_read_node_t *)n)->name);
     paot_kdef *k = paot_find_const(w->c, w->f->cls, name);
+    if (!k && w->c->outside) {
+        read_outside(w, n, out);
+        return;
+    }
     if (!k) NO(w, "%s is not a constant of this class (in this file)", name);
     if (!k->value) NO(w, "%s is defined more than once", name);
     if (paot_const_is_array(k)) {
-        int32_t i = paot_const_array(w->c, k, w->line);
-        out->kind = K_ARR;
-        out->aref = paot_aref_of(w, AR_CONST, i, w->c->u->karrays.v[i].type, k->name);
+        const_array_ev(w, paot_const_array(w->c, k, w->line), k->name, out);
         return;
     }
-    paot_kval v;
+    paot_number v;
     k->busy = 1;
-    paot_const_number(w->c, w->f->cls, k->value, 0, &v);
+    paot_const_number(w->c, k->scope, k->value, 0, &v);
     k->busy = 0;
-    if (v.is_float) {
-        out->kind = K_FLT;
-        out->op = konst(w, true, 0, (float)v.f);
-    } else {
-        kint(w, v.i, out);
-    }
+    number_ev(w, &v, out);
 }
 
 static _Noreturn void unsupported(low *w, const pm_node_t *n)
@@ -1125,7 +1147,11 @@ void paot_expr(low *w, const pm_node_t *n, const dest *to, ev *out)
         read_ivar(w, ((const pm_instance_variable_read_node_t *)n)->name, out);
         break;
     case PM_CONSTANT_READ_NODE:
-        read_const(w, ((const pm_constant_read_node_t *)n)->name, out);
+        read_const(w, n, out);
+        break;
+    case PM_CONSTANT_PATH_NODE:
+        if (!w->c->outside) unsupported(w, n);
+        read_outside(w, n, out);
         break;
     case PM_LOCAL_VARIABLE_WRITE_NODE: {
         const pm_local_variable_write_node_t *k = (const pm_local_variable_write_node_t *)n;

@@ -1,0 +1,56 @@
+#!/usr/bin/env ruby
+# The constants that methods marked in one file may use of the others, for
+# paotc --consts: runs the files here and writes what they defined.
+#
+#   ruby tools/paotconsts [-r stand_ins.rb] a.rb b.rb ... > consts.txt
+#
+# The files in the order they are required, the one to compile included. -r: what
+# they need of the board's classes (its constants are written too).
+module PaotConsts
+  FIXED = [Math, Float].freeze             # what mruby has as well
+
+  module_function
+
+  def text(v)
+    case v
+    when Integer then v.to_s
+    when Float then v.finite? ? v.to_s : "?"
+    when Array then v.all? { |e| e.is_a?(Integer) || (e.is_a?(Float) && e.finite?) } ? "[#{v.join(", ")}]" : "?"
+    else "?"
+    end
+  end
+
+  # Object's constants before the files: { name => its own constants, when it is a module }
+  def known
+    Object.constants.to_h do |c|
+      v = Object.autoload?(c) ? nil : Object.const_get(c)
+      [c, v.is_a?(Module) ? v.constants(false) : nil]
+    end
+  end
+
+  # name: by the constants that lead to it, not Module#name
+  def walk(mod, name, known, out)
+    mod.constants(false).sort.each do |c|
+      next if mod.autoload?(c, false)
+      full = name ? "#{name}::#{c}" : c.to_s
+      v = mod.const_get(c, false)
+      if known.key?(c)               # CRuby's own: only what the files added to it
+        next unless v.is_a?(Module) && v != Object && (FIXED.include?(v) || v.constants(false) != known[c])
+      end
+      next out << "#{full} = #{text(v)}" unless v.is_a?(Module)
+      out << "#{v.is_a?(Class) ? "class" : "module"} #{full} < #{(v.ancestors - [v]).map(&:name).compact.join(", ")}"
+      walk(v, full, {}, out) unless name.to_s.split("::").include?(c.to_s)
+    end
+  end
+end
+
+if $0 == __FILE__
+  $VERBOSE = nil
+  files = ARGV.each_with_object([]) { |a, l| l << a unless a == "-r" }
+  abort File.readlines(__FILE__).drop(1).take_while { |l| l.start_with?("#") }.join if files.empty?
+  known = PaotConsts.known
+  files.each { |f| load File.expand_path(f) }
+  out = []
+  PaotConsts.walk(Object, nil, known, out)
+  puts out
+end

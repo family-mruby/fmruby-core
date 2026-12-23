@@ -545,6 +545,7 @@ if(IDF_TARGET STREQUAL "esp32p4" AND "$ENV{FMRB_PICO_AOT}" MATCHES "^[12]$")
     list(APPEND COMPONENT_SRCS
         "app/fmrb_app_native.c"
         "${PAOT_DIR}/src/paot_bind.c"
+        "${PAOT_DIR}/src/paot_const.c"
         "${PAOT_DIR}/src/paot_load.c"
         "${PAOT_DIR}/src/paot_verify.c"
         ${PAOT_COMPILER_SRCS})

@@ -1,9 +1,10 @@
-/* The PC command: paotc in.rb [-o out] [-n symbol] [--ir | --rv32 [--sizes]] [--no-opt] */
+/* The PC command: paotc in.rb [-o out] [-n symbol] [--consts file] [--ir | --rv32 [--sizes]] [--no-opt] */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "paot.h"
+#include "consts.h"
 
 static void *host_realloc(void *ud, void *p, size_t n)
 {
@@ -33,7 +34,8 @@ static uint8_t *slurp(const char *path, size_t *len)
 
 static int usage(void)
 {
-    fputs("usage: paotc in.rb [-o out.c] [-n symbol] [--ir | --rv32 [--sizes]] [--no-opt]\n"
+    fputs("usage: paotc in.rb [-o out.c] [-n symbol] [--consts file] [--ir | --rv32 [--sizes]] [--no-opt]\n"
+          "  --consts: the constants of other files, written by tools/paotconsts\n"
           "  --rv32 writes P4 machine code for tools/paotblob; --sizes lists its methods,\n"
           "  --few-regs and --far are for the tests\n"
           "  0: every marked method was compiled; 1: some were refused (the rest is written);\n"
@@ -43,12 +45,13 @@ static int usage(void)
 
 int main(int argc, char **argv)
 {
-    const char *in = NULL, *out = NULL, *symbol = "paot_unit";
+    const char *in = NULL, *out = NULL, *symbol = "paot_unit", *consts = NULL;
     int ir = 0, rv32 = 0, sizes = 0;
     unsigned flags = 0, test = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "-o") && i + 1 < argc) out = argv[++i];
         else if (!strcmp(argv[i], "-n") && i + 1 < argc) symbol = argv[++i];
+        else if (!strcmp(argv[i], "--consts") && i + 1 < argc) consts = argv[++i];
         else if (!strcmp(argv[i], "--ir")) ir = 1;
         else if (!strcmp(argv[i], "--rv32")) rv32 = 1;
         else if (!strcmp(argv[i], "--sizes")) sizes = 1;
@@ -65,9 +68,16 @@ int main(int argc, char **argv)
         fprintf(stderr, "paotc: cannot read %s\n", in);
         return 2;
     }
+    paot_consts outside;
+    size_t text_len;
+    char *text = consts ? (char *)slurp(consts, &text_len) : NULL;
+    if (consts && (!text || !text_consts(text, &outside))) {
+        fprintf(stderr, "paotc: cannot read %s\n", consts);
+        return 2;
+    }
     paot_alloc a = { host_realloc, NULL };
     paot_unit *u;
-    paot_status s = paot_compile(&a, src, len, flags, &u);
+    paot_status s = paot_compile_with(&a, src, len, flags, consts ? &outside : NULL, NULL, NULL, &u);
     if (s == PAOT_C_NOMEM) {
         fputs("paotc: out of memory\n", stderr);
         free(src);
