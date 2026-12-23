@@ -95,7 +95,7 @@ module Regress
   }.freeze
 
   # The Modern boards (Rakefile MODERN_BUILD_DEFAULTS).
-  SPINEL_DESKTOP = { "FMRB_APP_ENGINE_DESKTOP" => "spinel" }.freeze
+  MODERN_BUILD = { "FMRB_APP_ENGINE_DESKTOP" => "spinel", "FMRB_PICO_AOT" => "1" }.freeze
 
   # The AtomS3R, StickS3 and StopWatch (Rakefile MINI_BUILD_DEFAULTS).
   MINI_BUILD = {
@@ -189,14 +189,14 @@ module Regress
                serial: { usb: "1a86:7523", chip: "esp32s3", reset: "rts", baud: 115_200, flash_baud: 115_200 }),
     Target.new(name: "tab5", family: "modern", screen: [426, 240], hires: [640, 360], margin: [0, 0], app: [386, 180],
                font_ja: true, conf: "boards/tab5/system_conf.toml", exclude: "boards/tab5/storage_exclude.txt",
-               firmware: "TAB5", build: SPINEL_DESKTOP, size_default: true,
+               firmware: "TAB5", build: MODERN_BUILD, size_default: true,
                serial: { usb: "303a:1001", chip: "esp32p4", reset: "open", baud: 115_200, flash_baud: 115_200 }),
     # The P4-Nano's default is 640x360 (doc/modern_resolution R2); the Tab5,
     # the browser build and the Modern sim keep 426x240.
     Target.new(name: "naryav4", family: "modern", screen: [640, 360], hires: nil, plain: [426, 240], margin: [0, 0],
                app: [386, 180],
                font_ja: true, conf: "boards/naryav4/system_conf.toml", exclude: "boards/naryav4/storage_exclude.txt",
-               firmware: "NARYAv4", build: SPINEL_DESKTOP,
+               firmware: "NARYAv4", build: MODERN_BUILD,
                serial: { usb: "1a86:55d3", chip: "esp32p4", reset: "rts", baud: 115_200, flash_baud: 460_800 }),
     # The CoreP4X's square 480x480 LCD, used at 1x (doc/corep4x). No
     # high-resolution switch: every fullscreen app gets 480x480. Its serial
@@ -204,7 +204,7 @@ module Regress
     # the values are not yet checked by regress:boot on the board.
     Target.new(name: "corep4x", family: "modern", screen: [480, 480], hires: nil, margin: [0, 0], app: [386, 180],
                font_ja: true, conf: "boards/corep4x/system_conf.toml", exclude: "boards/corep4x/storage_exclude.txt",
-               firmware: "COREP4X", build: SPINEL_DESKTOP,
+               firmware: "COREP4X", build: MODERN_BUILD,
                serial: { usb: "303a:1001", chip: "esp32p4", reset: "open", baud: 115_200, flash_baud: 115_200 }),
     Target.new(name: "wasm", family: "modern", screen: [426, 240], hires: [640, 360], margin: [0, 0], app: [386, 180],
                font_ja: true, conf: "boards/wasm/system_conf.toml"),

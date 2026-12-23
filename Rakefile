@@ -68,7 +68,8 @@ DOTENV_KEYS = FmrbBuildEnv.load!(__dir__)
 #   (config/boards/partitions_p4_common.csv), and its pool is 1,024 KB rather than
 #   1,536 KB (fmrb_mem_config.h). The native program and the browser build
 #   keep the mruby desktop (their own settings, rakelib/native.rake and
-#   hosted/hosted.cmake).
+#   hosted/hosted.cmake). They make machine code of apps' marked methods too
+#   (FMRB_PICO_AOT=1, 2026-12-24, doc/pico_aot): 107 KB of flash, no internal RAM.
 MINI_BUILD_DEFAULTS = {
   "FMRB_APP_ENGINE_EDITOR" => "mruby",
   "FMRB_FFT_SPINEL" => "0",
@@ -79,7 +80,7 @@ MINI_BUILD_DEFAULTS = {
   "FMRB_DESKTOP" => "0",
   "FMRB_APPSTORE" => "0",
 }.freeze
-MODERN_BUILD_DEFAULTS = { "FMRB_APP_ENGINE_DESKTOP" => "spinel" }.freeze
+MODERN_BUILD_DEFAULTS = { "FMRB_APP_ENGINE_DESKTOP" => "spinel", "FMRB_PICO_AOT" => "1" }.freeze
 BOARD_BUILD_DEFAULTS = {
   "ATOMS3R" => MINI_BUILD_DEFAULTS,
   "STICKS3" => MINI_BUILD_DEFAULTS.merge("FMRB_IMU" => "1").freeze,
@@ -432,8 +433,9 @@ FMRB_DESKTOP = (ENV["FMRB_DESKTOP"] || "1") != "0"
 FMRB_APPSTORE = (ENV["FMRB_APPSTORE"] || "1") != "0"
 
 # Machine code for an app's marked methods, made on the board when the app
-# starts (doc/pico_aot). An experiment: off unless FMRB_PICO_AOT=1. ESP32
-# boards only. FMRB_PICO_AOT=2 is for working on it: <name>.paot beside the app,
+# starts (doc/pico_aot). On by default on the Modern boards
+# (MODERN_BUILD_DEFAULTS), off elsewhere; the ESP32-S3 has it with
+# FMRB_PICO_AOT=1. ESP32 boards only. FMRB_PICO_AOT=2 is for working on it: <name>.paot beside the app,
 # made on the PC, is then used where there is one, which runs code from outside
 # the firmware. Read by CMake when it configures (main/CMakeLists.txt,
 # components/picoruby-esp32/CMakeLists.txt).
