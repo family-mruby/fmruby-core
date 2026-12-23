@@ -156,6 +156,11 @@ typedef uint64_t lazy_mask_t;
 // defines its one-thread forms elsewhere (the browser build).
 #define THREAD_GEMS (GEM(G_TASK_THREAD) | GEM(G_TASK_MONITOR) | GEM(G_THREAD_IO))
 
+// The gems that reopen `module Fmrb`. The first one set up brings the others
+// (lazy_gems_init): once Fmrb is there, const_missing does not come here for
+// Fmrb::Raycast.
+#define FMRB_GEMS (GEM(G_FFT) | GEM(G_RAYCAST) | GEM(G_SPINEL_HELLO))
+
 // The gems a top-level name needs: every gem that defines something under
 // it (Asterism is zenoh's C and asterism's mrblib, Net is net-http's and
 // net-websocket's, Fmrb is three gems' modules). Each gem brings the lazy
@@ -193,7 +198,7 @@ static lazy_mask_t lazy_gems_of(mrb_state *mrb, mrb_sym name)
     case MRB_SYM(JSON):
         return GEM(G_JSON);
     case MRB_SYM(Fmrb):
-        return GEM(G_FFT) | GEM(G_RAYCAST) | GEM(G_SPINEL_HELLO);
+        return FMRB_GEMS;
     case MRB_SYM(FftCore):
     case MRB_SYM(FftCoreQ15):
     case MRB_SYM(FftNative):
@@ -287,6 +292,43 @@ static mrb_int lazy_gems_done(mrb_state *mrb)
     return mrb_array_p(rec) ? RARRAY_LEN(rec) : 0;
 }
 
+// The module several gems share, which each opens in its mrblib (0: none).
+// Asterism is not one: its C gem, which the others depend on, makes it.
+static mrb_sym lazy_shared_module(int gem)
+{
+    switch (gem) {
+    case G_FFT:
+    case G_RAYCAST:
+    case G_SPINEL_HELLO:
+        return MRB_SYM(Fmrb);
+    case G_NET_HTTP:
+    case G_NET_WEBSOCKET:
+        return MRB_SYM(Net);
+    case G_MIDI:
+    case G_MIDI_MML:
+    case G_FMRB_MIDI:
+        return MRB_SYM(MIDI);
+    default:
+        return 0;
+    }
+}
+
+// Initializes one gem; FALSE when the build does not have it. The module it
+// shares is made first: the first gem's own `module Fmrb` would otherwise find
+// it missing and set up the other gems from inside that gem's mrblib
+// (mrb_fmrb_lazy_define), one VM loop on the C stack per gem (about 2.5 KB
+// each on the P4), which overflowed the 16 KB stack of an app using Fmrb::Fft.
+static mrb_bool lazy_gem_init(mrb_state *mrb, int gem)
+{
+    mrb_value object = mrb_obj_value(mrb->object_class);
+    mrb_sym shared = lazy_shared_module(gem);
+    mrb_bool made = shared && !mrb_const_defined_at(mrb, object, shared);
+    if (made) mrb_define_module_id(mrb, shared);
+    if (mrb_gem_init_by_name(mrb, lazy_gem_names[gem])) return TRUE;
+    if (made) mrb_const_remove(mrb, object, shared);
+    return FALSE;
+}
+
 // Initializes the gems of the mask (each once a VM; raises what a gem's
 // initialization raises). FALSE when the build has none of them. A gem
 // grows its classes' method tables by doubling, as at boot: they are trimmed
@@ -297,10 +339,16 @@ static mrb_bool lazy_gems_init(mrb_state *mrb, lazy_mask_t gems)
     mrb_int before = lazy_gems_done(mrb);
     for (int g = 0; g < G_COUNT; g++) {
         if (gems & GEM(g)) {
-            if (mrb_gem_init_by_name(mrb, lazy_gem_names[g])) any = TRUE;
+            if (lazy_gem_init(mrb, g)) any = TRUE;
         }
     }
     if (lazy_gems_done(mrb) != before) {
+        // After the first gem has ended, not from inside it: a gem's own
+        // `class FftCore` comes here too, finds the gem recorded and changes
+        // nothing.
+        for (int g = 0; g < G_COUNT; g++) {
+            if ((gems & FMRB_GEMS) && (FMRB_GEMS & ~gems & GEM(g))) lazy_gem_init(mrb, g);
+        }
         lazy_thread_io_sockets(mrb);
         if (mrb_fmrb_trim_method_tables) mrb_fmrb_trim_method_tables(mrb);
     }
