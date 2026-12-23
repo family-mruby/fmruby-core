@@ -16,7 +16,9 @@ class AppStoreApp < FmrbApp
   end
 
   # [main list, the lists the user added...], each a URL ending in a slash.
+  # For an app a link names, the official list alone, whatever the user set.
   def load_sources
+    return [DEFAULT_BASE] if @link
     list = [base]
     text = begin
       File.exist?(SOURCES_FILE) ? File.read(SOURCES_FILE).to_s : ""

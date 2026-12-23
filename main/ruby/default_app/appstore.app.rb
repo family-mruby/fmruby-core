@@ -53,13 +53,18 @@
 # row is marked +SD and Remove SD takes the card's copy away (doc/rack_server
 # N12). The gems an app uses go where the app goes.
 #
+# A link of the browser page may name an app (?app=<id>): the store then
+# opens as one screen that gets the app from the official list, starts it
+# and closes (appstore_link.rb).
+#
 # The store is in parts, the files of appstore/, which the build puts in
 # front of this file (main/ruby/compile_ruby_to_bytecode.cmake): the
 # constants (appstore_const.rb), the lists and reading them (appstore_lists.rb),
 # the window and its drawing (appstore_draw.rb), whether an app fits here and
 # what it needs (appstore_fit.rb), the pictures (appstore_pictures.rb),
 # installing and removing (appstore_install.rb), an install's files on their
-# way in (appstore_stage.rb) and the gems (appstore_gems.rb). This file holds
+# way in (appstore_stage.rb), the gems (appstore_gems.rb) and an app named by a
+# link (appstore_link.rb). This file holds
 # the app's life: starting, the events, the confirm and on_update. The parts
 # reopen this class rather than being mixins like the gems' one: a module
 # each cost the VM pool 1.3 KB more than reopening (measured on the sim's
@@ -94,6 +99,7 @@ class AppStoreApp < FmrbApp
     @gem_to = @sd ? "sd" : "internal"
     @app_to = @card ? "sd" : "internal"
     sweep_leftovers
+    @link = take_link         # the app a link names (appstore_link.rb)
     @ui = FmrbUI.new(self)
     build_ui
     start_fetch
@@ -254,6 +260,7 @@ class AppStoreApp < FmrbApp
 
   def on_event(ev)
     return confirm_event(ev) if @confirm
+    return link_event(ev) if @link
     return picture_event(ev) if @pic
     t = ev[:type]
     # Left or Right after Esc took the focus away: back to the tabs, and the
@@ -430,6 +437,7 @@ class AppStoreApp < FmrbApp
       draw_screen if @job.nil? || @job[:idx] != before
     end
     step_gem_install if @gem_job
+    step_link if @link
     draw_screen if step_picture
     80
   end

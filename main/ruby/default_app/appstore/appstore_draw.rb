@@ -65,6 +65,7 @@ class AppStoreApp < FmrbApp
   end
 
   def build_ui
+    return build_link_ui if @link
     w = area_w
     # Which list to look at. The tabs draw the row's line; Reload and
     # Pictures sit right of them in the same row (draw_screen). They have the
@@ -92,13 +93,17 @@ class AppStoreApp < FmrbApp
     @ui.button(:s_add, w - BTN_W - EDGE, uy, BTN_W, BAR_H, "Add")
     @act = nil
     show_face_widgets
-    # The confirm's answers, placed when it opens (confirm_box). Yes keeps the
-    # desktop's confirm green: it is the answer that acts.
+    build_confirm_buttons
+    @ui.focus(:tabs)
+  end
+
+  # The confirm's answers, placed when it opens (confirm_box). Yes keeps the
+  # desktop's confirm green: it is the answer that acts.
+  def build_confirm_buttons
     @ui.button(:c_yes, 0, 0, CONFIRM_BTN_W, BAR_H, "Yes", accent: CONFIRM_YES)
     @ui.button(:c_no, 0, 0, CONFIRM_BTN_W, BAR_H, "No")
     @ui.set_visible(:c_yes, false)
     @ui.set_visible(:c_no, false)
-    @ui.focus(:tabs)
   end
 
   def show_face_widgets
@@ -158,6 +163,12 @@ class AppStoreApp < FmrbApp
 
   def draw_screen
     clear_user_area
+    if @link
+      draw_link
+      draw_window_frame
+      @gfx.present
+      return
+    end
     if @pic
       # Over the whole window, so the widgets are not flushed under it.
       draw_pictures
@@ -447,6 +458,7 @@ class AppStoreApp < FmrbApp
   end
 
   def draw_detail
+    return draw_screen if @link
     x = 0
     y = detail_y
     w = area_w

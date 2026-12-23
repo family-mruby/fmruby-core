@@ -304,6 +304,87 @@ Regress.app "appstore", "main/ruby/default_app/appstore.app.rb" do
     s.update
     StoreDirs.show(s)
   end
+
+  # ---- an app named by a link (the browser's ?app=<id>, appstore_link.rb) ----
+  # On the browser's screen only, with BOARD saying it is the browser.
+
+  web_screen = ->(t) { t.family == "modern" && t.screen == [426, 240] }
+
+  def self.link(s, id)
+    FmrbConst.send(:remove_const, :BOARD)
+    FmrbConst.const_set(:BOARD, "wasm")
+    s.seed("/var/cache/appstore_link", id)
+  end
+
+  def self.link_file(s) = s.mark("link file: #{File.exist?('/var/cache/appstore_link') ? 'there' : 'gone'}")
+
+  # Nothing installed: the list, the files one by one, the start; the store
+  # closes at the kernel's answer. An added list with the same id is not read.
+  scene "link_install", on: web_screen do |s|
+    StoreDirs.setup(s, StoreDirs::FILES)
+    s.seed("/home/appstore_sources.txt", "https://example.org/apps/\n")
+    link(s, "deep")
+    s.start
+    link_file(s)
+    s.update(14)
+    StoreDirs.show(s)
+    s.control({ "cmd" => "spawn_result", "app" => "/app/usr/deep/deep.app.rb", "pid" => 5 })
+    s.mark("running: #{s.app.running?}")
+  end
+
+  # An older version is here: it is updated, then started. In Japanese.
+  scene "link_update", lang: "ja", on: web_screen do |s|
+    StoreDirs.setup(s, StoreDirs::FILES)
+    StoreDirs.seed_v1(s)
+    link(s, "deep")
+    s.start
+    s.update(14)
+    StoreDirs.show(s)
+  end
+
+  # The version of the list is here: started at once, nothing fetched but
+  # the list. The same without the list.
+  scene "link_kept", on: web_screen do |s|
+    StoreDirs.setup(s, StoreDirs::FILES)
+    StoreDirs.seed_v1(s)
+    s.seed("/app/usr/deep/deep.app.toml", StoreDirs::TOML)
+    link(s, "deep")
+    s.start
+    s.update(2)
+  end
+
+  scene "link_kept_offline", on: web_screen do |s|
+    StoreDirs.seed_v1(s)
+    link(s, "deep")
+    s.start
+    s.update(2)
+  end
+
+  # No list and not here: the reason, and the way to the ordinary store.
+  scene "link_offline", lang: "ja", on: web_screen do |s|
+    link(s, "deep")
+    s.start
+    s.update(2)
+    s.tap(:l_store)
+    s.update(2)
+  end
+
+  scene "link_unknown", on: web_screen do |s|
+    StoreDirs.setup(s, StoreDirs::FILES)
+    link(s, "no_such_app")
+    s.start
+    s.update(2)
+  end
+
+  # A file does not come: what was here stays.
+  scene "link_fetch_fails", lang: "ja", on: web_screen do |s|
+    StoreDirs.setup(s, StoreDirs::FILES, missing: "assets/maps/b.txt")
+    StoreDirs.seed_v1(s)
+    link(s, "deep")
+    s.start
+    s.update(14)
+    StoreDirs.show(s)
+  end
 end
 
 # The registry and the files of one app, "deep", whose files sit in

@@ -1,0 +1,206 @@
+# scene appstore/link_fetch_fails
+# profile modern-426x240
+# window 280x190 lang ja
+== start
+sprite_clip 1 11 278 178
+composite_regions [0,0,0,0,4,4,1,276,0,276,0,4,4,1,0,186,0,186,4,4,1,276,186,276,186,4,4,1,4,0,4,0,272,4,0,4,186,4,186,272,4,0,0,4,0,4,280,182,0]
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 {w:280,h:190}
+fill_round_rect 0 0 280 11 4 #C5
+fill_rect 0 4 280 7 #C5
+fill_rect 3 3 9 1 #FF
+fill_rect 3 5 9 1 #FF
+fill_rect 3 7 9 1 #FF
+text 15 2 "App Store" #FF defaultx1
+fill_circle 274 5 3 #FF
+draw_round_rect 0 0 280 190 4 #60
+gfxblock 2 {w:280,h:190}
+draw_line 0 0 2 0 #01
+draw_line 0 1 0 2 #01
+draw_line 277 0 279 0 #01
+draw_line 279 1 279 2 #01
+draw_line 0 187 0 189 #01
+draw_line 1 189 2 189 #01
+draw_line 279 187 279 189 #01
+draw_line 277 189 278 189 #01
+textm 5 14 "リンクのアプリを開きます" #00 bg=#FF x1
+textm 5 25 "公式の App Store から取得します" #60 bg=#FF x1
+textm 5 40 "deep" #00 bg=#FF x1
+draw_line 1 51 278 51 #60
+text 8 58 ">" #00 bg=#FF defaultx1
+textm 21 57 "アプリの一覧を取得" #00 bg=#FF x1
+draw_circle 10 74 3 #60
+textm 21 70 "ファイルを取得" #60 bg=#FF x1
+draw_rect 21 82 250 7 #60
+draw_circle 10 98 3 #60
+textm 21 94 "アプリを起動" #60 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+== update 1/14
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+textm 5 14 "リンクのアプリを開きます" #00 bg=#FF x1
+textm 5 25 "公式の App Store から取得します" #60 bg=#FF x1
+textm 5 40 "deep" #00 bg=#FF x1
+draw_line 1 51 278 51 #60
+text 8 58 ">" #00 bg=#FF defaultx1
+textm 21 57 "アプリの一覧を取得" #00 bg=#FF x1
+draw_circle 10 74 3 #60
+textm 21 70 "ファイルを取得" #60 bg=#FF x1
+draw_rect 21 82 250 7 #60
+draw_circle 10 98 3 #60
+textm 21 94 "アプリを起動" #60 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+textm 5 14 "リンクのアプリを開きます" #00 bg=#FF x1
+textm 5 25 "公式の App Store から取得します" #60 bg=#FF x1
+textm 5 40 "Deep v2.0.0" #00 bg=#FF x1
+draw_line 1 51 278 51 #60
+fill_circle 10 61 3 #00
+textm 21 57 "アプリの一覧を取得" #00 bg=#FF x1
+text 8 71 ">" #00 bg=#FF defaultx1
+textm 21 70 "ファイルを取得 1/5" #00 bg=#FF x1
+draw_rect 21 82 250 7 #60
+draw_circle 10 98 3 #60
+textm 21 94 "アプリを起動" #60 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+== update 2/14
+== update 3/14
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+textm 5 14 "リンクのアプリを開きます" #00 bg=#FF x1
+textm 5 25 "公式の App Store から取得します" #60 bg=#FF x1
+textm 5 40 "Deep v2.0.0" #00 bg=#FF x1
+draw_line 1 51 278 51 #60
+fill_circle 10 61 3 #00
+textm 21 57 "アプリの一覧を取得" #00 bg=#FF x1
+text 8 71 ">" #00 bg=#FF defaultx1
+textm 21 70 "ファイルを取得 2/5" #00 bg=#FF x1
+draw_rect 21 82 250 7 #60
+fill_rect 22 83 49 5 #EE
+draw_circle 10 98 3 #60
+textm 21 94 "アプリを起動" #60 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+== update 4/14
+== update 5/14
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+textm 5 14 "リンクのアプリを開きます" #00 bg=#FF x1
+textm 5 25 "公式の App Store から取得します" #60 bg=#FF x1
+textm 5 40 "Deep v2.0.0" #00 bg=#FF x1
+draw_line 1 51 278 51 #60
+fill_circle 10 61 3 #00
+textm 21 57 "アプリの一覧を取得" #00 bg=#FF x1
+text 8 71 ">" #00 bg=#FF defaultx1
+textm 21 70 "ファイルを取得 3/5" #00 bg=#FF x1
+draw_rect 21 82 250 7 #60
+fill_rect 22 83 99 5 #EE
+draw_circle 10 98 3 #60
+textm 21 94 "アプリを起動" #60 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+== update 6/14
+== update 7/14
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+textm 5 14 "リンクのアプリを開きます" #00 bg=#FF x1
+textm 5 25 "公式の App Store から取得します" #60 bg=#FF x1
+textm 5 40 "Deep v2.0.0" #00 bg=#FF x1
+draw_line 1 51 278 51 #60
+fill_circle 10 61 3 #00
+textm 21 57 "アプリの一覧を取得" #00 bg=#FF x1
+text 8 71 ">" #00 bg=#FF defaultx1
+textm 21 70 "ファイルを取得 4/5" #00 bg=#FF x1
+draw_rect 21 82 250 7 #60
+fill_rect 22 83 148 5 #EE
+draw_circle 10 98 3 #60
+textm 21 94 "アプリを起動" #60 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+== update 8/14
+== update 9/14
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+textm 5 14 "リンクのアプリを開きます" #00 bg=#FF x1
+textm 5 25 "公式の App Store から取得します" #60 bg=#FF x1
+textm 5 40 "Deep v2.0.0" #00 bg=#FF x1
+draw_line 1 51 278 51 #60
+fill_circle 10 61 3 #00
+textm 21 57 "アプリの一覧を取得" #00 bg=#FF x1
+text 8 71 ">" #00 bg=#FF defaultx1
+textm 21 70 "ファイルを取得" #00 bg=#FF x1
+draw_rect 21 82 250 7 #60
+draw_circle 10 98 3 #60
+textm 21 94 "アプリを起動" #60 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+textm 5 14 "リンクのアプリを開きます" #00 bg=#FF x1
+textm 5 25 "公式の App Store から取得します" #60 bg=#FF x1
+textm 5 40 "Deep v2.0.0" #00 bg=#FF x1
+draw_line 1 51 278 51 #60
+fill_circle 10 61 3 #00
+textm 21 57 "アプリの一覧を取得" #00 bg=#FF x1
+text 8 71 "x" #00 bg=#FF defaultx1
+textm 21 70 "ファイルを取得" #00 bg=#FF x1
+draw_rect 21 82 250 7 #60
+draw_circle 10 98 3 #60
+textm 21 94 "アプリを起動" #60 bg=#FF x1
+textm 5 108 "アプリを入れられませんでした。" #00 bg=#FF x1
+textm 5 119 "assets/maps/b.txt: status 404" #60 bg=#FF x1
+fill_rect 5 170 116 2 #FF
+fill_rect 5 184 116 2 #FF
+fill_round_rect 5 170 116 16 2 #60
+draw_round_rect 5 170 116 16 2 #60
+textm 21 174 "App Store を開く" #FF x1
+present
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+== update 10/14
+== update 11/14
+== update 12/14
+== update 13/14
+== update 14/14
+== note: assets/maps/b.txt: status 404
+== deep/
+== deep/assets/
+== deep/assets/a.txt 2
+== deep/assets/only_in_v1.txt 2
+== deep/deep.app.rb 5
+== deep/deep.app.toml 63

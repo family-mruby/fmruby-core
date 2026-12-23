@@ -210,6 +210,27 @@ function urlApp() {
   return new URLSearchParams(location.search).get('app') || LINK_APP;
 }
 
+// ?app=<id>, a bare id: an app of the official App Store. The store is what
+// opens then; it puts the app in when it is missing and starts it
+// (main/ruby/default_app/appstore/appstore_link.rb). '' for anything else.
+const STORE_APP = 'default/appstore';
+const STORE_LINK_PATH = '/flash/var/cache/appstore_link';
+function urlStoreId() {
+  const app = new URLSearchParams(location.search).get('app') || '';
+  return /^[a-z0-9_]{1,31}$/.test(app) ? app : '';
+}
+
+// The startup_app this visit's link asks for, or ''. A value with a "/" is
+// the path itself; the link's #app= may also be the id of an installed app.
+// A bare ?app= that is not an app id is ignored.
+function urlStartup() {
+  if (urlStoreId()) return STORE_APP;
+  const want = urlApp();
+  if (!want || !/^[A-Za-z0-9_./-]+$/.test(want)) return '';
+  if (want.includes('/')) return want;
+  return new URLSearchParams(location.search).get('app') ? '' : `/app/usr/${want}/${want}.app.rb`;
+}
+
 const canvas = document.getElementById('screen');
 const screenBox = document.getElementById('screen-box');
 const ctx = canvas.getContext('2d');
@@ -956,7 +977,7 @@ function captureConfSettings() {
   // choice made inside the machine (Config has no field for it), so it is
   // left out: the link opens its app this once, and the page comes back
   // plain next time. Written into the file by hand, it is kept like the rest.
-  const linkApp = urlApp();
+  const linkApp = urlStartup();
   // The router in the file is the URL's (?zenoh=) or one the Network panel
   // has since replaced in the store: either way the store already says what
   // the next start should use, so it is kept as it is.
@@ -1385,16 +1406,11 @@ moduleConfig.arguments = [];
     moduleConfig.arguments.push('--fmrb-conf=' + k + '=' + conf[k]);
   }
   // ?app= opens one app as soon as the desktop is up, so a link can carry an
-  // app rather than instructions for finding it. Either a full path or an id
-  // that was installed from the store, which lives at a known place.
-  //
-  // The app has to be on the machine already: the page cannot install one,
-  // and it does not try -- the store is an app now, not part of this page.
-  const want = urlApp();
-  if (want && /^[A-Za-z0-9_./-]+$/.test(want)) {
-    const path = want.includes('/') ? want : `/app/usr/${want}/${want}.app.rb`;
-    moduleConfig.arguments.push(`--fmrb-conf=startup_app="${path}"`);
-  }
+  // app rather than instructions for finding it: a full path, or the id of an
+  // app of the official App Store, which the store gets first when it is not
+  // here (urlStartup; the id is handed over below, STORE_LINK_PATH).
+  const startup = urlStartup();
+  if (startup) moduleConfig.arguments.push(`--fmrb-conf=startup_app="${startup}"`);
   // ?zenoh=ws/<host>:<port> names the Zenoh router for this visit
   // (zenoh_router in system_conf.toml; doc/ruby_asterism, B1). Like ?app=,
   // it is not carried into the stored settings: a link that names a router
@@ -1539,6 +1555,19 @@ function mountHome(mod) {
   });
 }
 moduleConfig.preRun.push(mountHome);
+
+// The id for the store, which reads the file once and deletes it. In
+// /var/cache: nothing there persists, and /tmp is emptied at boot.
+if (urlStoreId()) {
+  moduleConfig.preRun.push((mod) => {
+    try {
+      mod.FS.mkdirTree(STORE_LINK_PATH.slice(0, STORE_LINK_PATH.lastIndexOf('/')));
+      mod.FS.writeFile(STORE_LINK_PATH, urlStoreId());
+    } catch (e) {
+      console.warn('fmrb: the linked app could not be handed to the store:', e);
+    }
+  });
+}
 
 // ---- this browser's Asterism node ID (doc/ruby_asterism, B2) -------------
 //
