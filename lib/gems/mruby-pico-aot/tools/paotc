@@ -1,0 +1,5 @@
+#!/usr/bin/env ruby
+# The compiler on the PC: paotc in.rb -o out.c
+# Builds itself first when it is not built (tools/build.rb), then runs.
+require_relative "build"
+exec PaotBuild.paotc, *ARGV
