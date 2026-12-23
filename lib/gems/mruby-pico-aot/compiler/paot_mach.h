@@ -73,6 +73,8 @@ static inline bool paot_needed(const paot_mach *m, int32_t r, int part, int32_t 
 
 /* ---- the image ----------------------------------------------------------- */
 
+typedef struct { int32_t at, array; } paot_array_ref;
+
 typedef struct {
     paot_comp *c;
     paot_unit *u;
@@ -80,11 +82,14 @@ typedef struct {
     int32_t n;                   /* words so far */
     PAOT_VEC(uint32_t) relocs;   /* offsets of words the image's address is added to */
     int32_t *karray;             /* offsets of the constant arrays */
+    PAOT_VEC(paot_array_ref) refs;       /* words that get the address of one */
 } paot_img;
 
 #define PAOT_PIECE 512
 /* One more word. It outlives the memory of the method it is made for. */
 void paot_word(paot_img *g, uint32_t v);
+/* One more word: the address of a constant array, which is not there yet */
+void paot_array_word(paot_img *g, int32_t array);
 
 /* A backend: the code of m->f at the end of the image. Refuses with
  * paot_refuse(); then what it added is cut off. All paot_new() gives it is
@@ -92,5 +97,6 @@ void paot_word(paot_img *g, uint32_t v);
 typedef void (*paot_backend)(paot_img *g, paot_mach *m);
 
 void paot_rv32(paot_img *g, paot_mach *m);
+void paot_xtensa(paot_img *g, paot_mach *m);
 
 #endif

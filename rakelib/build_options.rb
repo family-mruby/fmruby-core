@@ -74,9 +74,8 @@ module FmrbBuildOptions
       "FMRB_TASK_SELF_TICK" => one.("FMRB_TASK_SELF_TICK"),
       # Only "cpu" changes anything (main/CMakeLists.txt).
       "FMRB_DISPLAY_BACKEND" => env["FMRB_DISPLAY_BACKEND"] == "cpu" ? "cpu" : "ppa",
-      # Machine code for apps (doc/pico_aot): 2 reads .paot files too, and is
-      # all the S3 has.
-      "FMRB_PICO_AOT" => (p4 ? %w[1 2] : %w[2]).include?(env["FMRB_PICO_AOT"]) ? env["FMRB_PICO_AOT"] : "0",
+      # Machine code for apps (doc/pico_aot): 2 reads .paot files too.
+      "FMRB_PICO_AOT" => %w[1 2].include?(env["FMRB_PICO_AOT"]) ? env["FMRB_PICO_AOT"] : "0",
       "DOCKER_IMAGE" => image.to_s,
     }
   end

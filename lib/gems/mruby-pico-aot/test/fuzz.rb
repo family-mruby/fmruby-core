@@ -4,7 +4,7 @@
 # line, float32 rounding). Then
 #   C == model in CRuby == model in mruby          always
 #   C made with --no-opt == model               always
-#   the P4's machine code == C                  the methods it is made for
+#   the machine code of both CPUs == C          the methods it is made for
 #   C == the method itself in CRuby and mruby      when C ends well and the
 #                                                  method has no floats
 # where == is the result or the error with line and value, the ivars, and
@@ -489,7 +489,7 @@ def fuzz_batch(seed, n, base, san)
   live = cases.reject { |c| refused[c.cls] }
   c = Harness.run_c(name, live, san)
   plain = Harness.run_c("#{name}.plain", live, ["-O0"])
-  FUZZ_LOCK.synchronize { Rv32.compare(name, live, c) }
+  FUZZ_LOCK.synchronize { MACHINES.each { |m| m.compare(name, live, c) } }
   # The method itself runs only where C ended well: elsewhere it may shift by
   # 2**40 or write a[2**40], which takes CRuby all the memory there is
   well = live.select { |k| c[k.id].start_with?("ok") && !floats.include?(k.cls) }

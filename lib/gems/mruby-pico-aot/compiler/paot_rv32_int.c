@@ -3,12 +3,6 @@
 
 /* ---- comparisons --------------------------------------------------------- */
 
-static paot_cc opposite(paot_cc cc)
-{
-    static const uint8_t t[] = { CC_NE, CC_EQ, CC_GE, CC_GT, CC_LE, CC_LT };
-    return (paot_cc)t[cc];
-}
-
 void pg_branch_if(gen *o, bool when, paot_cc cc, int w, paot_opnd a, paot_opnd b, int32_t label)
 {
     if (w == PAOT_F32) {
@@ -17,7 +11,7 @@ void pg_branch_if(gen *o, bool when, paot_cc cc, int w, paot_opnd a, paot_opnd b
         pg_branch(o, when != negated ? BNE : BEQ, t, ZERO, label);
         return;
     }
-    if (!when) cc = opposite(cc);
+    if (!when) cc = pg_opposite(cc);
     if (cc == CC_GT || cc == CC_LE) {        /* b < a, b >= a */
         paot_opnd t = a;
         a = b;
@@ -170,17 +164,6 @@ void pg_add_sub(gen *o, const paot_ins *i)
     pg_keep(o, i->d, PAOT_LO, d);
 }
 
-/* What fits one word: 1 signed, 2 unsigned, 0 neither */
-static int one_word(const gen *o, paot_opnd a)
-{
-    if (pg_is_const(a)) {
-        int64_t v = pg_const_of(o, a);
-        return v == (int32_t)v ? 1 : v == (int64_t)(uint32_t)v ? 2 : 0;
-    }
-    int t = o->f->regs.v[a].type;
-    return t == PAOT_I32 ? 1 : t == PAOT_I64 ? 0 : 2;
-}
-
 void pg_multiply(gen *o, const paot_ins *i)
 {
     if (!pg_need(o, i->d, PAOT_HI)) {
@@ -188,7 +171,7 @@ void pg_multiply(gen *o, const paot_ins *i)
         return;
     }
     paot_opnd a = i->a, b = i->b;
-    int ka = one_word(o, a), kb = one_word(o, b);
+    int ka = pg_one_word(o, a), kb = pg_one_word(o, b);
     if (ka && kb) {
         if (ka == 2 && kb == 1) {
             paot_opnd t = a;
@@ -276,7 +259,7 @@ void pg_add_sub_trap(gen *o, const paot_ins *i)
 /* To `slow` when a, whose words are now in the registers l and h, is no int32 */
 static void unless_int32(gen *o, paot_opnd a, int l, int h, int t, int32_t slow)
 {
-    if (one_word(o, a) == 1) return;
+    if (pg_one_word(o, a) == 1) return;
     pg_ins(o, rv_srai(pg_to(o, t), l, 31));
     pg_branch(o, BNE, t, h, slow);
 }
@@ -294,9 +277,9 @@ void pg_multiply_trap(gen *o, const paot_ins *i)
     }
     int32_t slow = pg_stub_back(o, S_WIDE, i->site, 0);
     int y = pg_rd(o, pg_low(o, i->b), T2);
-    if (one_word(o, i->b) != 1) unless_int32(o, i->b, y, pg_rd(o, pg_high(o, i->b), T3), T0, slow);
+    if (pg_one_word(o, i->b) != 1) unless_int32(o, i->b, y, pg_rd(o, pg_high(o, i->b), T3), T0, slow);
     int x = pg_rd(o, pg_low(o, i->a), T0);
-    if (one_word(o, i->a) != 1) unless_int32(o, i->a, x, pg_rd(o, pg_high(o, i->a), T1), T3, slow);
+    if (pg_one_word(o, i->a) != 1) unless_int32(o, i->a, x, pg_rd(o, pg_high(o, i->a), T1), T3, slow);
     pg_ins(o, rv_mulh(pg_to(o, T3), x, y));
     pg_ins(o, rv_mul(pg_to(o, T0), x, y));
     pg_keep(o, i->d, PAOT_HI, T3);
@@ -514,9 +497,9 @@ void pg_divide(gen *o, const paot_ins *i)
     /* two int32 in 64 bits are the rule */
     int32_t slow = pg_stub_back(o, S_WIDE, i->site, 0);
     int y = pg_rd(o, pg_low(o, i->b), T2);
-    if (one_word(o, i->b) != 1) unless_int32(o, i->b, y, pg_rd(o, pg_high(o, i->b), T3), T0, slow);
+    if (pg_one_word(o, i->b) != 1) unless_int32(o, i->b, y, pg_rd(o, pg_high(o, i->b), T3), T0, slow);
     int x = pg_rd(o, pg_low(o, i->a), T0);
-    if (one_word(o, i->a) != 1) unless_int32(o, i->a, x, pg_rd(o, pg_high(o, i->a), T1), T3, slow);
+    if (pg_one_word(o, i->a) != 1) unless_int32(o, i->a, x, pg_rd(o, pg_high(o, i->a), T1), T3, slow);
     paot_ins j = *i;
     j.w = PAOT_I32;
     divide_words(o, &j, x, y, k == (int32_t)k ? k : 0);
@@ -588,7 +571,7 @@ void pg_shift_trap(gen *o, const paot_ins *i)
     }
     int l = pg_rd(o, pg_low(o, i->a), T0);
     if (left) {
-        if (one_word(o, i->a) != 1) unless_int32(o, i->a, l, pg_rd(o, pg_high(o, i->a), T1), T3, slow);
+        if (pg_one_word(o, i->a) != 1) unless_int32(o, i->a, l, pg_rd(o, pg_high(o, i->a), T1), T3, slow);
         pg_ins(o, rv_xori(pg_to(o, T3), n, 31));
         pg_ins(o, rv_srai(pg_to(o, T1), l, 1));
         pg_ins(o, rv_sra(T1, T1, T3));           /* x >> (32 - n) */

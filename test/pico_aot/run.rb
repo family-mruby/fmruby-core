@@ -47,7 +47,7 @@ end
 # ---- the program ------------------------------------------------------------
 
 SOURCES = ["#{ROOT}/main/app/fmrb_app_native.c", "#{ROOT}/components/fmrb_common/include/fmrb_app_native.h", "#{__dir__}/app.c", "#{__dir__}/stub.h",
-           "#{GEM}/test/rv32_run.c", *Dir["#{GEM}/src/paot_{bind,const,load,verify}.c"], *Dir["#{GEM}/{include,src}/*.h"],
+           "#{GEM}/test/board_run.c", *Dir["#{GEM}/src/paot_{bind,const,load,verify}.c"], *Dir["#{GEM}/{include,src}/*.h"],
            *Dir["#{GEM}/compiler/*.[ch]"].reject { |f| f.end_with?("/paot_emit.c") }].freeze
 EXE = "#{WORK}/app.exe"
 unless File.exist?(EXE) && [*SOURCES, LIB, __FILE__].all? { |f| File.mtime(f) <= File.mtime(EXE) }

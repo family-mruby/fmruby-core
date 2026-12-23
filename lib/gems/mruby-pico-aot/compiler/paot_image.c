@@ -1,7 +1,7 @@
 /*
  * A whole compiled file without a C compiler: constant arrays, what the
  * backend makes of each method, and the tables of paot_rt.h as a 32-bit CPU
- * lays them out (test/rv32_run.c looks). Offsets of words that hold an address
+ * lays them out (test/board_run.c looks). Offsets of words that hold an address
  * are listed.
  */
 #include "paot_mach.h"
@@ -18,6 +18,14 @@ void paot_word(paot_img *g, uint32_t v)
     }
     g->pieces.v[g->n / PAOT_PIECE][g->n % PAOT_PIECE] = v;
     g->n++;
+}
+
+void paot_array_word(paot_img *g, int32_t array)
+{
+    paot_array_ref *r = PUSH_KEPT(g->c, g->refs);
+    r->at = g->n;
+    r->array = array;
+    paot_word(g, 0);
 }
 
 /* an address in the image, or NULL for 0: nothing pointed to is there */
@@ -116,6 +124,7 @@ static void methods(paot_img *g, paot_backend b)
         g->c->working = false;
         if (!made) {
             g->n = n;
+            while (g->refs.n && g->refs.v[g->refs.n - 1].at >= n) g->refs.n--;
             f->refused = 1;
             paot_add_note(g->c, g->c->why_line, f->full, g->c->why);
         }
@@ -215,7 +224,9 @@ static void write_words(const uint32_t *v, int32_t n, paot_write w, void *ud)
     }
 }
 
-static paot_status emit(paot_comp *c, paot_backend b, paot_write w, void *ud)
+/* apart: a CPU that runs code at another address than it reads data at. All
+ * code comes first then, and the first word says how much that is */
+static paot_status emit(paot_comp *c, paot_backend b, bool apart, paot_write w, void *ud)
 {
     if (setjmp(c->oom)) {
         paot_work_done(c);
@@ -225,8 +236,17 @@ static paot_status emit(paot_comp *c, paot_backend b, paot_write w, void *ud)
     m->img.c = c;
     m->img.u = c->u;
     paot_word(&m->img, 0);            /* so that no offset is 0 */
-    constant_arrays(&m->img);
+    if (!apart) constant_arrays(&m->img);
     methods(&m->img, b);
+    if (apart) {
+        m->img.pieces.v[0][0] = (uint32_t)here(&m->img);
+        constant_arrays(&m->img);
+        for (int32_t i = 0; i < m->img.refs.n; i++) {
+            const paot_array_ref *r = &m->img.refs.v[i];
+            m->img.pieces.v[r->at / PAOT_PIECE][r->at % PAOT_PIECE] = (uint32_t)m->img.karray[r->array];
+            *PUSH(c, m->img.relocs) = 4u * (uint32_t)r->at;
+        }
+    }
     paot_sort_notes(c->u);
     int32_t unit = tables(m);
     while (m->img.n % 4) paot_word(&m->img, 0);
@@ -238,17 +258,25 @@ static paot_status emit(paot_comp *c, paot_backend b, paot_write w, void *ud)
     return PAOT_C_OK;
 }
 
-paot_status paot_emit_rv32(paot_unit *u, unsigned flags, paot_write w, void *ud)
+static paot_status emit_with(paot_unit *u, paot_backend b, bool apart, unsigned flags, paot_write w, void *ud)
 {
     paot_comp *c = u->alloc.fn(u->alloc.ud, NULL, sizeof *c);
     if (!c) return PAOT_C_NOMEM;
     memset(c, 0, sizeof *c);
     c->u = u;
     c->flags = flags;
-    paot_status s = emit(c, paot_rv32, w, ud);
+    paot_status s = emit(c, b, apart, w, ud);
     u->alloc.fn(u->alloc.ud, c, 0);
     return s;
 }
+
+/* a board has the one for its own CPU */
+#ifndef __XTENSA__
+paot_status paot_emit_rv32(paot_unit *u, unsigned flags, paot_write w, void *ud) { return emit_with(u, paot_rv32, false, flags, w, ud); }
+#endif
+#ifndef __riscv
+paot_status paot_emit_xtensa(paot_unit *u, unsigned flags, paot_write w, void *ud) { return emit_with(u, paot_xtensa, true, flags, w, ud); }
+#endif
 
 const char *paot_unit_method(const paot_unit *u, int32_t k, int32_t *code, int32_t *stack)
 {

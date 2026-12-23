@@ -19,7 +19,7 @@
 
 #include "paot_rt.h"
 
-#ifdef PAOT_DRIVER_IMAGE         /* machine code from a file: test/rv32_run.c */
+#ifdef PAOT_DRIVER_IMAGE         /* machine code from a file: test/board_run.c */
 extern const paot_unit_desc *paot_image(const char *path);
 extern int32_t paot_enter(paot_entry f, paot_ctx *c, const paot_slot *args);
 static const paot_unit_desc *image;
@@ -43,13 +43,18 @@ static obj objs[MAX];
 static value args[MAX], ivs[MAX];
 static char ivname[MAX][64];
 static int nobj, narg, niv, self_frozen;
-static volatile uint8_t stop;
+#ifdef __XTENSA__                /* set by an interrupt: test/board_xtensa.S */
+extern struct { volatile uint8_t up; uint32_t kept; } paot_stop;
+#define raised paot_stop.up
+#else
+static volatile uint8_t raised;
+#endif
 static int nan_bits;             /* the last argument is "bits": show those of a NaN */
 
-static void raise_stop(int sig)
+__attribute__((unused)) static void raise_stop(int sig)
 {
     (void)sig;
-    stop = 1;
+    raised = 1;
 }
 
 static value parse(const char *t)
@@ -180,7 +185,7 @@ static void run(const char *id, const char *cls, const char *name)
         memcpy(old, slots, ((size_t)k->nivars + 1) * sizeof *old);
         paot_ctx c;
         memset(&c, 0, sizeof c);
-        c.stop = &stop;
+        c.stop = &raised;
         c.fns = paot_functions();
         c.iv = slots;
         int32_t e = ENTER(m->entry, &c, a);
@@ -233,7 +238,7 @@ int main(int argc, char **argv)
             snprintf(cls, sizeof cls, "%s", strtok(NULL, " \n"));
             snprintf(name, sizeof name, "%s", strtok(NULL, " \n"));
             nobj = narg = niv = self_frozen = 0;
-            stop = 0;
+            raised = 0;
         } else if (!strcmp(t, "obj")) {
             obj *o = &objs[nobj++];
             memset(o, 0, sizeof *o);
@@ -260,7 +265,7 @@ int main(int argc, char **argv)
             int ms = atoi(strtok(NULL, " \n"));
             struct itimerval it = { { 0, 0 }, { ms / 1000, ms % 1000 * 1000 } };
             if (ms) setitimer(ITIMER_REAL, &it, NULL);
-            else stop = 1;
+            else raised = 1;
         } else if (!strcmp(t, "run")) {
             run(id, cls, name);
             for (int i = 0; i < nobj; i++) {

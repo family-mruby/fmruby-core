@@ -64,7 +64,7 @@ check("P4 has the IMU", B.current(P4.merge("FMRB_IMU" => "0"), IMAGE)["FMRB_IMU"
 check("native code is off unless asked", p4["FMRB_PICO_AOT"], "0")
 check("native code on the P4", B.current(P4.merge("FMRB_PICO_AOT" => "1"), IMAGE)["FMRB_PICO_AOT"], "1")
 check("native code from files too", B.current(P4.merge("FMRB_PICO_AOT" => "2"), IMAGE)["FMRB_PICO_AOT"], "2")
-check("no native code on the S3", B.current(S3.merge("FMRB_PICO_AOT" => "1"), IMAGE)["FMRB_PICO_AOT"], "0")
+check("native code on the S3", B.current(S3.merge("FMRB_PICO_AOT" => "1"), IMAGE)["FMRB_PICO_AOT"], "1")
 check("code from files on the S3", B.current(S3.merge("FMRB_PICO_AOT" => "2"), IMAGE)["FMRB_PICO_AOT"], "2")
 check("S3 Asterism follows the variable", B.current(S3.merge("FMRB_ASTERISM" => "0"), IMAGE)["FMRB_ASTERISM"], "0")
 check("no editor, no editor engine", B.current(P4.merge("FMRB_EDITOR" => "0"), IMAGE)["FMRB_APP_ENGINE_EDITOR"], "none")

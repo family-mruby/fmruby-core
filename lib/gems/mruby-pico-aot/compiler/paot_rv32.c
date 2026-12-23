@@ -140,16 +140,11 @@ static APART void look_through(gen *o, const paot_ins *i)
 
 /* ---- calls --------------------------------------------------------------- */
 
-static bool is_float(const gen *o, paot_opnd a)
-{
-    return pg_is_const(a) ? o->f->consts.v[a & ~PAOT_K].is_float : o->f->regs.v[a].type == PAOT_F32;
-}
-
 /* a to 8 bytes at base + at, as a paot_slot holds it. T2 and T3 */
 static void to_slot(gen *o, paot_opnd a, int base, int32_t at)
 {
     if (!rv_fits12(at + 4)) paot_refuse(o->c, o->f->line, "it has too many instance variables for this CPU's code");
-    if (is_float(o, a)) {
+    if (pg_is_float(o, a)) {
         pg_ins(o, rv_fsw(pg_frd(o, a, FT0), at, base));
         return;
     }
@@ -161,7 +156,7 @@ static void to_slot(gen *o, paot_opnd a, int base, int32_t at)
 static void from_slot(gen *o, int32_t r, int base, int32_t at, int t)
 {
     if (!rv_fits12(at + 4)) paot_refuse(o->c, o->f->line, "it has too many instance variables for this CPU's code");
-    if (is_float(o, (paot_opnd)r)) {
+    if (pg_is_float(o, (paot_opnd)r)) {
         if (!pg_need(o, r, PAOT_LO)) return;
         int d = pg_fdest(o, r, FT0);
         pg_ins(o, rv_flw(d, at, base));
@@ -241,29 +236,18 @@ static APART void leave(gen *o, const paot_ins *i)
 
 static int32_t target(const gen *o, int32_t label) { return o->m->at[label]; }
 
-/* Is instruction k the next one that does something? */
-static bool is_next(const gen *o, int32_t k)
-{
-    const paot_ins *v = o->f->ins.v;
-    int32_t j = o->i + 1;
-    while (j < k && (v[j].op == IR_LABEL || v[j].op == IR_NOP)) j++;
-    return j == k;
-}
-
 /* A jump back to "label; branch out": branch back in instead */
 static void jump_back(gen *o, const paot_ins *i)
 {
-    int32_t at = target(o, i->x), k = at + 1;
-    const paot_ins *v = o->f->ins.v;
-    if (is_next(o, at)) return;
-    while (k < o->f->ins.n && v[k].op == IR_NOP) k++;
-    if (at > o->i || k >= o->i || (v[k].op != IR_BCT && v[k].op != IR_BCF)) {
+    int32_t at = target(o, i->x), in;
+    if (pg_is_next(o, at)) return;
+    const paot_ins *b = pg_loop_test(o, i->x, &in);
+    if (!b) {
         pg_jump(o, at);
         return;
     }
-    const paot_ins *b = &v[k];
-    pg_branch_if(o, b->op == IR_BCF, (paot_cc)b->cc, b->w, b->a, b->b, k + 1);
-    if (!is_next(o, target(o, b->x))) pg_jump(o, target(o, b->x));
+    pg_branch_if(o, b->op == IR_BCF, (paot_cc)b->cc, b->w, b->a, b->b, in);
+    if (!pg_is_next(o, target(o, b->x))) pg_jump(o, target(o, b->x));
 }
 
 static APART void instruction(gen *o, const paot_ins *i)
@@ -271,7 +255,7 @@ static APART void instruction(gen *o, const paot_ins *i)
     switch ((paot_op)i->op) {
     case IR_NOP: case IR_LABEL: break;
     case IR_MOV: case IR_LEN: {
-        if (is_float(o, (paot_opnd)i->d)) {
+        if (pg_is_float(o, (paot_opnd)i->d)) {
             pg_float(o, i);
             break;
         }
@@ -492,7 +476,7 @@ static APART void enter(gen *o)
             continue;
         }
         /* read before it is written */
-        if (is_float(o, (paot_opnd)r)) {
+        if (pg_is_float(o, (paot_opnd)r)) {
             int d = pg_fdest(o, r, FT0);
             pg_ins(o, rv_fmv_w_x(d, ZERO));
             pg_fkeep(o, r, d);

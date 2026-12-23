@@ -1,7 +1,7 @@
 /*
  * paot_make as the board runs it: Prism's memory and the compiler's from one
- * pool. Built for the PC with the sanitizers, and for the P4 with the options
- * of the firmware (qemu runs it; test/rv32_run.c has its system calls).
+ * pool. Built for the PC with the sanitizers, and for the P4 and the S3 with the options
+ * of the firmware (qemu runs it; test/board_run.c has its system calls).
  *
  *   make x.rb show           makes it; prints what it took, and the image
  *   make x.rb each [step]    the same with every step-th allocation failing,
@@ -12,7 +12,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#ifndef __riscv
+/* for a board: run by qemu */
+#if defined __riscv || defined __XTENSA__
+#define BOARD 1
+#endif
+#ifndef BOARD
 #include <pthread.h>
 #include <unistd.h>
 #endif
@@ -58,7 +62,7 @@ static void note(void *ud, const paot_note *n)
 
 static size_t length(const uint8_t *s) { return strlen((const char *)s); }
 
-#ifdef __riscv
+#ifdef BOARD
 /* How deep the stack goes: what is far below this frame, before and after */
 #define DEEP 65536
 static __attribute__((noinline)) uint8_t *below(void) { return (uint8_t *)__builtin_frame_address(0) - DEEP; }
@@ -105,7 +109,7 @@ static int each(const uint8_t *src, long step)
     return 0;
 }
 
-#ifndef __riscv
+#ifndef BOARD
 static void wait_here(void) { pthread_exit(NULL); }
 
 static void *maker(void *src)
@@ -149,18 +153,18 @@ int main(int argc, char **argv)
     fclose(f);
     pool = (paot_pool){ .fn = raw, .stop = &stop };
     if (!strcmp(argv[2], "each")) return each(src, argc > 3 ? atol(argv[3]) : 1);
-#ifndef __riscv
+#ifndef BOARD
     if (!strcmp(argv[2], "take")) return take(src);
 #endif
     paot_made m;
-#ifdef __riscv
+#ifdef BOARD
     uint8_t *low = below();
     memset(low, 0xa5, DEEP - 256);
     used_up = low + DEEP - 32768;
 #endif
     paot_make_status s = paot_make(&pool, src, len, NULL, NULL, note, NULL, &m);
     long stack = -1;
-#ifdef __riscv
+#ifdef BOARD
     for (stack = DEEP; *low == 0xa5; low++) stack--;
 #endif
     printf("status %d, %d methods, %d refused, %zu bytes, peak %zu KB in %u allocations, stack %ld\n", (int)s, (int)m.methods,

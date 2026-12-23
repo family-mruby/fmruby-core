@@ -65,7 +65,10 @@ void paot_emit_ir(const paot_unit *u, paot_write w, void *ud);
  * image_size and unit. Methods it cannot make are refused with a note like the
  * others and are not in it. Changes the unit: call paot_emit_c first. */
 paot_status paot_emit_rv32(paot_unit *u, unsigned flags, paot_write w, void *ud);
-/* The k-th compiled method and what paot_emit_rv32 made of it: bytes of code,
+/* The same for the Xtensa LX7 of the ESP32-S3. The first word of the image is
+ * the size of the code: pointers below it are to code, the others to data */
+paot_status paot_emit_xtensa(paot_unit *u, unsigned flags, paot_write w, void *ud);
+/* The k-th compiled method and what one of these made of it: bytes of code,
  * and of stack with the methods it calls. NULL when it was refused */
 const char *paot_unit_method(const paot_unit *u, int32_t k, int32_t *code, int32_t *stack);
 

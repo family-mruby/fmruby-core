@@ -62,5 +62,7 @@ paot_blob_error paot_load_code(mrb_state *mrb, const void *relocs, uint32_t nrel
 
 paot_blob_error paot_load_made(mrb_state *mrb, const uint32_t *head, const paot_port *port, int *replaced)
 {
-    return paot_load_code(mrb, head + 3, head[0], head[1], head[2], 0, port, replaced);
+    /* the image begins with the size of its code where that has an address of
+     * its own, and with 0 where all of it is at one (paot_image.c) */
+    return paot_load_code(mrb, head + 3, head[0], head[1], head[2], head[3 + head[0]], port, replaced);
 }

@@ -916,6 +916,21 @@ static void negate(low *w, const ev *a, const dest *to, ev *out)
     add_sub_mul(w, IR_SUB, &zero, a, to, out);
 }
 
+/* |a| of an int64 that may be INT64_MIN: -a fails for it */
+static APART paot_opnd wide_abs(low *w, const ev *a)
+{
+    int32_t past = paot_label(w), reg = paot_new_reg(w, PAOT_I64, NULL);
+    ev zero, c, x = *a;
+    kint(w, 0, &zero);
+    paot_put(w, IR_MOV, reg, x.op, 0);
+    compare(w, CC_GE, &x, &zero, &c);
+    paot_put(w, IR_BRT, -1, c.op, 0)->x = past;
+    add_sub_mul(w, IR_SUB, &zero, &x, NULL, &c);
+    paot_put(w, IR_MOV, reg, c.op, 0);
+    paot_put_label(w, past);
+    return (paot_opnd)reg;
+}
+
 /* A method without arguments on a value */
 static APART void unary(low *w, const char *name, ev *a, const dest *to, ev *out)
 {
@@ -958,18 +973,9 @@ static APART void unary(low *w, const char *name, ev *a, const dest *to, ev *out
         paot_range r = paot_r_abs(a->r);
         if (a->r.lo >= 0) {
             *out = *a;
-        } else if (r.wide) {                     /* only INT64_MIN: -x fails for it */
-            int32_t past = paot_label(w), reg = paot_new_reg(w, PAOT_I64, NULL);
-            ev zero, c, x = *a;
-            kint(w, 0, &zero);
-            paot_put(w, IR_MOV, reg, x.op, 0);
-            compare(w, CC_GE, &x, &zero, &c);
-            paot_put(w, IR_BRT, -1, c.op, 0)->x = past;
-            add_sub_mul(w, IR_SUB, &zero, &x, NULL, &c);
-            paot_put(w, IR_MOV, reg, c.op, 0);
-            paot_put_label(w, past);
+        } else if (r.wide) {                     /* only INT64_MIN */
             r.wide = false;
-            int_ev(out, (paot_opnd)reg, r);
+            int_ev(out, wide_abs(w, a), r);
         } else {
             int width = op_type(w, a);
             temp(w, IR_ABS, paot_r_fit(r), a, NULL, out, K_INT)->w = (uint8_t)width;

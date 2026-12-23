@@ -26,7 +26,7 @@ def layout
   # No allocation, output or other libc surprise in the compiler
   objs = PaotBuild.sources.map { |s| "#{PaotBuild::DIR}/obj/#{File.basename(s)}.o" }
   outside = objs.flat_map { |o| Harness.sh("nm", "-u", o).scan(/U (\S+)/).flatten }.uniq
-  allowed = /\A(pm_\w+|paot_\w+|pg_\w+|mem(cpy|set|cmp|move|chr)|str(len|cmp|chr|cspn)|_?setjmp|longjmp|__stack_chk_fail|_GLOBAL_OFFSET_TABLE_|__longjmp_chk|fmodf?|sqrtf?)\z/
+  allowed = /\A(pm_\w+|paot_\w+|[px]g_\w+|mem(cpy|set|cmp|move|chr)|str(len|cmp|chr|cspn)|_?setjmp|longjmp|__stack_chk_fail|_GLOBAL_OFFSET_TABLE_|__longjmp_chk|fmodf?|sqrtf?)\z/
   check(outside.all? { |s| s =~ allowed }, "the compiler calls only Prism and string functions", outside.reject { |s| s =~ allowed }.join(" "))
   data = objs.flat_map { |o| Harness.sh("objdump", "-t", o).lines.grep(/ O (\.data|\.bss|\.data\.rel|\*COM\*)\s/) }
   check(data.empty?, "the compiler has no variables of its own", data.join)

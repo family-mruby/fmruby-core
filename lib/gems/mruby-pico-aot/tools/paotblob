@@ -6,7 +6,7 @@
 # p4 and s3 need the ESP-IDF toolchain: its gcc on PATH, or else docker
 # and PAOT_IMAGE, an image that has it behind $IDF_PATH/export.sh.
 # host is x86-64, for the tests.
-# --own has paotc itself write the P4's machine code: no toolchain is needed.
+# --own has paotc itself write the machine code of p4 and s3: no toolchain is needed.
 # --keep leaves the C, the linked code and its listing in DIR (with --own only
 # the image).
 #
@@ -25,12 +25,12 @@ module PaotBlob
   COMMON = "-std=gnu11 -O2 -ffp-contract=off -fno-math-errno -fno-jump-tables -ffreestanding -fno-common " \
            "-fno-asynchronous-unwind-tables -fno-stack-protector -ffunction-sections -fdata-sections -Wall -Wextra -Werror".freeze
   CPUS = {
-    "p4" => { id: 1, ptr: 4, tool: "riscv32-esp-elf-",
+    "p4" => { id: 1, ptr: 4, own: "--rv32", tool: "riscv32-esp-elf-",
               cc: "-march=rv32imafc_zicsr_zifencei -mabi=ilp32f -mcmodel=medany",
               ld: "", libs: "-lc -lgcc" },
     # Two addresses: code runs at another one than it is written and read at.
     # No instruction for a square root: newlib's, past the part that sets errno.
-    "s3" => { id: 3, ptr: 4, tool: "xtensa-esp32s3-elf-", cc: "-mlongcalls",
+    "s3" => { id: 3, ptr: 4, own: "--xtensa", tool: "xtensa-esp32s3-elf-", cc: "-mlongcalls",
               ld: "-Wl,--defsym=sqrtf=__ieee754_sqrtf", libs: "-lm -lc -lgcc", split: true },
     "host" => { id: 2, ptr: 8, tool: "", cc: "-fpie -mno-red-zone", ld: "-no-pie", libs: "", split: true }
   }.freeze
@@ -100,12 +100,13 @@ module PaotBlob
   end
 
   def make_own(source, cpu, dir, input)
-    notes, st = Open3.capture2e(PaotBuild.paotc, input, "--rv32", "-o", "#{dir}/unit.img")
+    notes, st = Open3.capture2e(PaotBuild.paotc, input, cpu[:own], "-o", "#{dir}/unit.img")
     warn notes unless notes.empty?
     exit 2 unless [0, 1].include?(st.exitstatus)
     data = File.binread("#{dir}/unit.img")
     n, size, unit = data.unpack("V3")
-    [pack(cpu, source, data[12, 4 * n], data[12 + 4 * n, size], unit), st.exitstatus]
+    image = data[12 + 4 * n, size]
+    [pack(cpu, source, data[12, 4 * n], image, unit, image.unpack1("V")), st.exitstatus]       # its first word: the size of the code, or 0
   end
 
   def make(source, cpu, dir, input)
@@ -135,7 +136,7 @@ module PaotBlob
       else input = a
       end
     end
-    fail! "usage: paotblob in.rb [-o out.paot] [--cpu p4|s3|host] [--own] [--keep DIR]" unless input && CPUS[cpu] && !(own && cpu != "p4")
+    fail! "usage: paotblob in.rb [-o out.paot] [--cpu p4|s3|host] [--own] [--keep DIR]" unless input && CPUS[cpu] && !(own && !CPUS[cpu][:own])
     fail! "cannot read #{input}" unless File.file?(input)
     out ||= input.sub(/(\.app)?\.rb\z/, "") + ".paot"
     source = File.binread(input)

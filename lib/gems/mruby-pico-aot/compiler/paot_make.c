@@ -131,7 +131,11 @@ static __attribute__((noinline)) paot_make_status work(maker *k, const uint8_t *
     paot_status s = paot_compile_with(&a, src, len, 0, consts, parsed, k, &u);
     k->m->compile_us = lap(k);
     if (s == PAOT_C_OK && paot_unit_methods(u) > 0) {
+#ifdef __XTENSA__
+        s = paot_emit_xtensa(u, 0, take, k);
+#else
         s = paot_emit_rv32(u, 0, take, k);
+#endif
         k->m->generate_us = lap(k);
     }
     if (s == PAOT_C_NOMEM) return PAOT_M_NOMEM;     /* not reached: the pool jumps */

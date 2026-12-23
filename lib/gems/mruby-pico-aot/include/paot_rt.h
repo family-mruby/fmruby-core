@@ -87,6 +87,14 @@ typedef struct {
     int64_t (*f32_to_i64)(float v);              /* -2^63 <= v < 2^63 */
     float (*f64_to_f32)(double v);
     double (*f32_to_f64)(float v);
+#ifdef __XTENSA__                /* the ESP32-S3 has no such instructions */
+    float (*div32f)(float a, float b);
+    float (*sqrt32)(float v);
+    /* these return 0 when the result needs more than 64 bits */
+    int32_t (*mult64)(int64_t a, int64_t b, int64_t *r);
+    int32_t (*shift_left)(int64_t x, int64_t n, int64_t *r);
+    int32_t (*shift_right)(int64_t x, int64_t n, int64_t *r);
+#endif
 } paot_fns;
 
 typedef struct {
@@ -426,11 +434,21 @@ static inline float paot_i64_to_f32(int64_t v) { return (float)v; }
 static inline int64_t paot_f32_to_i64(float v) { return (int64_t)v; }
 static inline float paot_f64_to_f32(double v) { return (float)v; }
 static inline double paot_f32_to_f64(float v) { return v; }
+#ifdef __XTENSA__
+static inline float paot_div32f(float a, float b) { return a / b; }
+static inline float paot_sqrt32(float v) { return sqrtf(v); }
+static inline int32_t paot_mult64(int64_t a, int64_t b, int64_t *r) { return !__builtin_mul_overflow(a, b, r); }
+static inline int32_t paot_shl64(int64_t x, int64_t n, int64_t *r) { return paot_shift_left(x, n, r); }
+static inline int32_t paot_shr64(int64_t x, int64_t n, int64_t *r) { return paot_shift_right(x, n, r); }
+#define PAOT_FNS_MORE , paot_div32f, paot_sqrt32, paot_mult64, paot_shl64, paot_shr64
+#else
+#define PAOT_FNS_MORE
+#endif
 
 static inline const paot_fns *paot_functions(void)
 {
     static const paot_fns t = {
-        paot_div64, paot_mod64, paot_fmod, paot_i64_to_f32, paot_f32_to_i64, paot_f64_to_f32, paot_f32_to_f64
+        paot_div64, paot_mod64, paot_fmod, paot_i64_to_f32, paot_f32_to_i64, paot_f64_to_f32, paot_f32_to_f64 PAOT_FNS_MORE
     };
     return &t;
 }

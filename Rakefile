@@ -432,10 +432,10 @@ FMRB_DESKTOP = (ENV["FMRB_DESKTOP"] || "1") != "0"
 FMRB_APPSTORE = (ENV["FMRB_APPSTORE"] || "1") != "0"
 
 # Machine code for an app's marked methods, made on the board when the app
-# starts (doc/pico_aot). An experiment: off unless FMRB_PICO_AOT=1, on the P4
-# only (on the S3 only 2 does something, so far). FMRB_PICO_AOT=2 is for working on it: <name>.paot beside the app, made
-# on the PC, is then used where there is one, which runs code from outside the
-# firmware. Read by CMake when it configures (main/CMakeLists.txt,
+# starts (doc/pico_aot). An experiment: off unless FMRB_PICO_AOT=1. ESP32
+# boards only. FMRB_PICO_AOT=2 is for working on it: <name>.paot beside the app,
+# made on the PC, is then used where there is one, which runs code from outside
+# the firmware. Read by CMake when it configures (main/CMakeLists.txt,
 # components/picoruby-esp32/CMakeLists.txt).
 FMRB_PICO_AOT = %w[1 2].include?(ENV["FMRB_PICO_AOT"]) ? ENV["FMRB_PICO_AOT"] : "0"
 

@@ -1,4 +1,4 @@
-/* The PC command: paotc in.rb [-o out] [-n symbol] [--consts file] [--ir | --rv32 [--sizes]] [--no-opt] */
+/* The PC command: paotc in.rb [-o out] [-n symbol] [--consts file] [--ir | --rv32 | --xtensa [--sizes]] [--no-opt] */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -34,9 +34,9 @@ static uint8_t *slurp(const char *path, size_t *len)
 
 static int usage(void)
 {
-    fputs("usage: paotc in.rb [-o out.c] [-n symbol] [--consts file] [--ir | --rv32 [--sizes]] [--no-opt]\n"
+    fputs("usage: paotc in.rb [-o out.c] [-n symbol] [--consts file] [--ir | --rv32 | --xtensa [--sizes]] [--no-opt]\n"
           "  --consts: the constants of other files, written by tools/paotconsts\n"
-          "  --rv32 writes P4 machine code for tools/paotblob; --sizes lists its methods,\n"
+          "  --rv32 writes P4 machine code for tools/paotblob, --xtensa the S3's; --sizes lists its methods,\n"
           "  --few-regs and --far are for the tests\n"
           "  0: every marked method was compiled; 1: some were refused (the rest is written);\n"
           "  2: nothing was written\n", stderr);
@@ -46,7 +46,7 @@ static int usage(void)
 int main(int argc, char **argv)
 {
     const char *in = NULL, *out = NULL, *symbol = "paot_unit", *consts = NULL;
-    int ir = 0, rv32 = 0, sizes = 0;
+    int ir = 0, rv32 = 0, xtensa = 0, sizes = 0;
     unsigned flags = 0, test = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "-o") && i + 1 < argc) out = argv[++i];
@@ -54,6 +54,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--consts") && i + 1 < argc) consts = argv[++i];
         else if (!strcmp(argv[i], "--ir")) ir = 1;
         else if (!strcmp(argv[i], "--rv32")) rv32 = 1;
+        else if (!strcmp(argv[i], "--xtensa")) xtensa = 1;
         else if (!strcmp(argv[i], "--sizes")) sizes = 1;
         else if (!strcmp(argv[i], "--few-regs")) test |= PAOT_FEW_REGS;
         else if (!strcmp(argv[i], "--far")) test |= PAOT_FAR;
@@ -94,11 +95,12 @@ int main(int argc, char **argv)
         } else {
             if (ir) paot_emit_ir(u, to_file, f);
             else if (rv32) bad = paot_emit_rv32(u, test, to_file, f) != PAOT_C_OK;
+            else if (xtensa) bad = paot_emit_xtensa(u, test, to_file, f) != PAOT_C_OK;
             else paot_emit_c(u, symbol, to_file, f);
             if (f != stdout && fclose(f) != 0) bad = 1;
         }
     }
-    for (int32_t i = 0; sizes && rv32 && i < paot_unit_methods(u); i++) {
+    for (int32_t i = 0; sizes && (rv32 || xtensa) && i < paot_unit_methods(u); i++) {
         int32_t code, stack;
         const char *name = paot_unit_method(u, i, &code, &stack);
         if (name) printf("%s: %d bytes, stack %d\n", name, (int)code, (int)stack);

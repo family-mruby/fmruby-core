@@ -44,16 +44,11 @@
 #include "fmrb_rtos.h"
 #include "fmrb_toml.h"
 #include "paot_bind.h"
+#include "paot_make.h"
 
-// The compiler writes code for this CPU. The ESP32-S3 only runs what was made
-// on the PC so far (doc/pico_aot/instruction_m4a.md).
-#define MAKES_CODE CONFIG_IDF_TARGET_ESP32P4
 // 1: machine code made here only. 2: for working on it, <name>.paot files too.
 #define FROM_FILES (FMRB_PICO_AOT == 2)
 
-#if MAKES_CODE
-#include "paot_make.h"
-#endif
 #if !SOC_MMU_DI_VADDR_SHARED
 #include "hal/mmu_ll.h"
 #endif
@@ -64,10 +59,14 @@ static const char *TAG = "native";
 #define CODE_LINE 128
 #define MAX_PAOT_SIZE (256 * 1024)
 // For one compile. Ordinary code takes 14 times its text, and a file may be
-// 64 KB (MAX_SCRIPT_FILE_SIZE).
+// 64 KB (MAX_SCRIPT_FILE_SIZE). The boards with an ESP32-S3 have about 1.3 MB
+// of PSRAM free once they are up, and what else runs needs some of it.
+#if CONFIG_IDF_TARGET_ESP32S3
+#define COMPILE_LIMIT (768 * 1024)
+#else
 #define COMPILE_LIMIT (4 * 1024 * 1024)
+#endif
 
-#if MAKES_CODE
 // The hook of the Prism in the firmware: this task's allocations go to fn
 // (lib/upstream/patch/compiler). The prototype is declared by its callers.
 extern void fmrb_prism_set_scratch_allocator(void *(*fn)(void *p, size_t size));
@@ -78,16 +77,13 @@ typedef struct {
     paot_pool pool;             // holds made.head, or nothing
     paot_made made;
 } code_t;
-#endif
 
 typedef struct {
-#if MAKES_CODE
     code_t app;                 // from the script to the app's first instance
     code_t file;                // a required file, while it is made and put in: one at a time,
                                 // as a file is done with the ones it requires before that
     code_t *making;             // where Prism's memory comes from now
     mrb_func_t close;           // Sandbox#close as it was
-#endif
     uint32_t gen;               // of the app that prepared it
     size_t limit;
     bool read, on;              // .app.toml native: has it been read
@@ -185,10 +181,8 @@ static __attribute__((noinline)) bool read_setting(const char *filepath, native_
     n->on = !v || strcmp(v, "off") != 0;
     n->verify = v && strcmp(v, "verify") == 0;
     n->count = v && strcmp(v, "count") == 0;
-#if MAKES_CODE
     n->limit = COMPILE_LIMIT;
-#endif
-#if MAKES_CODE && FROM_FILES
+#if FROM_FILES
     // For trying what happens when there is no memory
     const int64_t kb = fmrb_toml_get_int(fmrb_app_meta_table(&meta, "native_limit_kb"), "native_limit_kb", 0);
     if (kb > 0) n->limit = (size_t)kb * 1024;
@@ -197,7 +191,6 @@ static __attribute__((noinline)) bool read_setting(const char *filepath, native_
     return n->on;
 }
 
-#if MAKES_CODE
 // ---- making it -------------------------------------------------------------
 
 static void *psram_realloc(void *ud, void *p, size_t n)
@@ -315,7 +308,6 @@ static void make(fmrb_app_task_context_t *ctx, native_t *n, code_t *k, const cha
 }
 
 static void watch_requires(fmrb_app_task_context_t *ctx, native_t *n);
-#endif
 
 void fmrb_app_native_make(fmrb_app_task_context_t *ctx, const char *src, size_t len)
 {
@@ -323,14 +315,12 @@ void fmrb_app_native_make(fmrb_app_task_context_t *ctx, const char *src, size_t 
     fmrb_app_native_release(ctx);       // nothing is left from the last app; to be sure
     n->gen = ctx->gen;
     n->read = false;
-#if MAKES_CODE
     watch_requires(ctx, n);
-#endif
 #if FROM_FILES
     n->hash = paot_hash(PAOT_HASH_INIT, src, len);
     n->size = (uint32_t)len;
 #endif
-#if MAKES_CODE && FROM_FILES
+#if FROM_FILES
     char path[FMRB_MAX_PATH_LEN];
     fmrb_file_t f = NULL;
     if (native_path(ctx->filepath, path, sizeof(path)) &&
@@ -339,9 +329,7 @@ void fmrb_app_native_make(fmrb_app_task_context_t *ctx, const char *src, size_t 
         return;                         // fmrb_app_native_attach reads it
     }
 #endif
-#if MAKES_CODE
     make(ctx, n, &n->app, "", src, len);
-#endif
 }
 
 // ---- putting it in ---------------------------------------------------------
@@ -422,7 +410,6 @@ static void attach_file(fmrb_app_task_context_t *ctx, mrb_state *mrb, native_t *
 }
 #endif
 
-#if MAKES_CODE
 // By the app itself: when a kill has just asked for the pool, this waits for it
 static void drop(code_t *k)
 {
@@ -430,26 +417,22 @@ static void drop(code_t *k)
     k->made.head = NULL;
 }
 
-#endif
 
 void fmrb_app_native_attach(fmrb_app_task_context_t *ctx, mrb_state *mrb)
 {
     native_t *n = &s_native[ctx->app_id];
     if (ctx->load_mode != FMRB_LOAD_MODE_FILE || n->gen != ctx->gen) return;
-#if MAKES_CODE
     if (n->app.made.head) {
         attach_t a = { .head = n->app.made.head };
         attach(ctx, mrb, n, &a, "the machine code");
         drop(&n->app);
         return;
     }
-#endif
 #if FROM_FILES
     attach_file(ctx, mrb, n);
 #endif
 }
 
-#if MAKES_CODE
 // ---- required files --------------------------------------------------------
 
 // Nothing here may raise: it would come out of require.
@@ -532,31 +515,22 @@ static void watch_requires(fmrb_app_task_context_t *ctx, native_t *n)
     if (raised || !mrb_true_p(ok)) FMRB_LOGW(TAG, "[%s] marked methods of required files stay Ruby", ctx->app_name);
 }
 
-#endif
 
 // ---- the app ends ----------------------------------------------------------
 
 void fmrb_app_native_release(fmrb_app_task_context_t *ctx)
 {
-#if MAKES_CODE
     native_t *n = &s_native[ctx->app_id];
     paot_pool_untake(&n->app.pool);
     paot_pool_untake(&n->file.pool);
     drop(&n->app);
     drop(&n->file);
-#else
-    (void)ctx;
-#endif
 }
 
 void fmrb_app_native_hold(fmrb_app_task_context_t *ctx)
 {
-#if MAKES_CODE
     // An allocation is over in no time unless the task is kept from running;
     // then a block may be lost, which is better than a kill that never ends.
     native_t *n = &s_native[ctx->app_id];
     for (int i = 0; i < 100 && !(paot_pool_take(&n->app.pool) & paot_pool_take(&n->file.pool)); i++) wait_a_tick();
-#else
-    (void)ctx;
-#endif
 }

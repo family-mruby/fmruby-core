@@ -34,14 +34,6 @@ const paot_regset paot_rv32_regs = {
 
 /* ---- registers and memory ------------------------------------------------ */
 
-void pg_ins(gen *o, uint32_t w) { *PUSH(o->c, o->code) = w; }
-
-int pg_to(gen *o, int rd)
-{
-    o->used |= 1ull << rd;
-    return rd;
-}
-
 void pg_const(gen *o, int rd, int32_t v)
 {
     pg_to(o, rd);
@@ -76,37 +68,6 @@ int pg_rd(gen *o, word w, int t)
     if (!w.sign) return r;
     pg_ins(o, rv_srai(pg_to(o, t), r, 31));
     return t;
-}
-
-word pg_cell(const gen *o, int32_t c)
-{
-    word w = { W_REG, 0, 0, 0 };
-    int p = o->m->place[c];
-    if (p == PAOT_NO_PLACE) return pg_k(0);
-    if (p >= PAOT_IN_FRAME) {
-        w.kind = W_FRAME;
-        w.v = pg_frame_at(o, p);
-    } else {
-        w.reg = (uint8_t)(p % PG_FLOAT);
-    }
-    return w;
-}
-
-word pg_low(const gen *o, paot_opnd a)
-{
-    return pg_is_const(a) ? pg_k((int32_t)pg_const_of(o, a)) : pg_cell(o, o->m->cell[a]);
-}
-
-word pg_high(const gen *o, paot_opnd a)
-{
-    if (pg_is_const(a)) return pg_k((int32_t)(pg_const_of(o, a) >> 32));
-    int t = o->f->regs.v[a].type;
-    if (t == PAOT_I64) return pg_cell(o, o->m->cell[a] + 1);
-    if (t != PAOT_I32) return pg_k(0);
-    word w = pg_low(o, a);
-    if (w.kind == W_CONST) return pg_k(0);
-    w.sign = 1;
-    return w;
 }
 
 int pg_dest(gen *o, int32_t d, int part, uint32_t not_yet, int t)
@@ -144,12 +105,6 @@ void pg_keep_int(gen *o, int32_t d, int r, bool sign)
 
 /* ---- float registers ----------------------------------------------------- */
 
-int pg_fto(gen *o, int r)
-{
-    o->used |= 1ull << (PG_FLOAT + r);
-    return r;
-}
-
 void pg_fmove(gen *o, int d, int s)
 {
     if (d != s) pg_ins(o, rv_fsgnj_s(pg_fto(o, d), s, s));
@@ -180,20 +135,6 @@ void pg_fkeep(gen *o, int32_t d, int r)
 
 /* ---- labels -------------------------------------------------------------- */
 
-int32_t pg_label(gen *o)
-{
-    *PUSH(o->c, o->labels) = -1;
-    return o->labels.n - 1;
-}
-
-void pg_fix(gen *o, fixkind k, int32_t label)
-{
-    fix *x = PUSH(o->c, o->fixes);
-    x->at = o->code.n;
-    x->label = label;
-    x->kind = (uint8_t)k;
-}
-
 void pg_jump(gen *o, int32_t label)
 {
     pg_fix(o, FIX_JUMP, label);
@@ -206,70 +147,11 @@ void pg_branch(gen *o, uint32_t f3, int a, int b, int32_t label)
     pg_ins(o, rv_branch(f3, a, b, 0));
 }
 
-int32_t pg_stub(gen *o, skind kind, int32_t site, paot_opnd a, int off, int lo, int hi)
-{
-    if (kind <= S_STOP) {
-        for (int32_t k = 0; k < o->stubs.n; k++) {
-            const stub *t = &o->stubs.v[k];
-            if (t->kind == kind && t->site == site && t->a == a && t->off == off && t->lo == lo && t->hi == hi) return t->label;
-        }
-    }
-    int32_t l = pg_label(o);
-    stub *t = PUSH(o->c, o->stubs);
-    t->label = l;
-    t->back = -1;
-    t->ins = o->i;
-    t->site = site;
-    t->a = a;
-    t->off = (int16_t)off;
-    t->kind = (uint8_t)kind;
-    t->lo = (uint8_t)lo;
-    t->hi = (uint8_t)hi;
-    return l;
-}
-
-int32_t pg_stub_back(gen *o, skind kind, int32_t site, paot_opnd a)
-{
-    int32_t l = pg_stub(o, kind, site, a, 0, 0, 0), b = pg_label(o);
-    o->stubs.v[o->stubs.n - 1].back = b;
-    return l;
-}
-
-void pg_back_here(gen *o, int32_t l)
-{
-    for (int32_t k = o->stubs.n - 1; k >= 0; k--) {
-        if (o->stubs.v[k].label != l) continue;
-        pg_place(o, o->stubs.v[k].back);
-        return;
-    }
-}
-
 /* ---- the firmware's functions -------------------------------------------- */
-
-/* Registers a call may lose that are needed after this instruction, but d's */
-static uint64_t in_danger(const gen *o, bool floats)
-{
-    const paot_mach *m = o->m;
-    const paot_ins *i = &o->f->ins.v[o->i];
-    int32_t d = i->d < 0 ? -1 : m->cell[i->d], wide = i->d >= 0 && o->f->regs.v[i->d].type == PAOT_I64;
-    uint64_t r = 0;
-    for (int32_t c = 0; c < m->ncells; c++) {
-        if ((c >= d && c <= d + wide) || m->place[c] < 0 || m->place[c] >= (floats ? PAOT_IN_FRAME : PG_FLOAT)) continue;
-        if (paot_live_at(m, c, o->i)) r |= 1ull << m->place[c];
-    }
-    return r & ~paot_rv32_regs.kept;
-}
-
-int pg_save_words(gen *o)
-{
-    int n = 0;
-    for (uint64_t r = in_danger(o, true); r; r &= r - 1) n++;
-    return n;
-}
 
 void pg_save(gen *o, bool floats, bool back)
 {
-    uint64_t v = in_danger(o, floats);
+    uint64_t v = pg_in_danger(o, floats);
     int32_t at = 16;
     for (int r = 0; r < PAOT_IN_FRAME; r++) {
         if (!(v >> r & 1)) continue;
