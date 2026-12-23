@@ -59,6 +59,7 @@ class DrawingBoardApp < FmrbApp
   LINE_POINTS = 1024
   MAX_STROKES = 1000
   MAX_POINTS = 40000
+  SEGS = 64             # segments made ready at a time
   # A part goes to the host once this many points wait, or this long after the last.
   SEND_POINTS = 48
   SEND_MS = 200
@@ -104,6 +105,9 @@ class DrawingBoardApp < FmrbApp
     @s_w = []
     @s_p = []             # String: 4 bytes a point (x high, x low, y high, y low)
     @s_box = []           # [x0, y0, x1, y1] of each stroke, board coordinates
+    @k0 = @k1 = @k2 = @k3 = 0   # clip_seg's answer
+    @segs = Array.new(SEGS * 4, 0)   # x0, y0, x1, y1 of each (cut_segs)
+    @nsegs = 0
     @npoints = 0
     @loading = false
     @pic_v = 0
@@ -656,22 +660,66 @@ class DrawingBoardApp < FmrbApp
     end
     i = 1
     while i < n
+      i = cut_segs(s, i, n)
+      j = 0
+      while j < @nsegs
+        seg(@segs[j], @segs[j + 1], @segs[j + 2], @segs[j + 3], px, color)
+        j += 4
+      end
+    end
+  end
+
+  # @rbs @cx: int32
+  # @rbs @cy: int32
+  # @rbs @sk: int32
+  # @rbs @rl: int32
+  # @rbs @rt: int32
+  # @rbs @rr: int32
+  # @rbs @rb: int32
+  # @rbs @k0: int32
+  # @rbs @k1: int32
+  # @rbs @k2: int32
+  # @rbs @k3: int32
+  # @rbs @segs: Array[int32]
+  # @rbs @nsegs: int32
+
+  # The segments of s to draw, from the one that ends at point i on, as many
+  # as @segs holds: on the screen (as sx and sy), without those that miss the
+  # rectangle or are shorter than a pixel. Returns the point to go on from.
+  # @native
+  #: (String, int32, int32) -> int32
+  def cut_segs(s, i, n)
+    b = i * 4
+    bx0 = s.getbyte(b - 4) * 256 + s.getbyte(b - 3)
+    by0 = s.getbyte(b - 2) * 256 + s.getbyte(b - 1)
+    j = 0
+    while i < n && j < SEGS * 4
       b = i * 4
       bx1 = s.getbyte(b) * 256 + s.getbyte(b + 1)
       by1 = s.getbyte(b + 2) * 256 + s.getbyte(b + 3)
       if clip_seg(bx0, by0, bx1, by1)
-        x0 = sx(@k0)
-        y0 = sy(@k1)
-        x1 = sx(@k2)
-        y1 = sy(@k3)
-        seg(x0, y0, x1, y1, px, color) if x0 != x1 || y0 != y1 || i == 1
+        x0 = @cx + @k0 * @sk / 1024
+        y0 = @cy + @k1 * @sk / 1024
+        x1 = @cx + @k2 * @sk / 1024
+        y1 = @cy + @k3 * @sk / 1024
+        if x0 != x1 || y0 != y1 || i == 1
+          @segs[j] = x0
+          @segs[j + 1] = y0
+          @segs[j + 2] = x1
+          @segs[j + 3] = y1
+          j += 4
+        end
       end
       bx0 = bx1
       by0 = by1
       i += 1
     end
+    @nsegs = j
+    i
   end
 
+  # @native
+  #: (int32, int32) -> int32
   def outcode(x, y)
     c = 0
     c |= 1 if x < @rl
@@ -683,6 +731,8 @@ class DrawingBoardApp < FmrbApp
 
   # Cohen-Sutherland: the segment cut at the rectangle into @k0..@k3;
   # false when it misses it.
+  # @native
+  #: (int32, int32, int32, int32) -> bool
   def clip_seg(x0, y0, x1, y1)
     c0 = outcode(x0, y0)
     c1 = outcode(x1, y1)
