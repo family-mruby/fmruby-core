@@ -7,6 +7,8 @@
 #include <string.h>
 
 #define FMRB_PICO_AOT 1
+#define CONFIG_IDF_TARGET_ESP32P4 1
+#define SOC_MMU_DI_VADDR_SHARED 1
 #define FMRB_EXT_RAM_BSS_ATTR
 #define FMRB_MAX_APPS 2
 #define FMRB_MAX_PATH_LEN 256

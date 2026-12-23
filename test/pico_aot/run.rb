@@ -22,7 +22,7 @@ QEMU = "qemu-riscv32-static"
 GCC = "riscv32-esp-elf-gcc"
 IMAGE = ENV["FMRB_BUILD_IMAGE"]
 STUBS = %w[esp_cache esp_heap_caps esp_memory_utils esp_rom_crc fmrb_app fmrb_app_meta fmrb_attr fmrb_hal fmrb_hal_file fmrb_hal_time
-           fmrb_log fmrb_mem fmrb_printf fmrb_rtos fmrb_toml].freeze
+           fmrb_log fmrb_mem fmrb_printf fmrb_rtos fmrb_toml sdkconfig soc/soc_caps].freeze
 found = ->(tool) { system("command -v #{tool} > /dev/null 2>&1") }
 
 def skip(why)
@@ -52,7 +52,7 @@ SOURCES = ["#{ROOT}/main/app/fmrb_app_native.c", "#{ROOT}/components/fmrb_common
 EXE = "#{WORK}/app.exe"
 unless File.exist?(EXE) && [*SOURCES, LIB, __FILE__].all? { |f| File.mtime(f) <= File.mtime(EXE) }
   FileUtils.rm_rf(WORK)
-  FileUtils.mkdir_p("#{WORK}/stubs")
+  FileUtils.mkdir_p("#{WORK}/stubs/soc")
   FileUtils.cp(SOURCES, WORK)
   STUBS.each { |h| File.write("#{WORK}/stubs/#{h}.h", "#include \"stub.h\"\n") }
   # mruby's ABI and the places of its headers, as the library was compiled
