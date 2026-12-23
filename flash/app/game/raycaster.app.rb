@@ -3,15 +3,18 @@
 #   Keyboard: Left/Right = Turn, Up/Down = Move, Space = Shoot, B = engine
 #   Gamepad: Left stick/D-pad = Move+Turn
 #
-# The ray loop is not in this file. It lives in the picoruby-fmrb-raycast gem,
-# which runs the same Ruby on two engines: the mruby VM interpreting it, and
-# Spinel running it as compiled native code. B swaps between them mid-game and
-# the HUD shows how long the last frame's rays took, so the difference appears
-# under a picture that does not change (doc/raycast_spinel/plan.md).
+# The rays are cast by one of two engines, and B swaps between them mid-game:
+#   - this file's own cast_all. A machine that turns marked methods (# @native)
+#     into machine code runs it as that and the HUD says "native"; elsewhere the
+#     mruby VM interprets the same Ruby and the HUD says "ruby".
+#   - "spinel": the picoruby-fmrb-raycast gem, the same loop in Ruby compiled
+#     into the firmware by Spinel (doc/raycast_spinel/plan.md).
+# The HUD shows how long the last frame's rays took, so the difference appears
+# under a picture that does not change.
 #
-# A raycaster suits that comparison better than the FFT did. Every value in the
-# cast is a fixed-point integer, so there is no double arithmetic being emulated
-# in software underneath -- what the two numbers differ by is the engine.
+# Every value in the cast is a fixed-point integer, so there is no double
+# arithmetic being emulated in software underneath -- what the two numbers
+# differ by is the engine.
 
 class RaycasterApp < FmrbApp
   # Fixed-point scale (multiply by 256)
@@ -23,9 +26,9 @@ class RaycasterApp < FmrbApp
   VP_W = 160
   VP_H = 150
   STRIP_W = 4
-  # VP_W / STRIP_W, and it must equal RaycastCore::NUM_RAYS -- the gem decides
-  # how many rays come back, this decides how they are drawn. Changing one
-  # without the other leaves strips undrawn or reads past the buffer.
+  # VP_W / STRIP_W, and it must equal RaycastCore::NUM_RAYS -- on Spinel the
+  # gem decides how many rays come back. Changing one without the other leaves
+  # strips undrawn or reads past the buffer.
   NUM_RAYS = 40
 
   # Player
@@ -50,13 +53,13 @@ class RaycasterApp < FmrbApp
   C_ENEMY_D = 0x61  # dark magenta
   C_CROSS   = 0xFF  # crosshair
 
-  # Wall colors by map value (1-4)
+  # Wall colors, two for each map value: a vertical face, a horizontal one
   WALL_COLORS = [
-    nil,
-    [0xE0, 0x80],  # 1: red wall, dark red
-    [0x1C, 0x08],  # 2: green wall, dark green
-    [0x17, 0x03],  # 3: cyan-blue wall, dark blue
-    [0xFC, 0x90],  # 4: yellow wall, dark yellow
+    0xFF, 0xFF,  # 0: the ray hit nothing
+    0xE0, 0x80,  # 1: red wall, dark red
+    0x1C, 0x08,  # 2: green wall, dark green
+    0x17, 0x03,  # 3: cyan-blue wall, dark blue
+    0xFC, 0x90,  # 4: yellow wall, dark yellow
   ]
 
   # 32x32 map (0=empty, 1-4=wall types). Small rooms off two long corridors,
@@ -104,10 +107,14 @@ class RaycasterApp < FmrbApp
   # FOV = 60 degrees
   FOV = 60
   HALF_FOV = 30
+  MAX_STEPS = 24    # a ray gives up after this many grid cells
 
-  # The engines the B key rotates through. :ruby first so the demo opens on the
-  # interpreter and the improvement is what you press for.
-  BACKENDS = [:ruby, :spinel]
+  # @rbs @sin: Array[int32]
+  # @rbs @cos: Array[int32]
+  # @rbs @ray_dist: Array[int32]
+  # @rbs @ray_color: Array[int32]
+  # @rbs @strip_top: Array[int32]
+  # @rbs @strip_h: Array[int32]
 
   # How long on_update asks to sleep between frames. The old 100ms was three
   # quarters of a frame on any machine, which hid everything else: the ray cast
@@ -127,9 +134,10 @@ class RaycasterApp < FmrbApp
     super()
     @input = {}
 
-    # The ray loop and its trig tables belong to the gem now.
-    @caster = nil
-    @backend_idx = 0
+    @spinel = false    # asked for with B
+    @caster = nil      # the gem's caster, while it is the one that casts
+    @engine = :ruby
+    make_tables
     @last_us = 0
     @draw_us = 0
     @draw_count = 0
@@ -176,47 +184,161 @@ class RaycasterApp < FmrbApp
 
   # ---- Ray engine ----
 
-  def backend
-    BACKENDS[@backend_idx]
+  # Whole degrees to fixed-point sine and cosine, and what a cast leaves for
+  # the drawing: a distance and a colour for each ray.
+  def make_tables
+    @sin = []
+    @cos = []
+    deg = 0
+    while deg < 360
+      rad = deg * Math::PI / 180.0
+      @sin << (Math.sin(rad) * FP_ONE).to_i
+      @cos << (Math.cos(rad) * FP_ONE).to_i
+      deg += 1
+    end
+    @ray_dist = Array.new(NUM_RAYS, 1)
+    @ray_color = Array.new(NUM_RAYS, C_WHITE)
+    @strip_top = Array.new(NUM_RAYS, 0)
+    @strip_h = Array.new(NUM_RAYS, 0)
   end
 
-  # Build the caster for the current backend and hand it the world. Falls
-  # through to the next engine if this build has not got the one asked for,
-  # rather than failing to start.
+  # Take the engine asked for. The Spinel one may not be in this build, or
+  # another app may hold it: then this file's own casts.
   def open_caster
     @caster.close if @caster
     @caster = nil
-    tried = 0
-    while tried < BACKENDS.size
-      if Fmrb::Raycast.available?(backend)
-        @caster = Fmrb::Raycast.new(backend: backend)
-        @caster.set_map(WORLD_MAP, MAP_W, MAP_H)
-        Log.info("Raycaster engine: #{@caster.backend}")
-        return
+    if @spinel && Fmrb::Raycast.available?(:spinel)
+      c = Fmrb::Raycast.new(backend: :spinel)
+      if c.backend == :spinel
+        c.set_map(WORLD_MAP, MAP_W, MAP_H)
+        @caster = c
       end
-      @backend_idx = (@backend_idx + 1) % BACKENDS.size
-      tried += 1
     end
-    raise RuntimeError, "no raycast engine in this build"
+    @engine = if @caster then :spinel
+              elsif Object.const_defined?(:PicoAOT) then :native   # there when methods were made native
+              else :ruby
+              end
+    Log.info("Raycaster engine: #{@engine}")
   end
 
   def cast_rays
-    # The rays stay packed inside the caster; read them with dist/wall/side.
-    # Unpacking them into Hashes cost 40 objects a frame for nothing the
-    # drawing code needed.
-    @last_us = @caster.cast(@px, @py, @pa)
+    if @caster
+      # The gem's own call under Raycast#cast, for the packed rays: reading
+      # them with dist/wall/side is three calls a ray.
+      r = RaycastNative.cast(@px, @py, @pa)
+      @last_us = r[0]
+      unpack_rays(r[1])
+    else
+      t0 = Fmrb::Raycast.micros
+      cast_all(@px, @py, @pa)
+      @last_us = Fmrb::Raycast.micros - t0
+    end
+  end
+
+  # Six bytes a ray: the distance (int32, little-endian), the wall, the side
+  # @native
+  #: (String) -> void
+  def unpack_rays(buf)
+    i = 0
+    o = 0
+    while i < NUM_RAYS
+      @ray_dist[i] = buf.getbyte(o) | (buf.getbyte(o + 1) << 8) |
+                     (buf.getbyte(o + 2) << 16) | (buf.getbyte(o + 3) << 24)
+      @ray_color[i] = WALL_COLORS[buf.getbyte(o + 4) * 2 + buf.getbyte(o + 5)]
+      i += 1
+      o += 6
+    end
+  end
+
+  # @native
+  #: (int32, int32, int32) -> void
+  def cast_all(px, py, pa)
+    i = 0
+    while i < NUM_RAYS
+      cast_ray(i, px, py, pa, pa - HALF_FOV + (i * FOV / NUM_RAYS))
+      i += 1
+    end
+  end
+
+  # One ray, by DDA over the grid, as RaycastCore#cast_ray_into. Every
+  # comparison is a cross-multiplication so the loop never divides to compare:
+  # `dx/cos < dy/sin` becomes `dx*sin < dy*cos`.
+  # @native
+  #: (int32, int32, int32, int32, int32) -> void
+  def cast_ray(i, px, py, pa, angle)
+    a = angle % 360
+    sin_a = @sin[a]
+    cos_a = @cos[a]
+    # A zero component would divide by zero below
+    cos_a = 1 if cos_a == 0
+    sin_a = 1 if sin_a == 0
+
+    map_x = px / CELL_SIZE
+    map_y = py / CELL_SIZE
+
+    # Along each axis: the way to the next cell edge, over the ray's component
+    if cos_a > 0
+      step_x = 1
+      t_x_num = (map_x + 1) * CELL_SIZE - px
+      t_x_den = cos_a
+    else
+      step_x = -1
+      t_x_num = px - map_x * CELL_SIZE
+      t_x_num = 1 if t_x_num == 0
+      t_x_den = -cos_a
+    end
+    if sin_a > 0
+      step_y = 1
+      t_y_num = (map_y + 1) * CELL_SIZE - py
+      t_y_den = sin_a
+    else
+      step_y = -1
+      t_y_num = py - map_y * CELL_SIZE
+      t_y_num = 1 if t_y_num == 0
+      t_y_den = -sin_a
+    end
+
+    side = 0     # 0 = hit a vertical wall face, 1 = horizontal
+    hit = 0
+    depth = 0
+    step_n = 0
+    while step_n < MAX_STEPS
+      if t_x_num * t_y_den < t_y_num * t_x_den
+        map_x += step_x
+        depth = t_x_num * FP_ONE / t_x_den
+        t_x_num += CELL_SIZE
+        side = 0
+      else
+        map_y += step_y
+        depth = t_y_num * FP_ONE / t_y_den
+        t_y_num += CELL_SIZE
+        side = 1
+      end
+      hit = map_at(map_x, map_y)
+      break if hit > 0
+      step_n += 1
+    end
+
+    # Fisheye: the distance that matters for the wall's height on screen is the
+    # one perpendicular to the view, not along the ray.
+    depth = depth * @cos[(angle - pa) % 360] / FP_ONE
+    depth = 1 if depth == 0
+    @ray_dist[i] = depth
+    @ray_color[i] = WALL_COLORS[hit * 2 + side]
   end
 
   # ---- Helpers ----
 
   def fp_sin(deg)
-    @caster.fp_sin(deg)
+    @sin[deg % 360]
   end
 
   def fp_cos(deg)
-    @caster.fp_cos(deg)
+    @cos[deg % 360]
   end
 
+  # @native
+  #: (int32, int32) -> int32
   def map_at(mx, my)
     return 1 if mx < 0 || mx >= MAP_W || my < 0 || my >= MAP_H
     WORLD_MAP[my * MAP_W + mx]
@@ -267,7 +389,7 @@ class RaycasterApp < FmrbApp
       elsif sc == FmrbConst::KEY_Q  # quit
         stop
       elsif sc == FmrbConst::KEY_B  # next engine
-        @backend_idx = (@backend_idx + 1) % BACKENDS.size
+        @spinel = !@spinel
         open_caster
         @needs_draw = true
       end
@@ -338,7 +460,7 @@ class RaycasterApp < FmrbApp
         # one sample each there was no telling whether the shortfall was a
         # frame that skipped the draw, time spent outside this task, or a
         # measurement that simply missed a stretch.
-        Log.info("Raycaster frame: engine=#{@caster.backend} cast=#{@last_us}us " \
+        Log.info("Raycaster frame: engine=#{@engine} cast=#{@last_us}us " \
                  "draw=#{@draw_us}us rest=#{now - t_enter - @last_us - @draw_us}us " \
                  "gap=#{@gap_us}us avg_frame=#{span / 32}us | acc: " \
                  "update=#{@acc_update / 32}us gap=#{@acc_gap / 32}us " \
@@ -429,7 +551,7 @@ class RaycasterApp < FmrbApp
       # Enemy must be within ~5 degrees of crosshair
       if angle_diff.abs < 5 && dist < best_dist
         # Check wall occlusion: is wall closer than enemy?
-        wall_dist = @caster.dist(NUM_RAYS / 2)
+        wall_dist = @ray_dist[NUM_RAYS / 2]
         next if wall_dist > 0 && dist >= wall_dist   # wall is closer
         best_dist = dist
         best_enemy = e
@@ -444,6 +566,8 @@ class RaycasterApp < FmrbApp
   end
 
   # Integer square root
+  # @native
+  #: (int32) -> int32
   def isqrt(n)
     return 0 if n <= 0
     x = n
@@ -509,7 +633,7 @@ class RaycasterApp < FmrbApp
       # Check wall occlusion using depth buffer
       strip_idx = screen_x / STRIP_W
       if strip_idx >= 0 && strip_idx < NUM_RAYS
-        wall_dist = @caster.dist(strip_idx)
+        wall_dist = @ray_dist[strip_idx]
         next if perp_dist >= wall_dist
       end
 
@@ -551,26 +675,11 @@ class RaycasterApp < FmrbApp
     @gfx.fill_rect(vp_x, vp_y, VP_W, half_h, C_CEIL)
     @gfx.fill_rect(vp_x, vp_y + half_h, VP_W, half_h, C_FLOOR)
 
-    # Draw wall strips from ray buffer
+    # Draw wall strips, one for each ray
+    make_strips(vp_y)
     i = 0
     while i < NUM_RAYS
-      dist = @caster.dist(i)
-      wall = @caster.wall(i)
-      side = @caster.side(i)
-
-      wall_h = VP_H * CELL_SIZE / dist
-      wall_h = VP_H if wall_h > VP_H
-      wall_top = vp_y + (VP_H - wall_h) / 2
-
-      colors = WALL_COLORS[wall]
-      if colors
-        color = side == 1 ? colors[1] : colors[0]
-      else
-        color = C_WHITE
-      end
-
-      strip_x = vp_x + i * STRIP_W
-      @gfx.fill_rect(strip_x, wall_top, STRIP_W, wall_h, color)
+      @gfx.fill_rect(vp_x + i * STRIP_W, @strip_top[i], STRIP_W, @strip_h[i], @ray_color[i])
       i += 1
     end
 
@@ -608,9 +717,9 @@ class RaycasterApp < FmrbApp
     @gfx.draw_text(ox + 4, hud_y + 2, "SCORE:#{@score} ENEMY:#{alive_count}", C_HUD_TXT, C_HUD_BG)
     # The engine and what the last cast cost. This line is the demo: press B
     # and only these two fields change. The engine is the one that runs, which
-    # is :ruby when another app holds the Spinel raycast instance.
+    # is this file's own when another app holds the Spinel raycast instance.
     @gfx.draw_text(ox + 4, hud_y + 11,
-                   "[B]#{@caster.backend} cast:#{@last_us}us draw:#{@draw_us}us",
+                   "[B]#{@engine} cast:#{@last_us}us draw:#{@draw_us}us",
                    C_HUD_TXT, C_HUD_BG)
 
     # Mini-map (right side of viewport, every 4th frame to save draw calls)
@@ -619,6 +728,20 @@ class RaycasterApp < FmrbApp
     end
 
     @gfx.present
+  end
+
+  # Where each strip of wall starts, and its height
+  # @native
+  #: (int32) -> void
+  def make_strips(vp_y)
+    i = 0
+    while i < NUM_RAYS
+      h = VP_H * CELL_SIZE / @ray_dist[i]
+      h = VP_H if h > VP_H
+      @strip_h[i] = h
+      @strip_top[i] = vp_y + (VP_H - h) / 2
+      i += 1
+    end
   end
 
   # A window on the map around the player, not the whole thing. The map is 32x32
@@ -651,9 +774,7 @@ class RaycasterApp < FmrbApp
       while rx < span
         wall = WORLD_MAP[(cy0 + ry) * MAP_W + (cx0 + rx)]
         if wall > 0
-          colors = WALL_COLORS[wall]
-          c = colors ? colors[0] : C_WHITE
-          @gfx.fill_rect(mx0 + rx * cell_px, my0 + ry * cell_px, cell_px, cell_px, c)
+          @gfx.fill_rect(mx0 + rx * cell_px, my0 + ry * cell_px, cell_px, cell_px, WALL_COLORS[wall * 2])
         end
         rx += 1
       end
