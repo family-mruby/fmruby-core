@@ -26,7 +26,7 @@ int32_t paot_new_reg(low *w, int type, const char *name)
 
 static int32_t site(low *w, paot_err err, int type, const char *name, paot_where where, int32_t line)
 {
-    paot_site *s = PUSH(w->c, w->c->u->sites);
+    paot_site *s = PUSH_KEPT(w->c, w->c->u->sites);
     s->method = w->f->full;
     s->name = name;
     s->line = line;
@@ -268,7 +268,7 @@ static int ivar(low *w, pm_constant_id_t id, paot_shadow **shadow, int32_t *aref
     if (t < 0 || t == PAOT_VOID) NO(w, "%s: the type %s is not supported", name, d->text);
     paot_cls *k = &c->u->classes.v[w->f->cls];
     if (d->slot < 0) {
-        paot_var *v = PUSH(c, k->ivars);
+        paot_var *v = PUSH_KEPT(c, k->ivars);
         v->name = d->name;
         v->type = (uint8_t)t;
         d->slot = k->ivars.n - 1;
@@ -736,7 +736,7 @@ static void write_ivar(low *w, pm_constant_id_t id, const char *op, const pm_nod
     paot_put_into(w, out, &to, &reg);
 }
 
-static void index_op_write(low *w, const pm_index_operator_write_node_t *n, ev *out)
+static APART void index_op_write(low *w, const pm_index_operator_write_node_t *n, ev *out)
 {
     int32_t line = w->line;
     ev arr, i, a, b;
@@ -822,7 +822,7 @@ static void bool_value(low *w, const pm_node_t *n, ev *out)
     out->op = (paot_opnd)reg;
 }
 
-static void self_call(low *w, const pm_call_node_t *n, ev *out)
+static APART void self_call(low *w, const pm_call_node_t *n, ev *out)
 {
     paot_comp *c = w->c;
     int32_t line = w->line;
@@ -887,7 +887,7 @@ static bool is_math(low *w, const pm_node_t *n)
            !paot_find_const(w->c, w->f->cls, "Math");
 }
 
-static void math_call(low *w, const char *name, const pm_node_t *arg, ev *out)
+static APART void math_call(low *w, const char *name, const pm_node_t *arg, ev *out)
 {
     if (strcmp(name, "sqrt") != 0 || !arg) NO(w, "Math.%s is not supported (only Math.sqrt)", name);
     int32_t line = w->line;
@@ -917,7 +917,7 @@ static void negate(low *w, const ev *a, const dest *to, ev *out)
 }
 
 /* A method without arguments on a value */
-static void unary(low *w, const char *name, ev *a, const dest *to, ev *out)
+static APART void unary(low *w, const char *name, ev *a, const dest *to, ev *out)
 {
     bool num = a->kind == K_INT || a->kind == K_FLT;
     if (a->kind == K_ARR) {
@@ -980,7 +980,7 @@ static void unary(low *w, const char *name, ev *a, const dest *to, ev *out)
     }
 }
 
-static void call(low *w, const pm_call_node_t *n, const dest *to, ev *out)
+static APART void call(low *w, const pm_call_node_t *n, const dest *to, ev *out)
 {
     int32_t line = w->line;
     if (n->block) paot_no(w, "blocks are not supported: use while");
@@ -1038,7 +1038,7 @@ static void call(low *w, const pm_call_node_t *n, const dest *to, ev *out)
     binary(w, name, &a, &b, to, out);
 }
 
-static void read_const(low *w, pm_constant_id_t id, ev *out)
+static APART void read_const(low *w, pm_constant_id_t id, ev *out)
 {
     const char *name = paot_id(w->c, id);
     paot_kdef *k = paot_find_const(w->c, w->f->cls, name);

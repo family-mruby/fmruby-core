@@ -385,6 +385,7 @@ int paot_attach_code(mrb_state *mrb, const paot_unit_desc *unit, const paot_port
     data->data = u;
     u->code = code;
     u->port = *port;
+    u->ctx.fns = paot_functions();
     u->ctx.stop = port->stop ? port->stop : &never;
     mrb_ary_push(mrb, us, mrb_obj_value(data));
     /* the native procs, for while verifying has them out of the class */

@@ -49,7 +49,7 @@ class S
 end
 
 check "before", calls_ruby.respond_to?(:step), true
-check "how many are replaced", $blob ? T.load(T.read($blob), T.read($source)) : T.attach, 24
+check "how many are replaced", $blob ? T.load(T.read($blob), T.read($source)) : T.attach, 25
 check "why the others are not", T.logs.split("\n").sort, [
   "Base#args stays Ruby: it takes another number of arguments",
   "Base#gone stays Ruby: the class has no such method",
@@ -121,6 +121,8 @@ check "RangeError", raised { s.range(1000000) },
 check "after it: numbers as before, arrays as far as it got", [s.n, s.x], [10, [55, 2, 3]]
 check "ZeroDivisionError", line_n(raised { s.div(1, 0) }), "ZeroDivisionError: Game::Ship#div line N: divided by 0"
 check "IndexError", line_n(raised { s.at(3) }), "IndexError: Game::Ship#at line N: index 3 is outside @x"
+by = s.by_table(7.5, -2.0, 2**40 + 2**16 + 1)
+check "the functions of the table", [by, s.f[0, 3]], [599_511_793_664.0, [-0.5, -3.0, 1_099_511_758_848.0]]
 check "FloatDomainError", raised { s.to_int(0.0 / 0.0) }.split(":")[0], "FloatDomainError"
 check "more than 64 bits", raised { s.wide(2**40) }.split(":")[0], "RangeError"
 check "Math::DomainError", raised { s.root(-1.0) }.split(" ")[0], Object.const_defined?(:Math) ? "Math::DomainError:" : "ArgumentError:"
@@ -267,7 +269,7 @@ if $blob
   end
   check "a byte changed", got.uniq, [broken]
   c = b.dup
-  c.setbyte(4, 1)
+  c.setbyte(4, 2)
   check "another version", T.load(c, src), "it was made by another version of mruby-pico-aot; make it again"
   c = b.dup
   c.setbyte(6, 1)

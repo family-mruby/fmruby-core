@@ -317,7 +317,9 @@ int32_t paot_const_array(paot_comp *c, paot_kdef *k, int32_t line)
     a.name = k->name;
     a.type = PAOT_AI32;
     a.n = (int32_t)l->size;
+    bool was = paot_keep(c);
     a.v = paot_new(c, l->size * sizeof *a.v);
+    paot_keep_end(c, was);
     paot_kval *ks = paot_new(c, l->size * sizeof *ks);
     for (size_t i = 0; i < l->size; i++) {
         paot_const_number(c, k->cls, l->nodes[i], 0, &ks[i]);
@@ -329,7 +331,7 @@ int32_t paot_const_array(paot_comp *c, paot_kdef *k, int32_t line)
         else a.v[i].f = ks[i].is_float ? (float)ks[i].f : (float)ks[i].i;
     }
     if (a.n == 0) paot_refuse(c, line, paot_fmt(c, "%s is an empty array", k->name));
-    *PUSH(c, c->u->karrays) = a;
+    *PUSH_KEPT(c, c->u->karrays) = a;
     return k->karray = c->u->karrays.n - 1;
 }
 
@@ -355,6 +357,30 @@ static pm_visit_result_t find_calls(const pm_node_t *n, void *data)
 }
 
 static bool bit(const uint8_t *row, int32_t i) { return row[i / 8] >> (i % 8) & 1; }
+
+static void *kept(paot_comp *c, const void *v, int32_t n, size_t size)
+{
+    void *w = n ? paot_new(c, (size_t)n * size) : NULL;
+    if (n) memcpy(w, v, (size_t)n * size);
+    return w;
+}
+
+#define KEEP(vec) ((vec).v = kept(c, (vec).v, (vec).n, sizeof *(vec).v), (vec).cap = (vec).n)
+
+/* f with all it points to, out of the memory of the work on it */
+static paot_func *keep_function(paot_comp *c, const paot_func *from)
+{
+    paot_func *f = kept(c, from, 1, sizeof *f);
+    f->params = kept(c, f->params, f->nparams, sizeof *f->params);
+    f->ivar_use = kept(c, f->ivar_use, f->nivar_use, 1);
+    KEEP(f->regs);
+    KEEP(f->ins);
+    KEEP(f->consts);
+    KEEP(f->arefs);
+    KEEP(f->shadows);
+    KEEP(f->args);
+    return f;
+}
 
 /* setjmp is here alone, so no local of the loops is alive across it */
 static bool try_lower(paot_comp *c, paot_mdef *m, paot_func **out)
@@ -387,7 +413,12 @@ static void compile_methods(paot_comp *c)
             more = true;
             paot_func *f = NULL;
             int32_t nk = c->u->sites.n;
-            if (try_lower(c, m, &f)) {
+            c->working = true;
+            bool made = try_lower(c, m, &f);
+            c->working = false;
+            if (made) f = keep_function(c, f);
+            paot_work_done(c);
+            if (made) {
                 m->state = MS_DONE;
                 m->func = c->u->nfuncs;
                 c->u->funcs[c->u->nfuncs++] = f;
@@ -458,7 +489,10 @@ static paot_status run(paot_comp *c, pm_parser_t *parser)
 
 static paot_status guarded(paot_comp *c, pm_parser_t *parser)
 {
-    if (setjmp(c->oom)) return PAOT_C_NOMEM;
+    if (setjmp(c->oom)) {
+        paot_work_done(c);
+        return PAOT_C_NOMEM;
+    }
     return run(c, parser);
 }
 

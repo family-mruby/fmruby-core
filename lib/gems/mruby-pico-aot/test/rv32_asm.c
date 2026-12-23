@@ -10,6 +10,14 @@ static const int32_t B[] = { -4096, -4094, -2050, -2048, -34, -32, -2, 2, 30, 32
 static const int32_t J[] = { -1048576, -1048574, -524290, -4098, -2050, -2048, -2, 2, 2046, 2048, 4094, 4096, 524288, 1048574 };
 #define EACH(i, a) for (unsigned i = 0; i < sizeof a / sizeof *a; i++)
 
+/* the name has dots for its underlines */
+static void fp(const char *name, uint32_t w, const char *form, int a, int b, int c)
+{
+    for (; *name; name++) putchar(*name == '_' ? '.' : *name);
+    printf(form, a, b, c);
+    printf(" ; %08x\n", w);
+}
+
 int main(void)
 {
 #define X(name, f7, f3) EACH(d, R) EACH(a, R) EACH(b, R) \
@@ -35,6 +43,20 @@ int main(void)
 #undef X
     EACH(d, R) EACH(i, J) printf("jal x%d,.%+d ; %08x\n", R[d], (int)J[i], rv_jal(R[d], J[i]));
     EACH(d, R) EACH(a, R) EACH(i, I) printf("jalr x%d,%d(x%d) ; %08x\n", R[d], (int)I[i], R[a], rv_jalr(R[d], I[i], R[a]));
+#define X(name, f7, f3) EACH(d, R) EACH(a, R) EACH(b, R) \
+    fp(#name, rv_##name(R[d], R[a], R[b]), " f%d,f%d,f%d", R[d], R[a], R[b]);
+    RV_FREG(X)
+#undef X
+#define X(name, f3) EACH(d, R) EACH(a, R) EACH(b, R) \
+    fp(#name, rv_##name(R[d], R[a], R[b]), " x%d,f%d,f%d", R[d], R[a], R[b]);
+    RV_FCMP(X)
+#undef X
+#define X(name, f7, rs2, rm, to, from) EACH(d, R) EACH(a, R) \
+    fp(#name, rv_##name(R[d], R[a]), rm == RV_RTZ && f7 == 0x60 ? " " to "%d," from "%d,rtz" : " " to "%d," from "%d", R[d], R[a], 0);
+    RV_FONE(X)
+#undef X
+    EACH(d, R) EACH(a, R) EACH(i, I) printf("flw f%d,%d(x%d) ; %08x\n", R[d], (int)I[i], R[a], rv_flw(R[d], I[i], R[a]));
+    EACH(d, R) EACH(a, R) EACH(i, I) printf("fsw f%d,%d(x%d) ; %08x\n", R[d], (int)I[i], R[a], rv_fsw(R[d], I[i], R[a]));
     static const uint32_t U[] = { 0, 1, 0x7ffff, 0x80000, 0xfffff };
     EACH(d, R) EACH(i, U) {
         printf("lui x%d,%u ; %08x\n", R[d], (unsigned)U[i], rv_lui(R[d], U[i] << 12 | 0xabc));

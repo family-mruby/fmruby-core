@@ -15,6 +15,7 @@ class Fuzz
   INTS = [0, 1, -1, 2, 3, -3, 7, 10, 255, 256, 1000, -1000, 32767, 32768, 65535, 65536, 46340, 46341, -46341,
           2**31 - 1, -2**31, 2**31, -2**31 - 1, 2**32 - 1, 2**32, 2**33 + 5, 2**53 + 1, 2**62, 2**63 - 1, -2**63].freeze
   FLOATS = [0.0, 1.0, -1.0, 0.5, 0.1, -2.75, 3.25, 100.0, 1.0e10, 1.0e-3, 2147483648.0, 16777217.0, 3.0e38, 1.0e-40].freeze
+  SPECIAL = [-0.0, Float::NAN, Float::INFINITY, -Float::INFINITY, 1.0e39, 9.3e18, -2147483648.0].freeze      # only as inputs
   CMP = %w[== != < <= > >=].freeze
   IVARS = { "@i" => :i32, "@u" => :u32, "@w" => :i64, "@f" => :f32, "@b" => :bool }.freeze
   ARRAYS = { "@a" => :i32, "@l" => :i64, "@g" => :f32, "@t" => :bool }.freeze
@@ -451,7 +452,7 @@ class Fuzz
   def value(t)
     case t
     when :bool then chance(0.5)
-    when :f32 then chance(0.25) ? pick(INTS) : chance(0.5) ? pick(FLOATS) : @r.rand * 1000 - 500
+    when :f32 then chance(0.25) ? pick(INTS) : chance(0.5) ? pick(chance(0.2) ? SPECIAL : FLOATS) : @r.rand * 1000 - 500
     else
       return @r.rand(0..50) if chance(0.65)
       lo, hi = { i32: [-2**31, 2**31 - 1], u32: [0, 2**32 - 1], i64: [-2**63, 2**63 - 1] }[t]

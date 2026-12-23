@@ -68,6 +68,9 @@ class LanguageCases
     no "an integer as a condition", "an integer is used as a condition", "(int32) -> int32", "x", "if x\n1\nelse\n2\nend\n"
     no "an integer in &&", "an integer is used as a condition", "(int32) -> bool", "x", "x && true\n"
     no "a float as a condition", "a float is used as a condition", "(float32) -> int32", "x", "return 1 if x\n2\n"
+    [0, 15, 31, 32, 40, 47].each do |n|
+      same "a shift whose high bits are not read, by #{n}", "(int32, uint32) -> int32", "x, n", [0x7ffff0ff, n], "((x & 255) << (n & 47)) & 0xffff\n"
+    end
     same "void gives nil", "(int32) -> void", "x", [1], "x + 1\n"
     same "Array[bool]", "(Array[bool], int32) -> bool", "a, x", [[true, false, true], 5], "a[1] = !a[0] || x > 4\na[2] = a[1] && x > 7\na[0] = a[-1] == a[2]\nb = a[1]\nb && a[0]\n"
     # ---- loops: the checks that are taken out must be the ones that hold

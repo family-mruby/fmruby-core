@@ -115,7 +115,7 @@ static bool lasting(const paot_ins *i)
     case IR_CHK: return !(i->flags & IR_SUM);
     case IR_ADD: case IR_SUB: case IR_MUL: case IR_ADDT: case IR_SUBT: case IR_MULT:
     case IR_DIV: case IR_MOD: case IR_AND: case IR_OR: case IR_XOR: case IR_NOT:
-    case IR_SHL: case IR_SHR: case IR_ABS: case IR_LNOT: case IR_IDX:
+    case IR_SHL: case IR_SHR: case IR_ABS: case IR_IDX:
     case IR_FADD: case IR_FSUB: case IR_FMUL: case IR_FDIV: case IR_FNEG: case IR_FABS: case IR_I2F: return true;
     default: return false;
     }
@@ -142,8 +142,8 @@ static void note_sum(share *s, const paot_ins *i, paot_opnd root, int32_t vroot)
 {
     int64_t k;
     if ((i->op != IR_ADD && i->op != IR_ADDT && i->op != IR_SUB && i->op != IR_SUBT) || !int_const(s, i->b, &k)) return;
+    if ((root & PAOT_K) || k < -2047 || k > 2047) return;
     if (i->op == IR_SUB || i->op == IR_SUBT) k = -k;
-    if ((root & PAOT_K) || k < -2048 || k > 2047) return;
     const known *r = &s->is[root];
     if (r->root != NONE && r->self == vroot && r->vroot == version(s, r->root) && root != (paot_opnd)i->d) {
         k += r->k;
@@ -361,6 +361,7 @@ void paot_share(paot_mach *m)
     for (int32_t r = 0; r < s->cap; r++) s->is[r].copy = s->is[r].root = NONE;
     m->ctx = new_reg(s, PAOT_I32);
     m->stop = new_reg(s, PAOT_I32);
+    m->fns = new_reg(s, PAOT_I32);
     m->ptr = paot_new(m->c, (size_t)f->arefs.n * sizeof *m->ptr);
     m->len = paot_new(m->c, (size_t)f->arefs.n * sizeof *m->len);
     for (int32_t k = 0; k < f->arefs.n; k++) {
@@ -405,6 +406,11 @@ void paot_share(paot_mach *m)
         if (i.op == IR_LD || i.op == IR_ST) element(s, i);
         else put(s, i);
     }
+    paot_drop(m->c, s->facts.v);
+    paot_drop(m->c, s->ver);
+    paot_drop(m->c, s->is);
+    paot_drop(m->c, first);
+    paot_drop(m->c, last);
     f->ins.v = s->out.v;
     f->ins.n = s->out.n;
     f->ins.cap = s->out.cap;

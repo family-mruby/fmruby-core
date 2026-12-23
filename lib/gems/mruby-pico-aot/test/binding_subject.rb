@@ -158,6 +158,16 @@ module Game
       a / 2 + k / 2
     end
 
+    # What the functions of paot_fns do
+    # @native
+    #: (float32, float32, int64) -> float32
+    def by_table(a, b, w)
+      @f[0] = a % b
+      @f[1] = w / 1_000_003 % -7
+      @f[2] = w
+      (@f[0] * 1.0e12).to_i.to_f + @f[2]
+    end
+
     # @native
     #: (Array[int32]) -> int32
     def grows(a)

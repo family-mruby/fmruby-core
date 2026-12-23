@@ -14,10 +14,13 @@
 #define PAOT_MAX_DEPTH 100
 #endif
 #define PAOT_MAX_NESTING 16      /* classes in classes */
+/* Kept a function of its own: smaller frames in the walks, less code for the backend */
+#define APART __attribute__((noinline))
 
 typedef struct paot_chunk {
     struct paot_chunk *next;
     size_t used, cap;
+    bool alone;                  /* one block, which paot_drop can free */
 } paot_chunk;
 
 typedef enum { CM_OTHER, CM_NATIVE, CM_TYPE, CM_RBS } paot_ckind;
@@ -69,6 +72,8 @@ typedef struct {
     const pm_line_offset_list_t *lines;
     jmp_buf oom;                 /* this struct is in the arena, not on the stack */
     jmp_buf refuse;
+    paot_chunk *work;            /* what paot_new gives while `working`: freed by paot_work_done */
+    bool working;
     const char *why;
     int32_t why_line;
     PAOT_VEC(paot_comment) comments;
@@ -79,9 +84,25 @@ typedef struct {
 
 /* ---- memory (paot_util.c) ---- */
 void *paot_new(paot_comp *c, size_t n);          /* zeroed; does not return on failure */
+void paot_drop(paot_comp *c, const void *v);     /* frees a big block early; others stay until the end */
+void paot_work_done(paot_comp *c);
 void *paot_grow(paot_comp *c, void *v, int32_t n, int32_t *cap, size_t size);
+void *paot_grow_kept(paot_comp *c, void *v, int32_t n, int32_t *cap, size_t size);
+/* For what outlives a method while one is worked on: what is allocated until
+ * paot_keep_end(c, the result) is kept */
+static inline bool paot_keep(paot_comp *c)
+{
+    bool was = c->working;
+    c->working = false;
+    return was;
+}
+static inline void paot_keep_end(paot_comp *c, bool was) { c->working = was; }
 #define PUSH(c, vec) (((vec).n == (vec).cap ? \
     (void)((vec).v = paot_grow((c), (vec).v, (vec).n, &(vec).cap, sizeof *(vec).v)) : (void)0), \
+    &(vec).v[(vec).n++])
+/* The same for a vector that outlives the method worked on */
+#define PUSH_KEPT(c, vec) (((vec).n == (vec).cap ? \
+    (void)((vec).v = paot_grow_kept((c), (vec).v, (vec).n, &(vec).cap, sizeof *(vec).v)) : (void)0), \
     &(vec).v[(vec).n++])
 
 /* ---- text ---- */

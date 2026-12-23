@@ -45,6 +45,7 @@ found:;
     paot_ctx c;
     memset(&c, 0, sizeof c);
     c.stop = &stop_flag;
+    c.fns = paot_functions();
     c.iv = iv;
 
     double gen = 1e18, hand = 1e18;

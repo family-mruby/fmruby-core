@@ -30,7 +30,6 @@
 #define FAR ((int64_t)1 << 62)   /* the guard computes within -FAR..FAR */
 #define MOST ((int64_t)1 << 30)  /* iterations; more take the second copy */
 #define DEEP 8                   /* definitions followed */
-#define APART __attribute__((noinline))   /* keeps the frames of the walks small */
 
 /* base + off; base NOREG: just off. r = the range of base */
 typedef struct { paot_opnd base; int64_t off; paot_range r; } ep;
@@ -459,6 +458,34 @@ static APART bool counter_of(opt *o, paot_opnd a, int32_t at, counter *k)
     return k->sign != 0;                         /* 0: a call writes it */
 }
 
+/* t /= s, rounded down */
+static APART bool per_step(opt *o, int64_t s, ep *t)
+{
+    if (is_number(t)) {
+        t->off = t->off < 0 ? -1 : t->off / s;
+        return true;
+    }
+    if ((s & (s - 1)) == 0) return ep_shr(o, t, __builtin_ctzll((uint64_t)s), t);
+    paot_opnd x;
+    paot_range r, d = { s, s, false };
+    return whole(o, t, &x, &r) && compute(o, IR_DIV, x, konst(o, s), 0, paot_r_div(r, d), t);
+}
+
+/* What the guard says about t, which holds from here on */
+static APART bool guarded(opt *o, ep *t)
+{
+    paot_range r = { -t->off, MOST - t->off, false };
+    if (r.lo < t->r.lo) r.lo = t->r.lo;
+    if (r.hi > t->r.hi) r.hi = t->r.hi;
+    if (o->f->regs.v[t->base].type == PAOT_I64 && paot_r_in(r, PAOT_I32)) {
+        int64_t off = t->off;
+        if (!compute(o, IR_MOV, t->base, 0, 0, r, t)) return false;
+        t->off = off;
+    }
+    t->r = r;
+    return true;
+}
+
 static APART bool get_trips(opt *o)
 {
     if (o->has_trips) return true;
@@ -467,28 +494,9 @@ static APART bool get_trips(opt *o)
     if (o->exit < 0 || !counter_of(o, (paot_opnd)o->counter, o->exit, &k)) return false;
     if (!(k.sign > 0 ? ep_sub(o, &o->bound, &first, &t) : ep_sub(o, &first, &o->bound, &t))) return false;
     int64_t s = k.step.off < 0 ? -k.step.off : k.step.off;
-    if (s != 1) {
-        paot_opnd x;
-        paot_range r, d = { s, s, false };
-        if (is_number(&t)) t.off = t.off < 0 ? -1 : t.off / s;
-        else if ((s & (s - 1)) == 0) {
-            if (!ep_shr(o, &t, __builtin_ctzll((uint64_t)s), &t)) return false;
-        } else if (!whole(o, &t, &x, &r) || !compute(o, IR_DIV, x, konst(o, s), 0, paot_r_div(r, d), &t)) {
-            return false;
-        }
-    }
+    if (s != 1 && !per_step(o, s, &t)) return false;
     if (!want(o, G_GE, &t, 0, -1) || !want(o, G_LE, &t, MOST, -1)) return false;
-    if (!is_number(&t)) {                        /* the guard holds from here on */
-        paot_range r = { -t.off, MOST - t.off, false };
-        if (r.lo < t.r.lo) r.lo = t.r.lo;
-        if (r.hi > t.r.hi) r.hi = t.r.hi;
-        if (o->f->regs.v[t.base].type == PAOT_I64 && paot_r_in(r, PAOT_I32)) {
-            int64_t off = t.off;
-            if (!compute(o, IR_MOV, t.base, 0, 0, r, &t)) return false;
-            t.off = off;
-        }
-        t.r = r;
-    }
+    if (!is_number(&t) && !guarded(o, &t)) return false;
     o->trips = t;
     o->has_trips = true;
     return true;
@@ -554,6 +562,16 @@ static bool value(opt *o, paot_opnd a, int32_t at, int depth, lin *out)
     return want(o, G_GE, &first, r.lo, -1) && want(o, G_LE, &first, r.hi, -1);
 }
 
+static bool is_one(const lin *a) { return a->lo.base == a->hi.base && a->lo.off == a->hi.off; }
+
+/* a * b, for a b that is one value */
+static APART bool times(opt *o, const lin *a, const lin *b, lin *out)
+{
+    bool minus = is_number(&b->lo) && b->lo.off < 0;
+    if (!minus && !want(o, G_GE, &b->lo, 0, -1)) return false;
+    return ep_mul(o, minus ? &a->hi : &a->lo, &b->lo, &out->lo) && ep_mul(o, minus ? &a->lo : &a->hi, &b->lo, &out->hi);
+}
+
 /* The result of k, when it does not fail */
 static APART bool made(opt *o, const paot_ins *k, int depth, lin *out)
 {
@@ -579,27 +597,13 @@ static APART bool made(opt *o, const paot_ins *k, int depth, lin *out)
         if (!const_of(o, k->b, &c) || c < 0 || c > 31 || !value(o, k->a, at, depth, &a)) return false;
         if (k->op == IR_SHR) return ep_shr(o, &a.lo, c, &out->lo) && ep_shr(o, &a.hi, c, &out->hi);
         b.lo = b.hi = number((int64_t)1 << c);
-        break;
+        return times(o, &a, &b, out);
     case IR_MUL: case IR_MULT:
         if (!value(o, k->a, at, depth, &a) || !value(o, k->b, at, depth, &b)) return false;
-        if (b.lo.base != b.hi.base || b.lo.off != b.hi.off) {
-            lin t = a;
-            a = b;
-            b = t;
-        }
-        if (b.lo.base != b.hi.base || b.lo.off != b.hi.off) return false;
-        if (is_number(&b.lo) && b.lo.off < 0) {
-            ep t = a.lo;
-            a.lo = a.hi;
-            a.hi = t;
-        } else if (!want(o, G_GE, &b.lo, 0, -1)) {
-            return false;
-        }
-        break;
+        return is_one(&b) ? times(o, &a, &b, out) : is_one(&a) && times(o, &b, &a, out);
     default:
         return false;
     }
-    return ep_mul(o, &a.lo, &b.lo, &out->lo) && ep_mul(o, &a.hi, &b.lo, &out->hi);
 }
 
 /* ---- the loop ------------------------------------------------------------ */
@@ -624,6 +628,14 @@ static bool plus(const opt *o, paot_opnd a, int32_t *at, int32_t *r, int64_t *k)
     return !(a & PAOT_K) && o->in[a].n != 0;
 }
 
+/* o->bound = a, compared at `at`, + off */
+static APART bool bound_at(opt *o, paot_opnd a, int32_t at, bool up, int64_t off)
+{
+    lin n;
+    ep more = number(off);
+    return value(o, a, at, 0, &n) && ep_add(o, up ? &n.hi : &n.lo, &more, &o->bound);
+}
+
 /* The exit at i ends a counter, which is on this side of its comparison */
 static APART bool ends(opt *o, int32_t i, int side)
 {
@@ -639,9 +651,7 @@ static APART bool ends(opt *o, int32_t i, int side)
     if ((!up && cc != CC_GT && cc != CC_GE) || !plus(o, side ? k->b : k->a, &at, &r, &off) ||
         !counter_of(o, (paot_opnd)r, at, &q) || !q.once || !is_number(&q.step) || q.step.off == 0 || (q.sign > 0) != up) return false;
     off = -off - q.before.off - (cc == CC_LT) + (cc == CC_GT);
-    lin n;
-    ep more = number(off);
-    if (!value(o, side ? k->a : k->b, i - 1, 0, &n) || !ep_add(o, up ? &n.hi : &n.lo, &more, &o->bound)) return false;
+    if (!bound_at(o, side ? k->a : k->b, i - 1, up, off)) return false;
     o->exit = i;
     o->counter = r;
     return true;

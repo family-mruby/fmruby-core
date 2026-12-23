@@ -16,28 +16,35 @@
 #define PAOT_MAX_STACK 1024      /* bytes, of a method with those it calls */
 
 /* An IR register is one cell, an int64 two (low, high). Each has one place
- * for the whole method; cells that are never needed at once share it. */
+ * for the whole method; cells that are never needed at once share it. Places
+ * below PAOT_IN_FRAME are the backend's names of its registers. */
 enum { PAOT_LO = 1, PAOT_HI = 2, PAOT_RARE = 4 };     /* RARE: only read when a check fails */
 #define PAOT_IN_FRAME 64         /* place: >= this is word (place - this) of the frame */
 #define PAOT_NO_PLACE (-1)       /* never needed */
 
 typedef struct { int32_t reg; uint8_t parts; } paot_use;
 
+enum { PAOT_MAY_CALL = 1, PAOT_CALLS };
+
 typedef struct {
-    const uint8_t *order;        /* the CPU's registers, the first choice first */
-    int32_t n;
+    const uint8_t *order[2];     /* the CPU's registers for integers and for float32, the first choice first */
+    int32_t n[2];
     uint64_t kept;               /* those a call keeps */
+    /* PAOT_CALLS when this instruction always calls a function of the
+     * firmware, PAOT_MAY_CALL when it seldom does (and saves registers itself) */
+    int (*calls)(const paot_func *f, const paot_ins *i);
 } paot_regset;
 
 typedef struct {
     paot_comp *c;
     paot_unit *u;
     paot_func *f;                /* a copy: ins, regs, consts and arefs are ours */
-    int32_t ctx, stop;           /* registers of paot_ctx * and of its stop flag's address */
+    int32_t ctx, stop, fns;      /* registers of paot_ctx *, its stop flag's address and its table */
     int32_t *ptr;                /* per array: the register of its address */
     paot_opnd *len;              /* and of its length, or a constant */
     int32_t *at;                 /* per label: its instruction */
     /* the places */
+    const paot_regset *set;
     int32_t *cell;               /* per register: its first cell */
     int32_t ncells;
     int16_t *place;              /* per cell */
@@ -69,19 +76,21 @@ static inline bool paot_needed(const paot_mach *m, int32_t r, int part, int32_t 
 typedef struct {
     paot_comp *c;
     paot_unit *u;
-    PAOT_VEC(uint32_t) words;
+    PAOT_VEC(uint32_t *) pieces; /* of PAOT_PIECE words each: they are never copied */
+    int32_t n;                   /* words so far */
     PAOT_VEC(uint32_t) relocs;   /* offsets of words the image's address is added to */
     int32_t *karray;             /* offsets of the constant arrays */
-    int32_t divide_at;           /* for the backend: a routine methods share */
 } paot_img;
 
-/* A backend: the code of m->f at the end of the image. Refuses with
- * paot_refuse(); then what it added is cut off. */
-typedef struct {
-    void (*start)(paot_img *g);                        /* what methods share; may be NULL */
-    void (*function)(paot_img *g, paot_mach *m);
-} paot_backend;
+#define PAOT_PIECE 512
+/* One more word. It outlives the memory of the method it is made for. */
+void paot_word(paot_img *g, uint32_t v);
 
-extern const paot_backend paot_rv32;
+/* A backend: the code of m->f at the end of the image. Refuses with
+ * paot_refuse(); then what it added is cut off. All paot_new() gives it is
+ * freed after the method. */
+typedef void (*paot_backend)(paot_img *g, paot_mach *m);
+
+void paot_rv32(paot_img *g, paot_mach *m);
 
 #endif

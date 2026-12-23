@@ -7,15 +7,24 @@
 #include "paot_mach.h"
 
 
-static int32_t here(const paot_img *g) { return 4 * g->words.n; }
+static int32_t here(const paot_img *g) { return 4 * g->n; }
 
-static void word(paot_img *g, uint32_t v) { *PUSH(g->c, g->words) = v; }
+void paot_word(paot_img *g, uint32_t v)
+{
+    if (g->n / PAOT_PIECE == g->pieces.n) {
+        bool was = paot_keep(g->c);
+        *PUSH(g->c, g->pieces) = paot_new(g->c, PAOT_PIECE * sizeof v);
+        paot_keep_end(g->c, was);
+    }
+    g->pieces.v[g->n / PAOT_PIECE][g->n % PAOT_PIECE] = v;
+    g->n++;
+}
 
 /* an address in the image, or NULL for 0: nothing pointed to is there */
 static void pointer(paot_img *g, int32_t at)
 {
     if (at) *PUSH(g->c, g->relocs) = (uint32_t)here(g);
-    word(g, (uint32_t)at);
+    paot_word(g, (uint32_t)at);
 }
 
 static void bytes(paot_img *g, const uint8_t *p, size_t n)
@@ -23,7 +32,7 @@ static void bytes(paot_img *g, const uint8_t *p, size_t n)
     for (size_t i = 0; i < n; i += 4) {
         uint32_t w = 0;
         for (size_t k = 0; k < 4 && i + k < n; k++) w |= (uint32_t)p[i + k] << (8 * k);
-        word(g, w);
+        paot_word(g, w);
     }
 }
 
@@ -55,16 +64,16 @@ static void constant_arrays(paot_img *g)
         const paot_karray *k = &u->karrays.v[i];
         if (!k->used) continue;
         int t = paot_elem_type(k->type);
-        if (t == PAOT_I64 && g->words.n % 2) word(g, 0);
+        if (t == PAOT_I64 && g->n % 2) paot_word(g, 0);
         g->karray[i] = here(g);
         for (int32_t j = 0; j < k->n; j++) {
-            word(g, (uint32_t)k->v[j].i);        /* the bits of a float too */
-            if (t == PAOT_I64) word(g, (uint32_t)(k->v[j].i >> 32));
+            paot_word(g, (uint32_t)k->v[j].i);        /* the bits of a float too */
+            if (t == PAOT_I64) paot_word(g, (uint32_t)(k->v[j].i >> 32));
         }
     }
 }
 
-static void one_method(paot_img *g, const paot_backend *b, paot_func *f)
+static void one_method(paot_img *g, paot_backend b, paot_func *f)
 {
     paot_mach *m = paot_new(g->c, sizeof *m);
     paot_func *w = paot_new(g->c, sizeof *w);
@@ -73,7 +82,7 @@ static void one_method(paot_img *g, const paot_backend *b, paot_func *f)
             paot_refuse(g->c, f->line, paot_fmt(g->c, "it calls %s, which was refused", g->u->funcs[f->ins.v[j].x]->name));
     *w = *f;
     w->regs.v = paot_new(g->c, (size_t)f->regs.n * sizeof *w->regs.v);
-    memcpy(w->regs.v, f->regs.v, (size_t)f->regs.n * sizeof *w->regs.v);
+    if (f->regs.n) memcpy(w->regs.v, f->regs.v, (size_t)f->regs.n * sizeof *w->regs.v);
     w->regs.cap = f->regs.n;
     w->consts.v = paot_new(g->c, (size_t)f->consts.n * sizeof *w->consts.v);
     if (f->consts.n) memcpy(w->consts.v, f->consts.v, (size_t)f->consts.n * sizeof *w->consts.v);
@@ -82,7 +91,7 @@ static void one_method(paot_img *g, const paot_backend *b, paot_func *f)
     m->u = g->u;
     m->f = w;
     paot_share(m);
-    b->function(g, m);
+    b(g, m);
     f->code_at = w->code_at;
     f->code_size = w->code_size;
     f->frame = w->frame;
@@ -90,22 +99,27 @@ static void one_method(paot_img *g, const paot_backend *b, paot_func *f)
 }
 
 /* False when it was refused; what it had written is cut off */
-static bool try_method(paot_img *g, const paot_backend *b, paot_func *f)
+static bool try_method(paot_img *g, paot_backend b, paot_func *f)
 {
     if (setjmp(g->c->refuse)) return false;
     one_method(g, b, f);
     return true;
 }
 
-static void methods(paot_img *g, const paot_backend *b)
+static void methods(paot_img *g, paot_backend b)
 {
     for (int32_t i = 0; i < g->u->nfuncs; i++) {
         paot_func *f = g->u->funcs[i];
-        int32_t n = g->words.n;
-        if (try_method(g, b, f)) continue;
-        g->words.n = n;
-        f->refused = 1;
-        paot_add_note(g->c, g->c->why_line, f->full, g->c->why);
+        int32_t n = g->n;
+        g->c->working = true;
+        bool made = try_method(g, b, f);
+        g->c->working = false;
+        if (!made) {
+            g->n = n;
+            f->refused = 1;
+            paot_add_note(g->c, g->c->why_line, f->full, g->c->why);
+        }
+        paot_work_done(g->c);
     }
 }
 
@@ -121,7 +135,7 @@ static void class_tables(image *m, int32_t cls, class_at *at)
     if (k->ivars.n) at->ivars = here(g);
     for (int32_t i = 0; i < k->ivars.n; i++) {
         pointer(g, names[i]);
-        word(g, k->ivars.v[i].type);
+        paot_word(g, k->ivars.v[i].type);
     }
     typedef struct { int32_t name, params, use; } parts;
     parts *p = paot_new(g->c, (size_t)u->nfuncs * sizeof *p);
@@ -139,7 +153,7 @@ static void class_tables(image *m, int32_t cls, class_at *at)
         if (f->nparams) p[i].params = here(g);
         for (int32_t j = 0; j < f->nparams; j++) {
             pointer(g, q[j]);
-            word(g, f->params[j].type | (uint32_t)(PAOT_V_READ | (f->params[j].written ? PAOT_V_WRITE : 0)) << 8);
+            paot_word(g, f->params[j].type | (uint32_t)(PAOT_V_READ | (f->params[j].written ? PAOT_V_WRITE : 0)) << 8);
         }
     }
     if (at->n) at->methods = here(g);
@@ -148,10 +162,10 @@ static void class_tables(image *m, int32_t cls, class_at *at)
         if (f->cls != cls || f->refused) continue;
         pointer(g, p[i].name);
         *PUSH(g->c, g->relocs) = (uint32_t)here(g);
-        word(g, (uint32_t)f->code_at);           /* may be 0, the start of the image */
+        paot_word(g, (uint32_t)f->code_at);           /* may be 0, the start of the image */
         pointer(g, p[i].params);
         pointer(g, p[i].use);
-        word(g, (uint32_t)f->nparams | (uint32_t)f->ret << 8);
+        paot_word(g, (uint32_t)f->nparams | (uint32_t)f->ret << 8);
     }
 }
 
@@ -174,22 +188,22 @@ static int32_t tables(image *m)
         pointer(g, names[i]);
         pointer(g, k[i].ivars);
         pointer(g, k[i].methods);
-        word(g, (uint32_t)u->classes.v[i].ivars.n);
-        word(g, (uint32_t)k[i].n);
+        paot_word(g, (uint32_t)u->classes.v[i].ivars.n);
+        paot_word(g, (uint32_t)k[i].n);
     }
     int32_t sites = here(g);
     for (int32_t i = 0; i < u->sites.n; i++) {
         const paot_site *t = &u->sites.v[i];
         pointer(g, sn[2 * i]);
         pointer(g, sn[2 * i + 1]);
-        word(g, (uint32_t)t->line);
-        word(g, t->err | (uint32_t)t->type << 8 | (uint32_t)t->where << 16);
+        paot_word(g, (uint32_t)t->line);
+        paot_word(g, t->err | (uint32_t)t->type << 8 | (uint32_t)t->where << 16);
     }
     int32_t unit = here(g);
     pointer(g, classes);
     pointer(g, sites);
-    word(g, (uint32_t)u->classes.n);
-    word(g, (uint32_t)u->sites.n);
+    paot_word(g, (uint32_t)u->classes.n);
+    paot_word(g, (uint32_t)u->sites.n);
     return unit;
 }
 
@@ -201,23 +215,26 @@ static void write_words(const uint32_t *v, int32_t n, paot_write w, void *ud)
     }
 }
 
-static paot_status emit(paot_comp *c, const paot_backend *b, paot_write w, void *ud)
+static paot_status emit(paot_comp *c, paot_backend b, paot_write w, void *ud)
 {
-    if (setjmp(c->oom)) return PAOT_C_NOMEM;
+    if (setjmp(c->oom)) {
+        paot_work_done(c);
+        return PAOT_C_NOMEM;
+    }
     image *m = paot_new(c, sizeof *m);
     m->img.c = c;
     m->img.u = c->u;
-    word(&m->img, 0);            /* so that no offset is 0 */
+    paot_word(&m->img, 0);            /* so that no offset is 0 */
     constant_arrays(&m->img);
-    if (b->start) b->start(&m->img);
     methods(&m->img, b);
     paot_sort_notes(c->u);
     int32_t unit = tables(m);
-    while (m->img.words.n % 4) word(&m->img, 0);
+    while (m->img.n % 4) paot_word(&m->img, 0);
     const uint32_t head[3] = { (uint32_t)m->img.relocs.n, (uint32_t)here(&m->img), (uint32_t)unit };
     write_words(head, 3, w, ud);
     write_words(m->img.relocs.v, m->img.relocs.n, w, ud);
-    write_words(m->img.words.v, m->img.words.n, w, ud);
+    for (int32_t i = 0; i < m->img.n; i += PAOT_PIECE)
+        write_words(m->img.pieces.v[i / PAOT_PIECE], m->img.n - i < PAOT_PIECE ? m->img.n - i : PAOT_PIECE, w, ud);
     return PAOT_C_OK;
 }
 
@@ -228,7 +245,7 @@ paot_status paot_emit_rv32(paot_unit *u, unsigned flags, paot_write w, void *ud)
     memset(c, 0, sizeof *c);
     c->u = u;
     c->flags = flags;
-    paot_status s = emit(c, &paot_rv32, w, ud);
+    paot_status s = emit(c, paot_rv32, w, ud);
     u->alloc.fn(u->alloc.ud, c, 0);
     return s;
 }

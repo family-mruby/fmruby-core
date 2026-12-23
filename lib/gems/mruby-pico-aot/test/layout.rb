@@ -24,14 +24,14 @@ def layout
   # No allocation, output or other libc surprise in the compiler
   objs = PaotBuild.sources.map { |s| "#{PaotBuild::DIR}/obj/#{File.basename(s)}.o" }
   outside = objs.flat_map { |o| Harness.sh("nm", "-u", o).scan(/U (\S+)/).flatten }.uniq
-  allowed = /\A(pm_\w+|paot_\w+|mem(cpy|set|cmp|move)|str(len|cmp|chr|cspn)|_?setjmp|longjmp|__stack_chk_fail|_GLOBAL_OFFSET_TABLE_|__longjmp_chk|fmodf?|sqrtf?)\z/
+  allowed = /\A(pm_\w+|paot_\w+|pg_\w+|mem(cpy|set|cmp|move)|str(len|cmp|chr|cspn)|_?setjmp|longjmp|__stack_chk_fail|_GLOBAL_OFFSET_TABLE_|__longjmp_chk|fmodf?|sqrtf?)\z/
   check(outside.all? { |s| s =~ allowed }, "the compiler calls only Prism and string functions", outside.reject { |s| s =~ allowed }.join(" "))
   data = objs.flat_map { |o| Harness.sh("objdump", "-t", o).lines.grep(/ O (\.data|\.bss|\.data\.rel|\*COM\*)\s/) }
   check(data.empty?, "the compiler has no variables of its own", data.join)
 
-  # -m32 is the nearest thing here to the board's frame sizes
+  # Without the P4's gcc -m32 is the nearest thing to the board's frame sizes
   m32 = Harness.m32?
-  PaotBuild.sources.each do |s|
+  (Rv32.missing ? PaotBuild.sources : []).each do |s|
     out, st = Open3.capture2e(PaotBuild::CC, *PaotBuild::WARN, *(m32 ? ["-m32"] : []), "-Os", "-Wframe-larger-than=256",
                               *PaotBuild.includes, "-c", s, "-o", "#{dir}/frame.o")
     check(st.success?, "frames of at most 256 bytes: #{File.basename(s)}", out)
@@ -42,5 +42,5 @@ def layout
   Harness.sh(PaotBuild::CC, *PaotBuild::WARN, "-g", "-fsanitize=address,undefined", *PaotBuild.includes, "#{__dir__}/oom.c", *PaotBuild.sources, *lib, "-lm", "-o", "#{dir}/oom")
   out, st = Open3.capture2e("#{dir}/oom", "#{__dir__}/subjects/fft_q15.rb")
   check(st.success?, "running out of memory", out)
-  puts "layout: checked#{m32 ? "" : " (no -m32 here: frames of 64-bit code)"}; #{out.strip}"
+  puts "layout: checked#{Rv32.missing ? " (frames of #{m32 ? "-m32" : "64-bit"} code, not of the P4's)" : ""}; #{out.strip}"
 end

@@ -4,41 +4,95 @@
 #include "paot_int.h"
 
 #define CHUNK_MIN 4096u
+#define ALONE 1024u              /* from this size on a block is a chunk of its own */
 #define ALIGN(n) (((n) + 7u) & ~(size_t)7u)
+#define HEAD ALIGN(sizeof(paot_chunk))
+
+static paot_chunk **list_of(paot_comp *c) { return c->working ? &c->work : &c->u->chunks; }
+
+static void *start_of(paot_chunk *k) { return (char *)k + HEAD; }
+
+static paot_chunk *new_chunk(paot_comp *c, size_t cap)
+{
+    paot_chunk *k = c->u->alloc.fn(c->u->alloc.ud, NULL, HEAD + cap);
+    if (!k) longjmp(c->oom, 1);
+    k->used = 0;
+    k->cap = cap;
+    k->alone = cap != CHUNK_MIN - HEAD;
+    return k;
+}
 
 void *paot_new(paot_comp *c, size_t n)
 {
-    paot_unit *u = c->u;
-    paot_chunk *k = u->chunks;
-    size_t head = ALIGN(sizeof *k);
+    paot_chunk **list = list_of(c), *k = *list;
     n = ALIGN(n ? n : 1);
-    if (!k || k->cap - k->used < n) {
-        size_t cap = n > CHUNK_MIN - head ? n : CHUNK_MIN - head;
-        k = u->alloc.fn(u->alloc.ud, NULL, head + cap);
-        if (!k) longjmp(c->oom, 1);
-        k->used = 0;
-        k->cap = cap;
-        /* a big block goes behind the current chunk, which has room left */
-        if (u->chunks && cap == n) {
-            k->next = u->chunks->next;
-            u->chunks->next = k;
-        } else {
-            k->next = u->chunks;
-            u->chunks = k;
-        }
+    if (n >= ALONE) {
+        k = new_chunk(c, n == CHUNK_MIN - HEAD ? n + 8 : n);
+        paot_chunk **at = *list ? &(*list)->next : list;     /* behind the current one, which has room left */
+        k->next = *at;
+        *at = k;
+    } else if (!k || k->alone || k->cap - k->used < n) {
+        k = new_chunk(c, CHUNK_MIN - HEAD);
+        k->next = *list;
+        *list = k;
     }
-    void *p = (char *)k + head + k->used;
+    void *p = (char *)start_of(k) + k->used;
     k->used += n;
     memset(p, 0, n);
     return p;
 }
 
+/* Where the chunk that is v alone hangs, or NULL */
+static paot_chunk **alone(paot_comp *c, const void *v)
+{
+    for (paot_chunk **at = v ? list_of(c) : NULL; at && *at; at = &(*at)->next)
+        if ((*at)->alone && start_of(*at) == v) return at;
+    return NULL;
+}
+
+void paot_drop(paot_comp *c, const void *v)
+{
+    paot_chunk **at = alone(c, v), *k = at ? *at : NULL;
+    if (!k) return;
+    *at = k->next;
+    c->u->alloc.fn(c->u->alloc.ud, k, 0);
+}
+
+void paot_work_done(paot_comp *c)
+{
+    c->working = false;
+    while (c->work) {
+        paot_chunk *k = c->work;
+        c->work = k->next;
+        c->u->alloc.fn(c->u->alloc.ud, k, 0);
+    }
+}
+
 void *paot_grow(paot_comp *c, void *v, int32_t n, int32_t *cap, size_t size)
 {
-    *cap = *cap ? *cap * 2 : 8;
-    void *w = paot_new(c, (size_t)*cap * size);
+    int32_t more = *cap ? *cap + (*cap < 256 ? *cap : *cap / 2) : 8;
+    void *w = paot_new(c, (size_t)more * size);
     if (n) memcpy(w, v, (size_t)n * size);
+    paot_drop(c, v);
+    *cap = more;
     return w;
+}
+
+void *paot_grow_kept(paot_comp *c, void *v, int32_t n, int32_t *cap, size_t size)
+{
+    bool was = paot_keep(c);
+    void *w = paot_grow(c, v, n, cap, size);
+    paot_keep_end(c, was);
+    return w;
+}
+
+/* Text is always kept */
+static char *new_text(paot_comp *c, size_t n)
+{
+    bool was = paot_keep(c);
+    char *s = paot_new(c, n);
+    paot_keep_end(c, was);
+    return s;
 }
 
 static size_t put_int(char *out, int64_t v)
@@ -80,7 +134,7 @@ const char *paot_fmt(paot_comp *c, const char *f, ...)
     va_start(ap, f);
     size_t n = vfmt(NULL, f, ap);
     va_end(ap);
-    char *s = paot_new(c, n + 1);
+    char *s = new_text(c, n + 1);
     va_start(ap, f);
     vfmt(s, f, ap);
     va_end(ap);
@@ -89,7 +143,7 @@ const char *paot_fmt(paot_comp *c, const char *f, ...)
 
 const char *paot_dup(paot_comp *c, const uint8_t *s, size_t n)
 {
-    char *p = paot_new(c, n + 1);
+    char *p = new_text(c, n + 1);
     memcpy(p, s, n);
     return p;
 }

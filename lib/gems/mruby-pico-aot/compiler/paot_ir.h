@@ -38,7 +38,6 @@ typedef enum {
     IR_SHLT, IR_SHRT,                /* any b, I64; paot_shift_left/right; fails site WIDE */
     IR_ABS,     /* d = |a|, fits d */
     IR_CMP,     /* d (BOOL) = a cc b at w, F32 and BOOL too */
-    IR_LNOT,    /* d = !a */
     IR_FADD, IR_FSUB, IR_FMUL, IR_FDIV,   /* each rounded to F32: no fused multiply-add */
     IR_FMOD,    /* paot_fmod, b != 0 */
     IR_FNEG, IR_FABS,

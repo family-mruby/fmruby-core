@@ -15,6 +15,9 @@ module Harness
   # passed as an object (the same object twice when it is the same one).
   Case = Struct.new(:id, :cls, :meth, :args, :iv, :void, :freeze, :stop, keyword_init: true)
 
+  # A double by its bits, for the driver: which NaN it is matters
+  Bits = Struct.new(:n)
+
   module_function
 
   def objects(c)
@@ -25,6 +28,7 @@ module Harness
     case v
     when Array, String then "o#{objs.index { |o| o.equal?(v) }}"
     when Integer then "i#{v}"
+    when Bits then "x%016x" % v.n
     when Float then v.nan? ? "fnan" : v.infinite? ? (v > 0 ? "finf" : "f-inf") : "f#{"%a" % v}"
     when true then "T"
     when false then "F"

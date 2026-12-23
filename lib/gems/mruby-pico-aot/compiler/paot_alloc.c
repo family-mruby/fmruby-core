@@ -23,7 +23,9 @@ static void uses_of(paot_mach *m, const paot_ins *i, bool high)
 {
     const paot_func *f = m->f;
     int all = PAOT_LO | PAOT_HI, w = i->w == PAOT_I64 ? all : PAOT_LO, d = high ? all : PAOT_LO;
+    int calls = m->set->calls(f, i);
     m->nuses = 0;
+    if (calls) use(m, (paot_opnd)m->fns, calls == PAOT_CALLS ? PAOT_LO : PAOT_LO | PAOT_RARE);
     /* every way through the code passes one of these: ctx is always there */
     if (i->op == IR_CALL || i->op == IR_RET) use(m, (paot_opnd)m->ctx, PAOT_LO);
     else if (i->site > 0 || i->op == IR_JMP) use(m, (paot_opnd)m->ctx, PAOT_LO | PAOT_RARE);
@@ -50,7 +52,7 @@ static void uses_of(paot_mach *m, const paot_ins *i, bool high)
         use(m, i->a, all);
         use(m, i->b, all);
         break;
-    case IR_LNOT: case IR_BRT: case IR_BRF: case IR_FNEG: case IR_FABS: case IR_SQRT: case IR_F2I:
+    case IR_BRT: case IR_BRF: case IR_FNEG: case IR_FABS: case IR_SQRT: case IR_F2I:
         use(m, i->a, PAOT_LO);
         break;
     case IR_IDX: use(m, i->a, w); use(m, i->b, PAOT_LO); break;
@@ -86,7 +88,7 @@ static bool pure(const paot_mach *m, const paot_ins *i)
 {
     switch (i->op) {
     case IR_MOV: case IR_ADD: case IR_SUB: case IR_MUL: case IR_DIV: case IR_MOD: case IR_AND: case IR_OR:
-    case IR_XOR: case IR_NOT: case IR_SHL: case IR_SHR: case IR_ABS: case IR_CMP: case IR_LNOT: case IR_LEN:
+    case IR_XOR: case IR_NOT: case IR_SHL: case IR_SHR: case IR_ABS: case IR_CMP: case IR_LEN:
     case IR_FADD: case IR_FSUB: case IR_FMUL: case IR_FDIV: case IR_FMOD: case IR_FNEG: case IR_FABS:
     case IR_I2F: case IR_SCAN: return true;
     case IR_LD: {
@@ -166,6 +168,8 @@ static void liveness(paot_mach *m)
     }
     for (int32_t k = 0; k < m->ncells; k++)
         if (bit(now, k)) set_bit(m->live + k * m->row, n);
+    paot_drop(m->c, at);
+    paot_drop(m->c, now);
 }
 
 /* ---- how often an instruction runs --------------------------------------- */
@@ -259,10 +263,10 @@ static wish *wishes(paot_mach *m)
     }
     for (int32_t j = 0; j < f->ins.n; j++) {
         const paot_ins *i = &f->ins.v[j];
-        if (i->op != IR_CALL) continue;
+        if (i->op != IR_CALL && (i->op == IR_NOP || m->set->calls(f, i) != PAOT_CALLS)) continue;
         for (int32_t r = 0; r < f->regs.n; r++) {
             bool made = r == i->d;
-            for (int32_t k = 0; k < f->shadows.n; k++)
+            for (int32_t k = 0; i->op == IR_CALL && k < f->shadows.n; k++)
                 made |= f->shadows.v[k].reg == r && paot_call_reload(m->u->funcs[i->x], &f->shadows.v[k]);
             if (made) continue;
             for (int32_t c = m->cell[r]; c <= m->cell[r] + (f->regs.v[r].type == PAOT_I64); c++)
@@ -279,8 +283,9 @@ static bool is_free(const uint32_t *busy, const uint32_t *l, int32_t row)
     return true;
 }
 
-static void places(paot_mach *m, const paot_regset *set)
+static void places(paot_mach *m)
 {
+    const paot_regset *set = m->set;
     wish *w = wishes(m);
     int32_t *order = paot_new(m->c, (size_t)m->ncells * sizeof *order), n = 0;
     for (int32_t c = 0; c < m->ncells; c++) {
@@ -288,13 +293,15 @@ static void places(paot_mach *m, const paot_regset *set)
         if (w[c].length) order[n++] = c;
     }
     shell_sort(w, order, n);
-    int32_t most = (m->c->flags & PAOT_FEW_REGS) ? 3 : set->n;
+    uint8_t *is_float = paot_new(m->c, (size_t)m->ncells);
+    for (int32_t r = 0; r < m->f->regs.n; r++) is_float[m->cell[r]] = m->f->regs.v[r].type == PAOT_F32;
     size_t row = (size_t)m->row * sizeof(uint32_t);
-    uint32_t *busy = paot_new(m->c, 64 * row);
+    uint32_t *busy = paot_new(m->c, PAOT_IN_FRAME * row);
     PAOT_VEC(uint32_t *) frame = { NULL, 0, 0 };
     for (int32_t k = 0; k < n; k++) {
         int32_t c = order[k], at = PAOT_NO_PLACE;
         const uint32_t *l = m->live + c * m->row;
+        int32_t most = (m->c->flags & PAOT_FEW_REGS) ? 3 : set->n[is_float[c]];
         for (int32_t j = -2; j < most && at < 0; j++) {
             int32_t r;
             if (j < 0) {
@@ -302,7 +309,7 @@ static void places(paot_mach *m, const paot_regset *set)
                 r = o ? m->place[o - 1] : -1;
                 if (r < 0 || r >= PAOT_IN_FRAME) continue;
             } else {
-                r = set->order[j];
+                r = set->order[is_float[c]][j];
             }
             if (w[c].across && !(set->kept >> r & 1)) continue;
             if (is_free(busy + r * m->row, l, m->row)) at = r;
@@ -318,11 +325,16 @@ static void places(paot_mach *m, const paot_regset *set)
         m->place[c] = (int16_t)at;
     }
     m->frame_words = frame.n;
+    paot_drop(m->c, w);
+    paot_drop(m->c, order);
+    paot_drop(m->c, is_float);
+    paot_drop(m->c, busy);
 }
 
 void paot_allocate(paot_mach *m, const paot_regset *set)
 {
     paot_func *f = m->f;
+    m->set = set;
     m->cell = paot_new(m->c, (size_t)f->regs.n * sizeof *m->cell);
     m->ncells = 0;
     for (int32_t r = 0; r < f->regs.n; r++) {
@@ -333,8 +345,8 @@ void paot_allocate(paot_mach *m, const paot_regset *set)
     int32_t most = 0;
     for (int32_t j = 0; j < f->ins.n; j++)
         if (f->ins.v[j].op == IR_CALL && (int32_t)f->ins.v[j].b > most) most = (int32_t)f->ins.v[j].b;
-    m->uses = paot_new(m->c, (size_t)(2 * most + f->shadows.n + 4) * sizeof *m->uses);
+    m->uses = paot_new(m->c, (size_t)(2 * most + f->shadows.n + 5) * sizeof *m->uses);
     liveness(m);
     frequencies(m);
-    places(m, set);
+    places(m);
 }

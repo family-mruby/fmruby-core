@@ -1,4 +1,4 @@
-/* RV32IM instructions as words. test/rv32_asm.c compares each with as. */
+/* RV32IM and single precision F as words. test/rv32_asm.c compares each with as. */
 #ifndef PAOT_RV32_ASM_H
 #define PAOT_RV32_ASM_H
 
@@ -69,5 +69,32 @@ static inline uint32_t rv_jal(int rd, int32_t off)
     return (o >> 20 & 1) << 31 | (o >> 1 & 0x3ff) << 21 | (o >> 11 & 1) << 20 | (o & 0xff000) | (uint32_t)rd << 7 | 0x6f;
 }
 static inline uint32_t rv_jalr(int rd, int32_t off, int rs1) { return rv_i(off, rs1, 0, rd, 0x67); }
+
+/* float registers; rm: dynamic (to the nearest, even, unless someone changed it) */
+#define RV_DYN 7
+#define RV_RTZ 1
+/* fd = fs1 op fs2: X(name, funct7, rm or funct3) */
+#define RV_FREG(X) \
+    X(fadd_s, 0x00, RV_DYN) X(fsub_s, 0x04, RV_DYN) X(fmul_s, 0x08, RV_DYN) X(fdiv_s, 0x0c, RV_DYN) \
+    X(fsgnj_s, 0x10, 0) X(fsgnjn_s, 0x10, 1) X(fsgnjx_s, 0x10, 2)
+/* rd = fs1 op fs2: X(name, funct3) */
+#define RV_FCMP(X) X(fle_s, 0) X(flt_s, 1) X(feq_s, 2)
+/* from one register to another: X(name, funct7, rs2, rm, "x" or "f", "x" or "f") */
+#define RV_FONE(X) \
+    X(fsqrt_s, 0x2c, 0, RV_DYN, "f", "f") X(fcvt_w_s, 0x60, 0, RV_RTZ, "x", "f") X(fmv_x_w, 0x70, 0, 0, "x", "f") \
+    X(fclass_s, 0x70, 0, 1, "x", "f") X(fcvt_s_w, 0x68, 0, RV_DYN, "f", "x") X(fcvt_s_wu, 0x68, 1, RV_DYN, "f", "x") \
+    X(fmv_w_x, 0x78, 0, 0, "f", "x")
+
+#define X(name, f7, f3) static inline uint32_t rv_##name(int fd, int fs1, int fs2) { return rv_r(f7, fs2, fs1, f3, fd, 0x53); }
+RV_FREG(X)
+#undef X
+#define X(name, f3) static inline uint32_t rv_##name(int rd, int fs1, int fs2) { return rv_r(0x50, fs2, fs1, f3, rd, 0x53); }
+RV_FCMP(X)
+#undef X
+#define X(name, f7, rs2, rm, d, s) static inline uint32_t rv_##name(int rd, int rs1) { return rv_r(f7, rs2, rs1, rm, rd, 0x53); }
+RV_FONE(X)
+#undef X
+static inline uint32_t rv_flw(int fd, int32_t off, int rs1) { return rv_i(off, rs1, 2, fd, 0x07); }
+static inline uint32_t rv_fsw(int fs2, int32_t off, int rs1) { return rv_r(((uint32_t)off >> 5) & 0x7f, fs2, rs1, 2, off & 31, 0x27); }
 
 #endif

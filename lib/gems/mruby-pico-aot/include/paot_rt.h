@@ -12,7 +12,7 @@
  *     variables are written must not be frozen either.
  *  2. Only after all of them are un-shared, take pointers and lengths: two
  *     variables may name one array. Fill ctx.iv[] for each ivar with
- *     ivar_use != 0, and args[]. paot_load() converts and checks the numbers;
+ *     ivar_use != 0, and args[]; ctx.fns is paot_functions(). paot_load() converts and checks the numbers;
  *     nothing has been written when it refuses one.
  *  3. Call entry(). PAOT_DONE: ctx.ret holds the result; store back each
  *     numeric ivar with PAOT_V_WRITE whose slot changed (paot_slot_same).
@@ -32,7 +32,7 @@
 #include <stdint.h>
 
 /* Changes with anything in this file that a compiled file depends on */
-#define PAOT_ABI 2
+#define PAOT_ABI 3
 
 /* ---- mrb_value under MRB_NO_BOXING + MRB_INT64 --------------------------- */
 
@@ -76,11 +76,25 @@ typedef union {
     paot_buf b;
 } paot_slot;
 
+/* What compiled code has no short instructions for: functions of the firmware,
+ * found through ctx.fns. They only compute. A compiled file knows each by its
+ * place: a new one goes to the end, and none is ever moved. */
+typedef struct {
+    int64_t (*div64)(int64_t a, int64_t b);      /* paot_div64: b is not 0 */
+    int64_t (*mod64)(int64_t a, int64_t b);      /* paot_mod64: b is not 0 */
+    float (*fmod32)(float a, float b);           /* paot_fmod: b is not 0 */
+    float (*i64_to_f32)(int64_t v);
+    int64_t (*f32_to_i64)(float v);              /* -2^63 <= v < 2^63 */
+    float (*f64_to_f32)(double v);
+    double (*f32_to_f64)(float v);
+} paot_fns;
+
 typedef struct {
     const volatile uint8_t *stop; /* read at every loop's back edge */
     paot_slot *iv;               /* one per ivar of the class */
     paot_slot ret;
     int64_t value;               /* the value that failed */
+    const paot_fns *fns;         /* paot_functions() */
 } paot_ctx;
 
 enum { PAOT_DONE = 0, PAOT_STOPPED = -1 };   /* > 0: index into sites */
@@ -397,13 +411,28 @@ static inline float paot_fmod(float a, float b)
 }
 
 /* to_i: 0, or which of three consecutive sites (NAN, WIDE, RANGE) + 1 */
-static inline int paot_f2i(float x, int64_t *r)
+static inline int paot_f2i(const paot_fns *t, float x, int64_t *r)
 {
     *r = 0;
     if (isnan(x) || isinf(x)) return 1;
     if (!(x >= -9223372036854775808.0f && x < 9223372036854775808.0f)) return 2;
-    *r = (int64_t)x;
+    *r = t->f32_to_i64(x);
     return 0;
+}
+
+/* ---- the table ----------------------------------------------------------- */
+
+static inline float paot_i64_to_f32(int64_t v) { return (float)v; }
+static inline int64_t paot_f32_to_i64(float v) { return (int64_t)v; }
+static inline float paot_f64_to_f32(double v) { return (float)v; }
+static inline double paot_f32_to_f64(float v) { return v; }
+
+static inline const paot_fns *paot_functions(void)
+{
+    static const paot_fns t = {
+        paot_div64, paot_mod64, paot_fmod, paot_i64_to_f32, paot_f32_to_i64, paot_f64_to_f32, paot_f32_to_f64
+    };
+    return &t;
 }
 
 #endif

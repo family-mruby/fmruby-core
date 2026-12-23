@@ -6,7 +6,8 @@
  *   case ID CLASS METHOD       starts one
  *   obj A|S N value ...        an array (values) or a String (bytes)
  *   freeze self|K              the object, or obj number K
- *   arg V  /  iv @name V       V: i123 f0x1p0 T F N, or oK for obj number K
+ *   arg V  /  iv @name V       V: i123 f0x1p0 T F N, xBITS (a double), or oK for
+ *                              obj number K
  *   stop MS                    the stop flag goes up after MS milliseconds
  *   run
  */
@@ -43,6 +44,7 @@ static value args[MAX], ivs[MAX];
 static char ivname[MAX][64];
 static int nobj, narg, niv, self_frozen;
 static volatile uint8_t stop;
+static int nan_bits;             /* the last argument is "bits": show those of a NaN */
 
 static void raise_stop(int sig)
 {
@@ -58,6 +60,7 @@ static value parse(const char *t)
     switch (t[0]) {
     case 'i': x.v.tt = PAOT_TT_INTEGER; x.v.v.i = strtoll(t + 1, NULL, 10); break;
     case 'f': x.v.tt = PAOT_TT_FLOAT; x.v.v.f = strtod(t + 1, NULL); break;
+    case 'x': x.v.tt = PAOT_TT_FLOAT; x.v.v.i = (int64_t)strtoull(t + 1, NULL, 16); break;
     case 'T': x.v.tt = PAOT_TT_TRUE; x.v.v.i = 1; break;
     case 'F': x.v.tt = PAOT_TT_FALSE; x.v.v.i = 1; break;
     case 'o': x.obj = atoi(t + 1); x.v.tt = 99; break;
@@ -68,7 +71,12 @@ static value parse(const char *t)
 
 static void show_float(double d)
 {
-    if (isnan(d)) { printf("fnan"); return; }
+    if (isnan(d)) {
+        union { double d; uint64_t u; } b = { d };
+        printf("fnan");
+        if (nan_bits) printf(":%08lx%08lx", (unsigned long)(b.u >> 32), (unsigned long)(b.u & 0xffffffff));
+        return;
+    }
     if (isinf(d)) { printf(d > 0 ? "finf" : "f-inf"); return; }
     if (d == 0) { printf(signbit(d) ? "f-0" : "f0"); return; }
     int e;
@@ -173,6 +181,7 @@ static void run(const char *id, const char *cls, const char *name)
         paot_ctx c;
         memset(&c, 0, sizeof c);
         c.stop = &stop;
+        c.fns = paot_functions();
         c.iv = slots;
         int32_t e = ENTER(m->entry, &c, a);
         if (e == PAOT_DONE) {
@@ -208,6 +217,7 @@ int main(int argc, char **argv)
 {
     FILE *f = argc > 1 ? fopen(argv[1], "r") : NULL;
     if (!f) return 2;
+    nan_bits = !strcmp(argv[argc - 1], "bits");
 #ifdef PAOT_DRIVER_IMAGE
     image = argc > 2 ? paot_image(argv[2]) : NULL;
     if (!image) return 3;
