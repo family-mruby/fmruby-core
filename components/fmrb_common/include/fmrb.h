@@ -1,6 +1,9 @@
 #pragma once
 
-#define FMRB_OS_VERSION "3.7.0"
+#define FMRB_OS_VERSION "3.8.0"
+// 3.8.0 / link 10: DRAW_LINES, and the GA reports how many presents it has
+// handled (the core waits for them). A GA built before them (link 9) is
+// refused instead of dropping the lines without a word.
 // 3.3.0 / link 8 (doc/area512_compat A4a): the sprite image target is per
 // canvas (SET_SPRITE_IMAGE_TARGET names its canvas), SET_SPRITE_IMAGE_TRANSPARENT
 // (0x43), and the GA draws set_font(:ja, 10) in efontJA_10. Numbered for the
@@ -18,6 +21,6 @@
 // noise at period 0, EXPORT_FRAME added, and SET_FONT gained the bold
 // family and the 16px cut. Both checks are strict, so a GA firmware without
 // them refuses to pair rather than silently losing any of those.
-#define FMRB_GA_VERSION "3.6.0"
+#define FMRB_GA_VERSION "3.8.0"
 // FMRB_LINK_VERSION lives with the wire format (components/fmrb_wire).
 #include "fmrb_link_version.h"
