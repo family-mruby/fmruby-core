@@ -4,8 +4,8 @@
 #   Gamepad: Left stick/D-pad = Move+Turn
 #
 # B goes round the engines that cast the rays, mid-game:
-#   - "native": this file's own cast_all, on a machine that turns marked methods
-#     (# @native) into machine code. The first one there.
+#   - "aot": this file's own cast_all, on a machine that turns marked methods
+#     (# @native) into machine code (mruby-pico-aot). The first one there.
 #   - "spinel": the picoruby-fmrb-raycast gem, the same loop in Ruby compiled
 #     into the firmware by Spinel (doc/raycast_spinel/plan.md).
 #   - "ruby": the mruby VM interprets it. Where nothing is made native that is
@@ -136,10 +136,10 @@ class RaycasterApp < FmrbApp
     @input = {}
 
     # What B goes round. PicoAOT is there when methods were made native.
-    @engines = Object.const_defined?(:PicoAOT) ? [:native, :spinel, :ruby] : [:ruby, :spinel]
+    @engines = Object.const_defined?(:PicoAOT) ? [:aot, :spinel, :ruby] : [:ruby, :spinel]
     @engine = @engines[0]
     @caster = nil      # the gem's caster while Spinel casts
-    @core = nil        # the gem's loop while the VM is to run it on a machine with "native"
+    @core = nil        # the gem's loop while the VM is to run it on a machine with "aot"
     make_tables
     @last_us = 0
     @draw_us = 0

@@ -91,15 +91,15 @@ present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
 text 11 31 " " #00 bg=#FF defaultx1
-text 21 31 "Clock v1.2.0" #00 bg=#FF defaultx1
+textm 21 31 "時計 (Clock) v1.2.0" #00 bg=#FF x1
 fill_rect 1 41 278 11 #FF
 text 3 42 " " #00 bg=#FF defaultx1
 text 11 42 " " #00 bg=#FF defaultx1
-text 21 42 "An application with a very long name indee" #00 bg=#FF defaultx1
+textm 21 42 "とても長い名前のアプリケーションです本当に v10.20.30" #00 bg=#FF x1
 fill_rect 1 52 278 11 #FF
 text 3 53 " " #00 bg=#FF defaultx1
 text 11 53 " " #00 bg=#FF defaultx1
-text 21 53 "Blocks v0.9.1" #00 bg=#FF defaultx1
+textm 21 53 "ブロック (Blocks) v0.9.1" #00 bg=#FF x1
 fill_rect 1 63 278 53 #FF
 draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
@@ -121,11 +121,11 @@ present
 fill_rect 1 30 278 11 #FF
 text 3 31 " " #00 bg=#FF defaultx1
 text 11 31 " " #00 bg=#FF defaultx1
-text 21 31 "Clock v1.2.0" #00 bg=#FF defaultx1
+textm 21 31 "時計 (Clock) v1.2.0" #00 bg=#FF x1
 fill_rect 1 41 278 11 #FF
 text 3 42 ">" #00 bg=#FF defaultx1
 text 11 42 " " #00 bg=#FF defaultx1
-text 21 42 "An application with a very long name indee" #00 bg=#FF defaultx1
+textm 21 42 "とても長い名前のアプリケーションです本当に v10.20.30" #00 bg=#FF x1
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF

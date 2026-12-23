@@ -24,7 +24,7 @@
 
 | | 起動時 前 → 後 | B を押したとき 前 → 後 |
 |---|---|---|
-| Modern (P4) | gem の Ruby → アプリの機械語 (画面の表示は `native`) | Spinel → Spinel + 機械語で展開・壁 |
+| Modern (P4) | gem の Ruby → アプリの機械語 (画面の表示は `aot`) | Spinel → Spinel + 機械語で展開・壁 |
 | Retro (S3)・sim・ブラウザ版・ネイティブ版 | gem の Ruby → アプリの Ruby (表示は `ruby` のまま) | Spinel → Spinel + 書き換えた壁 |
 
 - その後、Modern の B は「機械語 → Spinel → Ruby」の順に回る形にした (2026-12-24 ユーザ決定)。Ruby は gem の計算を mruby が解釈したもの。ほかの環境は今までどおり「Ruby ⇔ Spinel」。

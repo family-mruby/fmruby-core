@@ -378,7 +378,8 @@ class AppStoreApp < FmrbApp
     @gfx.fill_rect(x, ry, area_w, ROW_H, theme_bg)
     @gfx.draw_text(x + 2, ry + 1, sel ? ">" : " ", fg, theme_bg)
     @gfx.draw_text(x + 10, ry + 1, install_mark(a), fg, theme_bg)
-    @gfx.draw_text(x + 20, ry + 1, row_label(a), fg, theme_bg)
+    label = row_label(a)
+    @gfx.draw_text(x + 20, ry + 1, label, fg, theme_bg, mixed: label.bytesize != label.length)
   end
 
   # "=" installed and current, "^" a newer version is out, "*" installed
@@ -417,10 +418,27 @@ class AppStoreApp < FmrbApp
     mark = mark + " +SD" if sd_twin?(a["id"].to_s)
     from = source_name(a["src"])
     mark = mark + " @" + from unless from.empty?
-    head = "#{a['name']} v#{a['version']}"
     room = row_cols - mark.length
     room = 4 if room < 4
-    (head[0, room].to_s + mark)[0, row_cols].to_s
+    ver = " v#{a['version']}"
+    head = shown_name(a) + ver
+    # Too long for the row: the Japanese name alone before anything is cut
+    head = name_ja(a) + ver if name_ja(a) && FmrbI18n.text_width(head) > room * 6
+    fit_text(fit_text(head, room * 6) + mark, row_cols * 6)
+  end
+
+  # What the launcher calls the app (name_ja when the language is Japanese),
+  # with the English name after it; the English name alone otherwise.
+  def shown_name(a)
+    ja = name_ja(a)
+    ja ? "#{ja} (#{a['name']})" : a["name"].to_s
+  end
+
+  # nil when the English name is the one to show
+  def name_ja(a)
+    return nil unless FmrbApp.language.to_s == "ja"
+    ja = a["name_ja"].to_s
+    ja.empty? || ja == a["name"] ? nil : ja
   end
 
   # The line under the tabs is drawn with them (FmrbUI#tabs).

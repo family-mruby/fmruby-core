@@ -169,8 +169,9 @@ class AppStoreApp < FmrbApp
     fy = area_h - PIC_FOOT + 2
     count = "#{pic[:i] + 1}/#{pic[:n]}"
     cx = w - resize_corner - 2 - count.length * 6
-    hint = pic[:n] > 1 ? "#{pic[:app]['name']}  <- -> Esc" : "#{pic[:app]['name']}  Esc"
-    @gfx.draw_text(2, fy, fit_text(hint, cx - 8), theme_fg, theme_bg)
+    name = shown_name(pic[:app])
+    hint = pic[:n] > 1 ? "#{name}  <- -> Esc" : "#{name}  Esc"
+    @gfx.draw_text(2, fy, fit_text(hint, cx - 8), theme_fg, theme_bg, mixed: hint.bytesize != hint.length)
     @gfx.draw_text(cx, fy, count, theme_fg, theme_bg)
   end
 
