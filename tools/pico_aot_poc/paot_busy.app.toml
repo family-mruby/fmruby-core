@@ -1,0 +1,5 @@
+app_screen_name = "PicoAOT busy"
+default_window_mode = "window"
+default_window_width = 420
+default_window_height = 300
+launcher_visible = false

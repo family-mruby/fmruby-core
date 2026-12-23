@@ -1,0 +1,7 @@
+app_screen_name = "PicoAOT M0"
+default_window_mode = "window"
+default_window_width = 160
+default_window_height = 60
+launcher_visible = false
+exclusive_group = "fft"
+task_stack_kb = 40
