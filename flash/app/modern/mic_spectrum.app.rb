@@ -152,20 +152,25 @@ class MicSpectrumApp < FmrbApp
     t0 = FmrbApp.uptime_us
     us, mag = @fft.run(bytes, 1)
     @ms = (FmrbApp.uptime_us - t0) / 1000
-    scale_bars(mag)
+    scale_bars(mag, bars_height)
   end
 
-  # Magnitudes to bar heights, with the peak marks sinking a little each frame.
   def bars_height
     h = @user_area_height - HEADER_H - RULER_H
     h < 8 ? 8 : h
   end
 
-  def scale_bars(mag)
-    height = bars_height
+  # Magnitudes to bar heights, with the peak marks sinking a little each frame.
+  # mag has two bytes a bin, as Fmrb::Fft.bin reads them.
+  # @rbs @bars: Array[int32]
+  # @rbs @peaks: Array[int32]
+  # @native
+  #: (String, int32) -> void
+  def scale_bars(mag, height)
     i = 0
     while i < SHOWN_BINS
-      v = Fmrb::Fft.bin(mag, i + 1)   # skip bin 0: DC, always the loudest
+      b = (i + 1) * 2   # skip bin 0: DC, always the loudest
+      v = mag.getbyte(b) | (mag.getbyte(b + 1) << 8)
       # Fixed scale rather than auto-gain: a quiet room should look quiet.
       # Divisor halved (3000 -> 1500) to roughly double the bar sensitivity.
       # One divisor for every engine: the Q15 backends return magnitudes on
