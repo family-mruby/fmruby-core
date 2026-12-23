@@ -12,12 +12,14 @@ the same "nesting too deep" syntax error as at the maximum. Besides the two
 checks prism has, parse_required_destructured_parameter (`|((((a))))|`) and
 pm_conditional_predicate (`if a && b && ...`, a loop in the parser) recurse
 unchecked, and the regexp parser's own maximum is 4096.
+pm_visit_node (the editor's colours and type engine) has no maximum either:
+`a + b + c ...` nests a level per term. It asks pm_walk_stack_low() and leaves
+out what lies below.
 Applied by rakelib/setup.rake (setup_patch) in lib/prism.
-
 diff --git a/include/prism/internal/parser.h b/include/prism/internal/parser.h
 --- a/include/prism/internal/parser.h
 +++ b/include/prism/internal/parser.h
-@@ -1012,4 +1012,12 @@
+@@ -1012,4 +1012,18 @@
   */
  bool pm_keyword_p(const uint8_t *start, const uint8_t *end);
  
@@ -29,11 +31,17 @@ diff --git a/include/prism/internal/parser.h b/include/prism/internal/parser.h
 + */
 +bool pm_stack_low(void);
 +
++/*
++ * family-mruby: the same for pm_visit_node(), whose visitor may need more of
++ * the stack at one node than a parse does. True leaves the node out.
++ */
++bool pm_walk_stack_low(void);
++
  #endif
 diff --git a/src/prism.c b/src/prism.c
 --- a/src/prism.c
 +++ b/src/prism.c
-@@ -52,6 +52,12 @@
+@@ -52,6 +52,17 @@
      #define PRISM_DEPTH_MAXIMUM 10000
  #endif
  
@@ -43,10 +51,15 @@ diff --git a/src/prism.c b/src/prism.c
 +    return false;
 +}
 +
++__attribute__((weak)) bool
++pm_walk_stack_low(void) {
++    return false;
++}
++
  /**
   * A simple utility macro to concatenate two tokens together, necessary when one
   * of the tokens is itself a macro.
-@@ -1621,6 +1627,12 @@
+@@ -1621,6 +1632,12 @@
   */
  static void
  pm_conditional_predicate(pm_parser_t *parser, pm_node_t *node, pm_conditional_predicate_type_t type) {
@@ -59,7 +72,7 @@ diff --git a/src/prism.c b/src/prism.c
      switch (PM_NODE_TYPE(node)) {
          case PM_AND_NODE: {
              pm_and_node_t *cast = (pm_and_node_t *) node;
-@@ -14584,6 +14596,12 @@
+@@ -14584,6 +14601,12 @@
      pm_multi_target_node_t *node = pm_multi_target_node_create(parser);
      pm_multi_target_node_opening_set(parser, node, &parser->previous);
  
@@ -72,7 +85,7 @@ diff --git a/src/prism.c b/src/prism.c
      do {
          pm_node_t *param;
  
-@@ -17931,7 +17949,7 @@
+@@ -17931,7 +17954,7 @@
  parse_pattern(pm_parser_t *parser, pm_constant_id_set_t *captures, uint8_t flags, pm_diagnostic_id_t diag_id, uint16_t depth) {
      /* Nested patterns recurse back into parse_pattern without passing through
       * parse_expression, so this cycle needs its own depth check. */
@@ -81,7 +94,7 @@ diff --git a/src/prism.c b/src/prism.c
          pm_parser_err_current(parser, PM_ERR_NESTING_TOO_DEEP);
          return UP(pm_error_recovery_node_create(parser, PM_TOKEN_START(parser, &parser->current), PM_TOKEN_LENGTH(&parser->current)));
      }
-@@ -22900,7 +22918,7 @@
+@@ -22900,7 +22923,7 @@
   */
  static pm_node_t *
  parse_expression(pm_parser_t *parser, pm_binding_power_t binding_power, uint8_t flags, pm_diagnostic_id_t diag_id, uint16_t depth) {
@@ -111,3 +124,24 @@ diff --git a/src/regexp.c b/src/regexp.c
          pm_regexp_parse_error(parser, parser->start, parser->end, "parse depth limit over");
          return false;
      }
+diff --git a/templates/src/node.c.erb b/templates/src/node.c.erb
+--- a/templates/src/node.c.erb
++++ b/templates/src/node.c.erb
+@@ -2,6 +2,7 @@
+ #include "prism/internal/node.h"
+ 
+ #include "prism/internal/arena.h"
++#include "prism/internal/parser.h"
+ 
+ #include <stdlib.h>
+ 
+@@ -107,6 +108,9 @@
+  */
+ bool
+ pm_visit_node(const pm_node_t *node, pm_visit_callback_t visitor, void *data) {
++    /* family-mruby: `a + b + c ...` is as deep a tree as it is long. */
++    if (pm_walk_stack_low()) return true;
++
+     pm_visit_result_t result = visitor(node, data);
+     if (result == PM_VISIT_DESCEND) return pm_visit_child_nodes(node, visitor, data);
+     return result != PM_VISIT_STOP;

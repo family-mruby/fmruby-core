@@ -26,7 +26,12 @@
  *     the way out -- an over-large document costs an empty answer, not a
  *     crash.
  *
- * All three entry points share that scaffolding through et_begin / et_end;
+ * Stack: the engine evaluates an argument inside the call it belongs to, and
+ * one level of that takes 2.5KB on the boards, up to eight deep. That is more
+ * than the editor's task has, so a request runs on the stack compiles run on
+ * (fmrb_prism_run), the lock and the setjmp included.
+ *
+ * All entry points share that scaffolding through et_begin / et_end;
  * each one keeps its own setjmp, since that has to sit in the frame the
  * allocator jumps back to.
  */
@@ -393,7 +398,7 @@ static void et_take(const TiSuggestionList *out)
     }
 }
 
-int et_suggest(int slot, int y, int x)
+static int run_suggest(int slot, int y, int x)
 {
     et_run_t r;
     int rc = et_begin(&r, slot, y, x);
@@ -451,7 +456,7 @@ int et_max_source_bytes(void)
 
 /* ---- hover -------------------------------------------------------------- */
 
-int et_hover(int slot, int y, int x)
+static int run_hover(int slot, int y, int x)
 {
     memset(&g_hover, 0, sizeof(g_hover));
 
@@ -511,7 +516,7 @@ int et_hover_is_method(void)
 
 /* ---- signature help ----------------------------------------------------- */
 
-int et_call_context(int slot, int y, int x)
+static int run_call_context(int slot, int y, int x)
 {
     memset(&g_call, 0, sizeof(g_call));
     g_call.index = -1;
@@ -571,8 +576,10 @@ int et_call_argument_index(void)
 
 /* ---- diagnostics -------------------------------------------------------- */
 
-int et_diagnose(int slot)
+static int run_diagnose(int slot, int y, int x)
 {
+    (void)y;
+    (void)x;
     et_run_t r;
     /* No cursor involved; the engine reads the whole document. */
     int rc = et_begin(&r, slot, 0, 0);
@@ -638,3 +645,36 @@ const char *et_diagnostic_message(int i, int *out_len)
     if (out_len) *out_len = (int)strlen(g_diags[i].message);
     return g_diags[i].message;
 }
+
+/* ---- the entry points ---------------------------------------------------- */
+
+/* The weak definition is in picoruby-syntax-highlight, the firmware's in
+   main/app/fmrb_compile_stack.c. */
+extern void fmrb_prism_run(void (*fn)(void *), void *arg, size_t walk);
+
+/* What the engine can need below one node of its walk over the tree: eight
+   levels of evaluate_builtin_method (2,496 bytes on the P4) and a leaf. */
+#define ET_WALK_STACK (22 * 1024)
+
+typedef struct {
+    int (*run)(int slot, int y, int x);
+    int slot, y, x, result;
+} et_job_t;
+
+static void et_job(void *arg)
+{
+    et_job_t *j = (et_job_t *)arg;
+    j->result = j->run(j->slot, j->y, j->x);
+}
+
+static int et_request(int (*run)(int, int, int), int slot, int y, int x)
+{
+    et_job_t j = { run, slot, y, x, 0 };
+    fmrb_prism_run(et_job, &j, ET_WALK_STACK);
+    return j.result;
+}
+
+int et_suggest(int slot, int y, int x) { return et_request(run_suggest, slot, y, x); }
+int et_hover(int slot, int y, int x) { return et_request(run_hover, slot, y, x); }
+int et_call_context(int slot, int y, int x) { return et_request(run_call_context, slot, y, x); }
+int et_diagnose(int slot) { return et_request(run_diagnose, slot, 0, 0); }

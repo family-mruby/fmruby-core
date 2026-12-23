@@ -242,6 +242,40 @@ highlight_callback(pm_parser_t *parser, pm_token_t *token, void *data)
 }
 
 /*
+ * Where a parse outside a compile runs. The firmware has a strong definition
+ * (main/app/fmrb_compile_stack.c): source nested too deeply for the calling
+ * task's stack does not run off it, and fn is called once more on a larger
+ * one. Elsewhere stacks are big. walk: the stack fn's walk over the tree needs
+ * below a node, when that is much (the type engine of the editor).
+ */
+void fmrb_prism_run(void (*fn)(void *), void *arg, size_t walk);
+__attribute__((weak)) void
+fmrb_prism_run(void (*fn)(void *), void *arg, size_t walk)
+{
+    (void)walk;
+    fn(arg);
+}
+
+static void
+highlight_job(void *arg)
+{
+    highlight_data_t *hd = (highlight_data_t *)arg;
+
+    memset(hd->map, 0, hd->size);
+
+    /* Prism 2: the tree lives in an arena, freed in one piece with it, and
+       the parser is opaque (made and freed by Prism). */
+    pm_arena_t *arena = pm_arena_new();
+    pm_parser_t *parser = pm_parser_new(arena, hd->source, hd->size, NULL);
+    pm_parser_lex_callback_set(parser, highlight_callback, hd);
+
+    pm_node_t *root = pm_parse(parser);
+    pm_visit_node(root, highlight_visit_node, hd);
+    pm_parser_free(parser);
+    pm_arena_free(arena);
+}
+
+/*
  * SyntaxHighlight.tokenize(source) -> String
  *
  * Tokenize Ruby source code and return a category map.
@@ -265,24 +299,13 @@ fmrb_syntax_highlight_line(const char *src, size_t len, uint8_t *out_map)
     if (len == 0) return 0;
     if (len > HIGHLIGHT_MAX_SOURCE_SIZE) return -1;
 
-    memset(out_map, 0, len);
-
     highlight_data_t hd = {
         .map = out_map,
         .size = len,
         .source = (const uint8_t *)src,
     };
 
-    /* Prism 2: the tree lives in an arena, freed in one piece with it, and
-       the parser is opaque (made and freed by Prism). */
-    pm_arena_t *arena = pm_arena_new();
-    pm_parser_t *parser = pm_parser_new(arena, (const uint8_t *)src, len, NULL);
-    pm_parser_lex_callback_set(parser, highlight_callback, &hd);
-
-    pm_node_t *root = pm_parse(parser);
-    pm_visit_node(root, highlight_visit_node, &hd);
-    pm_parser_free(parser);
-    pm_arena_free(arena);
+    fmrb_prism_run(highlight_job, &hd, 0);
     return 0;
 }
 

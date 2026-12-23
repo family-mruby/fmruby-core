@@ -368,6 +368,12 @@ task :setup do
   # stack holds is a syntax error, not a stack overflow
   # (doc/reference/compile_stack.md)
   setup_patch "lib/upstream/patch/compiler/prism-stack-check.patch", "#{compiler_dir}/lib/prism"
+  # It touches a template, and the builds make a file from a template only when
+  # it is not there: take away the older ones.
+  node_erb = "#{compiler_dir}/lib/prism/templates/src/node.c.erb"
+  Dir["#{File.dirname(mrbgem_path)}/build/prism/src/node.c", "native/build*/**/prism/src/node.c"].each do |c|
+    rm_f c if File.mtime(c) < File.mtime(node_erb)
+  end
   setup_patch "lib/upstream/patch/compiler/mruby-compiler-stack-check.patch", compiler_dir
   # (codegen.c copy dropped: mruby-compiler 27a47f9 has the case/in fixes,
   # a2c72afb)

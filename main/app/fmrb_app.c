@@ -3,6 +3,7 @@
 
 #include "fmrb_app_internal.h"
 #include "fmrb_app_native.h"
+#include "fmrb_compile_stack.h"
 
 static const char *TAG = "fmrb_app";
 
@@ -777,8 +778,7 @@ static void notify_kernel_app_exited(fmrb_proc_id_t app_id) {
 /**
  * Best effort resource release for the forced path.
  *
- * Mirrors the app_task_main cleanup block, minus the parts only the task
- * itself can do (freeing its script buffer). The VM heap lives in the memory
+ * Mirrors the app_task_main cleanup block. The VM heap lives in the memory
  * pool, so destroying the handle reclaims it; destroy_vm() still runs first
  * because it unregisters the VM from the HAL tick manager and a dangling
  * registration would outlive the task.
@@ -789,6 +789,7 @@ static void notify_kernel_app_exited(fmrb_proc_id_t app_id) {
 static void force_release_resources(fmrb_app_task_context_t* ctx,
                                     fmrb_task_handle_t task) {
     destroy_vm(ctx, true);
+    fmrb_app_script_free(ctx);  // after the VM: its irep may point into the text
 
     // Its working directory: the next app in this slot starts at "/".
     fmrb_hal_file_cwd_forget(ctx->app_id);
@@ -818,6 +819,16 @@ static void force_release_resources(fmrb_app_task_context_t* ctx,
     if (ctx->semaphore) {
         fmrb_semaphore_delete(ctx->semaphore);
         ctx->semaphore = NULL;
+    }
+}
+
+// No bound, like the file lock's: a compile always ends.
+static void hold_compile_stack(const fmrb_app_task_context_t *ctx, uint32_t gen) {
+    uint32_t wait_ms = 0;
+    while (!fmrb_compile_stack_hold(KILL_FILE_WAIT_LOG_MS)) {
+        wait_ms += KILL_FILE_WAIT_LOG_MS;
+        FMRB_LOGW(TAG, "[%s gen=%u] Waiting for a compile to end (%ums)",
+                  ctx->app_name, gen, wait_ms);
     }
 }
 
@@ -877,6 +888,7 @@ bool fmrb_app_kill(int32_t id) {
     request_app_exit(ctx, task);
 
     uint32_t grace_ms = KILL_GRACE_MS;
+    uint32_t compiling = 0;
     for (uint32_t waited = 0; waited < grace_ms; waited += KILL_POLL_MS) {
         fmrb_task_delay(FMRB_MS_TO_TICKS(KILL_POLL_MS));
 
@@ -899,6 +911,16 @@ bool fmrb_app_kill(int32_t id) {
             // longer bound, since the cleanup is under way rather than
             // ignored.
             grace_ms = KILL_SYNC_WAIT_MS;
+            continue;
+        }
+        if (state != PROC_STATE_STOPPING && fmrb_compile_stack_used_by(task)) {
+            // Compiling Ruby, which does not look at should_exit. It ends in
+            // a moment, and the app then answers by itself: its second starts
+            // there. Bounded, should an app do nothing but compile.
+            if (compiling < KILL_SYNC_WAIT_MS) {
+                compiling += KILL_POLL_MS;
+                waited = 0;
+            }
             continue;
         }
         if (state == PROC_STATE_STOPPING) {
@@ -966,6 +988,10 @@ bool fmrb_app_kill(int32_t id) {
     }
 
     if (task) {
+        // A compile it is in ends first, before anything else is locked: it
+        // would keep every task's file access waiting. (Held for good below.)
+        hold_compile_stack(ctx, gen);
+        fmrb_compile_stack_release(NULL);
         // The file HAL lock is held across the delete, not just touched: a
         // file operation is not a short window (a File#write can run for tens
         // of seconds on flash) and the app goes straight into the next one.
@@ -989,11 +1015,17 @@ bool fmrb_app_kill(int32_t id) {
         // the file lock; deleting a task that is merely *waiting* for one is
         // safe, FreeRTOS takes it off the event list.
         //
-        // Order: file, registry, MicroPython, released in reverse. Only this
-        // path nests them. Elsewhere none of the three is taken while another
-        // is held (the registry and MicroPython windows take no lock and
-        // touch no file, and no file operation sends a message or touches
-        // the Python instance), so this order cannot meet an opposite one.
+        // The compile stack's lock is of the same kind: lost, no app could
+        // compile Ruby again, and the stack bounds of a task deleted on that
+        // stack are not its own.
+        //
+        // Order: file, compile stack, registry, MicroPython, released in
+        // reverse. Only this path nests them. Elsewhere none of them is taken
+        // while another is held (the registry and MicroPython windows take no
+        // lock and touch no file, a compile works on text in memory, and no
+        // file operation sends a message, compiles or touches the Python
+        // instance), so this order cannot meet an opposite one.
+        hold_compile_stack(ctx, gen);
         const bool registry_taken = fmrb_msg_registry_lock();
 #ifndef FMRB_NO_OTHER_LANGS
         const bool mp_taken = fmrb_mp_lock();
@@ -1007,6 +1039,7 @@ bool fmrb_app_kill(int32_t id) {
         fmrb_mp_unlock(mp_taken);
 #endif
         fmrb_msg_registry_unlock(registry_taken);
+        fmrb_compile_stack_release((void *)task);
         // Still under the file lock, so no new task can have opened a file
         // under this (now freed) handle yet.
         const size_t closed = fmrb_hal_file_close_owned_locked(task);

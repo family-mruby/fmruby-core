@@ -34,7 +34,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - [音の出力: ミュートと音量 (使い方と仕組み)](reference/audio_output.md) — **完了** (2026-10-19) 本体の音を一括で消すミュートと 0-10 の音量。音源は動かしたまま、出力の最後の段で無音・倍率をかける。全機種・sim・ブラウザ版で同じ。経緯は archive/audio_mute/。APU の MAIN 側 (BGM) だけの音量も一節 (MJ12)
 - [Tab5 (ESP32-P4) BLE有効化 — Web コンソールの Modern 対応](reference/ble_c6_web_console.md)
 - [ブート時間の実測とコストモデル](reference/boot_performance.md)
-- [Ruby のコンパイルを動かすスタック](reference/compile_stack.md) — **完了** (2026-12-23) ESP32 (P4・S3) では、mruby のコンパイル (アプリの読み込み・require・eval) を、システムのプールに取った PSRAM の 32 KB のスタックの上で動かす (3.5.1 から)。入れ子が深くて 32 KB に入らないソースは、あふれる前に構文エラーで断る。仕組み・守ること・測った値。経緯は doc/picoruby_sync/report/y7.md
+- [Ruby のコンパイルを動かすスタック](reference/compile_stack.md) — **完了** (2026-12-23) ESP32 (P4・S3) では、mruby のコンパイル (アプリの読み込み・require・eval) を、システムのプールに取った PSRAM の 32 KB のスタックの上で動かす (3.5.1 から)。入れ子が深くて 32 KB に入らないソースは、あふれる前に構文エラーで断る。途中の例外・強制終了でも鍵とスタックの範囲は戻る。エディタの色付け・型の検査も同じ仕組みで守る。仕組み・守ること・測った値。経緯は doc/picoruby_sync/report/y7.md
 - [fmruby-core のビルド構造とコンパイル定義のスコープ](reference/core_build_structure.md)
 - [CPU の使用率 (P4、タスクごと・場面ごと)](reference/cpu_usage.md) — **計測済** (2026-10-03) P4-Nano (NARYAv4) の実測。どの場面でも core 1 は最大 55%、core 0 は配信中を除き 17% 以下で、両方とも余っている。表示の描画の長さの大半は PPA の完了待ち (眠っている時間)。core の割り振りは変えない (2026-10-03 決定)。経緯は archive/core_alloc/report/c1.md
 - [表示の 1 フレームの時間 (P4、場面ごと・区間ごと)](reference/display_frame_time.md) — **計測済** (2026-11-18) P4-Nano (NARYAv4) の実測。表示の合成に 3 つの手当てを入れ、426x240 のデスクトップは 1 フレーム 27.4 → 約 20 ms、640x360 は 41.5 → 約 25.5 ms になった (640x360 が、手当ての前の 426x240 より速い)。残りの 2/3 は拡大して出す処理 (SRM、約 17 ms)。区間ごとの時間は 5 秒周期のログ `display_local: frame:` で読める
@@ -113,6 +113,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - `editor_overflow/` [エディタに長く打つと、メモリの管理のリストが壊れて落ちる](editor_overflow/plan.md) — **完了** (2026-12-18) 落ちる件はプールのハンドルの回り込み (E1)。大きい文書で案内が出ない件は空きの断片化 (E2)、待ちは解析を 1 回にし行番号を 2 分探索にして元の約 1/3 (E3・E3b)。上限 32KB はそのまま (ユーザ決定) 〔7 files〕
 - `editor_serious_mode/` [エディタ本気モード計画: 全画面・高解像度・高速化](editor_serious_mode/plan.md) — **完了** (2026-09-28) 段階 1-4・6 完了。段階 5 (640x360 全体切替) は、全画面のアプリだけを 640x360 にする doc/fullscreen_hires で置き換えて閉じた 〔11 files〕
 - `editor_ti/` [エディタ型推論統合 (picoruby-ti) 計画](editor_ti/plan.md) — - 〔21 files〕
+- `error_jump/` [エラーの表示から、問題の行をエディタで開く](error_jump/plan.md) — **構想** (2026-12-23) Ruby のアプリがエラーになったとき、エラーの Window に「問題の箇所を見る」ボタンを出し、押すとエディタがそのファイルのその行を開く。急がない (2026-12-23 ユーザの案) 〔1 files〕
 - `eval_irep_leak/` [eval がコンパイルしたコードを GC で返す](eval_irep_leak/plan.md) — **進行中** (2026-12-07) 直しを入れ sim・P4-Nano で増え方 0 を確認 (lib/upstream/patch/picoruby-eval)。3.4.0 に入れる。残りは dungeon_tale 側 〔1 files〕
 - `file_helpers/` [File.read・File.write・File.foreach などを足す](file_helpers/plan.md) — **進行中** (2026-12-09) F1 済 (8 メソッド、本体 54 か所を置き換え、内蔵 RAM 0・VM +264〜400 B、report/f1.md)。develop に取り込み済み (2026-12-09)、出すのは次のリリース 〔2 files〕
 - `flash_layout/` [storage を減らし、日本語フォントを専用の区画へ移す計画](flash_layout/plan.md) — **実装中** (2026-11-16) F0〜F4・F2b 済、P4-Nano での確認待ち (F4 でファームの区画の空き 8% → 21%)。P4 の 16 MB はファームの区画 (7.94 MB、空き 8%) と storage (8 MB、使用 6.3 MB) で埋まっていた。試験用のアプリを storage に入れず WiFi で送る形にし (F1)、画像と音を小さくし (F2・F3)、空いた分で storage を縮めて日本語フォントの専用の区画を作る (F4)。ファームから約 1.2 MB が抜け、焼く時間とファームの区画の空きが良くなる 〔9 files〕

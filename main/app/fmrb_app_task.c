@@ -143,6 +143,29 @@ static void tls_destructor(int idx, void* pv) {
 #define AUTOSTART_CALL \
     "\n(__fmrb_app = FmrbApp._app_to_start).is_a?(Class) ? __fmrb_app.new.start : __fmrb_app\n"
 
+// The text an app was loaded from, in the system pool: kept here too, because
+// a forced kill has to give it back from another task (fmrb_app_script_free).
+FMRB_EXT_RAM_BSS_ATTR static char *s_script[FMRB_MAX_APPS];
+
+static char *script_alloc(size_t size) {
+    char *p = (char *)fmrb_sys_malloc(size);
+    fmrb_app_task_context_t *ctx = fmrb_current();
+    if (p && ctx) s_script[ctx->app_id] = p;
+    return p;
+}
+
+static void script_free(char *p) {
+    fmrb_app_task_context_t *ctx = fmrb_current();
+    if (ctx) s_script[ctx->app_id] = NULL;
+    fmrb_sys_free(p);
+}
+
+void fmrb_app_script_free(fmrb_app_task_context_t *ctx) {
+    char *p = s_script[ctx->app_id];
+    s_script[ctx->app_id] = NULL;
+    if (p) fmrb_sys_free(p);
+}
+
 static char* load_script_file(const char* filepath, size_t* out_size) {
     fmrb_file_t file = NULL;
     char* buffer = NULL;
@@ -174,7 +197,7 @@ static char* load_script_file(const char* filepath, size_t* out_size) {
     }
 
     // Allocate buffer (+1 for null terminator, and room for AUTOSTART_CALL)
-    buffer = (char*)fmrb_sys_malloc(file_size + 1 + sizeof(AUTOSTART_CALL));
+    buffer = script_alloc(file_size + 1 + sizeof(AUTOSTART_CALL));
     if (!buffer) {
         FMRB_LOGE(TAG, "Failed to allocate buffer for script file");
         fmrb_hal_file_close(file);
@@ -186,7 +209,7 @@ static char* load_script_file(const char* filepath, size_t* out_size) {
     if (ret != FMRB_OK || bytes_read != file_size) {
         FMRB_LOGE(TAG, "Failed to read script file (expected %u, got %zu)",
                  file_size, bytes_read);
-        fmrb_sys_free(buffer);
+        script_free(buffer);
         fmrb_hal_file_close(file);
         return NULL;
     }
@@ -221,7 +244,7 @@ static bool is_rack_app_path(const char* filepath)
 static char* rack_boot_script(size_t* out_size)
 {
     size_t n = sizeof(RACK_BOOT_SOURCE) - 1;
-    char* buffer = (char*)fmrb_sys_malloc(n + 1 + sizeof(AUTOSTART_CALL));
+    char* buffer = script_alloc(n + 1 + sizeof(AUTOSTART_CALL));
     if (!buffer) {
         return NULL;
     }
@@ -428,6 +451,34 @@ static int execute_mruby_checkpoint(fmrb_app_task_context_t* ctx)
 #endif
 
 /**
+ * The compiler's first error as the app's last error: "file.rb:12: message".
+ * The start call after the file (AUTOSTART_CALL) is not the user's: an error
+ * found there, a missing end, is on the last line of the file.
+ */
+static void set_compile_error(fmrb_app_task_context_t *ctx, const mrc_ccontext *cc,
+                              const char *text, size_t len)
+{
+    const mrc_diagnostic_list *d = cc->diagnostic_list;
+    while (d && d->code != MRC_PARSER_ERROR && d->code != MRC_GENERATOR_ERROR) {
+        d = d->next;
+    }
+    if (!d || !d->message) {
+        set_last_error(ctx, "Compile error (unknown)", NULL);
+        return;
+    }
+    uint32_t last = 1;
+    for (size_t i = 0; i + 1 < len; i++) {
+        if (text[i] == '\n') last++;
+    }
+    const char *file = d->filename ? d->filename : ctx->filepath;
+    const char *slash = strrchr(file, '/');
+    char msg[256];  // a longer message is cut
+    fmrb_snprintf(msg, sizeof(msg), "%s:%u: %s", slash ? slash + 1 : file,
+                  (unsigned)(d->line > last ? last : d->line), d->message);
+    set_last_error(ctx, msg, NULL);
+}
+
+/**
  * Execute mruby script
  * @param ctx Task context
  * @param load_mode Load mode (bytecode or file)
@@ -480,7 +531,7 @@ static int execute_mruby_script(fmrb_app_task_context_t* ctx,
         mrc_ccontext *cc = mrc_ccontext_new(ctx->mrb);
         if (!cc) {
             FMRB_LOGE(TAG, "[%s] Failed to create compile context", ctx->app_name);
-            fmrb_sys_free(script_buffer);
+            script_free(script_buffer);
             return -1;
         }
 
@@ -554,7 +605,8 @@ static int execute_mruby_script(fmrb_app_task_context_t* ctx,
                 notify_error_to_kernel(ctx);
                 mrb_print_error(ctx->mrb);
             } else {
-                set_last_error(ctx, "Compile error (unknown)", NULL);
+                set_compile_error(ctx, cc, script_buffer, script_size - (sizeof(AUTOSTART_CALL) - 1));
+                FMRB_LOGE(TAG, "[%s] %s", ctx->app_name, s_last_error_msg);
                 notify_error_to_kernel(ctx);
             }
             // After a longjmp out of a half-finished compile, cc's innards are
@@ -564,7 +616,7 @@ static int execute_mruby_script(fmrb_app_task_context_t* ctx,
             if (ctx->mrb->exc != (struct RObject *)ctx->mrb->nomem_err) {
                 mrc_ccontext_free(cc);
             }
-            fmrb_sys_free(script_buffer);
+            script_free(script_buffer);
             return -1;
         }
 
@@ -603,7 +655,7 @@ static int execute_mruby_script(fmrb_app_task_context_t* ctx,
     if (mrb_nil_p(task)) {
         FMRB_LOGE(TAG, "[%s] mrb_create_task failed, mrb->exc=%p", ctx->app_name, ctx->mrb->exc);
         if (need_free_script) {
-            fmrb_sys_free(script_buffer);
+            script_free(script_buffer);
         }
         return -1;
     }
@@ -696,14 +748,14 @@ static int execute_lua_script(fmrb_app_task_context_t* ctx,
             FMRB_LOGE(TAG, "[%s] Failed to compile Lua script: %s",
                       ctx->app_name, err_msg ? err_msg : "unknown error");
             lua_pop(ctx->lua, 1);  // Pop error message
-            fmrb_sys_free(script_buffer);
+            script_free(script_buffer);
             return -1;
         }
 
         FMRB_LOGI(TAG, "[%s] Lua script compiled successfully", ctx->app_name);
 
         // Free script buffer immediately after compilation (no longer needed)
-        fmrb_sys_free(script_buffer);
+        script_free(script_buffer);
         script_buffer = NULL;
 
         // Install exit-signal hook: fires every N VM instructions so the
@@ -762,7 +814,7 @@ static int execute_micropython_script(fmrb_app_task_context_t* ctx,
     }
 
     fmrb_err_t ret = fmrb_mp_exec(ctx, script_buffer, script_size, filepath);
-    fmrb_sys_free(script_buffer);
+    script_free(script_buffer);
 
     if (ret != FMRB_OK) {
         // fmrb_mp_exec has already logged the traceback.
@@ -808,14 +860,14 @@ static int execute_basic_script(fmrb_app_task_context_t* ctx,
         fmrb_err_t load_result = fmrb_basic_load(ctx->basic, script_buffer);
         if (load_result != FMRB_OK) {
             FMRB_LOGE(TAG, "[%s] Failed to load BASIC program", ctx->app_name);
-            fmrb_sys_free(script_buffer);
+            script_free(script_buffer);
             return -1;
         }
 
         FMRB_LOGI(TAG, "[%s] BASIC program loaded successfully", ctx->app_name);
 
         // Free script buffer immediately after loading (no longer needed)
-        fmrb_sys_free(script_buffer);
+        script_free(script_buffer);
         script_buffer = NULL;
 
         // Initialize console window for PRINT output (if not headless)
@@ -1319,7 +1371,7 @@ cleanup:
 
     // Free script buffer AFTER VM is closed (IRep may reference this buffer)
     if (need_free_script && script_buffer) {
-        fmrb_sys_free(script_buffer);
+        script_free(script_buffer);
     }
 
     // Destroy memory handle AFTER VM is closed

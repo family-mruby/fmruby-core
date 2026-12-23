@@ -88,6 +88,8 @@ bool transition_state(fmrb_app_task_context_t* ctx, fmrb_proc_state_t new_state)
 void app_task_main(void* arg);
 void app_task_test(void* arg);
 void destroy_vm(fmrb_app_task_context_t* ctx, bool forced);
+// The script text a deleted task still had (forced kill)
+void fmrb_app_script_free(fmrb_app_task_context_t *ctx);
 void release_spinel_gems(fmrb_app_task_context_t* ctx, fmrb_task_handle_t task);
 void log_pool_usage(const fmrb_app_task_context_t *ctx, const char *when, bool as_error);
 

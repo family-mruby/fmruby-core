@@ -6,7 +6,7 @@
 #include "fmrb_hal.h"
 #include "fmrb_rtos.h"
 #if !defined(CONFIG_IDF_TARGET_LINUX) && !defined(FMRB_PLATFORM_HOSTED)
-void fmrb_compile_stack_init(void);
+#include "../app/fmrb_compile_stack.h"
 #endif
 #include "fmrb_log.h"
 #include "fmrb_mem.h"
