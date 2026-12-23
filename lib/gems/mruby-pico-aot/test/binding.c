@@ -43,13 +43,26 @@ static int64_t now_us(void)
     return (int64_t)t.tv_sec * 1000000 + t.tv_nsec / 1000;
 }
 
+/* As on a CPU with two buses: the code is written at one address and runs at
+ * another. Only the second can run it. */
+static void *runs;
+
+static void *code_runs_at(void *p, size_t n)
+{
+    (void)p;
+    runs = mmap(NULL, n, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    return runs == MAP_FAILED ? NULL : runs;
+}
+
 static bool code_ready(void *p, size_t n)
 {
-    return mprotect(p, n, PROT_READ | PROT_WRITE | PROT_EXEC) == 0;
+    memcpy(runs, p, n);
+    return true;
 }
 
 static const paot_port port = {
-    .stop = &stop, .log = log_line, .now_us = now_us, .code_align = 4096, .code_ready = code_ready
+    .stop = &stop, .log = log_line, .now_us = now_us, .code_align = 4096,
+    .code_runs_at = code_runs_at, .code_ready = code_ready
 };
 
 static mrb_value t_attach(mrb_state *mrb, mrb_value self)

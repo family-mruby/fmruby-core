@@ -13,7 +13,7 @@ static paot_blob_error look(const paot_blob_head *h, const uint8_t *blob, size_t
     size_t rest = size - sizeof *h;
     if (h->nrelocs > rest / 4 || h->image_size != rest - h->nrelocs * 4u ||
         h->image_size < sizeof(paot_unit_desc) || h->unit > h->image_size - sizeof(paot_unit_desc) ||
-        h->unit % sizeof(void *) || (uint32_t)paot_hash(PAOT_HASH_INIT, blob + sizeof *h, rest) != h->check)
+        h->unit % sizeof(void *) || h->text > h->image_size || (uint32_t)paot_hash(PAOT_HASH_INIT, blob + sizeof *h, rest) != h->check)
         return PAOT_B_BROKEN;
     for (uint32_t i = 0; i < h->nrelocs; i++) {
         uint32_t at;
@@ -33,5 +33,5 @@ paot_blob_error paot_load_blob(mrb_state *mrb, const void *blob, size_t size,
     memcpy(&h, p, size < sizeof h ? size : sizeof h);
     paot_blob_error e = look(&h, p, size, source_hash, source_size);
     if (e) return e;
-    return paot_load_code(mrb, p + sizeof h, h.nrelocs, h.image_size, h.unit, port, replaced);
+    return paot_load_code(mrb, p + sizeof h, h.nrelocs, h.image_size, h.unit, h.text, port, replaced);
 }

@@ -17,6 +17,8 @@
 
 #include <string.h>
 
+#include "sdkconfig.h"
+#include "soc/soc_caps.h"
 #include "esp_cache.h"
 #include "esp_heap_caps.h"
 #include "esp_memory_utils.h"
@@ -42,10 +44,19 @@
 #include "fmrb_rtos.h"
 #include "fmrb_toml.h"
 #include "paot_bind.h"
-#include "paot_make.h"
 
+// The compiler writes code for this CPU. The ESP32-S3 only runs what was made
+// on the PC so far (doc/pico_aot/instruction_m4a.md).
+#define MAKES_CODE CONFIG_IDF_TARGET_ESP32P4
 // 1: machine code made here only. 2: for working on it, <name>.paot files too.
 #define FROM_FILES (FMRB_PICO_AOT == 2)
+
+#if MAKES_CODE
+#include "paot_make.h"
+#endif
+#if !SOC_MMU_DI_VADDR_SHARED
+#include "hal/mmu_ll.h"
+#endif
 
 static const char *TAG = "native";
 
@@ -56,6 +67,7 @@ static const char *TAG = "native";
 // 64 KB (MAX_SCRIPT_FILE_SIZE).
 #define COMPILE_LIMIT (4 * 1024 * 1024)
 
+#if MAKES_CODE
 // The hook of the Prism in the firmware: this task's allocations go to fn
 // (lib/upstream/patch/compiler). The prototype is declared by its callers.
 extern void fmrb_prism_set_scratch_allocator(void *(*fn)(void *p, size_t size));
@@ -66,13 +78,16 @@ typedef struct {
     paot_pool pool;             // holds made.head, or nothing
     paot_made made;
 } code_t;
+#endif
 
 typedef struct {
+#if MAKES_CODE
     code_t app;                 // from the script to the app's first instance
     code_t file;                // a required file, while it is made and put in: one at a time,
                                 // as a file is done with the ones it requires before that
     code_t *making;             // where Prism's memory comes from now
     mrb_func_t close;           // Sandbox#close as it was
+#endif
     uint32_t gen;               // of the app that prepared it
     size_t limit;
     bool read, on;              // .app.toml native: has it been read
@@ -84,11 +99,34 @@ typedef struct {
 } native_t;
 FMRB_EXT_RAM_BSS_ATTR static native_t s_native[FMRB_MAX_APPS];
 
+// Where the CPU runs what is written at code. The ESP32-S3 has one bus for
+// data and another for instructions: the same PSRAM is at an address of each,
+// by one MMU table (soc/ext_mem_defs.h). NULL: nowhere.
+static void *code_runs_at(void *code, size_t size)
+{
+#if SOC_MMU_DI_VADDR_SHARED
+    (void)size;
+    return code;
+#else
+    if (!esp_ptr_external_ram(code) || !esp_ptr_external_ram((uint8_t *)code + size - 1)) return NULL;
+    const uint32_t at = mmu_ll_laddr_to_vaddr(mmu_ll_vaddr_to_laddr((uint32_t)code), MMU_VADDR_INSTRUCTION, MMU_TARGET_PSRAM0);
+    return mmu_ll_check_valid_ext_vaddr_region(0, at, size, MMU_VADDR_INSTRUCTION) ? (void *)at : NULL;
+#endif
+}
+
 // Write the code back to PSRAM, then drop what the instruction side holds.
 static bool code_ready(void *code, size_t size)
 {
-    return esp_cache_msync(code, size, ESP_CACHE_MSYNC_FLAG_DIR_C2M) == ESP_OK &&
-           esp_cache_msync(code, size, ESP_CACHE_MSYNC_FLAG_DIR_M2C | ESP_CACHE_MSYNC_FLAG_TYPE_INST) == ESP_OK;
+    void *runs = code_runs_at(code, size);
+    if (esp_cache_msync(code, size, ESP_CACHE_MSYNC_FLAG_DIR_C2M) != ESP_OK ||
+        esp_cache_msync(runs, size, ESP_CACHE_MSYNC_FLAG_DIR_M2C | ESP_CACHE_MSYNC_FLAG_TYPE_INST) != ESP_OK) return false;
+#if !SOC_MMU_DI_VADDR_SHARED
+    // Is it the same memory? Better to stay Ruby than to jump into something else.
+    const volatile uint32_t *a = code, *b = runs;
+    const size_t last = size / 4 - 1;
+    if (a[0] != b[0] || a[last / 2] != b[last / 2] || a[last] != b[last]) return false;
+#endif
+    return true;
 }
 
 static void log_line(const char *line)
@@ -147,8 +185,10 @@ static __attribute__((noinline)) bool read_setting(const char *filepath, native_
     n->on = !v || strcmp(v, "off") != 0;
     n->verify = v && strcmp(v, "verify") == 0;
     n->count = v && strcmp(v, "count") == 0;
+#if MAKES_CODE
     n->limit = COMPILE_LIMIT;
-#if FROM_FILES
+#endif
+#if MAKES_CODE && FROM_FILES
     // For trying what happens when there is no memory
     const int64_t kb = fmrb_toml_get_int(fmrb_app_meta_table(&meta, "native_limit_kb"), "native_limit_kb", 0);
     if (kb > 0) n->limit = (size_t)kb * 1024;
@@ -157,6 +197,7 @@ static __attribute__((noinline)) bool read_setting(const char *filepath, native_
     return n->on;
 }
 
+#if MAKES_CODE
 // ---- making it -------------------------------------------------------------
 
 static void *psram_realloc(void *ud, void *p, size_t n)
@@ -274,6 +315,7 @@ static void make(fmrb_app_task_context_t *ctx, native_t *n, code_t *k, const cha
 }
 
 static void watch_requires(fmrb_app_task_context_t *ctx, native_t *n);
+#endif
 
 void fmrb_app_native_make(fmrb_app_task_context_t *ctx, const char *src, size_t len)
 {
@@ -281,10 +323,14 @@ void fmrb_app_native_make(fmrb_app_task_context_t *ctx, const char *src, size_t 
     fmrb_app_native_release(ctx);       // nothing is left from the last app; to be sure
     n->gen = ctx->gen;
     n->read = false;
+#if MAKES_CODE
     watch_requires(ctx, n);
+#endif
 #if FROM_FILES
     n->hash = paot_hash(PAOT_HASH_INIT, src, len);
     n->size = (uint32_t)len;
+#endif
+#if MAKES_CODE && FROM_FILES
     char path[FMRB_MAX_PATH_LEN];
     fmrb_file_t f = NULL;
     if (native_path(ctx->filepath, path, sizeof(path)) &&
@@ -293,7 +339,9 @@ void fmrb_app_native_make(fmrb_app_task_context_t *ctx, const char *src, size_t 
         return;                         // fmrb_app_native_attach reads it
     }
 #endif
+#if MAKES_CODE
     make(ctx, n, &n->app, "", src, len);
+#endif
 }
 
 // ---- putting it in ---------------------------------------------------------
@@ -304,6 +352,9 @@ typedef struct {
     const uint8_t *blob;        // or a file
     uint32_t size;
     const native_t *n;
+#endif
+#if FMRB_PICO_AOT_FLASH_UNIT
+    const paot_unit_desc *unit; // or in the firmware
 #endif
     paot_port port;
     paot_blob_error err;
@@ -319,6 +370,12 @@ static mrb_value attach_body(mrb_state *mrb, void *p)
         return mrb_nil_value();
     }
 #endif
+#if FMRB_PICO_AOT_FLASH_UNIT
+    if (a->unit) {
+        a->replaced = paot_attach(mrb, a->unit, &a->port);
+        return mrb_nil_value();
+    }
+#endif
     a->err = paot_load_made(mrb, a->head, &a->port, &a->replaced);
     return mrb_nil_value();
 }
@@ -327,7 +384,8 @@ static void attach(fmrb_app_task_context_t *ctx, mrb_state *mrb, native_t *n, at
 {
     a->port = (paot_port){
         .stop = (const volatile uint8_t *)&ctx->should_exit, .log = log_line, .now_us = now_us,
-        .code_align = CODE_LINE, .code_ready = code_ready, .verify = n->verify, .count = n->count
+        .code_align = CODE_LINE, .code_runs_at = code_runs_at, .code_ready = code_ready,
+        .verify = n->verify, .count = n->count
     };
     mrb_bool raised = FALSE;
     const int64_t t0 = now_us();
@@ -353,11 +411,18 @@ static void attach_file(fmrb_app_task_context_t *ctx, mrb_state *mrb, native_t *
         FMRB_LOGW(TAG, "[%s] %s is not used: the app is movable", ctx->app_name, path);
     } else if (read_setting(ctx->filepath, n)) {
         attach(ctx, mrb, n, &a, path);
+#if FMRB_PICO_AOT_FLASH_UNIT
+        // The same code in flash, to compare the two (tools/pico_aot_s3)
+        extern const paot_unit_desc paot_unit;
+        attach_t f = { .unit = &paot_unit };
+        attach(ctx, mrb, n, &f, "the code in flash");
+#endif
     }
     fmrb_sys_free((void *)a.blob);
 }
 #endif
 
+#if MAKES_CODE
 // By the app itself: when a kill has just asked for the pool, this waits for it
 static void drop(code_t *k)
 {
@@ -365,21 +430,26 @@ static void drop(code_t *k)
     k->made.head = NULL;
 }
 
+#endif
+
 void fmrb_app_native_attach(fmrb_app_task_context_t *ctx, mrb_state *mrb)
 {
     native_t *n = &s_native[ctx->app_id];
     if (ctx->load_mode != FMRB_LOAD_MODE_FILE || n->gen != ctx->gen) return;
+#if MAKES_CODE
     if (n->app.made.head) {
         attach_t a = { .head = n->app.made.head };
         attach(ctx, mrb, n, &a, "the machine code");
         drop(&n->app);
         return;
     }
+#endif
 #if FROM_FILES
     attach_file(ctx, mrb, n);
 #endif
 }
 
+#if MAKES_CODE
 // ---- required files --------------------------------------------------------
 
 // Nothing here may raise: it would come out of require.
@@ -462,21 +532,31 @@ static void watch_requires(fmrb_app_task_context_t *ctx, native_t *n)
     if (raised || !mrb_true_p(ok)) FMRB_LOGW(TAG, "[%s] marked methods of required files stay Ruby", ctx->app_name);
 }
 
+#endif
+
 // ---- the app ends ----------------------------------------------------------
 
 void fmrb_app_native_release(fmrb_app_task_context_t *ctx)
 {
+#if MAKES_CODE
     native_t *n = &s_native[ctx->app_id];
     paot_pool_untake(&n->app.pool);
     paot_pool_untake(&n->file.pool);
     drop(&n->app);
     drop(&n->file);
+#else
+    (void)ctx;
+#endif
 }
 
 void fmrb_app_native_hold(fmrb_app_task_context_t *ctx)
 {
+#if MAKES_CODE
     // An allocation is over in no time unless the task is kept from running;
     // then a block may be lost, which is better than a kill that never ends.
     native_t *n = &s_native[ctx->app_id];
     for (int i = 0; i < 100 && !(paot_pool_take(&n->app.pool) & paot_pool_take(&n->file.pool)); i++) wait_a_tick();
+#else
+    (void)ctx;
+#endif
 }

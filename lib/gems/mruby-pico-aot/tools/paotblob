@@ -1,9 +1,9 @@
 #!/usr/bin/env ruby
 # Compiles the marked methods of a .rb to machine code: x.app.rb -> x.paot
 #
-#   paotblob in.rb [-o out.paot] [--cpu p4|host] [--own] [--keep DIR]
+#   paotblob in.rb [-o out.paot] [--cpu p4|s3|host] [--own] [--keep DIR]
 #
-# p4 needs the ESP-IDF toolchain: riscv32-esp-elf-gcc on PATH, or else docker
+# p4 and s3 need the ESP-IDF toolchain: its gcc on PATH, or else docker
 # and PAOT_IMAGE, an image that has it behind $IDF_PATH/export.sh.
 # host is x86-64, for the tests.
 # --own has paotc itself write the P4's machine code: no toolchain is needed.
@@ -28,7 +28,11 @@ module PaotBlob
     "p4" => { id: 1, ptr: 4, tool: "riscv32-esp-elf-",
               cc: "-march=rv32imafc_zicsr_zifencei -mabi=ilp32f -mcmodel=medany",
               ld: "", libs: "-lc -lgcc" },
-    "host" => { id: 2, ptr: 8, tool: "", cc: "-fpie -mno-red-zone", ld: "-no-pie", libs: "" }
+    # Two addresses: code runs at another one than it is written and read at.
+    # No instruction for a square root: newlib's, past the part that sets errno.
+    "s3" => { id: 3, ptr: 4, tool: "xtensa-esp32s3-elf-", cc: "-mlongcalls",
+              ld: "-Wl,--defsym=sqrtf=__ieee754_sqrtf", libs: "-lm -lc -lgcc", split: true },
+    "host" => { id: 2, ptr: 8, tool: "", cc: "-fpie -mno-red-zone", ld: "-no-pie", libs: "", split: true }
   }.freeze
   IMAGE = ENV["PAOT_IMAGE"]
   GEM = PaotBuild::GEM
@@ -65,7 +69,7 @@ module PaotBlob
   end
 
   # Offsets of what moved with the base: pointers, and on the P4 lui
-  def relocs(a, b, ptr)
+  def relocs(a, b, ptr, lui_too)
     fail! "the two links differ in size" unless a.bytesize == b.bytesize && a.bytesize % ptr == 0
     form = ptr == 4 ? "V" : "Q<"
     inside = BASES[0]..(BASES[0] + a.bytesize)
@@ -79,7 +83,7 @@ module PaotBlob
       x = a[i, ptr].unpack1(form)
       y = b[i, ptr].unpack1(form)
       # the page of an address, or the next one (its low half is signed)
-      lui = ptr == 4 && x & 0x7f == 0x37 && (x & 0xfffff000).between?(BASES[0], BASES[0] + a.bytesize + 0x1000)
+      lui = lui_too && x && x & 0x7f == 0x37 && (x & 0xfffff000).between?(BASES[0], BASES[0] + a.bytesize + 0x1000)
       ok = y && y - x == DELTA && (lui || (i % ptr == 0 && inside.cover?(x)))
       fail! format("an address of a kind that is not known at %#x", i) unless ok
       list << i
@@ -89,10 +93,10 @@ module PaotBlob
   end
 
   # header + relocations + image. unit: the offset of the paot_unit_desc
-  def pack(cpu, source, relocs, image, unit)
+  def pack(cpu, source, relocs, image, unit, text = 0)
     body = relocs + image
     ["PAOT", abi, cpu[:id], fnv(source), source.bytesize, fnv(body) & 0xffffffff,
-     relocs.bytesize / 4, image.bytesize, unit, 0].pack("a4vvQ<VVVVVV") + body
+     relocs.bytesize / 4, image.bytesize, unit, text].pack("a4vvQ<VVVVVV") + body
   end
 
   def make_own(source, cpu, dir, input)
@@ -111,10 +115,11 @@ module PaotBlob
     exit 2 unless [0, 1].include?(st.exitstatus)
     build(cpu, dir)
     image, other = [0, 1].map { |i| File.binread("#{dir}/#{i}.bin") }
-    list = relocs(image, other, cpu[:ptr])
+    list = relocs(image, other, cpu[:ptr], cpu[:id] == 1)
     list.each { |at| image[at, cpu[:ptr]] = [image[at, cpu[:ptr]].unpack1(cpu[:ptr] == 4 ? "V" : "Q<") - BASES[0]].pack(cpu[:ptr] == 4 ? "V" : "Q<") }
-    unit = File.read("#{dir}/nm.txt")[/^(\h+) \w paot_unit$/, 1] or fail! "no paot_unit"
-    [pack(cpu, source, list.pack("V*"), image, unit.hex - BASES[0]), st.exitstatus]
+    names = File.read("#{dir}/nm.txt")
+    unit, text = %w[paot_unit paot_text_end].map { |n| (names[/^(\h+) \w #{n}$/, 1] or fail! "no #{n}").hex - BASES[0] }
+    [pack(cpu, source, list.pack("V*"), image, unit, cpu[:split] ? text : 0), st.exitstatus]
   end
 
   def main(argv)
@@ -130,7 +135,7 @@ module PaotBlob
       else input = a
       end
     end
-    fail! "usage: paotblob in.rb [-o out.paot] [--cpu p4|host] [--own] [--keep DIR]" unless input && CPUS[cpu] && !(own && cpu != "p4")
+    fail! "usage: paotblob in.rb [-o out.paot] [--cpu p4|s3|host] [--own] [--keep DIR]" unless input && CPUS[cpu] && !(own && cpu != "p4")
     fail! "cannot read #{input}" unless File.file?(input)
     out ||= input.sub(/(\.app)?\.rb\z/, "") + ".paot"
     source = File.binread(input)

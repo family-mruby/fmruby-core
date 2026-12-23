@@ -26,7 +26,7 @@ const char *paot_blob_error_text(paot_blob_error e)
 }
 
 paot_blob_error paot_load_code(mrb_state *mrb, const void *relocs, uint32_t nrelocs,
-                               uint32_t image_size, uint32_t unit, const paot_port *port, int *replaced)
+                               uint32_t image_size, uint32_t unit, uint32_t text, const paot_port *port, int *replaced)
 {
     /* From a page on: the instructions that hold half an address need that
      * (tools/paotblob). Whole lines, so that code_ready touches nothing else. */
@@ -35,6 +35,11 @@ paot_blob_error paot_load_code(mrb_state *mrb, const void *relocs, uint32_t nrel
     void *block = mrb_malloc_simple(mrb, room + 4095);
     if (!block) return PAOT_B_NOMEM;
     uint8_t *code = (uint8_t *)(((uintptr_t)block + 4095) & ~(uintptr_t)4095);
+    const uint8_t *runs = port->code_runs_at ? port->code_runs_at(code, room) : code;
+    if (!runs) {
+        mrb_free(mrb, block);
+        return PAOT_B_CODE;
+    }
     const uint8_t *list = relocs;
     memcpy(code, list + nrelocs * 4u, image_size);
     memset(code + image_size, 0, room - image_size);
@@ -43,7 +48,7 @@ paot_blob_error paot_load_code(mrb_state *mrb, const void *relocs, uint32_t nrel
         memcpy(&at, list + i * 4u, 4);
         uintptr_t v;
         memcpy(&v, code + at, sizeof v);
-        v += (uintptr_t)code;
+        v += (uintptr_t)(v < text ? runs : code);
         memcpy(code + at, &v, sizeof v);
     }
     if (port->code_ready && !port->code_ready(code, room)) {
@@ -57,5 +62,5 @@ paot_blob_error paot_load_code(mrb_state *mrb, const void *relocs, uint32_t nrel
 
 paot_blob_error paot_load_made(mrb_state *mrb, const uint32_t *head, const paot_port *port, int *replaced)
 {
-    return paot_load_code(mrb, head + 3, head[0], head[1], head[2], port, replaced);
+    return paot_load_code(mrb, head + 3, head[0], head[1], head[2], 0, port, replaced);
 }

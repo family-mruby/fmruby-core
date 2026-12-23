@@ -532,20 +532,29 @@ endif()
 # app starts; the P4 only and only when asked for. The gem is compiled here
 # and not into libmruby, so that a build without it is the same as before.
 # FMRB_PICO_AOT=2, for working on it, also takes <name>.paot files, which is
-# code from outside the firmware.
+# code from outside the firmware. The S3 has only that way so far, and then
+# tmp/pico_aot/flash_unit.c too where there is one: the same methods in flash,
+# to compare (tools/pico_aot_s3).
 set(FMRB_PICO_AOT 0)
-if(IDF_TARGET STREQUAL "esp32p4" AND "$ENV{FMRB_PICO_AOT}" MATCHES "^[12]$")
+if((IDF_TARGET STREQUAL "esp32p4" AND "$ENV{FMRB_PICO_AOT}" MATCHES "^[12]$") OR
+   (IDF_TARGET STREQUAL "esp32s3" AND "$ENV{FMRB_PICO_AOT}" STREQUAL "2"))
     set(FMRB_PICO_AOT $ENV{FMRB_PICO_AOT})
     set(PAOT_DIR ${CMAKE_CURRENT_LIST_DIR}/../lib/gems/mruby-pico-aot)
     # All of the compiler but paot_emit.c, which writes C for the PC
     set(PAOT_COMPILER_SRCS)
-    foreach(name alloc expr front image lower make opt range rv32 rv32_float rv32_int rv32_reg share util)
-        list(APPEND PAOT_COMPILER_SRCS "${PAOT_DIR}/compiler/paot_${name}.c")
-    endforeach()
+    if(IDF_TARGET STREQUAL "esp32p4")
+        foreach(name alloc expr front image lower make opt range rv32 rv32_float rv32_int rv32_reg share util)
+            list(APPEND PAOT_COMPILER_SRCS "${PAOT_DIR}/compiler/paot_${name}.c")
+        endforeach()
+        list(APPEND PAOT_COMPILER_SRCS "${PAOT_DIR}/src/paot_const.c")
+    elseif(EXISTS ${CMAKE_CURRENT_LIST_DIR}/../tmp/pico_aot/flash_unit.c)
+        set(PAOT_FLASH_UNIT ${CMAKE_CURRENT_LIST_DIR}/../tmp/pico_aot/flash_unit.c)
+        message(STATUS "FMRB_PICO_AOT: tmp/pico_aot/flash_unit.c goes into the firmware")
+        list(APPEND PAOT_COMPILER_SRCS ${PAOT_FLASH_UNIT})
+    endif()
     list(APPEND COMPONENT_SRCS
         "app/fmrb_app_native.c"
         "${PAOT_DIR}/src/paot_bind.c"
-        "${PAOT_DIR}/src/paot_const.c"
         "${PAOT_DIR}/src/paot_load.c"
         "${PAOT_DIR}/src/paot_verify.c"
         ${PAOT_COMPILER_SRCS})
@@ -689,6 +698,12 @@ endif()
 
 if(FMRB_PICO_AOT)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_PICO_AOT=${FMRB_PICO_AOT})
+    if(PAOT_FLASH_UNIT)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_PICO_AOT_FLASH_UNIT=1)
+        # as tools/paotblob compiles it
+        set_source_files_properties(${PAOT_FLASH_UNIT} PROPERTIES
+            COMPILE_OPTIONS "-O2;-ffp-contract=off;-fno-math-errno;-fno-jump-tables")
+    endif()
     target_include_directories(${COMPONENT_LIB} PRIVATE ${PAOT_DIR}/include ${PAOT_DIR}/compiler)
     # Small rather than fast, and Prism's headers (its generated ones come with
     # picoruby-esp32's public include directories)

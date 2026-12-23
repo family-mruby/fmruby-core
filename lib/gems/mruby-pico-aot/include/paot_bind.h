@@ -20,6 +20,10 @@ typedef struct {
     /* For paot_load_blob and paot_load_made: the code gets whole lines of code_align bytes
      * (a power of two up to 4096), and code_ready makes them fit to run. */
     uint32_t code_align;
+    /* Where the CPU runs the code that is written at `code`: another address on
+     * a CPU that reaches the memory by two buses. NULL: the same. A result of
+     * NULL: the memory there cannot run code. */
+    void *(*code_runs_at)(void *code, size_t size);
     bool (*code_ready)(void *code, size_t size);
     bool verify;                 /* run both and compare, from the start */
     bool count;                  /* count and time calls, from the start */
@@ -42,13 +46,16 @@ typedef struct {
     uint32_t nrelocs;            /* uint32_t offsets of what the address is added to, first */
     uint32_t image_size;         /* the image, after them */
     uint32_t unit;               /* offset of the paot_unit_desc */
-    uint32_t zero;
+    uint32_t text;               /* a pointer below this offset is to code, the others are to data:
+                                  * the two may be at different addresses. 0: it does not matter */
 } paot_blob_head;
 
 #if defined(__riscv) && __riscv_xlen == 32 && defined(__riscv_float_abi_single)
 #define PAOT_CPU 1               /* RV32IMAFC, ilp32f */
 #elif defined(__x86_64__)
 #define PAOT_CPU 2
+#elif defined(__XTENSA__) && defined(__XTENSA_WINDOWED_ABI__) && !defined(__XTENSA_SOFT_FLOAT__)
+#define PAOT_CPU 3               /* ESP32-S3 */
 #else
 #define PAOT_CPU 0               /* nothing is made for it */
 #endif
@@ -60,7 +67,7 @@ typedef enum {
     PAOT_B_CPU,
     PAOT_B_SOURCE,               /* made from another .rb */
     PAOT_B_NOMEM,
-    PAOT_B_CODE                  /* code_ready refused */
+    PAOT_B_CODE                  /* code_runs_at or code_ready refused */
 } paot_blob_error;
 
 /* FNV-1a; start with h = PAOT_HASH_INIT */
