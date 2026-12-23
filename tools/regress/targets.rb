@@ -90,7 +90,8 @@ module Regress
     "FMRB_APPSTORE" => "1",
     "FMRB_GC_PROFILE" => "",
     "FMRB_TASK_SELF_TICK" => "",
-    "FMRB_DISPLAY_BACKEND" => ""
+    "FMRB_DISPLAY_BACKEND" => "",
+    "FMRB_PICO_AOT" => "0"
   }.freeze
 
   # The Modern boards (Rakefile MODERN_BUILD_DEFAULTS).

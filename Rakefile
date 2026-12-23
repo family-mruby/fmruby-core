@@ -431,6 +431,12 @@ FMRB_OTHER_LANGS = (ENV["FMRB_OTHER_LANGS"] || "1") != "0"
 FMRB_DESKTOP = (ENV["FMRB_DESKTOP"] || "1") != "0"
 FMRB_APPSTORE = (ENV["FMRB_APPSTORE"] || "1") != "0"
 
+# Machine code for an app's marked methods, read from <name>.paot beside the
+# app (doc/pico_aot). An experiment, and it runs code from outside the
+# firmware: off unless FMRB_PICO_AOT=1, on the P4 only. Read by CMake when it
+# configures (main/CMakeLists.txt, components/picoruby-esp32/CMakeLists.txt).
+FMRB_PICO_AOT = ENV["FMRB_PICO_AOT"] == "1"
+
 ESP_IDF_VERSION = ENV.fetch("ESP_IDF_VERSION", "v5.5.4")
 # Pin the build container to the IDF version tag above -- never :latest. Two
 # machines building this same commit ended up with different images (v5.5.1 with
@@ -479,6 +485,7 @@ ENGINE_ENV_OPTS = [
   "-e FMRB_OTHER_LANGS=#{FMRB_OTHER_LANGS ? 1 : 0}",
   "-e FMRB_DESKTOP=#{FMRB_DESKTOP ? 1 : 0}",
   "-e FMRB_APPSTORE=#{FMRB_APPSTORE ? 1 : 0}",
+  "-e FMRB_PICO_AOT=#{FMRB_PICO_AOT ? 1 : 0}",
   # Measurement build: MRB_GC_PROFILE adds the GC pause histograms to GC.stat
   # (doc/midi/report/p6.md). It grows mrb_gc, hence mrb_state, so the rake side
   # (lib/upstream/family_mruby_*.rb) and the CMake side

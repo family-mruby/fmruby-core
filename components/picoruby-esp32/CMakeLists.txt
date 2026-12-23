@@ -307,6 +307,12 @@ endif()
 include(${CMAKE_CURRENT_LIST_DIR}/mruby_abi_defines.cmake)
 fmrb_add_mruby_abi_defines()
 
+# Machine code for apps (doc/pico_aot): FmrbApp#_init (picoruby-fmrb-app) has
+# the call, main/ the rest.
+if(IDF_TARGET STREQUAL "esp32p4" AND "$ENV{FMRB_PICO_AOT}" STREQUAL "1")
+  target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_PICO_AOT)
+endif()
+
 # Self-supplied mruby timeslice (doc/wasm/, P2). Off by default: the tick top-half
 # (the mruby_tick task) runs as before. With FMRB_TASK_SELF_TICK=1 the top-half is
 # not created and the VM converts elapsed wall-clock time into ticks from its own

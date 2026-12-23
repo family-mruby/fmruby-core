@@ -528,6 +528,23 @@ else()
     list(APPEND COMPONENT_SRCS "boot/sim_log_guard.c")
 endif()
 
+# Machine code for an app's marked methods (doc/pico_aot), the P4 only and
+# only when asked for: it runs code from outside the firmware. The gem's
+# binding is compiled here and not into libmruby, so that a build without it
+# is the same as before.
+set(FMRB_PICO_AOT OFF)
+if(IDF_TARGET STREQUAL "esp32p4" AND "$ENV{FMRB_PICO_AOT}" STREQUAL "1")
+    set(FMRB_PICO_AOT ON)
+    set(PAOT_DIR ${CMAKE_CURRENT_LIST_DIR}/../lib/gems/mruby-pico-aot)
+    list(APPEND COMPONENT_SRCS
+        "app/fmrb_app_native.c"
+        "${PAOT_DIR}/src/paot_bind.c"
+        "${PAOT_DIR}/src/paot_blob.c"
+        "${PAOT_DIR}/src/paot_verify.c")
+    list(APPEND COMPONENT_REQUIRES esp_mm)
+    message(STATUS "FMRB_PICO_AOT=1: apps may bring machine code (.paot)")
+endif()
+
 # The board half of the local display: one implementation of the board
 # display interface (drivers/display_local/board/board_display.h), chosen by
 # the board. Its directory also carries board_display_conf.h.
@@ -657,6 +674,11 @@ if(IDF_TARGET STREQUAL "linux")
         "-Wl,--wrap=esp_log_impl_lock_timeout"
         "-Wl,--wrap=esp_log_impl_unlock"
         "-Wl,--wrap=esp_log_system_timestamp")
+endif()
+
+if(FMRB_PICO_AOT)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_PICO_AOT)
+    target_include_directories(${COMPONENT_LIB} PRIVATE ${PAOT_DIR}/include)
 endif()
 
 # Flash-write flicker probe: hook the flash cache-off window, the flash

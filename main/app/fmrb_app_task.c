@@ -2,6 +2,7 @@
 // runtime (mruby, Lua, MicroPython, BASIC, native) and tearing the VM down.
 
 #include "fmrb_app_internal.h"
+#include "fmrb_app_native.h"
 
 static const char *TAG = "fmrb_app";
 
@@ -488,6 +489,9 @@ static int execute_mruby_script(fmrb_app_task_context_t* ctx,
         }
 #ifdef FMRB_HAVE_CHECKPOINT
         fmrb_app_checkpoint_add_source(ctx, script_buffer, script_size);
+#endif
+#ifdef FMRB_PICO_AOT
+        fmrb_app_native_note_source(ctx, script_buffer, script_size);
 #endif
         // The file as written goes to the checkpoint (shown, not run); the
         // start call goes after it (load_script_file left room for it).

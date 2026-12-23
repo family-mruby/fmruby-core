@@ -29,6 +29,7 @@
 #include "fmrb_hid_decode.h"
 #include "fmrb_gfx.h"
 #include "fmrb_app_canvas.h"
+#include "fmrb_app_native.h"
 #include "fmrb_kernel.h"
 #include "fmrb_platform_sys.h"
 #include "fmrb_remote_guard.h"
@@ -166,6 +167,13 @@ static mrb_value mrb_fmrb_app_init(mrb_state *mrb, mrb_value self)
     }
 
     FMRB_LOGI(TAG, "_init: app_id=%d, name=%s", ctx->app_id, ctx->app_name);
+
+#ifdef FMRB_PICO_AOT
+    // The first instance: the file's classes are there.
+    if (!ctx->app_instance_made) {
+        fmrb_app_native_attach(ctx, mrb);
+    }
+#endif
 
     // The file made its app itself: the start the loader puts after the
     // file's code (FmrbApp._app_to_start) does not start another one.

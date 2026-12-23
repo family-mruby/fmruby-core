@@ -36,7 +36,8 @@ module FmrbBuildOptions
   # FMRB_FONT_JA unset and "1" are the same build.
   NAMES = %w[FMRB_HW_TARGET FMRB_KERNEL_ENGINE FMRB_APP_ENGINE_DESKTOP FMRB_APP_ENGINE_EDITOR
              FMRB_FFT_SPINEL FMRB_FONT_JA FMRB_ASTERISM FMRB_IMU FMRB_EDITOR
-             FMRB_OTHER_LANGS FMRB_DESKTOP FMRB_APPSTORE FMRB_GC_PROFILE FMRB_TASK_SELF_TICK FMRB_DISPLAY_BACKEND DOCKER_IMAGE].freeze
+             FMRB_OTHER_LANGS FMRB_DESKTOP FMRB_APPSTORE FMRB_GC_PROFILE FMRB_TASK_SELF_TICK FMRB_DISPLAY_BACKEND
+             FMRB_PICO_AOT DOCKER_IMAGE].freeze
 
   module_function
 
@@ -73,6 +74,8 @@ module FmrbBuildOptions
       "FMRB_TASK_SELF_TICK" => one.("FMRB_TASK_SELF_TICK"),
       # Only "cpu" changes anything (main/CMakeLists.txt).
       "FMRB_DISPLAY_BACKEND" => env["FMRB_DISPLAY_BACKEND"] == "cpu" ? "cpu" : "ppa",
+      # Machine code for apps (doc/pico_aot): the P4 only.
+      "FMRB_PICO_AOT" => p4 ? one.("FMRB_PICO_AOT") : "0",
       "DOCKER_IMAGE" => image.to_s,
     }
   end
