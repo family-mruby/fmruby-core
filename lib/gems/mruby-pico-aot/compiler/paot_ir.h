@@ -3,14 +3,13 @@
  *
  * A function is a flat list of instructions over virtual registers. A
  * register has one type (I32, U32, I64, F32, BOOL) and may be written many
- * times. An operand is a register or an index into the constants. Nothing
+ * times; before that it is 0. An operand is a register or an index into the constants. Nothing
  * here knows a CPU: a backend picks registers and instructions, and must do
  * exactly what the table says.
  *
  * d = target register, a and b = operands, x = see the table, w = the type a
  * and b are converted to before the operation (their values are known to
- * fit). "mod" = computed modulo 2^width of d's type, which is exact because
- * the result is known to fit d. "fails S" = store the value in ctx->value and
+ * fit). "mod" = computed modulo 2^width of d's type, a and b too. "fails S" = store the value in ctx->value and
  * return the number S. The checks are made in the order they are written, and
  * before d is written: d may be the register of a or b.
  */
@@ -21,8 +20,9 @@
 #include "paot_rt.h"
 
 typedef enum {
-    IR_MOV,     /* d = a, which fits d. Integers to integers, F32 to F32, BOOL to BOOL */
-    IR_CHK,     /* d = a; fails site RANGE when a does not fit d */
+    IR_MOV,     /* d = a, mod. Integers to integers, F32 to F32, BOOL to BOOL */
+    IR_CHK,     /* d = a; fails site RANGE when a does not fit d. SUM: when it does not
+                   and b == INT64_MIN, fails x WIDE instead */
     IR_ADD, IR_SUB, IR_MUL,          /* d = a op b, mod */
     IR_ADDT, IR_SUBT, IR_MULT,       /* d and w both I32 or both I64; fails site when the
                                         result does not fit (RANGE with the exact value, WIDE) */
@@ -48,23 +48,26 @@ typedef enum {
     IR_LEN,     /* d (I32) = length of array x */
     IR_LD,      /* d = array x [a]; index at w. NN: a >= 0, else a negative one counts from
                    the end. fails site INDEX, site+1 ELEM, site+2 RANGE (I32 elements).
+                   INB: 0 <= a < length is known, no check.
+                   ELEM: every element is known to be an int32, no check of it.
                    A constant array has only site. A String: d = the byte */
-    IR_ST,      /* array x [a] = b, already of the element's type; fails site INDEX.
-                   INB: a was used in a load just before, no check. A String takes b & 0xff */
+    IR_ST,      /* array x [a] = b, already of the element's type; fails site INDEX, INB
+                   as above. ELEM: the type in array x is right already. A String takes b & 0xff */
+    IR_SCAN,    /* d (BOOL) = every element of array x, an Array[int32], is an int32 */
     IR_CALL,    /* d (or -1) = function x with args[a .. a+b-1]; an argument is an operand
                    or, for an array parameter, an array number. Before it, write to the slots
                    the ivars paot_call_flush() names; after it, read those paot_call_reload()
                    names. A non-zero return is returned at once */
     IR_LABEL,   /* label x */
     IR_JMP,     /* to label x */
-    IR_BRT, IR_BRF,                  /* to label x when a is true / false */
+    IR_BRT, IR_BRF,                  /* to label x when a is true / false. COLD: seldom */
     IR_POLL,    /* return PAOT_STOPPED when *ctx->stop */
     IR_RET      /* write the ivars this function wrote to their slots; return PAOT_DONE.
                    HASV: a is the result, of the function's type; an
                    array or a String as paot_slot says, and x is its array number */
 } paot_op;
 
-enum { IR_NN = 1, IR_INB = 2, IR_HASV = 4 };     /* flags */
+enum { IR_NN = 1, IR_INB = 2, IR_HASV = 4, IR_COLD = 8, IR_SUM = 16, IR_ELEM = 32 };     /* flags */
 typedef enum { CC_EQ, CC_NE, CC_LT, CC_LE, CC_GT, CC_GE } paot_cc;
 
 typedef uint32_t paot_opnd;

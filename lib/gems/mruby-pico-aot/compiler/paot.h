@@ -35,7 +35,9 @@ typedef enum {
     PAOT_C_NOMEM                 /* *out is NULL */
 } paot_status;
 
-paot_status paot_compile(const paot_alloc *a, const uint8_t *src, size_t len, paot_unit **out);
+enum { PAOT_NO_OPT = 1 };        /* flags: leave every check where it is written */
+
+paot_status paot_compile(const paot_alloc *a, const uint8_t *src, size_t len, unsigned flags, paot_unit **out);
 
 /* Methods that were compiled */
 int32_t paot_unit_methods(const paot_unit *u);

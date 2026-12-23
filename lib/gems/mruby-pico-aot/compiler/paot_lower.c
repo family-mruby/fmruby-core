@@ -424,6 +424,7 @@ paot_func *paot_lower(paot_comp *c, paot_mdef *m)
         tail(w, body);
     }
     drop_dead(w);
+    if (!(c->flags & PAOT_NO_OPT)) paot_optimize(c, f);
     uses(w);
     return f;
 }

@@ -323,6 +323,13 @@ static inline void paot_message(const paot_unit_desc *u, int32_t site, const pao
 #define PAOT_FAIL(site, val) do { c->value = (val); return (site); } while (0)
 #define PAOT_POLL() do { if (PAOT_UNLIKELY(*c->stop)) return PAOT_STOPPED; } while (0)
 
+static inline int32_t paot_all_int32(const paot_val *a, int32_t n)
+{
+    for (int32_t i = 0; i < n; i++)
+        if (a[i].tt != PAOT_TT_INTEGER || (int32_t)(a[i].v.i >> 32) != (int32_t)a[i].v.i >> 31) return 0;
+    return 1;
+}
+
 /* Ruby's / and % round toward minus infinity. b is not 0. */
 static inline int64_t paot_div32(int32_t a, int32_t b)
 {

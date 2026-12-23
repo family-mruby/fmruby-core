@@ -90,11 +90,12 @@ module Harness
     text.b.lines.to_h { |l| l.chomp.split(" ", 2) }
   end
 
-  def compile(name, source)
+  # With opt false the code is NAME.plain.c, for run_c("NAME.plain", ...)
+  def compile(name, source, opt: true)
     FileUtils.mkdir_p(WORK)
     rb = "#{WORK}/#{name}.rb"
     File.write(rb, source)
-    notes, st = Open3.capture2e(PaotBuild.paotc, rb, "-o", "#{WORK}/#{name}.c")
+    notes, st = Open3.capture2e(PaotBuild.paotc, rb, "-o", "#{WORK}/#{name}#{".plain" unless opt}.c", *("--no-opt" unless opt))
     abort "paotc: #{notes}" unless [0, 1].include?(st.exitstatus)
     notes.lines.map { |l| l.chomp.delete_prefix("#{rb}:") }
   end

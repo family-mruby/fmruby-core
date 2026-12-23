@@ -38,7 +38,7 @@ int main(int argc, char **argv)
         pool o = { n, 0, 0, 0 };
         paot_alloc a = { pool_fn, &o };
         paot_unit *u;
-        paot_status s = paot_compile(&a, src, len, &u);
+        paot_status s = paot_compile(&a, src, len, 0, &u);
         size_t bytes = 0;
         if (s == PAOT_C_OK) paot_emit_c(u, "x", drop, &bytes);
         else if (u) return 3;

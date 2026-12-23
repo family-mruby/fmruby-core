@@ -1,4 +1,4 @@
-/* The PC command: paotc in.rb [-o out.c] [-n symbol] [--ir] */
+/* The PC command: paotc in.rb [-o out.c] [-n symbol] [--ir] [--no-opt] */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -33,7 +33,7 @@ static uint8_t *slurp(const char *path, size_t *len)
 
 static int usage(void)
 {
-    fputs("usage: paotc in.rb [-o out.c] [-n symbol] [--ir]\n"
+    fputs("usage: paotc in.rb [-o out.c] [-n symbol] [--ir] [--no-opt]\n"
           "  0: every marked method was compiled; 1: some were refused (the rest is written);\n"
           "  2: nothing was written\n", stderr);
     return 2;
@@ -43,10 +43,12 @@ int main(int argc, char **argv)
 {
     const char *in = NULL, *out = NULL, *symbol = "paot_unit";
     int ir = 0;
+    unsigned flags = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "-o") && i + 1 < argc) out = argv[++i];
         else if (!strcmp(argv[i], "-n") && i + 1 < argc) symbol = argv[++i];
         else if (!strcmp(argv[i], "--ir")) ir = 1;
+        else if (!strcmp(argv[i], "--no-opt")) flags |= PAOT_NO_OPT;
         else if (argv[i][0] != '-' && !in) in = argv[i];
         else return usage();
     }
@@ -59,7 +61,7 @@ int main(int argc, char **argv)
     }
     paot_alloc a = { host_realloc, NULL };
     paot_unit *u;
-    paot_status s = paot_compile(&a, src, len, &u);
+    paot_status s = paot_compile(&a, src, len, flags, &u);
     if (s == PAOT_C_NOMEM) {
         fputs("paotc: out of memory\n", stderr);
         free(src);

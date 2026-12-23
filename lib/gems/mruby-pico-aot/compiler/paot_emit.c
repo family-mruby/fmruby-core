@@ -70,7 +70,7 @@ static void int_const(out *o, int64_t v, int type)
         s(o, "INT64_C(");
         num(o, v);
         s(o, ")");
-    } else if (v == INT32_MIN) {
+    } else if ((v = (int32_t)v) == INT32_MIN) {
         s(o, "INT32_MIN");
     } else {
         if (v < 0) s(o, "(");
@@ -192,6 +192,10 @@ static void load(out *o, const paot_ins *i)
         pf(o, "        v%d = a%d[x];\n    }\n", i->d, i->x);
         return;
     }
+    if (i->flags & IR_ELEM) {
+        pf(o, "        v%d = (int32_t)a%d[x].v.i;\n    }\n", i->d, i->x);
+        return;
+    }
     pf(o, "        const paot_val *e = &a%d[x];\n", i->x);
     if (a->type == PAOT_AF32) {
         pf(o, "        if (e->tt == PAOT_TT_FLOAT) v%d = (float)e->v.f;\n", i->d);
@@ -207,8 +211,9 @@ static void load(out *o, const paot_ins *i)
     if (a->type == PAOT_ABOOL) pf(o, "        v%d = e->tt == PAOT_TT_TRUE;\n", i->d);
     if (a->type == PAOT_AI64) pf(o, "        v%d = e->v.i;\n", i->d);
     if (a->type == PAOT_AI32) {
+        /* two words, so that a 32-bit compiler does not go on with a 64-bit value */
         pf(o, "        v%d = (int32_t)e->v.i;\n", i->d);
-        pf(o, "        if (PAOT_UNLIKELY(v%d != e->v.i)) PAOT_FAIL(%d, e->v.i);\n", i->d, i->site + 2);
+        pf(o, "        if (PAOT_UNLIKELY((int32_t)(e->v.i >> 32) != v%d >> 31)) PAOT_FAIL(%d, e->v.i);\n", i->d, i->site + 2);
     }
     s(o, "    }\n");
 }
@@ -234,7 +239,9 @@ static void store(out *o, const paot_ins *i)
     pf(o, "        a%d[x].v.%s = ", i->x, flt ? "f" : "i");
     if (flt) opnd(o, i->b, PAOT_F32);
     else opnd(o, i->b, (i->b & PAOT_K) ? PAOT_I64 : reg_type(o->f, i->b));
-    pf(o, ";\n        a%d[x].tt = %s;\n    }\n", i->x, flt ? "PAOT_TT_FLOAT" : "PAOT_TT_INTEGER");
+    s(o, ";\n");
+    if (!(i->flags & IR_ELEM)) pf(o, "        a%d[x].tt = %s;\n", i->x, flt ? "PAOT_TT_FLOAT" : "PAOT_TT_INTEGER");
+    s(o, "    }\n");
 }
 
 static void to_slot(out *o, const paot_shadow *h)
@@ -294,9 +301,11 @@ static void instruction(out *o, const paot_ins *i)
     case IR_CHK:
         s(o, "    if (PAOT_UNLIKELY(!paot_fits(");
         opnd64(o, i->a);
-        pf(o, ", %s))) PAOT_FAIL(%d, ", t == PAOT_I32 ? "PAOT_I32" : "PAOT_U32", i->site);
+        pf(o, ", %s))) {\n", t == PAOT_I32 ? "PAOT_I32" : "PAOT_U32");
+        if (i->flags & IR_SUM) pf(o, "        if (v%d == INT64_MIN) PAOT_FAIL(%d, 0);\n", (int)i->b, i->x);
+        pf(o, "        PAOT_FAIL(%d, ", i->site);
         opnd64(o, i->a);
-        pf(o, ");\n    v%d = ", i->d);
+        pf(o, ");\n    }\n    v%d = ", i->d);
         opnd(o, i->a, t);
         s(o, ";\n");
         break;
@@ -402,13 +411,14 @@ static void instruction(out *o, const paot_ins *i)
     case IR_LEN: pf(o, "    v%d = n%d;\n", i->d, i->x); break;
     case IR_LD: load(o, i); break;
     case IR_ST: store(o, i); break;
+    case IR_SCAN: pf(o, "    v%d = paot_all_int32(a%d, n%d);\n", i->d, i->x, i->x); break;
     case IR_CALL: call(o, i); break;
     case IR_LABEL: pf(o, "L%d:;\n", i->x); break;
     case IR_JMP: pf(o, "    goto L%d;\n", i->x); break;
     case IR_BRT: case IR_BRF:
-        pf(o, "    if (%s", i->op == IR_BRF ? "!" : "");
+        pf(o, "    if (%s%s", i->flags & IR_COLD ? "PAOT_UNLIKELY(" : "", i->op == IR_BRF ? "!" : "");
         opnd(o, i->a, PAOT_BOOL);
-        pf(o, ") goto L%d;\n", i->x);
+        pf(o, "%s) goto L%d;\n", i->flags & IR_COLD ? ")" : "", i->x);
         break;
     case IR_POLL: s(o, "    PAOT_POLL();\n"); break;
     case IR_RET:
@@ -587,7 +597,7 @@ void paot_emit_ir(const paot_unit *u, paot_write w, void *ud)
         "mov", "chk", "add", "sub", "mul", "addt", "subt", "mult", "zck", "div", "divt", "mod",
         "and", "or", "xor", "not", "shl", "shr", "shlt", "shrt", "abs", "cmp", "lnot",
         "fadd", "fsub", "fmul", "fdiv", "fmod", "fneg", "fabs", "sqrt", "i2f", "f2i",
-        "len", "ld", "st", "call", "label", "jmp", "brt", "brf", "poll", "ret"
+        "len", "ld", "st", "scan", "call", "label", "jmp", "brt", "brf", "poll", "ret"
     };
     static const char *const cc[] = { ".eq", ".ne", ".lt", ".le", ".gt", ".ge" };
     out ob = { u, NULL, w, ud }, *o = &ob;
@@ -604,13 +614,14 @@ void paot_emit_ir(const paot_unit *u, paot_write w, void *ud)
             const paot_ins *p = &f->ins.v[i];
             pf(o, p->op == IR_LABEL ? "  %s" : "    %s", names[p->op]);
             if (p->op == IR_CMP) s(o, cc[p->cc]);
+            if (p->flags & IR_INB) s(o, p->flags & IR_ELEM ? ".in.elem" : ".in");
             if (p->op == IR_CMP || (p->op >= IR_ADDT && p->op <= IR_MOD) || p->op == IR_SHR || p->op == IR_ABS)
                 pf(o, ".%s", paot_type_name((paot_type)p->w));
             if (p->d >= 0) pf(o, " v%d:%s =", p->d, paot_type_name((paot_type)f->regs.v[p->d].type));
             switch ((paot_op)p->op) {
             case IR_LABEL: case IR_JMP: pf(o, " L%d", p->x); break;
             case IR_BRT: case IR_BRF: ir_opnd(o, p->a); pf(o, " L%d", p->x); break;
-            case IR_LEN: pf(o, " a%d", p->x); break;
+            case IR_LEN: case IR_SCAN: pf(o, " a%d", p->x); break;
             case IR_LD: pf(o, " a%d", p->x); ir_opnd(o, p->a); break;
             case IR_ST: pf(o, " a%d", p->x); ir_opnd(o, p->a); ir_opnd(o, p->b); break;
             case IR_CALL:
@@ -623,7 +634,8 @@ void paot_emit_ir(const paot_unit *u, paot_write w, void *ud)
                 break;
             case IR_POLL: break;
             case IR_RET: if (p->flags & IR_HASV) ir_opnd(o, p->a); break;
-            case IR_MOV: case IR_CHK: case IR_ZCK: case IR_NOT: case IR_ABS: case IR_LNOT: case IR_FNEG:
+            case IR_CHK: ir_opnd(o, p->a); if (p->flags & IR_SUM) ir_opnd(o, p->b), pf(o, " (fails %d)", p->x); break;
+            case IR_MOV: case IR_ZCK: case IR_NOT: case IR_ABS: case IR_LNOT: case IR_FNEG:
             case IR_FABS: case IR_SQRT: case IR_I2F: case IR_F2I: ir_opnd(o, p->a); break;
             default: ir_opnd(o, p->a); ir_opnd(o, p->b); break;
             }

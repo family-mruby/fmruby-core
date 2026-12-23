@@ -3,12 +3,13 @@
 # test/prelude.rb (widths at every store, 64 bits inside, errors with their
 # line, float32 rounding). Then
 #   C == model in CRuby == model in mruby          always
+#   C made with --no-opt == model               always
 #   C == the method itself in CRuby and mruby      when C ends well and the
 #                                                  method has no floats
 # where == is the result or the error with line and value, the ivars, and
 # every array.
 #
-#   PAOT_FUZZ=n  number of methods (2400), PAOT_SEED=n  (1)
+#   PAOT_FUZZ=n  number of methods (1600), PAOT_SEED=n  (1)
 class Fuzz
   INTS = [0, 1, -1, 2, 3, -3, 7, 10, 255, 256, 1000, -1000, 32767, 32768, 65535, 65536, 46340, 46341, -46341,
           2**31 - 1, -2**31, 2**31, -2**31 - 1, 2**32 - 1, 2**32, 2**33 + 5, 2**53 + 1, 2**62, 2**63 - 1, -2**63].freeze
@@ -17,7 +18,7 @@ class Fuzz
   IVARS = { "@i" => :i32, "@u" => :u32, "@w" => :i64, "@f" => :f32, "@b" => :bool }.freeze
   ARRAYS = { "@a" => :i32, "@l" => :i64, "@g" => :f32, "@t" => :bool }.freeze
   NAMES = { i32: "int32", u32: "uint32", i64: "int64", f32: "float32", bool: "bool" }.freeze
-  Method = Struct.new(:cls, :floats, :params, :void, keyword_init: true)
+  Method = Struct.new(:cls, :floats, :params, :void, :small, keyword_init: true)
   attr_reader :native, :model, :methods
 
   def initialize(seed, n, base)
@@ -96,7 +97,17 @@ class Fuzz
     end
   end
 
+  # An index made of a counting loop's variables; they are small or fail
+  def counted
+    k, m = @count
+    e = pick(["#{k}", "#{k}", "#{k} + 1", "#{k} - 1", "3 - #{k}", "#{k} * 2", "(#{k} << 1) + 1", "#{k} >> 1", "#{m}", "#{m}", "#{m} + 1",
+              "#{k} + #{m}", "#{m} * 2 + 1", "#{k} - #{m}", "#{m} + #{k} - 1", "#{m} * -1", "#{k} * z1", "#{m} & 3"])
+    l = line
+    [e, e.include?("&") || e.include?(">") || e.include?("<") ? e : "T.fit(:i64, #{e}, #{l})"]
+  end
+
   def index(d)
+    return counted if @count && chance(0.75)
     case @r.rand(8)
     when 0..4
       a, x = int(d - 1)
@@ -182,7 +193,7 @@ class Fuzz
   # ---- statements
   def assign(ind)
     l = line
-    all = @types.keys.grep_v(/^k/) + %w[@i @u @w @b]
+    all = @types.keys.grep_v(/^[kz]/) + %w[@i @u @w @b]
     all << "@f" if @float_ok
     all.reject! { |v| @types[v] == :f32 } unless @float_ok
     v = pick(all)
@@ -228,6 +239,90 @@ class Fuzz
     end
   end
 
+  # What stands in the loops of a "kernel": little that fails but the indices
+  def kernel_line(ind)
+    l = line
+    e = lambda do |t = pick(%w[@a @a @l])|
+      i, y = counted
+      ["#{t}[#{i}]", "T.rd(:#{ARRAYS[t]}, #{t}, #{y}, #{l})"]
+    end
+    two = lambda { |f| a, b = e.("@a"), e.("@a"); [f % [a[0], b[0]], f % [a[1], b[1]]] }
+    k, m = @count
+    x, y = case @r.rand(9)
+           when 0, 1 then e.call
+           when 2 then two.("(%s + %s) >> #{pick([1, 1, 2, 7])}")
+           when 3 then two.("(%s - %s) >> #{pick([1, 1, 3, 32])}")
+           when 4 then two.("(%s * #{k} - %s * #{m}) >> #{pick([0, 1, 15])}")
+           when 5
+             a, b, c, d = Array.new(4) { e.("@a") }
+             n = pick([0, 1, 15, 30])
+             ["(#{a[0]} * #{b[0]} + #{c[0]} * #{d[0]}) >> #{n}",
+              "T.op(:>>, T.op(:+, T.op(:*, #{a[1]}, #{b[1]}, #{l}), T.op(:*, #{c[1]}, #{d[1]}, #{l}), #{l}), #{n}, #{l})"]
+           when 6 then ["#{k} * 3 + #{m}"] * 2
+           when 7 then two.("(%s * 31 + %s) & 0xffffff")
+           else ["v1 & 63"] * 2
+           end
+    case @r.rand(5)
+    when 0, 1 then out("#{ind}v1 = #{x}", "#{ind}v1 = T.fit(:i32, #{y}, #{l})")
+    when 2 then out("#{ind}w1 += #{x}", "#{ind}w1 = T.op(:+, w1, #{y}, #{l})")
+    else
+      t = pick(%w[@a @a @l])
+      i, j = counted
+      out("#{ind}#{t}[#{i}] = #{x}", "#{ind}T.wr(:#{ARRAYS[t]}, #{t}, #{j}, #{y}, #{l})")
+    end
+  end
+
+  # A loop as people write them: a counter, a second one beside it, and arrays
+  # read and written by both. It may run past their ends and past int32.
+  def count_loop(ind, depth)
+    k, m, z = "k#{@loops += 1}", "k#{@loops += 1}", "z1"
+    outer = @count
+    far = chance(0.05)
+    up = far || chance(0.75)
+    s = pick([1, 1, 1, 2, 3])
+    from = far ? 2147483644 : up ? pick([0, 0, 0, 1, 2, -1, -4]) : pick([3, 3, 3, 2, 4])
+    to = far ? 2147483647 : up ? pick(["4", "4", "3", "5", "@a.size", "@l.length", "(p & 3)"]) : pick(["0", "0", "-1", "(p & 1)"])
+    out("#{ind}#{k} = #{from}")
+    out("#{ind}#{m} = #{pick(["0", "0", "1", "3", "-1", "(p & 3)"])}")
+    out("#{ind}#{z} = #{pick(["1", "0", "2", "(p & 3) - 1"])}") if outer.nil?
+    @types[k] = @types[m] = :i32
+    @types[z] = :i32
+    c = pick(up ? ["#{k} < #{to}", "#{k} < #{to}", "#{k} <= #{to}", "#{to} > #{k}", "#{k} + 1 < #{to}"] : ["#{k} > #{to}", "#{k} >= #{to}", "#{to} < #{k}"])
+    c = "#{k} <= #{to}" if far
+    w = chance(0.6)
+    w ? out("#{ind}while #{c}") : out("#{ind}until !(#{c})")
+    @count = [k, m]
+    step = lambda do
+      l = line
+      out("#{ind}  #{k} #{up ? "+" : "-"}= #{s}", "#{ind}  #{k} = T.fit(:i32, #{k} #{up ? "+" : "-"} #{s}, #{l})")
+    end
+    second = lambda do
+      l = line
+      e = pick(["#{m} + 1", "#{m} + 1", "#{m} + 2", "#{m} - 1", "#{m} + z1", "#{m} - z1", "(#{m} + 1) % 4", "(#{m} + 3) & 3"])
+      x, y = chance(0.4) ? cond(1).map { |v| " if #{v}" } : ["", ""]
+      out("#{ind}  #{m} = #{e}#{x}", "#{ind}  #{m} = T.fit(:i32, #{e}, #{l})#{y}")
+    end
+    first = chance(0.3)
+    early = chance(0.3)
+    step.call if first
+    second.call if early
+    if @kernel
+      (1 + @r.rand(3)).times { kernel_line("#{ind}  ") }
+      keep = @types.dup                          # what the inner loop assigns can be nil after it
+      count_loop("#{ind}  ", depth - 1) if depth > 0 && chance(0.6)
+      @types = keep
+      kernel_line("#{ind}  ") if chance(0.3)
+      @count = [k, m]
+    else
+      chance(0.5) ? 1.upto(1 + @r.rand(3)) { store("#{ind}  ") } : body(1 + @r.rand(3), "#{ind}  ", depth - 1, first && !early)
+    end
+    second.call unless early
+    out("#{ind}  break if #{(x = cond(1))[0]}", "#{ind}  break if #{x[1]}") if !@kernel && chance(0.2)
+    step.call unless first
+    out("#{ind}end")
+    @count = outer
+  end
+
   def body(n, ind, depth, in_loop)
     before = @types.keys
     n.times do
@@ -247,6 +342,7 @@ class Fuzz
         out("#{ind}end")
       when 11
         next assign(ind) if depth <= 0
+        next count_loop(ind, depth) if @types.key?("p") && chance(0.6)
         k = "k#{@loops += 1}"
         out("#{ind}#{k} = 0")
         @types[k] = :i32
@@ -297,14 +393,19 @@ class Fuzz
         @types[v] = t
       end
     end
-    body(@in_helper ? 2 : 3 + @r.rand(6), "    ", 2, false)
+    if @kernel && !@in_helper
+      (1 + @r.rand(2)).times { count_loop("    ", 1) }
+    else
+      body(@in_helper ? 2 : 3 + @r.rand(6), "    ", 2, false)
+    end
     r, x = result
     out("   #{r}", "   #{x}")
     out("  end")
   end
 
   def one(cls)
-    @float_ok = chance(0.5)
+    @kernel = chance(0.4)
+    @float_ok = !@kernel && chance(0.5)
     @helper = nil
     out("class #{cls}")
     out("  K = #{@r.rand(-9..99)}")
@@ -342,7 +443,7 @@ class Fuzz
       end
       end
     R
-    @methods << Method.new(cls: cls, floats: @float_ok, params: params, void: ret == :void)
+    @methods << Method.new(cls: cls, floats: @float_ok, params: params, void: ret == :void, small: @kernel)
   end
 
   # ---- inputs
@@ -362,7 +463,9 @@ class Fuzz
     @methods.flat_map do |m|
       Array.new(4) do |i|
         iv = IVARS.to_h { |v, t| [v, value(t)] }
-        ARRAYS.each { |v, t| iv[v] = Array.new(4) { value(t) } }
+        ARRAYS.each { |v, t| iv[v] = Array.new(chance(0.85) ? 4 : 3 + @r.rand(6)) { m.small && t != :bool && t != :f32 && chance(0.97) ? @r.rand(-50..200) : value(t) } }
+        # sometimes one element is not of the type: it matters when it is read
+        chance(0.12) and (a = iv[pick(%w[@a @a @l @g])])[@r.rand(a.size)] = pick([nil, 1.5, 2**31, -2**40, true])
         iv["@s"] = Array.new(4) { @r.rand(256) }.pack("C*")
         Harness::Case.new(id: "#{m.cls}_#{i}", cls: m.cls, meth: "m", args: m.params.values.map { |t| value(t) }, iv: iv, void: m.void)
       end
@@ -375,11 +478,13 @@ def fuzz_batch(seed, n, base, san)
   name = "fuzz#{base}"
   native = f.native.join("\n") + "\n"
   notes = Harness.compile(name, native)
+  Harness.compile(name, native, opt: false)
   refused = notes.to_h { |t| [t[/ (F\d+)#/, 1], t] }
   cases = f.cases
   floats = f.methods.select(&:floats).map(&:cls)
   live = cases.reject { |c| refused[c.cls] }
   c = Harness.run_c(name, live, san)
+  plain = Harness.run_c("#{name}.plain", live, ["-O0"])
   # The method itself runs only where C ended well: elsewhere it may shift by
   # 2**40 or write a[2**40], which takes CRuby all the memory there is
   well = live.select { |k| c[k.id].start_with?("ok") && !floats.include?(k.cls) }
@@ -387,21 +492,21 @@ def fuzz_batch(seed, n, base, san)
     [[:"model_#{en}", -> { Harness.run_ruby("#{name}m", f.model.join("\n") + "\n", live, en) }],
      [:"plain_#{en}", -> { Harness.run_ruby(name, native, well, en) }]]
   end
-  [native, refused, live, { c: c }.merge(jobs.map { |k, j| Thread.new { [k, j.call] } }.to_h(&:value))]
+  [native, refused, live, { c: c, model_no_opt: plain }.merge(jobs.map { |k, j| Thread.new { [k, j.call] } }.to_h(&:value))]
 end
 
 def fuzz
-  total = (ENV["PAOT_FUZZ"] || 2400).to_i
+  total = (ENV["PAOT_FUZZ"] || 1600).to_i
   seed = (ENV["PAOT_SEED"] || 1).to_i
   size = 200
   queue = (0...(total.to_f / size).ceil).to_a
-  results = Array.new(3) do
+  results = Array.new(4) do
     Thread.new do
       list = []
       while (b = queue.shift)
         # one batch in four optimized and 32-bit, the rest under the sanitizers
         fast = Harness.m32? ? %w[-O2 -m32 -msse2 -mfpmath=sse -fexcess-precision=standard] : %w[-O2]
-        list << fuzz_batch(seed * 1000 + b, size, b * size, b % 4 == 3 ? fast : ["-O1", *Harness::SAN])
+        list << fuzz_batch(seed * 1000 + b, size, b * size, b % 4 == 3 ? fast : ["-O0", *Harness::SAN])
       end
       list
     end

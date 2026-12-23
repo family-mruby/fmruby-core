@@ -65,6 +65,7 @@ typedef struct {
     const pm_parser_t *parser;
     const uint8_t *src;
     size_t len;
+    unsigned flags;
     const pm_line_offset_list_t *lines;
     jmp_buf oom;                 /* this struct is in the arena, not on the stack */
     jmp_buf refuse;
@@ -109,6 +110,9 @@ bool paot_int_literal(const pm_integer_t *v, int64_t *out);
 
 /* ---- a method (paot_lower.c) ---- */
 paot_func *paot_lower(paot_comp *c, paot_mdef *m);
+
+/* ---- fewer checks (paot_opt.c) ---- */
+void paot_optimize(paot_comp *c, paot_func *f);
 
 /* ---- ranges of integers (paot_range.c) ---- */
 /* lo..hi of a result; wide: it can need more than 64 bits (lo and hi are then

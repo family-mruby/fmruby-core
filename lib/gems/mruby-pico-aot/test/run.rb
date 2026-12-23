@@ -31,6 +31,9 @@ def language
   end
   refused = notes.map { |n| n[/\A\d+: C(\d+)#m: (.*)/] ? [$1.to_i, $2] : nil }.compact.to_h
   c = Harness.run_c("language", cases)
+  Harness.compile("language", t.source, opt: false)
+  plain = Harness.run_c("language.plain", cases)
+  cases.each { |k| check(plain[k.id] == c[k.id], "case #{k.id} without the optimization", "with:    #{c[k.id]}\nwithout: #{plain[k.id]}") }
   same = run.select { |e| e.kind == :same }
   text = same.map(&:source).join
   ruby = Harness.engines.to_h { |en| [en, Harness.run_ruby("language", text, cases.select { |k| same.any? { |e| e.id.to_s == k.id } }, en)] }

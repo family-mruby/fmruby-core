@@ -70,6 +70,38 @@ class LanguageCases
     no "a float as a condition", "a float is used as a condition", "(float32) -> int32", "x", "return 1 if x\n2\n"
     same "void gives nil", "(int32) -> void", "x", [1], "x + 1\n"
     same "Array[bool]", "(Array[bool], int32) -> bool", "a, x", [[true, false, true], 5], "a[1] = !a[0] || x > 4\na[2] = a[1] && x > 7\na[0] = a[-1] == a[2]\nb = a[1]\nb && a[0]\n"
+    # ---- loops: the checks that are taken out must be the ones that hold
+    turns = "t = 0\nwhile t < 9\n  i = 0\n  while i < a.size\n%s    i += 1\n  end\n  t += 1\nend\ns\n"
+    err "a Float that appears late in a nest", ["TypeError", 6, 3], "(Array[int32]) -> int32", "a", [[1, 2, 3, 4.0]],
+        "s = 0\n" + turns % "    s = (s + a[i]) & 255\n"
+    err "an element too wide in a nest, after others", ["RangeError", 6, big], "(Array[int32]) -> int32", "a", [[1, 2, 3, big]],
+        "s = 0\n" + turns % "    s = (s + a[i]) & 255\n"
+    same "a nest that never reads the wrong element", "(Array[int32]) -> int32", "a", [[1, 2, 3, nil]],
+         "s = 0\n" + (turns % "    s = (s + a[i]) & 255\n").sub("a.size", "3")
+    err "a wrong element first read when the array was looked at", ["TypeError", 7, 3], "(Array[int32]) -> int32", "a", [[1, 2, 3, nil]],
+        "s = 0\n" + (turns % "    s = (s + a[i]) & 255\n").sub("  i = 0\n", "  i = 0\n  n = t < 7 ? 3 : 4\n").sub("a.size", "n")
+    same "a counter times a negative number as the index", "(Array[int32], int32) -> int32", "a, d", [[1, 20, 300, 4000], -1],
+         "i = 0\ns = 0\nwhile i < 4\n  s = s * 3 + a[i * d]\n  i += 1\nend\ns\n"
+    err "a value that is only small after the first turn", ["IndexError", 4, 200], "(Array[int32], int32) -> int32", "a, k", [[1, 2, 3, 4], 200],
+        "i = 0\ns = 0\nwhile i < 9\n  s += a[k]\n  k = (k + 1) % 4\n  i += 1\nend\ns\n"
+    # one array under two types: a[1] is written through b when t is 7
+    twice = [1, 2, 3, 4]
+    err "one array as int32 and int64 in a nest", ["RangeError", 6, 2**40], "(Array[int32], Array[int64]) -> int32", "a, b", [twice, twice],
+        "s = 0\n" + turns % "    s = (s + a[i]) & 255\n    b[1] = 1 << 40 if t == 7\n"
+    err "a counter that passes int32", ["RangeError", 5, big], "(Array[int32]) -> int32", "a", [[1]],
+        "i = 2147483646\ns = 0\nwhile i <= 2147483647\n  s += a[0]\n  i += 1\nend\ns\n"
+    err "the index passes the end in the last turn", ["IndexError", 4, 3, nil, "| [i9,i9,i9]"], "(Array[int32]) -> void", "a", [[1, 2, 3]],
+        "i = 0\nn = a.size\nwhile i <= n\n  a[i] = 9\n  i += 1\nend\n"
+    err "a step of the wrong sign", ["IndexError", 5, -4], "(Array[int32], int32) -> int32", "a, d", [[1, 2, 3], -1],
+        "i = 0\ns = 0\nk = 0\nwhile i < 9\n  s += a[k]\n  k += d\n  i += 1\nend\ns\n"
+    err "a sum of two products past 64 bits", ["RangeError", 1, 0, "the result needs more than 64 bits"],
+        "(int32, int32) -> int32", "a, b", [-big, -big], "(a * a + b * b) >> 15\n"
+    err "a sum of int64 past 64 bits, shifted", ["RangeError", 1, 0, "the result needs more than 64 bits"],
+        "(int64, int64) -> int32", "a, b", [2**63 - 1, 2**63 - 1], "((a - 1) + (b - 1)) >> 15\n"
+    err "a sum of two products that does not fit", ["RangeError", 1, 2**47, "does not fit int32"],
+        "(int32, int32) -> int32", "a, b", [-big, 1], "(a * a + b * b) >> 15\n"
+    same "halves of sums and differences", "(int32, int32) -> int64", "a, b", [-big, big - 1],
+         "x = (a + b) >> 1\ny = (a - b) >> 1\nz = (b - a) >> 1\nv = (a + a) >> 1\nw = (b + b) >> 5\nu = (a - 1) >> 32\nx + y * 3 + z * 5 + v * 7 + w * 11 + u * 13\n"
     err "nil in an Array[bool]", ["TypeError", 1, 1, "a[1] is not true or false"], "(Array[bool]) -> bool", "a", [[true, nil]], "a[1]\n"
     err "an Integer in an Array[bool]", ["TypeError", 1, 0], "(Array[bool]) -> bool", "a", [[1]], "a[0]\n"
     err "outside an Array[bool]", ["IndexError", 1, 1], "(Array[bool]) -> void", "a", [[true]], "a[1] = false\n"

@@ -462,7 +462,7 @@ static paot_status guarded(paot_comp *c, pm_parser_t *parser)
     return run(c, parser);
 }
 
-paot_status paot_compile(const paot_alloc *a, const uint8_t *src, size_t len, paot_unit **out)
+paot_status paot_compile(const paot_alloc *a, const uint8_t *src, size_t len, unsigned flags, paot_unit **out)
 {
     *out = NULL;
     paot_unit *u = a->fn(a->ud, NULL, sizeof *u);
@@ -478,6 +478,7 @@ paot_status paot_compile(const paot_alloc *a, const uint8_t *src, size_t len, pa
     c->u = u;
     c->src = src;
     c->len = len;
+    c->flags = flags;
     pm_arena_t *arena = pm_arena_new();
     pm_parser_t *parser = pm_parser_new(arena, src, len, NULL);
     c->parser = parser;
