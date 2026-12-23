@@ -364,6 +364,11 @@ task :setup do
   # prism.c: parse_expression_infix kept out of line, or a 17 KB app overflows
   # its 16 KB task stack while being compiled (3.5.0; the patch file says why).
   setup_patch "lib/upstream/patch/compiler/prism-infix-noinline.patch", "#{compiler_dir}/lib/prism"
+  # prism.c, regexp.c and codegen.c: source nested deeper than the compile
+  # stack holds is a syntax error, not a stack overflow
+  # (doc/reference/compile_stack.md)
+  setup_patch "lib/upstream/patch/compiler/prism-stack-check.patch", "#{compiler_dir}/lib/prism"
+  setup_patch "lib/upstream/patch/compiler/mruby-compiler-stack-check.patch", compiler_dir
   # (codegen.c copy dropped: mruby-compiler 27a47f9 has the case/in fixes,
   # a2c72afb)
 

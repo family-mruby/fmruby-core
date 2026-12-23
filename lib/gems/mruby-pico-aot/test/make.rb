@@ -7,6 +7,7 @@ module Make
           "-DPM_CONSTANT_POOL_MIN_CAPACITY=128 -DNDEBUG".freeze
   STACK = 32 * 1024                    # what a compile gets there
   LEFT = 4 * 1024
+  RESERVE = 6 * 1024                   # below it, for when Prism is told to stop
 
   module_function
 
@@ -20,7 +21,7 @@ module Make
 
   def fresh?(out, ins) = File.exist?(out) && ins.all? { |i| File.mtime(i) <= File.mtime(out) }
 
-  def inputs = [*Dir["#{Harness::GEM}/{compiler,include}/*.[ch]"], "#{__dir__}/make.c", "#{__dir__}/rv32_run.c", *Dir["#{__dir__}/make/*"], __FILE__]
+  def inputs = [*Dir["#{Harness::GEM}/{compiler,include}/*.[ch]"], "#{__dir__}/make.c", "#{__dir__}/rv32_run.c", *Dir["#{__dir__}/make/*"], *prism_sources, __FILE__]
 
   def host
     exe = "#{DIR}/host.exe"
@@ -74,10 +75,31 @@ module Make
   def text(name, source) = "#{DIR}/#{name}.rb".tap { |f| File.write(f, source) }
 
   # Long chains are deep for the compiler (its limit is 100 nodes) but not for
-  # Prism, which takes about 1.6 KB of stack for each nesting of parentheses:
-  # it is mruby's compile that sets how many of those an app may have.
+  # Prism, which takes about 1.6 KB of stack for each nesting of parentheses.
   def deep(name, expr)
     text(name, "class X\n  # @native\n  #: (int32) -> int32\n  def m(a)\n    #{expr}\n  end\nend\n")
+  end
+
+  # Nesting Prism stops at the end of the stack, or this compiler at its limit:
+  # no overflow, and no method made
+  NESTED = {
+    "parens" => ["(a + ", "1", ")"], "if" => ["if a > 0\n", "a = 1\n", "end\n"], "while" => ["while a > 9\n", "a -= 1\n", "end\n"],
+    "ternary" => ["(a > 0 ? ", "a", " : 1)"], "call" => ["m(", "a", ")"], "minus" => ["-(", "a", ")"], "and" => ["", "a", " && a"]
+  }.freeze
+  def asks_stack? = File.read("#{PaotBuild::PRISM}/src/prism.c").include?("pm_stack_low")
+
+  def nested(exe)
+    worst = 0
+    NESTED.each do |name, (open, middle, close)|
+      [10, 20, 30, 50, 100, 300].each do |n|
+        out, st = show(Rv32::QEMU, exe, deep("nested", "#{open * n}#{middle}#{close * n}"))
+        stack = out[/stack (\d+)/, 1].to_i
+        worst = [worst, stack].max
+        check(st.success? && out =~ /status [01],/ && (n < 100 || out.include?(", 0 methods")) && stack.between?(1, STACK + RESERVE - 2048),
+              "make: #{name} nested #{n} deep", out[0, 600])
+      end
+    end
+    puts "make: nested up to 300 deep: the deepest stack is #{worst} bytes of #{STACK + RESERVE}"
   end
 
   def odd
@@ -125,4 +147,5 @@ def make
     puts "make: #{name}: P4's build: #{image.bytesize} bytes, the same; #{out[/peak.*/]}"
   end
   puts "make: the deepest stack is #{worst} bytes of #{Make::STACK}"
+  Make.asks_stack? ? Make.nested(p4) : puts("make: this Prism does not ask for the stack, nesting not tried")
 end

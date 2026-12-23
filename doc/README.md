@@ -34,7 +34,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - [音の出力: ミュートと音量 (使い方と仕組み)](reference/audio_output.md) — **完了** (2026-10-19) 本体の音を一括で消すミュートと 0-10 の音量。音源は動かしたまま、出力の最後の段で無音・倍率をかける。全機種・sim・ブラウザ版で同じ。経緯は archive/audio_mute/。APU の MAIN 側 (BGM) だけの音量も一節 (MJ12)
 - [Tab5 (ESP32-P4) BLE有効化 — Web コンソールの Modern 対応](reference/ble_c6_web_console.md)
 - [ブート時間の実測とコストモデル](reference/boot_performance.md)
-- [Ruby のコンパイルを動かすスタック](reference/compile_stack.md) — **完了** (2026-12-10) ESP32 (P4・S3) では、mruby のコンパイル (アプリの読み込み・require・eval) を、システムのプールに取った PSRAM の 32 KB のスタックの上で動かす (3.5.1 から)。仕組み・守ること・測った値。経緯は doc/picoruby_sync/report/y7.md
+- [Ruby のコンパイルを動かすスタック](reference/compile_stack.md) — **完了** (2026-12-23) ESP32 (P4・S3) では、mruby のコンパイル (アプリの読み込み・require・eval) を、システムのプールに取った PSRAM の 32 KB のスタックの上で動かす (3.5.1 から)。入れ子が深くて 32 KB に入らないソースは、あふれる前に構文エラーで断る。仕組み・守ること・測った値。経緯は doc/picoruby_sync/report/y7.md
 - [fmruby-core のビルド構造とコンパイル定義のスコープ](reference/core_build_structure.md)
 - [CPU の使用率 (P4、タスクごと・場面ごと)](reference/cpu_usage.md) — **計測済** (2026-10-03) P4-Nano (NARYAv4) の実測。どの場面でも core 1 は最大 55%、core 0 は配信中を除き 17% 以下で、両方とも余っている。表示の描画の長さの大半は PPA の完了待ち (眠っている時間)。core の割り振りは変えない (2026-10-03 決定)。経緯は archive/core_alloc/report/c1.md
 - [表示の 1 フレームの時間 (P4、場面ごと・区間ごと)](reference/display_frame_time.md) — **計測済** (2026-11-18) P4-Nano (NARYAv4) の実測。表示の合成に 3 つの手当てを入れ、426x240 のデスクトップは 1 フレーム 27.4 → 約 20 ms、640x360 は 41.5 → 約 25.5 ms になった (640x360 が、手当ての前の 426x240 より速い)。残りの 2/3 は拡大して出す処理 (SRM、約 17 ms)。区間ごとの時間は 5 秒周期のログ `display_local: frame:` で読める

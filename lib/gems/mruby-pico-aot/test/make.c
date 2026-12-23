@@ -8,6 +8,7 @@
  *                            and with the stop flag up at every step-th one
  *   make x.rb take           another thread takes the pool in the middle (PC)
  */
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -61,6 +62,12 @@ static size_t length(const uint8_t *s) { return strlen((const char *)s); }
 /* How deep the stack goes: what is far below this frame, before and after */
 #define DEEP 65536
 static __attribute__((noinline)) uint8_t *below(void) { return (uint8_t *)__builtin_frame_address(0) - DEEP; }
+
+/* What the board answers Prism that has this question (Family mruby's patch):
+ * 32 KB for a compile, and "nearly out" below that */
+static uint8_t *used_up = (uint8_t *)0;
+bool pm_stack_low(void);
+bool pm_stack_low(void) { return (uint8_t *)__builtin_frame_address(0) < used_up; }
 #endif
 
 static int each(const uint8_t *src, long step)
@@ -149,6 +156,7 @@ int main(int argc, char **argv)
 #ifdef __riscv
     uint8_t *low = below();
     memset(low, 0xa5, DEEP - 256);
+    used_up = low + DEEP - 32768;
 #endif
     paot_make_status s = paot_make(&pool, src, len, NULL, note, NULL, &m);
     long stack = -1;

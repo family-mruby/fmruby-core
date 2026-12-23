@@ -1,0 +1,113 @@
+prism (v2.1.0, the mruby-compiler submodule's lib/prism): stop at the end of
+the machine stack, not only at a depth.
+
+PRISM_DEPTH_MAXIMUM (256) assumes a stack of some 400 KB: one level of
+parentheses takes about 1.6 KB on the ESP32-P4. On the board Ruby compiles on
+a stack of tens of KB (main/app/fmrb_compile_stack.c), so 30 nested
+parentheses ran off it and reset the board. A lower maximum would refuse
+source that compiles today, as an `if` takes half as much as a parenthesis.
+So the places that recurse also ask pm_stack_low(), a weak function that
+returns false; the firmware defines it. Where it returns true the source gets
+the same "nesting too deep" syntax error as at the maximum. Besides the two
+checks prism has, parse_required_destructured_parameter (`|((((a))))|`) and
+pm_conditional_predicate (`if a && b && ...`, a loop in the parser) recurse
+unchecked, and the regexp parser's own maximum is 4096.
+Applied by rakelib/setup.rake (setup_patch) in lib/prism.
+
+diff --git a/include/prism/internal/parser.h b/include/prism/internal/parser.h
+--- a/include/prism/internal/parser.h
++++ b/include/prism/internal/parser.h
+@@ -1012,4 +1012,12 @@
+  */
+ bool pm_keyword_p(const uint8_t *start, const uint8_t *end);
+ 
++/*
++ * family-mruby: returns true when the machine stack is nearly used up, so that
++ * whatever recurses once per nesting level reports the source as nested too
++ * deeply instead of running off the stack. The default, a weak definition in
++ * prism.c, returns false: only the depth is limited.
++ */
++bool pm_stack_low(void);
++
+ #endif
+diff --git a/src/prism.c b/src/prism.c
+--- a/src/prism.c
++++ b/src/prism.c
+@@ -52,6 +52,12 @@
+     #define PRISM_DEPTH_MAXIMUM 10000
+ #endif
+ 
++/* family-mruby: see prism/internal/parser.h. */
++__attribute__((weak)) bool
++pm_stack_low(void) {
++    return false;
++}
++
+ /**
+  * A simple utility macro to concatenate two tokens together, necessary when one
+  * of the tokens is itself a macro.
+@@ -1621,6 +1627,12 @@
+  */
+ static void
+ pm_conditional_predicate(pm_parser_t *parser, pm_node_t *node, pm_conditional_predicate_type_t type) {
++    /* A chain of `and`/`or` is parsed by a loop, but walked here by recursion. */
++    if (PRISM_UNLIKELY(pm_stack_low())) {
++        pm_parser_err_node(parser, node, PM_ERR_NESTING_TOO_DEEP);
++        return;
++    }
++
+     switch (PM_NODE_TYPE(node)) {
+         case PM_AND_NODE: {
+             pm_and_node_t *cast = (pm_and_node_t *) node;
+@@ -14584,6 +14596,12 @@
+     pm_multi_target_node_t *node = pm_multi_target_node_create(parser);
+     pm_multi_target_node_opening_set(parser, node, &parser->previous);
+ 
++    /* This recurses into itself without passing through parse_expression. */
++    if (PRISM_UNLIKELY(pm_stack_low())) {
++        pm_parser_err_current(parser, PM_ERR_NESTING_TOO_DEEP);
++        return node;
++    }
++
+     do {
+         pm_node_t *param;
+ 
+@@ -17931,7 +17949,7 @@
+ parse_pattern(pm_parser_t *parser, pm_constant_id_set_t *captures, uint8_t flags, pm_diagnostic_id_t diag_id, uint16_t depth) {
+     /* Nested patterns recurse back into parse_pattern without passing through
+      * parse_expression, so this cycle needs its own depth check. */
+-    if (PRISM_UNLIKELY(depth >= PRISM_DEPTH_MAXIMUM)) {
++    if (PRISM_UNLIKELY(depth >= PRISM_DEPTH_MAXIMUM || pm_stack_low())) {
+         pm_parser_err_current(parser, PM_ERR_NESTING_TOO_DEEP);
+         return UP(pm_error_recovery_node_create(parser, PM_TOKEN_START(parser, &parser->current), PM_TOKEN_LENGTH(&parser->current)));
+     }
+@@ -22900,7 +22918,7 @@
+  */
+ static pm_node_t *
+ parse_expression(pm_parser_t *parser, pm_binding_power_t binding_power, uint8_t flags, pm_diagnostic_id_t diag_id, uint16_t depth) {
+-    if (PRISM_UNLIKELY(depth >= PRISM_DEPTH_MAXIMUM)) {
++    if (PRISM_UNLIKELY(depth >= PRISM_DEPTH_MAXIMUM || pm_stack_low())) {
+         pm_parser_err_current(parser, PM_ERR_NESTING_TOO_DEEP);
+         return UP(pm_error_recovery_node_create(parser, PM_TOKEN_START(parser, &parser->current), PM_TOKEN_LENGTH(&parser->current)));
+     }
+diff --git a/src/regexp.c b/src/regexp.c
+--- a/src/regexp.c
++++ b/src/regexp.c
+@@ -837,7 +837,7 @@
+  */
+ static bool
+ pm_regexp_parse_lbracket(pm_regexp_parser_t *parser, uint16_t depth) {
+-    if (depth >= PM_REGEXP_PARSE_DEPTH_MAX) {
++    if (depth >= PM_REGEXP_PARSE_DEPTH_MAX || pm_stack_low()) {
+         pm_regexp_parse_error(parser, parser->start, parser->end, "parse depth limit over");
+         return false;
+     }
+@@ -1292,7 +1292,7 @@
+  */
+ static bool
+ pm_regexp_parse_expression(pm_regexp_parser_t *parser, uint16_t depth) {
+-    if (depth >= PM_REGEXP_PARSE_DEPTH_MAX) {
++    if (depth >= PM_REGEXP_PARSE_DEPTH_MAX || pm_stack_low()) {
+         pm_regexp_parse_error(parser, parser->start, parser->end, "parse depth limit over");
+         return false;
+     }

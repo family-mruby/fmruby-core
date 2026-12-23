@@ -1,0 +1,87 @@
+mruby-compiler: the code generator stops at the end of the machine stack, not
+only at MRC_CODEGEN_LEVEL_MAX (256) nodes.
+
+The counterpart of prism-stack-check.patch, which defines pm_stack_low() (weak,
+false; the firmware's is in main/app/fmrb_compile_stack.c). Needed here as
+well: a chain such as `a + b + c ...` or `elsif` after `elsif` is a loop in the
+parser and a recursion in the generator. The error is the one of the count
+("too complex expression", "too complex pattern"), with the line.
+Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule/mrbgems/mruby-compiler.
+
+diff --git a/src/codegen.c b/src/codegen.c
+--- a/src/codegen.c
++++ b/src/codegen.c
+@@ -87,6 +87,9 @@
+ #ifndef MRC_CODEGEN_LEVEL_MAX
+ #define MRC_CODEGEN_LEVEL_MAX 256
+ #endif
++/* family-mruby: the count, or the machine stack nearly used up (pm_stack_low()
++   is Prism's, false unless the target defines it; prism/internal/parser.h) */
++#define codegen_too_deep(s) ((s)->rlev > MRC_CODEGEN_LEVEL_MAX || pm_stack_low())
+ 
+ enum looptype {
+   LOOP_NORMAL,
+@@ -2947,6 +2950,9 @@
+   int idx = 0;    /* how far into `base` the pre targets have come */
+   int scratch;
+ 
++  /* nested targets, `|((a, b), c)|`, come back here and not through codegen() */
++  if (codegen_too_deep(s)) codegen_error(s, "too complex assignment");
++
+   /* The post count is the third operand of OP_APOST and cannot be rebased
+      away: whether the post targets are filled from the front or from the back
+      depends on how long the array turns out to be, and each rebase would
+@@ -3065,6 +3071,8 @@
+ static int
+ pattern_deconstructs(mrc_node *pattern)
+ {
++  /* the cautious answer; codegen_pattern() goes as deep and reports it */
++  if (pm_stack_low()) return TRUE;
+   for (;;) {
+     switch (nint(pattern)) {
+     case PM_IF_NODE:
+@@ -3137,7 +3145,7 @@
+   int rlev = s->rlev;
+ 
+   s->rlev++;
+-  if (s->rlev > MRC_CODEGEN_LEVEL_MAX) {
++  if (codegen_too_deep(s)) {
+     s->rlev = rlev;
+     codegen_error(s, "too complex pattern");
+   }
+@@ -4992,7 +5000,7 @@
+     return;
+   }
+   s->rlev++;
+-  if (s->rlev > MRC_CODEGEN_LEVEL_MAX) {
++  if (codegen_too_deep(s)) {
+     codegen_error(s, "too complex expression");
+   }
+   gen_defined_parts(s, value, nil_jmps);
+@@ -5081,7 +5089,7 @@
+ 
+   if (list == NULL) return;
+   s->rlev++;
+-  if (s->rlev > MRC_CODEGEN_LEVEL_MAX) {
++  if (codegen_too_deep(s)) {
+     codegen_error(s, "too complex expression");
+   }
+   for (size_t i = 0; i < list->size; i++) {
+@@ -5144,7 +5152,7 @@
+   defined_answer_for(value, &a);
+   if (!val) return;
+   s->rlev++;
+-  if (s->rlev > MRC_CODEGEN_LEVEL_MAX) {
++  if (codegen_too_deep(s)) {
+     codegen_error(s, "too complex expression");
+   }
+   if (a.type || a.helper) {
+@@ -5187,7 +5195,7 @@
+   }
+ 
+   s->rlev++;
+-  if (s->rlev > MRC_CODEGEN_LEVEL_MAX) {
++  if (codegen_too_deep(s)) {
+     codegen_error(s, "too complex expression");
+   }
+   uint32_t token_pos = tree->location.start;

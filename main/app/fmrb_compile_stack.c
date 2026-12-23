@@ -25,6 +25,7 @@
 // the stack pointer inside them.
 //
 // RISC-V (the P4) and Xtensa (the S3) each have their own switch below.
+#include <stdbool.h>
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
@@ -38,6 +39,17 @@
 
 void fmrb_compile_stack_init(void);
 void mrc_run_on_compile_stack(void (*fn)(void *), void *arg);
+bool pm_stack_low(void);
+
+// What a compile may use, and below it what is left when the compiler is told
+// to stop (pm_stack_low at the end of this file). The reserve is on top of the
+// 32 KB, so nothing that fits in them is refused. It has to hold what runs
+// between two of the compiler's checks: at most 2.3 KB of the compiler's own
+// frames (GCC's call graph, RISC-V and Xtensa), below them the C library
+// (number conversion, printing the error) and an interrupt's registers.
+#define COMPILE_STACK_USABLE (32 * 1024)
+#define COMPILE_STACK_RESERVE (6 * 1024)
+#define COMPILE_STACK_BYTES (COMPILE_STACK_USABLE + COMPILE_STACK_RESERVE)
 
 #if defined(__riscv)
 
@@ -45,8 +57,6 @@ void mrc_run_on_compile_stack(void (*fn)(void *), void *arg);
 void esp_hw_stack_guard_monitor_start(void);
 void esp_hw_stack_guard_monitor_stop(void);
 void esp_hw_stack_guard_set_bounds(uint32_t sp_min, uint32_t sp_max);
-
-#define COMPILE_STACK_BYTES (32 * 1024)
 
 static const char *TAG = "compile_stack";
 
@@ -150,8 +160,6 @@ void mrc_run_on_compile_stack(void (*fn)(void *), void *arg)
 // checks only pxStack (the low end), which moves to the bottom of the shared
 // stack for the compile; PSRAM is below internal RAM here too.
 #include <setjmp.h>
-
-#define COMPILE_STACK_BYTES (32 * 1024)
 
 static const char *TAG = "compile_stack";
 
@@ -260,6 +268,21 @@ void fmrb_compile_stack_init(void) {}
 void mrc_run_on_compile_stack(void (*fn)(void *), void *arg)
 {
     fn(arg);
+}
+
+#endif
+
+#if defined(__riscv) || defined(__XTENSA__)
+
+// The strong definition of prism's weak function (lib/upstream/patch/compiler/
+// prism-stack-check.patch): asked at every nesting level of a compile. True
+// ends the compile with a syntax error ("nesting too deep") where it would
+// otherwise run off the stack and reset the board. Only on the shared stack:
+// prism on a task's own stack (the editor's highlighting) is not judged.
+bool pm_stack_low(void)
+{
+    uintptr_t sp = (uintptr_t)__builtin_frame_address(0);
+    return s_stack && sp - (uintptr_t)s_stack < COMPILE_STACK_RESERVE;
 }
 
 #endif
