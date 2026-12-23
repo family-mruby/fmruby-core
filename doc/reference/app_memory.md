@@ -227,6 +227,7 @@ fmrb_app: [Mahjong] VM pool at NoMemoryError: total=1572864 used=626856 free=945
   メソッドを `require` するファイルに分ける。
 - タスクの C スタックは `task_stack_kb` (既定 16、`[16, 64]` に丸める)。
   内蔵 RAM から取るので、プールとは別の話 (internal_ram_budget.md)。
+  増やす前に、減らし方は [stack_saving.md](stack_saving.md)。
 
 ## 7. アプリを書く人へ
 

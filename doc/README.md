@@ -58,6 +58,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - [sig の書き方と数え方](reference/sig_writing_and_coverage.md)
 - [Linux sim がまれに固まる: ログロックの優先度逆転](reference/sim_log_deadlock.md)
 - [動きの滑らかさ (かくつき・つまずき) を調べる手順](reference/smoothness_investigation.md)
+- [C のスタックを節約する (アプリと mrbgem を書く人へ)](reference/stack_saving.md) — **完了** (2026-12-23) アプリのタスクの C スタックは 16 KB で、普通に動いているだけで約 9 KB 使う。残りは C から Ruby を呼び返す入れ子の 2 段分しかない。スタックを積む書き方・積まない書き方の実測 (P4)、mrbgem の C と mrblib の注意、溢れたときの調べ方
 - [stdio Design Limitation: Global $stdout/$stdin in Sandbox Execution](reference/stdio_design_limitation.md)
 - [ESP32-P4対応指針](reference/support_esp32p4.md)
 - [Tab5 内部 I2C バスの制約と設計ルール](reference/tab5_i2c_bus_notes.md)
