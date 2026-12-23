@@ -28,6 +28,12 @@
      OS の機能は使わない。PSRAM が要る。対象は ESP32-S3 と ESP32-P4。
    - Prism に割り当てを差し込む小さな patch が要るなら、同梱して README に理由と当て方を書く。
    - PC の試験を回す GitHub Actions (軽い物 1 つ)。Docker のイメージが要る試験は、無い所では理由を出して飛ばす今の形のまま。
+   - **ふつうの mruby-gem (mrbgem) として使える形** (2026-12-23 ユーザの問い): 直下に `mrbgem.rake`・`src/`・`include/` を置き、
+     build_config に `conf.gem github: 'family-mruby/mruby-pico-aot'` と書けば入る。今の `mrbgem.rake` は差し替えの部分
+     (`src/`) だけを組み立て、コンパイラの本体と ESP32 の部分は fmruby-core の CMake が直接組み立てている。gem だけで
+     コンパイラも入るようにする (Prism は、PicoRuby の mruby-compiler2 が持つ物を使う。無い構成では差し替えの部分だけにし、
+     README に書く)。fmruby-core は今までどおり CMake から組み立ててよいが、ソースの一覧は 1 か所にする。
+     見本はこの gem の形で組み込む。
 3. README に書くこと: 何をする物か、向く所と向かない所、最小の使い方、対応する CPU、必要な物 (PSRAM、`MRB_NO_BOXING`・
    `MRB_INT64`、変換に使うメモリの大きさ)、**測った値は良い物も悪い物も条件つきで** (1 こま全体では 1.2〜1.8 倍、短い
    メソッドは速くならない、起動が延びる)、試験の流し方、近い物 (MicroPython の viper ほか)。見出しは中身を表すだけの物にし、
@@ -49,7 +55,7 @@
 ## 確認 (これだけ)
 
 1. 新しいリポジトリだけを別の場所に clone し、README の手順どおりに PC の試験が通る。
-2. 見本が ESP32-S3 と ESP32-P4 でビルドできる (Docker の ESP-IDF)。端末での実行は親が行う。
+2. gem として PC の PicoRuby (mruby の VM) の build_config に足してビルドが通り、gem の関数が libmruby に入っている。見本が ESP32-S3 と ESP32-P4 でビルドできる (Docker の ESP-IDF)。端末での実行は親が行う。
 3. fmruby-core: `rake regress` が通る。
 4. fmruby-core: `FMRB_PICO_AOT=1` のビルドが S3 と P4 で通る。試験の題材から作る機械語が、切り出す前と全バイト同じ。
    `FMRB_PICO_AOT=0` は、変えた CMake が効くので S3 だけ 1 回。
