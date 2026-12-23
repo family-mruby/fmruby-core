@@ -302,6 +302,22 @@ class SpriteEditorApp < FmrbApp
 
   def push_undo
     snap = "\x00" * (@rw * @rh)
+    copy_region(snap)
+    @undo << [@rx, @ry, @rw, @rh, snap]
+    @undo.shift if @undo.size > UNDO_MAX
+  end
+
+  # @rbs @pix: String
+  # @rbs @iw: int32
+  # @rbs @rx: int32
+  # @rbs @ry: int32
+  # @rbs @rw: int32
+  # @rbs @rh: int32
+
+  # The region's pixels into snap
+  # @native
+  #: (String) -> void
+  def copy_region(snap)
     y = 0
     while y < @rh
       base = (@ry + y) * @iw + @rx
@@ -312,21 +328,12 @@ class SpriteEditorApp < FmrbApp
       end
       y += 1
     end
-    @undo << [@rx, @ry, @rw, @rh, snap]
-    @undo.shift if @undo.size > UNDO_MAX
   end
 
-  def undo
-    if @undo.empty?
-      show_message(@w[:nothing_to_undo])
-      return
-    end
-    u = @undo.pop
-    rx = u[0]
-    ry = u[1]
-    rw = u[2]
-    rh = u[3]
-    snap = u[4]
+  # A step's pixels back to where they were
+  # @native
+  #: (int32, int32, int32, int32, String) -> void
+  def put_back(rx, ry, rw, rh, snap)
     y = 0
     while y < rh
       base = (ry + y) * @iw + rx
@@ -337,6 +344,17 @@ class SpriteEditorApp < FmrbApp
       end
       y += 1
     end
+  end
+
+  def undo
+    if @undo.empty?
+      show_message(@w[:nothing_to_undo])
+      return
+    end
+    u = @undo.pop
+    rx = u[0]
+    ry = u[1]
+    put_back(rx, ry, u[2], u[3], u[4])
     @dirty = true
     # back to the tile the step was in
     if @sheet && (rx != @rx || ry != @ry)
@@ -424,20 +442,44 @@ class SpriteEditorApp < FmrbApp
   def flood(x, y, c)
     from = px_at(x, y)
     return if from == c
-    stack = [y * @rw + x]
-    while stack.size > 0
-      k = stack.pop
+    spread(x, y, from, c, Array.new(@rw * @rh, 0))
+    @dirty = true
+  end
+
+  # A pixel is painted when it goes on the stack, so each goes there once.
+  # @native
+  #: (int32, int32, int32, int32, Array[int32]) -> void
+  def spread(x, y, from, c, stack)
+    @pix.setbyte((@ry + y) * @iw + @rx + x, c)
+    stack[0] = y * @rw + x
+    n = 1
+    while n > 0
+      n -= 1
+      k = stack[n]
       px = k % @rw
       py = k / @rw
       i = (@ry + py) * @iw + @rx + px
-      next if @pix.getbyte(i) != from
-      @pix.setbyte(i, c)
-      stack << k - 1 if px > 0
-      stack << k + 1 if px < @rw - 1
-      stack << k - @rw if py > 0
-      stack << k + @rw if py < @rh - 1
+      if px > 0 && @pix.getbyte(i - 1) == from
+        @pix.setbyte(i - 1, c)
+        stack[n] = k - 1
+        n += 1
+      end
+      if px < @rw - 1 && @pix.getbyte(i + 1) == from
+        @pix.setbyte(i + 1, c)
+        stack[n] = k + 1
+        n += 1
+      end
+      if py > 0 && @pix.getbyte(i - @iw) == from
+        @pix.setbyte(i - @iw, c)
+        stack[n] = k - @rw
+        n += 1
+      end
+      if py < @rh - 1 && @pix.getbyte(i + @iw) == from
+        @pix.setbyte(i + @iw, c)
+        stack[n] = k + @rw
+        n += 1
+      end
     end
-    @dirty = true
   end
 
   def clear_region
