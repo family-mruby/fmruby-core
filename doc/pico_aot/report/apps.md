@@ -27,7 +27,8 @@
 | Modern (P4) | gem の Ruby → アプリの機械語 (画面の表示は `native`) | Spinel → Spinel + 機械語で展開・壁 |
 | Retro (S3)・sim・ブラウザ版・ネイティブ版 | gem の Ruby → アプリの Ruby (表示は `ruby` のまま) | Spinel → Spinel + 書き換えた壁 |
 
-- Spinel が無いビルドと、ほかのアプリが Spinel を使っているときは、アプリの計算になる。
+- その後、Modern の B は「機械語 → Spinel → Ruby」の順に回る形にした (2026-12-24 ユーザ決定)。Ruby は gem の計算を mruby が解釈したもの。ほかの環境は今までどおり「Ruby ⇔ Spinel」。
+- Spinel が無いビルドと、ほかのアプリが Spinel を使っているときは、Spinel を飛ばして次へ進む。
 - 小さい地図は、繰り返しを元の形のまま残した。
 - Modern では、gem の Ruby (解釈) との見比べができなくなった。見るには `.app.toml` に `native = "off"` と書く。
 - Spinel の結果は、gem の内側の `RaycastNative.cast` を直接呼んで受け取る。`dist`・`wall`・`side` は 1 本に 3 回の呼び出しになるため。

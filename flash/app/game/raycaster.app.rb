@@ -3,12 +3,13 @@
 #   Keyboard: Left/Right = Turn, Up/Down = Move, Space = Shoot, B = engine
 #   Gamepad: Left stick/D-pad = Move+Turn
 #
-# The rays are cast by one of two engines, and B swaps between them mid-game:
-#   - this file's own cast_all. A machine that turns marked methods (# @native)
-#     into machine code runs it as that and the HUD says "native"; elsewhere the
-#     mruby VM interprets the same Ruby and the HUD says "ruby".
+# B goes round the engines that cast the rays, mid-game:
+#   - "native": this file's own cast_all, on a machine that turns marked methods
+#     (# @native) into machine code. The first one there.
 #   - "spinel": the picoruby-fmrb-raycast gem, the same loop in Ruby compiled
 #     into the firmware by Spinel (doc/raycast_spinel/plan.md).
+#   - "ruby": the mruby VM interprets it. Where nothing is made native that is
+#     cast_all and the first one; where it is, the gem's copy of the loop.
 # The HUD shows how long the last frame's rays took, so the difference appears
 # under a picture that does not change.
 #
@@ -134,9 +135,11 @@ class RaycasterApp < FmrbApp
     super()
     @input = {}
 
-    @spinel = false    # asked for with B
-    @caster = nil      # the gem's caster, while it is the one that casts
-    @engine = :ruby
+    # What B goes round. PicoAOT is there when methods were made native.
+    @engines = Object.const_defined?(:PicoAOT) ? [:native, :spinel, :ruby] : [:ruby, :spinel]
+    @engine = @engines[0]
+    @caster = nil      # the gem's caster while Spinel casts
+    @core = nil        # the gem's loop while the VM is to run it on a machine with "native"
     make_tables
     @last_us = 0
     @draw_us = 0
@@ -177,7 +180,7 @@ class RaycasterApp < FmrbApp
     FmrbApp.set_cursor_visible(false)   # played with keys only
     @frame_ms = FAST_BOARDS.include?(FmrbConst::BOARD) ? FRAME_MS_FAST : FRAME_MS_SLOW
     Log.info("Raycaster board=#{FmrbConst::BOARD} frame=#{@frame_ms}ms")
-    open_caster
+    Log.info("Raycaster engine: #{@engine}")
     cast_rays
     draw_frame
   end
@@ -202,23 +205,32 @@ class RaycasterApp < FmrbApp
     @strip_h = Array.new(NUM_RAYS, 0)
   end
 
-  # Take the engine asked for. The Spinel one may not be in this build, or
-  # another app may hold it: then this file's own casts.
-  def open_caster
+  # The engine after this one. Spinel is passed over when this build has not
+  # got it or another app holds it.
+  def next_engine
+    i = @engines.index(@engine) + 1
+    i = 0 if i == @engines.size
     @caster.close if @caster
     @caster = nil
-    if @spinel && Fmrb::Raycast.available?(:spinel)
-      c = Fmrb::Raycast.new(backend: :spinel)
-      if c.backend == :spinel
-        c.set_map(WORLD_MAP, MAP_W, MAP_H)
-        @caster = c
-      end
+    @core = nil
+    if @engines[i] == :spinel && !open_spinel
+      i += 1
+      i = 0 if i == @engines.size
     end
-    @engine = if @caster then :spinel
-              elsif Object.const_defined?(:PicoAOT) then :native   # there when methods were made native
-              else :ruby
-              end
+    if i > 0 && @engines[i] == :ruby
+      @core = RaycastCore.new(Fmrb::Raycast.pack_map(WORLD_MAP, MAP_W, MAP_H), MAP_W, MAP_H, 0)
+    end
+    @engine = @engines[i]
     Log.info("Raycaster engine: #{@engine}")
+  end
+
+  def open_spinel
+    return false unless Fmrb::Raycast.available?(:spinel)
+    c = Fmrb::Raycast.new(backend: :spinel)
+    return false unless c.backend == :spinel
+    c.set_map(WORLD_MAP, MAP_W, MAP_H)
+    @caster = c
+    true
   end
 
   def cast_rays
@@ -228,6 +240,11 @@ class RaycasterApp < FmrbApp
       r = RaycastNative.cast(@px, @py, @pa)
       @last_us = r[0]
       unpack_rays(r[1])
+    elsif @core
+      t0 = Fmrb::Raycast.micros
+      buf = @core.cast_packed(@px, @py, @pa)
+      @last_us = Fmrb::Raycast.micros - t0
+      unpack_rays(buf)
     else
       t0 = Fmrb::Raycast.micros
       cast_all(@px, @py, @pa)
@@ -389,8 +406,7 @@ class RaycasterApp < FmrbApp
       elsif sc == FmrbConst::KEY_Q  # quit
         stop
       elsif sc == FmrbConst::KEY_B  # next engine
-        @spinel = !@spinel
-        open_caster
+        next_engine
         @needs_draw = true
       end
     when :key_up
@@ -716,8 +732,7 @@ class RaycasterApp < FmrbApp
     end
     @gfx.draw_text(ox + 4, hud_y + 2, "SCORE:#{@score} ENEMY:#{alive_count}", C_HUD_TXT, C_HUD_BG)
     # The engine and what the last cast cost. This line is the demo: press B
-    # and only these two fields change. The engine is the one that runs, which
-    # is this file's own when another app holds the Spinel raycast instance.
+    # and only these two fields change.
     @gfx.draw_text(ox + 4, hud_y + 11,
                    "[B]#{@engine} cast:#{@last_us}us draw:#{@draw_us}us",
                    C_HUD_TXT, C_HUD_BG)
