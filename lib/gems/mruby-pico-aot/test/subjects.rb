@@ -42,7 +42,7 @@ module Subjects
     core = RaycastCore.new(map.pack("C*"), 16, 16, 1)
     Array.new(40) do |i|
       at = i == 0 ? [384, 384, 0] : [rnd.rand(0..4095), rnd.rand(0..4095), rnd.rand(-720..720)]
-      ["cast_all", at, state(core), true]
+      ["cast_packed", at, state(core), false]
     end + [[-1, 0], [3, 16], [5, 5]].map { |a| ["map_at", a, state(core), false] }
   end
 

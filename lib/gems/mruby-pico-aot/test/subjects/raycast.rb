@@ -171,19 +171,13 @@ class RaycastCore
     out.setbyte(off + 3, (depth >> 24) & 0xFF)
     out.setbyte(off + 4, hit & 0xFF)
     out.setbyte(off + 5, side & 0xFF)
-    # CHANGED: the nil that was here is gone
+    nil
   end
 
   # A whole frame's worth of rays, packed. This is the call the demo times.
-  # CHANGED: split in two. A native method cannot return a String.
-  def cast_packed(px, py, pa)
-    cast_all(px, py, pa)
-    @out
-  end
-
   # @native
-  #: (int32, int32, int32) -> void
-  def cast_all(px, py, pa)
+  #: (int32, int32, int32) -> String
+  def cast_packed(px, py, pa)
     out = @out
     i = 0
     while i < NUM_RAYS
@@ -191,5 +185,6 @@ class RaycastCore
       cast_ray_into(out, i * RAY_BYTES, px, py, pa, angle)
       i += 1
     end
+    out
   end
 end

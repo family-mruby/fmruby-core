@@ -12,7 +12,7 @@ int hand_run(void);
 void hand_result(int32_t *re, int32_t *im);
 
 static paot_val ary[7][N];
-static int stop_flag;
+static uint8_t stop_flag;
 
 static double now(void)
 {
@@ -44,7 +44,7 @@ found:;
     }
     paot_ctx c;
     memset(&c, 0, sizeof c);
-    c.stop = (void *)&stop_flag;
+    c.stop = &stop_flag;
     c.iv = iv;
 
     double gen = 1e18, hand = 1e18;

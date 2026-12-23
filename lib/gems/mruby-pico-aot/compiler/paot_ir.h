@@ -60,7 +60,8 @@ typedef enum {
     IR_BRT, IR_BRF,                  /* to label x when a is true / false */
     IR_POLL,    /* return PAOT_STOPPED when *ctx->stop */
     IR_RET      /* write the ivars this function wrote to their slots; return PAOT_DONE.
-                   HASV: a is the result, of the function's type */
+                   HASV: a is the result, of the function's type; an
+                   array or a String as paot_slot says, and x is its array number */
 } paot_op;
 
 enum { IR_NN = 1, IR_INB = 2, IR_HASV = 4 };     /* flags */
@@ -86,6 +87,17 @@ typedef struct {
     const char *name;            /* a local, a param or an ivar; NULL for a temporary */
     uint8_t type;
 } paot_reg;
+
+/* The type of an array's elements as a register holds them */
+static inline int paot_elem_type(int array)
+{
+    switch (array) {
+    case PAOT_AI64: return PAOT_I64;
+    case PAOT_AF32: return PAOT_F32;
+    case PAOT_ABOOL: return PAOT_BOOL;
+    default: return PAOT_I32;    /* a String's bytes too */
+    }
+}
 
 typedef enum { AR_PARAM, AR_IVAR, AR_CONST } paot_akind;
 
@@ -123,6 +135,7 @@ typedef struct {
     int32_t cls;
     int32_t line;
     uint8_t ret;
+    int32_t ret_aref;            /* the one array every return gives; -1 none yet, -2 not one */
     int32_t nparams;
     paot_param *params;
     int32_t nlabels;

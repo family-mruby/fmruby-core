@@ -31,6 +31,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* Changes with anything in this file that a compiled file depends on */
+#define PAOT_ABI 2
+
 /* ---- mrb_value under MRB_NO_BOXING + MRB_INT64 --------------------------- */
 
 typedef struct {
@@ -56,7 +59,7 @@ enum {
 /* The language's types. The first five are also the types of the IR. */
 typedef enum {
     PAOT_I32, PAOT_U32, PAOT_I64, PAOT_F32, PAOT_BOOL,
-    PAOT_AI32, PAOT_AI64, PAOT_AF32, PAOT_STR, PAOT_VOID
+    PAOT_AI32, PAOT_AI64, PAOT_AF32, PAOT_ABOOL, PAOT_STR, PAOT_VOID
 } paot_type;
 
 typedef struct {
@@ -64,7 +67,9 @@ typedef struct {
     int32_t len;
 } paot_buf;
 
-/* I32, U32, I64 and BOOL are in i, F32 in f, arrays and String in b. */
+/* I32, U32, I64 and BOOL are in i, F32 in f, arrays and String in b. A result
+ * that is an array or a String is in i, as which one of those given: parameter
+ * number i, or the ivar -1 - i. */
 typedef union {
     int64_t i;
     float f;
@@ -72,7 +77,7 @@ typedef union {
 } paot_slot;
 
 typedef struct {
-    const volatile int32_t *stop; /* read at every loop's back edge */
+    const volatile uint8_t *stop; /* read at every loop's back edge */
     paot_slot *iv;               /* one per ivar of the class */
     paot_slot ret;
     int64_t value;               /* the value that failed */
@@ -150,6 +155,12 @@ static inline bool paot_fits(int64_t v, paot_type t)
     return t == PAOT_I32 ? v == (int32_t)v : t == PAOT_U32 ? v == (int64_t)(uint32_t)v : true;
 }
 
+/* true and false, also where nil would pass for false */
+static inline bool paot_is_bool(const paot_val *v)
+{
+    return v->tt == PAOT_TT_TRUE || (v->tt == PAOT_TT_FALSE && v->v.i != 0);
+}
+
 /* A Ruby value into a number slot: PAOT_E_NONE, PAOT_E_TYPE or PAOT_E_RANGE.
  * An Integer is taken where float32 is declared, never the other way. */
 static inline paot_err paot_load(paot_slot *s, const paot_val *v, paot_type t)
@@ -166,7 +177,7 @@ static inline paot_err paot_load(paot_slot *s, const paot_val *v, paot_type t)
         else return PAOT_E_TYPE;
         return PAOT_E_NONE;
     case PAOT_BOOL:
-        if (v->tt != PAOT_TT_TRUE && !(v->tt == PAOT_TT_FALSE && v->v.i != 0)) return PAOT_E_TYPE;
+        if (!paot_is_bool(v)) return PAOT_E_TYPE;
         s->i = v->tt == PAOT_TT_TRUE;
         return PAOT_E_NONE;
     default:
@@ -212,7 +223,7 @@ static inline const char *paot_type_name(paot_type t)
 {
     static const char *const names[] = {
         "int32", "uint32", "int64", "float32", "bool",
-        "Array[int32]", "Array[int64]", "Array[float32]", "String", "void"
+        "Array[int32]", "Array[int64]", "Array[float32]", "Array[bool]", "String", "void"
     };
     return names[t];
 }
@@ -254,8 +265,10 @@ static inline void paot_message(const paot_unit_desc *u, int32_t site, const pao
     const char *name = s->name ? s->name : "";
     paot_text t = { buf, 0, cap };
     paot_puts(&t, s->method);
-    paot_puts(&t, " line ");
-    paot_puti(&t, s->line);
+    if (s->line) {               /* 0: a value the call brought */
+        paot_puts(&t, " line ");
+        paot_puti(&t, s->line);
+    }
     paot_puts(&t, ": ");
     switch ((paot_err)s->err) {
     case PAOT_E_RANGE:
@@ -291,7 +304,7 @@ static inline void paot_message(const paot_unit_desc *u, int32_t site, const pao
         paot_puts(&t, "[");
         paot_puti(&t, c->value);
         paot_puts(&t, "] is not ");
-        paot_puts(&t, s->type == PAOT_F32 ? "a number" : "an Integer");
+        paot_puts(&t, s->type == PAOT_F32 ? "a number" : s->type == PAOT_BOOL ? "true or false" : "an Integer");
         break;
     case PAOT_E_NAN:
         paot_puts(&t, "to_i of NaN or Infinity");

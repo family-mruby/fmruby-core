@@ -86,6 +86,12 @@ namespace :pico_aot do
        "ruby lib/gems/mruby-pico-aot/test/run.rb")
   end
 
+  desc "Machine code for the P4 from an app's marked methods: RB=x.app.rb [OUT=x.paot]"
+  task :blob do
+    sh({ "PAOT_BUILD" => "#{ROOT_DIR}/tmp/pico_aot/build", "PAOT_IMAGE" => IMAGE },
+       "ruby", "lib/gems/mruby-pico-aot/tools/paotblob", ENV.fetch("RB"), *(ENV["OUT"] ? ["-o", ENV["OUT"]] : []))
+  end
+
   desc "Generated FFT against the one written by hand for the M0 probe (gcc)"
   task :speed do
     sh({ "PAOT_BUILD" => "#{ROOT_DIR}/tmp/pico_aot/build", "PAOT_HAND" => "#{ROOT_DIR}/tools/pico_aot_poc" },

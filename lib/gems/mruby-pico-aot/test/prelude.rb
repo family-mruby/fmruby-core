@@ -94,11 +94,20 @@ module T
   end
 
   # void: the result is not looked at (native code gives nil)
+  # an array or a String as a result: which of the objects given
+  def self.which(r, objs)
+    i = 0
+    while i < objs.size
+      return "o#{i}" if objs[i].equal?(r)
+      i += 1
+    end
+    "o?"
+  end
   def self.run(id, void, me, ivars, objs)
     me.paot_set(ivars)
     begin
       r = yield me
-      out = "ok " + show(void ? nil : r)
+      out = "ok " + (void ? "N" : r.is_a?(Array) || r.is_a?(String) ? which(r, objs) : show(r))
     rescue PaotError => e
       out = "err #{e.kind} #{e.line} #{e.value}"
     rescue StandardError => e
@@ -173,13 +182,17 @@ module T
     err("IndexError", l, i) if i >= n || i < -n
     return a.getbyte(i) if a.is_a?(String)
     v = a[i]
+    if t == :bool
+      err("TypeError", l, i) unless v == true || v == false
+      return v
+    end
     err("TypeError", l, i) unless v.is_a?(Integer) || (t == :f32 && v.is_a?(Float))
     fit(t, v, l)
   end
 
   def self.wr(t, a, i, v, l)
     n = a.is_a?(String) ? a.bytesize : a.size
-    v = fit(t, v, l) unless a.is_a?(String)
+    v = fit(t, v, l) unless a.is_a?(String) || t == :bool
     err("IndexError", l, i) if i >= n || i < -n
     a.is_a?(String) ? a.setbyte(i, v & 255) : a[i] = v
     v

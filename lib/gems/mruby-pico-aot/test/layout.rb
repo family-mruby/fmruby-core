@@ -10,12 +10,13 @@ def layout
     check(st.success?, "paot_val is mrb_value", out)
   end
 
-  own = Dir["#{gem}/{compiler,include,tools}/*"].select { |f| File.file?(f) }
+  own = Dir["#{gem}/{compiler,include,src,tools}/*"].select { |f| File.file?(f) }
   used = own.flat_map { |f| File.readlines(f).grep(/^\s*#\s*include/).map { |l| "#{File.basename(f)}: #{l.strip}" } }
   check(used.none? { |l| l =~ /fmrb|esp_|freertos/i }, "no header of Family mruby or ESP-IDF", used.grep(/fmrb|esp_|freertos/i).join("\n"))
-  mruby = used.grep(/mruby/)
-  check(mruby.empty?, "no header of mruby outside the tests", mruby.join("\n"))
-  tts = own.reject { |f| f.end_with?("paot_rt.h") }.select { |f| File.read(f) =~ /MRB_TT|MRB_NO_BOXING/ }
+  bind = Dir["#{gem}/src/*"] + ["#{gem}/include/paot_bind.h"]
+  mruby = used.grep(/mruby/).reject { |l| bind.any? { |f| l.start_with?("#{File.basename(f)}:") } }
+  check(mruby.empty?, "no header of mruby outside the binding and the tests", mruby.join("\n"))
+  tts = own.reject { |f| f.end_with?("paot_rt.h") || bind.include?(f) }.select { |f| File.read(f) =~ /MRB_TT|MRB_NO_BOXING/ }
   check(tts.empty?, "the layout of a value is in paot_rt.h only", tts.join("\n"))
   bad = own.select { |f| File.read(f) =~ /[^\x00-\x7f]/n }
   check(bad.empty?, "comments are ASCII", bad.join("\n"))

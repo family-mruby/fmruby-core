@@ -85,10 +85,8 @@ static const char *ctype(int t)
     return n[t];
 }
 
-static int elem_type(int array)
-{
-    return array == PAOT_AI32 ? PAOT_I32 : array == PAOT_AI64 ? PAOT_I64 : PAOT_F32;
-}
+/* An array or a String is returned as its number (paot_slot) */
+static int ret_type(const paot_func *f) { return f->ret >= PAOT_AI32 ? PAOT_I32 : f->ret; }
 
 static int reg_type(const paot_func *f, paot_opnd a)
 {
@@ -199,11 +197,14 @@ static void load(out *o, const paot_ins *i)
         pf(o, "        if (e->tt == PAOT_TT_FLOAT) v%d = (float)e->v.f;\n", i->d);
         pf(o, "        else if (e->tt == PAOT_TT_INTEGER) v%d = (float)e->v.i;\n", i->d);
         pf(o, "        else PAOT_FAIL(%d, ", i->site + 1);
+    } else if (a->type == PAOT_ABOOL) {
+        pf(o, "        if (PAOT_UNLIKELY(!paot_is_bool(e))) PAOT_FAIL(%d, ", i->site + 1);
     } else {
         pf(o, "        if (PAOT_UNLIKELY(e->tt != PAOT_TT_INTEGER)) PAOT_FAIL(%d, ", i->site + 1);
     }
     opnd64(o, i->a);
     s(o, ");\n");
+    if (a->type == PAOT_ABOOL) pf(o, "        v%d = e->tt == PAOT_TT_TRUE;\n", i->d);
     if (a->type == PAOT_AI64) pf(o, "        v%d = e->v.i;\n", i->d);
     if (a->type == PAOT_AI32) {
         pf(o, "        v%d = (int32_t)e->v.i;\n", i->d);
@@ -221,6 +222,12 @@ static void store(out *o, const paot_ins *i)
         pf(o, "        a%d[x] = (uint8_t)", i->x);
         opnd(o, i->b, (i->b & PAOT_K) ? PAOT_I64 : reg_type(o->f, i->b));
         s(o, ";\n    }\n");
+        return;
+    }
+    if (a->type == PAOT_ABOOL) {
+        pf(o, "        a%d[x].v.i = 1;\n        a%d[x].tt = ", i->x, i->x);
+        opnd(o, i->b, PAOT_BOOL);
+        s(o, " ? PAOT_TT_TRUE : PAOT_TT_FALSE;\n    }\n");
         return;
     }
     bool flt = a->type == PAOT_AF32;
@@ -376,7 +383,7 @@ static void instruction(out *o, const paot_ins *i)
             opnd(o, i->a, PAOT_F32);
             pf(o, " < 0)) PAOT_FAIL(%d, 0);\n", i->site);
         }
-        pf(o, "    v%d = %s(", i->d, i->op == IR_FNEG ? "-" : i->op == IR_FABS ? "fabsf" : "sqrtf");
+        pf(o, "    v%d = %s(", i->d, i->op == IR_FNEG ? "-" : i->op == IR_FABS ? "__builtin_fabsf" : "__builtin_sqrtf");
         opnd(o, i->a, PAOT_F32);
         s(o, ");\n");
         break;
@@ -409,7 +416,7 @@ static void instruction(out *o, const paot_ins *i)
             if (f->shadows.v[k].written) to_slot(o, &f->shadows.v[k]);
         if (i->flags & IR_HASV) {
             s(o, "    *ret = ");
-            opnd(o, i->a, f->ret);
+            opnd(o, i->a, ret_type(f));
             s(o, ";\n");
         }
         s(o, "    return PAOT_DONE;\n");
@@ -429,8 +436,9 @@ static void function(out *o, int32_t index)
         else if (p->type >= PAOT_AI32) pf(o, ", paot_val *a%d, int32_t n%d", p->aref, p->aref);
         else pf(o, ", %s v%d", ctype(p->type), p->reg);
     }
-    if (f->ret != PAOT_VOID) pf(o, ", %s *ret", ctype(f->ret));
+    if (f->ret != PAOT_VOID) pf(o, ", %s *ret", ctype(ret_type(f)));
     s(o, ")\n{\n    (void)c;\n");
+    if (f->ret != PAOT_VOID) s(o, "    (void)ret;\n");
     for (int32_t i = 0; i < f->arefs.n; i++) {
         const paot_aref *a = &f->arefs.v[i];
         if (a->kind == AR_IVAR) {
@@ -438,7 +446,7 @@ static void function(out *o, int32_t index)
             pf(o, "    /* %s */\n    const int32_t n%d = c->iv[%d].b.len;\n", a->name, i, a->index);
         } else if (a->kind == AR_CONST) {
             const paot_karray *k = &o->u->karrays.v[a->index];
-            pf(o, "    const %s *const a%d = k%d;    /* %s */\n", ctype(elem_type(k->type)), i, a->index, a->name);
+            pf(o, "    const %s *const a%d = k%d;    /* %s */\n", ctype(paot_elem_type(k->type)), i, a->index, a->name);
             pf(o, "    const int32_t n%d = %d;\n", i, k->n);
         }
         pf(o, "    (void)a%d; (void)n%d;\n", i, i);
@@ -458,7 +466,7 @@ static void function(out *o, int32_t index)
     s(o, "}\n\nstatic int32_t e_");
     func_name(o, index);
     s(o, "(paot_ctx *c, const paot_slot *p)\n{\n    (void)p;\n");
-    if (f->ret != PAOT_VOID) pf(o, "    %s r = 0;\n", ctype(f->ret));
+    if (f->ret != PAOT_VOID) pf(o, "    %s r = 0;\n", ctype(ret_type(f)));
     s(o, "    int32_t e = ");
     func_name(o, index);
     s(o, "(c");
@@ -477,7 +485,7 @@ static void function(out *o, int32_t index)
 static void constant_array(out *o, int32_t i)
 {
     const paot_karray *k = &o->u->karrays.v[i];
-    int t = elem_type(k->type);
+    int t = paot_elem_type(k->type);
     pf(o, "\nstatic const %s k%d[%d] = {    /* %s */", ctype(t), i, k->n, k->name);
     for (int32_t j = 0; j < k->n; j++) {
         s(o, j % 8 ? " " : "\n    ");

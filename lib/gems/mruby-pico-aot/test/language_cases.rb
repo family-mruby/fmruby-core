@@ -69,6 +69,12 @@ class LanguageCases
     no "an integer in &&", "an integer is used as a condition", "(int32) -> bool", "x", "x && true\n"
     no "a float as a condition", "a float is used as a condition", "(float32) -> int32", "x", "return 1 if x\n2\n"
     same "void gives nil", "(int32) -> void", "x", [1], "x + 1\n"
+    same "Array[bool]", "(Array[bool], int32) -> bool", "a, x", [[true, false, true], 5], "a[1] = !a[0] || x > 4\na[2] = a[1] && x > 7\na[0] = a[-1] == a[2]\nb = a[1]\nb && a[0]\n"
+    err "nil in an Array[bool]", ["TypeError", 1, 1, "a[1] is not true or false"], "(Array[bool]) -> bool", "a", [[true, nil]], "a[1]\n"
+    err "an Integer in an Array[bool]", ["TypeError", 1, 0], "(Array[bool]) -> bool", "a", [[1]], "a[0]\n"
+    err "outside an Array[bool]", ["IndexError", 1, 1], "(Array[bool]) -> void", "a", [[true]], "a[1] = false\n"
+    no "an integer put into an Array[bool]", "is bool, not an integer", "(Array[bool]) -> void", "a", "a[0] = 1\n"
+    no "+ on an Array[bool]", "a bool + an integer", "(Array[bool]) -> void", "a", "a[0] += 1\n"
     same "Array[int64]", "(Array[int64]) -> int64", "a", [[2**40, 1]], "a[1] = a[0] * 2\na[1]\n"
     same "Array[float32], exact values", "(Array[float32]) -> float32", "a", [[0.5, 1.25]], "a[0] = a[1] * 2.0\na[0]\n"
     same "String bytes", "(String) -> int32", "s", ["ab\xff".b], "s.setbyte(0, s.getbyte(2))\ns.setbyte(-1, 300)\ns.bytesize + s.getbyte(-2)\n"
@@ -233,7 +239,26 @@ class LanguageCases
     no "a float index", "an index must be an integer", "(Array[int32]) -> int32", "a", "a[1.0]\n"
     no "a String's []", "String#[] is not supported", "(String) -> void", "s", "s[0]\n"
     no "a String made here", "a String cannot be made here", "() -> void", "", "s = \"a\"\n"
-    no "an array returned", "cannot be returned", "(Array[int32]) -> Array[int32]", "a", "a\n"
+    ds = "  # @rbs @d: Array[int32]\n  # @rbs @s: String\n  # @rbs @n: int32\n"
+    same "a parameter returned", "(int32, Array[int32]) -> Array[int32]", "x, a", [3, [1]], "a[0] = x\na\n"
+    same "a String returned", "(String, String) -> String", "s, t", ["ab", "cd"], "return t if s.getbyte(0) == 97\ns\n"
+    same "an array of the object returned", "() -> Array[int32]", "", [], "@n += 1\n@d\n", pre: ds, iv: { "@n" => 1, "@d" => [4], "@s" => "x" }
+    same "one array or the other", "(Array[int32], bool) -> Array[int32]", "a, b", [[1], false], "b ? 1 : 2\nif b\n  a\nelse\n  @d\nend\n", pre: ds, iv: { "@n" => 1, "@d" => [4], "@s" => "x" }
+    same "an array returned to a native method", "(Array[int32]) -> Array[int32]", "a", [[1, 2]], "b = g(a)\nb[0] += b[1]\nh(a)[0] += 5\nh(b)\n",
+         pre: ds + "  # @native\n  #: (Array[int32]) -> Array[int32]\n  def g(q)\n    q[1] += 1\n    q\n  end\n  # @native\n  #: (Array[int32]) -> Array[int32]\n  def h(q)\n    @n = q[0]\n    @d\n  end\n", iv: { "@n" => 1, "@d" => [4], "@s" => "x" }
+    same "a method that returns one of two, as a statement", "(Array[int32]) -> int32", "a", [[1, 2]], "g(a)\na[0]\n",
+         pre: ds + "  # @native\n  #: (Array[int32]) -> Array[int32]\n  def g(q)\n    return @d if q[0] > 5\n    q[0] += 1\n    q\n  end\n", iv: { "@n" => 1, "@d" => [4], "@s" => "x" }
+    no "its value in a native method", "this has no value", "(Array[int32]) -> int32", "a", "b = g(a)\nb[0]\n",
+       pre: ds + "  # @native\n  #: (Array[int32]) -> Array[int32]\n  def g(q)\n    return @d if q[0] > 5\n    q\n  end\n"
+    no "another kind of array returned", "returns Array[int32], and this is Array[int64]", "(Array[int64]) -> Array[int32]", "a", "a\n"
+    no "a number returned for an array", "is not one of its arrays or Strings", "(Array[int32]) -> Array[int32]", "a", "a[0]\n"
+    no "a constant array returned", "only a parameter or an instance variable can be returned", "() -> Array[int32]", "", "K\n", pre: "  K = [1, 2]\n"
+    no "an array made and returned", "an array cannot be made here", "() -> Array[int32]", "", "[1]\n"
+    same "nil at the end of void", "(Array[int32]) -> void", "a", [[1]], "a[0] = 2\nnil\n"
+    same "nil at the end of the branches of void", "(Array[int32], int32) -> void", "a, x", [[1], 1], "if x > 0\n  a[0] = 2\n  nil\nelsif x < -5\n  nil\nelse\n  a[0] = 3\nend\n"
+    same "return nil in void", "(Array[int32], int32) -> void", "a, x", [[1], 1], "return nil if x == 1\na[0] = 2\nnil\n"
+    no "nil in the middle of void", "nil is not supported", "(int32) -> void", "x", "nil\nx + 1\n"
+    no "nil where a value is returned", "nil is not supported", "(int32) -> int32", "x", "return nil if x > 0\nx\n"
     two = "  # @native\n  #: (int32, float32, Array[int32]) -> int32\n  def g(x, f, a)\n    a[0] = x\n    (f * x).to_i\n  end\n"
     same "a method of the class", "(Array[int32]) -> int32", "a", [[1, 2]], "g(a[1] + 1, 1.5, a) + a[0]\n", pre: two
     same "arguments are read in order", "(int32, Array[int32]) -> int32", "x, a", [2, [0]], "g(x, 2.0, a) + g(x, (x = 7).to_f, a) * 100\n", pre: two
@@ -254,7 +279,7 @@ class LanguageCases
     same "the last expression is the result", "(int32) -> int32", "a", [4], "a + 1\na + 2\n"
     same "an integer and a float make a float", "(int32, float32) -> float32", "a, b", [3, 0.5], "a * b + 1 - a / 2.0\n"
     gives "int64 to float32 is rounded once", "f1p60", "(int64) -> float32", "a", [2**60 + 1], "a.to_f\n"
-    [["nil", "nil is not supported"], ["self", "self is not supported"], [":a", "a Symbol is not supported"],
+    [["b = nil", "nil is not supported"], ["self", "self is not supported"], [":a", "a Symbol is not supported"],
      ["{}", "a Hash is not supported"], ["(1..2)", "a Range is not supported"], ["$a", "a global variable"],
      ["yield", "yield is not supported"], ["case 1 when 1 then 2 end", "case is not supported"],
      ["for i in 1..2 do end", "for is not supported"], ["begin; 1; rescue; 2; end", "begin, rescue"],

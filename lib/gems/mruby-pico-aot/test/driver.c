@@ -33,7 +33,7 @@ static obj objs[MAX];
 static value args[MAX], ivs[MAX];
 static char ivname[MAX][64];
 static int nobj, narg, niv, self_frozen;
-static volatile int32_t stop;
+static volatile uint8_t stop;
 
 static void raise_stop(int sig)
 {
@@ -170,7 +170,9 @@ static void run(const char *id, const char *cls, const char *name)
             paot_val r;
             paot_store(&r, &c.ret, (paot_type)m->ret);
             printf("ok ");
-            show(&r);
+            if (m->ret >= PAOT_AI32 && m->ret != PAOT_VOID)
+                printf("o%d", c.ret.i >= 0 ? args[c.ret.i].obj : ivs[from[-1 - c.ret.i]].obj);
+            else show(&r);
             for (int i = 0; i < k->nivars; i++)
                 if (from[i] >= 0 && k->ivars[i].type < PAOT_AI32 && (m->ivar_use[i] & PAOT_V_WRITE) &&
                     !paot_slot_same(&old[i], &slots[i], (paot_type)k->ivars[i].type))

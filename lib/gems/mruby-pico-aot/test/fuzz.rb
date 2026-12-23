@@ -15,7 +15,7 @@ class Fuzz
   FLOATS = [0.0, 1.0, -1.0, 0.5, 0.1, -2.75, 3.25, 100.0, 1.0e10, 1.0e-3, 2147483648.0, 16777217.0, 3.0e38, 1.0e-40].freeze
   CMP = %w[== != < <= > >=].freeze
   IVARS = { "@i" => :i32, "@u" => :u32, "@w" => :i64, "@f" => :f32, "@b" => :bool }.freeze
-  ARRAYS = { "@a" => :i32, "@l" => :i64, "@g" => :f32 }.freeze
+  ARRAYS = { "@a" => :i32, "@l" => :i64, "@g" => :f32, "@t" => :bool }.freeze
   NAMES = { i32: "int32", u32: "uint32", i64: "int64", f32: "float32", bool: "bool" }.freeze
   Method = Struct.new(:cls, :floats, :params, :void, keyword_init: true)
   attr_reader :native, :model, :methods
@@ -156,7 +156,10 @@ class Fuzz
       a, x = flt(d - 1)
       b, y = chance(0.4) ? int(d - 1) : flt(d - 1)
       ["(#{a} #{op} #{b})", "(#{x} #{op} T.f(#{y}))"]
-    when 5 then %w[@b @b]
+    when 5
+      i = @r.rand(-4..3)
+      l = line
+      chance(0.5) ? %w[@b @b] : ["@t[#{i}]", "T.rd(:bool, @t, #{i}, #{l})"]
     when 6 then [v = pick(vars(:bool) + ["@b"]), v]
     when 7, 8
       op = pick(%w[&& ||])
@@ -207,8 +210,12 @@ class Fuzz
       a, x = int(2)
       return out("#{ind}@s.setbyte(#{i}, #{a})", "#{ind}T.wr(:i32, @s, #{y}, #{x}, #{l})")
     end
-    v = pick(@float_ok ? %w[@a @l @g] : %w[@a @l])
+    v = pick(@float_ok ? %w[@a @l @g @t] : %w[@a @l @t])
     t = ARRAYS[v]
+    if t == :bool
+      a, x = cond(1)
+      return out("#{ind}@t[#{i}] = #{a}", "#{ind}T.wr(:bool, @t, #{y}, #{x}, #{l})")
+    end
     a, x = t == :f32 && chance(0.7) ? flt(2) : int(2)
     if chance(0.4)
       op = pick(%w[+ - *])

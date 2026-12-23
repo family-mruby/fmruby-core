@@ -91,7 +91,7 @@ class FftCoreQ15
       samples[i] = v
       i += 1
     end
-    # CHANGED: the nil that was here is gone
+    nil
   end
 
   # One transform of the loaded samples, in place. Integers only.
@@ -146,7 +146,7 @@ class FftCoreQ15
       end
       len = len << 1
     end
-    # CHANGED: the nil that was here is gone
+    nil
   end
 
   # Run the transform `iters` times, the repetition inside the measured region
@@ -159,7 +159,7 @@ class FftCoreQ15
       forward
       i += 1
     end
-    # CHANGED: the nil that was here is gone
+    nil
   end
 
   # Integer square root, Newton's method. Only ever called on the magnitudes,

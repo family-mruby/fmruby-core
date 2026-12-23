@@ -1,0 +1,132 @@
+#!/usr/bin/env ruby
+# Compiles the marked methods of a .rb to machine code: x.app.rb -> x.paot
+#
+#   paotblob in.rb [-o out.paot] [--cpu p4|host] [--keep DIR]
+#
+# p4 needs the ESP-IDF toolchain: riscv32-esp-elf-gcc on PATH, or else docker
+# and PAOT_IMAGE, an image that has it behind $IDF_PATH/export.sh.
+# host is x86-64, for the tests; there Float#% is not available.
+# --keep leaves the C, the linked code and its listing in DIR.
+#
+# Exit status: 0; 1 when some marked methods were refused (they stay Ruby, the
+# rest is written); 2 when nothing was written.
+require "tmpdir"
+require_relative "build"
+
+module PaotBlob
+  # Linked twice, at these addresses. Both are whole pages, as the loader's
+  # is: a "lui" (libgcc and newlib are compiled with it) then takes the
+  # difference as a pointer does, and its other half stays as it is. The
+  # lowest halfword differs too, which tells where a word begins.
+  BASES = [0x40000000, 0x60001000].freeze
+  DELTA = BASES[1] - BASES[0]
+  COMMON = "-std=gnu11 -O2 -ffp-contract=off -fno-math-errno -fno-jump-tables -ffreestanding -fno-common " \
+           "-fno-asynchronous-unwind-tables -fno-stack-protector -ffunction-sections -fdata-sections -Wall -Wextra -Werror".freeze
+  CPUS = {
+    "p4" => { id: 1, ptr: 4, tool: "riscv32-esp-elf-",
+              cc: "-march=rv32imafc_zicsr_zifencei -mabi=ilp32f -mcmodel=medany",
+              # fmodf without errno, which would be a variable
+              ld: "-Wl,--defsym=fmodf=__ieee754_fmodf", libs: "-lm -lc -lgcc" },
+    "host" => { id: 2, ptr: 8, tool: "", cc: "-fpie -mno-red-zone", ld: "-no-pie", libs: "" }
+  }.freeze
+  IMAGE = ENV["PAOT_IMAGE"]
+  GEM = PaotBuild::GEM
+
+  module_function
+
+  def fail!(text)
+    warn "paotblob: #{text}"
+    exit 2
+  end
+
+  def fnv(s) = s.each_byte.inject(14695981039346656037) { |h, b| ((h ^ b) * 1099511628211) & 0xffffffffffffffff }
+
+  def abi = File.read("#{GEM}/include/paot_rt.h")[/^#define PAOT_ABI (\d+)/, 1].to_i
+
+  def build(cpu, dir)
+    t = cpu[:tool]
+    script = +"set -e\n#{t}gcc #{COMMON} #{cpu[:cc]} -I. -c unit.c -o unit.o\n"
+    BASES.each_with_index do |base, i|
+      script << "#{t}gcc #{cpu[:cc]} -nostdlib -static #{cpu[:ld]} -Wl,--defsym=PAOT_BASE=#{base} -Wl,--build-id=none -Wl,--gc-sections " \
+                "-Wl,-e,paot_unit -Wl,-T,blob.ld unit.o #{cpu[:libs]} -o #{i}.elf\n#{t}objcopy -O binary -j .image #{i}.elf #{i}.bin\n"
+    end
+    script << "#{t}nm 0.elf > nm.txt\n#{t}objdump -d 0.elf > unit.lst\n"
+    File.write("#{dir}/build.sh", script)
+    if t.empty? || system("command -v #{t}gcc > /dev/null")
+      out, st = Open3.capture2e("sh", "build.sh", chdir: dir)
+    else
+      fail! "no #{t}gcc on PATH, and no PAOT_IMAGE to run it in" unless IMAGE
+      out, st = Open3.capture2e("docker", "run", "--rm", "-u", "#{Process.uid}:#{Process.gid}", "-e", "HOME=/tmp",
+                                "-v", "#{dir}:/work", "-w", "/work", "--entrypoint", "bash", IMAGE, "-c",
+                                ". $IDF_PATH/export.sh > /dev/null 2>&1; sh build.sh")
+    end
+    fail! "the machine code could not be made:\n#{out}" unless st.success?
+  end
+
+  # Offsets of what moved with the base: pointers, and on the P4 lui
+  def relocs(a, b, ptr)
+    fail! "the two links differ in size" unless a.bytesize == b.bytesize && a.bytesize % ptr == 0
+    form = ptr == 4 ? "V" : "Q<"
+    inside = BASES[0]..(BASES[0] + a.bytesize)
+    list = []
+    i = 0
+    while i < a.bytesize
+      if a[i, 2] == b[i, 2]
+        i += 2
+        next
+      end
+      x = a[i, ptr].unpack1(form)
+      y = b[i, ptr].unpack1(form)
+      # the page of an address, or the next one (its low half is signed)
+      lui = ptr == 4 && x & 0x7f == 0x37 && (x & 0xfffff000).between?(BASES[0], BASES[0] + a.bytesize + 0x1000)
+      ok = y && y - x == DELTA && (lui || (i % ptr == 0 && inside.cover?(x)))
+      fail! format("an address of a kind that is not known at %#x", i) unless ok
+      list << i
+      i += ptr
+    end
+    list
+  end
+
+  def make(source, cpu, dir, input)
+    FileUtils.cp(["#{GEM}/include/paot_rt.h", "#{GEM}/tools/blob.ld"], dir)
+    notes, st = Open3.capture2e(PaotBuild.paotc, input, "-o", "#{dir}/unit.c")
+    warn notes unless notes.empty?
+    exit 2 unless [0, 1].include?(st.exitstatus)
+    build(cpu, dir)
+    image, other = [0, 1].map { |i| File.binread("#{dir}/#{i}.bin") }
+    list = relocs(image, other, cpu[:ptr])
+    list.each { |at| image[at, cpu[:ptr]] = [image[at, cpu[:ptr]].unpack1(cpu[:ptr] == 4 ? "V" : "Q<") - BASES[0]].pack(cpu[:ptr] == 4 ? "V" : "Q<") }
+    unit = File.read("#{dir}/nm.txt")[/^(\h+) \w paot_unit$/, 1] or fail! "no paot_unit"
+    body = list.pack("V*") + image
+    head = ["PAOT", abi, cpu[:id], fnv(source), source.bytesize, fnv(body) & 0xffffffff,
+            list.size, image.bytesize, unit.hex - BASES[0], 0].pack("a4vvQ<VVVVVV")
+    [head + body, st.exitstatus]
+  end
+
+  def main(argv)
+    input = out = keep = nil
+    cpu = "p4"
+    while (a = argv.shift)
+      case a
+      when "-o" then out = argv.shift
+      when "--cpu" then cpu = argv.shift
+      when "--keep" then keep = argv.shift
+      when /\A-/ then fail! "unknown option #{a}"
+      else input = a
+      end
+    end
+    fail! "usage: paotblob in.rb [-o out.paot] [--cpu p4|host] [--keep DIR]" unless input && CPUS[cpu]
+    fail! "cannot read #{input}" unless File.file?(input)
+    out ||= input.sub(/(\.app)?\.rb\z/, "") + ".paot"
+    source = File.binread(input)
+    work = lambda do |dir|
+      blob, status = make(source, CPUS[cpu], File.expand_path(dir), input)
+      File.binwrite(out, blob)
+      puts "#{out}: #{blob.bytesize} bytes"
+      status
+    end
+    keep ? (FileUtils.mkdir_p(keep); exit work.call(keep)) : exit(Dir.mktmpdir("paotblob", &work))
+  end
+end
+
+PaotBlob.main(ARGV.dup)
