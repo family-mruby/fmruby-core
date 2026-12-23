@@ -82,14 +82,15 @@ namespace :pico_aot do
   task :test => "core_ext:test" do
     sh({ "PAOT_BUILD" => "#{ROOT_DIR}/tmp/pico_aot/build",
          "PAOT_MRUBY" => "#{ROOT_DIR}/tmp/core_ext/build/bin/mruby",
-         "PAOT_MRUBY_SRC" => "#{ROOT_DIR}/tmp/core_ext/src" },
+         "PAOT_MRUBY_SRC" => "#{ROOT_DIR}/tmp/core_ext/src",
+         "PAOT_IMAGE" => IMAGE },    # for the P4's machine code; skipped without qemu-riscv32-static
        "ruby lib/gems/mruby-pico-aot/test/run.rb")
   end
 
-  desc "Machine code for the P4 from an app's marked methods: RB=x.app.rb [OUT=x.paot]"
+  desc "Machine code for the P4 from an app's marked methods: RB=x.app.rb [OUT=x.paot] [OWN=1: without gcc]"
   task :blob do
     sh({ "PAOT_BUILD" => "#{ROOT_DIR}/tmp/pico_aot/build", "PAOT_IMAGE" => IMAGE },
-       "ruby", "lib/gems/mruby-pico-aot/tools/paotblob", ENV.fetch("RB"), *(ENV["OUT"] ? ["-o", ENV["OUT"]] : []))
+       "ruby", "lib/gems/mruby-pico-aot/tools/paotblob", ENV.fetch("RB"), *("--own" if ENV["OWN"]), *(ENV["OUT"] ? ["-o", ENV["OUT"]] : []))
   end
 
   desc "Generated FFT against the one written by hand for the M0 probe (gcc)"

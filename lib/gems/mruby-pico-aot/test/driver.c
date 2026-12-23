@@ -18,7 +18,16 @@
 
 #include "paot_rt.h"
 
+#ifdef PAOT_DRIVER_IMAGE         /* machine code from a file: test/rv32_run.c */
+extern const paot_unit_desc *paot_image(const char *path);
+extern int32_t paot_enter(paot_entry f, paot_ctx *c, const paot_slot *args);
+static const paot_unit_desc *image;
+#define paot_unit (*image)
+#define ENTER(f, c, a) paot_enter(f, c, a)
+#else
 extern const paot_unit_desc paot_unit;
+#define ENTER(f, c, a) (f)(c, a)
+#endif
 
 typedef struct {
     int is_str, frozen, len;
@@ -165,7 +174,7 @@ static void run(const char *id, const char *cls, const char *name)
         memset(&c, 0, sizeof c);
         c.stop = &stop;
         c.iv = slots;
-        int32_t e = m->entry(&c, a);
+        int32_t e = ENTER(m->entry, &c, a);
         if (e == PAOT_DONE) {
             paot_val r;
             paot_store(&r, &c.ret, (paot_type)m->ret);
@@ -199,6 +208,10 @@ int main(int argc, char **argv)
 {
     FILE *f = argc > 1 ? fopen(argv[1], "r") : NULL;
     if (!f) return 2;
+#ifdef PAOT_DRIVER_IMAGE
+    image = argc > 2 ? paot_image(argv[2]) : NULL;
+    if (!image) return 3;
+#endif
     static char line[1 << 20];
     static char id[64], cls[128], name[128];
     signal(SIGALRM, raise_stop);

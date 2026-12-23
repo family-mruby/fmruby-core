@@ -75,6 +75,7 @@ def subjects
   end
   c = Harness.run_c("subjects", cases)
   c2 = Harness.run_c("subjects", cases, ["-O2"])
+  Rv32.compare("subjects", cases, c)
   ruby = Harness.engines.to_h { |en| [en, Harness.run_ruby("subjects", source, cases, en)] }
   cases.each do |k|
     got = c[k.id]

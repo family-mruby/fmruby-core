@@ -1,12 +1,15 @@
 #!/usr/bin/env ruby
 # Compiles the marked methods of a .rb to machine code: x.app.rb -> x.paot
 #
-#   paotblob in.rb [-o out.paot] [--cpu p4|host] [--keep DIR]
+#   paotblob in.rb [-o out.paot] [--cpu p4|host] [--own] [--keep DIR]
 #
 # p4 needs the ESP-IDF toolchain: riscv32-esp-elf-gcc on PATH, or else docker
 # and PAOT_IMAGE, an image that has it behind $IDF_PATH/export.sh.
 # host is x86-64, for the tests; there Float#% is not available.
-# --keep leaves the C, the linked code and its listing in DIR.
+# --own has paotc itself write the P4's machine code: no toolchain is needed.
+# So far for methods of integers; the others are refused.
+# --keep leaves the C, the linked code and its listing in DIR (with --own only
+# the image).
 #
 # Exit status: 0; 1 when some marked methods were refused (they stay Ruby, the
 # rest is written); 2 when nothing was written.
@@ -87,6 +90,22 @@ module PaotBlob
     list
   end
 
+  # header + relocations + image. unit: the offset of the paot_unit_desc
+  def pack(cpu, source, relocs, image, unit)
+    body = relocs + image
+    ["PAOT", abi, cpu[:id], fnv(source), source.bytesize, fnv(body) & 0xffffffff,
+     relocs.bytesize / 4, image.bytesize, unit, 0].pack("a4vvQ<VVVVVV") + body
+  end
+
+  def make_own(source, cpu, dir, input)
+    notes, st = Open3.capture2e(PaotBuild.paotc, input, "--rv32", "-o", "#{dir}/unit.img")
+    warn notes unless notes.empty?
+    exit 2 unless [0, 1].include?(st.exitstatus)
+    data = File.binread("#{dir}/unit.img")
+    n, size, unit = data.unpack("V3")
+    [pack(cpu, source, data[12, 4 * n], data[12 + 4 * n, size], unit), st.exitstatus]
+  end
+
   def make(source, cpu, dir, input)
     FileUtils.cp(["#{GEM}/include/paot_rt.h", "#{GEM}/tools/blob.ld"], dir)
     notes, st = Open3.capture2e(PaotBuild.paotc, input, "-o", "#{dir}/unit.c")
@@ -97,30 +116,28 @@ module PaotBlob
     list = relocs(image, other, cpu[:ptr])
     list.each { |at| image[at, cpu[:ptr]] = [image[at, cpu[:ptr]].unpack1(cpu[:ptr] == 4 ? "V" : "Q<") - BASES[0]].pack(cpu[:ptr] == 4 ? "V" : "Q<") }
     unit = File.read("#{dir}/nm.txt")[/^(\h+) \w paot_unit$/, 1] or fail! "no paot_unit"
-    body = list.pack("V*") + image
-    head = ["PAOT", abi, cpu[:id], fnv(source), source.bytesize, fnv(body) & 0xffffffff,
-            list.size, image.bytesize, unit.hex - BASES[0], 0].pack("a4vvQ<VVVVVV")
-    [head + body, st.exitstatus]
+    [pack(cpu, source, list.pack("V*"), image, unit.hex - BASES[0]), st.exitstatus]
   end
 
   def main(argv)
-    input = out = keep = nil
+    input = out = keep = own = nil
     cpu = "p4"
     while (a = argv.shift)
       case a
       when "-o" then out = argv.shift
       when "--cpu" then cpu = argv.shift
+      when "--own" then own = true
       when "--keep" then keep = argv.shift
       when /\A-/ then fail! "unknown option #{a}"
       else input = a
       end
     end
-    fail! "usage: paotblob in.rb [-o out.paot] [--cpu p4|host] [--keep DIR]" unless input && CPUS[cpu]
+    fail! "usage: paotblob in.rb [-o out.paot] [--cpu p4|host] [--own] [--keep DIR]" unless input && CPUS[cpu] && !(own && cpu != "p4")
     fail! "cannot read #{input}" unless File.file?(input)
     out ||= input.sub(/(\.app)?\.rb\z/, "") + ".paot"
     source = File.binread(input)
     work = lambda do |dir|
-      blob, status = make(source, CPUS[cpu], File.expand_path(dir), input)
+      blob, status = send(own ? :make_own : :make, source, CPUS[cpu], File.expand_path(dir), input)
       File.binwrite(out, blob)
       puts "#{out}: #{blob.bytesize} bytes"
       status

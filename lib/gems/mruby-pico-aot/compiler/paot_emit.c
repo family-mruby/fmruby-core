@@ -431,6 +431,7 @@ static void instruction(out *o, const paot_ins *i)
         }
         s(o, "    return PAOT_DONE;\n");
         break;
+    case IR_NOP: case IR_IDX: case IR_BCT: case IR_BCF: break;     /* not in what it is given */
     }
 }
 

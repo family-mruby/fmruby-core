@@ -35,7 +35,11 @@ typedef enum {
     PAOT_C_NOMEM                 /* *out is NULL */
 } paot_status;
 
-enum { PAOT_NO_OPT = 1 };        /* flags: leave every check where it is written */
+enum {
+    PAOT_NO_OPT = 1,             /* paot_compile: leave every check where it is written */
+    PAOT_FEW_REGS = 2,           /* for tests of a machine code backend: three registers, */
+    PAOT_FAR = 4                 /* and branches that take the form for long distances */
+};
 
 paot_status paot_compile(const paot_alloc *a, const uint8_t *src, size_t len, unsigned flags, paot_unit **out);
 
@@ -50,6 +54,15 @@ typedef void (*paot_write)(void *ud, const char *p, size_t n);
 void paot_emit_c(const paot_unit *u, const char *symbol, paot_write w, void *ud);
 /* The IR as text, for people working on a backend */
 void paot_emit_ir(const paot_unit *u, paot_write w, void *ud);
+
+/* Machine code for the RV32IMF of the ESP32-P4, without another compiler: what
+ * follows the head of a compiled file (paot_bind.h), in front of it nrelocs,
+ * image_size and unit. Methods it cannot make are refused with a note like the
+ * others and are not in it. Changes the unit: call paot_emit_c first. */
+paot_status paot_emit_rv32(paot_unit *u, unsigned flags, paot_write w, void *ud);
+/* The k-th compiled method and what paot_emit_rv32 made of it: bytes of code,
+ * and of stack with the methods it calls. NULL when it was refused */
+const char *paot_unit_method(const paot_unit *u, int32_t k, int32_t *code, int32_t *stack);
 
 void paot_unit_free(paot_unit *u);
 

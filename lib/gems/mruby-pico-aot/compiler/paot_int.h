@@ -96,6 +96,7 @@ int32_t paot_last_line(paot_comp *c, const pm_node_t *n);
 
 _Noreturn void paot_refuse(paot_comp *c, int32_t line, const char *why);
 void paot_add_note(paot_comp *c, int32_t line, const char *method, const char *text);
+void paot_sort_notes(paot_unit *u);
 
 /* A type's name: its paot_type, or -1. "Float" is -1. */
 int paot_parse_type(const char *s, size_t n);

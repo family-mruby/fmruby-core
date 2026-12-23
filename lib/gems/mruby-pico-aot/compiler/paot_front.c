@@ -408,7 +408,7 @@ static void compile_methods(paot_comp *c)
 }
 
 /* Notes in the order of the file (few of them) */
-static void sort_notes(paot_unit *u)
+void paot_sort_notes(paot_unit *u)
 {
     for (int32_t i = 1; i < u->notes.n; i++) {
         paot_note t = u->notes.v[i];
@@ -451,7 +451,7 @@ static paot_status run(paot_comp *c, pm_parser_t *parser)
             paot_add_note(c, e->line, NULL,
                           "\"# @native\" and its \"#:\" line must be right above a def in a class body");
     }
-    sort_notes(c->u);
+    paot_sort_notes(c->u);
     used_karrays(c->u);
     return PAOT_C_OK;
 }

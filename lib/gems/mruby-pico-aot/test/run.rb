@@ -2,16 +2,18 @@
 # The tests of mruby-pico-aot. Needs gcc, CRuby and a Prism checkout; nothing
 # else of the tree around it.
 #
-#   ruby test/run.rb [language] [subjects] [binding] [fuzz] [layout] [speed]
+#   ruby test/run.rb [rv32] [language] [subjects] [binding] [fuzz] [layout] [speed]
 #
 #   PAOT_MRUBY      a host mruby (MRB_INT64) to compare with as well
 #   PAOT_MRUBY_SRC  its source tree, for the check of the value's layout
+#   PAOT_IMAGE      docker image with the P4's toolchain, for the machine code
+#                   (test/rv32.rb), which qemu-riscv32-static runs
 #   PAOT_BUILD, PAOT_PRISM, CC   see tools/build.rb
 #
 # Without arguments: everything but speed.
 require_relative "harness"
 require_relative "language_cases"
-Dir["#{__dir__}/{layout,subjects,fuzz,binding,speed}.rb"].each { |f| require f }
+Dir["#{__dir__}/{layout,subjects,fuzz,binding,speed,rv32}.rb"].each { |f| require f }
 
 $failed = 0
 def check(ok, title, detail = nil)
@@ -34,6 +36,7 @@ def language
   Harness.compile("language", t.source, opt: false)
   plain = Harness.run_c("language.plain", cases)
   cases.each { |k| check(plain[k.id] == c[k.id], "case #{k.id} without the optimization", "with:    #{c[k.id]}\nwithout: #{plain[k.id]}") }
+  Rv32.compare("language", cases, c)
   same = run.select { |e| e.kind == :same }
   text = same.map(&:source).join
   ruby = Harness.engines.to_h { |en| [en, Harness.run_ruby("language", text, cases.select { |k| same.any? { |e| e.id.to_s == k.id } }, en)] }
@@ -90,10 +93,11 @@ def files
         "one refused method does not stop the others", o)
 end
 
-what = ARGV.empty? ? %w[layout language subjects binding fuzz] : ARGV
+what = ARGV.empty? ? %w[layout rv32 language subjects binding fuzz] : ARGV
 start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 puts "pico_aot: no PAOT_MRUBY, comparing with CRuby only" unless Harness::MRUBY
 PaotBuild.paotc
 what.each { |w| send(w) }
+Rv32.report
 puts "pico_aot: #{$failed == 0 ? "ok" : "#{$failed} FAILED"} (#{(Process.clock_gettime(Process::CLOCK_MONOTONIC) - start).round(1)} s)"
 exit($failed == 0 ? 0 : 1)

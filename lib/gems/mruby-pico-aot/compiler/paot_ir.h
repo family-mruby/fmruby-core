@@ -62,12 +62,19 @@ typedef enum {
     IR_JMP,     /* to label x */
     IR_BRT, IR_BRF,                  /* to label x when a is true / false. COLD: seldom */
     IR_POLL,    /* return PAOT_STOPPED when *ctx->stop */
-    IR_RET      /* write the ivars this function wrote to their slots; return PAOT_DONE.
+    IR_RET,     /* write the ivars this function wrote to their slots; return PAOT_DONE.
                    HASV: a is the result, of the function's type; an
                    array or a String as paot_slot says, and x is its array number */
+    /* Made by paot_share.c, for the backends that write machine code */
+    IR_NOP,
+    IR_IDX,     /* the check of an index: 0 <= a < b, a at w and b the length of array x.
+                   d (or -1 with NN) = a, or a + b when a is negative. fails site INDEX */
+    IR_BCT, IR_BCF                   /* to label x when a cc b (at w) is true / false. COLD */
 } paot_op;
 
-enum { IR_NN = 1, IR_INB = 2, IR_HASV = 4, IR_COLD = 8, IR_SUM = 16, IR_ELEM = 32 };     /* flags */
+/* flags. AT, of LD and ST: a is an address, off is added to it. An element that
+ * is not right is reported as index b + voff (LD; a constant 0 when none is) */
+enum { IR_NN = 1, IR_INB = 2, IR_HASV = 4, IR_COLD = 8, IR_SUM = 16, IR_ELEM = 32, IR_AT = 64 };
 typedef enum { CC_EQ, CC_NE, CC_LT, CC_LE, CC_GT, CC_GE } paot_cc;
 
 typedef uint32_t paot_opnd;
@@ -79,6 +86,7 @@ typedef struct {
     paot_opnd a, b;
     int32_t x;
     int32_t site;
+    int16_t off, voff;
 } paot_ins;
 
 typedef struct {
@@ -150,6 +158,10 @@ typedef struct {
     PAOT_VEC(paot_aref) arefs;
     PAOT_VEC(paot_shadow) shadows;
     PAOT_VEC(paot_opnd) args;
+    /* what a machine code backend tells about it */
+    int32_t code_at, code_size;  /* in the image */
+    int32_t frame, stack;        /* bytes; stack: with the methods it calls */
+    uint8_t refused;             /* by that backend */
 } paot_func;
 
 typedef struct {

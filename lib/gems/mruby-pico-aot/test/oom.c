@@ -40,12 +40,15 @@ int main(int argc, char **argv)
         paot_unit *u;
         paot_status s = paot_compile(&a, src, len, 0, &u);
         size_t bytes = 0;
-        if (s == PAOT_C_OK) paot_emit_c(u, "x", drop, &bytes);
+        if (s == PAOT_C_OK) {
+            paot_emit_c(u, "x", drop, &bytes);
+            s = paot_emit_rv32(u, 0, drop, &bytes);
+        }
         else if (u) return 3;
         paot_unit_free(u);
         if (o.now) return 4;
         if (s == PAOT_C_OK) {
-            printf("compiling %s takes %zu KB in %ld blocks, besides Prism\n", "fft_q15.rb", o.peak / 1024, o.calls);
+            printf("compiling %s takes %zu KB in %ld blocks, besides Prism; code for both backends with it\n", "fft_q15.rb", o.peak / 1024, o.calls);
             return 0;
         }
     }
