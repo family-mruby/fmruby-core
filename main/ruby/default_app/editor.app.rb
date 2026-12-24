@@ -534,7 +534,7 @@ class EditorApp < FmrbApp
         # Not the answer to File > Open: a file handed over from outside (the
         # kernel when it started this editor for a file, the shell's edit).
         # Opened like open_file, after any dialog that is up.
-        remote_open(msg["path"].to_s)
+        remote_open(msg["path"].to_s, remote_int(msg, "line", 0))
       else
         # Opened beside the others (editor/docs.rb), or switched to.
         docs_open_path(msg["path"])
@@ -547,7 +547,7 @@ class EditorApp < FmrbApp
       @pending_file_op = nil
     elsif cmd == "open_file"
       # The kernel, when the editor was asked for while this one runs.
-      remote_open(msg["path"].to_s)
+      remote_open(msg["path"].to_s, remote_int(msg, "line", 0))
     elsif cmd == "ai_read"
       ai_read(msg)
     elsif cmd == "ai_replace"

@@ -818,7 +818,10 @@ class KeysDesktopApp < FmrbApp
     elsif cmd == "show_error"
       @starting_name = nil
       err = FmrbApp.last_error
-      open_error_dialog(err[:name] || "Unknown", err[:error] || "Unknown error") if err
+      if err
+        open_error_dialog(err[:name] || "Unknown", err[:error] || "Unknown error",
+                          err[:path] || "", err[:line] || 0)
+      end
     elsif cmd == "spawn_failed"
       open_error_dialog(msg["app"] || "Unknown", spawn_failed_text(msg))
     elsif cmd == "apps_changed"
@@ -878,7 +881,7 @@ class KeysDesktopApp < FmrbApp
     character = ev[:character] || 0
 
     if @error_dlg_open
-      close_error_dialog
+      close_error_dialog unless edlg_key?(scancode)
       return
     end
     if @switcher_open

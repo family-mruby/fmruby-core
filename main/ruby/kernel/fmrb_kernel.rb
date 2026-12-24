@@ -170,6 +170,7 @@ class FmrbKernelImpl < FmrbKernel
     # runs, so the first send is dropped; tick_process retries until it lands.
     @open_path_pid = nil
     @open_path = nil
+    @open_path_line = 0
     @open_path_tries = 0
     # The running editor (one at a time; a second request goes to it). -1 when
     # none is known; checked against the app's name before use.
@@ -331,7 +332,10 @@ class FmrbKernelImpl < FmrbKernel
 
       # The editor runs once and holds several files: asked for again, the
       # running one gets the file and comes to the front.
-      return if hand_to_running_editor(app_name, pid, data["open_path"])
+      # open_line (from 1): the line the editor goes to, 0 for none.
+      want_line = data["open_line"]
+      open_line = want_line.is_a?(Integer) ? want_line : 0
+      return if hand_to_running_editor(app_name, pid, data["open_path"], open_line)
 
       new_pid = _spawn_app_req(app_name)
       if new_pid
@@ -345,6 +349,7 @@ class FmrbKernelImpl < FmrbKernel
         if open_path
           @open_path_pid = new_pid
           @open_path = open_path
+          @open_path_line = open_line
           @open_path_tries = 0
         end
         # Optional "fullscreen": run this app full screen whatever its own

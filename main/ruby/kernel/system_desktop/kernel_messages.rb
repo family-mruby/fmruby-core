@@ -15,7 +15,8 @@ class SystemDesktopApp < FmrbApp
       clear_starting
       err = FmrbApp.last_error
       if err
-        open_error_dialog(err[:name] || "Unknown", err[:error] || "Unknown error")
+        open_error_dialog(err[:name] || "Unknown", err[:error] || "Unknown error",
+                          err[:path] || "", err[:line] || 0)
       end
     elsif msg["cmd"] == "app_starting"
       # An app is being spawned. Loading and compiling its script takes

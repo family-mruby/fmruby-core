@@ -903,6 +903,9 @@ class SystemDesktopApp < FmrbApp
         close_about_dialog
         return
       end
+      # E opens the place of the error, also over the File Manager (an app
+      # started from it).
+      return if @error_dlg_open && edlg_key?(scancode)
       # A notice over the File Manager (fmgr_notice) closes on any key, as on
       # the keys desktop; otherwise the File Manager behind it took the key.
       if @error_dlg_open && @file_manager_open

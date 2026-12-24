@@ -1,0 +1,55 @@
+# scene error_dialog/no_place
+# profile retro-320x240
+# window 320x240 lang en
+== start
+sprite_clip 1 11 318 228
+composite_regions [0,0,0,0,4,4,1,316,0,316,0,4,4,1,0,236,0,236,4,4,1,316,236,316,236,4,4,1,4,0,4,0,312,4,0,4,236,4,236,312,4,0,0,4,0,4,320,232,0]
+fill_rect 1 11 318 228 #FF
+gfxblock 1 {w:320,h:240}
+fill_round_rect 0 0 320 11 4 #C5
+fill_rect 0 4 320 7 #C5
+fill_rect 3 3 9 1 #FF
+fill_rect 3 5 9 1 #FF
+fill_rect 3 7 9 1 #FF
+text 15 2 "desktop" #FF defaultx1
+fill_circle 314 5 3 #FF
+draw_round_rect 0 0 320 240 4 #60
+gfxblock 2 {w:320,h:240}
+draw_line 0 0 2 0 #01
+draw_line 0 1 0 2 #01
+draw_line 317 0 319 0 #01
+draw_line 319 1 319 2 #01
+draw_line 0 237 0 239 #01
+draw_line 1 239 2 239 #01
+draw_line 319 237 319 239 #01
+draw_line 317 239 318 239 #01
+present
+fill_rect 1 11 318 228 #FF
+gfxblock 1 again
+gfxblock 2 again
+fill_rect 6 109 310 44 #24
+draw_rect 6 109 310 44 #E0
+draw_rect 7 110 308 42 #E0
+fill_rect 8 111 306 13 #E0
+textm 10 113 "Error: demo" #FF bg=#E0 x1
+textm 14 127 "Failed to launch (error -7)" #FC bg=#24 x1
+textm 158 141 "(click or Enter to close)" #FF bg=#24 x1
+present
+fill_rect 1 11 318 228 #FF
+gfxblock 1 again
+gfxblock 2 again
+present
+fill_rect 1 11 318 228 #FF
+gfxblock 1 again
+gfxblock 2 again
+fill_rect 6 94 310 74 #24
+draw_rect 6 94 310 74 #E0
+draw_rect 7 95 308 72 #E0
+fill_rect 8 96 306 13 #E0
+textm 10 98 "Error: demo" #FF bg=#E0 x1
+textm 14 112 "undefined method 'foo' for Integer" #FC bg=#24 x1
+textm 14 122 "(NoMethodError)" #FC bg=#24 x1
+textm 14 132 "/app/usr/demo/lib/part.rb:12:in boom" #FF bg=#24 x1
+textm 14 142 "/app/usr/demo/demo.app.rb:5:in on_create" #FF bg=#24 x1
+textm 158 156 "(click or Enter to close)" #FF bg=#24 x1
+present

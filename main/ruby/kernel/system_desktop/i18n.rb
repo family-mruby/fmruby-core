@@ -60,6 +60,7 @@ module DesktopStrings
         # kernel's English sentence; Japanese has its own per error code below.
         err_title:             "Error",
         err_close_hint:        "(click or Enter to close)",
+        err_show_place:        "E: Show the line",
         err_code:              "error",
         launch_failed:         "Failed to launch",
         # The window menu (window_menu.rb, doc/window_menu)
@@ -215,6 +216,7 @@ module DesktopStrings
         close_app_confirm:     "%s を閉じますか?",
         err_title:             "エラー",
         err_close_hint:        "(クリックか Enter で閉じる)",
+        err_show_place:        "E: 問題の箇所を見る",
         err_code:              "エラー",
         launch_failed:         "起動できません",
         # One short sentence per fmrb_err.h code a launch can end with

@@ -2048,28 +2048,31 @@ class FmrbApp
 
   # 直前に落ちたアプリのエラー <<en>> The error of the app that failed last
   #
-  # 最後に失敗したアプリの名前とエラーの文を `{name:, error:}` の Hash で返す。
+  # 最後に失敗したアプリの名前とエラーの文、起きた場所を `{name:, error:, path:, line:}` の Hash で返す。
   # 値が入るのは、Ruby のアプリが例外で終わったとき・コンパイルできなかったとき・
   # 起動を断られたとき・イメージから戻せなかったときと、Python のアプリを 2 つ目に
   # 起動したとき。**どのアプリのものでも 1 つだけ**で、次に失敗したアプリが上書きする。
   # 消えることはなく、起動してからまだどのアプリも失敗していなければ nil。
   # `name` はアプリの名前 (31 バイトまで)、`error` は例外の文と、あればその後に
-  # 1 行ずつバックトレース (合わせて 1023 バイトまで)。自分のエラーかどうかは
-  # `name` で見分ける。
+  # 1 行ずつバックトレース (合わせて 1023 バイトまで)。`path` と `line` は直すファイルと
+  # 行で、バックトレースのうちアプリのフォルダにある最初の行 (無ければ最初の行)。
+  # 場所が分からないときは `""` と 0。自分のエラーかどうかは `name` で見分ける。
   # ```ruby
   # e = FmrbApp.last_error
   # Log.info("#{e[:name]}: #{e[:error]}") if e
   # ```
   # <<en>>
-  # The name and the error text of the last app that failed, as a Hash
-  # `{name:, error:}`. It is filled when a Ruby app ends on an exception,
+  # The name, the error text and the place of the last app that failed, as a
+  # Hash `{name:, error:, path:, line:}`. It is filled when a Ruby app ends on an exception,
   # does not compile, is refused at start or cannot be restored from an
   # image, and when a second Python app is started.
   # **There is one for all apps**: the next app that fails replaces it. It is never cleared, and is
   # nil until some app has failed since boot. `name` is the app's name (up to
   # 31 bytes); `error` is the exception's text followed by the backtrace, one
-  # line each, if there is one (1023 bytes in all at most). Tell whether it is
-  # your own by `name`.
+  # line each, if there is one (1023 bytes in all at most). `path` and `line`
+  # are the file and the line to look at: the first backtrace line in the
+  # app's own folder, else the first one; `""` and 0 when unknown. Tell
+  # whether it is your own by `name`.
   # ```ruby
   # e = FmrbApp.last_error
   # Log.info("#{e[:name]}: #{e[:error]}") if e

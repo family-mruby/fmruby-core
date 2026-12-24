@@ -20,6 +20,11 @@ module ErrorDialogMixin
   # stands apart from them.
   EDLG_TRACE = FmrbGfx::WHITE
   EDLG_HINT = FmrbGfx::WHITE
+  # The button that opens the place of the error in the editor (doc/error_jump)
+  EDLG_BTN_H = 14
+  EDLG_BTN_BG = 0x49
+  # The spawn request carries the path to the kernel in one 176-byte message.
+  EDLG_PATH_MAX = 100
 
   # The text of a "spawn_failed" from the kernel: a head line and the reason,
   # in the user's language. The kernel sends the fmrb_err.h code and its own
@@ -106,9 +111,14 @@ module ErrorDialogMixin
     out
   end
 
-  def open_error_dialog(app_name, error_msg)
+  # +path+ and +line+: the place of the error, "" and 0 for none.
+  def open_error_dialog(app_name, error_msg, path = "", line = 0)
     @error_dlg_open = true
     @error_dlg_name = app_name
+    @error_dlg_path = edlg_place?(path, line) ? path : ""
+    @error_dlg_line = line
+    # The footer: the hint alone, or the button beside it
+    foot = @error_dlg_path.empty? ? 16 : 20
 
     # Split error message into lines (backtrace separated by \n)
     # Then wrap long lines by their drawn width (a Japanese line is 8 px a
@@ -130,13 +140,13 @@ module ErrorDialogMixin
     # As tall as the text, up to what fits under the menu bar. What does not
     # fit is left out, and the last line shows that there was more.
     n_lines = @error_dlg_lines.length
-    max_lines = (@window_height - 12 - 4 - 34) / EDLG_LINE_H
+    max_lines = (@window_height - 12 - 4 - 18 - foot) / EDLG_LINE_H
     if n_lines > max_lines
       n_lines = max_lines
       @error_dlg_lines = @error_dlg_lines[0, n_lines - 1]
       @error_dlg_lines << "..."
     end
-    @error_dlg_h = 18 + n_lines * EDLG_LINE_H + 16
+    @error_dlg_h = 18 + n_lines * EDLG_LINE_H + foot
     @error_dlg_x = (@window_width - @error_dlg_w) / 2
     @error_dlg_y = (@window_height - @error_dlg_h) / 2
     if @error_dlg_y < 12
@@ -150,6 +160,50 @@ module ErrorDialogMixin
     notify_overlay_state(true, @error_dlg_x, @error_dlg_y, @error_dlg_w, @error_dlg_h, true, true)
     update_composite_regions
     draw_foreground
+  end
+
+  # A place the editor can be opened at: a file that is there.
+  def edlg_place?(path, line)
+    return false if path.empty? || line <= 0 || path.bytesize > EDLG_PATH_MAX
+    File.exist?(path)
+  end
+
+  def edlg_button_width
+    FmrbI18n.text_width(FmrbI18n.t(:err_show_place)) + 8
+  end
+
+  def edlg_button_y
+    @error_dlg_y + @error_dlg_h - EDLG_BTN_H - 4
+  end
+
+  # Is there a button, and is the point on it?
+  def edlg_button_hit?(x, y)
+    return false if @error_dlg_path.empty?
+    bx = @error_dlg_x + 6
+    by = edlg_button_y
+    x >= bx && x < bx + edlg_button_width && y >= by && y < by + EDLG_BTN_H
+  end
+
+  # The button, or E: the dialog closes (the kernel gives the keyboard back)
+  # and the editor opens the file with the cursor on the line. The File
+  # Manager, when it is up, would stand over the editor: it closes, as it does
+  # when it opens a file itself.
+  def edlg_show_place
+    path = @error_dlg_path
+    line = @error_dlg_line
+    return if path.empty?
+    Log.info("Error dialog: show #{path}:#{line}")
+    close_error_dialog
+    close_file_manager
+    spawn_app("default/editor", path, line)
+    nil
+  end
+
+  # True when +scancode+ was the button's key.
+  def edlg_key?(scancode)
+    return false if scancode != FmrbConst::KEY_E || @error_dlg_path.empty?
+    edlg_show_place
+    true
   end
 
   def close_error_dialog
@@ -192,11 +246,24 @@ module ErrorDialogMixin
     # Footer
     # Right-aligned by its drawn width, with the same 8 px margin the text
     # lines keep on the left (the English one: 25 characters of 6 px, at -158).
+    hint_y = y + h - 12
+    unless @error_dlg_path.empty?
+      by = edlg_button_y
+      bw = edlg_button_width
+      hint_y = by + 3
+      @gfx.fill_rect(x + 6, by, bw, EDLG_BTN_H, EDLG_BTN_BG)
+      @gfx.draw_rect(x + 6, by, bw, EDLG_BTN_H, EDLG_TEXT)
+      @gfx.draw_text(x + 10, by + 3, FmrbI18n.t(:err_show_place), EDLG_TEXT, EDLG_BTN_BG, mixed: true)
+    end
     hint = FmrbI18n.t(:err_close_hint)
-    @gfx.draw_text(x + @error_dlg_w - 8 - FmrbI18n.text_width(hint), y + h - 12, hint, EDLG_HINT, EDLG_BG, mixed: true)
+    @gfx.draw_text(x + @error_dlg_w - 8 - FmrbI18n.text_width(hint), hint_y, hint, EDLG_HINT, EDLG_BG, mixed: true)
   end
 
   def handle_error_dialog_click(x, y)
+    if edlg_button_hit?(x, y)
+      edlg_show_place
+      return
+    end
     close_error_dialog
   end
 

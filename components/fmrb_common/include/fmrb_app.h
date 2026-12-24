@@ -986,6 +986,10 @@ bool fmrb_app_canvas_extra_of(uint16_t main_canvas_id, uint16_t canvas_id);
 
 // Last error info (stored in PSRAM static buffer)
 const char* fmrb_app_get_last_error_name(void);
+// Where the last error was: the Ruby file and the line (doc/error_jump), "" and
+// 0 when it has no place. The path is a virtual one, as an app opens it.
+const char* fmrb_app_get_last_error_path(void);
+int fmrb_app_get_last_error_line(void);
 const char* fmrb_app_get_last_error_msg(void);
 
 // Log every live VM's pool occupancy (estalloc used/free/fragmentation), one

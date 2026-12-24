@@ -7,7 +7,8 @@
 #   a "file_selected" the editor did not ask for is the same request. It is
 #   opened the way File > Open opens a file (editor/docs.rb). While a question
 #   or a menu is up it waits, and is opened when that has gone (one is kept;
-#   the latest wins).
+#   the latest wins). With a line (from 1; the error dialog's button,
+#   doc/error_jump) the cursor goes there.
 #
 # - Reading and replacing the current document, for an app on the machine (the
 #   AI helper, doc/ai_coding). "ai_read" writes the document to AI_DOC_PATH and
@@ -43,6 +44,7 @@ module EditorRemote
   def remote_init
     # A file handed over while the editor was busy ("" when none is waiting).
     @open_waiting = ""
+    @open_waiting_line = 0
   end
 
   # Something is on screen that a request would pull the document from under:
@@ -57,15 +59,42 @@ module EditorRemote
 
   # ---- Opening a file handed over from outside ----
 
-  def remote_open(path)
+  def remote_open(path, line)
     return if path.length == 0
     if remote_busy?
       @open_waiting = path
+      @open_waiting_line = line
       Log.info("open_file: #{path} waits for the dialog")
       return
     end
     Log.info("open_file: #{path}")
     docs_open_path(path)
+    remote_goto_line(path, line)
+  end
+
+  # The cursor to the start of +line+ (from 1; 0 for "leave it") of +path+,
+  # with the line in the middle of the window. Nothing when the file could not
+  # be opened and another document is still the current one.
+  def remote_goto_line(path, line)
+    return if line <= 0
+    f = @current_file
+    return if f.nil? || docs_norm_path(f.to_s) != docs_norm_path(path)
+    @sel_anchor_x = nil
+    @sel_anchor_y = nil
+    @cy = line - 1
+    clamp_cy
+    @cx = 0
+    @scroll_x = 0
+    # Half a window up from the line, in screen rows: with wrapping on, the
+    # lines above it may take several each.
+    @scroll_y = @cy
+    @anchor_seg = 0
+    move_anchor(-(@edit_rows / 2))
+    ensure_cursor_visible
+    @cur_line_segs = line_segments(@cy)
+    @dirty_status = true
+    @need_redraw = true
+    Log.info("open_file: at line #{@cy + 1}")
   end
 
   # Called every frame (on_update): a waiting file is opened once nothing is in
@@ -74,9 +103,12 @@ module EditorRemote
     return if @open_waiting.length == 0
     return if remote_busy?
     path = @open_waiting
+    line = @open_waiting_line
     @open_waiting = ""
+    @open_waiting_line = 0
     Log.info("open_file: #{path} (after the dialog)")
     docs_open_path(path)
+    remote_goto_line(path, line)
   end
 
   # ---- Reading and replacing the current document ----

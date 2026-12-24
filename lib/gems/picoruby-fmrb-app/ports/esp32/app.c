@@ -1074,7 +1074,7 @@ static mrb_value mrb_fmrb_app_s_ps(mrb_state *mrb, mrb_value self)
     return result;
 }
 
-// FmrbApp.last_error -> Hash {name:, error:} or nil
+// FmrbApp.last_error -> Hash {name:, error:, path:, line:} or nil
 // Read last error from shared static buffer (set by crashed app)
 static mrb_value mrb_fmrb_app_s_last_error(mrb_state *mrb, mrb_value self)
 {
@@ -1085,11 +1085,15 @@ static mrb_value mrb_fmrb_app_s_last_error(mrb_state *mrb, mrb_value self)
         return mrb_nil_value();
     }
 
-    mrb_value hash = mrb_hash_new_capa(mrb, 2);
+    mrb_value hash = mrb_hash_new_capa(mrb, 4);
     mrb_hash_set(mrb, hash, mrb_symbol_value(mrb_intern_cstr(mrb, "name")),
                  mrb_str_new_cstr(mrb, name));
     mrb_hash_set(mrb, hash, mrb_symbol_value(mrb_intern_cstr(mrb, "error")),
                  mrb_str_new_cstr(mrb, msg));
+    mrb_hash_set(mrb, hash, mrb_symbol_value(mrb_intern_cstr(mrb, "path")),
+                 mrb_str_new_cstr(mrb, fmrb_app_get_last_error_path()));
+    mrb_hash_set(mrb, hash, mrb_symbol_value(mrb_intern_cstr(mrb, "line")),
+                 mrb_int_value(mrb, fmrb_app_get_last_error_line()));
     return hash;
 }
 

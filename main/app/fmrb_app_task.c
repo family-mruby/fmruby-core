@@ -473,9 +473,10 @@ static void set_compile_error(fmrb_app_task_context_t *ctx, const mrc_ccontext *
     const char *file = d->filename ? d->filename : ctx->filepath;
     const char *slash = strrchr(file, '/');
     char msg[256];  // a longer message is cut
-    fmrb_snprintf(msg, sizeof(msg), "%s:%u: %s", slash ? slash + 1 : file,
-                  (unsigned)(d->line > last ? last : d->line), d->message);
+    unsigned line = (unsigned)(d->line > last ? last : d->line);
+    fmrb_snprintf(msg, sizeof(msg), "%s:%u: %s", slash ? slash + 1 : file, line, d->message);
     set_last_error(ctx, msg, NULL);
+    set_last_error_place(file, strlen(file), (int)line);
 }
 
 /**

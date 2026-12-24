@@ -43,7 +43,7 @@ SPX_RECORDS = [
              [:iram_free, :u32], [:iram_total, :u32]] },
   { method: 'FmrbApp.last_error', call: 'FmrbSpxApp.fmrb_spx_app_last_error', nil: true,
     ctype: 'fmrb_spx_app_last_error_t',
-    fields: [[:name, :name, 64], [:error, :name, 1024]] },
+    fields: [[:name, :name, 64], [:error, :name, 1024], [:path, :name, 128], [:line, :u32]] },
   { method: 'FmrbApp.wifi_info', call: 'FmrbSpxApp.fmrb_spx_app_wifi_info', nil: true,
     ctype: 'fmrb_spx_app_wifi_info_t',
     fields: [[:connected, :bool], [:ip, :name, 16], [:ssid, :name, 33], [:hostname, :name, 32]] },

@@ -100,6 +100,9 @@ void fmrb_app_grow_init(void);
 #define FMRB_ERROR_BUF_SIZE 1024
 extern char s_last_error_msg[FMRB_ERROR_BUF_SIZE];
 void set_last_error(fmrb_app_task_context_t *ctx, const char *plain_msg, mrb_state *mrb);
+// The place of the error set_last_error was just given (it clears the place).
+// No place is kept for a path that is not absolute or does not fit.
+void set_last_error_place(const char *path, size_t path_len, int line);
 void notify_error_to_kernel(fmrb_app_task_context_t *ctx);
 bool report_mruby_result(fmrb_app_task_context_t* ctx, mrb_value task);
 

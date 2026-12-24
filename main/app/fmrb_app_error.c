@@ -12,15 +12,74 @@ FMRB_EXT_RAM_BSS_ATTR char s_last_error_msg[FMRB_ERROR_BUF_SIZE];
 char s_last_error_msg[FMRB_ERROR_BUF_SIZE];
 #endif
 
+#define FMRB_ERROR_PATH_SIZE 128
+#ifndef CONFIG_IDF_TARGET_LINUX
+FMRB_EXT_RAM_BSS_ATTR static char s_last_error_path[FMRB_ERROR_PATH_SIZE];
+FMRB_EXT_RAM_BSS_ATTR static int s_last_error_line;
+#else
+static char s_last_error_path[FMRB_ERROR_PATH_SIZE];
+static int s_last_error_line;
+#endif
+
 const char* fmrb_app_get_last_error_name(void) { return s_last_error_name; }
+const char* fmrb_app_get_last_error_path(void) { return s_last_error_path; }
+int fmrb_app_get_last_error_line(void) { return s_last_error_line; }
 const char* fmrb_app_get_last_error_msg(void) { return s_last_error_msg; }
 
+
+void set_last_error_place(const char *path, size_t path_len, int line)
+{
+    s_last_error_path[0] = '\0';
+    s_last_error_line = 0;
+    // A path that does not fit is no place: a cut one names another file.
+    if (!path || path[0] != '/' || path_len >= sizeof(s_last_error_path) || line <= 0) {
+        return;
+    }
+    memcpy(s_last_error_path, path, path_len);
+    s_last_error_path[path_len] = '\0';
+    s_last_error_line = line;
+}
+
+// One line of a backtrace, "/dir/file.rb:12:in name": the length of the path
+// and the line number, or 0 when it does not name a Ruby file by its path.
+static size_t backtrace_place(const char *s, int *line)
+{
+    if (s[0] != '/') return 0;
+    const char *p = strstr(s, ".rb:");
+    if (!p || p[4] < '0' || p[4] > '9') return 0;
+    *line = atoi(p + 4);
+    return (size_t)(p + 3 - s);
+}
+
+// The place to show for a backtrace: the first line in the app's own folder,
+// which is where the app went wrong when a library raised, else the first
+// line that names a file.
+static void set_place_from_backtrace(const fmrb_app_task_context_t *ctx, mrb_state *mrb, mrb_value bt)
+{
+    const char *slash = strrchr(ctx->filepath, '/');
+    size_t dir_len = slash ? (size_t)(slash - ctx->filepath) + 1 : 0;
+    for (mrb_int i = 0; i < RARRAY_LEN(bt); i++) {
+        mrb_value v = mrb_ary_ref(mrb, bt, i);
+        if (!mrb_string_p(v)) continue;
+        const char *s = RSTRING_PTR(v);
+        int line = 0;
+        size_t len = backtrace_place(s, &line);
+        if (len == 0) continue;
+        bool own = dir_len > 0 && strncmp(s, ctx->filepath, dir_len) == 0;
+        if (own || s_last_error_line == 0) {
+            set_last_error_place(s, len, line);
+        }
+        if (own) return;
+    }
+}
 
 // Store error with backtrace into static buffer
 void set_last_error(fmrb_app_task_context_t *ctx, const char *plain_msg, mrb_state *mrb)
 {
     strncpy(s_last_error_name, ctx->app_name, sizeof(s_last_error_name) - 1);
     s_last_error_name[sizeof(s_last_error_name) - 1] = '\0';
+    s_last_error_path[0] = '\0';
+    s_last_error_line = 0;
 
     size_t pos = 0;
     pos += fmrb_snprintf(s_last_error_msg + pos, FMRB_ERROR_BUF_SIZE - pos, "%s", plain_msg);
@@ -29,6 +88,7 @@ void set_last_error(fmrb_app_task_context_t *ctx, const char *plain_msg, mrb_sta
     if (mrb && mrb->exc) {
         mrb_value bt = mrb_exc_backtrace(mrb, mrb_obj_value(mrb->exc));
         if (mrb_array_p(bt)) {
+            set_place_from_backtrace(ctx, mrb, bt);
             mrb_int bt_len = RARRAY_LEN(bt);
             for (mrb_int i = 0; i < bt_len && pos < FMRB_ERROR_BUF_SIZE - 2; i++) {
                 mrb_value line = mrb_ary_ref(mrb, bt, i);
@@ -246,6 +306,8 @@ void mrb_task_ended_by_exception(mrb_state *mrb, const mrb_task *t, mrb_value ex
 
     strncpy(s_last_error_name, ctx->app_name, sizeof(s_last_error_name) - 1);
     s_last_error_name[sizeof(s_last_error_name) - 1] = '\0';
+    s_last_error_path[0] = '\0';  // no backtrace is read here, so no place
+    s_last_error_line = 0;
     fmrb_snprintf(s_last_error_msg, FMRB_ERROR_BUF_SIZE, "Task%s ended: %s: %.*s",
                   tname, cls, (int)len, p);
     FMRB_LOGE(TAG, "[%s] %s", ctx->app_name, s_last_error_msg);

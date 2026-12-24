@@ -90,15 +90,15 @@ module AppLifecycleMixin
   end
 
   # A request for the editor (+name+) while one runs: hand it +open_path+ (nil or
-  # "" for none) and bring it to the front. False when there is nothing to
-  # hand it to, and the spawn goes on as usual.
-  def hand_to_running_editor(name, requester, open_path)
+  # "" for none), at +open_line+ when it is not 0, and bring it to the front.
+  # False when there is nothing to hand it to, and the spawn goes on as usual.
+  def hand_to_running_editor(name, requester, open_path, open_line)
     return false unless editor_app_name?(name)
     epid = running_editor_pid
     return false if epid < 0
     path = open_path.to_s
     if path.length > 0
-      msg = MessagePack.pack({ "cmd" => "open_file", "path" => path })
+      msg = MessagePack.pack({ "cmd" => "open_file", "path" => path, "line" => open_line })
       _send_raw_message(epid, FmrbConst::MSG_TYPE_APP_CONTROL, msg)
     end
     Log.info("Editor already running as PID #{epid}: handed #{path.length > 0 ? path : "nothing"} over")
@@ -1194,6 +1194,8 @@ module AppLifecycleMixin
     return unless @open_path_pid
     @open_path_tries += 1
     opened = { "cmd" => "file_selected", "path" => @open_path, "mode" => "open" }
+    # Only when asked for: any app may be handed a file, the editor reads this
+    opened["line"] = @open_path_line if @open_path_line > 0
     sent = _try_send_raw_message(@open_path_pid, FmrbConst::MSG_TYPE_APP_CONTROL,
                                  MessagePack.pack(opened))
     if sent
@@ -1205,6 +1207,7 @@ module AppLifecycleMixin
     end
     @open_path_pid = nil
     @open_path = nil
+    @open_path_line = 0
     @open_path_tries = 0
   end
 

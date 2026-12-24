@@ -407,6 +407,8 @@ const char *fmrb_spx_app_last_error(void)
     memset(&buf, 0, sizeof(buf));
     pack_name((uint8_t *)buf.name, (int)sizeof(buf.name), name);
     pack_name((uint8_t *)buf.error, (int)sizeof(buf.error), msg);
+    pack_name((uint8_t *)buf.path, (int)sizeof(buf.path), fmrb_app_get_last_error_path());
+    buf.line = (uint32_t)fmrb_app_get_last_error_line();
     *sp_ctx_ffi_bin_len() = (int)sizeof(buf);
     return (const char *)&buf;
 }
