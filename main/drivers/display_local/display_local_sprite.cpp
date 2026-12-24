@@ -368,6 +368,25 @@ void display_local_sprite_composite(uint16_t canvas_id,
     }
 }
 
+bool display_local_sprite_bounds(uint16_t canvas_id, int *x0, int *y0, int *x1, int *y1) {
+    bool any = false;
+    for (int i = 0; i < DISPLAY_LOCAL_MAX_SPRITE_INSTANCES; i++) {
+        const p4_sprite_instance_t *inst = &g_instances[i];
+        if (!inst->in_use || !inst->visible || inst->canvas_id != canvas_id) continue;
+        const p4_sprite_image_t *img = image_find(inst->image_ids[inst->current_frame]);
+        if (!img || !img->sprite) continue;
+        const bool sub = (inst->src_w > 0 && inst->src_h > 0);
+        const int w = sub ? inst->src_w : img->width;
+        const int h = sub ? inst->src_h : img->height;
+        if (!any || inst->x < *x0) *x0 = inst->x;
+        if (!any || inst->y < *y0) *y0 = inst->y;
+        if (!any || inst->x + w > *x1) *x1 = inst->x + w;
+        if (!any || inst->y + h > *y1) *y1 = inst->y + h;
+        any = true;
+    }
+    return any;
+}
+
 // ============================================================
 // Mask pool
 // ============================================================

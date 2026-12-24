@@ -91,6 +91,10 @@ void display_local_sprite_composite(uint16_t canvas_id,
                                   lgfx::LGFX_Sprite *target,
                                   int16_t offset_x, int16_t offset_y);
 
+// The rectangle (canvas coordinates, [x0, x1) x [y0, y1)) that holds every
+// visible instance of canvas_id. False when it has none.
+bool display_local_sprite_bounds(uint16_t canvas_id, int *x0, int *y0, int *x1, int *y1);
+
 // ---------------------------------------------------------------------------
 // Mask
 // ---------------------------------------------------------------------------

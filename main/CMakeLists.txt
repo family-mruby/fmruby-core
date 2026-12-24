@@ -565,6 +565,22 @@ if(IDF_TARGET MATCHES "^esp32(p4|s3)$" AND "$ENV{FMRB_PICO_AOT}" MATCHES "^[12]$
     message(STATUS "FMRB_PICO_AOT=${FMRB_PICO_AOT}: marked methods of apps become machine code")
 endif()
 
+# Composite and scale only what changed (doc/reference/partial_present.md), on
+# the P4 boards whose panel the code can write a part of; the CoreP4X (turned
+# 180 degrees) and the software compositors draw whole frames.
+# FMRB_PARTIAL_PRESENT=2 in the environment builds in the check too
+# (drivers/display_local/display_partial_check.h). Read when CMake configures.
+set(FMRB_PARTIAL_PRESENT 0)
+if(IDF_TARGET STREQUAL "esp32p4" AND FMRB_HW_TARGET MATCHES "^(NARYAv4|TAB5)$")
+    set(FMRB_PARTIAL_PRESENT 1)
+    list(APPEND COMPONENT_SRCS "drivers/display_local/display_partial_ppa.cpp")
+    if("$ENV{FMRB_PARTIAL_PRESENT}" STREQUAL "2")
+        set(FMRB_PARTIAL_PRESENT 2)
+        list(APPEND COMPONENT_SRCS "drivers/display_local/display_partial_check.cpp")
+        message(STATUS "FMRB_PARTIAL_PRESENT=2: the check of the partial present goes in")
+    endif()
+endif()
+
 # The board half of the local display: one implementation of the board
 # display interface (drivers/display_local/board/board_display.h), chosen by
 # the board. Its directory also carries board_display_conf.h.
@@ -694,6 +710,13 @@ if(IDF_TARGET STREQUAL "linux")
         "-Wl,--wrap=esp_log_impl_lock_timeout"
         "-Wl,--wrap=esp_log_impl_unlock"
         "-Wl,--wrap=esp_log_system_timestamp")
+endif()
+
+if(FMRB_PARTIAL_PRESENT)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_PARTIAL_PRESENT=${FMRB_PARTIAL_PRESENT})
+    # esp_async_fbcpy.h, private to esp_lcd.
+    idf_component_get_property(ESP_LCD_DIR esp_lcd COMPONENT_DIR)
+    target_include_directories(${COMPONENT_LIB} PRIVATE ${ESP_LCD_DIR}/priv_include)
 endif()
 
 if(FMRB_PICO_AOT)

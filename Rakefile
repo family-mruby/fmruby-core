@@ -490,6 +490,9 @@ ENGINE_ENV_OPTS = [
   "-e FMRB_DESKTOP=#{FMRB_DESKTOP ? 1 : 0}",
   "-e FMRB_APPSTORE=#{FMRB_APPSTORE ? 1 : 0}",
   "-e FMRB_PICO_AOT=#{FMRB_PICO_AOT}",
+  # 2: the check of the partial present (doc/reference/partial_present.md)
+  # goes in; anything else is the normal build (main/CMakeLists.txt).
+  "-e FMRB_PARTIAL_PRESENT=#{ENV['FMRB_PARTIAL_PRESENT']}",
   # Measurement build: MRB_GC_PROFILE adds the GC pause histograms to GC.stat
   # (doc/midi/report/p6.md). It grows mrb_gc, hence mrb_state, so the rake side
   # (lib/upstream/family_mruby_*.rb) and the CMake side

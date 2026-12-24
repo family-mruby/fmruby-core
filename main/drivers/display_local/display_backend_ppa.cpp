@@ -27,6 +27,13 @@
 
 #include <cstring>
 
+#if FMRB_PARTIAL_PRESENT
+#include "display_partial_ppa.h"
+#endif
+#if FMRB_PARTIAL_PRESENT == 2
+#include "display_partial_check.h"
+#endif
+
 static const char *TAG = "display_ppa";
 
 /* The panel's own frame buffer, and how the frame is laid onto it.
@@ -698,6 +705,37 @@ static void ppa_present_patch(const uint16_t *block, int x0, int y0, int w, int 
 
 #endif /* BOARD_DISPLAY_FB_BPP == 3 */
 
+#if FMRB_PARTIAL_PRESENT && !BOARD_DISPLAY_FB_ROTATED_180
+/* Part of the frame, with the full frame's pixels (display_partial_ppa.h). */
+#define PPA_HAS_PRESENT_RECT 1
+
+static partial_panel_t own_panel(void)
+{
+    return {s_dsi_fb, DSI_FB_BYTES, DSI_FB_W, DSI_FB_H, DSI_FB_BPP, BOARD_DISPLAY_FB_ROTATED != 0};
+}
+
+static bool ppa_present_rect(LGFX_Sprite *fb, int x, int y, int w, int h)
+{
+    const int fb_w = fb->width(), fb_h = fb->height();
+    if (!s_ppa_srm || !s_dsi_fb || fb_w != s_last_fb_w || fb_h != s_last_fb_h) return false;
+    const partial_panel_t panel = own_panel();
+#if FMRB_PARTIAL_PRESENT == 2
+    const partial_way_t way = (partial_way_t)g_pp.mode;
+#else
+    const partial_way_t way = PARTIAL_EXACT;
+#endif
+    return partial_ppa_put(&panel, s_ppa_srm, fb->getBuffer(), fb_w, fb_h, x, y, w, h, way);
+}
+
+#if FMRB_PARTIAL_PRESENT == 2
+ppa_client_handle_t pp_own_panel(partial_panel_t *out)
+{
+    *out = own_panel();
+    return s_ppa_srm;
+}
+#endif
+#endif
+
 /* ------------------------------------------------- canvas fill and commit
  *
  * The display task shares core 1 with the apps (doc/line_batch_3d/report/
@@ -806,6 +844,14 @@ static const display_backend_t s_backend_ppa = {
 #if BOARD_DISPLAY_PPA_CANVAS_OPS
     .fill_pixels   = ppa_fill_pixels,
     .copy_rows     = ppa_copy_rows,
+#else
+    .fill_pixels   = NULL,
+    .copy_rows     = NULL,
+#endif
+#if defined(PPA_HAS_PRESENT_RECT)
+    .present_rect  = ppa_present_rect,
+#else
+    .present_rect  = NULL,
 #endif
 };
 

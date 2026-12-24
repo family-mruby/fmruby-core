@@ -176,6 +176,13 @@ typedef struct {
      * left as they are. False when it did not: the caller copies. */
     bool (*copy_rows)(const void *src, void *dst, size_t buf_size,
                       int pic_w, int pic_h, int y0, int y1);
+
+    /* Optional: the framebuffer changed inside (x, y, w, h) only, since the
+     * last thing that was put on the panel. Bring the panel up to date with
+     * the same pixels a present() of the whole framebuffer would give, without
+     * showing any other value on the way. False when it did not (the caller
+     * then presents the whole frame). doc/reference/partial_present.md. */
+    bool (*present_rect)(LGFX_Sprite *fb, int x, int y, int w, int h);
 } display_backend_t;
 
 /* The one the build selected. */

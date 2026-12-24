@@ -11,6 +11,7 @@
 // at the command dispatch layer.
 
 #include <climits>
+#include <cstddef>
 #include "display_local_task.h"
 #include "fmrb_present_pace.h"
 #include "display_backend.h"
@@ -18,6 +19,15 @@
 #include "display_local_sprite.h"
 #include "display_local_video.h"
 #include "flash_flicker_probe.h"
+// Composite and scale only what changed (doc/reference/partial_present.md):
+// 0 (not defined) whole frames only, 1 built in and on, 2 with its check
+// (display_partial_check.h). main/CMakeLists.txt decides by the board.
+#if FMRB_PARTIAL_PRESENT
+#include "display_damage.h"
+#endif
+#if FMRB_PARTIAL_PRESENT == 2
+#include "display_partial_check.h"
+#endif
 // The board this build drives: its device, its bring-up and its I2C bus.
 #include "board_display.h"
 #include "fonts/misaki/lgfx_misaki_fonts.hpp"
@@ -229,6 +239,11 @@ typedef struct {
     // that SpriteImage. Per canvas, so an app drawing into its picture never
     // takes another app's drawing with it.
     uint16_t     image_target;
+#if FMRB_PARTIAL_PRESENT
+    // What the commits since the last render may have changed in the
+    // committed buffer, canvas coordinates.
+    damage_list_t damage;
+#endif
 } p4_canvas_t;
 
 #define CANVAS_DIRTY_MAX 4
@@ -521,11 +536,70 @@ static void canvas_mark_rows(p4_canvas_t *c, int y0, int y1) {
     c->ndirty = (uint8_t)n;
 }
 
+#if FMRB_PARTIAL_PRESENT
+// `partial_present = false` (FMRB_LINK_GFX_SET_PARTIAL_PRESENT): the whole
+// frame every time. Display task only.
+FMRB_EXT_RAM_BSS_ATTR static bool s_partial_off;
+
+static bool partial_on(void) {
+    // A backend that cannot show part of a frame stays with the whole one.
+    return !s_partial_off && display_backend()->present_rect;
+}
+#endif
+
+// Every way the committed buffer changes comes through one of these two.
+static void canvas_damage(p4_canvas_t *c, int x0, int y0, int x1, int y1) {
+#if FMRB_PARTIAL_PRESENT
+    damage_add(&c->damage, x0, y0, x1, y1);
+#else
+    (void)c; (void)x0; (void)y0; (void)x1; (void)y1;
+#endif
+}
+
+static void canvas_damage_all(p4_canvas_t *c) {
+#if FMRB_PARTIAL_PRESENT
+    c->damage.n = 1;
+    c->damage.r[0] = {0, 0, INT16_MAX, INT16_MAX};
+#else
+    (void)c;
+#endif
+}
+
 static void canvas_mark_all(p4_canvas_t *c) {
     c->dirty_y0[0] = 0;
     c->dirty_y1[0] = c->alloc_height;
     c->ndirty = 1;
 }
+
+#if FMRB_PARTIAL_PRESENT
+// Rows [y0, y1) of a colour-keyed canvas, copied where they really differ: an
+// app marks far more than it changes (the editor its whole window for one
+// letter). The committed row is read for this, and a row that did not change
+// is not written. Changed rows less than 8 apart are one rectangle.
+static void commit_changed_rows(p4_canvas_t *c, const uint16_t *sb, uint16_t *rb,
+                                int w, int y0, int y1) {
+    int by0 = -1, by1 = 0, bx0 = 0, bx1 = 0;
+    for (int y = y0; y < y1; y++) {
+        const uint16_t *src = sb + (size_t)y * w;
+        uint16_t *dst = rb + (size_t)y * w;
+        if (memcmp(dst, src, (size_t)w * 2) == 0) continue;
+        int x0 = 0, x1 = w;
+        while (dst[x0] == src[x0]) x0++;
+        while (dst[x1 - 1] == src[x1 - 1]) x1--;
+        memcpy(dst + x0, src + x0, (size_t)(x1 - x0) * 2);
+        c->ink[y] = row_ink(src, w, c->ck565);
+        if (by0 >= 0 && y - by1 < 8) {
+            by1 = y + 1;
+            if (x0 < bx0) bx0 = x0;
+            if (x1 > bx1) bx1 = x1;
+        } else {
+            if (by0 >= 0) canvas_damage(c, bx0, by0, bx1, by1);
+            by0 = y; by1 = y + 1; bx0 = x0; bx1 = x1;
+        }
+    }
+    if (by0 >= 0) canvas_damage(c, bx0, by0, bx1, by1);
+}
+#endif
 
 // The present's commit: the written rows of the working buffer's active area
 // into the committed one (stride == width, so a span of rows is contiguous).
@@ -544,6 +618,13 @@ static size_t canvas_commit_rows(p4_canvas_t *c, const uint16_t *sb, uint16_t *r
         if (y1 > h) y1 = h;
         if (y0 >= y1) continue;
         copied += (size_t)(y1 - y0) * w * 2;
+#if FMRB_PARTIAL_PRESENT
+        if (ink && !rescan && partial_on()) {
+            commit_changed_rows(c, sb, rb, w, y0, y1);
+            continue;
+        }
+#endif
+        canvas_damage(c, 0, y0, w, y1);
         if (ink && !rescan) {
             // Row by row, so the row is read for its ink while the copy has
             // just brought it into the cache: a span of a few hundred rows
@@ -672,6 +753,7 @@ static p4_canvas_t* canvas_alloc(uint16_t canvas_id,
     c->ck565 = (uint16_t)((tc565.r5 << 11) | (tc565.g6 << 5) | tc565.b5);
     canvas_ink_alloc(c);
     canvas_mark_all(c);
+    canvas_damage_all(c);
 
     FMRB_LOGI(TAG, "Canvas alloc: id=%u %dx%d (buffer %dx%d) z=%d transp=%u/%u",
               canvas_id, width, height, alloc_w, alloc_h, z_order,
@@ -715,6 +797,7 @@ static bool canvas_grow(p4_canvas_t *c, uint16_t need_w, uint16_t need_h) {
     c->committed_fresh  = false;
     canvas_ink_alloc(c);   // a row per row of the new buffer; not valid yet
     canvas_mark_all(c);
+    canvas_damage_all(c);
     FMRB_LOGI(TAG, "Canvas grow: id=%u buffer %dx%d", c->canvas_id, (int)aw, (int)ah);
     return true;
 }
@@ -1218,7 +1301,7 @@ static void cursor_patch(int fx, int fy, bool with_cursor) {
 
 // Erase the previously drawn patch (restore framebuffer content) and
 // draw the cursor at its current position. Display task context only.
-static void cursor_overlay_update(void) {
+static void cursor_overlay_patch(void) {
     if (g_cursor_drawn &&
         (g_cursor_drawn_x != g_cursor_x || g_cursor_drawn_y != g_cursor_y ||
          !g_cursor_visible)) {
@@ -1285,6 +1368,111 @@ static void framebuffer_restore_cursor(const uint16_t *save,
     }
 }
 
+// PSRAM: a CPU copy of the pixels under the cursor, like the framebuffer.
+FMRB_EXT_RAM_BSS_ATTR static uint16_t s_cursor_save[CURSOR_W * CURSOR_H];
+
+#if FMRB_PARTIAL_PRESENT == 2
+void pp_compare_now(pp_compare_t *out) {
+    int x = 0, y = 0, w = 0, h = 0;
+    const bool baked = g_cursor_drawn &&
+        framebuffer_bake_cursor(g_cursor_drawn_x, g_cursor_drawn_y, s_cursor_save, &x, &y, &w, &h);
+    pp_ppa_compare(g_framebuffer->getBuffer(), g_framebuffer->width(), g_framebuffer->height(),
+                   x, y, w, h, out);
+    if (baked) framebuffer_restore_cursor(s_cursor_save, x, y, w, h);
+}
+
+void pp_present_now(void) {
+    int x = 0, y = 0, w = 0, h = 0;
+    const bool baked = g_cursor_visible &&
+        framebuffer_bake_cursor(g_cursor_x, g_cursor_y, s_cursor_save, &x, &y, &w, &h);
+    display_backend()->present(g_framebuffer, g_fb_aligned_size);
+    if (baked) framebuffer_restore_cursor(s_cursor_save, x, y, w, h);
+    g_cursor_drawn   = baked;
+    g_cursor_drawn_x = g_cursor_x;
+    g_cursor_drawn_y = g_cursor_y;
+}
+
+void pp_bench_now(void) {
+    pp_ppa_bench(g_framebuffer->getBuffer(), g_framebuffer->width(), g_framebuffer->height());
+    pp_present_now();
+}
+
+static void pp_after(int kind) {
+    if (!pp_wants_compare(kind)) return;
+    pp_compare_t c;
+    pp_compare_now(&c);
+    pp_compared(kind, &c);
+}
+#endif
+
+#if FMRB_PARTIAL_PRESENT
+// Add the cursor's 16x16 at (x, y), clipped to the framebuffer.
+static void damage_add_cursor(damage_list_t *l, int x, int y) {
+    const int fb_w = g_framebuffer->width(), fb_h = g_framebuffer->height();
+    const int x1 = x + CURSOR_W, y1 = y + CURSOR_H;
+    damage_add(l, x < 0 ? 0 : x, y < 0 ? 0 : y, x1 > fb_w ? fb_w : x1, y1 > fb_h ? fb_h : y1);
+}
+
+// Whether the panel shows the cursor somewhere else than it is now (or shows
+// it although it is hidden, or the other way round); what that changes.
+static bool damage_cursor_moved(damage_list_t *l) {
+    const bool same = g_cursor_drawn == g_cursor_visible &&
+        (!g_cursor_drawn || (g_cursor_drawn_x == g_cursor_x && g_cursor_drawn_y == g_cursor_y));
+    if (same) return false;
+    // The new place first, so a cursor that jumps is never on neither.
+    if (g_cursor_visible) damage_add_cursor(l, g_cursor_x, g_cursor_y);
+    if (g_cursor_drawn) damage_add_cursor(l, g_cursor_drawn_x, g_cursor_drawn_y);
+    return true;
+}
+
+// Put the rectangles on the panel, with the cursor where it is now. False when
+// the backend could not: the whole frame has to be presented.
+static bool present_damage(const damage_list_t *l) {
+    const display_backend_t *be = display_backend();
+    if (!be->present_rect) return false;
+    bool ok = true;
+    int x = 0, y = 0, w = 0, h = 0;
+    const bool baked = g_cursor_visible &&
+        framebuffer_bake_cursor(g_cursor_x, g_cursor_y, s_cursor_save, &x, &y, &w, &h);
+    for (int i = 0; i < l->n && ok; i++) {
+        const damage_rect_t *r = &l->r[i];
+        ok = be->present_rect(g_framebuffer, r->x0, r->y0, r->x1 - r->x0, r->y1 - r->y0);
+    }
+    if (baked) framebuffer_restore_cursor(s_cursor_save, x, y, w, h);
+    if (ok) {
+        g_cursor_drawn   = g_cursor_visible;
+        g_cursor_drawn_x = g_cursor_x;
+        g_cursor_drawn_y = g_cursor_y;
+    }
+    return ok;
+}
+#endif
+
+// The cursor moved, appeared or went. Display task context only.
+static void cursor_overlay_update(void) {
+#if FMRB_PARTIAL_PRESENT
+#if FMRB_PARTIAL_PRESENT == 2
+    const uint64_t t0 = fmrb_hal_time_get_us();
+#endif
+    if (!g_framebuffer) return;
+    if (partial_on()) {
+        damage_list_t l;
+        l.n = 0;
+        if (!damage_cursor_moved(&l)) return;
+        if (!present_damage(&l)) cursor_overlay_patch();
+    } else {
+        cursor_overlay_patch();
+    }
+#if FMRB_PARTIAL_PRESENT == 2
+    const uint32_t us = (uint32_t)(fmrb_hal_time_get_us() - t0);
+    pp_note(PP_CURSOR, us, 0, us, 0);
+    pp_after(PP_CURSOR);
+#endif
+#else
+    cursor_overlay_patch();
+#endif
+}
+
 // ============================================================
 // Render frame: composite all visible canvases + sprite instances
 // into the shared framebuffer, then push to the panel scaled (3x, or 2x in the
@@ -1297,19 +1485,25 @@ static void framebuffer_restore_cursor(const uint16_t *save,
 
 static bool g_first_render = true;
 
+// The part of the framebuffer being composited: all of it, or one changed
+// rectangle (FMRB_PARTIAL_PRESENT). Display task only.
+struct compose_clip_t { int x0, y0, x1, y1; };
+FMRB_EXT_RAM_BSS_ATTR static compose_clip_t s_clip;
+
 // Blend one source block of a canvas into the framebuffer at (dst_x, dst_y),
 // clipping to framebuffer bounds. render_frame composites a normal canvas
 // with a single block; a viewport canvas (torus addressing) with up to four.
 static void blend_canvas_block(p4_canvas_t *c, int sw, int sh,
                                int src_x, int src_y, int bw, int bh,
                                int dst_x, int dst_y, int fb_w, int fb_h) {
-    // Clip the on-screen footprint to framebuffer bounds
+    // Clip the on-screen footprint to what is being composited (within the
+    // framebuffer bounds)
     int sx0 = 0, sy0 = 0, dx = dst_x, dy = dst_y;
     int cw = bw, ch = bh;
-    if (dx < 0) { sx0 = -dx; cw += dx; dx = 0; }
-    if (dy < 0) { sy0 = -dy; ch += dy; dy = 0; }
-    if (dx + cw > fb_w) cw = fb_w - dx;
-    if (dy + ch > fb_h) ch = fb_h - dy;
+    if (dx < s_clip.x0) { sx0 = s_clip.x0 - dx; cw -= sx0; dx = s_clip.x0; }
+    if (dy < s_clip.y0) { sy0 = s_clip.y0 - dy; ch -= sy0; dy = s_clip.y0; }
+    if (dx + cw > s_clip.x1) cw = s_clip.x1 - dx;
+    if (dy + ch > s_clip.y1) ch = s_clip.y1 - dy;
     if (cw <= 0 || ch <= 0) return;
 
     display_blend_req_t req = {};
@@ -1491,44 +1685,10 @@ static bool canvas_covers_frame(const p4_canvas_t *c, int fb_w, int fb_h) {
     return x <= 0 && y <= 0 && x + w >= fb_w && y + h >= fb_h;
 }
 
-static void render_frame(void) {
-    if (!g_framebuffer || g_canvas_count == 0) return;
-
-    if (g_first_render) {
-        display_backend()->first_frame();
-        g_first_render = false;
-    }
-
-    // Frame timing (s_ft): the clock is read between the sections.
-    memset(&g_display_backend_timing, 0, sizeof(g_display_backend_timing));
-    const uint64_t t_start = fmrb_hal_time_get_us();
+// Composite the canvases from `first` up, with their sprites, into the s_clip
+// part of the framebuffer. Returns how many.
+static uint32_t compose_canvases(size_t first, int fb_w, int fb_h) {
     uint32_t composited = 0;
-
-    if (g_canvas_count > 1) {
-        qsort(g_canvases, g_canvas_count, sizeof(p4_canvas_t), canvas_cmp_zorder);
-    }
-
-    int fb_w = g_framebuffer->width();
-    int fb_h = g_framebuffer->height();
-
-    // The topmost canvas that covers the whole frame opaquely (the desktop's
-    // wallpaper, a fullscreen app): everything under it is hidden, and it
-    // overwrites every pixel the clear would have set. Without one, the frame
-    // starts black as it always has.
-    size_t first = 0;
-    bool covered = false;
-    for (size_t i = g_canvas_count; i-- > 0;) {
-        const p4_canvas_t *c = &g_canvases[i];
-        if (canvas_left_out(c, fb_w, fb_h)) continue;
-        if (canvas_covers_frame(c, fb_w, fb_h)) {
-            first = i;
-            covered = true;
-            break;
-        }
-    }
-    if (!covered) g_framebuffer->clear(0);
-    const uint64_t t_cleared = fmrb_hal_time_get_us();
-
     for (size_t i = first; i < g_canvas_count; i++) {
         p4_canvas_t *c = &g_canvases[i];
         if (canvas_left_out(c, fb_w, fb_h)) continue;
@@ -1599,16 +1759,252 @@ static void render_frame(void) {
             if (dx + cw > sx + c->clip_w) cw = sx + c->clip_w - dx;
             if (dy + ch > sy + c->clip_h) ch = sy + c->clip_h - dy;
         }
-        if (dx < 0) { cw += dx; dx = 0; }
-        if (dy < 0) { ch += dy; dy = 0; }
-        if (dx + cw > fb_w) cw = fb_w - dx;
-        if (dy + ch > fb_h) ch = fb_h - dy;
+        if (dx < s_clip.x0) { cw -= s_clip.x0 - dx; dx = s_clip.x0; }
+        if (dy < s_clip.y0) { ch -= s_clip.y0 - dy; dy = s_clip.y0; }
+        if (dx + cw > s_clip.x1) cw = s_clip.x1 - dx;
+        if (dy + ch > s_clip.y1) ch = s_clip.y1 - dy;
         if (cw > 0 && ch > 0) {
             g_framebuffer->setClipRect(dx, dy, cw, ch);
             display_local_sprite_composite(c->canvas_id, g_framebuffer,
                                         pos_x, pos_y);
             g_framebuffer->clearClipRect();
         }
+    }
+    return composited;
+}
+
+#if FMRB_PARTIAL_PRESENT
+// ------------------------------------------------------------
+// What changed since the last render (doc/reference/partial_present.md)
+//
+// Worked out right before compositing, by comparing everything that decides
+// the picture with what it was at the last render: the canvases composited,
+// their order, place, size, viewport, sprite clip and sprites. A command that
+// moves or hides something needs no code here. The pixels themselves come from
+// the commits (canvas_damage).
+//
+// THE RULE: whatever decides the picture has to be in shown_canvas_t (or give
+// its rectangle to collect_damage, or call canvas_damage). An input added to
+// the compositing and forgotten here leaves the old picture on the panel. The
+// check of a build with FMRB_PARTIAL_PRESENT=2 finds it.
+// ------------------------------------------------------------
+
+// Past this share of the screen the whole frame is as quick or quicker: the
+// pixels of a partial one go through the engines twice (measured: about even
+// at 45 %, doc/partial_present/report/s2.md).
+#define PARTIAL_MAX_PERCENT 35
+
+// What a canvas was composited from; a new input goes in here, before
+// `sprites` (compared as bytes up to there).
+typedef struct {
+    uint16_t id;
+    int16_t  x, y;              // on the screen
+    uint16_t sw, sh;
+    uint16_t view_x, view_y, view_w, view_h;
+    uint16_t clip_x, clip_y, clip_w, clip_h;
+    damage_rect_t sprites;      // screen coordinates; empty when it has none
+} shown_canvas_t;
+
+struct shown_frame_t {
+    LGFX_Sprite   *fb;          // nullptr: nothing to compare with
+    int            n;
+    shown_canvas_t c[DISPLAY_LOCAL_MAX_CANVAS];
+};
+FMRB_EXT_RAM_BSS_ATTR static shown_frame_t s_shown_frame[2];
+FMRB_EXT_RAM_BSS_ATTR static int s_shown_idx;
+
+// From the next frame on, which is a whole one: there is nothing to compare it
+// with.
+static void partial_set(bool on) {
+    if (s_partial_off == !on) return;
+    s_partial_off = !on;
+    s_shown_frame[s_shown_idx].fb = nullptr;
+    g_needs_render = true;
+    FMRB_LOGI(TAG, "partial present: %s", on ? "on" : "off (whole frames)");
+}
+
+#if FMRB_PARTIAL_PRESENT == 2
+bool pp_partial_on(void) { return partial_on(); }
+void pp_partial_set(bool on) { partial_set(on); }
+#endif
+
+static void damage_add_clipped(damage_list_t *l, int x0, int y0, int x1, int y1, int fb_w, int fb_h) {
+    damage_add(l, x0 < 0 ? 0 : x0, y0 < 0 ? 0 : y0, x1 > fb_w ? fb_w : x1, y1 > fb_h ? fb_h : y1);
+}
+
+static damage_rect_t shown_footprint(const shown_canvas_t *s) {
+    const int w = (s->view_w && s->view_w < s->sw) ? s->view_w : s->sw;
+    const int h = (s->view_w && s->view_h < s->sh) ? s->view_h : s->sh;
+    return {s->x, s->y, (int16_t)(s->x + w), (int16_t)(s->y + h)};
+}
+
+static int shown_find(const shown_frame_t *f, uint16_t id) {
+    for (int i = 0; i < f->n; i++) if (f->c[i].id == id) return i;
+    return -1;
+}
+
+// Fill `out` with what has to be composited and shown again, and take the
+// current state as the one to compare with next time. False: all of it.
+static bool collect_damage(size_t first, int fb_w, int fb_h, damage_list_t *out) {
+    const shown_frame_t *was = &s_shown_frame[s_shown_idx];
+    s_shown_idx ^= 1;
+    shown_frame_t *now = &s_shown_frame[s_shown_idx];
+    now->fb = g_framebuffer;
+    now->n = 0;
+    out->n = 0;
+    const bool same_fb = was->fb == g_framebuffer;
+    int last_old = -1;
+    bool reordered = false;
+    for (size_t i = 0; i < g_canvas_count; i++) {
+        p4_canvas_t *c = &g_canvases[i];
+        const damage_list_t d = c->damage;
+        c->damage.n = 0;
+        if (i < first || canvas_left_out(c, fb_w, fb_h)) continue;
+
+        shown_canvas_t *s = &now->c[now->n++];
+        memset(s, 0, sizeof(*s));   // compared as bytes
+        int px, py;
+        canvas_screen_pos(c, &px, &py);
+        s->id = c->canvas_id;
+        s->x = (int16_t)px;
+        s->y = (int16_t)py;
+        s->sw = (uint16_t)c->render_sprite->width();
+        s->sh = (uint16_t)c->render_sprite->height();
+        s->view_x = c->view_x; s->view_y = c->view_y;
+        s->view_w = c->view_w; s->view_h = c->view_h;
+        s->clip_x = c->clip_x; s->clip_y = c->clip_y;
+        s->clip_w = c->clip_w; s->clip_h = c->clip_h;
+        const damage_rect_t f = shown_footprint(s);
+        int sx0 = 0, sy0 = 0, sx1 = 0, sy1 = 0;
+        if (display_local_sprite_bounds(c->canvas_id, &sx0, &sy0, &sx1, &sy1)) {
+            sx0 += px; sx1 += px; sy0 += py; sy1 += py;
+            if (sx0 < f.x0) sx0 = f.x0;
+            if (sy0 < f.y0) sy0 = f.y0;
+            if (sx1 > f.x1) sx1 = f.x1;
+            if (sy1 > f.y1) sy1 = f.y1;
+            if (sx0 < sx1 && sy0 < sy1) {
+                s->sprites = {(int16_t)sx0, (int16_t)sy0, (int16_t)sx1, (int16_t)sy1};
+            }
+        }
+        if (!same_fb) continue;
+
+        const int o = shown_find(was, s->id);
+        if (o < 0) {
+            damage_add_clipped(out, f.x0, f.y0, f.x1, f.y1, fb_w, fb_h);
+            continue;
+        }
+        if (o < last_old) reordered = true;
+        else last_old = o;
+        const shown_canvas_t *b = &was->c[o];
+        // Everything but the sprites' rectangle, which has its own below.
+        if (memcmp(b, s, offsetof(shown_canvas_t, sprites)) != 0) {
+            const damage_rect_t g = shown_footprint(b);
+            damage_add_clipped(out, g.x0, g.y0, g.x1, g.y1, fb_w, fb_h);
+            damage_add_clipped(out, f.x0, f.y0, f.x1, f.y1, fb_w, fb_h);
+            continue;
+        }
+        // Sprites move, turn a frame and are drawn into without a word to
+        // this code: whatever they cover or covered is taken as changed.
+        damage_add_clipped(out, b->sprites.x0, b->sprites.y0, b->sprites.x1, b->sprites.y1, fb_w, fb_h);
+        damage_add_clipped(out, s->sprites.x0, s->sprites.y0, s->sprites.x1, s->sprites.y1, fb_w, fb_h);
+        for (int k = 0; k < d.n; k++) {
+            damage_rect_t r = d.r[k];
+            if (s->view_w) { r = f; }   // the viewport wraps: all of what it shows
+            else {
+                if (r.x1 > s->sw) r.x1 = (int16_t)s->sw;
+                if (r.y1 > s->sh) r.y1 = (int16_t)s->sh;
+                r.x0 += s->x; r.x1 += s->x; r.y0 += s->y; r.y1 += s->y;
+            }
+            damage_add_clipped(out, r.x0, r.y0, r.x1, r.y1, fb_w, fb_h);
+        }
+    }
+    if (!same_fb) return false;
+    for (int i = 0; i < was->n; i++) {
+        if (shown_find(now, was->c[i].id) >= 0) continue;
+        const damage_rect_t g = shown_footprint(&was->c[i]);
+        damage_add_clipped(out, g.x0, g.y0, g.x1, g.y1, fb_w, fb_h);
+    }
+    // Two that overlap changed places: every canvas that has another one's
+    // old place in the order (rare: a click that raises a window).
+    if (reordered) {
+        for (int i = 0; i < now->n; i++) {
+            for (int j = i + 1; j < now->n; j++) {
+                const int oi = shown_find(was, now->c[i].id), oj = shown_find(was, now->c[j].id);
+                if (oi < 0 || oj < 0 || oi < oj) continue;
+                damage_rect_t a = shown_footprint(&now->c[i]);
+                const damage_rect_t b = shown_footprint(&now->c[j]);
+                if (b.x0 > a.x0) a.x0 = b.x0;
+                if (b.y0 > a.y0) a.y0 = b.y0;
+                if (b.x1 < a.x1) a.x1 = b.x1;
+                if (b.y1 < a.y1) a.y1 = b.y1;
+                damage_add_clipped(out, a.x0, a.y0, a.x1, a.y1, fb_w, fb_h);
+            }
+        }
+    }
+    int32_t area = 0;
+    for (int i = 0; i < out->n; i++) area += damage_area(&out->r[i]);
+    return area * 100 < (int32_t)fb_w * fb_h * PARTIAL_MAX_PERCENT;
+}
+#endif
+
+static void render_frame(void) {
+    if (!g_framebuffer || g_canvas_count == 0) return;
+
+    if (g_first_render) {
+        display_backend()->first_frame();
+        g_first_render = false;
+    }
+
+    // Frame timing (s_ft): the clock is read between the sections.
+    memset(&g_display_backend_timing, 0, sizeof(g_display_backend_timing));
+    const uint64_t t_start = fmrb_hal_time_get_us();
+    uint32_t composited = 0;
+
+    if (g_canvas_count > 1) {
+        qsort(g_canvases, g_canvas_count, sizeof(p4_canvas_t), canvas_cmp_zorder);
+    }
+
+    int fb_w = g_framebuffer->width();
+    int fb_h = g_framebuffer->height();
+
+    // The topmost canvas that covers the whole frame opaquely (the desktop's
+    // wallpaper, a fullscreen app): everything under it is hidden, and it
+    // overwrites every pixel the clear would have set. Without one, the frame
+    // starts black as it always has.
+    size_t first = 0;
+    bool covered = false;
+    for (size_t i = g_canvas_count; i-- > 0;) {
+        const p4_canvas_t *c = &g_canvases[i];
+        if (canvas_left_out(c, fb_w, fb_h)) continue;
+        if (canvas_covers_frame(c, fb_w, fb_h)) {
+            first = i;
+            covered = true;
+            break;
+        }
+    }
+#if FMRB_PARTIAL_PRESENT
+    damage_list_t damage;
+    const bool partial = partial_on() && collect_damage(first, fb_w, fb_h, &damage);
+    if (partial) {
+        damage_cursor_moved(&damage);
+        for (int i = 0; i < damage.n; i++) {
+            const damage_rect_t *r = &damage.r[i];
+            s_clip = {r->x0, r->y0, r->x1, r->y1};
+            if (!covered) {
+                g_framebuffer->fillRect(r->x0, r->y0, r->x1 - r->x0, r->y1 - r->y0, 0);
+            }
+            const uint32_t n = compose_canvases(first, fb_w, fb_h);
+            if (n > composited) composited = n;
+        }
+    }
+#else
+    const bool partial = false;
+#endif
+    if (!partial && !covered) g_framebuffer->clear(0);
+    const uint64_t t_cleared = fmrb_hal_time_get_us();
+    if (!partial) {
+        s_clip = {0, 0, fb_w, fb_h};
+        composited = compose_canvases(first, fb_w, fb_h);
     }
 
     const uint64_t t_composed = fmrb_hal_time_get_us();
@@ -1652,18 +2048,21 @@ static void render_frame(void) {
     // the DSI buffer atomically with the frame (no separate post-scale patch,
     // which would flicker on the live-scanned buffer at high render rates).
     // Restored right after the push so the framebuffer stays cursor-free.
-    // PSRAM: a CPU copy of the pixels under the cursor, like the framebuffer.
-    FMRB_EXT_RAM_BSS_ATTR static uint16_t s_cursor_save[CURSOR_W * CURSOR_H];
     bool cur_baked = false;
     int cur_x0 = 0, cur_y0 = 0, cur_w = 0, cur_h = 0;
-    if (g_cursor_visible) {
+#if FMRB_PARTIAL_PRESENT
+    const bool shown = partial && present_damage(&damage);
+#else
+    const bool shown = false;
+#endif
+    if (g_cursor_visible && !shown) {
         cur_baked = framebuffer_bake_cursor(g_cursor_x, g_cursor_y, s_cursor_save,
                                             &cur_x0, &cur_y0, &cur_w, &cur_h);
     }
 
     // Hand the finished frame to the output backend: scale and rotate onto
     // the panel (PPA SRM on the device, pushRotateZoom in software).
-    display_backend()->present(g_framebuffer, g_fb_aligned_size);
+    if (!shown) display_backend()->present(g_framebuffer, g_fb_aligned_size);
 
     // Restore the framebuffer region under the cursor (the cursor is now on the
     // DSI buffer as part of the pushed frame). Record it as drawn so a later
@@ -1673,11 +2072,21 @@ static void render_frame(void) {
         g_cursor_drawn   = true;
         g_cursor_drawn_x = g_cursor_x;
         g_cursor_drawn_y = g_cursor_y;
-    } else {
+    } else if (!shown) {
         g_cursor_drawn = false;
     }
 
     const uint64_t t_end = fmrb_hal_time_get_us();
+#if FMRB_PARTIAL_PRESENT == 2
+    {
+        uint32_t px = shown ? 0 : (uint32_t)fb_w * fb_h;
+        if (shown) for (int i = 0; i < damage.n; i++) px += (uint32_t)damage_area(&damage.r[i]);
+        const int kind = shown ? PP_PARTIAL : PP_FULL;
+        pp_note(kind, (uint32_t)(t_end - t_start), (uint32_t)(t_composed - t_start),
+                (uint32_t)(t_end - t_captured), px);
+        pp_after(kind);
+    }
+#endif
     s_ft.frames++;
     s_ft.canvases += composited;
     if (composited > s_ft.canvases_max) s_ft.canvases_max = composited;
@@ -2833,6 +3242,7 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
                 // Both buffers now read with the new stride: rows that were
                 // the same are not the same rows any more.
                 canvas_mark_all(c);
+                canvas_damage_all(c);
                 if (c->canvas_id == g_smode.owner) g_smode.owner_resize_unacked = true;
             }
             c->width  = nw;
@@ -2872,6 +3282,9 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
                     s_ft.commit_us += us;
                     s_ft.commit_bytes += len;
                     if (us > s_ft.commit_max_us) s_ft.commit_max_us = us;
+#if FMRB_PARTIAL_PRESENT == 2
+                    pp_note(PP_COMMIT, us, 0, 0, (uint32_t)(len / 2));
+#endif
                 }
             }
             src->push_x           = (int16_t)cmd->x;
@@ -3768,6 +4181,13 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
     case FMRB_LINK_GFX_SET_COMPOSITE_REGIONS:
         FMRB_LOGD(TAG, "GFX cmd 0x%02x: ACK only (not implemented)", sub_cmd);
         return 0;
+
+    case FMRB_LINK_GFX_SET_PARTIAL_PRESENT:
+        if (size < sizeof(fmrb_link_graphics_partial_present_t)) break;
+#if FMRB_PARTIAL_PRESENT
+        partial_set(((const fmrb_link_graphics_partial_present_t *)data)->on != 0);
+#endif
+        return 0;   // without FMRB_PARTIAL_PRESENT: always whole frames
 
     default:
         FMRB_LOGW(TAG, "Unknown GFX cmd: 0x%02x", sub_cmd);
@@ -4698,6 +5118,7 @@ static bool video_service(void) {
                 // went over, so nothing is left to copy.
                 c->ink_valid = false;
                 c->ndirty = 0;
+                canvas_damage_all(c);
                 g_needs_render = true;
                 display_local_video_note_copy_us(
                     (uint32_t)((int64_t)fmrb_hal_time_get_us() - copy_t0));
@@ -4785,6 +5206,9 @@ static void display_local_task(void *arg) {
         // Hand any finished video frame to its canvas before deciding whether
         // to render, so a new frame joins this render instead of the next one.
         video_service();
+#if FMRB_PARTIAL_PRESENT == 2
+        if (g_framebuffer && !g_first_render) pp_poll();
+#endif
 
         // Render when a present (or composition change) requested it, paced by
         // render_wait_us() so the presents of one frame go out together.

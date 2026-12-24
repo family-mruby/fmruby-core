@@ -37,7 +37,7 @@ module FmrbBuildOptions
   NAMES = %w[FMRB_HW_TARGET FMRB_KERNEL_ENGINE FMRB_APP_ENGINE_DESKTOP FMRB_APP_ENGINE_EDITOR
              FMRB_FFT_SPINEL FMRB_FONT_JA FMRB_ASTERISM FMRB_IMU FMRB_EDITOR
              FMRB_OTHER_LANGS FMRB_DESKTOP FMRB_APPSTORE FMRB_GC_PROFILE FMRB_TASK_SELF_TICK FMRB_DISPLAY_BACKEND
-             FMRB_PICO_AOT DOCKER_IMAGE].freeze
+             FMRB_PICO_AOT FMRB_PARTIAL_PRESENT DOCKER_IMAGE].freeze
 
   module_function
 
@@ -76,6 +76,8 @@ module FmrbBuildOptions
       "FMRB_DISPLAY_BACKEND" => env["FMRB_DISPLAY_BACKEND"] == "cpu" ? "cpu" : "ppa",
       # Machine code for apps (doc/pico_aot): 2 reads .paot files too.
       "FMRB_PICO_AOT" => %w[1 2].include?(env["FMRB_PICO_AOT"]) ? env["FMRB_PICO_AOT"] : "0",
+      # Only "2" (the check, on the P4) changes anything (main/CMakeLists.txt).
+      "FMRB_PARTIAL_PRESENT" => p4 && env["FMRB_PARTIAL_PRESENT"] == "2" ? "2" : "1",
       "DOCKER_IMAGE" => image.to_s,
     }
   end
