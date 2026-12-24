@@ -158,6 +158,13 @@ class FmrbKernelImpl < FmrbKernel
     @pending_unpark = nil         # Parked app to bring back once ...
     @pending_unpark_after = nil   # ... this terminating app has released its slot
     @pending_unpark_tries = 0
+    # An app that failed has the desktop's error dialog shown before the parked
+    # app comes back (flush_pending_unpark): the pid that reported an error
+    # (-1: none), whether the unpark waits for the dialog to close, and until
+    # when it waits for word from the dialog (0: it is up, or has closed).
+    @error_pid = -1
+    @unpark_wait_dialog = false
+    @error_dialog_by = 0
     @suspended_pids = []
     # Fullscreen app the display has switched the screen for (sync_screen_mode).
     @screen_mode_pid = nil
@@ -558,6 +565,14 @@ class FmrbKernelImpl < FmrbKernel
         w: data["rect_w"] || 0, h: data["rect_h"] || 0
       }
       Log.info("Desktop overlay: active=#{@desktop_overlay_active} keyless=#{@desktop_overlay_keyless}")
+      if error_dialog_up?
+        @error_dialog_by = 0
+      elsif data["opening"] == true
+        # It closed to open the place of the error in the editor: a fullscreen
+        # editor comes back with that request (focus_app_pid), not before the
+        # desktop has sent it.
+        wait_for_error_dialog
+      end
       if @desktop_overlay_active && data["take_keys"] == true
         overlay_take_keys
       else
@@ -663,6 +678,8 @@ class FmrbKernelImpl < FmrbKernel
         # either way it is no longer "starting".
         clear_starting(pid)
         if @desktop_pid
+          @error_pid = pid
+          wait_for_error_dialog
           fwd = { "cmd" => "show_error" }
           binary = MessagePack.pack(fwd)
           _send_raw_message(@desktop_pid, FmrbConst::MSG_TYPE_APP_CONTROL, binary)

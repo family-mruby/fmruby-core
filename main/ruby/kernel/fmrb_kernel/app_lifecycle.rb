@@ -40,8 +40,14 @@ module AppLifecycleMixin
     can_focus = focusable?(target_pid)
     if target_pid == @parked_fullscreen_pid
       # A parked fullscreen app has a hidden canvas and a suspended task;
-      # plain focus would show nothing and eat the keyboard. Unpark it.
-      unpark_fullscreen
+      # plain focus would show nothing and eat the keyboard. Unpark it; when
+      # it is coming back anyway, the tick does (flush_pending_unpark: the app
+      # it ran may still be ending, the error dialog may still be up).
+      if @pending_unpark == target_pid
+        @unpark_wait_dialog = false unless error_dialog_up?
+      else
+        unpark_fullscreen
+      end
     elsif can_focus
       _bring_to_front(target_pid)
       _set_hid_target(target_pid)
@@ -102,7 +108,13 @@ module AppLifecycleMixin
       _send_raw_message(epid, FmrbConst::MSG_TYPE_APP_CONTROL, msg)
     end
     Log.info("Editor already running as PID #{epid}: handed #{path.length > 0 ? path : "nothing"} over")
-    focus_app_pid(epid, requester)
+    if @keys_mode
+      # Behind another app or the menu it is parked: it has to be woken, not
+      # only given the focus.
+      keys_show(epid)
+    else
+      focus_app_pid(epid, requester)
+    end
     # The requester hears which pid it got, as after a spawn.
     spawned = { "cmd" => "spawn_result", "app" => name, "pid" => epid }
     _send_raw_message(requester, FmrbConst::MSG_TYPE_APP_CONTROL, MessagePack.pack(spawned))
@@ -162,9 +174,12 @@ module AppLifecycleMixin
     # NOTE: keep the collection-class name (S-e-t) out of kernel source even in
     # comments -- Spinel splices `require "set"` on a bareword match and its
     # bundled library fails to compile in this program.
-    _set_hid_target(new_pid)
-    @hid_target_pid = new_pid
-    Log.info("HID target set to new app pid=#{new_pid}")
+    # The keys desktop's error dialog keeps the keyboard until it closes.
+    unless @keys_dialog_up
+      _set_hid_target(new_pid)
+      @hid_target_pid = new_pid
+      Log.info("HID target set to new app pid=#{new_pid}")
+    end
     notify_apps_changed
     true
   end
@@ -765,6 +780,8 @@ module AppLifecycleMixin
     return unless pid
     Log.info("Unparking fullscreen app PID #{pid}")
     @parked_fullscreen_pid = nil
+    # Brought back by hand (Ctrl+Tab) while a deferred unpark waited for it.
+    @pending_unpark = nil if @pending_unpark == pid
 
     enter_fullscreen(pid)
     resume_app(pid)
@@ -941,6 +958,11 @@ module AppLifecycleMixin
       end
     end
 
+    # Whether this app reported an error: the desktop has a dialog to show.
+    failed = pid == @error_pid
+    @error_pid = -1 if failed
+    park_for_error_dialog(pid) if failed
+
     # A parked fullscreen app that terminated must not be unparked later
     @parked_fullscreen_pid = nil if @parked_fullscreen_pid == pid
 
@@ -981,9 +1003,7 @@ module AppLifecycleMixin
         # list, so unparking here would have enter_fullscreen suspend a task in
         # the middle of its own teardown -- it then never finishes and the whole
         # desktop stalls. tick_process retries until the slot is actually free.
-        @pending_unpark = back_to
-        @pending_unpark_after = pid
-        @pending_unpark_tries = 0
+        defer_unpark(back_to, pid, failed)
         Log.info("Unpark of PID #{back_to} deferred until pid=#{pid} is reaped")
       elsif held_for
         @overlay_keys_prev = back_to
@@ -1211,6 +1231,51 @@ module AppLifecycleMixin
     @open_path_tries = 0
   end
 
+  # How long a deferred unpark waits for the error dialog to open, or for the
+  # request for the editor its button sends. Both come as soon as the desktop
+  # gets to them; this is for one that never does.
+  ERROR_DIALOG_WAIT_MS = 5000
+
+  def wait_for_error_dialog
+    @error_dialog_by = Machine.board_millis + ERROR_DIALOG_WAIT_MS
+    nil
+  end
+
+  # Whether the desktop's error dialog is up: the one overlay that is keyless.
+  def error_dialog_up?
+    @desktop_overlay_active && @desktop_overlay_keyless ? true : false
+  end
+
+  # Bring parked +pid+ back once +ending+ has released its slot and, when it
+  # +failed+, the error dialog has been closed.
+  def defer_unpark(pid, ending, failed)
+    @pending_unpark = pid
+    @pending_unpark_after = ending
+    @pending_unpark_tries = 0
+    @unpark_wait_dialog = failed
+    nil
+  end
+
+  # App +pid+ failed and ended, and the fullscreen app that ran it (the
+  # editor's F5) has the screen: the program failed to compile, or was a
+  # fullscreen one itself. The desktop is suspended and could not show the
+  # error, so the fullscreen app is parked until the dialog closes, as it is
+  # while a windowed program runs. Not when another fullscreen app lies
+  # underneath: the desktop would not come back.
+  def park_for_error_dialog(pid)
+    fs_pid = @fullscreen_pid
+    return nil if fs_pid.nil? || @keys_mode || @run_parent.nil?
+    return nil unless @run_parent[pid] == fs_pid
+    return nil unless @fs_stack.length == 1
+    parkable = can_park_fullscreen?(fs_pid)
+    return nil unless parkable
+    park_fullscreen
+    # The desktop reads the message only now.
+    wait_for_error_dialog
+    defer_unpark(fs_pid, pid, true)
+    nil
+  end
+
   # Deferred unpark (see cleanup_terminated_app). Waits for the windowed app's
   # slot to be free, so enter_fullscreen cannot suspend a task that is still
   # shutting down (that stalls it forever: the task never finishes exiting).
@@ -1219,6 +1284,10 @@ module AppLifecycleMixin
   def flush_pending_unpark
     pid = @pending_unpark
     return unless pid
+    if @unpark_wait_dialog
+      return if error_dialog_up?
+      return if @error_dialog_by > 0 && Machine.board_millis < @error_dialog_by
+    end
     @pending_unpark_tries += 1
     waiting = @pending_unpark_after
     if waiting && _get_app_info(waiting) && @pending_unpark_tries < UNPARK_MAX_TRIES

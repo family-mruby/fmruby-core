@@ -188,13 +188,19 @@ module ErrorDialogMixin
   # and the editor opens the file with the cursor on the line. The File
   # Manager, when it is up, would stand over the editor: it closes, as it does
   # when it opens a file itself.
+  #
+  # @error_dlg_opening goes out with the news that the dialog has closed
+  # (notify_overlay_state): a fullscreen editor comes back then, and this
+  # desktop is suspended, which has to wait for the request that follows.
   def edlg_show_place
     path = @error_dlg_path
     line = @error_dlg_line
     return if path.empty?
     Log.info("Error dialog: show #{path}:#{line}")
+    @error_dlg_opening = true
     close_error_dialog
     close_file_manager
+    @error_dlg_opening = false
     spawn_app("default/editor", path, line)
     nil
   end

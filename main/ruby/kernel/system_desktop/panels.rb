@@ -23,7 +23,8 @@ class SystemDesktopApp < FmrbApp
       "rect_x" => x, "rect_y" => y,
       "rect_w" => w, "rect_h" => h,
       "keyless" => keyless,
-      "take_keys" => take_keys
+      "take_keys" => take_keys,
+      "opening" => @error_dlg_opening == true
     }
     send_message(FmrbConst::PROC_ID_KERNEL, FmrbConst::MSG_TYPE_APP_CONTROL, data)
   end

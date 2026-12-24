@@ -23,6 +23,8 @@
 #   @keys_front_pid  the app in front, -1 when the desktop's menu is
 #   @keys_recent     the apps that have been in front, the most recent last
 #                    (L5a): what comes back when the app in front ends
+#   @keys_dialog_up  the desktop's error dialog is up and has the keyboard,
+#                    whatever comes to the front meanwhile
 module KeysDesktopMixin
   def keys_init
     @keys_mode = false
@@ -32,6 +34,7 @@ module KeysDesktopMixin
     @keys_h = 0
     @keys_front_pid = -1
     @keys_recent = []
+    @keys_dialog_up = false
     nil
   end
 
@@ -62,7 +65,7 @@ module KeysDesktopMixin
   end
 
   # Bring +pid+ to the front: park the one there, wake this one, hand it the
-  # keyboard, and tell the desktop.
+  # keyboard (when the error dialog closes, if it is up), and tell the desktop.
   def keys_show(pid)
     return nil unless _get_app_info(pid)
     old = @keys_front_pid
@@ -75,8 +78,10 @@ module KeysDesktopMixin
     keys_recent_drop(pid)
     @keys_recent << pid
     _bring_to_front(pid)
-    _set_hid_target(pid)
-    @hid_target_pid = pid
+    unless @keys_dialog_up
+      _set_hid_target(pid)
+      @hid_target_pid = pid
+    end
     mark_window_list_dirty
     keys_notify_front
     nil
@@ -105,6 +110,29 @@ module KeysDesktopMixin
     return nil unless @desktop_pid
     _set_hid_target(@desktop_pid)
     @hid_target_pid = @desktop_pid
+    nil
+  end
+
+  # The desktop's error dialog opened over whatever is in front: it takes the
+  # keyboard, so that its keys work and none reaches the app under it.
+  def keys_dialog_opened
+    @keys_dialog_up = true
+    keys_focus_desktop
+    Log.info("Keys desktop: the error dialog has the keyboard")
+    nil
+  end
+
+  # It closed: the keyboard goes to the app in front now, which need not be
+  # the one it was taken from. +stay+: something else of the desktop's is open
+  # (the switcher, the file dialog) and keeps it.
+  def keys_dialog_closed(stay)
+    @keys_dialog_up = false
+    front = @keys_front_pid
+    return nil if stay || front < 0
+    return nil unless _get_app_info(front)
+    _set_hid_target(front)
+    @hid_target_pid = front
+    Log.info("Keys desktop: keyboard back to PID #{front}")
     nil
   end
 
@@ -161,6 +189,8 @@ module KeysDesktopMixin
     @keys_front_pid = -1
     to = -1
     back = @hid_target_pid
+    # The dialog has the keyboard: ask for the app this one was run from here.
+    back = @run_parent[pid] if @keys_dialog_up && @run_parent
     if back && back != @desktop_pid && back != pid && _get_app_info(back)
       to = back
     else
@@ -212,6 +242,14 @@ module KeysDesktopMixin
       return true
     when "keys_menu"
       keys_menu if @keys_mode
+      return true
+    when "keys_dialog"
+      return true unless @keys_mode && pid == @desktop_pid
+      if data["up"] == true
+        keys_dialog_opened
+      else
+        keys_dialog_closed(data["stay"] == true)
+      end
       return true
     when "keys_close"
       keys_close((data["pid"] || -1).to_i) if @keys_mode

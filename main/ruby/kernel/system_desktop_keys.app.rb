@@ -90,6 +90,8 @@ class KeysDesktopApp < FmrbApp
     @menu_sel = 0
     @menu_top = 0
     @switcher_open = false
+    # The kernel has been told that the error dialog holds the keyboard.
+    @dialog_keys = false
     @sw_items = []
     @sw_sel = 0
     @starting_name = nil
@@ -178,8 +180,20 @@ class KeysDesktopApp < FmrbApp
   def close_dropdown; nil; end
 
   # The kernel keeps the rectangle of a mouse overlay for its hit testing.
-  # There is no pointer here, so there is nothing to tell it.
+  # There is no pointer here, so only the error dialog is told: it opens over
+  # an app that has the keyboard, and takes it until it closes
+  # (keys_desktop.rb).
   def notify_overlay_state(active, x, y, w, h, keyless = false, take_keys = false)
+    if take_keys
+      @dialog_keys = true
+      send_message(FmrbConst::PROC_ID_KERNEL, FmrbConst::MSG_TYPE_APP_CONTROL,
+                   { "cmd" => "keys_dialog", "up" => true, "stay" => false })
+    elsif @dialog_keys && !@error_dlg_open
+      @dialog_keys = false
+      stay = (@switcher_open || @file_selector_open) ? true : false
+      send_message(FmrbConst::PROC_ID_KERNEL, FmrbConst::MSG_TYPE_APP_CONTROL,
+                   { "cmd" => "keys_dialog", "up" => false, "stay" => stay })
+    end
     nil
   end
 

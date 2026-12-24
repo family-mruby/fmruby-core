@@ -111,7 +111,9 @@ module InputRouterMixin
         # dialog): it only closes the dialog, so the keyboard stays where it
         # was. find_window_at has already cleared the overlay state when the
         # click fell outside it, so this is true only for a click inside.
-        can_focus = focusable?(target_pid) && !keyless_overlay_hit?(target_pid, x, y)
+        # Nor while the keys desktop's error dialog has the keyboard.
+        can_focus = focusable?(target_pid) && !@keys_dialog_up &&
+                    !keyless_overlay_hit?(target_pid, x, y)
         if can_focus
           _bring_to_front(target_pid)
           _set_hid_target(target_pid)
@@ -496,7 +498,8 @@ module InputRouterMixin
   # The error dialog asked for the keyboard (overlay_state "take_keys"), so
   # that Return closes it: the desktop gets the keys while it is up, without
   # coming to the front (its canvas is the bottom one), and whoever had them is
-  # remembered. Not under the keys desktop, which routes keys itself, nor over
+  # remembered. Not under the keys desktop, which routes keys itself
+  # (keys_dialog_opened), nor over
   # a fullscreen app (the desktop is not drawn then).
   def overlay_take_keys
     return if @keys_mode || @fullscreen_pid || @desktop_pid.nil?
