@@ -59,7 +59,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <main>
 <h1>部分描画のしくみ</h1>
 <p>画面のうち、前のフレームから変わった所だけを描き直して、モニタへ出す。出来上がる絵は、画面全体を描き直したときと同じ画素になる。</p>
-<p class="sub">2026-12-25。NARYA v4 (P4-Nano)・Tab5・Retro (NARYA v3) の試作の実装に基づく。3 機種とも既定にすると決めた。develop への組み込みはこれから。</p>
+<p class="sub">2026-12-25。NARYA v4 (P4-Nano)・Tab5・Retro (NARYA v3) の実装に基づく。3 機種とも既定で有効。<code>/etc/system_conf.toml</code> に <code>partial_present = false</code> と書くと、毎回全体を描く形に戻る。</p>
 
 <h2>全体を描く形と、変わった所だけを描く形</h2>
 <p>アプリはそれぞれ自分の canvas (絵を描く紙) を持っている。OS は、壁紙・Window・カーソルを下から順に重ねて 1 枚の絵にし (合成)、モニタが読むメモリへ出す。これまでは、時計の表示が変わっただけでも、この作業を画面全体で行っていた。</p>
@@ -208,7 +208,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 </tbody></table></div>
 
 <h2>測った時間</h2>
-<p>1 フレームにかかった時間 (ミリ秒)。P4-Nano は同じビルドの中で切り替えた中央値、Retro は同じコミットの 2 つのビルドの平均で、描かなかったフレームも含む。測り方が違うので、機種どうしは比べられない。</p>
+<p>1 フレームにかかった時間 (ミリ秒)。組み込む前の試作で測った値。P4-Nano は同じビルドの中で切り替えた中央値、Retro は同じコミットの 2 つのビルドの平均で、描かなかったフレームも含む。測り方が違うので、機種どうしは比べられない。</p>
 <div class="key"><span>全体を描く</span><span>部分描画</span></div>
 <div class="scroll"><table class="bars" id="t"><thead><tr><th style="width:38%">場面</th><th>1 フレームの時間</th></tr></thead><tbody></tbody></table></div>
 <p class="sub">Tab5 (426x240) は、描き直し 1 回が 15.8 ms から 2.0 ms。Tab5 の Window のドラッグは、多くが全体の描き直しのまま。</p>
@@ -221,7 +221,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 </ul>
 
 <h2>正しさの確認</h2>
-<p>検査用のビルドでは、部分描画の後に、全体を描き直した絵を別に作り、モニタが読むメモリと全部の画素を比べる。試した場面で、違う画素は 0 だった。</p>
+<p>検査用のビルド (<code>FMRB_PARTIAL_PRESENT=2</code>) では、部分描画の後に、全体を描き直した絵を別に作り、モニタが読むメモリと全部の画素を比べる。組み込む前の試作で試した場面では、違う画素は 0 だった。</p>
 <ul>
 <li>P4-Nano: カーソルの移動 697 回と、画面の更新 (部分 321 回・全体 43 回)</li>
 <li>Tab5: 切り替えながらの 317 フレーム</li>
@@ -238,7 +238,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <tr><td>矩形をつなぐ</td><td><code>display_damage.h</code></td><td><code>partial_present.cpp</code> の <code>list_add</code></td></tr>
 <tr><td>モニタへ出す</td><td><code>display_partial_ppa.cpp</code></td><td><code>partial_present.cpp</code> の <code>pp_render</code></td></tr>
 </tbody></table></div>
-<p>合成に新しい要素 (位置や重なりのほかに絵を変えるもの) を足すときは、前のフレームの控えにも足す。忘れると、変わっても描き直されず、古い絵が残る。</p>
+<p>合成に新しい要素 (位置や重なりのほかに絵を変えるもの) を足すときは、前のフレームの控えにも足す。忘れると、変わっても描き直されず、古い絵が残る。決まりの表は <code>doc/reference/partial_present.md</code>。</p>
 <p class="sub">計測の条件と経過: 同じフォルダの <code>report/s2.md</code> (P4-Nano)、<code>report/s3.md</code> (Tab5)、<code>report/r1.md</code> (Retro)。</p>
 </main>
 <script>
