@@ -281,9 +281,9 @@ namespace :flash do
     t1 = Time.now
     conf = ENV['CONF'] == "1" ? ["--conf"] : []
     # Files of the system's part (/usr, /help, /lib, /boot, /bin,
-    # /cache, the /app folders the image has) that the new image does not
+    # the /app folders the image has) that the new image does not
     # have are listed at the end; PRUNE=1 deletes them. /home, /app/usr,
-    # /app/test, /mnt, /tmp, /var, /etc and what config/storage_exclude_common.txt and config/boards/<target>/storage_exclude.txt (the build's board)
+    # /app/test, /mnt, /tmp, /var, /cache, /etc and what config/storage_exclude_common.txt and config/boards/<target>/storage_exclude.txt (the build's board)
     # leaves out are never touched (../tools/fmrb_rd_fs.rb).
     prune = ENV['PRUNE'] == "1" ? ["--prune"] : []
     flash_keep_tool("sync", host, "--storage-root", FLASH_KEEP_ROOT,
