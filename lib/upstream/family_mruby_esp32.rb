@@ -121,6 +121,9 @@ MRuby::CrossBuild.new("esp32") do |conf|
   conf.gem gemdir: "#{dir}/mruby-error"
   conf.gem gemdir: "#{dir}/mruby-sprintf"
   conf.gem gemdir: "#{dir}/mruby-math"
+  # Regexp, as on the P4: lazy (family_mruby.gembox), set up in an app's VM
+  # when the app first names it or uses a literal.
+  conf.gem gemdir: "#{dir}/mruby-regexp"
   # mruby-dir's include/dir_hal.h reads dir_hal_features.h, which a port
   # exports (mruby 7a7311170); this build compiles no port, and its dir HAL
   # is lib/upstream/hal-esp32-dir/dir_hal.c (CMake), whose header it is.

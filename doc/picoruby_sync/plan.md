@@ -216,6 +216,9 @@ Family mruby に取り込む。あわせて、アプリから使える gem の�
   壊れ方が sim と Retro の実機で起きなかった)。
 - Retro (NARYA v3) の普通のアプリの VM プール (512,000 B) を +32 KB 広げる。
 - picoruby-regexp は今は入れない (内蔵 RAM +272〜336 B)。
+  **2026-12-24 ユーザ: 正規表現は Retro にも入れる。** picoruby-regexp でなく、P4 と同じ mruby 本体の mruby-regexp を遅延で入れた
+  (使うアプリの VM でだけ用意する)。S3 の全端末に入る。NARYAv3 は内蔵 RAM +0、ファーム +106,192 B、区画の空き 562,736 B (7%)。
+  Retro の sim で、正規表現の照合・置き換え・分割と、用意の前後の日本語の `sub` を確認した。実機では未確認。
 - 重なる picoruby-fmrb-core-ext のメソッド (7 つ) は外す (親の判断、二重の定義をやめるだけ)。
 - core-ext と上流の動きの違い (引数なしの `Hash#merge!` が ArgumentError になるなど 6 つ、report/y5b.md 2 章) は上流に合わせる。
   `merge!` の上書きは足さない (2026-12-09 ユーザ、Y5b の途中)。
