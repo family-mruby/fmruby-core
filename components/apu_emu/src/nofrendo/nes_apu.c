@@ -1213,8 +1213,6 @@ apu_t *apu_create(double base_freq, int sample_rate, int refresh_rate, int sampl
    // printf("APU_CREATE: Expected apu_process: %p\n", apu_process);
    if (temp_apu->process != apu_process) {
        printf("APU_CREATE: ERROR - Function pointer corrupted during creation!\n");
-   } else {
-       printf("APU_CREATE: Function pointer is correct\n");
    }
 
    return temp_apu;

@@ -196,9 +196,6 @@ int fmsq_player_load(fmsq_player_t *player, const char *filename)
     player->looped = false;
     player->frames_played = 0;
 
-    printf("FMSQ loaded: version=%d, frames=%d, data=%d bytes, loop=%d\n",
-           version, player->frame_count, cmd_size, player->loop_offset);
-
     return 0;
 }
 
@@ -255,9 +252,6 @@ int fmsq_player_load_from_memory(fmsq_player_t *player, const uint8_t *data, uin
     player->looped = false;
     player->frames_played = 0;
 
-    printf("FMSQ loaded from memory: version=%d, frames=%d, data=%d bytes, loop=%d\n",
-           version, player->frame_count, cmd_size, player->loop_offset);
-
     return 0;
 }
 
@@ -309,7 +303,6 @@ bool fmsq_player_tick(fmsq_player_t *player)
 
         if (cmd == FMSQ_CMD_END) {
             player->playing = false;
-            printf("FMSQ: playback ended at frame %u\n", player->frames_played);
             return false;
         }
 
