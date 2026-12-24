@@ -710,6 +710,11 @@ if(FMRB_PICO_AOT)
     endif()
 endif()
 
+# The P4's USB host port stays at full speed (drivers/usb/usb_task.c says why).
+if(IDF_TARGET STREQUAL "esp32p4")
+    target_link_options(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=hcd_port_command")
+endif()
+
 # Flash-write flicker probe: hook the flash cache-off window, the flash
 # operations, the DPI scan-out DMA re-arm and the DSI bridge interrupt.
 if(IDF_TARGET STREQUAL "esp32p4" AND FMRB_FLASH_PROBE)

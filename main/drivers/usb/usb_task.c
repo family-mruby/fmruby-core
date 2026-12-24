@@ -20,6 +20,9 @@
 #include "usb/hid_host.h"
 #include "usb/hid_usage_keyboard.h"
 #include "usb/hid_usage_mouse.h"
+#ifdef CONFIG_IDF_TARGET_ESP32P4
+#include "hal/usb_dwc_ll.h"
+#endif
 #include "hid_report_parser.h"
 #include "hid_device_config.h"
 #include "fmrb_keymap.h"
@@ -2158,6 +2161,23 @@ static void hid_host_task(void *arg)
     g_hid_task_exited = 1;
     fmrb_task_delete(NULL);
 }
+
+#ifdef CONFIG_IDF_TARGET_ESP32P4
+// Keep the P4's high-speed port at full speed. ESP-IDF's hub driver has no
+// transaction translator, so behind a hub linked at high speed every full or
+// low speed device (keyboards, mice, gamepads) is refused. A hub linked at
+// full speed needs none. The speed is settled by the port reset, and every
+// disconnection soft-resets the core, so the bit is set again before each port
+// command (linked with --wrap in main/CMakeLists.txt).
+esp_err_t __real_hcd_port_command(void *port_hdl, int command);
+esp_err_t __wrap_hcd_port_command(void *port_hdl, int command);
+
+esp_err_t __wrap_hcd_port_command(void *port_hdl, int command)
+{
+    usb_dwc_ll_hcfg_set_fsls_supp_only(&USB_DWC_HS);
+    return __real_hcd_port_command(port_hdl, command);
+}
+#endif
 
 fmrb_err_t usb_task_init(void)
 {
