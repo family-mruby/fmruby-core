@@ -402,6 +402,7 @@ if(NOT IDF_TARGET STREQUAL "linux")
             "kernel/host/host_file_local.c"
             "drivers/wifi/wifi_task.c"
             "drivers/wifi/wifi_conf.c"
+            "drivers/wifi/net_guard.c"
             "drivers/remote_desktop/rd_task.c"
             "drivers/remote_desktop/rd_http.c"
             "drivers/remote_desktop/rd_encoder_jpeg.c"
@@ -474,7 +475,8 @@ if(NOT IDF_TARGET STREQUAL "linux")
             # Narya v3: native WiFi STA + mDNS (no remote desktop -- the S3
             # has no hardware video encoder). Mutually exclusive with BLE at
             # runtime; see wifi_task.c.
-            list(APPEND COMPONENT_SRCS "drivers/wifi/wifi_task.c" "drivers/wifi/wifi_conf.c")
+            list(APPEND COMPONENT_SRCS "drivers/wifi/wifi_task.c" "drivers/wifi/wifi_conf.c"
+                                       "drivers/wifi/net_guard.c")
             list(APPEND COMPONENT_REQUIRES esp_wifi esp_netif esp_event)
             # Remote control: no viewer here to hang it off, so it brings its
             # own small server. esp_http_server comes with it, and only on a
@@ -708,6 +710,14 @@ if(FMRB_PICO_AOT)
         set_source_files_properties(${PAOT_FLASH_UNIT} PROPERTIES
             COMPILE_OPTIONS "-O2;-ffp-contract=off;-fno-math-errno;-fno-jump-tables")
     endif()
+endif()
+
+# Sockets and name lookups before WiFi has started lwIP fail instead of
+# crashing: drivers/wifi/net_guard.c, on every board that has WiFi.
+if("drivers/wifi/net_guard.c" IN_LIST COMPONENT_SRCS)
+    target_link_options(${COMPONENT_LIB} INTERFACE
+        "-Wl,--wrap=lwip_socket"
+        "-Wl,--wrap=lwip_getaddrinfo")
 endif()
 
 # The P4's USB host port stays at full speed (drivers/usb/usb_task.c says why).
