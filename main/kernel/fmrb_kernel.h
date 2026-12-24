@@ -50,6 +50,7 @@ typedef struct {
     bool uart_stats;                        // Log the periodic statistics
     bool ble_auto_start;                    // Start BLE at boot (false = manual via menu)
     bool wifi_auto_start;                   // Start WiFi STA at boot (needs /etc/wifi.toml creds)
+    bool partial_present;                   // Draw only what changed on the screen
     double mouse_scale_x;                   // Mouse X sensitivity multiplier
     double mouse_scale_y;                   // Mouse Y sensitivity multiplier
     uint8_t wheel_lines;                    // Rows one wheel notch scrolls

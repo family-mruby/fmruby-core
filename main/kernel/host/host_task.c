@@ -378,6 +378,15 @@ static int init_gfx_audio(void)
 
         FMRB_LOGI(TAG, "Display initialization confirmed by host");
 
+        // The display side draws only what changed unless told otherwise.
+        if (!conf->partial_present) {
+            fmrb_link_graphics_partial_present_t whole = { .on = 0 };
+            ret = fmrb_transport_send(FMRB_LINK_TYPE_GRAPHICS, FMRB_LINK_GFX_SET_PARTIAL_PRESENT,
+                                      (const uint8_t *)&whole, sizeof(whole),
+                                      FMRB_TRANSPORT_TIMEOUT_DEFAULT);
+            FMRB_LOGI(TAG, "partial_present = false: asked the display for whole frames (%d)", ret);
+        }
+
         FMRB_LOGI(TAG, "Graphics fully initialized: %dx%d", gfx_config.screen_width, gfx_config.screen_height);
     }
 

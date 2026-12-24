@@ -59,6 +59,7 @@ static fmrb_system_config_t g_system_config = {
     .max_apps = FMRB_MAX_APPS,
     .app_spawn_margin_kb = FMRB_APP_SPAWN_MARGIN / 1024,
     .uart_stats = false,
+    .partial_present = true,
     .ble_auto_start = true,
     .wifi_auto_start = false,
     .mouse_scale_x = 1.0,
@@ -550,6 +551,10 @@ static bool read_system_config(void)
 
     g_system_config.uart_stats = fmrb_toml_get_bool(conf, "uart_stats", g_system_config.uart_stats);
     fmrb_uart_stats_set(g_system_config.uart_stats);
+
+    // Draw only what changed (true), or the whole frame every time. The host
+    // task tells the display side when it is false. Not in Config.
+    g_system_config.partial_present = fmrb_toml_get_bool(conf, "partial_present", g_system_config.partial_present);
 
     // BLE boot policy: true (default) keeps today's behavior; false leaves the
     // ~75 KB of internal RAM unclaimed until the desktop menu starts BLE by

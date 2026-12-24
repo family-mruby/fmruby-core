@@ -196,6 +196,13 @@ typedef enum {
     // Display output control (CVBS/NTSC)
     FMRB_LINK_GFX_SET_OUTPUT_LEVEL = 0x70,
     FMRB_LINK_GFX_SET_CHROMA_LEVEL = 0x71,
+    // Draw only what changed, or the whole frame every time
+    // (fmrb_link_graphics_partial_present_t). A display side draws what changed
+    // from INIT_DISPLAY on, and the core sends this only for `partial_present =
+    // false` in its system_conf.toml. One that does not know the command draws
+    // whole frames anyway, so it is not part of the link version the two sides
+    // pair on.
+    FMRB_LINK_GFX_SET_PARTIAL_PRESENT = 0x72,
 
     // Sprite management
     FMRB_LINK_GFX_CREATE_SPRITE_IMAGE = 0x80,
@@ -594,6 +601,11 @@ typedef struct __attribute__((packed)) {
 typedef struct __attribute__((packed)) {
     bool visible;
 } fmrb_link_graphics_cursor_visible_t;
+
+// SET_PARTIAL_PRESENT
+typedef struct __attribute__((packed)) {
+    uint8_t on;               // 1 = only what changed, 0 = the whole frame every time
+} fmrb_link_graphics_partial_present_t;
 
 // Present command structure
 typedef struct __attribute__((packed)) {

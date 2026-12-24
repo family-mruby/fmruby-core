@@ -16,6 +16,7 @@ uart_stats = false
 # "auto" ("warn" on a release firmware, else "all"). The log viewer's log is
 # the same whichever is chosen.
 uart_log = "auto"
+partial_present = true # draw only what changed on the screen; false = the whole frame every time
 # ble_auto_start means something different here than it does on Retro, because
 # the radio is on the C6 rather than on this chip:
 #   Modern (here) false = no BLE service. Nothing is advertised and nothing can
