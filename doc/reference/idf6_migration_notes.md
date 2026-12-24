@@ -116,3 +116,8 @@ IDF6 の linux(POSIX) preview は、本プロジェクトのコンポーネン�
 P4 の本体作業（CMake 配線、sdkconfig/partition/system_conf、表示バックエンド、LGFX_Tab5、
 Tab5 Keyboard）は **IDF バージョン非依存**であり、v5.5 でもそのまま生きる。
 IDF6 固有の回避策（1,2,3,5,6）のみが、IDF6 移行再開時に再度必要となる。
+
+## P4 の部分描画が使う非公開のヘッダ (2026-12-25)
+
+`main/drivers/display_local/display_partial_ppa.cpp` は esp_lcd の非公開のヘッダ `esp_async_fbcpy.h` を使う。IDF を上げるときに見る所は
+partial_present.md の 5 章。
