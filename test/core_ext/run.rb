@@ -2,7 +2,8 @@
 # Host tests for the core methods the app VM got from the editor's type list
 # (doc/ai_app_dev D2c): lib/gems/picoruby-fmrb-core-ext (Integer#[],
 # Module#name, Kernel#proc and relinquish), GC.reset_stat, and Integer#round
-# to negative digits (lib/upstream/patch/mruby). Array#count,
+# to negative digits and String#sub, #gsub with multi-byte text
+# (lib/upstream/patch/mruby). Array#count,
 # Hash#key / merge! / to_h and nil.to_i / to_f / to_h come from mruby's
 # enum-ext, hash-ext and object-ext now, as in the firmware
 # (doc/picoruby_sync/report/y5b.md); the same checks run against them.
@@ -24,7 +25,7 @@ require "rbconfig"
 
 ROOT = File.expand_path("../..", __dir__)
 MRUBY = File.join(ROOT, "components/picoruby-esp32/picoruby/mrbgems/picoruby-mruby/lib/mruby")
-PATCHES = %w[mruby-core mruby-presym].map { |p| File.join(ROOT, "lib/upstream/patch/mruby/#{p}.patch") }
+PATCHES = %w[mruby-core mruby-presym mruby-string-sub].map { |p| File.join(ROOT, "lib/upstream/patch/mruby/#{p}.patch") }
 WORK = File.join(ROOT, "tmp/core_ext")
 SRC = File.join(WORK, "src")
 BUILD = File.join(WORK, "build")

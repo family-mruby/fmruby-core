@@ -1,0 +1,59 @@
+mruby (lib/mruby/mrblib/string.rb): String#sub and #gsub count in bytes
+throughout. They mixed character counts (index, length) with byte offsets
+(byteslice, byteindex), so with multi-byte text sub replaced the wrong place,
+both could drop the end of the string, and gsub("") cut characters.
+Upstream's master has the same code (2026-12-24); drop this once it is fixed
+there.
+Applied by rakelib/setup.rake (setup_patch) in the picoruby submodule/mrbgems/picoruby-mruby/lib/mruby.
+Made with git diff against the pinned submodule.
+
+diff --git a/mrblib/string.rb b/mrblib/string.rb
+--- a/mrblib/string.rb
++++ b/mrblib/string.rb
+@@ -54,7 +54,7 @@
+     raise ArgumentError, "wrong number of arguments (given #{args.length}, expected 1..2)" unless (1..2).include?(args.length)
+ 
+     pattern, replace = *args
+-    plen = pattern.length
++    plen = pattern.bytesize
+     if args.length == 2 && block
+       block = nil
+     end
+@@ -69,11 +69,14 @@
+         self.__sub_replace(replace, pattern, found)
+       end
+       if plen == 0
+-        result << self.byteslice(offset, 1)
+-        offset += 1
++        # step over one character (4 bytes hold any)
++        char = self.byteslice(offset, 4)[0]
++        break unless char
++        result << char
++        offset += char.bytesize
+       end
+     end
+-    result << self.byteslice(offset..-1) if offset < length
++    result << self.byteslice(offset..-1) if offset < bytesize
+     result.join
+   end
+ 
+@@ -119,16 +122,16 @@
+       block = nil
+     end
+     result = []
+-    found = self.index(pattern)
++    found = self.byteindex(pattern)
+     return self.dup unless found
+     result << self.byteslice(0, found)
+-    offset = found + pattern.length
++    offset = found + pattern.bytesize
+     result << if block
+       yield(pattern).to_s
+     else
+       self.__sub_replace(replace, pattern, found)
+     end
+-    result << self.byteslice(offset..-1) if offset < length
++    result << self.byteslice(offset..-1) if offset < bytesize
+     result.join
+   end
+ 

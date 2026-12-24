@@ -333,6 +333,8 @@ task :setup do
   # - mruby-lazy-define.patch: class.c, `class X`/`module X` in Object sets
   #   X up first when it is a name the program sets up on first use (a weak
   #   hook, picoruby-fmrb-app's lazy_mrblib.c; doc/lazy_gem_init/report/l4.md).
+  # - mruby-string-sub.patch: string.rb, String#sub and #gsub with multi-byte
+  #   text (byte offsets throughout). Drop it once upstream has it.
   setup_overlay "lib/upstream/patch/picoruby-mruby", "#{mrbgem_path}/picoruby-mruby"
   setup_patch "lib/upstream/patch/mruby/picoruby-mruby.patch", picoruby_dir
   setup_patch "lib/upstream/patch/mruby/mruby-core.patch", mruby_dir
@@ -341,6 +343,7 @@ task :setup do
   setup_patch "lib/upstream/patch/mruby/mruby-presym.patch", mruby_dir
   setup_patch "lib/upstream/patch/mruby/mruby-lazy-gem-init.patch", mruby_dir
   setup_patch "lib/upstream/patch/mruby/mruby-lazy-define.patch", mruby_dir
+  setup_patch "lib/upstream/patch/mruby/mruby-string-sub.patch", mruby_dir
 
   # littleFS: no component on the Linux target
   setup_patch "lib/upstream/patch/esp_littlefs/CMakeLists.patch", "components/esp_littlefs"

@@ -112,8 +112,30 @@ check "huge digits", 15.round(-30), 0
 check "ceil(-1)", 15.ceil(-1), 20
 check "floor(-1)", 15.floor(-1), 10
 
+# String#sub and #gsub with multi-byte text (mruby-string-sub.patch)
+t = "矢印で走る。Z で跳ぶ"
+check "sub after multi-byte", t.sub("Z", "×"), "矢印で走る。× で跳ぶ"
+check "sub multi-byte pattern", t.sub("矢印", "十字キー"), "十字キーで走る。Z で跳ぶ"
+check "sub at the end", t.sub("跳ぶ", "x"), "矢印で走る。Z でx"
+check "sub block", t.sub("走る") { |m| "<" + m + ">" }, "矢印で<走る>。Z で跳ぶ"
+check "sub \\` \\& \\'", "あZい".sub("Z", "[\\`|\\&|\\']"), "あ[あ|Z|い]い"
+check "sub no match", t.sub("飛", "x"), t
+check "sub empty pattern", "あい".sub("", "-"), "-あい"
+check "sub ASCII", "hello".sub("l", "L"), "heLlo"
+check "gsub multi-byte", "あZいZう".gsub("Z", "×"), "あ×い×う"
+check "gsub multi-byte pattern", "あいあいう".gsub("あ", "a"), "aいaいう"
+check "gsub block", "あいあ".gsub("あ") { |m| m + m }, "ああいああ"
+check "gsub empty pattern", "あbい".gsub("", "-"), "-あ-b-い-"
+check "gsub empty pattern ASCII", "abc".gsub("", "-"), "-a-b-c-"
+check "gsub empty string", "".gsub("", "-"), "-"
+check "gsub ASCII", "hello".gsub("l", "LL"), "heLLLLo"
+u = "あZい".dup
+check "sub!", u.sub!("Z", "う"), "あうい"
+check "gsub!", u.gsub!("う", "Z"), "あZい"
+check "gsub! no match", u.gsub!("x", "y"), nil
+
 if $failures == 0
-  say "core_ext: #{$count} checks passed (Array#count, Hash#key/merge!/to_h, Integer#[], nil.to_i/to_f/to_h, Module#name, proc, relinquish, GC.reset_stat, Integer#round(-n))"
+  say "core_ext: #{$count} checks passed (Array#count, Hash#key/merge!/to_h, Integer#[], nil.to_i/to_f/to_h, Module#name, proc, relinquish, GC.reset_stat, Integer#round(-n), String#sub/gsub)"
 else
   say "core_ext: #{$failures} of #{$count} checks failed"
   raise "core_ext: failed"  # no mruby-exit here; an error ends with status 1
