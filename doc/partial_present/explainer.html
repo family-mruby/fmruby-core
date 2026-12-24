@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>部分描画のしくみ</title>
+<style>
+:root{
+  --bg:#f7f8f6; --surface:#ffffff; --fg:#1f2622; --muted:#5d6862; --line:#d5dcd7;
+  --hot:#c2410c; --hot-soft:#fde8dc; --base:#8a968f; --base-soft:#e8ecea;
+  --cool:#1d6f8a; --cool-soft:#dceef3; --code:#eceFec;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#141816; --surface:#1c221f; --fg:#e5ebe7; --muted:#9daaa3; --line:#323b36;
+  --hot:#ff9a62; --hot-soft:#46281a; --base:#7e8b84; --base-soft:#29312d;
+  --cool:#74c5df; --cool-soft:#1b3640; --code:#262e2a; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.85 "BIZ UDPGothic","Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+main{max-width:880px;margin:0 auto;padding:40px 16px 72px}
+h1,h2,h3{line-height:1.4;text-wrap:balance}
+h1{font-size:2rem;margin:0 0 .4em}
+h2{font-size:1.4rem;margin:2.6em 0 .5em}
+h3{font-size:1.08rem;margin:1.7em 0 .3em}
+p,li{max-width:44em}
+p{margin:.7em 0}
+.sub{color:var(--muted)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--code);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+figure{margin:1.4em 0;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px}
+.scroll{overflow-x:auto}
+figure svg{display:block;width:100%;min-width:620px;height:auto}
+figcaption{color:var(--muted);font-size:.9rem;line-height:1.7;margin-top:10px}
+svg text{font-family:inherit;fill:var(--fg);font-size:14px}
+svg .s{font-size:12.5px;fill:var(--muted)}
+svg .b{font-weight:700}
+svg .h{fill:var(--hot);font-weight:700}
+svg .c{fill:var(--cool);font-weight:700}
+.panel{fill:var(--bg);stroke:var(--base);stroke-width:1.5}
+.win{fill:var(--base-soft);stroke:var(--base)}
+.hot{fill:var(--hot-soft);stroke:var(--hot);stroke-width:2}
+.hotline{fill:none;stroke:var(--hot);stroke-width:2}
+.dash{fill:none;stroke:var(--hot);stroke-width:1.5;stroke-dasharray:5 4}
+.cool{fill:var(--cool-soft);stroke:var(--cool);stroke-width:1.5}
+.arr{fill:none;stroke:var(--muted);stroke-width:1.8;marker-end:url(#a)}
+.grid{stroke:var(--line);stroke-width:1}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.93rem;line-height:1.65}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:.86rem}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bars td{padding-block:7px;vertical-align:middle}
+.bar{display:flex;align-items:center;gap:8px;font-size:.86rem;font-variant-numeric:tabular-nums;line-height:1.5}
+.bar i{display:block;height:9px;border-radius:0 3px 3px 0;min-width:2px;flex:none}
+.bar.f i{background:var(--base)} .bar.p i{background:var(--hot)}
+.key{display:flex;gap:18px;font-size:.88rem;margin:.4em 0}
+.key span::before{content:"";display:inline-block;width:12px;height:9px;margin-right:6px;background:var(--base)}
+.key span+span::before{background:var(--hot)}
+</style>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker>
+</defs></svg>
+<main>
+<h1>部分描画のしくみ</h1>
+<p>画面のうち、前のフレームから変わった所だけを描き直して、モニタへ出す。出来上がる絵は、画面全体を描き直したときと同じ画素になる。</p>
+<p class="sub">2026-12-25。NARYA v4 (P4-Nano)・Tab5・Retro (NARYA v3) の試作の実装に基づく。3 機種とも既定にすると決めた。develop への組み込みはこれから。</p>
+
+<h2>全体を描く形と、変わった所だけを描く形</h2>
+<p>アプリはそれぞれ自分の canvas (絵を描く紙) を持っている。OS は、壁紙・Window・カーソルを下から順に重ねて 1 枚の絵にし (合成)、モニタが読むメモリへ出す。これまでは、時計の表示が変わっただけでも、この作業を画面全体で行っていた。</p>
+<figure><div class="scroll">
+<svg viewBox="0 0 800 334" role="img" aria-label="時計だけが変わったとき、これまでは全体を、新しい形では時計の矩形だけを合成して出す">
+  <text x="10" y="22" class="b">これまで: 時計が変わると、全体を合成して全体を出す</text>
+  <g transform="translate(10,36)">
+    <rect class="hot" width="180" height="106"/><rect class="win" x="24" y="30" width="84" height="56"/><text x="172" y="18" text-anchor="end" class="h">12:01</text>
+    <text x="0" y="124" class="s">合成する範囲</text></g>
+  <path class="arr" d="M200 90H290"/><text x="212" y="80" class="s">全部の画素</text>
+  <g transform="translate(300,36)"><rect class="hot" width="180" height="106"/><text x="38" y="58">出すための処理</text><text x="0" y="124" class="s">拡大や、映像の面への写し</text></g>
+  <path class="arr" d="M490 90H580"/>
+  <g transform="translate(590,36)"><rect class="hot" width="180" height="106"/><rect class="win" x="24" y="30" width="84" height="56"/><text x="172" y="18" text-anchor="end" class="h">12:01</text><text x="0" y="124" class="s">モニタが読むメモリ</text></g>
+  <line class="grid" x1="0" x2="800" y1="174" y2="174"/>
+  <text x="10" y="200" class="b">部分描画: 時計の矩形だけを合成して、そこだけを出す</text>
+  <g transform="translate(10,214)">
+    <rect class="panel" width="180" height="90"/><rect class="win" x="24" y="26" width="84" height="48"/><rect class="hot" x="122" y="4" width="54" height="22"/><text x="149" y="20" text-anchor="middle" class="h">12:01</text></g>
+  <path class="arr" d="M200 229H350"/><text x="208" y="249" class="s">時計の画素だけ</text>
+  <g transform="translate(360,214)"><rect class="hot" x="0" y="4" width="54" height="22"/><text x="64" y="20">出すための処理</text></g>
+  <path class="arr" d="M532 229H584"/>
+  <g transform="translate(590,214)"><rect class="panel" width="180" height="90"/><rect class="win" x="24" y="26" width="84" height="48"/><rect class="hot" x="122" y="4" width="54" height="22"/><text x="149" y="20" text-anchor="middle" class="h">12:01</text><text x="0" y="108" class="s">橙の外は前のまま</text></g>
+</svg></div>
+<figcaption>橙が、そのフレームで処理する範囲。何も変わらなければ、合成も出す処理も行わない。</figcaption></figure>
+
+<h2>1 フレームの流れ</h2>
+<figure><div class="scroll">
+<svg viewBox="0 0 800 290" role="img" aria-label="変わった所を集め、矩形にまとめ、広さで部分か全面かを選び、合成して出す">
+  <g transform="translate(6,54)"><rect class="cool" width="150" height="76" rx="4"/><text x="75" y="33" text-anchor="middle" class="b">1. 集める</text><text x="75" y="56" text-anchor="middle" class="s">前のフレームと比べる</text></g>
+  <path class="arr" d="M156 92H194"/>
+  <g transform="translate(196,54)"><rect class="cool" width="150" height="76" rx="4"/><text x="75" y="33" text-anchor="middle" class="b">2. まとめる</text><text x="75" y="56" text-anchor="middle" class="s">近い矩形をつなぐ</text></g>
+  <path class="arr" d="M346 92H384"/>
+  <path class="panel" d="M386 92L466 46L546 92L466 138z"/><text x="466" y="89" text-anchor="middle" class="b">どれだけ</text><text x="466" y="107" text-anchor="middle" class="b">変わった?</text>
+  <path class="arr" d="M546 92H608"/><text x="558" y="82" class="s">一部</text>
+  <g transform="translate(610,54)"><rect class="hot" width="180" height="76" rx="4"/><text x="90" y="33" text-anchor="middle" class="b">3. 矩形だけ合成して出す</text><text x="90" y="56" text-anchor="middle" class="s">矩形ごとに</text></g>
+  <path class="arr" d="M466 46V22H608"/><text x="476" y="17" class="s">変わっていない</text><text x="616" y="27">何もしない</text>
+  <path class="arr" d="M466 138V206H608"/><text x="456" y="182" text-anchor="end" class="s">広い、または分からない</text>
+  <g transform="translate(610,168)"><rect class="win" width="180" height="76" rx="4"/><text x="90" y="33" text-anchor="middle" class="b">全体を合成して出す</text><text x="90" y="56" text-anchor="middle" class="s">これまでと同じ</text></g>
+  <text x="6" y="276" class="s">「分からない」の例: 画面の大きさが変わった、背景の canvas が入れ替わった、画面へ直接描かれた (Retro)</text>
+</svg></div>
+<figcaption>迷うときは全体を描く。漏らすと古い絵が残り、次にそこが変わるまで消えないため。</figcaption></figure>
+
+<h2>変わった所の見つけ方</h2>
+<p>変わり方は 2 種類あり、別の方法で見つける。どちらも結果を見比べるので、描画命令の種類が増えても、命令ごとの対応は要らない。</p>
+
+<h3>アプリが描いた絵: 行ごとに画素を比べる</h3>
+<p>アプリの絵は、描いている途中の面から、画面に出す面へ、present のときに写される。このとき両方を行ごとに比べ、違う部分だけを写して、その範囲を矩形として記録する。</p>
+<figure><div class="scroll">
+<svg viewBox="0 0 800 250" role="img" aria-label="描いた面と前に出した面を行ごとに比べ、違う列の端から矩形を作る">
+  <g transform="translate(10,34)"><text x="0" y="-12" class="b">アプリが描いた面</text><rect class="panel" width="220" height="170"/>
+    <g class="grid"><path d="M0 34H220M0 68H220M0 102H220M0 136H220"/></g>
+    <text x="14" y="59">puts "ab</text><text x="73" y="59" class="h">c"</text><text x="14" y="24">def run</text><text x="14" y="93">end</text></g>
+  <text x="252" y="126" text-anchor="middle" class="b">比べる</text>
+  <g transform="translate(276,34)"><text x="0" y="-12" class="b">画面に出す面 (前の絵)</text><rect class="panel" width="220" height="170"/>
+    <g class="grid"><path d="M0 34H220M0 68H220M0 102H220M0 136H220"/></g>
+    <text x="14" y="59">puts "ab"</text><text x="14" y="24">def run</text><text x="14" y="93">end</text></g>
+  <path class="arr" d="M504 118H556"/>
+  <g transform="translate(566,34)"><text x="0" y="-12" class="b">記録する矩形</text><rect class="panel" width="220" height="170"/>
+    <g class="grid"><path d="M0 34H220M0 68H220M0 102H220M0 136H220"/></g><rect class="hot" x="66" y="38" width="26" height="26"/>
+    <text x="98" y="56" class="s">違う画素の端まで</text><text x="14" y="24" class="s">同じ行は写さない</text></g>
+  <text x="10" y="236" class="s">エディタは 1 文字の打鍵でも Window 全体を描き直すが、実際に変わるのは 1 文字分だけなので、矩形は小さくなる。</text>
+</svg></div>
+<figcaption>縦に近い違いは 1 つの矩形にまとめる。間に同じ行が P4 では 8 行、Retro では 4 行続くと、別の矩形に分ける。</figcaption></figure>
+
+<h3>置き方の変化: 前のフレームの控えと比べる</h3>
+<p>Window の位置・大きさ・表示・重なりの順などは、フレームごとに一覧にして控えておき、今の一覧と比べる。動いた Window は、前にあった場所と今ある場所の両方を描き直す。前の場所には、隠れていた物が現れるからである。</p>
+<figure><div class="scroll">
+<svg viewBox="0 0 800 220" role="img" aria-label="Windowの移動とカーソルの移動では、前の場所と今の場所の両方が変わった所になる">
+  <g transform="translate(10,30)"><text x="0" y="-10" class="b">Window を動かした</text><rect class="panel" width="370" height="160"/>
+    <rect class="dash" x="34" y="26" width="150" height="86"/><rect class="hot" x="150" y="54" width="150" height="86"/>
+    <text x="44" y="48" class="s">前の場所</text><text x="196" y="102" class="h">今の場所</text></g>
+  <g transform="translate(420,30)"><text x="0" y="-10" class="b">カーソルを動かした</text><rect class="panel" width="370" height="160"/>
+    <rect class="dash" x="60" y="40" width="46" height="46"/><path d="M68 46v28l7-6 5 11 5-2-5-11h9z" fill="none" stroke="var(--base)" stroke-width="1.5"/>
+    <rect class="hot" x="230" y="86" width="46" height="46"/><path d="M238 92v28l7-6 5 11 5-2-5-11h9z" fill="var(--fg)"/>
+    <text x="60" y="106" class="s">前の 16x16</text><text x="286" y="114" class="h">今の 16x16</text></g>
+</svg></div>
+<figcaption>前の場所を描き直すので、残像が残らない。</figcaption></figure>
+
+<h3>矩形をつなぐ</h3>
+<p>矩形 1 つを処理するにも決まった手間がかかる。つないで増える画素が少なければ、1 つにした方が速い。持てる数を超えたときは、つないで増える画素が一番少ない組を 1 つにする。矩形を捨てることはしない。</p>
+<figure><div class="scroll">
+<svg viewBox="0 0 800 170" role="img" aria-label="近い矩形は1つにまとめ、離れた矩形は別々に扱う">
+  <g transform="translate(10,28)"><text x="0" y="-8" class="b">近い: つなぐ</text><rect class="panel" width="370" height="124"/>
+    <rect class="hot" x="40" y="34" width="70" height="30"/><rect class="hot" x="116" y="42" width="60" height="30"/>
+    <path class="arr" d="M190 54H226"/><rect class="hot" x="236" y="34" width="112" height="38"/><text x="40" y="100" class="s">増える画素が少ない</text></g>
+  <g transform="translate(420,28)"><text x="0" y="-8" class="b">離れている: 分けたまま</text><rect class="panel" width="370" height="124"/>
+    <rect class="hot" x="18" y="16" width="60" height="26"/><rect class="hot" x="290" y="82" width="62" height="28"/><rect class="dash" x="18" y="16" width="334" height="94"/>
+    <text x="98" y="68" class="s">つなぐと、変わっていない所まで描く</text></g>
+</svg></div></figure>
+
+<h2>矩形の中だけを合成する</h2>
+<p>矩形の範囲に切り取って、下の canvas から順に重ねる。重ね方と順番は、全体を描くときと同じにする。</p>
+<figure><div class="scroll">
+<svg viewBox="0 0 800 250" role="img" aria-label="壁紙、Window、スプライト、カーソルを矩形の範囲だけ順に重ねる">
+  <g transform="translate(20,150)"><path class="panel" d="M40 0H260L220 70H0z"/><path class="hot" d="M121 20H181L164 50H104z"/><text x="8" y="88" class="s">壁紙</text></g>
+  <g transform="translate(20,92)"><path class="win" d="M70 0H230L190 70H30z"/><path class="hot" d="M121 20H181L164 50H104z"/><text x="236" y="16" class="s">Window</text></g>
+  <g transform="translate(20,34)"><path class="hot" d="M121 20H181L164 50H104z"/><text x="190" y="38" class="s">カーソル</text></g>
+  <path class="dash" d="M124 84V200M184 84V200"/>
+  <path class="arr" d="M320 126H400"/><text x="322" y="114" class="s">下から重ねる</text>
+  <rect class="panel" x="420" y="52" width="250" height="150"/><rect class="hot" x="512" y="100" width="66" height="40"/>
+  <text x="420" y="40" class="b">合成した絵を置くメモリ</text><text x="432" y="190" class="s">矩形の外は、前のフレームの絵のまま</text>
+</svg></div>
+<figcaption>全体を覆う不透明な canvas があれば、その下は見えないので重ねない。</figcaption></figure>
+
+<h2>モニタへ出す: P4 と Retro の違い</h2>
+<h3>P4 (P4-Nano・Tab5): 拡大の縁を捨てる</h3>
+<p>P4 では、専用の回路 (PPA) が絵を 2 倍や 3 倍に拡大してモニタへ出す。拡大は隣の画素と混ぜて行うため、矩形だけを拡大すると、縁の画素には混ぜる相手がなく、全体を拡大したときと違う色になる。そのまま出すと、縁に線や模様が残る。</p>
+<p>そこで、1 画素ずつ広げて拡大し、正しい内側だけをモニタ用のメモリへ写す。</p>
+<figure><div class="scroll">
+<svg viewBox="0 0 800 292" role="img" aria-label="変わった矩形を1画素広げ、さらに1画素広く読んで拡大し、内側だけをモニタ用のメモリへ写す">
+  <g transform="translate(6,40)"><text x="0" y="-16" class="b">1. 広めに読む</text>
+    <rect class="panel" width="220" height="180"/><rect class="dash" x="30" y="24" width="160" height="132"/><rect class="cool" x="48" y="42" width="124" height="96"/><rect class="hot" x="66" y="60" width="88" height="60"/>
+    <text x="110" y="95" text-anchor="middle" class="h">変わった所</text>
+    <text x="0" y="202" class="s">青: 出す範囲 (1 画素広い)</text><text x="0" y="222" class="s">破線: 読む範囲 (さらに 1 画素広い)</text></g>
+  <path class="arr" d="M232 130H282"/><text x="234" y="116" class="s">拡大</text>
+  <g transform="translate(290,40)"><text x="0" y="-16" class="b">2. 別のメモリへ拡大する</text>
+    <rect x="0" y="0" width="230" height="180" fill="var(--hot-soft)" stroke="var(--hot)" stroke-dasharray="5 4"/><rect class="cool" x="24" y="24" width="182" height="132"/>
+    <text x="115" y="94" text-anchor="middle" class="c">全体の拡大と同じ画素</text><text x="115" y="173" text-anchor="middle" class="s">縁の輪は色が違うので使わない</text>
+    <text x="0" y="202" class="s">PSRAM の 1 MB</text></g>
+  <path class="arr" d="M526 130H568"/><text x="528" y="116" class="s">写す</text>
+  <g transform="translate(576,40)"><text x="0" y="-16" class="b">3. 内側だけを出す</text>
+    <rect class="panel" width="218" height="180"/><rect class="cool" x="50" y="44" width="116" height="86"/><text x="108" y="92" text-anchor="middle" class="c">内側だけ</text>
+    <text x="0" y="202" class="s">モニタが読むメモリ</text><text x="0" y="222" class="s">違う色が入る瞬間は無い</text></g>
+</svg></div>
+<figcaption>出す範囲も 1 画素広げるのは、変わった画素が、拡大のとき隣の色にも混ざるため。Tab5 では拡大と同時に 90 度回す。</figcaption></figure>
+<p>この形は同じ画素を 2 回運ぶ。変わった所が画面の 35% を超えると、全体を 1 回で出す方に切り替える。画面の外側の端では隣が無いが、全体を拡大したときも同じ色になるので、正しい。</p>
+
+<h3>Retro: そのまま写す</h3>
+<p>Retro は拡大しないので、縁の問題は無い。合成と映像の出力は、描画側のチップ (WROVER) が CPU で行う。合成した絵を 1 枚持っておき、矩形だけを描き直して、映像用の面の同じ場所へ写す。</p>
+<figure><div class="scroll">
+<svg viewBox="0 0 800 160" role="img" aria-label="Retroでは合成した絵の矩形を同じ大きさのまま映像用の面へ写す">
+  <g transform="translate(20,30)"><text x="0" y="-10" class="b">合成した絵 (PSRAM、約 71 KB)</text><rect class="panel" width="280" height="116"/><rect class="hot" x="150" y="40" width="70" height="40"/></g>
+  <path class="arr" d="M312 88H474"/><text x="330" y="76" class="s">同じ大きさのまま写す</text>
+  <g transform="translate(486,30)"><text x="0" y="-10" class="b">映像用の面 (NTSC)</text><rect class="panel" width="280" height="116"/><rect class="hot" x="150" y="40" width="70" height="40"/></g>
+</svg></div></figure>
+
+<div class="scroll"><table>
+<thead><tr><th></th><th>P4-Nano・Tab5</th><th>Retro</th></tr></thead>
+<tbody>
+<tr><td>動く場所</td><td>ESP32-P4 (OS と同じチップ)</td><td>WROVER (OS は ESP32-S3)</td></tr>
+<tr><td>モニタへ出す処理</td><td>PPA で拡大し、2D-DMA で写す</td><td>CPU で写す</td></tr>
+<tr><td>縁の手当て</td><td>要る</td><td>要らない</td></tr>
+<tr><td>矩形の数</td><td>4 つまで</td><td>6 つまで</td></tr>
+<tr><td>つなぐ目安 (増える画素)</td><td>800 未満</td><td>200 未満</td></tr>
+<tr><td>全体に切り替える境</td><td>画面の 35% を超えたとき</td><td>矩形の合計が画面以上のとき</td></tr>
+<tr><td>増えるメモリ</td><td>PSRAM 約 1 MB。内蔵 RAM の静的な変数は増えない (P4-Nano)</td><td>PSRAM 約 77 KB、内蔵 RAM 24 バイト</td></tr>
+</tbody></table></div>
+
+<h2>測った時間</h2>
+<p>1 フレームにかかった時間 (ミリ秒)。P4-Nano は同じビルドの中で切り替えた中央値、Retro は同じコミットの 2 つのビルドの平均で、描かなかったフレームも含む。測り方が違うので、機種どうしは比べられない。</p>
+<div class="key"><span>全体を描く</span><span>部分描画</span></div>
+<div class="scroll"><table class="bars" id="t"><thead><tr><th style="width:38%">場面</th><th>1 フレームの時間</th></tr></thead><tbody></tbody></table></div>
+<p class="sub">Tab5 (426x240) は、描き直し 1 回が 15.8 ms から 2.0 ms。Tab5 の Window のドラッグは、多くが全体の描き直しのまま。</p>
+<h3>速くならない所と、代償</h3>
+<ul>
+<li>横スクロールのゲームなど、毎回全体が変わる場面では、ほとんど速くならない。</li>
+<li>P4 では、カーソルの移動 1 回が遅くなる (P4-Nano 0.40 から 0.55 ms、Tab5 0.38 から 0.72 ms)。</li>
+<li>絵を見比べる分、present の写しが遅くなる場面がある (P4-Nano の時計 0.72 から 0.90 ms、Retro の全画面が全部変わるとき 約 12 から 13.0 ms)。</li>
+<li>P4 の 2D-DMA は、ESP-IDF の非公開のヘッダを使う。IDF を上げるときに確認が要る。</li>
+</ul>
+
+<h2>正しさの確認</h2>
+<p>検査用のビルドでは、部分描画の後に、全体を描き直した絵を別に作り、モニタが読むメモリと全部の画素を比べる。試した場面で、違う画素は 0 だった。</p>
+<ul>
+<li>P4-Nano: カーソルの移動 697 回と、画面の更新 (部分 321 回・全体 43 回)</li>
+<li>Tab5: 切り替えながらの 317 フレーム</li>
+<li>Retro: 端末で 1,642 フレーム。ほかに 2 フレームは、比べる間に絵が変わったため除いた。シミュレーションで Retro 4,139、Modern 3,122 フレーム</li>
+</ul>
+<p>この検査はメモリの上の画素だけを見る。モニタの映りは、2026-12-25 に 3 機種とも人が見て、問題は見つからなかった。Retro の端末では、キーボードとマウスを使う場面の画素の検査は行っていない。Retro の検査は、present の写しそのものの誤りは見つけられない。</p>
+
+<h2>コードの場所</h2>
+<div class="scroll"><table>
+<thead><tr><th>受け持ち</th><th>P4 (fmruby-core の <code>main/drivers/display_local/</code>)</th><th>Retro (fmruby-graphics-audio の <code>main/graphics/</code>)</th></tr></thead>
+<tbody>
+<tr><td>絵を比べて写す</td><td><code>display_local_task.cpp</code> の <code>commit_changed_rows</code></td><td><code>partial_present.cpp</code> の <code>pp_commit</code></td></tr>
+<tr><td>置き方を比べる</td><td><code>display_local_task.cpp</code> の <code>shown_frame_t</code></td><td><code>partial_present.cpp</code> の <code>find_damage</code></td></tr>
+<tr><td>矩形をつなぐ</td><td><code>display_damage.h</code></td><td><code>partial_present.cpp</code> の <code>list_add</code></td></tr>
+<tr><td>モニタへ出す</td><td><code>display_partial_ppa.cpp</code></td><td><code>partial_present.cpp</code> の <code>pp_render</code></td></tr>
+</tbody></table></div>
+<p>合成に新しい要素 (位置や重なりのほかに絵を変えるもの) を足すときは、前のフレームの控えにも足す。忘れると、変わっても描き直されず、古い絵が残る。</p>
+<p class="sub">計測の条件と経過: 同じフォルダの <code>report/s2.md</code> (P4-Nano)、<code>report/s3.md</code> (Tab5)、<code>report/r1.md</code> (Retro)。</p>
+</main>
+<script>
+const rows=[["P4-Nano: 時計の更新",27.1,1.4],["P4-Nano: エディタの打鍵",27.5,1.8],["P4-Nano: Window のドラッグ",27.0,13.8],["Retro: 操作なし",25.9,0.4],["Retro: 文字の追記",26.4,0.6],["Retro: Window の移動",26.9,12.7],["Retro: 全画面の一部が変わる",35.1,2.4],["Retro: 全画面の全部が変わる",54.8,53.3]];
+const b=(c,v)=>`<div class="bar ${c}"><i style="width:${v/54.8*82}%"></i>${v.toFixed(1)}</div>`;
+document.querySelector("#t tbody").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${b("f",r[1])}${b("p",r[2])}</td></tr>`).join("");
+</script>
+</html>
