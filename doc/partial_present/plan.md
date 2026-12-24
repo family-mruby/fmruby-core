@@ -1,6 +1,6 @@
 # 画面の変わった所だけを合成して出す (調査)
 
-> 状態: 進行中 | 更新: 2026-12-25 | P4 の表示で、変わった矩形だけを合成・拡大して出す形。試作 (ブランチ proto/partial-present) は、P4-Nano の試した場面で全面の拡大と全画素一致し、時計・打鍵は 27 ms から約 2 ms (report/s2.md)。もとの実装とその場で切り替えられ、Tab5 でも違い 0 (report/s3.md)。Retro の描画側の試作も違い 0 で、操作なし 25.9 → 0.4 ms (report/r1.md)。3 機種とも部分描画を既定にすると決まり、develop に組み込んだ (report/d1.md)。P4-Nano と Retro は、この形を実機でユーザが見て確認した (2026-12-25)。Tab5 は、この形ではまだ。決まりは doc/reference/partial_present.md。しくみの図解は explainer.html
+> 状態: 完了 | 更新: 2026-12-25 | P4 の表示で、変わった矩形だけを合成・拡大して出す形。試作 (ブランチ proto/partial-present) は、P4-Nano の試した場面で全面の拡大と全画素一致し、時計・打鍵は 27 ms から約 2 ms (report/s2.md)。もとの実装とその場で切り替えられ、Tab5 でも違い 0 (report/s3.md)。Retro の描画側の試作も違い 0 で、操作なし 25.9 → 0.4 ms (report/r1.md)。3 機種とも部分描画を既定にすると決まり、develop に組み込んだ (report/d1.md)。3 機種とも、この形を実機でユーザが見て確認した (2026-12-25)。決まりは doc/reference/partial_present.md。しくみの図解は explainer.html
 
 ## 目的
 
