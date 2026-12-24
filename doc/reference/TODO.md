@@ -233,6 +233,8 @@ sync (`fmrb_rd_fs.rb sync`・`fmrb_flash_keep.rb sync`、つまり `rake flash:a
 
 ## 表示をさらに速くする: 変わった所だけ合成・SRM・PSRAM の写し (2026-11-18、ユーザ決定「今は調べない、課題に残す」)
 
+- **変わった所だけ合成して出す件は、調査を始める** (2026-12-24 ユーザ。doc/partial_present/plan.md)。
+
 - 今の値と内訳は doc/reference/display_frame_time.md。合成の手当て 3 つの後、640x360 のデスクトップは
   1 フレーム約 25 ms で、そのうち拡大して出す PPA SRM が約 17 ms (66%)、壁紙の blend が約 8 ms。
 - 残っている手 (どれも作っていない。見立ては doc/modern_resolution/report/r0b.md の 4 章と 8 章):
@@ -241,7 +243,7 @@ sync (`fmrb_rd_fs.rb sync`・`fmrb_flash_keep.rb sync`、つまり `rake flash:a
   - 大きな写し (遠隔の画面の写し、全面の commit) を DMA に任せる。HDMI の走査中の memcpy は約 31 MB/s。
   - PSRAM の速度の設定 (sdkconfig の提案。編集はユーザの判断)。
   - 全画面のエディタの clear (約 8.5 ms。色キー付きの canvas なので今は飛ばせない)。
-- 描画速度は重要 (ユーザ)。再開するときは Fable 5.2 のサブに調査させてよい。
+- 描画速度は重要 (ユーザ)。
 - あわせて未調査: 遠隔の入力の接続が閉じた直後などに出た Interrupt WDT の panic (lwIP の tcpip タスク。
   r0.md 5.5、r0b.md 6.3。手当ての後のファームでは出ていない)。
 
@@ -286,34 +288,8 @@ sync (`fmrb_rd_fs.rb sync`・`fmrb_flash_keep.rb sync`、つまり `rake flash:a
   sig に書かない決まりなので、補完にも AI ホストの知識にも出ない。アプリから使うものなら公開の名前を用意する
   (API の変更になるのでユーザの判断)。sig には載せていない。未着手。
 
-- **ESP32 の `Machine.delay_ms` が、指定の約 1/10 しか待たない見込み** (2026-11-24、doc/archive/sig_coverage/report/s2b.md。
-  コードの読みだけで、実機では未計測)。`lib/upstream/replace/picoruby-machine/ports/esp32/machine.c` の
-  `Machine_delay_ms` は `vTaskDelay(ms / ESP32_MSEC_PER_TICK)` で、`ESP32_MSEC_PER_TICK` は 10 (tick が 10 ms の前提)。
-  ビルドの `CONFIG_FREERTOS_HZ` は 1000 (tick = 1 ms) なので、`delay_ms(300)` は 30 tick = 30 ms、`delay_ms(5)` は
-  0 tick (待たずに譲るだけ) になる。sim (posix の実装) では指定どおり待つ (300 → 335 ms を確認)。使っている所:
-  BMI270 の初期化の待ち (`delay_ms(1)`〜`(5)`)、カーネル、ランチャー、試験のアプリ。直すなら
-  `vTaskDelay(pdMS_TO_TICKS(ms))`。待ちが 10 倍に伸びる (本来の長さになる) ので、実機で前後を測ってから。
-  **決定 (2026-11-25 ユーザ): 実機で測ってから直す。** sig の `Machine.delay_ms` の長文には「約 1/10 しか待たない
-  可能性がある」と書いてある (直したら sig も直す)。
-
-  机上で見た影響の範囲 (2026-11-25。ESP32 のビルドだけ。sim・ネイティブ版・ブラウザ版は posix の実装で、指定どおり待つ):
-
-  | 呼ぶ所 | 指定 | 今 (読みどおりなら) | 直した後 | 見立て |
-  |---|---|---|---|---|
-  | Asterism の待ちの輪 (`Asterism.pause(WAIT_STEP_MS)`、2 ms。同期の呼び出し `wait_until`・二重起動の確認 `already_there?`・ROS の `wait_for`) | 2 ms | 0 tick = 眠らずに譲るだけ。**答えを待つ間、アプリのタスクが回り続ける** (打ち切りは時刻で見ているので、待つ長さ自体は正しい) | 1 回 2 ms 眠る | 一番効く。CPU を空けるので、待ちの間のほかのタスク (同じか低い優先度) が動けるようになる。応答は最大 2 ms 遅れる |
-  | ランチャー (mruby のデスクトップ。アイコン 1 つ・フォルダの項目 1 つごと) | 1 ms | 0 tick。コメントの狙い (優先度の低い status_led に回す) は**果たせていない** (譲るだけでは低い優先度に回らない) | 1 項目 1 ms | アイコン 30 個で +30 ms ほど。狙いどおりになる |
-  | BMI270 (6 軸センサ) の初期化 (P4 は常に入る。S3 は `FMRB_IMU=1` のとき) | 1〜5 ms | 0 tick。リセットの後の待ちが無く、I2C のやり取りの時間と再試行 (20 回) で通っている見込み | 指定どおり | 初期化が数十 ms 伸びるだけで、確実になる方向 |
-  | カーネルの起動時の再試行の間 | 500 ms | **標準の構成 (Spinel のカーネル) は別の実装** (`board_millis` を見て回る) なので影響なし。mruby のカーネルなら 50 ms | 同左 / 500 ms | 標準の構成では変わらない |
-  | Spinel のアプリ (エディタなど) の `delay_ms` | - | 別の実装 (同上) | 変わらない | 影響なし |
-  | 試験のアプリ (`busy_input` 700 ms・`dbg_e1_test` 100 ms) | - | 70 ms・10 ms | 指定どおり | `busy_input` は「入力をためる」試験で、今は狙いの 1/10 しかためていない |
-  | 利用者のアプリ (アプリの書き方の案内が `sleep_ms` の代わりに `Machine.delay_ms` を勧めている) | 任意 | 指定の 1/10。10 ms 未満は待たない | 指定どおり | **実機で合わせて作ったアプリは 10 倍遅くなる**。同梱のアプリは (試験を除いて) 使っていない |
-
-  `ESP32_MSEC_PER_TICK` を使うのは `Machine_delay_ms` だけ。`sleep`・`sleep_ms` (mruby のタスクの tick) と、アプリの
-  `on_update` の戻り値での待ちは別の経路で、この件の影響を受けない。
-
-  実機で測ること (つないだとき): (1) `t = Machine.board_millis; Machine.delay_ms(300); Machine.board_millis - t` と
-  `delay_ms(5)` を直す前後で (シェルの irb)、(2) 直した後の起動ログ (BMI270 の初期化が通る・起動の時間)、
-  (3) Asterism の同期の呼び出しの間の CPU (10 秒周期のタスクの表) と応答の時間、(4) ランチャーを開く時間。
+- **ESP32 の `Machine.delay_ms` が指定の約 1/10 しか待たなかった件は直した** (2026-11-25、コミット c92f5bbd、3.1.0 から)。
+  残り: S3 の実機での確認 (P4-Nano では確認済み)。
 
 - ファイルまわりで見つかった実装の不具合の疑い (2026-11-25、doc/archive/sig_coverage/report/s2c.md。sig を書くために実装を
   読んで見つけたもの。どれも直していない):
