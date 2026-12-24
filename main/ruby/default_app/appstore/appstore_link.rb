@@ -74,7 +74,7 @@ class AppStoreApp < FmrbApp
       l[:kept] = true
       return link_open
     end
-    unless @fetch_errors.empty?
+    if a.nil? && !@fetch_errors.empty?
       return link_fail("The list of apps could not be read.", "アプリの一覧を取得できませんでした。", @fetch_errors[0])
     end
     l[:at] = 1
@@ -130,10 +130,10 @@ class AppStoreApp < FmrbApp
   def link_listed_script?(a)
     exts = link_exts
     head = "#{a['id']}.app."
-    i = 0
-    while i < a["files"].size
-      p = a["files"][i]["path"].to_s
-      i += 1
+    pos = a["list"].body_at(a["at"])
+    while (r = a["list"].next_line(70, pos)) # F
+      p = r[0][1].to_s
+      pos = r[1]
       return true if p.start_with?(head) && exts.include?(p[head.length, p.length - head.length])
     end
     false
@@ -216,7 +216,7 @@ class AppStoreApp < FmrbApp
     job = @job
     return "#{head} (#{link_t('gems', 'gem')})" if @gem_job
     return head unless job
-    text = "#{head} #{job[:idx] + 1}/#{job[:files].size}"
+    text = "#{head} #{job[:idx] + 1}/#{job[:count]}"
     text = "#{text} (#{name_ja(job[:app]) || job[:app]['name']})" unless job[:app].equal?(@link[:app])
     text
   end
@@ -227,7 +227,7 @@ class AppStoreApp < FmrbApp
     if @link[:at] == 2
       fill = w - 2
     elsif @job
-      fill = (w - 2) * @job[:idx] / @job[:files].size
+      fill = (w - 2) * @job[:idx] / @job[:count]
     end
     @gfx.fill_rect(x + 1, y + 1, fill, h - 2, FmrbConst::THEME_HIGHLIGHT) if fill > 0
   end

@@ -9,12 +9,14 @@
 # read with git show, after the parts in appstore/ beside it when the tag has
 # them, as the build puts them) is loaded into this Ruby over an empty
 # FmrbApp, and its own parse_tsv reads the file -- the code the boards run,
-# not a copy of it.
+# not a copy of it. A store after 3.8.0 has no parse_tsv: its AppStoreList
+# takes the list into a file and the apps are read back from there.
 # Each app is printed with the fields that store saw; it fails when the reader
 # raises, gives up on the list (nil), or reads no apps. With --ref HEAD the
 # store of the working tree's last commit reads it instead.
 
 require "open3"
+require "tmpdir"
 
 ROOT = File.expand_path("..", __dir__)
 STORE = "main/ruby/default_app/appstore.app.rb"
@@ -52,11 +54,35 @@ store = AppStoreApp.allocate
 
 text = File.read(path)
 apps = begin
-  store.parse_tsv(text)
+  if store.respond_to?(:parse_tsv)
+    store.parse_tsv(text)
+  else
+    # The reader asks FmrbConst for the size of /tmp, and is told it here
+    list = AppStoreList.new(File.join(Dir.mktmpdir, "list"), false, 1 << 24)
+    list.begin_list(0, "")
+    list.take(text.dup)
+    list.end_list
+    if list.understood?
+      Array.new(list.size) do |i|
+        a = list.app(i)
+        lines = lambda do |kind|
+          pos = list.body_at(a["at"])
+          out = []
+          while (r = list.next_line(kind.ord, pos))
+            out << r[0]
+            pos = r[1]
+          end
+          out
+        end
+        a.merge("files" => lines.call("F"),
+                "requires_min" => lines.call("Q").map { |f| { "id" => f[1], "version" => f[2] } })
+      end
+    end
+  end
 rescue => e
-  abort("#{ref} store: parse_tsv raised #{e.class}: #{e.message}")
+  abort("#{ref} store: the reader raised #{e.class}: #{e.message}")
 end
-abort("#{ref} store: parse_tsv gave up on the list (nil)") if apps.nil?
+abort("#{ref} store: the reader gave up on the list") if apps.nil?
 abort("#{ref} store: no apps read") if apps.empty?
 
 kinds = Hash.new(0)

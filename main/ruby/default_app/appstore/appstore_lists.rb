@@ -88,16 +88,48 @@ class AppStoreApp < FmrbApp
     sweep_pictures
     @sources = load_sources
     @show_dev = read_show_dev
-    @apps = []
-    @gems = []
+    new_list
     @gem_inst = nil
-    @inst = {}
+    forget_installed
     @fetch_i = 0
     @fetch_errors = []
+    @partial = false
     @sel = 0
     @scroll = 0
     @note = "fetching the list..."
-    @req = FmrbNet.request(@sources[0] + "registry.tsv")
+    @req = request_list(0)
+  end
+
+  # An empty list (appstore_file.rb) in place of the one before. An install
+  # that is running still reads its files' names from the old one, so that
+  # one stays until the install is over (drop_held_list) and the new one
+  # takes the other name.
+  def new_list
+    if @list && @held.nil? && installing?
+      @held = @list
+    elsif @list
+      @list.drop
+    end
+    path = "/tmp/appstore_#{FmrbApp.pid}"
+    path += "_2" if @held && @held.path == path
+    @list = AppStoreList.new(path, @gems_ok)
+  end
+
+  def installing?
+    !@job.nil? || !@gem_job.nil? || !@confirm.nil? || !@after_gems.nil? || !@queue.empty?
+  end
+
+  def drop_held_list
+    return if @held.nil? || installing?
+    @held.drop
+    @held = nil
+  end
+
+  # List i, its lines going into @list as they arrive
+  def request_list(i)
+    list = @list
+    list.begin_list(i, @sources[i])
+    FmrbNet.request(@sources[i] + "registry.tsv") { |piece| list.take(piece) }
   end
 
   # The "lists" face: the main list, then the ones added, each with the
@@ -302,41 +334,36 @@ class AppStoreApp < FmrbApp
   #   I <TAB> path <TAB> size        a picture of the app above it
   #
   # A line whose first field is not known is skipped, so a later version can
-  # add records without breaking this.
+  # add records without breaking this. The lines are taken in by AppStoreList
+  # (appstore_file.rb).
 
-  # The list of source i, added after the ones before it. A list that fails
-  # is noted and the others still show.
+  # The list of source i has come, after the ones before it. A list that
+  # fails is noted and the others still show; of one that was cut short, or
+  # that there was no room for, what came shows and the note says so.
   def load_registry(req, i)
     url = @sources[i]
-    unless req.ok?
-      fetch_error(i, req.error || "status #{req.status}")
+    ok = req.ok?
+    why = ok ? nil : (req.error || "status #{req.status}").to_s
+    @list.end_list(why)
+    view_changed
+    unless ok || @list.any?
+      fetch_error(i, why)
       return
     end
-    gems = @gems_ok ? [] : nil
-    apps = parse_tsv(req.body.to_s, gems)
-    if apps.nil?
-      fetch_error(i, "not a list this store understands")
+    unless @list.understood?
+      fetch_error(i, why || "not a list this store understands")
       return
     end
-    gems = gems ? gems.compact : []
-    if apps.empty? && gems.empty?
+    apps = @list.new_apps
+    gems = @list.new_gems
+    if @list.cut
+      @partial = true
+      fetch_error(i, "not all of it is shown (#{@list.cut})")
+    elsif apps == 0 && gems == 0
       fetch_error(i, "no apps")
       return
     end
-    j = 0
-    while j < gems.size
-      gems[j]["src"] = url
-      @gems << gems[j]
-      j += 1
-    end
-    j = 0
-    while j < apps.size
-      apps[j]["src"] = url
-      apps[j]["src_i"] = i
-      @apps << apps[j]
-      j += 1
-    end
-    Log.info("appstore: #{apps.size} apps#{gems.empty? ? '' : " and #{gems.size} gems"} from #{url}")
+    Log.info("appstore: #{apps} apps#{gems == 0 ? '' : " and #{gems} gems"} from #{url}")
   rescue => e
     fetch_error(i, e.message)
   end
@@ -348,88 +375,22 @@ class AppStoreApp < FmrbApp
   end
 
   def finish_fetch
-    hidden = 0
-    unless @show_dev
-      i = 0
-      while i < @apps.size
-        hidden += 1 if @apps[i]["stage"] == "dev"
-        i += 1
-      end
-    end
-    note = "#{@apps.size - hidden} apps - #{@env}"
-    note = "#{@apps.size - hidden} apps, #{@gems.size} gems - #{@env}" unless @gems.empty?
+    hidden = @show_dev ? 0 : @list.hidden
+    apps = @list.size
+    gems = @list.gem_count
+    note = "#{apps - hidden} apps - #{@env}"
+    note = "#{apps - hidden} apps, #{gems} gems - #{@env}" if gems > 0
     note = "#{note} (#{hidden} in dev hidden)" if hidden > 0
     unless @fetch_errors.empty?
       # Nothing came: the failures are the whole story, as with one list.
-      note = @apps.empty? ? @fetch_errors.join("; ") : "#{@fetch_errors.join('; ')}; #{note}"
+      note = apps == 0 ? @fetch_errors.join("; ") : "#{@fetch_errors.join('; ')}; #{note}"
     end
-    @note = note if @note.to_s.start_with?("fetching") || @note.to_s.empty?
-    Log.info("appstore: #{@apps.size} apps for #{@env}")
-  end
-
-  # nil when the version line is missing or is one we do not know.
-  # gems, when given, takes the list's gems (FmrbGems.take_record); without
-  # it their records are skipped like any other unknown kind.
-  def parse_tsv(text, gems = nil)
-    lines = text.split("\n")
-    return nil if lines.empty?
-    return nil unless lines[0].strip == TSV_VERSION
-    apps = []
-    current = nil
-    i = 1
-    while i < lines.size
-      line = lines[i]
-      i += 1
-      next if line.nil? || line.empty?
-      f = line.split("\t")
-      kind = f[0]
-      if kind == "A"
-        current = {}
-        j = 0
-        while j < A_FIELDS.size
-          current[A_FIELDS[j]] = f[j + 1].to_s
-          j += 1
-        end
-        # The id names a directory under /app/usr, so a list (anyone's, now
-        # that lists can be added) cannot be allowed one that leaves it.
-        unless app_id?(current["id"])
-          Log.warn("appstore: skipped an app with the id #{current['id']}")
-          current = nil
-          next
-        end
-        current["env"] = current["env"].split(",")
-        current["requires"] = current["requires"].empty? ? [] : current["requires"].split(",")
-        current["gems"] = current["gems"].empty? ? [] : current["gems"].split(",")
-        current["files"] = []
-        current["images"] = []
-        current["requires_min"] = []
-        apps << current
-      elsif kind == "F" && current
-        current["files"] << { "path" => f[1].to_s, "size" => f[2].to_i }
-      elsif kind == "I" && current
-        current["images"] << { "path" => f[1].to_s, "size" => f[2].to_i } if current["images"].size < PIC_MAX_COUNT
-      elsif kind == "Q" && current
-        current["requires_min"] << { "id" => f[1].to_s, "version" => f[2].to_s }
-      elsif gems && (kind == "G" || kind == "H")
-        FmrbGems.take_record(f, gems, nil)
-      end
+    if @note.to_s.start_with?("fetching") || @note.to_s.empty?
+      @note = note
+    elsif @partial
+      @note = "#{@note}; not all is shown"
     end
-    old_list_pictures(apps)
-    apps
-  end
-
-  # A list from before the I lines names only the thumbnail, <name>.thumb.png,
-  # made from the app's picture <name>.png: that one is its picture.
-  def old_list_pictures(apps)
-    i = 0
-    while i < apps.size
-      a = apps[i]
-      i += 1
-      next unless a["images"].empty?
-      t = a["thumb_path"].to_s
-      next unless t.end_with?(".thumb.png")
-      a["images"] << { "path" => t[0, t.length - 10].to_s + ".png", "size" => 0 }
-    end
+    Log.info("appstore: #{apps} apps for #{@env}")
   end
 
 end

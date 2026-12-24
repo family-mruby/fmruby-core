@@ -25,34 +25,23 @@ module AppStoreGemsMixin
     @gem_inst ||= FmrbGems.installed
   end
 
-  def add_gem_rows(list)
-    if @face == :find
-      i = 0
-      while i < @gems.size
-        list << @gems[i]
-        i += 1
-      end
-      return
+  def gem_row_count
+    @face == :find ? @list.gem_count : gems_installed.size
+  end
+
+  def gem_row_at(i)
+    return @list.gem(i) if @face == :find
+    g = gems_installed[i]
+    entry = nil
+    named = @list.named(g["name"])
+    j = 0
+    while j < named.size
+      entry ||= named[j] if named[j]["version"] == g["version"]
+      j += 1
     end
-    inst = gems_installed
-    i = 0
-    while i < inst.size
-      g = inst[i]
-      i += 1
-      entry = nil
-      j = 0
-      while j < @gems.size
-        e = @gems[j]
-        j += 1
-        if e["name"] == g["name"] && e["version"] == g["version"]
-          entry = e
-          break
-        end
-      end
-      list << { "kind" => "gem", "name" => g["name"], "version" => g["version"], "root" => g["root"],
-                "entry" => entry, "needs" => entry ? entry["needs"] : [],
-                "licenses" => entry ? entry["licenses"] : "" }
-    end
+    { "kind" => "gem", "name" => g["name"], "version" => g["version"], "root" => g["root"],
+      "entry" => entry, "needs" => entry ? entry["needs"] : [],
+      "licenses" => entry ? entry["licenses"] : "" }
   end
 
   # The list's row of a (itself on Find, the matching one on Installed)
@@ -116,15 +105,17 @@ module AppStoreGemsMixin
   # The plan for e to the place chosen, kept while e stays selected (each
   # look at what is installed reads directories)
   def gem_plan(e)
-    return @gem_plan if @gem_plan_key && @gem_plan_key[0].equal?(e) && @gem_plan_key[1] == @gem_to && @gem_plan
-    @gem_plan_key = [e, @gem_to]
-    @gem_plan = FmrbGems.plan(@gems, e["name"], FmrbGems.root_of(@gem_to), e)
+    key = "#{e['at']} #{@gem_to}"
+    return @gem_plan if @gem_plan && @gem_plan_key == key
+    @gem_plan_key = key
+    @gem_plan = FmrbGems.plan(@list, e["name"], FmrbGems.root_of(@gem_to), e)
   end
 
   def gems_changed
     @gem_inst = nil
     @gem_plan = nil
     @gem_plan_key = nil
+    @row = nil
   end
 
   def start_gem_install(a)
@@ -139,7 +130,7 @@ module AppStoreGemsMixin
     end
     root = FmrbGems.root_of(@gem_to)
     gems_changed
-    plan = FmrbGems.plan(@gems, e["name"], root, e)
+    plan = FmrbGems.plan(@list, e["name"], root, e)
     if plan.is_a?(String)
       @note = plan
       return
@@ -259,7 +250,7 @@ module AppStoreGemsMixin
     app_to = target_root(plan.last) == AppStoreApp::SD_INSTALL_ROOT ? "sd" : "internal"
     root = FmrbGems.root_of(FmrbGems.default_to(app_to))
     gems_changed
-    entries = FmrbGems.plan_names(@gems, names, plan.last["src"], root)
+    entries = FmrbGems.plan_names(@list, names, plan.last["src"], root)
     if entries.is_a?(String)
       @note = "not installed: #{entries}"
       return true

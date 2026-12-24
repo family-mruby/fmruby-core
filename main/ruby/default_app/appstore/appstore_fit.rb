@@ -100,16 +100,14 @@ class AppStoreApp < FmrbApp
   # The row for id: the one of list src when that list has it, otherwise
   # the first (the main list's when it has one).
   def app_by_id(id, src = nil)
-    first = nil
+    nums = @list.find(id)
+    return nil if nums.empty?
     i = 0
-    while i < @apps.size
-      a = @apps[i]
+    while i < nums.size
+      return @list.app(nums[i]) if src.nil? || @list.src_url(nums[i]) == src
       i += 1
-      next unless a["id"] == id
-      return a if src.nil? || a["src"] == src
-      first = a if first.nil?
     end
-    first
+    @list.app(nums[0])
   end
 
   # [the apps to install before a, dependencies of dependencies first], or a
@@ -149,13 +147,10 @@ class AppStoreApp < FmrbApp
 
   # The lowest version of id that a works with, or "" when it names none.
   def min_version(a, id)
-    mins = a["requires_min"]
-    return "" unless mins.is_a?(Array)
-    i = 0
-    while i < mins.size
-      m = mins[i]
-      i += 1
-      return m["version"].to_s if m["id"] == id
+    pos = a["list"].body_at(a["at"])
+    while (r = a["list"].next_line(81, pos)) # Q
+      return r[0][2].to_s if r[0][1] == id
+      pos = r[1]
     end
     ""
   end

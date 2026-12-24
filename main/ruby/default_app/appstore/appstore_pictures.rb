@@ -33,7 +33,7 @@ class AppStoreApp < FmrbApp
   def open_pictures
     a = current
     return if a.nil? || !pictures?
-    imgs = a["images"] || []
+    imgs = images_of(a)
     if imgs.empty?
       @note = "#{a['name']} has no pictures"
       return
@@ -42,8 +42,23 @@ class AppStoreApp < FmrbApp
       @note = "pictures after the install"
       return
     end
-    @pic = { app: a, i: 0, n: imgs.size, ask: false, req: nil, img: nil, w: 0, h: 0, err: nil }
+    @pic = { app: a, imgs: imgs, i: 0, n: imgs.size, ask: false, req: nil, img: nil, w: 0, h: 0, err: nil }
     show_picture
+  end
+
+  # The paths of a's pictures (its I lines). A list from before those names
+  # only the thumbnail, <name>.thumb.png, made from the app's picture
+  # <name>.png: that one is its picture.
+  def images_of(a)
+    out = []
+    pos = a["list"].body_at(a["at"])
+    while out.size < PIC_MAX_COUNT && (r = a["list"].next_line(73, pos)) # I
+      out << r[0][1].to_s
+      pos = r[1]
+    end
+    t = a["thumb_path"].to_s
+    out << t[0, t.length - 10].to_s + ".png" if out.empty? && t.end_with?(".thumb.png")
+    out
   end
 
   def close_pictures
@@ -90,8 +105,8 @@ class AppStoreApp < FmrbApp
     if pic[:ask]
       pic[:ask] = false
       a = pic[:app]
-      f = a["images"][pic[:i]]
-      pic[:req] = FmrbNet.request(a["src"].to_s + a["base"].to_s + f["path"].to_s)
+      path = pic[:imgs][pic[:i]]
+      pic[:req] = FmrbNet.request(a["src"].to_s + a["base"].to_s + path)
     end
     req = pic[:req]
     return false if req.nil?

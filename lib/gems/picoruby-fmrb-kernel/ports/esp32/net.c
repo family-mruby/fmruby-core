@@ -100,13 +100,13 @@ static int fmrb_fetch_body_len_js(int id)
 
 /* The page writes into the shared heap, which is why the buffer is allocated
    on the C side and passed in. */
-static void fmrb_fetch_body_copy_js(int id, char *dst, int len)
+static void fmrb_fetch_body_copy_js(int id, char *dst, int pos, int len)
 {
     MAIN_THREAD_EM_ASM({
         var t = globalThis.__fmrbFetch;
         var rec = t ? t.tab.get($0) : null;
-        if (rec && rec.body) { HEAPU8.set(rec.body.subarray(0, $2), $1); }
-    }, id, dst, len);
+        if (rec && rec.body) { HEAPU8.set(rec.body.subarray($2, $2 + $3), $1); }
+    }, id, dst, pos, len);
 }
 
 static int fmrb_fetch_err_len_js(int id)
@@ -172,7 +172,7 @@ static mrb_value fetch_take_string(mrb_state *mrb, int id, int is_body)
         mrb_raise(mrb, E_RUNTIME_ERROR, "out of memory reading the response");
     }
     if (is_body) {
-        fmrb_fetch_body_copy_js(id, buf, len);
+        fmrb_fetch_body_copy_js(id, buf, 0, len);
     } else {
         fmrb_fetch_err_copy_js(id, buf, len);
     }
@@ -187,6 +187,24 @@ static mrb_value mrb_fmrb_net_fetch_body(mrb_state *mrb, mrb_value self)
     mrb_int id;
     mrb_get_args(mrb, "i", &id);
     return fetch_take_string(mrb, (int)id, 1);
+}
+
+// FmrbNet._fetch_body_part(id, pos, len) -> at most len bytes of the body from
+// pos, or nil past its end
+static mrb_value mrb_fmrb_net_fetch_body_part(mrb_state *mrb, mrb_value self)
+{
+    mrb_int id, pos, len;
+    mrb_get_args(mrb, "iii", &id, &pos, &len);
+    int total = fmrb_fetch_body_len_js((int)id);
+    if (pos < 0 || len <= 0 || pos >= total) {
+        return mrb_nil_value();
+    }
+    if (len > total - pos) {
+        len = total - pos;
+    }
+    mrb_value out = mrb_str_new(mrb, NULL, len);
+    fmrb_fetch_body_copy_js((int)id, RSTRING_PTR(out), (int)pos, (int)len);
+    return out;
 }
 
 static mrb_value mrb_fmrb_net_fetch_error(mrb_state *mrb, mrb_value self)
@@ -291,6 +309,7 @@ void mrb_fmrb_net_init(mrb_state *mrb)
     mrb_define_module_function(mrb, net_module, "_fetch_poll", mrb_fmrb_net_fetch_poll, MRB_ARGS_REQ(1));
     mrb_define_module_function(mrb, net_module, "_fetch_status", mrb_fmrb_net_fetch_status, MRB_ARGS_REQ(1));
     mrb_define_module_function(mrb, net_module, "_fetch_body", mrb_fmrb_net_fetch_body, MRB_ARGS_REQ(1));
+    mrb_define_module_function(mrb, net_module, "_fetch_body_part", mrb_fmrb_net_fetch_body_part, MRB_ARGS_REQ(3));
     mrb_define_module_function(mrb, net_module, "_fetch_error", mrb_fmrb_net_fetch_error, MRB_ARGS_REQ(1));
     mrb_define_module_function(mrb, net_module, "_fetch_free", mrb_fmrb_net_fetch_free, MRB_ARGS_REQ(1));
 #endif

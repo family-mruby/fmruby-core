@@ -178,8 +178,17 @@ module FmrbGems
   end
 
   # The files of g ({"path", "size", "sha256"}), made from its H lines the
-  # first time they are asked for
+  # first time they are asked for (read back from the store's file when g
+  # came from there: "list", appstore_file.rb)
   def self.files_of(g)
+    l = g["list"]
+    if l
+      if g["files"].empty?
+        one = [g]
+        l.each_gem_file(g["at"]) { |f| take_record(f, one, nil) }
+      end
+      return g["files"]
+    end
     t = g["h_text"]
     return g["files"] unless t
     g.delete("h_text")
@@ -231,8 +240,10 @@ module FmrbGems
   end
 
   # The entry of name to install: the first list's that has it (the main
-  # list first), its newest version there
+  # list first), its newest version there. gems: an Array of entries, or
+  # what answers named(name) with one (the store's AppStoreList).
   def self.find(gems, name, src = nil)
+    gems = gems.named(name) unless gems.is_a?(Array)
     best = nil
     i = 0
     while i < gems.size

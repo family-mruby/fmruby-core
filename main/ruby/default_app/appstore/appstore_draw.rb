@@ -314,57 +314,109 @@ class AppStoreApp < FmrbApp
   # Find: the apps of every list, those in development only when asked for.
   # Installed: one row per installed app, the one of the list it came from
   # (or, when that list is no longer read, its first row) -- in development
-  # or not.
-  def shown
-    list = []
-    i = 0
-    while i < @apps.size
-      a = @apps[i]
-      i += 1
-      if @face == :find
-        list << a if @show_dev || a["stage"] != "dev"
-      elsif installed_row?(a)
-        list << a
-      end
-    end
-    add_gem_rows(list) if @gems_ok
-    list
+  # or not. The gems' rows come after the apps'.
+  #
+  # The rows are numbers, not records: a window shows a dozen, and the record
+  # of each is read when it is drawn (AppStoreList#app).
+
+  def row_count
+    return 0 unless @list # the window is built before the lists are asked for
+    app_row_count + (@gems_ok ? gem_row_count : 0)
   end
 
-  def installed_row?(a)
-    id = a["id"].to_s
-    info = installed_info(id)
-    return false unless info
-    return true if a["src"] == info[1]
-    first = nil
+  # Row i as a record, or nil when it cannot be read
+  def row_at(i)
+    return @row if @row && @row_i == i
+    n = app_row_count
+    return gem_row_at(i - n) if i >= n
+    @list.app(@view == :all ? i : AppStoreList.number(@view, i * 2, 2))
+  end
+
+  def app_row_count
+    @view ||= @face == :find ? find_view : installed_view
+    @view == :all ? @list.size : @view.bytesize / 2
+  end
+
+  # The rows are to be worked out again
+  def view_changed
+    @view = nil
+    @row = nil
+  end
+
+  # The numbers of the apps to show, two digits each (AppStoreList.digits),
+  # or :all
+  def find_view
+    return :all if @show_dev || @list.hidden == 0
+    out = ""
     i = 0
-    while i < @apps.size
-      b = @apps[i]
+    n = @list.size
+    while i < n
+      out << AppStoreList.digits(i, 2) unless @list.dev?(i)
       i += 1
-      next unless b["id"] == id
-      return false if b["src"] == info[1]
-      first = b if first.nil?
     end
-    first.equal?(a)
+    out
+  end
+
+  def installed_view
+    nums = []
+    seen = []
+    roots = FmrbAppDeps.roots
+    r = 0
+    while r < roots.size
+      ids = FmrbAppDeps.installed_ids(roots[r])
+      r += 1
+      i = 0
+      while i < ids.size
+        id = ids[i]
+        i += 1
+        next if seen.include?(id)
+        seen << id
+        add_installed_rows(nums, id)
+      end
+    end
+    nums.sort!
+    out = ""
+    i = 0
+    while i < nums.size
+      out << AppStoreList.digits(nums[i], 2)
+      i += 1
+    end
+    out
+  end
+
+  def add_installed_rows(nums, id)
+    info = installed_info(id)
+    return unless info
+    all = @list.find(id)
+    own = false
+    i = 0
+    while i < all.size
+      if @list.src_url(all[i]) == info[1]
+        nums << all[i]
+        own = true
+      end
+      i += 1
+    end
+    nums << all[0] unless own || all.empty?
   end
 
   def draw_list
-    items = shown
+    total = row_count
     x = 0
     y = list_y
     w = area_w
-    if items.empty?
+    if total == 0
       @gfx.fill_rect(x, y, w, list_h, theme_bg)
       @gfx.draw_text(x + 2, y + 2, @face == :find ? "(nothing yet)" : "(none installed)", theme_fg)
       return
     end
-    @scroll = 0 if @scroll > items.size - 1
+    @scroll = 0 if @scroll > total - 1
     i = 0
     n = rows_visible
     while i < n
       idx = @scroll + i
-      break if idx >= items.size
-      a = items[idx]
+      break if idx >= total
+      a = row_at(idx)
       ry = y + i * row_h
       # A marker rather than a highlight bar: a filled bar leaves nowhere for
       # the ink to be legible against both themes.
@@ -385,6 +437,11 @@ class AppStoreApp < FmrbApp
   # be a prefix of whatever length the marks happened to need, which moved
   # every name as the selection passed.
   def draw_row(a, x, ry, sel)
+    if a.nil?
+      @gfx.fill_rect(x, ry, area_w, ROW_H, theme_bg)
+      @gfx.draw_text(x + 2, ry + 1, sel ? ">" : " ", theme_fg, theme_bg)
+      return
+    end
     fg = (gem_row?(a) || fits?(a)) ? theme_fg : theme_border
     @gfx.fill_rect(x, ry, area_w, ROW_H, theme_bg)
     @gfx.draw_text(x + 2, ry + 1, sel ? ">" : " ", fg, theme_bg)

@@ -70,6 +70,8 @@ class AppStoreApp < FmrbApp
   def installed_info(id)
     v = @inst[id]
     return (v ? v : nil) unless v.nil?
+    # A long list scrolled through asks for every id of it
+    @inst = {} if @inst.size >= 64
     path = "#{app_dir(id)}/#{id}.app.toml"
     info = false
     if File.exist?(path)
@@ -81,8 +83,14 @@ class AppStoreApp < FmrbApp
              end
       info << sd_twin_here?(id)
     end
-    @inst[id] = info
+    @inst["" + id] = info # a copy: id may be a slice of its whole line
     info ? info : nil
+  end
+
+  # An install or a removal changed what is here
+  def forget_installed
+    @inst = {}
+    view_changed
   end
 
   # The same id on the card as well as in this machine's storage: the one in
@@ -128,12 +136,11 @@ class AppStoreApp < FmrbApp
     # that lacks them stops here rather than after a dependency went in.
     i = 0
     while i < plan.size
-      files = plan[i]["files"]
-      unless files.is_a?(Array) && !files.empty?
+      bad = check_files(plan[i])
+      if plan[i]["file_n"] == 0
         @note = "the list has no files for #{plan[i]['name']}"
         return
       end
-      bad = unsafe_path(files)
       if bad
         @note = "the list puts #{bad} outside #{plan[i]['name']}"
         return
@@ -148,6 +155,23 @@ class AppStoreApp < FmrbApp
       return
     end
     install_checked(plan)
+  end
+
+  # Goes through the files of a, leaving how many there are in a["file_n"]:
+  # the first path that would land outside the app's directory, or nil. The
+  # list is read a line at a time here and in the install, so an app of many
+  # files takes no more than one of few.
+  def check_files(a)
+    n = 0
+    bad = nil
+    pos = a["list"].body_at(a["at"])
+    while (r = a["list"].next_line(70, pos)) # F
+      pos = r[1]
+      n += 1
+      bad ||= unsafe_path(r[0][1].to_s)
+    end
+    a["file_n"] = n
+    bad
   end
 
   # The names of the apps of plan not installed yet that would go to the
@@ -181,11 +205,11 @@ class AppStoreApp < FmrbApp
   def next_job
     a = @queue.shift
     return false unless a
-    files = a["files"]
-    @job = { app: a, files: files, idx: 0, req: nil, digest: new_digest,
+    n = a["file_n"]
+    @job = { app: a, count: n, idx: 0, pos: a["list"].body_at(a["at"]), file: nil, req: nil, digest: new_digest,
              large: large_memory_needed?(a), root: target_root(a),
              label: @queue.empty? && @installed.empty? ? "" : "#{a['name']} " }
-    @note = "getting #{@job[:label]}1/#{files.size}..."
+    @note = "getting #{@job[:label]}1/#{n}..."
     begin
       open_stage(a["id"].to_s, @job[:root])
     rescue => e
@@ -222,7 +246,7 @@ class AppStoreApp < FmrbApp
       return
     end
     drop_launcher_cache
-    @inst = {}
+    forget_installed
     @job = nil
     @installed << a
     return if next_job
@@ -311,7 +335,7 @@ class AppStoreApp < FmrbApp
 
   def remove_files_of(a)
     twin = sd_twin?(a["id"].to_s)
-    @inst = {}
+    forget_installed
     begin
       remove_files(a["id"].to_s)
     rescue => e
@@ -348,7 +372,7 @@ class AppStoreApp < FmrbApp
 
   def remove_sd_copy_files(a)
     id = a["id"].to_s
-    @inst = {}
+    forget_installed
     begin
       remove_tree("#{SD_INSTALL_ROOT}/#{id}")
     rescue => e

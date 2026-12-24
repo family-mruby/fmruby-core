@@ -305,6 +305,53 @@ Regress.app "appstore", "main/ruby/default_app/appstore.app.rb" do
     StoreDirs.show(s)
   end
 
+  # ---- a list too long, or cut short (doc/retro_store_fix) ----
+
+  # The network drops half way: the apps that came whole are shown, not the
+  # one the cut went through, and the note says it is not all.
+  scene "list_cut_short", on: retro do |s|
+    StoreDirs.setup_user(s, "2.0.0")
+    http = s.env.extra[:http]
+    url = "#{StoreDirs::BASE}registry.tsv"
+    http[url] = [http[url][0, http[url].index("F\tuser.app.rb")], "the connection closed 60 bytes early"]
+    s.start
+    s.update
+    s.tap(:b_go)
+    s.update(14)
+    StoreDirs.show(s)
+  end
+
+  # More than the store may keep of /tmp: what fits is shown, the end of it
+  # can be reached, and the note says it is not all.
+  scene "list_no_room", on: retro do |s|
+    row = ["", "1.0.0", "", "", "d" * 400, "", "tool", "author-a", "retro", "", "", "", "", "0" * 64, "apps/x/", "", ""]
+    tsv = "1\n" + (1..900).map { |i| "A\tapp_#{i}\t#{row[1]}\tApp #{i}\t#{row[3..].join("\t")}\nF\tx.app.rb\t1\n" }.join
+    s.env.extra[:http] = { "#{StoreDirs::BASE}registry.tsv" => tsv }
+    s.start
+    s.update
+    StoreDirs.to_row(s, 2000)
+    s.key :down
+    s.update
+    s.mark("rows: #{s.app.row_count}")
+  end
+
+  # Reload while an install runs: the install goes on to its end with the
+  # list it started from.
+  scene "reload_in_install", on: retro do |s|
+    StoreDirs.setup(s, StoreDirs::FILES)
+    s.start
+    s.update
+    s.tap(:b_go)
+    s.update(3)
+    s.app.start_fetch
+    s.app.start_fetch
+    s.env.extra[:http]["#{StoreDirs::BASE}registry.tsv"] = "1\n"
+    s.app.start_fetch
+    s.update(14)
+    StoreDirs.show(s)
+    s.mark("the list it started from: #{File.exist?("/tmp/appstore_#{FmrbApp.pid}") ? 'there' : 'gone'}")
+  end
+
   # ---- an app named by a link (the browser's ?app=<id>, appstore_link.rb) ----
   # On the browser's screen only, with BOARD saying it is the browser.
 
@@ -430,6 +477,14 @@ module StoreDirs
 
   # deep (FILES) and "user", which requires deep with min as its lowest
   # version (a Q line after its other lines).
+  # The selection straight to row n (or the last), without the rows between
+  def to_row(s, n)
+    last = s.app.row_count - 2
+    s.app.instance_variable_set(:@sel, n > last ? last : n)
+    s.app.instance_variable_set(:@scroll, n > last ? last : n)
+    s.app.draw_screen
+  end
+
   def setup_user(s, min)
     setup(s, FILES)
     toml = "app_id = \"user\"\napp_version = \"1.0.0\"\napp_requires = [\"deep\"]\n" \

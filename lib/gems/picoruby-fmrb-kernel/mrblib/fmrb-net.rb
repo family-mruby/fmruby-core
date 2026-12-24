@@ -28,7 +28,20 @@
 # rest of the machine keeps running because those tasks are preemptive. The
 # browser cannot do that: its tasks are cooperative, so one that waits stops
 # the screen with it.
+#
+# A body that may be large (a list that grows) is taken in pieces instead,
+# with a block, and never stands whole in the app's memory:
+#
+#   @req = FmrbNet.request(url) { |piece| keep(piece) }
+#
+# The block runs inside `request` on a board and inside `done?` in the
+# browser, for a 2xx answer only; `body` stays nil. A piece is emptied when
+# the block returns. The block answers false to stop there (not a failure);
+# an answer cut short leaves its reason in `error` after the pieces that came.
 module FmrbNet
+  # The most bytes the browser hands to the block at a time
+  PIECE_BYTES = 8192
+
   module RequestState
     PENDING = 0
     DONE    = 1
@@ -39,8 +52,9 @@ module FmrbNet
   class Request
     attr_reader :url, :status, :body, :error
 
-    def initialize(url)
+    def initialize(url, sink = nil)
       @url = url
+      @sink = sink
       @status = nil
       @body = nil
       @error = nil
@@ -62,7 +76,11 @@ module FmrbNet
       return false if state == ::FmrbNet::RequestState::PENDING
       if state == ::FmrbNet::RequestState::DONE
         @status = ::FmrbNet._fetch_status(@handle)
-        @body = ::FmrbNet._fetch_body(@handle)
+        if @sink
+          sink_page_body
+        else
+          @body = ::FmrbNet._fetch_body(@handle)
+        end
         @error = "no answer from #{@url}" if @status == 0
       elsif state == ::FmrbNet::RequestState::FAILED
         @error = ::FmrbNet._fetch_error(@handle)
@@ -104,14 +122,31 @@ module FmrbNet
       @done = true
     end
 
+    # The page's copy of the body, handed to the block a piece at a time
+    def sink_page_body
+      return unless @status >= 200 && @status < 300
+      pos = 0
+      while (piece = ::FmrbNet._fetch_body_part(@handle, pos, ::FmrbNet::PIECE_BYTES))
+        pos += piece.bytesize
+        go = @sink.call(piece)
+        piece.replace("")
+        break if go == false
+      end
+    end
+
     # Boards and the simulator: do it here and be finished. The task blocks;
     # the machine does not.
     def fetch_now
       @done = true
       begin
-        res = ::Net::HTTP.get_response(::URI.parse(@url))
-        @status = res.code.to_i
-        @body = res.body
+        uri = ::URI.parse(@url)
+        if @sink
+          @status = ::Net::HTTP.get_pieces(uri, @sink).code.to_i
+        else
+          res = ::Net::HTTP.get_response(uri)
+          @status = res.code.to_i
+          @body = res.body
+        end
       rescue => e
         @error = e.message
       end
@@ -121,7 +156,7 @@ module FmrbNet
 
   # Start fetching. Returns straight away with something to ask later; it is
   # never the answer itself, which is why this is not called get.
-  def self.request(url)
-    ::FmrbNet::Request.new(url)
+  def self.request(url, &sink)
+    ::FmrbNet::Request.new(url, sink)
   end
 end

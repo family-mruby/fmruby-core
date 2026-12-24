@@ -127,7 +127,7 @@ class AppStoreApp < FmrbApp
   end
 
   # [a-z0-9_], 1 to 31 characters (what the list's validate allows).
-  def app_id?(id)
+  def self.app_id?(id)
     n = id.bytesize
     return false if n < 1 || n > 31
     j = 0
@@ -139,26 +139,24 @@ class AppStoreApp < FmrbApp
     true
   end
 
-  # The first path of files that would land outside the app's directory
-  # (or a part that is empty, "." or ".."), or nil.
-  def unsafe_path(files)
-    i = 0
-    while i < files.size
-      p = files[i]["path"].to_s
-      i += 1
-      return "an empty name" if p.empty?
-      return p if p.start_with?("/") || p.end_with?("/")
-      parts = p.split("/")
-      j = 0
-      while j < parts.size
-        pc = parts[j]
-        return p if pc.empty? || pc == "." || pc == ".."
-        j += 1
-      end
+  def app_id?(id)
+    AppStoreApp.app_id?(id)
+  end
+
+  # p when it would land outside the app's directory (or has a part that is
+  # empty, "." or ".."), or nil.
+  def unsafe_path(p)
+    return "an empty name" if p.empty?
+    return p if p.start_with?("/") || p.end_with?("/")
+    parts = p.split("/")
+    j = 0
+    while j < parts.size
+      pc = parts[j]
+      return p if pc.empty? || pc == "." || pc == ".."
+      j += 1
     end
     nil
   end
-
 
   # One digest for the whole app, not one per file: the list carries a single
   # sha256 and this keeps a single running digest against it, whatever the
@@ -208,13 +206,20 @@ class AppStoreApp < FmrbApp
     job = @job
     return unless job
     if job[:req].nil?
-      f = job[:files][job[:idx]]
+      r = job[:app]["list"].next_line(70, job[:pos]) # F
+      if r.nil?
+        fail_job("the list cannot be read back; Reload")
+        return
+      end
+      job[:pos] = r[1]
+      f = { "path" => r[0][1].to_s, "size" => r[0][2].to_i }
+      job[:file] = f
       job[:req] = FmrbNet.request(job[:app]["src"].to_s + job[:app]["base"].to_s + f["path"].to_s)
       return
     end
     return unless job[:req].done?
     req = job[:req]
-    f = job[:files][job[:idx]]
+    f = job[:file]
     unless req.ok?
       fail_job("#{f['path']}: #{req.error || "status #{req.status}"}")
       return
@@ -236,11 +241,11 @@ class AppStoreApp < FmrbApp
     end
     job[:req] = nil
     job[:idx] += 1
-    if job[:idx] >= job[:files].size
+    if job[:idx] >= job[:count]
       return unless digest_ok?(job)
       finish_install(job)
     else
-      @note = "getting #{job[:label]}#{job[:idx] + 1}/#{job[:files].size}..."
+      @note = "getting #{job[:label]}#{job[:idx] + 1}/#{job[:count]}..."
     end
   end
 

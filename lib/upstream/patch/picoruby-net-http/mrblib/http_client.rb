@@ -13,6 +13,9 @@
 # readpartial(8192), which returns whatever has arrived (EOF is mapped back to
 # nil so the loops end as before). The Content-Length read(remaining) and the
 # read-until-close branch are left as they were: there, waiting is correct.
+#
+# get_pieces hands the body on as it arrives instead of building it up: the
+# whole-response path holds several copies of the body at once.
 require 'socket'
 require 'uri'
 
@@ -253,6 +256,21 @@ module Net
       res
     end
 
+    # GET uri (a URI object) with the body of a 2xx answer given to sink in
+    # pieces of at most PIECE bytes as they arrive; the response returned has
+    # no body. A piece is emptied when sink returns, and sink answering false
+    # ends the fetch there. Raises HTTPBadResponse when the connection closes
+    # before the body's end.
+    def self.get_pieces(uri, sink)
+      http = new(uri.host, uri.port)
+      http.use_ssl = true if uri.scheme == 'https'
+      res = nil
+      http.start do |h|
+        res = h.request_pieces(Get.new(uri.request_uri), sink)
+      end
+      res
+    end
+
     # Class method: POST form data
     # Note: Safe from mruby/c limitation as no instance method with same name exists
     def self.post_form(url, params)
@@ -270,6 +288,115 @@ module Net
         res = h.request(req)
       end
       res
+    end
+
+    PIECE = 4096
+
+    # get_pieces on a started session
+    def request_pieces(req, sink)
+      req.set_default_headers(@address, @port)
+      @socket.write(req.to_s)
+
+      head = ""
+      head_end = nil
+      until head_end
+        part = read_piece(PIECE)
+        raise HTTPBadResponse, "Incomplete HTTP headers" if part.nil? || head.bytesize > 16384
+        head += part
+        head_end = head.byteindex("\r\n\r\n")
+      end
+      rest = head.byteslice(head_end + 4, head.bytesize - head_end - 4).to_s
+      res = HTTPResponse.parse(head.byteslice(0, head_end + 2).to_s)
+      code = res.code.to_i
+      return res if code < 200 || code >= 300 || code == 204
+
+      if res['transfer-encoding'].to_s.downcase.include?('chunked')
+        sink_chunks(rest, sink)
+      else
+        length = res['content-length']
+        sink_plain(rest, length ? length.to_i : nil, sink)
+      end
+      res
+    end
+
+    # At most max bytes that have arrived, or nil at the end
+    def read_piece(max)
+      part = @socket.readpartial(max)
+      part.nil? || part.empty? ? nil : part
+    rescue EOFError
+      nil
+    end
+
+    # part to sink, then let its buffer go at once: the collector counts
+    # objects, not bytes, so pieces left to it would pile up. false to stop.
+    def sink_part(part, sink)
+      go = part.empty? ? true : sink.call(part)
+      part.replace("")
+      go != false
+    end
+
+    # A body of length bytes (nil: up to the close), its first bytes in part
+    def sink_plain(part, length, sink)
+      left = length
+      while true
+        if part
+          left -= part.bytesize if left
+          return unless sink_part(part, sink)
+        end
+        return if left && left <= 0
+        part = read_piece(left && left < PIECE ? left : PIECE)
+        next if part
+        raise HTTPBadResponse, "the connection closed #{left} bytes early" if left
+        return
+      end
+    end
+
+    # A chunked body; buf holds what has arrived of it
+    def sink_chunks(buf, sink)
+      left = 0        # bytes of the current chunk still to come
+      crlf = false    # the CRLF after a chunk's data is still to come
+      while true
+        if left > 0 && !buf.empty?
+          n = buf.bytesize < left ? buf.bytesize : left
+          part = buf.byteslice(0, n).to_s
+          buf = rest_of(buf, n)
+          left -= n
+          crlf = left == 0
+          return unless sink_part(part, sink)
+          next
+        end
+        if left == 0
+          if crlf && buf.bytesize >= 2
+            buf = rest_of(buf, 2)
+            crlf = false
+          end
+          e = crlf ? nil : buf.byteindex("\r\n")
+          if e
+            left = hex_to_i(buf.byteslice(0, e).to_s)
+            return if left <= 0
+            buf = rest_of(buf, e + 2)
+            next
+          end
+          raise HTTPBadResponse, "Invalid chunk size" if buf.bytesize > 1024
+        end
+        part = read_piece(PIECE)
+        raise HTTPBadResponse, "the connection closed early" unless part
+        if buf.empty?
+          buf = part
+        else
+          both = buf + part
+          buf.replace("")
+          part.replace("")
+          buf = both
+        end
+      end
+    end
+
+    # buf from byte n on; buf itself lets go of its buffer
+    def rest_of(buf, n)
+      rest = buf.byteslice(n, buf.bytesize - n).to_s
+      buf.replace("")
+      rest
     end
 
     private

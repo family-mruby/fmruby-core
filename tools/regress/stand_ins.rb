@@ -369,17 +369,24 @@ module Kernel
 end
 
 # FmrbNet.request (fmrb-net.rb): answered at once from the scene's table
-# (Env.extra[:http] = { url => body }); a URL not in it is a 404.
+# (Env.extra[:http] = { url => body }); a URL not in it is a 404. With a block
+# the body goes to it in pieces, cut anywhere, as the network's are. A body
+# that is an Array [text, reason] is one cut short: its pieces, then the error.
 module FmrbNet
   class Request
     attr_reader :url, :status, :body, :error
 
-    def initialize(url)
+    def initialize(url, sink = nil)
       @url = url
-      body = (Regress::Env.extra[:http] || {})[url]
-      @status = body ? 200 : 404
-      @body = body
-      @error = nil
+      body, @error = (Regress::Env.extra[:http] || {})[url]
+      @status = @error ? nil : (body ? 200 : 404)
+      return @body = body unless sink
+      pos = 0
+      while body && pos < body.bytesize
+        piece = body.byteslice(pos, 1000).dup
+        pos += piece.bytesize
+        break if sink.call(piece) == false
+      end
     end
 
     def done? = true
@@ -388,5 +395,5 @@ module FmrbNet
     def release = nil
   end
 
-  def self.request(url) = Request.new(url)
+  def self.request(url, &sink) = Request.new(url, sink)
 end

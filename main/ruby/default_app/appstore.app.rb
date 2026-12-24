@@ -60,6 +60,7 @@
 # The store is in parts, the files of appstore/, which the build puts in
 # front of this file (main/ruby/compile_ruby_to_bytecode.cmake): the
 # constants (appstore_const.rb), the lists and reading them (appstore_lists.rb),
+# the file what they say is kept in (appstore_file.rb),
 # the window and its drawing (appstore_draw.rb), whether an app fits here and
 # what it needs (appstore_fit.rb), the pictures (appstore_pictures.rb),
 # installing and removing (appstore_install.rb), an install's files on their
@@ -78,7 +79,11 @@ class AppStoreApp < FmrbApp
     @info = ENV_INFO[@env] || ENV_INFO["modern"]
     @info = modern_info if @env == "modern"
     @face = :find              # :find or :installed
-    @apps = []
+    @list = nil                # the lists' apps and gems (AppStoreList)
+    @held = nil                # the list before it, while an install reads it
+    @view = nil                # which apps are rows (app_row_count)
+    @row = nil                 # the selected row's record, and its number
+    @row_i = 0
     @sel = 0
     @scroll = 0
     @note = "fetching the list..."
@@ -91,7 +96,6 @@ class AppStoreApp < FmrbApp
     @src_sel = 0               # the selected row of the "lists" face
     @url_head = ""             # what the bar's field has scrolled off its left
     @gems_ok = FmrbGems.supported?
-    @gems = []                 # the lists' gems (FmrbGems.take_record)
     @gem_inst = nil            # FmrbGems.installed, until something changes it
     @gem_job = nil             # an FmrbGemInstall in progress
     @card = FmrbGems.sd?
@@ -174,10 +178,14 @@ class AppStoreApp < FmrbApp
   # ---- the selection ------------------------------------------------------
 
   def current
-    items = shown
-    return nil if items.empty?
-    @sel = items.size - 1 if @sel >= items.size
-    items[@sel]
+    n = row_count
+    return nil if n == 0
+    @sel = n - 1 if @sel >= n
+    unless @row && @row_i == @sel
+      @row = row_at(@sel)
+      @row_i = @sel
+    end
+    @row
   end
 
   # ---- the confirm --------------------------------------------------------
@@ -339,19 +347,16 @@ class AppStoreApp < FmrbApp
       return
     end
     idx = @scroll + ((y - list_y) / row_h)
-    items = shown
-    return if idx >= items.size
+    return if idx >= row_count
     return if idx == @sel
-    select(idx, items)
+    select(idx)
   end
 
   # Up / Down and the wheel: the selection, one row, and the list scrolls
   # to keep it in sight -- the lists together are longer than a window.
   def move_sel(d)
-    items = shown
-    return if items.empty?
     idx = @sel + d
-    return if idx < 0 || idx >= items.size
+    return if idx < 0 || idx >= row_count
     if idx < @scroll || idx >= @scroll + rows_visible
       @sel = idx
       @scroll = idx < @scroll ? idx : idx - rows_visible + 1
@@ -361,7 +366,7 @@ class AppStoreApp < FmrbApp
       draw_detail
       @gfx.present
     else
-      select(idx, items)
+      select(idx)
     end
   end
 
@@ -377,6 +382,7 @@ class AppStoreApp < FmrbApp
 
   def set_face(f)
     @face = f
+    view_changed
     @sel = 0
     @scroll = 0
     @ui.set_value(:tabs, face_index)
@@ -410,11 +416,11 @@ class AppStoreApp < FmrbApp
   # Moving the selection repaints two rows and the detail area, not the
   # window. A full redraw was 300-440 ms on a board while the list had its
   # thumbnails, and that wait is what looked like a flicker.
-  def select(idx, items)
+  def select(idx)
     was = @sel
+    draw_row(row_at(was), 0, row_y(was), false) if row_visible?(was)
     @sel = idx
-    draw_row(items[was], 0, row_y(was), false) if row_visible?(was) && items[was]
-    draw_row(items[idx], 0, row_y(idx), true)
+    draw_row(current, 0, row_y(idx), true)
     draw_detail
     @gfx.present
   end
@@ -425,7 +431,7 @@ class AppStoreApp < FmrbApp
       @fetch_i += 1
       @req = nil
       if @fetch_i < @sources.size
-        @req = FmrbNet.request(@sources[@fetch_i] + "registry.tsv")
+        @req = request_list(@fetch_i)
       else
         finish_fetch
       end
@@ -439,7 +445,13 @@ class AppStoreApp < FmrbApp
     step_gem_install if @gem_job
     step_link if @link
     draw_screen if step_picture
+    drop_held_list
     80
+  end
+
+  def on_destroy
+    @list.drop if @list
+    @held.drop if @held
   end
 
 end

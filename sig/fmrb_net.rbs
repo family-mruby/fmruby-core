@@ -102,8 +102,13 @@ module FmrbNet
   # 動き続ける。**実機・Linux sim・ネイティブ版は `request` の中で取り終えるので、**
   # **サーバが答えるまでアプリのタスクが止まる** (`done?` は最初から true)。Net::HTTP の GET だけで、
   # 失敗は例外でなく `error` に入る。
+  #
+  # **大きくなりうる本文はブロックで受ける**: 2xx の答えの本文が、届いた分ずつ渡る (`body` は nil の
+  # まま)。渡された文字列はブロックを出ると空になるので、要る分はその中で書き出す。false を返すと
+  # そこで止まる (失敗ではない)。途中で切れたら、届いた分を渡した後に `error` に理由が入る。
   # ```ruby
   # @req = FmrbNet.request("https://example.org/a")
+  # @req = FmrbNet.request("https://example.org/big") { |piece| @file.write(piece) }
   # ```
   # <<en>>
   # **Returns a `Request`, not the answer** (which is why it is not called get). Read the
@@ -114,10 +119,16 @@ module FmrbNet
   # **native build finish inside `request`, so the app's task stops until the server answers**
   # (`done?` is true from the start). It is a Net::HTTP GET only, and a failure goes
   # into `error`, not an exception.
+  #
+  # **Take a body that may be large with a block**: the body of a 2xx answer is handed over as
+  # it arrives (`body` stays nil). The String is emptied when the block returns, so write out
+  # what is needed there. Returning false stops the fetch (not a failure). When the answer is
+  # cut short, the reason is in `error` after the pieces that came.
   # ```ruby
   # @req = FmrbNet.request("https://example.org/a")
+  # @req = FmrbNet.request("https://example.org/big") { |piece| @file.write(piece) }
   # ```
-  def self.request: (String url) -> FmrbNet::Request
+  def self.request: (String url) ?{ (String piece) -> untyped } -> FmrbNet::Request
 
   # 取得 1 件 (FmrbNet.request が返す) <<en>> One fetch (what FmrbNet.request returns)
   #
