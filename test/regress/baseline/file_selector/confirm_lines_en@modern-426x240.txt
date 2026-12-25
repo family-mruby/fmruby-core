@@ -1,0 +1,190 @@
+# scene file_selector/confirm_lines_en
+# profile modern-426x240
+# window 426x240 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+present
+== 8 letters
+fill_round_rect 113 80 200 80 4 #FF
+fill_round_rect 113 80 200 14 4 #C5
+fill_rect 113 84 200 10 #C5
+draw_round_rect 113 80 200 80 4 #60
+draw_line 113 80 115 80 #01
+draw_line 113 81 113 82 #01
+draw_line 310 80 312 80 #01
+draw_line 312 81 312 82 #01
+draw_line 113 157 113 159 #01
+draw_line 114 159 115 159 #01
+draw_line 312 157 312 159 #01
+draw_line 310 159 311 159 #01
+textm 117 83 "Confirm" #FF bg=#C5 x1
+textm 121 104 "Delete Berry.rb?" #00 bg=#FF x1
+fill_rect 163 136 40 2 #FF
+fill_rect 163 150 40 2 #FF
+fill_round_rect 163 136 40 16 2 #34
+draw_round_rect 163 136 40 16 2 #60
+textm 174 140 "Yes" #FF x1
+fill_rect 223 136 40 2 #FF
+fill_rect 223 150 40 2 #FF
+fill_round_rect 223 136 40 16 2 #60
+draw_round_rect 223 136 40 16 2 #60
+textm 237 140 "No" #FF x1
+present
+== key esc
+fill_rect 163 136 40 16 #01
+fill_rect 223 136 40 16 #01
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:113,rect_y:80,rect_w:200,rect_h:80,keyless:false,take_keys:false,opening:false}
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}
+== 72 letters
+fill_round_rect 113 80 200 80 4 #FF
+fill_round_rect 113 80 200 14 4 #C5
+fill_rect 113 84 200 10 #C5
+draw_round_rect 113 80 200 80 4 #60
+draw_line 113 80 115 80 #01
+draw_line 113 81 113 82 #01
+draw_line 310 80 312 80 #01
+draw_line 312 81 312 82 #01
+draw_line 113 157 113 159 #01
+draw_line 114 159 115 159 #01
+draw_line 312 157 312 159 #01
+draw_line 310 159 311 159 #01
+textm 117 83 "Confirm" #FF bg=#C5 x1
+textm 121 98 "Delete a_rather_long_file_name" #00 bg=#FF x1
+textm 121 108 "_that_goes_on_and_on_for_two_l" #00 bg=#FF x1
+textm 121 118 "ines_or_more.app.rb?" #00 bg=#FF x1
+fill_rect 163 136 40 2 #FF
+fill_rect 163 150 40 2 #FF
+fill_round_rect 163 136 40 16 2 #34
+draw_round_rect 163 136 40 16 2 #60
+textm 174 140 "Yes" #FF x1
+fill_rect 223 136 40 2 #FF
+fill_rect 223 150 40 2 #FF
+fill_round_rect 223 136 40 16 2 #60
+draw_round_rect 223 136 40 16 2 #60
+textm 237 140 "No" #FF x1
+present
+== key esc
+fill_rect 163 136 40 16 #01
+fill_rect 223 136 40 16 #01
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:113,rect_y:80,rect_w:200,rect_h:80,keyless:false,take_keys:false,opening:false}
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}
+== 216 letters
+fill_round_rect 113 65 200 110 4 #FF
+fill_round_rect 113 65 200 14 4 #C5
+fill_rect 113 69 200 10 #C5
+draw_round_rect 113 65 200 110 4 #60
+draw_line 113 65 115 65 #01
+draw_line 113 66 113 67 #01
+draw_line 310 65 312 65 #01
+draw_line 312 66 312 67 #01
+draw_line 113 172 113 174 #01
+draw_line 114 174 115 174 #01
+draw_line 312 172 312 174 #01
+draw_line 310 174 311 174 #01
+textm 117 68 "Confirm" #FF bg=#C5 x1
+textm 121 83 "Delete a_rather_long_file_name" #00 bg=#FF x1
+textm 121 93 "_that_goes_on_and_on_for_two_l" #00 bg=#FF x1
+textm 121 103 "ines_or_more.app.r..._rather_l" #00 bg=#FF x1
+textm 121 113 "ong_file_name_that_goes_on_and" #00 bg=#FF x1
+textm 121 123 "_on_for_two_lines_or_more.app." #00 bg=#FF x1
+textm 121 133 "rb?" #00 bg=#FF x1
+fill_rect 163 151 40 2 #FF
+fill_rect 163 165 40 2 #FF
+fill_round_rect 163 151 40 16 2 #34
+draw_round_rect 163 151 40 16 2 #60
+textm 174 155 "Yes" #FF x1
+fill_rect 223 151 40 2 #FF
+fill_rect 223 165 40 2 #FF
+fill_round_rect 223 151 40 16 2 #60
+draw_round_rect 223 151 40 16 2 #60
+textm 237 155 "No" #FF x1
+present
+== key esc
+fill_rect 163 151 40 16 #01
+fill_rect 223 151 40 16 #01
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:113,rect_y:65,rect_w:200,rect_h:110,keyless:false,take_keys:false,opening:false}
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}
+== words, and lines of its own
+fill_round_rect 113 75 200 90 4 #FF
+fill_round_rect 113 75 200 14 4 #C5
+fill_rect 113 79 200 10 #C5
+draw_round_rect 113 75 200 90 4 #60
+draw_line 113 75 115 75 #01
+draw_line 113 76 113 77 #01
+draw_line 310 75 312 75 #01
+draw_line 312 76 312 77 #01
+draw_line 113 162 113 164 #01
+draw_line 114 164 115 164 #01
+draw_line 312 162 312 164 #01
+draw_line 310 164 311 164 #01
+textm 117 78 "Confirm" #FF bg=#C5 x1
+textm 121 93 "Remove Weather?" #00 bg=#FF x1
+textm 121 103 "3 installed apps use it:" #00 bg=#FF x1
+textm 121 113 "Weather Board, Morning Page," #00 bg=#FF x1
+textm 121 123 "Rain Alarm for the Garden" #00 bg=#FF x1
+fill_rect 163 141 40 2 #FF
+fill_rect 163 155 40 2 #FF
+fill_round_rect 163 141 40 16 2 #34
+draw_round_rect 163 141 40 16 2 #60
+textm 174 145 "Yes" #FF x1
+fill_rect 223 141 40 2 #FF
+fill_rect 223 155 40 2 #FF
+fill_round_rect 223 141 40 16 2 #60
+draw_round_rect 223 141 40 16 2 #60
+textm 237 145 "No" #FF x1
+present
+== key esc
+fill_rect 163 141 40 16 #01
+fill_rect 223 141 40 16 #01
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:113,rect_y:75,rect_w:200,rect_h:90,keyless:false,take_keys:false,opening:false}
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}
+== more than the screen takes
+fill_round_rect 113 20 200 200 4 #FF
+fill_round_rect 113 20 200 14 4 #C5
+fill_rect 113 24 200 10 #C5
+draw_round_rect 113 20 200 200 4 #60
+draw_line 113 20 115 20 #01
+draw_line 113 21 113 22 #01
+draw_line 310 20 312 20 #01
+draw_line 312 21 312 22 #01
+draw_line 113 217 113 219 #01
+draw_line 114 219 115 219 #01
+draw_line 312 217 312 219 #01
+draw_line 310 219 311 219 #01
+textm 117 23 "Confirm" #FF bg=#C5 x1
+textm 121 38 "line 1" #00 bg=#FF x1
+textm 121 48 "line 2" #00 bg=#FF x1
+textm 121 58 "line 3" #00 bg=#FF x1
+textm 121 68 "line 4" #00 bg=#FF x1
+textm 121 78 "line 5" #00 bg=#FF x1
+textm 121 88 "line 6" #00 bg=#FF x1
+textm 121 98 "line 7" #00 bg=#FF x1
+textm 121 108 "line 8" #00 bg=#FF x1
+textm 121 118 "line 9" #00 bg=#FF x1
+textm 121 128 "line 10" #00 bg=#FF x1
+textm 121 138 "line 11" #00 bg=#FF x1
+textm 121 148 "line 12" #00 bg=#FF x1
+textm 121 158 "line 13" #00 bg=#FF x1
+textm 121 168 "line 14" #00 bg=#FF x1
+textm 121 178 "line 15.." #00 bg=#FF x1
+fill_rect 163 196 40 2 #FF
+fill_rect 163 210 40 2 #FF
+fill_round_rect 163 196 40 16 2 #34
+draw_round_rect 163 196 40 16 2 #60
+textm 174 200 "Yes" #FF x1
+fill_rect 223 196 40 2 #FF
+fill_rect 223 210 40 2 #FF
+fill_round_rect 223 196 40 16 2 #60
+draw_round_rect 223 196 40 16 2 #60
+textm 237 200 "No" #FF x1
+present
+== key esc
+fill_rect 163 196 40 16 #01
+fill_rect 223 196 40 16 #01
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:113,rect_y:20,rect_w:200,rect_h:200,keyless:false,take_keys:false,opening:false}
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}

@@ -1,0 +1,189 @@
+# scene file_selector/confirm_lines_ja
+# profile retro-320x240
+# window 318x224 fullscreen lang ja
+== start
+sprite_clip 0 0 0 0
+present
+== 8 letters
+fill_round_rect 60 72 200 80 4 #FF
+fill_round_rect 60 72 200 14 4 #C5
+fill_rect 60 76 200 10 #C5
+draw_round_rect 60 72 200 80 4 #60
+draw_line 60 72 62 72 #01
+draw_line 60 73 60 74 #01
+draw_line 257 72 259 72 #01
+draw_line 259 73 259 74 #01
+draw_line 60 149 60 151 #01
+draw_line 61 151 62 151 #01
+draw_line 259 149 259 151 #01
+draw_line 257 151 258 151 #01
+textm 64 75 "確認" #FF bg=#C5 x1
+textm 68 96 "Berry.rb を削除しますか?" #00 bg=#FF x1
+fill_rect 110 128 40 2 #FF
+fill_rect 110 142 40 2 #FF
+fill_round_rect 110 128 40 16 2 #34
+draw_round_rect 110 128 40 16 2 #60
+textm 122 132 "はい" #FF x1
+fill_rect 170 128 40 2 #FF
+fill_rect 170 142 40 2 #FF
+fill_round_rect 170 128 40 16 2 #60
+draw_round_rect 170 128 40 16 2 #60
+textm 178 132 "いいえ" #FF x1
+present
+== key esc
+fill_rect 110 128 40 16 #01
+fill_rect 170 128 40 16 #01
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:60,rect_y:72,rect_w:200,rect_h:80,keyless:false,take_keys:false,opening:false}
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}
+== 72 letters
+fill_round_rect 60 72 200 80 4 #FF
+fill_round_rect 60 72 200 14 4 #C5
+fill_rect 60 76 200 10 #C5
+draw_round_rect 60 72 200 80 4 #60
+draw_line 60 72 62 72 #01
+draw_line 60 73 60 74 #01
+draw_line 257 72 259 72 #01
+draw_line 259 73 259 74 #01
+draw_line 60 149 60 151 #01
+draw_line 61 151 62 151 #01
+draw_line 259 149 259 151 #01
+draw_line 257 151 258 151 #01
+textm 64 75 "確認" #FF bg=#C5 x1
+textm 68 90 "a_rather_long_file_name_that_g" #00 bg=#FF x1
+textm 68 100 "oes_on_and_on_for_two_lines_or" #00 bg=#FF x1
+textm 68 110 "_more.app.rb を削除しますか?" #00 bg=#FF x1
+fill_rect 110 128 40 2 #FF
+fill_rect 110 142 40 2 #FF
+fill_round_rect 110 128 40 16 2 #34
+draw_round_rect 110 128 40 16 2 #60
+textm 122 132 "はい" #FF x1
+fill_rect 170 128 40 2 #FF
+fill_rect 170 142 40 2 #FF
+fill_round_rect 170 128 40 16 2 #60
+draw_round_rect 170 128 40 16 2 #60
+textm 178 132 "いいえ" #FF x1
+present
+== key esc
+fill_rect 110 128 40 16 #01
+fill_rect 170 128 40 16 #01
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:60,rect_y:72,rect_w:200,rect_h:80,keyless:false,take_keys:false,opening:false}
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}
+== 216 letters
+fill_round_rect 60 57 200 110 4 #FF
+fill_round_rect 60 57 200 14 4 #C5
+fill_rect 60 61 200 10 #C5
+draw_round_rect 60 57 200 110 4 #60
+draw_line 60 57 62 57 #01
+draw_line 60 58 60 59 #01
+draw_line 257 57 259 57 #01
+draw_line 259 58 259 59 #01
+draw_line 60 164 60 166 #01
+draw_line 61 166 62 166 #01
+draw_line 259 164 259 166 #01
+draw_line 257 166 258 166 #01
+textm 64 60 "確認" #FF bg=#C5 x1
+textm 68 75 "a_rather_long_file_name_that_g" #00 bg=#FF x1
+textm 68 85 "oes_on_and_on_for_two_lines_or" #00 bg=#FF x1
+textm 68 95 "_more.app....ather_long_file_n" #00 bg=#FF x1
+textm 68 105 "ame_that_goes_on_and_on_for_tw" #00 bg=#FF x1
+textm 68 115 "o_lines_or_more.app.rb" #00 bg=#FF x1
+textm 68 125 "を削除しますか?" #00 bg=#FF x1
+fill_rect 110 143 40 2 #FF
+fill_rect 110 157 40 2 #FF
+fill_round_rect 110 143 40 16 2 #34
+draw_round_rect 110 143 40 16 2 #60
+textm 122 147 "はい" #FF x1
+fill_rect 170 143 40 2 #FF
+fill_rect 170 157 40 2 #FF
+fill_round_rect 170 143 40 16 2 #60
+draw_round_rect 170 143 40 16 2 #60
+textm 178 147 "いいえ" #FF x1
+present
+== key esc
+fill_rect 110 143 40 16 #01
+fill_rect 170 143 40 16 #01
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:60,rect_y:57,rect_w:200,rect_h:110,keyless:false,take_keys:false,opening:false}
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}
+== words, and lines of its own
+fill_round_rect 60 67 200 90 4 #FF
+fill_round_rect 60 67 200 14 4 #C5
+fill_rect 60 71 200 10 #C5
+draw_round_rect 60 67 200 90 4 #60
+draw_line 60 67 62 67 #01
+draw_line 60 68 60 69 #01
+draw_line 257 67 259 67 #01
+draw_line 259 68 259 69 #01
+draw_line 60 154 60 156 #01
+draw_line 61 156 62 156 #01
+draw_line 259 154 259 156 #01
+draw_line 257 156 258 156 #01
+textm 64 70 "確認" #FF bg=#C5 x1
+textm 68 85 "Remove Weather?" #00 bg=#FF x1
+textm 68 95 "3 installed apps use it:" #00 bg=#FF x1
+textm 68 105 "Weather Board, Morning Page," #00 bg=#FF x1
+textm 68 115 "Rain Alarm for the Garden" #00 bg=#FF x1
+fill_rect 110 133 40 2 #FF
+fill_rect 110 147 40 2 #FF
+fill_round_rect 110 133 40 16 2 #34
+draw_round_rect 110 133 40 16 2 #60
+textm 122 137 "はい" #FF x1
+fill_rect 170 133 40 2 #FF
+fill_rect 170 147 40 2 #FF
+fill_round_rect 170 133 40 16 2 #60
+draw_round_rect 170 133 40 16 2 #60
+textm 178 137 "いいえ" #FF x1
+present
+== key esc
+fill_rect 110 133 40 16 #01
+fill_rect 170 133 40 16 #01
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:60,rect_y:67,rect_w:200,rect_h:90,keyless:false,take_keys:false,opening:false}
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}
+== more than the screen takes
+fill_round_rect 60 17 200 190 4 #FF
+fill_round_rect 60 17 200 14 4 #C5
+fill_rect 60 21 200 10 #C5
+draw_round_rect 60 17 200 190 4 #60
+draw_line 60 17 62 17 #01
+draw_line 60 18 60 19 #01
+draw_line 257 17 259 17 #01
+draw_line 259 18 259 19 #01
+draw_line 60 204 60 206 #01
+draw_line 61 206 62 206 #01
+draw_line 259 204 259 206 #01
+draw_line 257 206 258 206 #01
+textm 64 20 "確認" #FF bg=#C5 x1
+textm 68 35 "line 1" #00 bg=#FF x1
+textm 68 45 "line 2" #00 bg=#FF x1
+textm 68 55 "line 3" #00 bg=#FF x1
+textm 68 65 "line 4" #00 bg=#FF x1
+textm 68 75 "line 5" #00 bg=#FF x1
+textm 68 85 "line 6" #00 bg=#FF x1
+textm 68 95 "line 7" #00 bg=#FF x1
+textm 68 105 "line 8" #00 bg=#FF x1
+textm 68 115 "line 9" #00 bg=#FF x1
+textm 68 125 "line 10" #00 bg=#FF x1
+textm 68 135 "line 11" #00 bg=#FF x1
+textm 68 145 "line 12" #00 bg=#FF x1
+textm 68 155 "line 13" #00 bg=#FF x1
+textm 68 165 "line 14.." #00 bg=#FF x1
+fill_rect 110 183 40 2 #FF
+fill_rect 110 197 40 2 #FF
+fill_round_rect 110 183 40 16 2 #34
+draw_round_rect 110 183 40 16 2 #60
+textm 122 187 "はい" #FF x1
+fill_rect 170 183 40 2 #FF
+fill_rect 170 197 40 2 #FF
+fill_round_rect 170 183 40 16 2 #60
+draw_round_rect 170 183 40 16 2 #60
+textm 178 187 "いいえ" #FF x1
+present
+== key esc
+fill_rect 110 183 40 16 #01
+fill_rect 170 183 40 16 #01
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:60,rect_y:17,rect_w:200,rect_h:190,keyless:false,take_keys:false,opening:false}
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}

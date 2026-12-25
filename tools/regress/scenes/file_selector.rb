@@ -245,6 +245,25 @@ Regress.app "file_selector", nil do
     s.app.fmgr_open_context_for_selection
     s.app.close_file_manager
   end
+
+  # The confirm dialog breaks a long question into lines and grows with them.
+  %w[en ja].each do |lang|
+    scene "confirm_lines_#{lang}", lang: lang do |s|
+      s.start
+      name = "a_rather_long_file_name_that_goes_on_and_on_for_two_lines_or_more.app.rb"
+      ["Berry.rb", name, name + name + name].each do |n|
+        s.mark("#{n.length} letters")
+        s.app.fmgr_ask_delete(s.app.fmgr_delete_question(n))
+        s.key :esc
+      end
+      s.mark("words, and lines of its own")
+      s.app.open_confirm_dialog("Remove Weather?\n3 installed apps use it:\nWeather Board, Morning Page, Rain Alarm for the Garden", "x")
+      s.key :esc
+      s.mark("more than the screen takes")
+      s.app.open_confirm_dialog((1..60).map { |i| "line #{i}" }.join("\n"), "x")
+      s.key :esc
+    end
+  end
 end
 
 Regress.app "keys_file_selector", "main/ruby/kernel/system_desktop_keys.app.rb" do
