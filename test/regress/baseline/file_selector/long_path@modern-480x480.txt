@@ -5,7 +5,7 @@
 sprite_clip 0 0 0 0
 present
 == control file_select
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -20,9 +20,8 @@ draw_line 429 463 430 463 #01
 textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "...ame/another_folder_with_a_long_name/and_one_more_level/last" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 "[..]" #03 bg=#FF x1
-textm 54 83 " x.rb" #00 bg=#FF x1
-textm 405 83 "1B" #49 bg=#FF x1
+textm 54 71 " x.rb" #00 bg=#FF x1
+textm 405 71 "1B" #49 bg=#FF x1
 fill_rect 421 69 10 375 #FF
 fill_rect 54 56 34 2 #FF
 fill_rect 54 66 34 2 #FF
@@ -52,7 +51,7 @@ textm 386 448 "Cancel" #FF x1
 present
 msg 1 {cmd:"overlay_state",active:true,rect_x:48,rect_y:28,rect_w:384,rect_h:436,keyless:false,take_keys:false,opening:false}
 == key left
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -67,8 +66,7 @@ draw_line 429 463 430 463 #01
 textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "...ong_name/another_folder_with_a_long_name/and_one_more_level" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 "[..]" #03 bg=#FF x1
-textm 54 83 "[last]" #03 bg=#FF x1
+textm 54 71 "[last]" #03 bg=#FF x1
 fill_rect 421 69 10 375 #FF
 fill_rect 54 56 34 2 #FF
 fill_rect 54 66 34 2 #FF
@@ -107,7 +105,7 @@ present
 msg 1 {cmd:"file_select_result",target_pid:5,path:nil,mode:"open"}
 msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}
 == control file_select
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -122,67 +120,66 @@ draw_line 429 463 430 463 #01
 textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "/home/many" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 "[..]" #03 bg=#FF x1
-textm 54 83 " f00.txt" #00 bg=#FF x1
-textm 405 83 "0B" #49 bg=#FF x1
-textm 54 95 " f01.txt" #00 bg=#FF x1
-textm 405 95 "1B" #49 bg=#FF x1
-textm 54 107 " f02.txt" #00 bg=#FF x1
-textm 405 107 "2B" #49 bg=#FF x1
-textm 54 119 " f03.txt" #00 bg=#FF x1
-textm 405 119 "3B" #49 bg=#FF x1
-textm 54 131 " f04.txt" #00 bg=#FF x1
-textm 405 131 "4B" #49 bg=#FF x1
-textm 54 143 " f05.txt" #00 bg=#FF x1
-textm 405 143 "5B" #49 bg=#FF x1
-textm 54 155 " f06.txt" #00 bg=#FF x1
-textm 405 155 "6B" #49 bg=#FF x1
-textm 54 167 " f07.txt" #00 bg=#FF x1
-textm 405 167 "7B" #49 bg=#FF x1
-textm 54 179 " f08.txt" #00 bg=#FF x1
-textm 405 179 "8B" #49 bg=#FF x1
-textm 54 191 " f09.txt" #00 bg=#FF x1
-textm 405 191 "9B" #49 bg=#FF x1
-textm 54 203 " f10.txt" #00 bg=#FF x1
-textm 399 203 "10B" #49 bg=#FF x1
-textm 54 215 " f11.txt" #00 bg=#FF x1
-textm 399 215 "11B" #49 bg=#FF x1
-textm 54 227 " f12.txt" #00 bg=#FF x1
-textm 399 227 "12B" #49 bg=#FF x1
-textm 54 239 " f13.txt" #00 bg=#FF x1
-textm 399 239 "13B" #49 bg=#FF x1
-textm 54 251 " f14.txt" #00 bg=#FF x1
-textm 399 251 "14B" #49 bg=#FF x1
-textm 54 263 " f15.txt" #00 bg=#FF x1
-textm 399 263 "15B" #49 bg=#FF x1
-textm 54 275 " f16.txt" #00 bg=#FF x1
-textm 399 275 "16B" #49 bg=#FF x1
-textm 54 287 " f17.txt" #00 bg=#FF x1
-textm 399 287 "17B" #49 bg=#FF x1
-textm 54 299 " f18.txt" #00 bg=#FF x1
-textm 399 299 "18B" #49 bg=#FF x1
-textm 54 311 " f19.txt" #00 bg=#FF x1
-textm 399 311 "19B" #49 bg=#FF x1
-textm 54 323 " f20.txt" #00 bg=#FF x1
-textm 399 323 "20B" #49 bg=#FF x1
-textm 54 335 " f21.txt" #00 bg=#FF x1
-textm 399 335 "21B" #49 bg=#FF x1
-textm 54 347 " f22.txt" #00 bg=#FF x1
-textm 399 347 "22B" #49 bg=#FF x1
-textm 54 359 " f23.txt" #00 bg=#FF x1
-textm 399 359 "23B" #49 bg=#FF x1
-textm 54 371 " f24.txt" #00 bg=#FF x1
-textm 399 371 "24B" #49 bg=#FF x1
-textm 54 383 " f25.txt" #00 bg=#FF x1
-textm 399 383 "25B" #49 bg=#FF x1
-textm 54 395 " f26.txt" #00 bg=#FF x1
-textm 399 395 "26B" #49 bg=#FF x1
-textm 54 407 " f27.txt" #00 bg=#FF x1
-textm 399 407 "27B" #49 bg=#FF x1
-textm 54 419 " f28.txt" #00 bg=#FF x1
-textm 399 419 "28B" #49 bg=#FF x1
-textm 54 431 " f29.txt" #00 bg=#FF x1
-textm 399 431 "29B" #49 bg=#FF x1
+textm 54 71 " f00.txt" #00 bg=#FF x1
+textm 405 71 "0B" #49 bg=#FF x1
+textm 54 83 " f01.txt" #00 bg=#FF x1
+textm 405 83 "1B" #49 bg=#FF x1
+textm 54 95 " f02.txt" #00 bg=#FF x1
+textm 405 95 "2B" #49 bg=#FF x1
+textm 54 107 " f03.txt" #00 bg=#FF x1
+textm 405 107 "3B" #49 bg=#FF x1
+textm 54 119 " f04.txt" #00 bg=#FF x1
+textm 405 119 "4B" #49 bg=#FF x1
+textm 54 131 " f05.txt" #00 bg=#FF x1
+textm 405 131 "5B" #49 bg=#FF x1
+textm 54 143 " f06.txt" #00 bg=#FF x1
+textm 405 143 "6B" #49 bg=#FF x1
+textm 54 155 " f07.txt" #00 bg=#FF x1
+textm 405 155 "7B" #49 bg=#FF x1
+textm 54 167 " f08.txt" #00 bg=#FF x1
+textm 405 167 "8B" #49 bg=#FF x1
+textm 54 179 " f09.txt" #00 bg=#FF x1
+textm 405 179 "9B" #49 bg=#FF x1
+textm 54 191 " f10.txt" #00 bg=#FF x1
+textm 399 191 "10B" #49 bg=#FF x1
+textm 54 203 " f11.txt" #00 bg=#FF x1
+textm 399 203 "11B" #49 bg=#FF x1
+textm 54 215 " f12.txt" #00 bg=#FF x1
+textm 399 215 "12B" #49 bg=#FF x1
+textm 54 227 " f13.txt" #00 bg=#FF x1
+textm 399 227 "13B" #49 bg=#FF x1
+textm 54 239 " f14.txt" #00 bg=#FF x1
+textm 399 239 "14B" #49 bg=#FF x1
+textm 54 251 " f15.txt" #00 bg=#FF x1
+textm 399 251 "15B" #49 bg=#FF x1
+textm 54 263 " f16.txt" #00 bg=#FF x1
+textm 399 263 "16B" #49 bg=#FF x1
+textm 54 275 " f17.txt" #00 bg=#FF x1
+textm 399 275 "17B" #49 bg=#FF x1
+textm 54 287 " f18.txt" #00 bg=#FF x1
+textm 399 287 "18B" #49 bg=#FF x1
+textm 54 299 " f19.txt" #00 bg=#FF x1
+textm 399 299 "19B" #49 bg=#FF x1
+textm 54 311 " f20.txt" #00 bg=#FF x1
+textm 399 311 "20B" #49 bg=#FF x1
+textm 54 323 " f21.txt" #00 bg=#FF x1
+textm 399 323 "21B" #49 bg=#FF x1
+textm 54 335 " f22.txt" #00 bg=#FF x1
+textm 399 335 "22B" #49 bg=#FF x1
+textm 54 347 " f23.txt" #00 bg=#FF x1
+textm 399 347 "23B" #49 bg=#FF x1
+textm 54 359 " f24.txt" #00 bg=#FF x1
+textm 399 359 "24B" #49 bg=#FF x1
+textm 54 371 " f25.txt" #00 bg=#FF x1
+textm 399 371 "25B" #49 bg=#FF x1
+textm 54 383 " f26.txt" #00 bg=#FF x1
+textm 399 383 "26B" #49 bg=#FF x1
+textm 54 395 " f27.txt" #00 bg=#FF x1
+textm 399 395 "27B" #49 bg=#FF x1
+textm 54 407 " f28.txt" #00 bg=#FF x1
+textm 399 407 "28B" #49 bg=#FF x1
+textm 54 419 " f29.txt" #00 bg=#FF x1
+textm 399 419 "29B" #49 bg=#FF x1
 fill_rect 421 69 10 375 #FF
 fill_rect 54 56 34 2 #FF
 fill_rect 54 66 34 2 #FF
@@ -212,7 +209,7 @@ textm 386 448 "Cancel" #FF x1
 present
 msg 1 {cmd:"overlay_state",active:true,rect_x:48,rect_y:28,rect_w:384,rect_h:436,keyless:false,take_keys:false,opening:false}
 == key end
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -227,68 +224,67 @@ draw_line 429 463 430 463 #01
 textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "/home/many" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 "[..]" #03 bg=#FF x1
-textm 54 83 " f00.txt" #00 bg=#FF x1
-textm 405 83 "0B" #49 bg=#FF x1
-textm 54 95 " f01.txt" #00 bg=#FF x1
-textm 405 95 "1B" #49 bg=#FF x1
-textm 54 107 " f02.txt" #00 bg=#FF x1
-textm 405 107 "2B" #49 bg=#FF x1
-textm 54 119 " f03.txt" #00 bg=#FF x1
-textm 405 119 "3B" #49 bg=#FF x1
-textm 54 131 " f04.txt" #00 bg=#FF x1
-textm 405 131 "4B" #49 bg=#FF x1
-textm 54 143 " f05.txt" #00 bg=#FF x1
-textm 405 143 "5B" #49 bg=#FF x1
-textm 54 155 " f06.txt" #00 bg=#FF x1
-textm 405 155 "6B" #49 bg=#FF x1
-textm 54 167 " f07.txt" #00 bg=#FF x1
-textm 405 167 "7B" #49 bg=#FF x1
-textm 54 179 " f08.txt" #00 bg=#FF x1
-textm 405 179 "8B" #49 bg=#FF x1
-textm 54 191 " f09.txt" #00 bg=#FF x1
-textm 405 191 "9B" #49 bg=#FF x1
-textm 54 203 " f10.txt" #00 bg=#FF x1
-textm 399 203 "10B" #49 bg=#FF x1
-textm 54 215 " f11.txt" #00 bg=#FF x1
-textm 399 215 "11B" #49 bg=#FF x1
-textm 54 227 " f12.txt" #00 bg=#FF x1
-textm 399 227 "12B" #49 bg=#FF x1
-textm 54 239 " f13.txt" #00 bg=#FF x1
-textm 399 239 "13B" #49 bg=#FF x1
-textm 54 251 " f14.txt" #00 bg=#FF x1
-textm 399 251 "14B" #49 bg=#FF x1
-textm 54 263 " f15.txt" #00 bg=#FF x1
-textm 399 263 "15B" #49 bg=#FF x1
-textm 54 275 " f16.txt" #00 bg=#FF x1
-textm 399 275 "16B" #49 bg=#FF x1
-textm 54 287 " f17.txt" #00 bg=#FF x1
-textm 399 287 "17B" #49 bg=#FF x1
-textm 54 299 " f18.txt" #00 bg=#FF x1
-textm 399 299 "18B" #49 bg=#FF x1
-textm 54 311 " f19.txt" #00 bg=#FF x1
-textm 399 311 "19B" #49 bg=#FF x1
-textm 54 323 " f20.txt" #00 bg=#FF x1
-textm 399 323 "20B" #49 bg=#FF x1
-textm 54 335 " f21.txt" #00 bg=#FF x1
-textm 399 335 "21B" #49 bg=#FF x1
-textm 54 347 " f22.txt" #00 bg=#FF x1
-textm 399 347 "22B" #49 bg=#FF x1
-textm 54 359 " f23.txt" #00 bg=#FF x1
-textm 399 359 "23B" #49 bg=#FF x1
-textm 54 371 " f24.txt" #00 bg=#FF x1
-textm 399 371 "24B" #49 bg=#FF x1
-textm 54 383 " f25.txt" #00 bg=#FF x1
-textm 399 383 "25B" #49 bg=#FF x1
-textm 54 395 " f26.txt" #00 bg=#FF x1
-textm 399 395 "26B" #49 bg=#FF x1
-textm 54 407 " f27.txt" #00 bg=#FF x1
-textm 399 407 "27B" #49 bg=#FF x1
-textm 54 419 " f28.txt" #00 bg=#FF x1
-textm 399 419 "28B" #49 bg=#FF x1
-fill_rect 50 429 380 12 #EE
-textm 54 431 " f29.txt" #FF bg=#EE x1
-textm 399 431 "29B" #FF bg=#EE x1
+textm 54 71 " f00.txt" #00 bg=#FF x1
+textm 405 71 "0B" #49 bg=#FF x1
+textm 54 83 " f01.txt" #00 bg=#FF x1
+textm 405 83 "1B" #49 bg=#FF x1
+textm 54 95 " f02.txt" #00 bg=#FF x1
+textm 405 95 "2B" #49 bg=#FF x1
+textm 54 107 " f03.txt" #00 bg=#FF x1
+textm 405 107 "3B" #49 bg=#FF x1
+textm 54 119 " f04.txt" #00 bg=#FF x1
+textm 405 119 "4B" #49 bg=#FF x1
+textm 54 131 " f05.txt" #00 bg=#FF x1
+textm 405 131 "5B" #49 bg=#FF x1
+textm 54 143 " f06.txt" #00 bg=#FF x1
+textm 405 143 "6B" #49 bg=#FF x1
+textm 54 155 " f07.txt" #00 bg=#FF x1
+textm 405 155 "7B" #49 bg=#FF x1
+textm 54 167 " f08.txt" #00 bg=#FF x1
+textm 405 167 "8B" #49 bg=#FF x1
+textm 54 179 " f09.txt" #00 bg=#FF x1
+textm 405 179 "9B" #49 bg=#FF x1
+textm 54 191 " f10.txt" #00 bg=#FF x1
+textm 399 191 "10B" #49 bg=#FF x1
+textm 54 203 " f11.txt" #00 bg=#FF x1
+textm 399 203 "11B" #49 bg=#FF x1
+textm 54 215 " f12.txt" #00 bg=#FF x1
+textm 399 215 "12B" #49 bg=#FF x1
+textm 54 227 " f13.txt" #00 bg=#FF x1
+textm 399 227 "13B" #49 bg=#FF x1
+textm 54 239 " f14.txt" #00 bg=#FF x1
+textm 399 239 "14B" #49 bg=#FF x1
+textm 54 251 " f15.txt" #00 bg=#FF x1
+textm 399 251 "15B" #49 bg=#FF x1
+textm 54 263 " f16.txt" #00 bg=#FF x1
+textm 399 263 "16B" #49 bg=#FF x1
+textm 54 275 " f17.txt" #00 bg=#FF x1
+textm 399 275 "17B" #49 bg=#FF x1
+textm 54 287 " f18.txt" #00 bg=#FF x1
+textm 399 287 "18B" #49 bg=#FF x1
+textm 54 299 " f19.txt" #00 bg=#FF x1
+textm 399 299 "19B" #49 bg=#FF x1
+textm 54 311 " f20.txt" #00 bg=#FF x1
+textm 399 311 "20B" #49 bg=#FF x1
+textm 54 323 " f21.txt" #00 bg=#FF x1
+textm 399 323 "21B" #49 bg=#FF x1
+textm 54 335 " f22.txt" #00 bg=#FF x1
+textm 399 335 "22B" #49 bg=#FF x1
+textm 54 347 " f23.txt" #00 bg=#FF x1
+textm 399 347 "23B" #49 bg=#FF x1
+textm 54 359 " f24.txt" #00 bg=#FF x1
+textm 399 359 "24B" #49 bg=#FF x1
+textm 54 371 " f25.txt" #00 bg=#FF x1
+textm 399 371 "25B" #49 bg=#FF x1
+textm 54 383 " f26.txt" #00 bg=#FF x1
+textm 399 383 "26B" #49 bg=#FF x1
+textm 54 395 " f27.txt" #00 bg=#FF x1
+textm 399 395 "27B" #49 bg=#FF x1
+textm 54 407 " f28.txt" #00 bg=#FF x1
+textm 399 407 "28B" #49 bg=#FF x1
+fill_rect 50 417 380 12 #EE
+textm 54 419 " f29.txt" #FF bg=#EE x1
+textm 399 419 "29B" #FF bg=#EE x1
 fill_rect 421 69 10 375 #FF
 fill_rect 54 56 34 2 #FF
 fill_rect 54 66 34 2 #FF

@@ -83,9 +83,9 @@ class SystemDesktopApp < FmrbApp
       round_panel_regions(regions, @fmgr_x, @fmgr_y,
                           fmgr_w, fmgr_h)
     end
-    if @cdlg_open
-      regions << { dst_x: @cdlg_x, dst_y: @cdlg_y,
-                   w: ConfirmDialogMixin::CDLG_W, h: ConfirmDialogMixin::CDLG_H, transparent: false }
+    if @cdlg_open && !confirm_over_panel?
+      round_panel_regions(regions, @cdlg_x, @cdlg_y,
+                          ConfirmDialogMixin::CDLG_W, ConfirmDialogMixin::CDLG_H)
     end
     if @clk_open
       round_panel_regions(regions, @clk_x, @clk_y,
@@ -162,6 +162,19 @@ class SystemDesktopApp < FmrbApp
     nil
   end
 
+  # The confirm dialog wholly on an open panel, which it is on the file dialog,
+  # the File Manager and the launcher: that panel's regions copy it already.
+  # Three more of its own could pass MAX_COMPOSITE_REGIONS.
+  def confirm_over_panel?
+    x = @cdlg_x
+    y = @cdlg_y
+    w = ConfirmDialogMixin::CDLG_W
+    h = ConfirmDialogMixin::CDLG_H
+    return true if @file_selector_open && rect_covers?(@fsel_x, @fsel_y, @fsel_w, @fsel_h, x, y, w, h)
+    return true if @file_manager_open && rect_covers?(@fmgr_x, @fmgr_y, fmgr_w, fmgr_h, x, y, w, h)
+    @launcher_open && rect_covers?(@launcher_x, @launcher_y, @lnc_w, @lnc_h, x, y, w, h)
+  end
+
   # A panel the desktop draws with rounded corners (draw_panel_frame), as
   # three regions: the CORNER_R rows at the top and at the bottom compare
   # against the colour key, so the wallpaper shows outside the arcs, and
@@ -187,7 +200,8 @@ class SystemDesktopApp < FmrbApp
   def draw_panel_frame(x, y, w, h, title_h, bg, title_bg)
     c = FmrbApp::CORNER_R
     g = @gfx
-    g.fill_rect(x, y, w, h, bg)
+    # Rounded, so that a corner on another panel keeps what is under it.
+    g.fill_round_rect(x, y, w, h, c, bg)
     if title_h > 0
       g.fill_round_rect(x, y, w, title_h, c, title_bg)
       g.fill_rect(x, y + c, w, title_h - c, title_bg)

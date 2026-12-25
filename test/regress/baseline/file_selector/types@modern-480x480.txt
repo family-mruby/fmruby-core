@@ -5,7 +5,7 @@
 sprite_clip 0 0 0 0
 present
 == control file_select
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -20,16 +20,15 @@ draw_line 429 463 430 463 #01
 textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "/home/art" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 "[..]" #03 bg=#FF x1
-textm 54 83 "[icons]" #03 bg=#FF x1
-textm 54 95 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
-textm 393 95 "68KB" #49 bg=#FF x1
-textm 54 107 " hero.png" #00 bg=#FF x1
-textm 399 107 "1KB" #49 bg=#FF x1
-textm 54 119 " tiles.BMP" #00 bg=#FF x1
-textm 399 119 "20B" #49 bg=#FF x1
-textm 54 131 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
-textm 405 131 "1B" #49 bg=#FF x1
+textm 54 71 "[icons]" #03 bg=#FF x1
+textm 54 83 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
+textm 393 83 "68KB" #49 bg=#FF x1
+textm 54 95 " hero.png" #00 bg=#FF x1
+textm 399 95 "1KB" #49 bg=#FF x1
+textm 54 107 " tiles.BMP" #00 bg=#FF x1
+textm 399 107 "20B" #49 bg=#FF x1
+textm 54 119 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 405 119 "1B" #49 bg=#FF x1
 fill_rect 421 69 10 375 #FF
 fill_rect 54 56 34 2 #FF
 fill_rect 54 66 34 2 #FF
@@ -70,7 +69,7 @@ fill_round_rect 342 56 84 12 2 #FF
 draw_round_rect 342 56 84 12 2 #60
 textm 363 58 "png,bmp" #60 x1
 present
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -85,18 +84,17 @@ draw_line 429 463 430 463 #01
 textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "/home/art" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 "[..]" #03 bg=#FF x1
-textm 54 83 "[icons]" #03 bg=#FF x1
-textm 54 95 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
-textm 393 95 "68KB" #49 bg=#FF x1
-textm 54 107 " hero.png" #00 bg=#FF x1
-textm 399 107 "1KB" #49 bg=#FF x1
-textm 54 119 " notes.txt" #00 bg=#FF x1
-textm 405 119 "5B" #49 bg=#FF x1
-textm 54 131 " tiles.BMP" #00 bg=#FF x1
-textm 399 131 "20B" #49 bg=#FF x1
-textm 54 143 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
-textm 405 143 "1B" #49 bg=#FF x1
+textm 54 71 "[icons]" #03 bg=#FF x1
+textm 54 83 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
+textm 393 83 "68KB" #49 bg=#FF x1
+textm 54 95 " hero.png" #00 bg=#FF x1
+textm 399 95 "1KB" #49 bg=#FF x1
+textm 54 107 " notes.txt" #00 bg=#FF x1
+textm 405 107 "5B" #49 bg=#FF x1
+textm 54 119 " tiles.BMP" #00 bg=#FF x1
+textm 399 119 "20B" #49 bg=#FF x1
+textm 54 131 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 405 131 "1B" #49 bg=#FF x1
 fill_rect 421 69 10 375 #FF
 fill_rect 54 56 34 2 #FF
 fill_rect 54 66 34 2 #FF
@@ -130,7 +128,7 @@ draw_round_rect 382 446 44 12 2 #60
 textm 386 448 "Cancel" #FF x1
 present
 == key tab
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -146,18 +144,17 @@ textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "/home/art" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
 draw_rect 53 55 36 14 #E0
-textm 54 71 "[..]" #03 bg=#FF x1
-textm 54 83 "[icons]" #03 bg=#FF x1
-textm 54 95 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
-textm 393 95 "68KB" #49 bg=#FF x1
-textm 54 107 " hero.png" #00 bg=#FF x1
-textm 399 107 "1KB" #49 bg=#FF x1
-textm 54 119 " notes.txt" #00 bg=#FF x1
-textm 405 119 "5B" #49 bg=#FF x1
-textm 54 131 " tiles.BMP" #00 bg=#FF x1
-textm 399 131 "20B" #49 bg=#FF x1
-textm 54 143 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
-textm 405 143 "1B" #49 bg=#FF x1
+textm 54 71 "[icons]" #03 bg=#FF x1
+textm 54 83 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
+textm 393 83 "68KB" #49 bg=#FF x1
+textm 54 95 " hero.png" #00 bg=#FF x1
+textm 399 95 "1KB" #49 bg=#FF x1
+textm 54 107 " notes.txt" #00 bg=#FF x1
+textm 405 107 "5B" #49 bg=#FF x1
+textm 54 119 " tiles.BMP" #00 bg=#FF x1
+textm 399 119 "20B" #49 bg=#FF x1
+textm 54 131 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 405 131 "1B" #49 bg=#FF x1
 fill_rect 421 69 10 375 #FF
 fill_rect 54 56 34 2 #FF
 fill_rect 54 66 34 2 #FF
@@ -191,7 +188,7 @@ draw_round_rect 382 446 44 12 2 #60
 textm 386 448 "Cancel" #FF x1
 present
 == key tab
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -207,18 +204,17 @@ textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "/home/art" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
 draw_rect 90 55 36 14 #E0
-textm 54 71 "[..]" #03 bg=#FF x1
-textm 54 83 "[icons]" #03 bg=#FF x1
-textm 54 95 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
-textm 393 95 "68KB" #49 bg=#FF x1
-textm 54 107 " hero.png" #00 bg=#FF x1
-textm 399 107 "1KB" #49 bg=#FF x1
-textm 54 119 " notes.txt" #00 bg=#FF x1
-textm 405 119 "5B" #49 bg=#FF x1
-textm 54 131 " tiles.BMP" #00 bg=#FF x1
-textm 399 131 "20B" #49 bg=#FF x1
-textm 54 143 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
-textm 405 143 "1B" #49 bg=#FF x1
+textm 54 71 "[icons]" #03 bg=#FF x1
+textm 54 83 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
+textm 393 83 "68KB" #49 bg=#FF x1
+textm 54 95 " hero.png" #00 bg=#FF x1
+textm 399 95 "1KB" #49 bg=#FF x1
+textm 54 107 " notes.txt" #00 bg=#FF x1
+textm 405 107 "5B" #49 bg=#FF x1
+textm 54 119 " tiles.BMP" #00 bg=#FF x1
+textm 399 119 "20B" #49 bg=#FF x1
+textm 54 131 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 405 131 "1B" #49 bg=#FF x1
 fill_rect 421 69 10 375 #FF
 fill_rect 54 56 34 2 #FF
 fill_rect 54 66 34 2 #FF
@@ -252,7 +248,7 @@ draw_round_rect 382 446 44 12 2 #60
 textm 386 448 "Cancel" #FF x1
 present
 == key tab
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -268,18 +264,17 @@ textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "/home/art" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
 draw_rect 127 55 36 14 #E0
-textm 54 71 "[..]" #03 bg=#FF x1
-textm 54 83 "[icons]" #03 bg=#FF x1
-textm 54 95 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
-textm 393 95 "68KB" #49 bg=#FF x1
-textm 54 107 " hero.png" #00 bg=#FF x1
-textm 399 107 "1KB" #49 bg=#FF x1
-textm 54 119 " notes.txt" #00 bg=#FF x1
-textm 405 119 "5B" #49 bg=#FF x1
-textm 54 131 " tiles.BMP" #00 bg=#FF x1
-textm 399 131 "20B" #49 bg=#FF x1
-textm 54 143 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
-textm 405 143 "1B" #49 bg=#FF x1
+textm 54 71 "[icons]" #03 bg=#FF x1
+textm 54 83 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
+textm 393 83 "68KB" #49 bg=#FF x1
+textm 54 95 " hero.png" #00 bg=#FF x1
+textm 399 95 "1KB" #49 bg=#FF x1
+textm 54 107 " notes.txt" #00 bg=#FF x1
+textm 405 107 "5B" #49 bg=#FF x1
+textm 54 119 " tiles.BMP" #00 bg=#FF x1
+textm 399 119 "20B" #49 bg=#FF x1
+textm 54 131 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 405 131 "1B" #49 bg=#FF x1
 fill_rect 421 69 10 375 #FF
 fill_rect 54 56 34 2 #FF
 fill_rect 54 66 34 2 #FF
@@ -313,7 +308,7 @@ draw_round_rect 382 446 44 12 2 #60
 textm 386 448 "Cancel" #FF x1
 present
 == key tab
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -329,18 +324,17 @@ textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "/home/art" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
 draw_rect 341 55 86 14 #E0
-textm 54 71 "[..]" #03 bg=#FF x1
-textm 54 83 "[icons]" #03 bg=#FF x1
-textm 54 95 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
-textm 393 95 "68KB" #49 bg=#FF x1
-textm 54 107 " hero.png" #00 bg=#FF x1
-textm 399 107 "1KB" #49 bg=#FF x1
-textm 54 119 " notes.txt" #00 bg=#FF x1
-textm 405 119 "5B" #49 bg=#FF x1
-textm 54 131 " tiles.BMP" #00 bg=#FF x1
-textm 399 131 "20B" #49 bg=#FF x1
-textm 54 143 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
-textm 405 143 "1B" #49 bg=#FF x1
+textm 54 71 "[icons]" #03 bg=#FF x1
+textm 54 83 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
+textm 393 83 "68KB" #49 bg=#FF x1
+textm 54 95 " hero.png" #00 bg=#FF x1
+textm 399 95 "1KB" #49 bg=#FF x1
+textm 54 107 " notes.txt" #00 bg=#FF x1
+textm 405 107 "5B" #49 bg=#FF x1
+textm 54 119 " tiles.BMP" #00 bg=#FF x1
+textm 399 119 "20B" #49 bg=#FF x1
+textm 54 131 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 405 131 "1B" #49 bg=#FF x1
 fill_rect 421 69 10 375 #FF
 fill_rect 54 56 34 2 #FF
 fill_rect 54 66 34 2 #FF
@@ -374,7 +368,7 @@ draw_round_rect 382 446 44 12 2 #60
 textm 386 448 "Cancel" #FF x1
 present
 == key enter
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -390,16 +384,15 @@ textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "/home/art" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
 draw_rect 341 55 86 14 #E0
-textm 54 71 "[..]" #03 bg=#FF x1
-textm 54 83 "[icons]" #03 bg=#FF x1
-textm 54 95 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
-textm 393 95 "68KB" #49 bg=#FF x1
-textm 54 107 " hero.png" #00 bg=#FF x1
-textm 399 107 "1KB" #49 bg=#FF x1
-textm 54 119 " tiles.BMP" #00 bg=#FF x1
-textm 399 119 "20B" #49 bg=#FF x1
-textm 54 131 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
-textm 405 131 "1B" #49 bg=#FF x1
+textm 54 71 "[icons]" #03 bg=#FF x1
+textm 54 83 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
+textm 393 83 "68KB" #49 bg=#FF x1
+textm 54 95 " hero.png" #00 bg=#FF x1
+textm 399 95 "1KB" #49 bg=#FF x1
+textm 54 107 " tiles.BMP" #00 bg=#FF x1
+textm 399 107 "20B" #49 bg=#FF x1
+textm 54 119 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 405 119 "1B" #49 bg=#FF x1
 fill_rect 421 69 10 375 #FF
 fill_rect 54 56 34 2 #FF
 fill_rect 54 66 34 2 #FF

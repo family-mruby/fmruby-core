@@ -5,7 +5,7 @@
 sprite_clip 0 0 0 0
 present
 == control file_select
-fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 322 4 #FF
 fill_round_rect 64 25 512 14 4 #C5
 fill_rect 64 29 512 10 #C5
 draw_round_rect 64 25 512 322 4 #60
@@ -21,9 +21,8 @@ textm 68 28 "保存" #FF bg=#C5 x1
 textm 70 41 "/home/zeta" #00 bg=#FF x1
 draw_line 65 51 574 51 #60
 textm 68 315 "名前:" #00 bg=#FF x1
-textm 70 68 "[..]" #03 bg=#FF x1
-textm 70 80 " inner.txt" #00 bg=#FF x1
-textm 549 80 "1B" #49 bg=#FF x1
+textm 70 68 " inner.txt" #00 bg=#FF x1
+textm 549 68 "1B" #49 bg=#FF x1
 fill_rect 565 66 10 247 #FF
 fill_rect 104 314 466 10 #FF
 draw_rect 104 314 466 10 #EE
@@ -68,7 +67,7 @@ fill_round_rect 70 329 60 12 2 #FF
 draw_round_rect 70 329 60 12 2 #60
 textm 76 331 "新規フォルダ" #60 x1
 present
-fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 322 4 #FF
 fill_round_rect 64 25 512 14 4 #C5
 fill_rect 64 29 512 10 #C5
 draw_round_rect 64 25 512 322 4 #60
@@ -84,9 +83,8 @@ textm 68 28 "保存" #FF bg=#C5 x1
 textm 70 41 "/home/zeta" #00 bg=#FF x1
 draw_line 65 51 574 51 #60
 textm 68 315 "新規:" #00 bg=#FF x1
-textm 70 68 "[..]" #03 bg=#FF x1
-textm 70 80 " inner.txt" #00 bg=#FF x1
-textm 549 80 "1B" #49 bg=#FF x1
+textm 70 68 " inner.txt" #00 bg=#FF x1
+textm 549 68 "1B" #49 bg=#FF x1
 fill_rect 70 329 60 12 #FF
 fill_rect 565 66 10 247 #FF
 fill_rect 104 314 466 10 #FF
@@ -119,7 +117,7 @@ draw_round_rect 526 329 44 12 2 #60
 textm 528 331 "キャンセル" #FF x1
 present
 == key "x"
-fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 322 4 #FF
 fill_round_rect 64 25 512 14 4 #C5
 fill_rect 64 29 512 10 #C5
 draw_round_rect 64 25 512 322 4 #60
@@ -135,9 +133,8 @@ textm 68 28 "保存" #FF bg=#C5 x1
 textm 70 41 "/home/zeta" #00 bg=#FF x1
 draw_line 65 51 574 51 #60
 textm 68 315 "新規:" #00 bg=#FF x1
-textm 70 68 "[..]" #03 bg=#FF x1
-textm 70 80 " inner.txt" #00 bg=#FF x1
-textm 549 80 "1B" #49 bg=#FF x1
+textm 70 68 " inner.txt" #00 bg=#FF x1
+textm 549 68 "1B" #49 bg=#FF x1
 fill_rect 565 66 10 247 #FF
 fill_rect 104 314 466 10 #FF
 draw_rect 104 314 466 10 #EE
@@ -170,7 +167,7 @@ draw_round_rect 526 329 44 12 2 #60
 textm 528 331 "キャンセル" #FF x1
 present
 == key esc
-fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 322 4 #FF
 fill_round_rect 64 25 512 14 4 #C5
 fill_rect 64 29 512 10 #C5
 draw_round_rect 64 25 512 322 4 #60
@@ -186,9 +183,8 @@ textm 68 28 "保存" #FF bg=#C5 x1
 textm 70 41 "/home/zeta" #00 bg=#FF x1
 draw_line 65 51 574 51 #60
 textm 68 315 "名前:" #00 bg=#FF x1
-textm 70 68 "[..]" #03 bg=#FF x1
-textm 70 80 " inner.txt" #00 bg=#FF x1
-textm 549 80 "1B" #49 bg=#FF x1
+textm 70 68 " inner.txt" #00 bg=#FF x1
+textm 549 68 "1B" #49 bg=#FF x1
 fill_rect 565 66 10 247 #FF
 fill_rect 104 314 466 10 #FF
 draw_rect 104 314 466 10 #EE
@@ -232,7 +228,7 @@ fill_round_rect 70 329 60 12 2 #FF
 draw_round_rect 70 329 60 12 2 #60
 textm 76 331 "新規フォルダ" #60 x1
 present
-fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 322 4 #FF
 fill_round_rect 64 25 512 14 4 #C5
 fill_rect 64 29 512 10 #C5
 draw_round_rect 64 25 512 322 4 #60
@@ -248,9 +244,8 @@ textm 68 28 "保存" #FF bg=#C5 x1
 textm 70 41 "/home/zeta" #00 bg=#FF x1
 draw_line 65 51 574 51 #60
 textm 68 315 "新規:" #00 bg=#FF x1
-textm 70 68 "[..]" #03 bg=#FF x1
-textm 70 80 " inner.txt" #00 bg=#FF x1
-textm 549 80 "1B" #49 bg=#FF x1
+textm 70 68 " inner.txt" #00 bg=#FF x1
+textm 549 68 "1B" #49 bg=#FF x1
 fill_rect 70 329 60 12 #FF
 fill_rect 565 66 10 247 #FF
 fill_rect 104 314 466 10 #FF
@@ -283,7 +278,7 @@ draw_round_rect 526 329 44 12 2 #60
 textm 528 331 "キャンセル" #FF x1
 present
 == key "n"
-fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 322 4 #FF
 fill_round_rect 64 25 512 14 4 #C5
 fill_rect 64 29 512 10 #C5
 draw_round_rect 64 25 512 322 4 #60
@@ -299,9 +294,8 @@ textm 68 28 "保存" #FF bg=#C5 x1
 textm 70 41 "/home/zeta" #00 bg=#FF x1
 draw_line 65 51 574 51 #60
 textm 68 315 "新規:" #00 bg=#FF x1
-textm 70 68 "[..]" #03 bg=#FF x1
-textm 70 80 " inner.txt" #00 bg=#FF x1
-textm 549 80 "1B" #49 bg=#FF x1
+textm 70 68 " inner.txt" #00 bg=#FF x1
+textm 549 68 "1B" #49 bg=#FF x1
 fill_rect 565 66 10 247 #FF
 fill_rect 104 314 466 10 #FF
 draw_rect 104 314 466 10 #EE
@@ -334,7 +328,7 @@ draw_round_rect 526 329 44 12 2 #60
 textm 528 331 "キャンセル" #FF x1
 present
 == key enter
-fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 322 4 #FF
 fill_round_rect 64 25 512 14 4 #C5
 fill_rect 64 29 512 10 #C5
 draw_round_rect 64 25 512 322 4 #60
@@ -350,7 +344,6 @@ textm 68 28 "保存" #FF bg=#C5 x1
 textm 70 41 "/home/zeta/n" #00 bg=#FF x1
 draw_line 65 51 574 51 #60
 textm 68 315 "名前:" #00 bg=#FF x1
-textm 70 68 "[..]" #03 bg=#FF x1
 fill_rect 565 66 10 247 #FF
 fill_rect 104 314 466 10 #FF
 draw_rect 104 314 466 10 #EE
@@ -401,7 +394,7 @@ msg 1 {cmd:"file_select_result",target_pid:5,path:"/home/zeta/n/a.txt",mode:"sav
 msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}
 == it is there
 == control file_select
-fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 322 4 #FF
 fill_round_rect 64 25 512 14 4 #C5
 fill_rect 64 29 512 10 #C5
 draw_round_rect 64 25 512 322 4 #60
@@ -417,10 +410,9 @@ textm 68 28 "保存" #FF bg=#C5 x1
 textm 70 41 "/home/zeta" #00 bg=#FF x1
 draw_line 65 51 574 51 #60
 textm 68 315 "名前:" #00 bg=#FF x1
-textm 70 68 "[..]" #03 bg=#FF x1
-textm 70 80 "[n]" #03 bg=#FF x1
-textm 70 92 " inner.txt" #00 bg=#FF x1
-textm 549 92 "1B" #49 bg=#FF x1
+textm 70 68 "[n]" #03 bg=#FF x1
+textm 70 80 " inner.txt" #00 bg=#FF x1
+textm 549 80 "1B" #49 bg=#FF x1
 fill_rect 565 66 10 247 #FF
 fill_rect 104 314 466 10 #FF
 draw_rect 104 314 466 10 #EE
@@ -464,7 +456,7 @@ fill_round_rect 70 329 60 12 2 #FF
 draw_round_rect 70 329 60 12 2 #60
 textm 76 331 "新規フォルダ" #60 x1
 present
-fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 322 4 #FF
 fill_round_rect 64 25 512 14 4 #C5
 fill_rect 64 29 512 10 #C5
 draw_round_rect 64 25 512 322 4 #60
@@ -480,10 +472,9 @@ textm 68 28 "保存" #FF bg=#C5 x1
 textm 70 41 "/home/zeta" #00 bg=#FF x1
 draw_line 65 51 574 51 #60
 textm 68 315 "新規:" #00 bg=#FF x1
-textm 70 68 "[..]" #03 bg=#FF x1
-textm 70 80 "[n]" #03 bg=#FF x1
-textm 70 92 " inner.txt" #00 bg=#FF x1
-textm 549 92 "1B" #49 bg=#FF x1
+textm 70 68 "[n]" #03 bg=#FF x1
+textm 70 80 " inner.txt" #00 bg=#FF x1
+textm 549 80 "1B" #49 bg=#FF x1
 fill_rect 70 329 60 12 #FF
 fill_rect 565 66 10 247 #FF
 fill_rect 104 314 466 10 #FF
@@ -516,7 +507,7 @@ draw_round_rect 526 329 44 12 2 #60
 textm 528 331 "キャンセル" #FF x1
 present
 == key "n"
-fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 322 4 #FF
 fill_round_rect 64 25 512 14 4 #C5
 fill_rect 64 29 512 10 #C5
 draw_round_rect 64 25 512 322 4 #60
@@ -532,10 +523,9 @@ textm 68 28 "保存" #FF bg=#C5 x1
 textm 70 41 "/home/zeta" #00 bg=#FF x1
 draw_line 65 51 574 51 #60
 textm 68 315 "新規:" #00 bg=#FF x1
-textm 70 68 "[..]" #03 bg=#FF x1
-textm 70 80 "[n]" #03 bg=#FF x1
-textm 70 92 " inner.txt" #00 bg=#FF x1
-textm 549 92 "1B" #49 bg=#FF x1
+textm 70 68 "[n]" #03 bg=#FF x1
+textm 70 80 " inner.txt" #00 bg=#FF x1
+textm 549 80 "1B" #49 bg=#FF x1
 fill_rect 565 66 10 247 #FF
 fill_rect 104 314 466 10 #FF
 draw_rect 104 314 466 10 #EE
@@ -574,7 +564,7 @@ fill_round_rect 478 329 44 12 2 #FF
 draw_round_rect 478 329 44 12 2 #60
 textm 492 331 "作成" #C5 x1
 present
-fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 322 4 #FF
 fill_round_rect 64 25 512 14 4 #C5
 fill_rect 64 29 512 10 #C5
 draw_round_rect 64 25 512 322 4 #60
@@ -590,10 +580,9 @@ textm 68 28 "保存" #FF bg=#C5 x1
 textm 70 41 "/home/zeta" #00 bg=#FF x1
 draw_line 65 51 574 51 #60
 textm 68 315 "新規:" #00 bg=#FF x1
-textm 70 68 "[..]" #03 bg=#FF x1
-textm 70 80 "[n]" #03 bg=#FF x1
-textm 70 92 " inner.txt" #00 bg=#FF x1
-textm 549 92 "1B" #49 bg=#FF x1
+textm 70 68 "[n]" #03 bg=#FF x1
+textm 70 80 " inner.txt" #00 bg=#FF x1
+textm 549 80 "1B" #49 bg=#FF x1
 fill_rect 66 294 498 12 #E0
 textm 70 296 "同じ名前のフォルダがあります" #FF bg=#E0 x1
 fill_rect 565 66 10 247 #FF

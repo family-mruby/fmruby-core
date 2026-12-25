@@ -4,7 +4,7 @@
 == start
 sprite_clip 0 0 0 0
 present
-fill_rect 10 15 300 206 #FF
+fill_round_rect 10 15 300 206 4 #FF
 fill_round_rect 10 15 300 14 4 #C5
 fill_rect 10 19 300 10 #C5
 draw_round_rect 10 15 300 206 4 #60
@@ -33,7 +33,7 @@ textm 16 129 "[usr]" #03 bg=#FF x1
 textm 16 141 "[var]" #03 bg=#FF x1
 fill_rect 299 55 10 163 #FF
 present
-fill_rect 10 15 300 206 #FF
+fill_round_rect 10 15 300 206 4 #FF
 fill_round_rect 10 15 300 14 4 #C5
 fill_rect 10 19 300 10 #C5
 draw_round_rect 10 15 300 206 4 #60
@@ -64,7 +64,7 @@ textm 16 141 " apple.rb" #00 bg=#FF x1
 text 250 141 "7B" #49 bg=#FF defaultx1
 fill_rect 299 55 10 163 #FF
 present
-fill_rect 10 15 300 206 #FF
+fill_round_rect 10 15 300 206 4 #FF
 fill_round_rect 10 15 300 14 4 #C5
 fill_rect 10 19 300 10 #C5
 draw_round_rect 10 15 300 206 4 #60
@@ -97,7 +97,7 @@ textm 16 129 " 絵を描く練習用のとても長...ルその二つ目の控�
 text 250 129 "1B" #49 bg=#FF defaultx1
 fill_rect 299 55 10 163 #FF
 present
-fill_rect 10 15 300 206 #FF
+fill_round_rect 10 15 300 206 4 #FF
 fill_round_rect 10 15 300 14 4 #C5
 fill_rect 10 19 300 10 #C5
 draw_round_rect 10 15 300 206 4 #60
@@ -128,7 +128,7 @@ textm 16 141 " apple.rb" #00 bg=#FF x1
 text 250 141 "7B" #49 bg=#FF defaultx1
 fill_rect 299 55 10 163 #FF
 present
-fill_rect 10 15 300 206 #FF
+fill_round_rect 10 15 300 206 4 #FF
 fill_round_rect 10 15 300 14 4 #C5
 fill_rect 10 19 300 10 #C5
 draw_round_rect 10 15 300 206 4 #60
@@ -180,7 +180,7 @@ fill_triangle 304 215 301 211 307 211 #60
 fill_round_rect 301 65 7 59 3 #60
 present
 == the last row's menu, inside the panel
-fill_rect 10 15 300 206 #FF
+fill_round_rect 10 15 300 206 4 #FF
 fill_round_rect 10 15 300 14 4 #C5
 fill_rect 10 19 300 10 #C5
 draw_round_rect 10 15 300 206 4 #60
@@ -232,7 +232,7 @@ fill_triangle 304 57 301 61 307 61 #60
 fill_triangle 304 215 301 211 307 211 #60
 fill_round_rect 301 149 7 59 3 #60
 present
-fill_rect 10 15 300 206 #FF
+fill_round_rect 10 15 300 206 4 #FF
 fill_round_rect 10 15 300 14 4 #C5
 fill_rect 10 19 300 10 #C5
 draw_round_rect 10 15 300 206 4 #60
@@ -285,7 +285,7 @@ fill_triangle 304 57 301 61 307 61 #60
 fill_triangle 304 215 301 211 307 211 #60
 fill_round_rect 301 149 7 59 3 #60
 present
-fill_rect 10 15 300 206 #FF
+fill_round_rect 10 15 300 206 4 #FF
 fill_round_rect 10 15 300 14 4 #C5
 fill_rect 10 19 300 10 #C5
 draw_round_rect 10 15 300 206 4 #60

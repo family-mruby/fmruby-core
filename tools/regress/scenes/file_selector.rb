@@ -116,8 +116,7 @@ Regress.app "file_selector", nil do
       s.start
       FileSelectorScene.ask(s, "open")
       s.tap(:fsel_ok)                    # nothing selected: nothing happens
-      s.key :down
-      s.key :down                        # [art], under [..]
+      s.key :down                        # [art]
       s.tap(:fsel_ok)                    # a folder: into it
       s.key :end
       s.tap(:fsel_ok)                    # a file: the answer
@@ -165,6 +164,26 @@ Regress.app "file_selector", nil do
     s.key "b"                            # Berry.rb
     s.key "a"                            # apple.rb, then round to art
     s.key "a"
+  end
+
+  scene "empty_folder" do |s|
+    s.start
+    FileSelectorScene.ask(s, "open", "dir" => "/home/zeta", "types" => "png")
+    %i[down up pgdn end home enter right].each { |k| s.key k }
+    s.key "a"
+    s.click(100, 100)
+    s.tap(:fsel_ok)
+    s.key :left                          # up, by the keys
+    s.key :backspace
+    s.mark("in / Up does nothing")
+    s.tap(:fsel_up)
+    s.key :left
+    s.key :esc
+    s.mark("save")
+    FileSelectorScene.ask(s, "save", "dir" => "/home/zeta", "types" => "png")
+    %i[down up end enter].each { |k| s.key k }
+    s.tap(:fsel_ok)
+    s.key :left
   end
 
   scene "types" do |s|

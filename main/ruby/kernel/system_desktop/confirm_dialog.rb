@@ -99,12 +99,8 @@ module ConfirmDialogMixin
     x = @cdlg_x
     y = @cdlg_y
 
-    # Window frame
-    @gfx.fill_rect(x, y, CDLG_W, CDLG_H, CDLG_BG)
-    @gfx.draw_rect(x, y, CDLG_W, CDLG_H, FmrbConst::THEME_BORDER)
-
-    # Title bar
-    @gfx.fill_rect(x + 1, y + 1, CDLG_W - 2, 13, CDLG_TITLE_BG)
+    # Window and title bar, rounded like an app's window
+    draw_panel_frame(x, y, CDLG_W, CDLG_H, 14, CDLG_BG, CDLG_TITLE_BG)
     title = @file_selector_open ? FmrbI18n.t(:confirm) : "Confirm"
     @gfx.draw_text_mixed(x + 4, y + 3, title, FmrbConst::THEME_TEXT_LIGHT, CDLG_TITLE_BG)
 

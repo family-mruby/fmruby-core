@@ -5,7 +5,7 @@
 sprite_clip 0 0 0 0
 present
 == control file_select
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -20,16 +20,15 @@ draw_line 429 463 430 463 #01
 textm 52 31 "開く" #FF bg=#C5 x1
 textm 54 44 "/home" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 "[..]" #03 bg=#FF x1
-textm 54 83 "[art]" #03 bg=#FF x1
-textm 54 95 "[asterism]" #03 bg=#FF x1
-textm 54 107 "[many]" #03 bg=#FF x1
-textm 54 119 "[projects]" #03 bg=#FF x1
-textm 54 131 "[zeta]" #03 bg=#FF x1
-textm 54 143 " Berry.rb" #00 bg=#FF x1
+textm 54 71 "[art]" #03 bg=#FF x1
+textm 54 83 "[asterism]" #03 bg=#FF x1
+textm 54 95 "[many]" #03 bg=#FF x1
+textm 54 107 "[projects]" #03 bg=#FF x1
+textm 54 119 "[zeta]" #03 bg=#FF x1
+textm 54 131 " Berry.rb" #00 bg=#FF x1
+textm 405 131 "7B" #49 bg=#FF x1
+textm 54 143 " apple.rb" #00 bg=#FF x1
 textm 405 143 "7B" #49 bg=#FF x1
-textm 54 155 " apple.rb" #00 bg=#FF x1
-textm 405 155 "7B" #49 bg=#FF x1
 fill_rect 421 69 10 375 #FF
 fill_rect 54 56 34 2 #FF
 fill_rect 54 66 34 2 #FF
@@ -65,8 +64,14 @@ fill_round_rect 334 446 44 12 2 #FF
 draw_round_rect 334 446 44 12 2 #60
 textm 348 448 "開く" #C5 x1
 present
+fill_rect 334 446 44 2 #FF
+fill_rect 334 456 44 2 #FF
+fill_round_rect 334 446 44 12 2 #C5
+draw_round_rect 334 446 44 12 2 #60
+textm 348 448 "開く" #FF x1
+present
 == key down
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -82,70 +87,15 @@ textm 52 31 "開く" #FF bg=#C5 x1
 textm 54 44 "/home" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
 fill_rect 50 69 380 12 #EE
-textm 54 71 "[..]" #FF bg=#EE x1
-textm 54 83 "[art]" #03 bg=#FF x1
-textm 54 95 "[asterism]" #03 bg=#FF x1
-textm 54 107 "[many]" #03 bg=#FF x1
-textm 54 119 "[projects]" #03 bg=#FF x1
-textm 54 131 "[zeta]" #03 bg=#FF x1
-textm 54 143 " Berry.rb" #00 bg=#FF x1
+textm 54 71 "[art]" #FF bg=#EE x1
+textm 54 83 "[asterism]" #03 bg=#FF x1
+textm 54 95 "[many]" #03 bg=#FF x1
+textm 54 107 "[projects]" #03 bg=#FF x1
+textm 54 119 "[zeta]" #03 bg=#FF x1
+textm 54 131 " Berry.rb" #00 bg=#FF x1
+textm 405 131 "7B" #49 bg=#FF x1
+textm 54 143 " apple.rb" #00 bg=#FF x1
 textm 405 143 "7B" #49 bg=#FF x1
-textm 54 155 " apple.rb" #00 bg=#FF x1
-textm 405 155 "7B" #49 bg=#FF x1
-fill_rect 421 69 10 375 #FF
-fill_rect 54 56 34 2 #FF
-fill_rect 54 66 34 2 #FF
-fill_round_rect 54 56 34 12 2 #60
-draw_round_rect 54 56 34 12 2 #60
-textm 63 58 "上へ" #FF x1
-fill_rect 91 56 34 2 #FF
-fill_rect 91 66 34 2 #FF
-fill_round_rect 91 56 34 12 2 #60
-draw_round_rect 91 56 34 12 2 #60
-textm 96 58 "ホーム" #FF x1
-fill_rect 128 56 34 2 #FF
-fill_rect 128 66 34 2 #FF
-fill_round_rect 128 56 34 12 2 #60
-draw_round_rect 128 56 34 12 2 #60
-textm 133 58 "アプリ" #FF x1
-fill_rect 334 446 44 2 #FF
-fill_rect 334 456 44 2 #FF
-fill_round_rect 334 446 44 12 2 #C5
-draw_round_rect 334 446 44 12 2 #60
-textm 348 448 "開く" #FF x1
-fill_rect 382 446 44 2 #FF
-fill_rect 382 456 44 2 #FF
-fill_round_rect 382 446 44 12 2 #60
-draw_round_rect 382 446 44 12 2 #60
-textm 384 448 "キャンセル" #FF x1
-present
-== key down
-fill_rect 48 28 384 436 #FF
-fill_round_rect 48 28 384 14 4 #C5
-fill_rect 48 32 384 10 #C5
-draw_round_rect 48 28 384 436 4 #60
-draw_line 48 28 50 28 #01
-draw_line 48 29 48 30 #01
-draw_line 429 28 431 28 #01
-draw_line 431 29 431 30 #01
-draw_line 48 461 48 463 #01
-draw_line 49 463 50 463 #01
-draw_line 431 461 431 463 #01
-draw_line 429 463 430 463 #01
-textm 52 31 "開く" #FF bg=#C5 x1
-textm 54 44 "/home" #00 bg=#FF x1
-draw_line 49 54 430 54 #60
-textm 54 71 "[..]" #03 bg=#FF x1
-fill_rect 50 81 380 12 #EE
-textm 54 83 "[art]" #FF bg=#EE x1
-textm 54 95 "[asterism]" #03 bg=#FF x1
-textm 54 107 "[many]" #03 bg=#FF x1
-textm 54 119 "[projects]" #03 bg=#FF x1
-textm 54 131 "[zeta]" #03 bg=#FF x1
-textm 54 143 " Berry.rb" #00 bg=#FF x1
-textm 405 143 "7B" #49 bg=#FF x1
-textm 54 155 " apple.rb" #00 bg=#FF x1
-textm 405 155 "7B" #49 bg=#FF x1
 fill_rect 421 69 10 375 #FF
 fill_rect 54 56 34 2 #FF
 fill_rect 54 66 34 2 #FF
@@ -180,7 +130,7 @@ fill_round_rect 334 446 44 12 2 #FF
 draw_round_rect 334 446 44 12 2 #60
 textm 348 448 "開く" #C5 x1
 present
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -195,18 +145,17 @@ draw_line 429 463 430 463 #01
 textm 52 31 "開く" #FF bg=#C5 x1
 textm 54 44 "/home/art" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 "[..]" #03 bg=#FF x1
-textm 54 83 "[icons]" #03 bg=#FF x1
-textm 54 95 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
-textm 393 95 "68KB" #49 bg=#FF x1
-textm 54 107 " hero.png" #00 bg=#FF x1
-textm 399 107 "1KB" #49 bg=#FF x1
-textm 54 119 " notes.txt" #00 bg=#FF x1
-textm 405 119 "5B" #49 bg=#FF x1
-textm 54 131 " tiles.BMP" #00 bg=#FF x1
-textm 399 131 "20B" #49 bg=#FF x1
-textm 54 143 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
-textm 405 143 "1B" #49 bg=#FF x1
+textm 54 71 "[icons]" #03 bg=#FF x1
+textm 54 83 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
+textm 393 83 "68KB" #49 bg=#FF x1
+textm 54 95 " hero.png" #00 bg=#FF x1
+textm 399 95 "1KB" #49 bg=#FF x1
+textm 54 107 " notes.txt" #00 bg=#FF x1
+textm 405 107 "5B" #49 bg=#FF x1
+textm 54 119 " tiles.BMP" #00 bg=#FF x1
+textm 399 119 "20B" #49 bg=#FF x1
+textm 54 131 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 405 131 "1B" #49 bg=#FF x1
 fill_rect 421 69 10 375 #FF
 fill_rect 54 56 34 2 #FF
 fill_rect 54 66 34 2 #FF
@@ -235,7 +184,7 @@ draw_round_rect 382 446 44 12 2 #60
 textm 384 448 "キャンセル" #FF x1
 present
 == key end
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -250,19 +199,18 @@ draw_line 429 463 430 463 #01
 textm 52 31 "開く" #FF bg=#C5 x1
 textm 54 44 "/home/art" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 "[..]" #03 bg=#FF x1
-textm 54 83 "[icons]" #03 bg=#FF x1
-textm 54 95 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
-textm 393 95 "68KB" #49 bg=#FF x1
-textm 54 107 " hero.png" #00 bg=#FF x1
-textm 399 107 "1KB" #49 bg=#FF x1
-textm 54 119 " notes.txt" #00 bg=#FF x1
-textm 405 119 "5B" #49 bg=#FF x1
-textm 54 131 " tiles.BMP" #00 bg=#FF x1
-textm 399 131 "20B" #49 bg=#FF x1
-fill_rect 50 141 380 12 #EE
-textm 54 143 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #FF bg=#EE x1
-textm 405 143 "1B" #FF bg=#EE x1
+textm 54 71 "[icons]" #03 bg=#FF x1
+textm 54 83 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
+textm 393 83 "68KB" #49 bg=#FF x1
+textm 54 95 " hero.png" #00 bg=#FF x1
+textm 399 95 "1KB" #49 bg=#FF x1
+textm 54 107 " notes.txt" #00 bg=#FF x1
+textm 405 107 "5B" #49 bg=#FF x1
+textm 54 119 " tiles.BMP" #00 bg=#FF x1
+textm 399 119 "20B" #49 bg=#FF x1
+fill_rect 50 129 380 12 #EE
+textm 54 131 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #FF bg=#EE x1
+textm 405 131 "1B" #FF bg=#EE x1
 fill_rect 421 69 10 375 #FF
 fill_rect 54 56 34 2 #FF
 fill_rect 54 66 34 2 #FF
@@ -308,7 +256,7 @@ msg 1 {cmd:"file_select_result",target_pid:5,path:"<98 bytes>",mode:"open"}
 msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}
 == again: the folder of the last choice
 == control file_select
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -323,18 +271,17 @@ draw_line 429 463 430 463 #01
 textm 52 31 "開く" #FF bg=#C5 x1
 textm 54 44 "/home/art" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 "[..]" #03 bg=#FF x1
-textm 54 83 "[icons]" #03 bg=#FF x1
-textm 54 95 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
-textm 393 95 "68KB" #49 bg=#FF x1
-textm 54 107 " hero.png" #00 bg=#FF x1
-textm 399 107 "1KB" #49 bg=#FF x1
-textm 54 119 " notes.txt" #00 bg=#FF x1
-textm 405 119 "5B" #49 bg=#FF x1
-textm 54 131 " tiles.BMP" #00 bg=#FF x1
-textm 399 131 "20B" #49 bg=#FF x1
-textm 54 143 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
-textm 405 143 "1B" #49 bg=#FF x1
+textm 54 71 "[icons]" #03 bg=#FF x1
+textm 54 83 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
+textm 393 83 "68KB" #49 bg=#FF x1
+textm 54 95 " hero.png" #00 bg=#FF x1
+textm 399 95 "1KB" #49 bg=#FF x1
+textm 54 107 " notes.txt" #00 bg=#FF x1
+textm 405 107 "5B" #49 bg=#FF x1
+textm 54 119 " tiles.BMP" #00 bg=#FF x1
+textm 399 119 "20B" #49 bg=#FF x1
+textm 54 131 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 405 131 "1B" #49 bg=#FF x1
 fill_rect 421 69 10 375 #FF
 fill_rect 54 56 34 2 #FF
 fill_rect 54 66 34 2 #FF
@@ -375,7 +322,7 @@ msg 1 {cmd:"file_select_result",target_pid:5,path:nil,mode:"open"}
 msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}
 == another app: /home
 == control file_select
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -390,16 +337,15 @@ draw_line 429 463 430 463 #01
 textm 52 31 "開く" #FF bg=#C5 x1
 textm 54 44 "/home" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 "[..]" #03 bg=#FF x1
-textm 54 83 "[art]" #03 bg=#FF x1
-textm 54 95 "[asterism]" #03 bg=#FF x1
-textm 54 107 "[many]" #03 bg=#FF x1
-textm 54 119 "[projects]" #03 bg=#FF x1
-textm 54 131 "[zeta]" #03 bg=#FF x1
-textm 54 143 " Berry.rb" #00 bg=#FF x1
+textm 54 71 "[art]" #03 bg=#FF x1
+textm 54 83 "[asterism]" #03 bg=#FF x1
+textm 54 95 "[many]" #03 bg=#FF x1
+textm 54 107 "[projects]" #03 bg=#FF x1
+textm 54 119 "[zeta]" #03 bg=#FF x1
+textm 54 131 " Berry.rb" #00 bg=#FF x1
+textm 405 131 "7B" #49 bg=#FF x1
+textm 54 143 " apple.rb" #00 bg=#FF x1
 textm 405 143 "7B" #49 bg=#FF x1
-textm 54 155 " apple.rb" #00 bg=#FF x1
-textm 405 155 "7B" #49 bg=#FF x1
 fill_rect 421 69 10 375 #FF
 fill_rect 54 56 34 2 #FF
 fill_rect 54 66 34 2 #FF

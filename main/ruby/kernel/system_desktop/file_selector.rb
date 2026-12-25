@@ -149,10 +149,8 @@ module FileSelectorMixin
   def scan_file_selector_dir
     @file_selector_entries = []
     # Add parent directory entry unless at root
-    # size: -1 until the row is first drawn (fsel_size_text)
-    @file_selector_entries << { name: "..", is_dir: true, size: -1 } unless @file_selector_dir == "/"
-
-    # Folders first, then files, each by name.
+    # Folders first, then files, each by name. No row for the parent: the Up
+    # button is that, and Left (nothing happens in "/").
     files = []
     begin
       dir = Dir.open(@file_selector_dir)
@@ -175,6 +173,7 @@ module FileSelectorMixin
           is_dir = true
         rescue
         end
+        # size: -1 until the row is first drawn (fsel_size_text)
         row = { name: name, is_dir: is_dir, size: -1 }
         if is_dir
           @file_selector_entries << row
@@ -429,6 +428,9 @@ module FileSelectorMixin
     fsel_clear_note
     @fsel_btn = -1 unless id == :fsel_sb
     fsel_press(id)
+    # A button with nothing to do (Open with no row, Up in "/") is let go of.
+    @ui.flush
+    nil
   end
 
   # What a button does, clicked or taken with Enter.

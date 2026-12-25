@@ -4,7 +4,7 @@
 == start
 sprite_clip 0 0 0 0
 present
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -33,7 +33,7 @@ textm 54 142 "[usr]" #03 bg=#FF x1
 textm 54 154 "[var]" #03 bg=#FF x1
 fill_rect 421 68 10 393 #FF
 present
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -64,7 +64,7 @@ textm 54 154 " apple.rb" #00 bg=#FF x1
 text 372 154 "7B" #49 bg=#FF defaultx1
 fill_rect 421 68 10 393 #FF
 present
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -97,7 +97,7 @@ textm 54 142 " 絵を描く練習用のとても長い名前のファイルそ�
 text 372 142 "1B" #49 bg=#FF defaultx1
 fill_rect 421 68 10 393 #FF
 present
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -128,7 +128,7 @@ textm 54 154 " apple.rb" #00 bg=#FF x1
 text 372 154 "7B" #49 bg=#FF defaultx1
 fill_rect 421 68 10 393 #FF
 present
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -211,7 +211,7 @@ text 372 430 "29B" #49 bg=#FF defaultx1
 fill_rect 421 68 10 393 #FF
 present
 == the last row's menu, inside the panel
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
@@ -294,7 +294,7 @@ textm 54 430 " f29.txt" #FF bg=#EE x1
 text 372 430 "29B" #FF bg=#EE defaultx1
 fill_rect 421 68 10 393 #FF
 present
-fill_rect 48 28 384 436 #FF
+fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
 draw_round_rect 48 28 384 436 4 #60
