@@ -56,7 +56,20 @@ module ConfirmDialogMixin
     place_confirm_widgets
     @ui.set_visible(:cdlg_yes, true)
     @ui.set_visible(:cdlg_no, true)
-    notify_overlay_state(true, @cdlg_x, @cdlg_y, CDLG_W, CDLG_H)
+    # The file dialog's question is in the user's language as the dialog is;
+    # the others keep their English buttons.
+    over_file_selector = @file_selector_open
+    @ui.set_text(:cdlg_yes, over_file_selector ? FmrbI18n.t(:yes) : "Yes")
+    @ui.set_text(:cdlg_no, over_file_selector ? FmrbI18n.t(:no) : "No")
+    if over_file_selector
+      # Over the file dialog the whole screen is the question's: a click
+      # beside it only closes it (handle_click). With its own rectangle the
+      # kernel would pass that press on to the window below, which would then
+      # have the keyboard while the file dialog is still up.
+      notify_overlay_state(true, 0, 0, @window_width, @window_height)
+    else
+      notify_overlay_state(true, @cdlg_x, @cdlg_y, CDLG_W, CDLG_H)
+    end
     update_composite_regions
     draw_foreground
   end
@@ -92,7 +105,8 @@ module ConfirmDialogMixin
 
     # Title bar
     @gfx.fill_rect(x + 1, y + 1, CDLG_W - 2, 13, CDLG_TITLE_BG)
-    @gfx.draw_text(x + 4, y + 3, "Confirm", FmrbConst::THEME_TEXT_LIGHT, CDLG_TITLE_BG)
+    title = @file_selector_open ? FmrbI18n.t(:confirm) : "Confirm"
+    @gfx.draw_text_mixed(x + 4, y + 3, title, FmrbConst::THEME_TEXT_LIGHT, CDLG_TITLE_BG)
 
     # Message. Uses mixed:true so localized strings (e.g. JA "再起動しますか?")
     # render via misaki_8 for multi-byte and Font0 for ASCII in the same line.

@@ -7,7 +7,8 @@
 class SystemDesktopApp < FmrbApp
   def on_control(msg)
     if msg["cmd"] == "file_select"
-      open_file_selector(msg["requester_pid"], msg["mode"] || "open", (msg["dir"] || "").to_s)
+      open_file_selector(msg["requester_pid"], msg["mode"] || "open", (msg["dir"] || "").to_s,
+                         (msg["app"] || "").to_s)
     elsif msg["cmd"] == "show_error"
       # The startup app failed. The dialog needs a desktop behind it, and
       # this is the failure direct boot exists to survive.
@@ -162,13 +163,31 @@ class SystemDesktopApp < FmrbApp
     nil
   end
 
+  # The file dialog's question before it saves over a file.
+  def fsel_ask_overwrite(message)
+    open_local_confirm_dialog(message, :fsel_overwrite)
+    nil
+  end
+
+  def fsel_drop_question
+    close_confirm_dialog
+    nil
+  end
+
+  # The question is a dialog of its own here, not in the file dialog's panel.
+  def fsel_question_inside?
+    false
+  end
+
   def confirm_local_yes(action)
+    fsel_overwrite_confirmed if action == :fsel_overwrite
     fmgr_delete_confirmed if action == :fmgr_delete
     launcher_delete_confirmed if action == :lnc_delete
     nil
   end
 
   def confirm_local_no(action)
+    fsel_overwrite_cancelled if action == :fsel_overwrite
     fmgr_delete_cancelled if action == :fmgr_delete
     launcher_delete_cancelled if action == :lnc_delete
     nil

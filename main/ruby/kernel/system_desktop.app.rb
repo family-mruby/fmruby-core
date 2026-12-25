@@ -249,6 +249,12 @@ class SystemDesktopApp < FmrbApp
     @file_selector_filename = ""
     @fsel_x = 0
     @fsel_y = 0
+    @fsel_w = 0
+    @fsel_h = 0
+    @fsel_app = ""
+    @fsel_note = ""
+    @fsel_ask_path = ""
+    @fsel_ask_message = ""
 
     # Launcher window position and size (launcher_layout)
     @launcher_x = 0
@@ -433,10 +439,6 @@ class SystemDesktopApp < FmrbApp
     # The desktop icons resolve against the launcher list and share its
     # bitmaps, so they come after it. Drawn with the wallpaper.
     build_desktop_icons
-
-    # Center file selector
-    @fsel_x = (@window_width - FSEL_W) / 2
-    @fsel_y = MENU_BAR_HEIGHT + (@window_height - MENU_BAR_HEIGHT - FSEL_H) / 2
 
     # Center file manager (nudge 2px down so the title bar clears the menu
     # bar boundary visually).
@@ -1146,9 +1148,12 @@ class SystemDesktopApp < FmrbApp
   # The desktop's size changed (a screen mode switch, the browser build's
   # size): the launcher is sized from the screen, so it is worked out again,
   # and an open one is shut rather than left drawn at the old size.
+  # An open file dialog is laid out for the new size: closing it would answer
+  # the app that asked.
   def on_resize(new_width, new_height)
     close_launcher if @launcher_open
     launcher_layout
+    fsel_resized if @file_selector_open
   end
 
   def on_suspend

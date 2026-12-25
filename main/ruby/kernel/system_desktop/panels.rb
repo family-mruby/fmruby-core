@@ -77,8 +77,7 @@ class SystemDesktopApp < FmrbApp
       round_panel_regions(regions, @launcher_x, @launcher_y, @lnc_w, @lnc_h)
     end
     if @file_selector_open
-      round_panel_regions(regions, @fsel_x, @fsel_y,
-                          FileSelectorMixin::FSEL_W, FileSelectorMixin::FSEL_H)
+      round_panel_regions(regions, @fsel_x, @fsel_y, @fsel_w, @fsel_h)
     end
     if @file_manager_open
       round_panel_regions(regions, @fmgr_x, @fmgr_y,
@@ -124,6 +123,21 @@ class SystemDesktopApp < FmrbApp
       return
     end
     @gfx.set_composite_regions(regions)
+  end
+
+  # The file dialog's place and size: about eight tenths of the screen's width
+  # and all but a margin of the height under the menu bar (260x208 on 320x240,
+  # 340x208 on 426x240, 512x320 on 640x360). Worked out every time it opens.
+  def fsel_place
+    w = @window_width * 8 / 10
+    w = 260 if w < 260
+    room = @window_height - MENU_BAR_HEIGHT
+    h = room - room / 20 - 8
+    @fsel_w = w
+    @fsel_h = h
+    @fsel_x = (@window_width - w) / 2
+    @fsel_y = MENU_BAR_HEIGHT + (room - h) / 2
+    nil
   end
 
   # A panel the desktop draws with rounded corners (draw_panel_frame), as
@@ -200,8 +214,8 @@ class SystemDesktopApp < FmrbApp
                                       px, py, sx, sy)
     end
     if @file_selector_open
-      return true if panel_has_point?(@fsel_x, @fsel_y, FileSelectorMixin::FSEL_W,
-                                      FileSelectorMixin::FSEL_H, px, py, sx, sy)
+      return true if panel_has_point?(@fsel_x, @fsel_y, @fsel_w, @fsel_h,
+                                      px, py, sx, sy)
     end
     if @file_manager_open
       return true if panel_has_point?(@fmgr_x, @fmgr_y, FileManagerMixin::FMGR_W,
@@ -290,9 +304,7 @@ class SystemDesktopApp < FmrbApp
                                   @lnc_h, x, y, w, h)
     end
     if @file_selector_open
-      return true if rect_covers?(@fsel_x, @fsel_y,
-                                  FileSelectorMixin::FSEL_W,
-                                  FileSelectorMixin::FSEL_H, x, y, w, h)
+      return true if rect_covers?(@fsel_x, @fsel_y, @fsel_w, @fsel_h, x, y, w, h)
     end
     if @file_manager_open
       return true if rect_covers?(@fmgr_x, @fmgr_y,

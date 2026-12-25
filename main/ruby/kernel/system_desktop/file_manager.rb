@@ -121,6 +121,8 @@ module FileManagerMixin
     @file_manager_entries = []
     @file_manager_entries << { name: "..", is_dir: true, size: 0, special: false } unless @file_manager_dir == "/"
 
+    # Folders first, then files, each by name.
+    files = []
     begin
       dir = Dir.open(@file_manager_dir)
       names = []
@@ -152,11 +154,17 @@ module FileManagerMixin
             special = true
           end
         end
-        @file_manager_entries << { name: name, is_dir: is_dir, size: file_size, special: special }
+        ent_row = { name: name, is_dir: is_dir, size: file_size, special: special }
+        if is_dir
+          @file_manager_entries << ent_row
+        else
+          files << ent_row
+        end
       end
     rescue => e
       Log.warn("File manager: cannot scan #{@file_manager_dir}: #{e.message}")
     end
+    files.each { |f| @file_manager_entries << f }
 
     @file_manager_scroll = 0
     @file_manager_selected = -1
@@ -207,10 +215,9 @@ module FileManagerMixin
     # Window frame and title bar: rounded like an app's window on the mouse
     # desktop, square on the keys desktop (each has its draw_panel_frame).
     draw_panel_frame(x, y, fmgr_w, fmgr_h, FMGR_TITLE_H, FMGR_BG, FMGR_TITLE_BG)
-    title = "File: #{@file_manager_dir}"
-    max_title_len = (fmgr_w - 60) / 6
-    title = title[0, max_title_len] if title.length > max_title_len
-    @gfx.draw_text(x + 4, y + 3, title, FmrbConst::THEME_TEXT_LIGHT, FMGR_TITLE_BG)
+    @gfx.draw_text_mixed(x + 4, y + 3, FmrbI18n.t(:file_manager), FmrbConst::THEME_TEXT_LIGHT,
+                         FMGR_TITLE_BG)
+    draw_path_row(x, y + FMGR_TITLE_H, fmgr_w, @file_manager_dir)
 
     # Close button on title bar (small filled circle, matches app windows).
     close_cx = x + fmgr_w - 7
@@ -218,7 +225,7 @@ module FileManagerMixin
     @gfx.fill_circle(close_cx, close_cy, 3, FmrbConst::THEME_TEXT_LIGHT)
 
     # Column header
-    header_y = y + FMGR_TITLE_H + 1
+    header_y = y + FMGR_TITLE_H + DesktopCommonMixin::PATH_ROW_H
     header_bg = FmrbConst::THEME_HIGHLIGHT
     @gfx.fill_rect(x + 1, header_y, fmgr_w - 2, FMGR_ITEM_H, header_bg)
     @gfx.draw_text(x + 6, header_y + 2, "Name", FMGR_TEXT, header_bg)
@@ -260,10 +267,8 @@ module FileManagerMixin
       # Name column
       prefix = entry[:is_dir] ? "[" : " "
       suffix = entry[:is_dir] ? "]" : ""
-      label = "#{prefix}#{entry[:name]}#{suffix}"
-      max_name_len = (fmgr_w - 72) / 6
-      label = label[0, max_name_len] if label.length > max_name_len
-      @gfx.draw_text(x + 6, item_y + 2, label, text_color, text_bg)
+      label = "#{prefix}#{fit_name(entry[:name], fmgr_w - 72 - 12)}#{suffix}"
+      @gfx.draw_text_mixed(x + 6, item_y + 2, label, text_color, text_bg)
 
       # Size column (files only). A file that cannot be opened says so there
       # instead of a size (fmgr_cannot_open).
@@ -388,9 +393,9 @@ module FileManagerMixin
   # ---- Metrics ----
 
   def fmgr_list_metrics
-    header_y = @fmgr_y + FMGR_TITLE_H + 1
+    header_y = @fmgr_y + FMGR_TITLE_H + DesktopCommonMixin::PATH_ROW_H
     list_y = header_y + FMGR_ITEM_H + 1
-    list_h = fmgr_h - FMGR_TITLE_H - FMGR_ITEM_H - 4
+    list_h = fmgr_h - FMGR_TITLE_H - DesktopCommonMixin::PATH_ROW_H - FMGR_ITEM_H - 3
     max_visible = list_h / FMGR_ITEM_H
     { list_y: list_y, list_h: list_h, max_visible: max_visible }
   end
@@ -1190,7 +1195,9 @@ module FileManagerMixin
   # The launcher's question before a delete is the same case (launcher_menu.rb).
   # With nothing left open this is the old "no overlay".
   def notify_overlay_after_dialog
-    if @file_manager_open
+    if @file_selector_open
+      notify_overlay_state(true, @fsel_x, @fsel_y, @fsel_w, @fsel_h)
+    elsif @file_manager_open
       notify_overlay_state(true, @fmgr_x, @fmgr_y, fmgr_w, fmgr_h)
     elsif @launcher_open
       notify_overlay_state(true, @launcher_x, @launcher_y, @lnc_w,

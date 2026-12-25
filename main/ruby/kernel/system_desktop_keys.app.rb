@@ -108,6 +108,12 @@ class KeysDesktopApp < FmrbApp
     @file_selector_filename = ""
     @fsel_x = 0
     @fsel_y = 0
+    @fsel_w = 0
+    @fsel_h = 0
+    @fsel_app = ""
+    @fsel_note = ""
+    @fsel_ask_path = ""
+    @fsel_ask_message = ""
 
     @file_manager_open = false
     @file_manager_dir = "/"
@@ -157,8 +163,14 @@ class KeysDesktopApp < FmrbApp
   # the area under the bar.
   def fmgr_w; @window_width; end
   def fmgr_h; @window_height - BAR_H - (@fmgr_confirm ? CONFIRM_H : 0); end
-  def fsel_w; @window_width; end
-  def fsel_h; @window_height - BAR_H; end
+
+  def fsel_place
+    @fsel_x = 0
+    @fsel_y = BAR_H
+    @fsel_w = @window_width
+    @fsel_h = @window_height - BAR_H
+    nil
+  end
 
   # The file selector's and the file manager's frame. Square here: they fill the
   # area under the bar like a full-screen app, which has no rounded corners
@@ -204,8 +216,6 @@ class KeysDesktopApp < FmrbApp
     @ui = FmrbUI.new(self, bg_painter: self)
     build_file_selector_widgets
     build_file_manager_widgets
-    @fsel_x = 0
-    @fsel_y = BAR_H
     @fmgr_x = 0
     @fmgr_y = BAR_H
     build_menu
@@ -539,6 +549,39 @@ class KeysDesktopApp < FmrbApp
     nil
   end
 
+  # ---- The file dialog's question before it saves over a file ----
+  #
+  # On the same line, in place of the dialog's name field and buttons. Enter
+  # saves, Esc goes back to the dialog, every other key is swallowed.
+
+  def fsel_ask_overwrite(message)
+    # Off the canvas before the line is drawn over them: the holes they leave
+    # would be painted into it.
+    fsel_hide_bottom
+    @ui.flush
+    draw_foreground
+    nil
+  end
+
+  def fsel_drop_question
+    fsel_overwrite_cancelled
+    draw_foreground
+    nil
+  end
+
+  def fsel_question_inside?
+    true
+  end
+
+  def fsel_question_key(scancode)
+    if scancode == FmrbConst::KEY_ENTER
+      fsel_overwrite_confirmed
+    elsif scancode == FmrbConst::KEY_ESC
+      fsel_drop_question
+    end
+    nil
+  end
+
   # ---- The switcher ----
   #
   # Opened by the kernel (its cycle_focus, the configured key): the running
@@ -708,6 +751,7 @@ class KeysDesktopApp < FmrbApp
     draw_bar
     if @file_selector_open
       draw_file_selector
+      draw_confirm_line(@fsel_ask_message) unless @fsel_ask_path.empty?
     elsif @file_manager_open
       draw_file_manager
       if @fmgr_confirm
@@ -817,7 +861,8 @@ class KeysDesktopApp < FmrbApp
     elsif cmd == "keys_switcher"
       open_switcher
     elsif cmd == "file_select"
-      open_file_selector(msg["requester_pid"], msg["mode"] || "open", (msg["dir"] || "").to_s)
+      open_file_selector(msg["requester_pid"], msg["mode"] || "open", (msg["dir"] || "").to_s,
+                         (msg["app"] || "").to_s)
     elsif cmd == "app_starting"
       @starting_name = msg["name"] || ""
       @starting_at = Machine.board_millis
@@ -865,6 +910,8 @@ class KeysDesktopApp < FmrbApp
       kernel_cmd("keys_menu", -1)
       update_composite_regions
       draw_foreground
+    elsif @file_selector_open && !@fsel_ask_path.empty?
+      fsel_drop_question
     elsif @file_selector_open
       # The app that asked for a file gets "nothing chosen", as with Esc.
       close_file_selector(nil)
@@ -903,6 +950,10 @@ class KeysDesktopApp < FmrbApp
       return
     end
     if @file_selector_open
+      unless @fsel_ask_path.empty?
+        fsel_question_key(scancode)
+        return
+      end
       return if handle_file_selector_key(scancode)
       if @file_selector_mode == "save"
         wid = @ui.handle(ev)

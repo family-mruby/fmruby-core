@@ -9,49 +9,91 @@
 # same redirection is what makes the rest of the keys reachable.
 
 module FileSelectorMixin
-  # File selector layout
-  FSEL_W = 260
-  FSEL_H = 200
+  # File selector layout. Its place and size (@fsel_x, @fsel_y, @fsel_w,
+  # @fsel_h) are the desktop's: fsel_place, asked every time it opens.
   FSEL_TITLE_H = 14
   FSEL_ITEM_H = 12
+  FSEL_SB_W = 10
+  # The size column: "1023KB" in the 6-pixel font
+  FSEL_SIZE_W = 36
   FSEL_BG = FmrbConst::THEME_WINDOW_BG
   FSEL_TITLE_BG = FmrbConst::THEME_MENU_BG
   FSEL_TEXT = FmrbConst::THEME_TEXT
   FSEL_DIR_COLOR = FmrbConst::THEME_DIR_COLOR
   FSEL_SEL_BG = FmrbConst::THEME_HIGHLIGHT
-  FSEL_CANCEL_BG = FmrbConst::THEME_BUTTON
+  FSEL_SIZE_COLOR = 0x49
 
-
-  # The dialog's size, FSEL_W x FSEL_H unless the desktop defines these
-  # itself (the keys desktop fills the screen under its bar).
-  def fsel_w; FSEL_W; end
-  def fsel_h; FSEL_H; end
-  # start_dir: the folder the requester asked to open in ("" for none: the
-  # root, as always). One that cannot be listed gives way to its nearest
-  # parent that can -- the dialog never makes a folder; that is the asking
-  # app's to do, if it wants one.
-  def open_file_selector(requester_pid, mode = "open", start_dir = "")
+  # start_dir: the folder the requester asked to open in ("" for none). One
+  # that cannot be listed gives way to its nearest parent that can -- the
+  # dialog never makes a folder; that is the asking app's to do, if it wants
+  # one. app: the name of the app that asks, under which the folder it last
+  # chose in is remembered.
+  def open_file_selector(requester_pid, mode = "open", start_dir = "", app = "")
+    # A question left from the request this one replaces was about its file.
+    fsel_drop_question unless @fsel_ask_path.empty?
     @file_selector_open = true
     @file_selector_mode = mode
     @file_selector_requester = requester_pid
-    @file_selector_dir = fsel_existing_dir(start_dir)
+    @fsel_app = app
+    @fsel_note = ""
+    @file_selector_dir = fsel_start_dir(start_dir, app)
     @file_selector_scroll = 0
     @file_selector_selected = -1
     @file_selector_filename = ""
     @ui.set_field_text(:fsel_name, "")
-    # The name field takes the keyboard as soon as a save dialog opens; that
-    # is the only thing in here anyone types into.
-    @ui.focus(mode == "save" ? :fsel_name : nil)
+    @ui.set_text(:fsel_ok, FmrbI18n.t(mode == "save" ? :save : :fsel_open))
     # Double-click state, same shape as the launcher's: one click selects, two
     # activate. Measured in on_update ticks, not wall clock.
     @fsel_click_idx = -1
     @fsel_click_time = 0
     close_launcher
     close_dropdown
+    fsel_place
     scan_file_selector_dir
-    notify_overlay_state(true, @fsel_x, @fsel_y, fsel_w, fsel_h)
+    notify_overlay_state(true, @fsel_x, @fsel_y, @fsel_w, @fsel_h)
     update_composite_regions
     draw_foreground
+  end
+
+  # The screen changed its size under an open dialog.
+  def fsel_resized
+    fsel_drop_question unless @fsel_ask_path.empty?
+    fsel_place
+    notify_overlay_state(true, @fsel_x, @fsel_y, @fsel_w, @fsel_h)
+    update_composite_regions
+    draw_foreground
+    nil
+  end
+
+  # Where the dialog opens: the folder the app named, else the one it last
+  # chose in, else /home.
+  def fsel_start_dir(dir, app)
+    return fsel_existing_dir(dir) unless dir.empty?
+    unless app.empty?
+      last = app_state("file_selector")[fsel_state_key(app)]
+      if last.is_a?(String)
+        path = last.to_s
+        return path if fsel_listable?(path)
+      end
+    end
+    fsel_existing_dir("/home")
+  end
+
+  # The app's name as a key of the state file (app_state,
+  # /tmp/file_selector.state.toml: forgotten when the machine restarts, as
+  # the File Manager's folder is). The Spinel desktop writes a key bare, so
+  # the one sign that ends a key there goes.
+  def fsel_state_key(app)
+    "dir_" + app.split("=").join("_")
+  end
+
+  def fsel_listable?(path)
+    return false unless path.start_with?("/")
+    d = Dir.open(path)
+    d.close
+    true
+  rescue
+    false
   end
 
   # dir if it can be listed, else the nearest parent that can, else "/".
@@ -61,13 +103,8 @@ module FileSelectorMixin
     parts = dir.split("/").reject { |seg| seg.empty? }
     while parts.size > 0
       path = "/" + parts.join("/")
-      begin
-        d = Dir.open(path)
-        d.close
-        return path
-      rescue
-        parts.pop
-      end
+      return path if fsel_listable?(path)
+      parts.pop
     end
     "/"
   end
@@ -75,6 +112,9 @@ module FileSelectorMixin
   def close_file_selector(selected_path = nil)
     return unless @file_selector_open
     mode = @file_selector_mode
+    if selected_path && !@fsel_app.empty?
+      save_app_state({ fsel_state_key(@fsel_app) => @file_selector_dir }, "file_selector")
+    end
     @file_selector_open = false
     hide_file_selector_widgets
     @ui.flush
@@ -97,8 +137,11 @@ module FileSelectorMixin
   def scan_file_selector_dir
     @file_selector_entries = []
     # Add parent directory entry unless at root
-    @file_selector_entries << { name: "..", is_dir: true } unless @file_selector_dir == "/"
+    # size: -1 until the row is first drawn (fsel_size_text)
+    @file_selector_entries << { name: "..", is_dir: true, size: -1 } unless @file_selector_dir == "/"
 
+    # Folders first, then files, each by name.
+    files = []
     begin
       dir = Dir.open(@file_selector_dir)
       names = []
@@ -120,11 +163,17 @@ module FileSelectorMixin
           is_dir = true
         rescue
         end
-        @file_selector_entries << { name: name, is_dir: is_dir }
+        row = { name: name, is_dir: is_dir, size: -1 }
+        if is_dir
+          @file_selector_entries << row
+        else
+          files << row
+        end
       end
     rescue => e
       Log.warn("File selector: cannot scan #{@file_selector_dir}: #{e.message}")
     end
+    files.each { |f| @file_selector_entries << f }
 
     @file_selector_scroll = 0
     @file_selector_selected = -1
@@ -134,10 +183,11 @@ module FileSelectorMixin
 
   # Where the list sits and how many rows fit. Drawing, clicking and the
   # keyboard all need the same three numbers, and a keyboard selection that
-  # scrolls needs max_visible in particular.
+  # scrolls needs max_visible in particular. bottom_y: where the name field
+  # (save) and the buttons under it begin; an open dialog has the buttons only.
   def fsel_list_metrics
-    bottom_y = @fsel_y + fsel_h - 32
-    list_y = @fsel_y + FSEL_TITLE_H + 2
+    bottom_y = @fsel_y + @fsel_h - (@file_selector_mode == "save" ? 32 : 18)
+    list_y = @fsel_y + FSEL_TITLE_H + DesktopCommonMixin::PATH_ROW_H + 1
     list_h = bottom_y - list_y - 2
     { bottom_y: bottom_y, list_y: list_y, list_h: list_h,
       max_visible: list_h / FSEL_ITEM_H }
@@ -148,37 +198,30 @@ module FileSelectorMixin
 
     x = @fsel_x
     y = @fsel_y
+    w = @fsel_w
 
     # Window and title bar, rounded like an app's window
-    draw_panel_frame(x, y, fsel_w, fsel_h, FSEL_TITLE_H, FSEL_BG, FSEL_TITLE_BG)
-    # The dialog does two jobs and looked like one: the title said "Open" while
-    # the Save button and the name field sat below it.
-    verb = @file_selector_mode == "save" ? "Save" : "Open"
-    title = "#{verb}: #{@file_selector_dir}"
-    title = title[0, fsel_w / 6 - 2] if title.length > fsel_w / 6 - 2
-    @gfx.draw_text(x + 4, y + 3, title, FmrbConst::THEME_TEXT_LIGHT, FSEL_TITLE_BG)
+    draw_panel_frame(x, y, w, @fsel_h, FSEL_TITLE_H, FSEL_BG, FSEL_TITLE_BG)
+    title = FmrbI18n.t(@file_selector_mode == "save" ? :save : :fsel_open)
+    @gfx.draw_text_mixed(x + 4, y + 3, title, FmrbConst::THEME_TEXT_LIGHT, FSEL_TITLE_BG)
+    draw_path_row(x, y + FSEL_TITLE_H, w, @file_selector_dir)
 
-    # Bottom area: filename input (save mode) + buttons
     metrics = fsel_list_metrics
-    bottom_y = metrics[:bottom_y]
-
-    save_mode = (@file_selector_mode == "save")
-    if save_mode
-      @gfx.draw_text(x + 4, bottom_y, "Name:", FSEL_TEXT, FSEL_BG)
-      @ui.move(:fsel_name, x + 40, bottom_y - 1, fsel_w - 100, 10)
-      @ui.move(:fsel_save, x + fsel_w - 100, bottom_y + 14, 40, 12)
+    if fsel_question_inside? && !@fsel_ask_path.empty?
+      # The desktop's question stands where the field and the buttons were.
+      fsel_hide_bottom
+    else
+      fsel_draw_bottom(metrics[:bottom_y])
     end
-    @ui.set_visible(:fsel_name, save_mode)
-    @ui.set_visible(:fsel_save, save_mode)
-    @ui.move(:fsel_cancel, x + fsel_w - 50, bottom_y + 14, 44, 12)
-    @ui.set_visible(:fsel_cancel, true)
 
     # File list
     list_y = metrics[:list_y]
     list_h = metrics[:list_h]
     max_visible = metrics[:max_visible]
     has_scrollbar = @file_selector_entries.size > max_visible
-    text_area_w = has_scrollbar ? fsel_w - FmrbApp::SCROLLBAR_W - 4 : fsel_w - 12
+    # Right edges: of the size column, and of the name before it
+    size_r = x + w - FSEL_SB_W - 5
+    name_w = size_r - FSEL_SIZE_W - 6 - (x + 6)
 
     i = 0
     while i < max_visible
@@ -189,64 +232,126 @@ module FileSelectorMixin
       item_y = list_y + i * FSEL_ITEM_H
 
       if idx == @file_selector_selected
-        item_w = has_scrollbar ? fsel_w - FmrbApp::SCROLLBAR_W - 2 : fsel_w - 4
+        item_w = has_scrollbar ? w - FSEL_SB_W - 4 : w - 4
         @gfx.fill_rect(x + 2, item_y, item_w, FSEL_ITEM_H, FSEL_SEL_BG)
         text_color = FmrbConst::THEME_TEXT_LIGHT
+        size_color = FmrbConst::THEME_TEXT_LIGHT
         text_bg = FSEL_SEL_BG
       else
         text_color = entry[:is_dir] ? FSEL_DIR_COLOR : FSEL_TEXT
+        size_color = FSEL_SIZE_COLOR
         text_bg = FSEL_BG
       end
 
       prefix = entry[:is_dir] ? "[" : " "
       suffix = entry[:is_dir] ? "]" : ""
-      label = "#{prefix}#{entry[:name]}#{suffix}"
-      label = label[0, text_area_w / 6] if label.length > text_area_w / 6
-      @gfx.draw_text(x + 6, item_y + 2, label, text_color, text_bg)
+      label = "#{prefix}#{fit_name(entry[:name], name_w - 12)}#{suffix}"
+      @gfx.draw_text_mixed(x + 6, item_y + 2, label, text_color, text_bg)
+      unless entry[:is_dir]
+        size = fsel_size_text(entry)
+        @gfx.draw_text_mixed(size_r - size.length * 6, item_y + 2, size, size_color, text_bg)
+      end
       i += 1
     end
 
+    unless @fsel_note.empty?
+      # Over the last row, until the next key or click
+      note_y = list_y + (max_visible - 1) * FSEL_ITEM_H
+      @gfx.fill_rect(x + 2, note_y, w - FSEL_SB_W - 4, FSEL_ITEM_H, FmrbGfx::RED)
+      note = FmrbI18n.truncate_to(@fsel_note, w - FSEL_SB_W - 16)
+      @gfx.draw_text_mixed(x + 6, note_y + 2, note, FmrbGfx::WHITE, FmrbGfx::RED)
+    end
+
     # The bar hides itself when everything fits, so has_scrollbar only
-    # decides how wide a row may be, not whether to draw one.
+    # decides how wide a selected row is, not whether to draw one.
     # One pixel inside: the panel's border is the last column, and the bar
     # paints its whole rect -- with the background when it is not needed --
     # so sitting on the border erases it.
-    @ui.move(:fsel_sb, x + fsel_w - 1 - FSEL_SB_W, list_y, FSEL_SB_W, list_h)
+    @ui.move(:fsel_sb, x + w - 1 - FSEL_SB_W, list_y, FSEL_SB_W, list_h)
     @ui.set_range(:fsel_sb, @file_selector_entries.size, max_visible)
     @ui.set_value(:fsel_sb, @file_selector_scroll)
     @ui.set_visible(:fsel_sb, true)
     @ui.invalidate_all
   end
 
-  FSEL_SB_W = 10
+  # The size of a file, asked for when its row is first drawn: a folder of
+  # many files costs nothing more to open. "-" for what has none (a device, a
+  # link to nothing).
+  def fsel_size_text(entry)
+    size = entry[:size].to_i
+    if size == -1
+      begin
+        size = File.size(fsel_path_of(entry[:name]))
+      rescue
+        size = -2
+      end
+      entry[:size] = size
+    end
+    size < 0 ? "-" : format_size(size)
+  end
+
+  # Under the list: the name field of a save dialog, and the buttons.
+  def fsel_draw_bottom(bottom_y)
+    x = @fsel_x
+    r = @fsel_x + @fsel_w
+    save_mode = (@file_selector_mode == "save")
+    if save_mode
+      @gfx.draw_text_mixed(x + 4, bottom_y, FmrbI18n.t(:fsel_name), FSEL_TEXT, FSEL_BG)
+      @ui.move(:fsel_name, x + 40, bottom_y - 1, @fsel_w - 46, 10)
+      # It has the keyboard as long as the dialog is up; a click on anything
+      # else in here took it away.
+      @ui.focus(:fsel_name)
+    end
+    @ui.set_visible(:fsel_name, save_mode)
+    btn_y = @fsel_y + @fsel_h - 18
+    @ui.move(:fsel_ok, r - 98, btn_y, 44, 12)
+    @ui.set_visible(:fsel_ok, true)
+    @ui.move(:fsel_cancel, r - 50, btn_y, 44, 12)
+    @ui.set_visible(:fsel_cancel, true)
+    nil
+  end
 
   def build_file_selector_widgets
     @ui.scrollbar(:fsel_sb, 0, 0, FSEL_SB_W, 40, 0, 1)
     # The typed name in save mode. Its Enter is the same as pressing Save.
     @ui.text_field(:fsel_name, 0, 0, 40, 10, "", max: 48)
-    @ui.button(:fsel_save, 0, 0, 40, 12, "Save", accent: FSEL_TITLE_BG)
-    @ui.button(:fsel_cancel, 0, 0, 44, 12, "Cancel")
+    # Open or Save, as the dialog's mode says
+    @ui.button(:fsel_ok, 0, 0, 44, 12, FmrbI18n.t(:fsel_open), accent: FSEL_TITLE_BG)
+    @ui.button(:fsel_cancel, 0, 0, 44, 12, FmrbI18n.t(:cancel))
     hide_file_selector_widgets
     nil
   end
 
   def hide_file_selector_widgets
     @ui.set_visible(:fsel_sb, false)
-    @ui.set_visible(:fsel_name, false)
-    @ui.set_visible(:fsel_save, false)
-    @ui.set_visible(:fsel_cancel, false)
+    fsel_hide_bottom
     @ui.focus(nil)
     nil
   end
 
+  def fsel_hide_bottom
+    @ui.set_visible(:fsel_name, false)
+    @ui.set_visible(:fsel_ok, false)
+    @ui.set_visible(:fsel_cancel, false)
+    nil
+  end
+
   def handle_file_selector_widget(id)
+    # Behind the question about overwriting nothing in here acts.
+    return nil unless @fsel_ask_path.empty?
+    fsel_clear_note
     case id
     when :fsel_sb
       @file_selector_scroll = @ui.value(:fsel_sb)
       draw_foreground
-    when :fsel_name, :fsel_save
-      @file_selector_filename = @ui.field_text(:fsel_name).to_s
+    when :fsel_name
       fsel_save_typed_name
+    when :fsel_ok
+      if @file_selector_mode == "save"
+        fsel_save_typed_name
+      else
+        fsel_activate
+      end
     when :fsel_cancel
       close_file_selector(nil)
     end
@@ -312,13 +417,63 @@ module FileSelectorMixin
     end
   end
 
+  # A name that is there already is asked about first; a folder's is refused.
   def fsel_save_typed_name
     @file_selector_filename = @ui.field_text(:fsel_name).to_s
     return if @file_selector_filename.length == 0
-    close_file_selector(fsel_path_of(@file_selector_filename))
+    path = fsel_path_of(@file_selector_filename)
+    if File.directory?(path)
+      fsel_notice(FmrbI18n.t(:fsel_is_folder))
+    elsif File.exist?(path)
+      @fsel_ask_path = path
+      @fsel_ask_message = fsel_overwrite_question(@file_selector_filename)
+      fsel_ask_overwrite(@fsel_ask_message)
+    else
+      close_file_selector(path)
+    end
+    nil
+  end
+
+  # "Overwrite <name>?" in the user's language, the name cut so that the
+  # question is whole on the confirm dialog's one line.
+  def fsel_overwrite_question(name)
+    t = FmrbI18n.t(:fsel_overwrite)
+    at = t.index("%s")
+    return t unless at
+    head = t[0, at]
+    tail = t[at + 2, t.length - at - 2]
+    head + fit_name(name, 184 - FmrbI18n.text_width(head) - FmrbI18n.text_width(tail)) + tail
+  end
+
+  # The desktop's answers to fsel_ask_overwrite.
+  def fsel_overwrite_confirmed
+    path = @fsel_ask_path
+    @fsel_ask_path = ""
+    close_file_selector(path) unless path.empty?
+    nil
+  end
+
+  def fsel_overwrite_cancelled
+    @fsel_ask_path = ""
+    nil
+  end
+
+  # What the dialog cannot do, said over its last row.
+  def fsel_notice(text)
+    @fsel_note = text
+    draw_foreground
+    nil
+  end
+
+  def fsel_clear_note
+    return if @fsel_note.empty?
+    @fsel_note = ""
+    draw_foreground
+    nil
   end
 
   def handle_file_selector_click(x, y)
+    fsel_clear_note
     # File list
     metrics = fsel_list_metrics
     list_y = metrics[:list_y]
@@ -361,6 +516,7 @@ module FileSelectorMixin
   # Returns true when the key was the dialog's, so the caller knows whether to
   # pass it on to the filename field.
   def handle_file_selector_key(scancode)
+    fsel_clear_note
     case scancode
     when FmrbConst::KEY_UP    then fsel_move_selection(-1)
     when FmrbConst::KEY_DOWN  then fsel_move_selection(1)
@@ -411,7 +567,7 @@ module FileSelectorMixin
   # One row up (-1) or down (+1), the shape the file manager's own scroll has.
   # Used by the wheel; the bar has its own path through the widget value.
   def fsel_scroll(direction)
-    return unless @file_selector_open
+    return unless @file_selector_open && @fsel_ask_path.empty?
     max_visible = fsel_list_metrics[:max_visible]
     total = @file_selector_entries.size
     if direction > 0 && @file_selector_scroll + max_visible < total
@@ -441,7 +597,7 @@ module FileSelectorMixin
   end
 
   def hit_file_selector?(x, y)
-    x >= @fsel_x && x < @fsel_x + fsel_w &&
-      y >= @fsel_y && y < @fsel_y + fsel_h
+    x >= @fsel_x && x < @fsel_x + @fsel_w &&
+      y >= @fsel_y && y < @fsel_y + @fsel_h
   end
 end

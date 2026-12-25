@@ -7,6 +7,8 @@
 #   spawn_app            ask the kernel to start an app (and hand it a file)
 #   read_conf_string     one top-level string of system_conf
 #   click_ms             the clock double-clicks are measured on
+#   draw_path_row        the folder the File Manager or the file dialog is in
+#   fit_name, fit_path   a name or a path cut to a width in pixels
 
 module DesktopCommonMixin
   # Two clicks on the same item less than this many milliseconds apart are a
@@ -19,6 +21,57 @@ module DesktopCommonMixin
   # Milliseconds since boot, for DOUBLE_CLICK_MS.
   def click_ms
     Machine.uptime_us / 1000
+  end
+
+  # The row under the title of the File Manager and of the file dialog: the
+  # folder it is showing, and a line below it. x, y, w: the panel's row.
+  PATH_ROW_H = 13
+
+  def draw_path_row(x, y, w, dir)
+    @gfx.draw_text_mixed(x + 6, y + 2, fit_path(dir, w - 12), FmrbConst::THEME_TEXT,
+                         FmrbConst::THEME_WINDOW_BG)
+    line_y = y + DesktopCommonMixin::PATH_ROW_H - 1
+    @gfx.draw_line(x + 1, line_y, x + w - 2, line_y, FmrbConst::THEME_BORDER)
+    nil
+  end
+
+  # name in at most px pixels: one that is too long loses its middle, so its
+  # extension stays.
+  def fit_name(name, px)
+    s = name.to_s
+    # No glyph takes more than 6 pixels a byte, so most names need no measuring.
+    return s if s.bytesize * 6 <= px || FmrbI18n.text_width(s) <= px
+    room = px - 18  # "..."
+    return "" if room <= 0
+    tail = fit_tail(s, room / 2)
+    head = FmrbI18n.truncate_to(s, room - FmrbI18n.text_width(tail), "")
+    "#{head}...#{tail}"
+  end
+
+  # path in at most px pixels: one that is too long loses its head, so the
+  # folder it names stays.
+  def fit_path(path, px)
+    s = path.to_s
+    return s if s.bytesize * 6 <= px || FmrbI18n.text_width(s) <= px
+    "...#{fit_tail(s, px - 18)}"
+  end
+
+  # The end of s, as much of it as px pixels take.
+  def fit_tail(s, px)
+    n = s.bytesize
+    i = n
+    w = 0
+    while i > 0
+      j = i - 1
+      while j > 0 && s.getbyte(j) >= 0x80 && s.getbyte(j) < 0xC0
+        j -= 1
+      end
+      cw = FmrbI18n.text_width(s.byteslice(j, i - j).to_s)
+      break if w + cw > px
+      w += cw
+      i = j
+    end
+    s.byteslice(i, n - i).to_s
   end
 
   # The built-ins' declarations live here, beside their names and icons:

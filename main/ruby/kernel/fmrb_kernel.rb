@@ -523,6 +523,15 @@ class FmrbKernelImpl < FmrbKernel
         fwd = { "cmd" => "file_select", "mode" => data["mode"] || "open", "requester_pid" => pid,
                 "dir" => (data["dir"] || "").to_s }
         binary = MessagePack.pack(fwd)
+        # The name of the app that asks: the desktop remembers the folder it
+        # last chose in. Left out when the message has no room for it (176
+        # bytes, see clip): a longer one would not be sent at all.
+        info = _get_app_info(pid)
+        app_name = info ? info[:name].to_s : ""
+        if app_name.bytesize > 0 && binary.bytesize + app_name.bytesize + 6 <= 176
+          fwd["app"] = app_name
+          binary = MessagePack.pack(fwd)
+        end
         _send_raw_message(@desktop_pid, FmrbConst::MSG_TYPE_APP_CONTROL, binary)
         Log.info("File select request from pid=#{pid} forwarded to desktop, HID -> desktop")
       end
