@@ -148,7 +148,6 @@ module FileSelectorMixin
 
   def scan_file_selector_dir
     @file_selector_entries = []
-    # Add parent directory entry unless at root
     # Folders first, then files, each by name. No row for the parent: the Up
     # button is that, and Left (nothing happens in "/").
     files = []
