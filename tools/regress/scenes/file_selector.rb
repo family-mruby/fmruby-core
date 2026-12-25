@@ -48,14 +48,15 @@ module FileSelectorScene
     %w[panels kernel_messages].each { |f| load File.join(dir, "#{f}.rb") }
     klass.class_eval do
       def on_create
-        @window_width, @window_height = Regress::Env.target.screen
+        # The desktop is the whole screen, less the lines a Retro one cannot show
+        t = Regress::Env.target
+        @window_width = t.screen[0]
+        @window_height = t.screen[1] - (t.family == "retro" ? t.margin[1] : 0)
         @ui = FmrbUI.new(self, bg_painter: self)
         build_confirm_widgets
         build_file_selector_widgets
         build_file_manager_widgets
         @fsel_ask_path = ""
-        @fmgr_x = 10
-        @fmgr_y = 20
         draw_foreground
       end
 
@@ -92,7 +93,7 @@ module FileSelectorScene
         when :key_down
           return handle_confirm_dialog_key(ev[:scancode]) if @cdlg_open
           return unless @file_selector_open
-          return if handle_file_selector_key(ev[:scancode])
+          return if handle_file_selector_key(ev[:scancode], ev[:character] || 0)
           return unless @file_selector_mode == "save"
           id = @ui.handle(ev)
           id ? handle_file_selector_widget(id) : draw_foreground
@@ -130,8 +131,7 @@ Regress.app "file_selector", nil do
 
     scene "save_#{lang}", lang: lang do |s|
       s.start
-      FileSelectorScene.ask(s, "save", "dir" => "/home/art")
-      s.type "hero.png"
+      FileSelectorScene.ask(s, "save", "dir" => "/home/art", "name" => "hero.png")
       s.key :enter
       s.key :esc                         # No: the name stays
       s.tap(:fsel_ok)
@@ -143,12 +143,53 @@ Regress.app "file_selector", nil do
       s.key :enter
       s.tap(:cdlg_yes)
       s.mark("a folder's name")
-      FileSelectorScene.ask(s, "save")
-      s.type "icons"
+      FileSelectorScene.ask(s, "save", "name" => "icons")
       s.key :enter
-      s.type "2"
+      s.key "2"
       s.key :enter
     end
+  end
+
+  scene "places" do |s|
+    s.seed("/mnt/sd/card.txt", "c")
+    s.start
+    FileSelectorScene.ask(s, "open", "dir" => "/home/art")
+    s.tap(:fsel_sd)
+    s.tap(:fsel_home)
+    s.tap(:fsel_up)
+    s.tap(:fsel_app)
+    s.mark("by the keys")
+    s.key :tab
+    s.key :right
+    s.key :enter                         # Home
+    s.key "b"                            # Berry.rb
+    s.key "a"                            # apple.rb, then round to art
+    s.key "a"
+  end
+
+  scene "types" do |s|
+    s.start
+    FileSelectorScene.ask(s, "open", "dir" => "/home/art", "types" => "png,bmp")
+    s.tap(:fsel_types)
+    4.times { s.key :tab }
+    s.key :enter
+  end
+
+  scene "new_folder_ja", lang: "ja" do |s|
+    s.start
+    FileSelectorScene.ask(s, "save", "dir" => "/home/zeta", "name" => "a.txt")
+    s.tap(:fsel_mkdir)
+    s.key "x"
+    s.key :esc                           # given up: the file's name is back
+    s.tap(:fsel_mkdir)
+    s.key "n"
+    s.key :enter                         # made, and into it
+    s.key :enter
+    s.mark("it is there")
+    FileSelectorScene.ask(s, "save", "dir" => "/home/zeta")
+    s.tap(:fsel_mkdir)
+    s.key "n"
+    s.tap(:fsel_ok)
   end
 
   scene "long_path" do |s|
@@ -166,6 +207,11 @@ Regress.app "file_selector", nil do
     s.app.open_file_manager
     s.app.fmgr_navigate_dir("home")
     s.app.fmgr_navigate_dir("art")
+    s.app.fmgr_navigate_dir("..")
+    s.app.fmgr_navigate_dir("many")
+    s.mark("the last row's menu, inside the panel")
+    s.app.fmgr_move_to(30)
+    s.app.fmgr_open_context_for_selection
     s.app.close_file_manager
   end
 end
@@ -190,8 +236,9 @@ Regress.app "keys_file_selector", "main/ruby/kernel/system_desktop_keys.app.rb" 
 
   scene "save" do |s|
     s.start
-    FileSelectorScene.ask(s, "save", "dir" => "/home/art")
-    s.type "hero.png"
+    FileSelectorScene.ask(s, "save", "dir" => "/home/art", "name" => "hero.png")
+    s.key :tab
+    s.key :esc                           # back to the list
     s.key :enter
     s.key :down                          # swallowed by the question
     s.key :esc

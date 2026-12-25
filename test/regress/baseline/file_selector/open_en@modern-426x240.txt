@@ -20,17 +20,32 @@ draw_line 380 229 381 229 #01
 textm 47 25 "Open" #FF bg=#C5 x1
 textm 49 38 "/home" #00 bg=#FF x1
 draw_line 44 48 381 48 #60
-textm 49 52 "[..]" #03 bg=#FF x1
-textm 49 64 "[art]" #03 bg=#FF x1
-textm 49 76 "[asterism]" #03 bg=#FF x1
-textm 49 88 "[many]" #03 bg=#FF x1
-textm 49 100 "[projects]" #03 bg=#FF x1
-textm 49 112 "[zeta]" #03 bg=#FF x1
-textm 49 124 " Berry.rb" #00 bg=#FF x1
-textm 356 124 "7B" #49 bg=#FF x1
-textm 49 136 " apple.rb" #00 bg=#FF x1
-textm 356 136 "7B" #49 bg=#FF x1
-fill_rect 372 50 10 160 #FF
+textm 49 65 "[..]" #03 bg=#FF x1
+textm 49 77 "[art]" #03 bg=#FF x1
+textm 49 89 "[asterism]" #03 bg=#FF x1
+textm 49 101 "[many]" #03 bg=#FF x1
+textm 49 113 "[projects]" #03 bg=#FF x1
+textm 49 125 "[zeta]" #03 bg=#FF x1
+textm 49 137 " Berry.rb" #00 bg=#FF x1
+textm 356 137 "7B" #49 bg=#FF x1
+textm 49 149 " apple.rb" #00 bg=#FF x1
+textm 356 149 "7B" #49 bg=#FF x1
+fill_rect 372 63 10 147 #FF
+fill_rect 49 50 34 2 #FF
+fill_rect 49 60 34 2 #FF
+fill_round_rect 49 50 34 12 2 #60
+draw_round_rect 49 50 34 12 2 #60
+textm 60 52 "Up" #FF x1
+fill_rect 86 50 34 2 #FF
+fill_rect 86 60 34 2 #FF
+fill_round_rect 86 50 34 12 2 #60
+draw_round_rect 86 50 34 12 2 #60
+textm 91 52 "Home" #FF x1
+fill_rect 123 50 34 2 #FF
+fill_rect 123 60 34 2 #FF
+fill_round_rect 123 50 34 12 2 #60
+draw_round_rect 123 50 34 12 2 #60
+textm 131 52 "App" #FF x1
 fill_rect 285 212 44 2 #FF
 fill_rect 285 222 44 2 #FF
 fill_round_rect 285 212 44 12 2 #C5
@@ -66,18 +81,33 @@ draw_line 380 229 381 229 #01
 textm 47 25 "Open" #FF bg=#C5 x1
 textm 49 38 "/home" #00 bg=#FF x1
 draw_line 44 48 381 48 #60
-fill_rect 45 50 336 12 #EE
-textm 49 52 "[..]" #FF bg=#EE x1
-textm 49 64 "[art]" #03 bg=#FF x1
-textm 49 76 "[asterism]" #03 bg=#FF x1
-textm 49 88 "[many]" #03 bg=#FF x1
-textm 49 100 "[projects]" #03 bg=#FF x1
-textm 49 112 "[zeta]" #03 bg=#FF x1
-textm 49 124 " Berry.rb" #00 bg=#FF x1
-textm 356 124 "7B" #49 bg=#FF x1
-textm 49 136 " apple.rb" #00 bg=#FF x1
-textm 356 136 "7B" #49 bg=#FF x1
-fill_rect 372 50 10 160 #FF
+fill_rect 45 63 336 12 #EE
+textm 49 65 "[..]" #FF bg=#EE x1
+textm 49 77 "[art]" #03 bg=#FF x1
+textm 49 89 "[asterism]" #03 bg=#FF x1
+textm 49 101 "[many]" #03 bg=#FF x1
+textm 49 113 "[projects]" #03 bg=#FF x1
+textm 49 125 "[zeta]" #03 bg=#FF x1
+textm 49 137 " Berry.rb" #00 bg=#FF x1
+textm 356 137 "7B" #49 bg=#FF x1
+textm 49 149 " apple.rb" #00 bg=#FF x1
+textm 356 149 "7B" #49 bg=#FF x1
+fill_rect 372 63 10 147 #FF
+fill_rect 49 50 34 2 #FF
+fill_rect 49 60 34 2 #FF
+fill_round_rect 49 50 34 12 2 #60
+draw_round_rect 49 50 34 12 2 #60
+textm 60 52 "Up" #FF x1
+fill_rect 86 50 34 2 #FF
+fill_rect 86 60 34 2 #FF
+fill_round_rect 86 50 34 12 2 #60
+draw_round_rect 86 50 34 12 2 #60
+textm 91 52 "Home" #FF x1
+fill_rect 123 50 34 2 #FF
+fill_rect 123 60 34 2 #FF
+fill_round_rect 123 50 34 12 2 #60
+draw_round_rect 123 50 34 12 2 #60
+textm 131 52 "App" #FF x1
 fill_rect 285 212 44 2 #FF
 fill_rect 285 222 44 2 #FF
 fill_round_rect 285 212 44 12 2 #C5
@@ -105,18 +135,33 @@ draw_line 380 229 381 229 #01
 textm 47 25 "Open" #FF bg=#C5 x1
 textm 49 38 "/home" #00 bg=#FF x1
 draw_line 44 48 381 48 #60
-textm 49 52 "[..]" #03 bg=#FF x1
-fill_rect 45 62 336 12 #EE
-textm 49 64 "[art]" #FF bg=#EE x1
-textm 49 76 "[asterism]" #03 bg=#FF x1
-textm 49 88 "[many]" #03 bg=#FF x1
-textm 49 100 "[projects]" #03 bg=#FF x1
-textm 49 112 "[zeta]" #03 bg=#FF x1
-textm 49 124 " Berry.rb" #00 bg=#FF x1
-textm 356 124 "7B" #49 bg=#FF x1
-textm 49 136 " apple.rb" #00 bg=#FF x1
-textm 356 136 "7B" #49 bg=#FF x1
-fill_rect 372 50 10 160 #FF
+textm 49 65 "[..]" #03 bg=#FF x1
+fill_rect 45 75 336 12 #EE
+textm 49 77 "[art]" #FF bg=#EE x1
+textm 49 89 "[asterism]" #03 bg=#FF x1
+textm 49 101 "[many]" #03 bg=#FF x1
+textm 49 113 "[projects]" #03 bg=#FF x1
+textm 49 125 "[zeta]" #03 bg=#FF x1
+textm 49 137 " Berry.rb" #00 bg=#FF x1
+textm 356 137 "7B" #49 bg=#FF x1
+textm 49 149 " apple.rb" #00 bg=#FF x1
+textm 356 149 "7B" #49 bg=#FF x1
+fill_rect 372 63 10 147 #FF
+fill_rect 49 50 34 2 #FF
+fill_rect 49 60 34 2 #FF
+fill_round_rect 49 50 34 12 2 #60
+draw_round_rect 49 50 34 12 2 #60
+textm 60 52 "Up" #FF x1
+fill_rect 86 50 34 2 #FF
+fill_rect 86 60 34 2 #FF
+fill_round_rect 86 50 34 12 2 #60
+draw_round_rect 86 50 34 12 2 #60
+textm 91 52 "Home" #FF x1
+fill_rect 123 50 34 2 #FF
+fill_rect 123 60 34 2 #FF
+fill_round_rect 123 50 34 12 2 #60
+draw_round_rect 123 50 34 12 2 #60
+textm 131 52 "App" #FF x1
 fill_rect 285 212 44 2 #FF
 fill_rect 285 222 44 2 #FF
 fill_round_rect 285 212 44 12 2 #C5
@@ -150,19 +195,34 @@ draw_line 380 229 381 229 #01
 textm 47 25 "Open" #FF bg=#C5 x1
 textm 49 38 "/home/art" #00 bg=#FF x1
 draw_line 44 48 381 48 #60
-textm 49 52 "[..]" #03 bg=#FF x1
-textm 49 64 "[icons]" #03 bg=#FF x1
-textm 49 76 " a_very_long_name_for_...ne_either.sprite.png" #00 bg=#FF x1
-textm 344 76 "68KB" #49 bg=#FF x1
-textm 49 88 " hero.png" #00 bg=#FF x1
-textm 350 88 "1KB" #49 bg=#FF x1
-textm 49 100 " notes.txt" #00 bg=#FF x1
-textm 356 100 "5B" #49 bg=#FF x1
-textm 49 112 " tiles.BMP" #00 bg=#FF x1
-textm 350 112 "20B" #49 bg=#FF x1
-textm 49 124 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
-textm 356 124 "1B" #49 bg=#FF x1
-fill_rect 372 50 10 160 #FF
+textm 49 65 "[..]" #03 bg=#FF x1
+textm 49 77 "[icons]" #03 bg=#FF x1
+textm 49 89 " a_very_long_name_for_...ne_either.sprite.png" #00 bg=#FF x1
+textm 344 89 "68KB" #49 bg=#FF x1
+textm 49 101 " hero.png" #00 bg=#FF x1
+textm 350 101 "1KB" #49 bg=#FF x1
+textm 49 113 " notes.txt" #00 bg=#FF x1
+textm 356 113 "5B" #49 bg=#FF x1
+textm 49 125 " tiles.BMP" #00 bg=#FF x1
+textm 350 125 "20B" #49 bg=#FF x1
+textm 49 137 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 356 137 "1B" #49 bg=#FF x1
+fill_rect 372 63 10 147 #FF
+fill_rect 49 50 34 2 #FF
+fill_rect 49 60 34 2 #FF
+fill_round_rect 49 50 34 12 2 #60
+draw_round_rect 49 50 34 12 2 #60
+textm 60 52 "Up" #FF x1
+fill_rect 86 50 34 2 #FF
+fill_rect 86 60 34 2 #FF
+fill_round_rect 86 50 34 12 2 #60
+draw_round_rect 86 50 34 12 2 #60
+textm 91 52 "Home" #FF x1
+fill_rect 123 50 34 2 #FF
+fill_rect 123 60 34 2 #FF
+fill_round_rect 123 50 34 12 2 #60
+draw_round_rect 123 50 34 12 2 #60
+textm 131 52 "App" #FF x1
 fill_rect 285 212 44 2 #FF
 fill_rect 285 222 44 2 #FF
 fill_round_rect 285 212 44 12 2 #C5
@@ -190,20 +250,35 @@ draw_line 380 229 381 229 #01
 textm 47 25 "Open" #FF bg=#C5 x1
 textm 49 38 "/home/art" #00 bg=#FF x1
 draw_line 44 48 381 48 #60
-textm 49 52 "[..]" #03 bg=#FF x1
-textm 49 64 "[icons]" #03 bg=#FF x1
-textm 49 76 " a_very_long_name_for_...ne_either.sprite.png" #00 bg=#FF x1
-textm 344 76 "68KB" #49 bg=#FF x1
-textm 49 88 " hero.png" #00 bg=#FF x1
-textm 350 88 "1KB" #49 bg=#FF x1
-textm 49 100 " notes.txt" #00 bg=#FF x1
-textm 356 100 "5B" #49 bg=#FF x1
-textm 49 112 " tiles.BMP" #00 bg=#FF x1
-textm 350 112 "20B" #49 bg=#FF x1
-fill_rect 45 122 336 12 #EE
-textm 49 124 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #FF bg=#EE x1
-textm 356 124 "1B" #FF bg=#EE x1
-fill_rect 372 50 10 160 #FF
+textm 49 65 "[..]" #03 bg=#FF x1
+textm 49 77 "[icons]" #03 bg=#FF x1
+textm 49 89 " a_very_long_name_for_...ne_either.sprite.png" #00 bg=#FF x1
+textm 344 89 "68KB" #49 bg=#FF x1
+textm 49 101 " hero.png" #00 bg=#FF x1
+textm 350 101 "1KB" #49 bg=#FF x1
+textm 49 113 " notes.txt" #00 bg=#FF x1
+textm 356 113 "5B" #49 bg=#FF x1
+textm 49 125 " tiles.BMP" #00 bg=#FF x1
+textm 350 125 "20B" #49 bg=#FF x1
+fill_rect 45 135 336 12 #EE
+textm 49 137 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #FF bg=#EE x1
+textm 356 137 "1B" #FF bg=#EE x1
+fill_rect 372 63 10 147 #FF
+fill_rect 49 50 34 2 #FF
+fill_rect 49 60 34 2 #FF
+fill_round_rect 49 50 34 12 2 #60
+draw_round_rect 49 50 34 12 2 #60
+textm 60 52 "Up" #FF x1
+fill_rect 86 50 34 2 #FF
+fill_rect 86 60 34 2 #FF
+fill_round_rect 86 50 34 12 2 #60
+draw_round_rect 86 50 34 12 2 #60
+textm 91 52 "Home" #FF x1
+fill_rect 123 50 34 2 #FF
+fill_rect 123 60 34 2 #FF
+fill_round_rect 123 50 34 12 2 #60
+draw_round_rect 123 50 34 12 2 #60
+textm 131 52 "App" #FF x1
 fill_rect 285 212 44 2 #FF
 fill_rect 285 222 44 2 #FF
 fill_round_rect 285 212 44 12 2 #C5
@@ -222,7 +297,10 @@ fill_round_rect 285 212 44 12 2 #FF
 draw_round_rect 285 212 44 12 2 #60
 textm 295 214 "Open" #C5 x1
 present
-fill_rect 372 50 10 160 #01
+fill_rect 372 63 10 147 #01
+fill_rect 49 50 34 12 #01
+fill_rect 86 50 34 12 #01
+fill_rect 123 50 34 12 #01
 fill_rect 285 212 44 12 #01
 fill_rect 333 212 44 12 #01
 present
@@ -245,19 +323,34 @@ draw_line 380 229 381 229 #01
 textm 47 25 "Open" #FF bg=#C5 x1
 textm 49 38 "/home/art" #00 bg=#FF x1
 draw_line 44 48 381 48 #60
-textm 49 52 "[..]" #03 bg=#FF x1
-textm 49 64 "[icons]" #03 bg=#FF x1
-textm 49 76 " a_very_long_name_for_...ne_either.sprite.png" #00 bg=#FF x1
-textm 344 76 "68KB" #49 bg=#FF x1
-textm 49 88 " hero.png" #00 bg=#FF x1
-textm 350 88 "1KB" #49 bg=#FF x1
-textm 49 100 " notes.txt" #00 bg=#FF x1
-textm 356 100 "5B" #49 bg=#FF x1
-textm 49 112 " tiles.BMP" #00 bg=#FF x1
-textm 350 112 "20B" #49 bg=#FF x1
-textm 49 124 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
-textm 356 124 "1B" #49 bg=#FF x1
-fill_rect 372 50 10 160 #FF
+textm 49 65 "[..]" #03 bg=#FF x1
+textm 49 77 "[icons]" #03 bg=#FF x1
+textm 49 89 " a_very_long_name_for_...ne_either.sprite.png" #00 bg=#FF x1
+textm 344 89 "68KB" #49 bg=#FF x1
+textm 49 101 " hero.png" #00 bg=#FF x1
+textm 350 101 "1KB" #49 bg=#FF x1
+textm 49 113 " notes.txt" #00 bg=#FF x1
+textm 356 113 "5B" #49 bg=#FF x1
+textm 49 125 " tiles.BMP" #00 bg=#FF x1
+textm 350 125 "20B" #49 bg=#FF x1
+textm 49 137 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 356 137 "1B" #49 bg=#FF x1
+fill_rect 372 63 10 147 #FF
+fill_rect 49 50 34 2 #FF
+fill_rect 49 60 34 2 #FF
+fill_round_rect 49 50 34 12 2 #60
+draw_round_rect 49 50 34 12 2 #60
+textm 60 52 "Up" #FF x1
+fill_rect 86 50 34 2 #FF
+fill_rect 86 60 34 2 #FF
+fill_round_rect 86 50 34 12 2 #60
+draw_round_rect 86 50 34 12 2 #60
+textm 91 52 "Home" #FF x1
+fill_rect 123 50 34 2 #FF
+fill_rect 123 60 34 2 #FF
+fill_round_rect 123 50 34 12 2 #60
+draw_round_rect 123 50 34 12 2 #60
+textm 131 52 "App" #FF x1
 fill_rect 285 212 44 2 #FF
 fill_rect 285 222 44 2 #FF
 fill_round_rect 285 212 44 12 2 #C5
@@ -271,7 +364,10 @@ textm 337 214 "Cancel" #FF x1
 present
 msg 1 {cmd:"overlay_state",active:true,rect_x:43,rect_y:22,rect_w:340,rect_h:208,keyless:false,take_keys:false,opening:false}
 == key esc
-fill_rect 372 50 10 160 #01
+fill_rect 372 63 10 147 #01
+fill_rect 49 50 34 12 #01
+fill_rect 86 50 34 12 #01
+fill_rect 123 50 34 12 #01
 fill_rect 285 212 44 12 #01
 fill_rect 333 212 44 12 #01
 present
@@ -294,17 +390,32 @@ draw_line 380 229 381 229 #01
 textm 47 25 "Open" #FF bg=#C5 x1
 textm 49 38 "/home" #00 bg=#FF x1
 draw_line 44 48 381 48 #60
-textm 49 52 "[..]" #03 bg=#FF x1
-textm 49 64 "[art]" #03 bg=#FF x1
-textm 49 76 "[asterism]" #03 bg=#FF x1
-textm 49 88 "[many]" #03 bg=#FF x1
-textm 49 100 "[projects]" #03 bg=#FF x1
-textm 49 112 "[zeta]" #03 bg=#FF x1
-textm 49 124 " Berry.rb" #00 bg=#FF x1
-textm 356 124 "7B" #49 bg=#FF x1
-textm 49 136 " apple.rb" #00 bg=#FF x1
-textm 356 136 "7B" #49 bg=#FF x1
-fill_rect 372 50 10 160 #FF
+textm 49 65 "[..]" #03 bg=#FF x1
+textm 49 77 "[art]" #03 bg=#FF x1
+textm 49 89 "[asterism]" #03 bg=#FF x1
+textm 49 101 "[many]" #03 bg=#FF x1
+textm 49 113 "[projects]" #03 bg=#FF x1
+textm 49 125 "[zeta]" #03 bg=#FF x1
+textm 49 137 " Berry.rb" #00 bg=#FF x1
+textm 356 137 "7B" #49 bg=#FF x1
+textm 49 149 " apple.rb" #00 bg=#FF x1
+textm 356 149 "7B" #49 bg=#FF x1
+fill_rect 372 63 10 147 #FF
+fill_rect 49 50 34 2 #FF
+fill_rect 49 60 34 2 #FF
+fill_round_rect 49 50 34 12 2 #60
+draw_round_rect 49 50 34 12 2 #60
+textm 60 52 "Up" #FF x1
+fill_rect 86 50 34 2 #FF
+fill_rect 86 60 34 2 #FF
+fill_round_rect 86 50 34 12 2 #60
+draw_round_rect 86 50 34 12 2 #60
+textm 91 52 "Home" #FF x1
+fill_rect 123 50 34 2 #FF
+fill_rect 123 60 34 2 #FF
+fill_round_rect 123 50 34 12 2 #60
+draw_round_rect 123 50 34 12 2 #60
+textm 131 52 "App" #FF x1
 fill_rect 285 212 44 2 #FF
 fill_rect 285 222 44 2 #FF
 fill_round_rect 285 212 44 12 2 #C5
@@ -318,7 +429,10 @@ textm 337 214 "Cancel" #FF x1
 present
 msg 1 {cmd:"overlay_state",active:true,rect_x:43,rect_y:22,rect_w:340,rect_h:208,keyless:false,take_keys:false,opening:false}
 == key esc
-fill_rect 372 50 10 160 #01
+fill_rect 372 63 10 147 #01
+fill_rect 49 50 34 12 #01
+fill_rect 86 50 34 12 #01
+fill_rect 123 50 34 12 #01
 fill_rect 285 212 44 12 #01
 fill_rect 333 212 44 12 #01
 present

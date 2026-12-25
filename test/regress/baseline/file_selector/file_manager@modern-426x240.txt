@@ -4,98 +4,347 @@
 == start
 sprite_clip 0 0 0 0
 present
-fill_rect 10 20 300 206 #FF
-fill_round_rect 10 20 300 14 4 #C5
-fill_rect 10 24 300 10 #C5
-draw_round_rect 10 20 300 206 4 #60
-draw_line 10 20 12 20 #01
-draw_line 10 21 10 22 #01
-draw_line 307 20 309 20 #01
-draw_line 309 21 309 22 #01
-draw_line 10 223 10 225 #01
-draw_line 11 225 12 225 #01
-draw_line 309 223 309 225 #01
-draw_line 307 225 308 225 #01
-textm 14 23 "File Manager" #FF bg=#C5 x1
-textm 16 36 "/" #00 bg=#FF x1
-draw_line 11 46 308 46 #60
-fill_circle 303 27 3 #FF
-fill_rect 11 47 298 12 #EE
-text 16 49 "Name" #00 bg=#EE defaultx1
-text 250 49 "Size" #00 bg=#EE defaultx1
-textm 16 62 "[app]" #03 bg=#FF x1
-textm 16 74 "[bin]" #03 bg=#FF x1
-textm 16 86 "[boot]" #03 bg=#FF x1
-textm 16 98 "[etc]" #03 bg=#FF x1
-textm 16 110 "[home]" #03 bg=#FF x1
-textm 16 122 "[lib]" #03 bg=#FF x1
-textm 16 134 "[usr]" #03 bg=#FF x1
-textm 16 146 "[var]" #03 bg=#FF x1
-fill_rect 299 60 10 163 #FF
+fill_rect 43 22 340 208 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "File Manager" #FF bg=#C5 x1
+textm 49 38 "/" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+fill_rect 44 49 338 12 #EE
+text 49 51 "Name" #00 bg=#EE defaultx1
+text 323 51 "Size" #00 bg=#EE defaultx1
+textm 49 64 "[app]" #03 bg=#FF x1
+textm 49 76 "[bin]" #03 bg=#FF x1
+textm 49 88 "[boot]" #03 bg=#FF x1
+textm 49 100 "[etc]" #03 bg=#FF x1
+textm 49 112 "[home]" #03 bg=#FF x1
+textm 49 124 "[lib]" #03 bg=#FF x1
+textm 49 136 "[usr]" #03 bg=#FF x1
+textm 49 148 "[var]" #03 bg=#FF x1
+fill_rect 372 62 10 165 #FF
 present
-fill_rect 10 20 300 206 #FF
-fill_round_rect 10 20 300 14 4 #C5
-fill_rect 10 24 300 10 #C5
-draw_round_rect 10 20 300 206 4 #60
-draw_line 10 20 12 20 #01
-draw_line 10 21 10 22 #01
-draw_line 307 20 309 20 #01
-draw_line 309 21 309 22 #01
-draw_line 10 223 10 225 #01
-draw_line 11 225 12 225 #01
-draw_line 309 223 309 225 #01
-draw_line 307 225 308 225 #01
-textm 14 23 "File Manager" #FF bg=#C5 x1
-textm 16 36 "/home" #00 bg=#FF x1
-draw_line 11 46 308 46 #60
-fill_circle 303 27 3 #FF
-fill_rect 11 47 298 12 #EE
-text 16 49 "Name" #00 bg=#EE defaultx1
-text 250 49 "Size" #00 bg=#EE defaultx1
-textm 16 62 "[..]" #03 bg=#FF x1
-textm 16 74 "[art]" #03 bg=#FF x1
-textm 16 86 "[asterism]" #03 bg=#FF x1
-textm 16 98 "[many]" #03 bg=#FF x1
-textm 16 110 "[projects]" #03 bg=#FF x1
-textm 16 122 "[zeta]" #03 bg=#FF x1
-textm 16 134 " Berry.rb" #00 bg=#FF x1
-text 250 134 "7B" #49 bg=#FF defaultx1
-textm 16 146 " apple.rb" #00 bg=#FF x1
-text 250 146 "7B" #49 bg=#FF defaultx1
-fill_rect 299 60 10 163 #FF
+fill_rect 43 22 340 208 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "File Manager" #FF bg=#C5 x1
+textm 49 38 "/home" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+fill_rect 44 49 338 12 #EE
+text 49 51 "Name" #00 bg=#EE defaultx1
+text 323 51 "Size" #00 bg=#EE defaultx1
+textm 49 64 "[..]" #03 bg=#FF x1
+textm 49 76 "[art]" #03 bg=#FF x1
+textm 49 88 "[asterism]" #03 bg=#FF x1
+textm 49 100 "[many]" #03 bg=#FF x1
+textm 49 112 "[projects]" #03 bg=#FF x1
+textm 49 124 "[zeta]" #03 bg=#FF x1
+textm 49 136 " Berry.rb" #00 bg=#FF x1
+text 323 136 "7B" #49 bg=#FF defaultx1
+textm 49 148 " apple.rb" #00 bg=#FF x1
+text 323 148 "7B" #49 bg=#FF defaultx1
+fill_rect 372 62 10 165 #FF
 present
-fill_rect 10 20 300 206 #FF
-fill_round_rect 10 20 300 14 4 #C5
-fill_rect 10 24 300 10 #C5
-draw_round_rect 10 20 300 206 4 #60
-draw_line 10 20 12 20 #01
-draw_line 10 21 10 22 #01
-draw_line 307 20 309 20 #01
-draw_line 309 21 309 22 #01
-draw_line 10 223 10 225 #01
-draw_line 11 225 12 225 #01
-draw_line 309 223 309 225 #01
-draw_line 307 225 308 225 #01
-textm 14 23 "File Manager" #FF bg=#C5 x1
-textm 16 36 "/home/art" #00 bg=#FF x1
-draw_line 11 46 308 46 #60
-fill_circle 303 27 3 #FF
-fill_rect 11 47 298 12 #EE
-text 16 49 "Name" #00 bg=#EE defaultx1
-text 250 49 "Size" #00 bg=#EE defaultx1
-textm 16 62 "[..]" #03 bg=#FF x1
-textm 16 74 "[icons]" #03 bg=#FF x1
-textm 16 86 " a_very_long_name_...ither.sprite.png" #00 bg=#FF x1
-text 250 86 "68KB" #49 bg=#FF defaultx1
-textm 16 98 " hero.png" #00 bg=#FF x1
-text 250 98 "1KB" #49 bg=#FF defaultx1
-textm 16 110 " notes.txt" #00 bg=#FF x1
-text 250 110 "5B" #49 bg=#FF defaultx1
-textm 16 122 " tiles.BMP" #00 bg=#FF x1
-text 250 122 "20B" #49 bg=#FF defaultx1
-textm 16 134 " 絵を描く練習用のとても長...ルその二つ目の控え.png" #00 bg=#FF x1
-text 250 134 "1B" #49 bg=#FF defaultx1
-fill_rect 299 60 10 163 #FF
+fill_rect 43 22 340 208 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "File Manager" #FF bg=#C5 x1
+textm 49 38 "/home/art" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+fill_rect 44 49 338 12 #EE
+text 49 51 "Name" #00 bg=#EE defaultx1
+text 323 51 "Size" #00 bg=#EE defaultx1
+textm 49 64 "[..]" #03 bg=#FF x1
+textm 49 76 "[icons]" #03 bg=#FF x1
+textm 49 88 " a_very_long_name_for...e_either.sprite.png" #00 bg=#FF x1
+text 323 88 "68KB" #49 bg=#FF defaultx1
+textm 49 100 " hero.png" #00 bg=#FF x1
+text 323 100 "1KB" #49 bg=#FF defaultx1
+textm 49 112 " notes.txt" #00 bg=#FF x1
+text 323 112 "5B" #49 bg=#FF defaultx1
+textm 49 124 " tiles.BMP" #00 bg=#FF x1
+text 323 124 "20B" #49 bg=#FF defaultx1
+textm 49 136 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+text 323 136 "1B" #49 bg=#FF defaultx1
+fill_rect 372 62 10 165 #FF
 present
-fill_rect 299 60 10 163 #01
+fill_rect 43 22 340 208 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "File Manager" #FF bg=#C5 x1
+textm 49 38 "/home" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+fill_rect 44 49 338 12 #EE
+text 49 51 "Name" #00 bg=#EE defaultx1
+text 323 51 "Size" #00 bg=#EE defaultx1
+textm 49 64 "[..]" #03 bg=#FF x1
+textm 49 76 "[art]" #03 bg=#FF x1
+textm 49 88 "[asterism]" #03 bg=#FF x1
+textm 49 100 "[many]" #03 bg=#FF x1
+textm 49 112 "[projects]" #03 bg=#FF x1
+textm 49 124 "[zeta]" #03 bg=#FF x1
+textm 49 136 " Berry.rb" #00 bg=#FF x1
+text 323 136 "7B" #49 bg=#FF defaultx1
+textm 49 148 " apple.rb" #00 bg=#FF x1
+text 323 148 "7B" #49 bg=#FF defaultx1
+fill_rect 372 62 10 165 #FF
+present
+fill_rect 43 22 340 208 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "File Manager" #FF bg=#C5 x1
+textm 49 38 "/home/many" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+fill_rect 44 49 338 12 #EE
+text 49 51 "Name" #00 bg=#EE defaultx1
+text 323 51 "Size" #00 bg=#EE defaultx1
+textm 49 64 "[..]" #03 bg=#FF x1
+textm 49 76 " f00.txt" #00 bg=#FF x1
+text 323 76 "0B" #49 bg=#FF defaultx1
+textm 49 88 " f01.txt" #00 bg=#FF x1
+text 323 88 "1B" #49 bg=#FF defaultx1
+textm 49 100 " f02.txt" #00 bg=#FF x1
+text 323 100 "2B" #49 bg=#FF defaultx1
+textm 49 112 " f03.txt" #00 bg=#FF x1
+text 323 112 "3B" #49 bg=#FF defaultx1
+textm 49 124 " f04.txt" #00 bg=#FF x1
+text 323 124 "4B" #49 bg=#FF defaultx1
+textm 49 136 " f05.txt" #00 bg=#FF x1
+text 323 136 "5B" #49 bg=#FF defaultx1
+textm 49 148 " f06.txt" #00 bg=#FF x1
+text 323 148 "6B" #49 bg=#FF defaultx1
+textm 49 160 " f07.txt" #00 bg=#FF x1
+text 323 160 "7B" #49 bg=#FF defaultx1
+textm 49 172 " f08.txt" #00 bg=#FF x1
+text 323 172 "8B" #49 bg=#FF defaultx1
+textm 49 184 " f09.txt" #00 bg=#FF x1
+text 323 184 "9B" #49 bg=#FF defaultx1
+textm 49 196 " f10.txt" #00 bg=#FF x1
+text 323 196 "10B" #49 bg=#FF defaultx1
+textm 49 208 " f11.txt" #00 bg=#FF x1
+text 323 208 "11B" #49 bg=#FF defaultx1
+draw_line 372 227 372 228 #60
+fill_rect 373 62 9 165 #FF
+draw_line 372 62 372 226 #60
+fill_triangle 377 64 374 68 380 68 #60
+fill_triangle 377 224 374 220 380 220 #60
+fill_round_rect 374 72 7 60 3 #60
+present
+== the last row's menu, inside the panel
+fill_rect 43 22 340 208 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "File Manager" #FF bg=#C5 x1
+textm 49 38 "/home/many" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+fill_rect 44 49 338 12 #EE
+text 49 51 "Name" #00 bg=#EE defaultx1
+text 323 51 "Size" #00 bg=#EE defaultx1
+textm 49 64 " f17.txt" #00 bg=#FF x1
+text 323 64 "17B" #49 bg=#FF defaultx1
+textm 49 76 " f18.txt" #00 bg=#FF x1
+text 323 76 "18B" #49 bg=#FF defaultx1
+textm 49 88 " f19.txt" #00 bg=#FF x1
+text 323 88 "19B" #49 bg=#FF defaultx1
+textm 49 100 " f20.txt" #00 bg=#FF x1
+text 323 100 "20B" #49 bg=#FF defaultx1
+textm 49 112 " f21.txt" #00 bg=#FF x1
+text 323 112 "21B" #49 bg=#FF defaultx1
+textm 49 124 " f22.txt" #00 bg=#FF x1
+text 323 124 "22B" #49 bg=#FF defaultx1
+textm 49 136 " f23.txt" #00 bg=#FF x1
+text 323 136 "23B" #49 bg=#FF defaultx1
+textm 49 148 " f24.txt" #00 bg=#FF x1
+text 323 148 "24B" #49 bg=#FF defaultx1
+textm 49 160 " f25.txt" #00 bg=#FF x1
+text 323 160 "25B" #49 bg=#FF defaultx1
+textm 49 172 " f26.txt" #00 bg=#FF x1
+text 323 172 "26B" #49 bg=#FF defaultx1
+textm 49 184 " f27.txt" #00 bg=#FF x1
+text 323 184 "27B" #49 bg=#FF defaultx1
+textm 49 196 " f28.txt" #00 bg=#FF x1
+text 323 196 "28B" #49 bg=#FF defaultx1
+textm 49 208 " f29.txt" #00 bg=#FF x1
+text 323 208 "29B" #49 bg=#FF defaultx1
+draw_line 372 227 372 228 #60
+fill_rect 373 62 9 165 #FF
+draw_line 372 62 372 226 #60
+fill_triangle 377 64 374 68 380 68 #60
+fill_triangle 377 224 374 220 380 220 #60
+fill_round_rect 374 157 7 60 3 #60
+present
+fill_rect 43 22 340 208 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "File Manager" #FF bg=#C5 x1
+textm 49 38 "/home/many" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+fill_rect 44 49 338 12 #EE
+text 49 51 "Name" #00 bg=#EE defaultx1
+text 323 51 "Size" #00 bg=#EE defaultx1
+textm 49 64 " f17.txt" #00 bg=#FF x1
+text 323 64 "17B" #49 bg=#FF defaultx1
+textm 49 76 " f18.txt" #00 bg=#FF x1
+text 323 76 "18B" #49 bg=#FF defaultx1
+textm 49 88 " f19.txt" #00 bg=#FF x1
+text 323 88 "19B" #49 bg=#FF defaultx1
+textm 49 100 " f20.txt" #00 bg=#FF x1
+text 323 100 "20B" #49 bg=#FF defaultx1
+textm 49 112 " f21.txt" #00 bg=#FF x1
+text 323 112 "21B" #49 bg=#FF defaultx1
+textm 49 124 " f22.txt" #00 bg=#FF x1
+text 323 124 "22B" #49 bg=#FF defaultx1
+textm 49 136 " f23.txt" #00 bg=#FF x1
+text 323 136 "23B" #49 bg=#FF defaultx1
+textm 49 148 " f24.txt" #00 bg=#FF x1
+text 323 148 "24B" #49 bg=#FF defaultx1
+textm 49 160 " f25.txt" #00 bg=#FF x1
+text 323 160 "25B" #49 bg=#FF defaultx1
+textm 49 172 " f26.txt" #00 bg=#FF x1
+text 323 172 "26B" #49 bg=#FF defaultx1
+textm 49 184 " f27.txt" #00 bg=#FF x1
+text 323 184 "27B" #49 bg=#FF defaultx1
+textm 49 196 " f28.txt" #00 bg=#FF x1
+text 323 196 "28B" #49 bg=#FF defaultx1
+fill_rect 45 206 336 12 #EE
+textm 49 208 " f29.txt" #FF bg=#EE x1
+text 323 208 "29B" #FF bg=#EE defaultx1
+draw_line 372 227 372 228 #60
+fill_rect 373 62 9 165 #FF
+draw_line 372 62 372 226 #60
+fill_triangle 377 64 374 68 380 68 #60
+fill_triangle 377 224 374 220 380 220 #60
+fill_round_rect 374 157 7 60 3 #60
+present
+fill_rect 43 22 340 208 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "File Manager" #FF bg=#C5 x1
+textm 49 38 "/home/many" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+fill_rect 44 49 338 12 #EE
+text 49 51 "Name" #00 bg=#EE defaultx1
+text 323 51 "Size" #00 bg=#EE defaultx1
+textm 49 64 " f17.txt" #00 bg=#FF x1
+text 323 64 "17B" #49 bg=#FF defaultx1
+textm 49 76 " f18.txt" #00 bg=#FF x1
+text 323 76 "18B" #49 bg=#FF defaultx1
+textm 49 88 " f19.txt" #00 bg=#FF x1
+text 323 88 "19B" #49 bg=#FF defaultx1
+textm 49 100 " f20.txt" #00 bg=#FF x1
+text 323 100 "20B" #49 bg=#FF defaultx1
+textm 49 112 " f21.txt" #00 bg=#FF x1
+text 323 112 "21B" #49 bg=#FF defaultx1
+textm 49 124 " f22.txt" #00 bg=#FF x1
+text 323 124 "22B" #49 bg=#FF defaultx1
+textm 49 136 " f23.txt" #00 bg=#FF x1
+text 323 136 "23B" #49 bg=#FF defaultx1
+textm 49 148 " f24.txt" #00 bg=#FF x1
+text 323 148 "24B" #49 bg=#FF defaultx1
+textm 49 160 " f25.txt" #00 bg=#FF x1
+text 323 160 "25B" #49 bg=#FF defaultx1
+textm 49 172 " f26.txt" #00 bg=#FF x1
+text 323 172 "26B" #49 bg=#FF defaultx1
+textm 49 184 " f27.txt" #00 bg=#FF x1
+text 323 184 "27B" #49 bg=#FF defaultx1
+textm 49 196 " f28.txt" #00 bg=#FF x1
+text 323 196 "28B" #49 bg=#FF defaultx1
+fill_rect 45 206 336 12 #EE
+textm 49 208 " f29.txt" #FF bg=#EE x1
+text 323 208 "29B" #FF bg=#EE defaultx1
+draw_line 372 227 372 228 #60
+fill_rect 156 186 90 44 #FF
+draw_rect 156 186 90 44 #60
+text 162 190 "Edit" #00 bg=#FF defaultx1
+text 236 190 "E" #49 bg=#FF defaultx1
+text 162 204 "Copy" #00 bg=#FF defaultx1
+text 236 204 "C" #49 bg=#FF defaultx1
+text 162 218 "Delete" #00 bg=#FF defaultx1
+text 224 218 "Del" #49 bg=#FF defaultx1
+fill_rect 373 62 9 165 #FF
+draw_line 372 62 372 226 #60
+fill_triangle 377 64 374 68 380 68 #60
+fill_triangle 377 224 374 220 380 220 #60
+fill_round_rect 374 157 7 60 3 #60
+present
+fill_rect 372 62 10 165 #01
 present

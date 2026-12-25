@@ -36,358 +36,168 @@ textm 5 24 "Save" #FF bg=#C5 x1
 textm 7 37 "/home/art" #00 bg=#FF x1
 draw_line 2 47 319 47 #60
 textm 5 149 "Name:" #00 bg=#FF x1
-textm 7 51 "[..]" #03 bg=#FF x1
-textm 7 63 "[icons]" #03 bg=#FF x1
-textm 7 75 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
-textm 282 75 "68KB" #49 bg=#FF x1
-textm 7 87 " hero.png" #00 bg=#FF x1
-textm 288 87 "1KB" #49 bg=#FF x1
-textm 7 99 " notes.txt" #00 bg=#FF x1
-textm 294 99 "5B" #49 bg=#FF x1
-textm 7 111 " tiles.BMP" #00 bg=#FF x1
-textm 288 111 "20B" #49 bg=#FF x1
-textm 7 123 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
-textm 294 123 "1B" #49 bg=#FF x1
-fill_rect 310 49 10 98 #FF
-fill_rect 41 148 274 10 #FF
-draw_rect 41 148 274 10 #EE
-draw_line 43 149 43 156 #00
-fill_rect 223 163 44 2 #FF
-fill_rect 223 173 44 2 #FF
-fill_round_rect 223 163 44 12 2 #C5
-draw_round_rect 223 163 44 12 2 #60
-textm 233 165 "Save" #FF x1
-fill_rect 271 163 44 2 #FF
-fill_rect 271 173 44 2 #FF
-fill_round_rect 271 163 44 12 2 #60
-draw_round_rect 271 163 44 12 2 #60
-textm 275 165 "Cancel" #FF x1
-present
-== key "h"
-clear #01
-fill_rect 1 11 320 10 #C5
-textm 3 12 "Family mruby" #FF bg=#C5 x1
-draw_wallclock 236 12 255 197
-fill_rect 222 11 10 10 #FF
-textm 223 12 "A" #C5 bg=#FF x1
-fill_rect 1 21 320 160 #FF
-draw_rect 1 21 320 160 #60
-fill_rect 2 22 318 13 #C5
-textm 5 24 "Save" #FF bg=#C5 x1
-textm 7 37 "/home/art" #00 bg=#FF x1
-draw_line 2 47 319 47 #60
-textm 5 149 "Name:" #00 bg=#FF x1
-textm 7 51 "[..]" #03 bg=#FF x1
-textm 7 63 "[icons]" #03 bg=#FF x1
-textm 7 75 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
-textm 282 75 "68KB" #49 bg=#FF x1
-textm 7 87 " hero.png" #00 bg=#FF x1
-textm 288 87 "1KB" #49 bg=#FF x1
-textm 7 99 " notes.txt" #00 bg=#FF x1
-textm 294 99 "5B" #49 bg=#FF x1
-textm 7 111 " tiles.BMP" #00 bg=#FF x1
-textm 288 111 "20B" #49 bg=#FF x1
-textm 7 123 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
-textm 294 123 "1B" #49 bg=#FF x1
-fill_rect 310 49 10 98 #FF
-fill_rect 41 148 274 10 #FF
-draw_rect 41 148 274 10 #EE
-textm 43 149 "h" #00 x1
-draw_line 49 149 49 156 #00
-fill_rect 223 163 44 2 #FF
-fill_rect 223 173 44 2 #FF
-fill_round_rect 223 163 44 12 2 #C5
-draw_round_rect 223 163 44 12 2 #60
-textm 233 165 "Save" #FF x1
-fill_rect 271 163 44 2 #FF
-fill_rect 271 173 44 2 #FF
-fill_round_rect 271 163 44 12 2 #60
-draw_round_rect 271 163 44 12 2 #60
-textm 275 165 "Cancel" #FF x1
-present
-== key "e"
-clear #01
-fill_rect 1 11 320 10 #C5
-textm 3 12 "Family mruby" #FF bg=#C5 x1
-draw_wallclock 236 12 255 197
-fill_rect 222 11 10 10 #FF
-textm 223 12 "A" #C5 bg=#FF x1
-fill_rect 1 21 320 160 #FF
-draw_rect 1 21 320 160 #60
-fill_rect 2 22 318 13 #C5
-textm 5 24 "Save" #FF bg=#C5 x1
-textm 7 37 "/home/art" #00 bg=#FF x1
-draw_line 2 47 319 47 #60
-textm 5 149 "Name:" #00 bg=#FF x1
-textm 7 51 "[..]" #03 bg=#FF x1
-textm 7 63 "[icons]" #03 bg=#FF x1
-textm 7 75 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
-textm 282 75 "68KB" #49 bg=#FF x1
-textm 7 87 " hero.png" #00 bg=#FF x1
-textm 288 87 "1KB" #49 bg=#FF x1
-textm 7 99 " notes.txt" #00 bg=#FF x1
-textm 294 99 "5B" #49 bg=#FF x1
-textm 7 111 " tiles.BMP" #00 bg=#FF x1
-textm 288 111 "20B" #49 bg=#FF x1
-textm 7 123 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
-textm 294 123 "1B" #49 bg=#FF x1
-fill_rect 310 49 10 98 #FF
-fill_rect 41 148 274 10 #FF
-draw_rect 41 148 274 10 #EE
-textm 43 149 "he" #00 x1
-draw_line 55 149 55 156 #00
-fill_rect 223 163 44 2 #FF
-fill_rect 223 173 44 2 #FF
-fill_round_rect 223 163 44 12 2 #C5
-draw_round_rect 223 163 44 12 2 #60
-textm 233 165 "Save" #FF x1
-fill_rect 271 163 44 2 #FF
-fill_rect 271 173 44 2 #FF
-fill_round_rect 271 163 44 12 2 #60
-draw_round_rect 271 163 44 12 2 #60
-textm 275 165 "Cancel" #FF x1
-present
-== key "r"
-clear #01
-fill_rect 1 11 320 10 #C5
-textm 3 12 "Family mruby" #FF bg=#C5 x1
-draw_wallclock 236 12 255 197
-fill_rect 222 11 10 10 #FF
-textm 223 12 "A" #C5 bg=#FF x1
-fill_rect 1 21 320 160 #FF
-draw_rect 1 21 320 160 #60
-fill_rect 2 22 318 13 #C5
-textm 5 24 "Save" #FF bg=#C5 x1
-textm 7 37 "/home/art" #00 bg=#FF x1
-draw_line 2 47 319 47 #60
-textm 5 149 "Name:" #00 bg=#FF x1
-textm 7 51 "[..]" #03 bg=#FF x1
-textm 7 63 "[icons]" #03 bg=#FF x1
-textm 7 75 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
-textm 282 75 "68KB" #49 bg=#FF x1
-textm 7 87 " hero.png" #00 bg=#FF x1
-textm 288 87 "1KB" #49 bg=#FF x1
-textm 7 99 " notes.txt" #00 bg=#FF x1
-textm 294 99 "5B" #49 bg=#FF x1
-textm 7 111 " tiles.BMP" #00 bg=#FF x1
-textm 288 111 "20B" #49 bg=#FF x1
-textm 7 123 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
-textm 294 123 "1B" #49 bg=#FF x1
-fill_rect 310 49 10 98 #FF
-fill_rect 41 148 274 10 #FF
-draw_rect 41 148 274 10 #EE
-textm 43 149 "her" #00 x1
-draw_line 61 149 61 156 #00
-fill_rect 223 163 44 2 #FF
-fill_rect 223 173 44 2 #FF
-fill_round_rect 223 163 44 12 2 #C5
-draw_round_rect 223 163 44 12 2 #60
-textm 233 165 "Save" #FF x1
-fill_rect 271 163 44 2 #FF
-fill_rect 271 173 44 2 #FF
-fill_round_rect 271 163 44 12 2 #60
-draw_round_rect 271 163 44 12 2 #60
-textm 275 165 "Cancel" #FF x1
-present
-== key "o"
-clear #01
-fill_rect 1 11 320 10 #C5
-textm 3 12 "Family mruby" #FF bg=#C5 x1
-draw_wallclock 236 12 255 197
-fill_rect 222 11 10 10 #FF
-textm 223 12 "A" #C5 bg=#FF x1
-fill_rect 1 21 320 160 #FF
-draw_rect 1 21 320 160 #60
-fill_rect 2 22 318 13 #C5
-textm 5 24 "Save" #FF bg=#C5 x1
-textm 7 37 "/home/art" #00 bg=#FF x1
-draw_line 2 47 319 47 #60
-textm 5 149 "Name:" #00 bg=#FF x1
-textm 7 51 "[..]" #03 bg=#FF x1
-textm 7 63 "[icons]" #03 bg=#FF x1
-textm 7 75 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
-textm 282 75 "68KB" #49 bg=#FF x1
-textm 7 87 " hero.png" #00 bg=#FF x1
-textm 288 87 "1KB" #49 bg=#FF x1
-textm 7 99 " notes.txt" #00 bg=#FF x1
-textm 294 99 "5B" #49 bg=#FF x1
-textm 7 111 " tiles.BMP" #00 bg=#FF x1
-textm 288 111 "20B" #49 bg=#FF x1
-textm 7 123 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
-textm 294 123 "1B" #49 bg=#FF x1
-fill_rect 310 49 10 98 #FF
-fill_rect 41 148 274 10 #FF
-draw_rect 41 148 274 10 #EE
-textm 43 149 "hero" #00 x1
-draw_line 67 149 67 156 #00
-fill_rect 223 163 44 2 #FF
-fill_rect 223 173 44 2 #FF
-fill_round_rect 223 163 44 12 2 #C5
-draw_round_rect 223 163 44 12 2 #60
-textm 233 165 "Save" #FF x1
-fill_rect 271 163 44 2 #FF
-fill_rect 271 173 44 2 #FF
-fill_round_rect 271 163 44 12 2 #60
-draw_round_rect 271 163 44 12 2 #60
-textm 275 165 "Cancel" #FF x1
-present
-== key "."
-clear #01
-fill_rect 1 11 320 10 #C5
-textm 3 12 "Family mruby" #FF bg=#C5 x1
-draw_wallclock 236 12 255 197
-fill_rect 222 11 10 10 #FF
-textm 223 12 "A" #C5 bg=#FF x1
-fill_rect 1 21 320 160 #FF
-draw_rect 1 21 320 160 #60
-fill_rect 2 22 318 13 #C5
-textm 5 24 "Save" #FF bg=#C5 x1
-textm 7 37 "/home/art" #00 bg=#FF x1
-draw_line 2 47 319 47 #60
-textm 5 149 "Name:" #00 bg=#FF x1
-textm 7 51 "[..]" #03 bg=#FF x1
-textm 7 63 "[icons]" #03 bg=#FF x1
-textm 7 75 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
-textm 282 75 "68KB" #49 bg=#FF x1
-textm 7 87 " hero.png" #00 bg=#FF x1
-textm 288 87 "1KB" #49 bg=#FF x1
-textm 7 99 " notes.txt" #00 bg=#FF x1
-textm 294 99 "5B" #49 bg=#FF x1
-textm 7 111 " tiles.BMP" #00 bg=#FF x1
-textm 288 111 "20B" #49 bg=#FF x1
-textm 7 123 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
-textm 294 123 "1B" #49 bg=#FF x1
-fill_rect 310 49 10 98 #FF
-fill_rect 41 148 274 10 #FF
-draw_rect 41 148 274 10 #EE
-textm 43 149 "hero." #00 x1
-draw_line 73 149 73 156 #00
-fill_rect 223 163 44 2 #FF
-fill_rect 223 173 44 2 #FF
-fill_round_rect 223 163 44 12 2 #C5
-draw_round_rect 223 163 44 12 2 #60
-textm 233 165 "Save" #FF x1
-fill_rect 271 163 44 2 #FF
-fill_rect 271 173 44 2 #FF
-fill_round_rect 271 163 44 12 2 #60
-draw_round_rect 271 163 44 12 2 #60
-textm 275 165 "Cancel" #FF x1
-present
-== key "p"
-clear #01
-fill_rect 1 11 320 10 #C5
-textm 3 12 "Family mruby" #FF bg=#C5 x1
-draw_wallclock 236 12 255 197
-fill_rect 222 11 10 10 #FF
-textm 223 12 "A" #C5 bg=#FF x1
-fill_rect 1 21 320 160 #FF
-draw_rect 1 21 320 160 #60
-fill_rect 2 22 318 13 #C5
-textm 5 24 "Save" #FF bg=#C5 x1
-textm 7 37 "/home/art" #00 bg=#FF x1
-draw_line 2 47 319 47 #60
-textm 5 149 "Name:" #00 bg=#FF x1
-textm 7 51 "[..]" #03 bg=#FF x1
-textm 7 63 "[icons]" #03 bg=#FF x1
-textm 7 75 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
-textm 282 75 "68KB" #49 bg=#FF x1
-textm 7 87 " hero.png" #00 bg=#FF x1
-textm 288 87 "1KB" #49 bg=#FF x1
-textm 7 99 " notes.txt" #00 bg=#FF x1
-textm 294 99 "5B" #49 bg=#FF x1
-textm 7 111 " tiles.BMP" #00 bg=#FF x1
-textm 288 111 "20B" #49 bg=#FF x1
-textm 7 123 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
-textm 294 123 "1B" #49 bg=#FF x1
-fill_rect 310 49 10 98 #FF
-fill_rect 41 148 274 10 #FF
-draw_rect 41 148 274 10 #EE
-textm 43 149 "hero.p" #00 x1
-draw_line 79 149 79 156 #00
-fill_rect 223 163 44 2 #FF
-fill_rect 223 173 44 2 #FF
-fill_round_rect 223 163 44 12 2 #C5
-draw_round_rect 223 163 44 12 2 #60
-textm 233 165 "Save" #FF x1
-fill_rect 271 163 44 2 #FF
-fill_rect 271 173 44 2 #FF
-fill_round_rect 271 163 44 12 2 #60
-draw_round_rect 271 163 44 12 2 #60
-textm 275 165 "Cancel" #FF x1
-present
-== key "n"
-clear #01
-fill_rect 1 11 320 10 #C5
-textm 3 12 "Family mruby" #FF bg=#C5 x1
-draw_wallclock 236 12 255 197
-fill_rect 222 11 10 10 #FF
-textm 223 12 "A" #C5 bg=#FF x1
-fill_rect 1 21 320 160 #FF
-draw_rect 1 21 320 160 #60
-fill_rect 2 22 318 13 #C5
-textm 5 24 "Save" #FF bg=#C5 x1
-textm 7 37 "/home/art" #00 bg=#FF x1
-draw_line 2 47 319 47 #60
-textm 5 149 "Name:" #00 bg=#FF x1
-textm 7 51 "[..]" #03 bg=#FF x1
-textm 7 63 "[icons]" #03 bg=#FF x1
-textm 7 75 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
-textm 282 75 "68KB" #49 bg=#FF x1
-textm 7 87 " hero.png" #00 bg=#FF x1
-textm 288 87 "1KB" #49 bg=#FF x1
-textm 7 99 " notes.txt" #00 bg=#FF x1
-textm 294 99 "5B" #49 bg=#FF x1
-textm 7 111 " tiles.BMP" #00 bg=#FF x1
-textm 288 111 "20B" #49 bg=#FF x1
-textm 7 123 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
-textm 294 123 "1B" #49 bg=#FF x1
-fill_rect 310 49 10 98 #FF
-fill_rect 41 148 274 10 #FF
-draw_rect 41 148 274 10 #EE
-textm 43 149 "hero.pn" #00 x1
-draw_line 85 149 85 156 #00
-fill_rect 223 163 44 2 #FF
-fill_rect 223 173 44 2 #FF
-fill_round_rect 223 163 44 12 2 #C5
-draw_round_rect 223 163 44 12 2 #60
-textm 233 165 "Save" #FF x1
-fill_rect 271 163 44 2 #FF
-fill_rect 271 173 44 2 #FF
-fill_round_rect 271 163 44 12 2 #60
-draw_round_rect 271 163 44 12 2 #60
-textm 275 165 "Cancel" #FF x1
-present
-== key "g"
-clear #01
-fill_rect 1 11 320 10 #C5
-textm 3 12 "Family mruby" #FF bg=#C5 x1
-draw_wallclock 236 12 255 197
-fill_rect 222 11 10 10 #FF
-textm 223 12 "A" #C5 bg=#FF x1
-fill_rect 1 21 320 160 #FF
-draw_rect 1 21 320 160 #60
-fill_rect 2 22 318 13 #C5
-textm 5 24 "Save" #FF bg=#C5 x1
-textm 7 37 "/home/art" #00 bg=#FF x1
-draw_line 2 47 319 47 #60
-textm 5 149 "Name:" #00 bg=#FF x1
-textm 7 51 "[..]" #03 bg=#FF x1
-textm 7 63 "[icons]" #03 bg=#FF x1
-textm 7 75 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
-textm 282 75 "68KB" #49 bg=#FF x1
-textm 7 87 " hero.png" #00 bg=#FF x1
-textm 288 87 "1KB" #49 bg=#FF x1
-textm 7 99 " notes.txt" #00 bg=#FF x1
-textm 294 99 "5B" #49 bg=#FF x1
-textm 7 111 " tiles.BMP" #00 bg=#FF x1
-textm 288 111 "20B" #49 bg=#FF x1
-textm 7 123 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
-textm 294 123 "1B" #49 bg=#FF x1
-fill_rect 310 49 10 98 #FF
+textm 7 64 "[..]" #03 bg=#FF x1
+textm 7 76 "[icons]" #03 bg=#FF x1
+textm 7 88 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
+textm 282 88 "68KB" #49 bg=#FF x1
+textm 7 100 " hero.png" #00 bg=#FF x1
+textm 288 100 "1KB" #49 bg=#FF x1
+textm 7 112 " notes.txt" #00 bg=#FF x1
+textm 294 112 "5B" #49 bg=#FF x1
+textm 7 124 " tiles.BMP" #00 bg=#FF x1
+textm 288 124 "20B" #49 bg=#FF x1
+textm 7 136 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
+textm 294 136 "1B" #49 bg=#FF x1
+fill_rect 310 62 10 85 #FF
 fill_rect 41 148 274 10 #FF
 draw_rect 41 148 274 10 #EE
 textm 43 149 "hero.png" #00 x1
 draw_line 91 149 91 156 #00
+fill_rect 7 49 34 2 #FF
+fill_rect 7 59 34 2 #FF
+fill_round_rect 7 49 34 12 2 #60
+draw_round_rect 7 49 34 12 2 #60
+textm 18 51 "Up" #FF x1
+fill_rect 44 49 34 2 #FF
+fill_rect 44 59 34 2 #FF
+fill_round_rect 44 49 34 12 2 #60
+draw_round_rect 44 49 34 12 2 #60
+textm 49 51 "Home" #FF x1
+fill_rect 81 49 34 2 #FF
+fill_rect 81 59 34 2 #FF
+fill_round_rect 81 49 34 12 2 #60
+draw_round_rect 81 49 34 12 2 #60
+textm 89 51 "App" #FF x1
+fill_rect 7 163 60 2 #FF
+fill_rect 7 173 60 2 #FF
+fill_round_rect 7 163 60 12 2 #60
+draw_round_rect 7 163 60 12 2 #60
+textm 16 165 "New dir" #FF x1
+fill_rect 223 163 44 2 #FF
+fill_rect 223 173 44 2 #FF
+fill_round_rect 223 163 44 12 2 #C5
+draw_round_rect 223 163 44 12 2 #60
+textm 233 165 "Save" #FF x1
+fill_rect 271 163 44 2 #FF
+fill_rect 271 173 44 2 #FF
+fill_round_rect 271 163 44 12 2 #60
+draw_round_rect 271 163 44 12 2 #60
+textm 275 165 "Cancel" #FF x1
+present
+== key tab
+clear #01
+fill_rect 1 11 320 10 #C5
+textm 3 12 "Family mruby" #FF bg=#C5 x1
+draw_wallclock 236 12 255 197
+fill_rect 222 11 10 10 #FF
+textm 223 12 "A" #C5 bg=#FF x1
+fill_rect 1 21 320 160 #FF
+draw_rect 1 21 320 160 #60
+fill_rect 2 22 318 13 #C5
+textm 5 24 "Save" #FF bg=#C5 x1
+textm 7 37 "/home/art" #00 bg=#FF x1
+draw_line 2 47 319 47 #60
+textm 5 149 "Name:" #00 bg=#FF x1
+draw_rect 6 48 36 14 #E0
+textm 7 64 "[..]" #03 bg=#FF x1
+textm 7 76 "[icons]" #03 bg=#FF x1
+textm 7 88 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
+textm 282 88 "68KB" #49 bg=#FF x1
+textm 7 100 " hero.png" #00 bg=#FF x1
+textm 288 100 "1KB" #49 bg=#FF x1
+textm 7 112 " notes.txt" #00 bg=#FF x1
+textm 294 112 "5B" #49 bg=#FF x1
+textm 7 124 " tiles.BMP" #00 bg=#FF x1
+textm 288 124 "20B" #49 bg=#FF x1
+textm 7 136 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
+textm 294 136 "1B" #49 bg=#FF x1
+fill_rect 310 62 10 85 #FF
+fill_rect 41 148 274 10 #FF
+draw_rect 41 148 274 10 #EE
+textm 43 149 "hero.png" #00 x1
+draw_line 91 149 91 156 #00
+fill_rect 7 49 34 2 #FF
+fill_rect 7 59 34 2 #FF
+fill_round_rect 7 49 34 12 2 #60
+draw_round_rect 7 49 34 12 2 #60
+textm 18 51 "Up" #FF x1
+fill_rect 44 49 34 2 #FF
+fill_rect 44 59 34 2 #FF
+fill_round_rect 44 49 34 12 2 #60
+draw_round_rect 44 49 34 12 2 #60
+textm 49 51 "Home" #FF x1
+fill_rect 81 49 34 2 #FF
+fill_rect 81 59 34 2 #FF
+fill_round_rect 81 49 34 12 2 #60
+draw_round_rect 81 49 34 12 2 #60
+textm 89 51 "App" #FF x1
+fill_rect 7 163 60 2 #FF
+fill_rect 7 173 60 2 #FF
+fill_round_rect 7 163 60 12 2 #60
+draw_round_rect 7 163 60 12 2 #60
+textm 16 165 "New dir" #FF x1
+fill_rect 223 163 44 2 #FF
+fill_rect 223 173 44 2 #FF
+fill_round_rect 223 163 44 12 2 #C5
+draw_round_rect 223 163 44 12 2 #60
+textm 233 165 "Save" #FF x1
+fill_rect 271 163 44 2 #FF
+fill_rect 271 173 44 2 #FF
+fill_round_rect 271 163 44 12 2 #60
+draw_round_rect 271 163 44 12 2 #60
+textm 275 165 "Cancel" #FF x1
+present
+== key esc
+clear #01
+fill_rect 1 11 320 10 #C5
+textm 3 12 "Family mruby" #FF bg=#C5 x1
+draw_wallclock 236 12 255 197
+fill_rect 222 11 10 10 #FF
+textm 223 12 "A" #C5 bg=#FF x1
+fill_rect 1 21 320 160 #FF
+draw_rect 1 21 320 160 #60
+fill_rect 2 22 318 13 #C5
+textm 5 24 "Save" #FF bg=#C5 x1
+textm 7 37 "/home/art" #00 bg=#FF x1
+draw_line 2 47 319 47 #60
+textm 5 149 "Name:" #00 bg=#FF x1
+textm 7 64 "[..]" #03 bg=#FF x1
+textm 7 76 "[icons]" #03 bg=#FF x1
+textm 7 88 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
+textm 282 88 "68KB" #49 bg=#FF x1
+textm 7 100 " hero.png" #00 bg=#FF x1
+textm 288 100 "1KB" #49 bg=#FF x1
+textm 7 112 " notes.txt" #00 bg=#FF x1
+textm 294 112 "5B" #49 bg=#FF x1
+textm 7 124 " tiles.BMP" #00 bg=#FF x1
+textm 288 124 "20B" #49 bg=#FF x1
+textm 7 136 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
+textm 294 136 "1B" #49 bg=#FF x1
+fill_rect 310 62 10 85 #FF
+fill_rect 41 148 274 10 #FF
+draw_rect 41 148 274 10 #EE
+textm 43 149 "hero.png" #00 x1
+draw_line 91 149 91 156 #00
+fill_rect 7 49 34 2 #FF
+fill_rect 7 59 34 2 #FF
+fill_round_rect 7 49 34 12 2 #60
+draw_round_rect 7 49 34 12 2 #60
+textm 18 51 "Up" #FF x1
+fill_rect 44 49 34 2 #FF
+fill_rect 44 59 34 2 #FF
+fill_round_rect 44 49 34 12 2 #60
+draw_round_rect 44 49 34 12 2 #60
+textm 49 51 "Home" #FF x1
+fill_rect 81 49 34 2 #FF
+fill_rect 81 59 34 2 #FF
+fill_round_rect 81 49 34 12 2 #60
+draw_round_rect 81 49 34 12 2 #60
+textm 89 51 "App" #FF x1
+fill_rect 7 163 60 2 #FF
+fill_rect 7 173 60 2 #FF
+fill_round_rect 7 163 60 12 2 #60
+draw_round_rect 7 163 60 12 2 #60
+textm 16 165 "New dir" #FF x1
 fill_rect 223 163 44 2 #FF
 fill_rect 223 173 44 2 #FF
 fill_round_rect 223 163 44 12 2 #C5
@@ -401,6 +211,7 @@ textm 275 165 "Cancel" #FF x1
 present
 == key enter
 fill_rect 41 148 274 10 #FF
+fill_rect 7 163 60 12 #FF
 fill_rect 223 163 44 12 #FF
 fill_rect 271 163 44 12 #FF
 present
@@ -416,23 +227,38 @@ fill_rect 2 22 318 13 #C5
 textm 5 24 "Save" #FF bg=#C5 x1
 textm 7 37 "/home/art" #00 bg=#FF x1
 draw_line 2 47 319 47 #60
-textm 7 51 "[..]" #03 bg=#FF x1
-textm 7 63 "[icons]" #03 bg=#FF x1
-textm 7 75 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
-textm 282 75 "68KB" #49 bg=#FF x1
-textm 7 87 " hero.png" #00 bg=#FF x1
-textm 288 87 "1KB" #49 bg=#FF x1
-textm 7 99 " notes.txt" #00 bg=#FF x1
-textm 294 99 "5B" #49 bg=#FF x1
-textm 7 111 " tiles.BMP" #00 bg=#FF x1
-textm 288 111 "20B" #49 bg=#FF x1
-textm 7 123 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
-textm 294 123 "1B" #49 bg=#FF x1
+textm 7 64 "[..]" #03 bg=#FF x1
+textm 7 76 "[icons]" #03 bg=#FF x1
+textm 7 88 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
+textm 282 88 "68KB" #49 bg=#FF x1
+textm 7 100 " hero.png" #00 bg=#FF x1
+textm 288 100 "1KB" #49 bg=#FF x1
+textm 7 112 " notes.txt" #00 bg=#FF x1
+textm 294 112 "5B" #49 bg=#FF x1
+textm 7 124 " tiles.BMP" #00 bg=#FF x1
+textm 288 124 "20B" #49 bg=#FF x1
+textm 7 136 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
+textm 294 136 "1B" #49 bg=#FF x1
 fill_rect 9 151 304 26 #FF
 draw_rect 9 151 304 26 #60
 textm 15 154 "Overwrite hero.png?" #00 bg=#FF x1
 textm 15 165 "Enter:yes  Esc:no" #60 bg=#FF x1
-fill_rect 310 49 10 98 #FF
+fill_rect 310 62 10 85 #FF
+fill_rect 7 49 34 2 #FF
+fill_rect 7 59 34 2 #FF
+fill_round_rect 7 49 34 12 2 #60
+draw_round_rect 7 49 34 12 2 #60
+textm 18 51 "Up" #FF x1
+fill_rect 44 49 34 2 #FF
+fill_rect 44 59 34 2 #FF
+fill_round_rect 44 49 34 12 2 #60
+draw_round_rect 44 49 34 12 2 #60
+textm 49 51 "Home" #FF x1
+fill_rect 81 49 34 2 #FF
+fill_rect 81 59 34 2 #FF
+fill_round_rect 81 49 34 12 2 #60
+draw_round_rect 81 49 34 12 2 #60
+textm 89 51 "App" #FF x1
 present
 == key down
 == key esc
@@ -449,23 +275,43 @@ textm 5 24 "Save" #FF bg=#C5 x1
 textm 7 37 "/home/art" #00 bg=#FF x1
 draw_line 2 47 319 47 #60
 textm 5 149 "Name:" #00 bg=#FF x1
-textm 7 51 "[..]" #03 bg=#FF x1
-textm 7 63 "[icons]" #03 bg=#FF x1
-textm 7 75 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
-textm 282 75 "68KB" #49 bg=#FF x1
-textm 7 87 " hero.png" #00 bg=#FF x1
-textm 288 87 "1KB" #49 bg=#FF x1
-textm 7 99 " notes.txt" #00 bg=#FF x1
-textm 294 99 "5B" #49 bg=#FF x1
-textm 7 111 " tiles.BMP" #00 bg=#FF x1
-textm 288 111 "20B" #49 bg=#FF x1
-textm 7 123 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
-textm 294 123 "1B" #49 bg=#FF x1
-fill_rect 310 49 10 98 #FF
+textm 7 64 "[..]" #03 bg=#FF x1
+textm 7 76 "[icons]" #03 bg=#FF x1
+textm 7 88 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
+textm 282 88 "68KB" #49 bg=#FF x1
+textm 7 100 " hero.png" #00 bg=#FF x1
+textm 288 100 "1KB" #49 bg=#FF x1
+textm 7 112 " notes.txt" #00 bg=#FF x1
+textm 294 112 "5B" #49 bg=#FF x1
+textm 7 124 " tiles.BMP" #00 bg=#FF x1
+textm 288 124 "20B" #49 bg=#FF x1
+textm 7 136 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
+textm 294 136 "1B" #49 bg=#FF x1
+fill_rect 310 62 10 85 #FF
 fill_rect 41 148 274 10 #FF
 draw_rect 41 148 274 10 #EE
 textm 43 149 "hero.png" #00 x1
 draw_line 91 149 91 156 #00
+fill_rect 7 49 34 2 #FF
+fill_rect 7 59 34 2 #FF
+fill_round_rect 7 49 34 12 2 #60
+draw_round_rect 7 49 34 12 2 #60
+textm 18 51 "Up" #FF x1
+fill_rect 44 49 34 2 #FF
+fill_rect 44 59 34 2 #FF
+fill_round_rect 44 49 34 12 2 #60
+draw_round_rect 44 49 34 12 2 #60
+textm 49 51 "Home" #FF x1
+fill_rect 81 49 34 2 #FF
+fill_rect 81 59 34 2 #FF
+fill_round_rect 81 49 34 12 2 #60
+draw_round_rect 81 49 34 12 2 #60
+textm 89 51 "App" #FF x1
+fill_rect 7 163 60 2 #FF
+fill_rect 7 173 60 2 #FF
+fill_round_rect 7 163 60 12 2 #60
+draw_round_rect 7 163 60 12 2 #60
+textm 16 165 "New dir" #FF x1
 fill_rect 223 163 44 2 #FF
 fill_rect 223 173 44 2 #FF
 fill_round_rect 223 163 44 12 2 #C5
@@ -479,6 +325,7 @@ textm 275 165 "Cancel" #FF x1
 present
 == key enter
 fill_rect 41 148 274 10 #FF
+fill_rect 7 163 60 12 #FF
 fill_rect 223 163 44 12 #FF
 fill_rect 271 163 44 12 #FF
 present
@@ -494,26 +341,44 @@ fill_rect 2 22 318 13 #C5
 textm 5 24 "Save" #FF bg=#C5 x1
 textm 7 37 "/home/art" #00 bg=#FF x1
 draw_line 2 47 319 47 #60
-textm 7 51 "[..]" #03 bg=#FF x1
-textm 7 63 "[icons]" #03 bg=#FF x1
-textm 7 75 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
-textm 282 75 "68KB" #49 bg=#FF x1
-textm 7 87 " hero.png" #00 bg=#FF x1
-textm 288 87 "1KB" #49 bg=#FF x1
-textm 7 99 " notes.txt" #00 bg=#FF x1
-textm 294 99 "5B" #49 bg=#FF x1
-textm 7 111 " tiles.BMP" #00 bg=#FF x1
-textm 288 111 "20B" #49 bg=#FF x1
-textm 7 123 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
-textm 294 123 "1B" #49 bg=#FF x1
+textm 7 64 "[..]" #03 bg=#FF x1
+textm 7 76 "[icons]" #03 bg=#FF x1
+textm 7 88 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
+textm 282 88 "68KB" #49 bg=#FF x1
+textm 7 100 " hero.png" #00 bg=#FF x1
+textm 288 100 "1KB" #49 bg=#FF x1
+textm 7 112 " notes.txt" #00 bg=#FF x1
+textm 294 112 "5B" #49 bg=#FF x1
+textm 7 124 " tiles.BMP" #00 bg=#FF x1
+textm 288 124 "20B" #49 bg=#FF x1
+textm 7 136 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
+textm 294 136 "1B" #49 bg=#FF x1
 fill_rect 9 151 304 26 #FF
 draw_rect 9 151 304 26 #60
 textm 15 154 "Overwrite hero.png?" #00 bg=#FF x1
 textm 15 165 "Enter:yes  Esc:no" #60 bg=#FF x1
-fill_rect 310 49 10 98 #FF
+fill_rect 310 62 10 85 #FF
+fill_rect 7 49 34 2 #FF
+fill_rect 7 59 34 2 #FF
+fill_round_rect 7 49 34 12 2 #60
+draw_round_rect 7 49 34 12 2 #60
+textm 18 51 "Up" #FF x1
+fill_rect 44 49 34 2 #FF
+fill_rect 44 59 34 2 #FF
+fill_round_rect 44 49 34 12 2 #60
+draw_round_rect 44 49 34 12 2 #60
+textm 49 51 "Home" #FF x1
+fill_rect 81 49 34 2 #FF
+fill_rect 81 59 34 2 #FF
+fill_round_rect 81 49 34 12 2 #60
+draw_round_rect 81 49 34 12 2 #60
+textm 89 51 "App" #FF x1
 present
 == key enter
-fill_rect 310 49 10 98 #01
+fill_rect 310 62 10 85 #01
+fill_rect 7 49 34 12 #01
+fill_rect 44 49 34 12 #01
+fill_rect 81 49 34 12 #01
 present
 composite_regions [0,0,0,0,320,170,0]
 clear #01

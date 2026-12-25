@@ -116,7 +116,7 @@ fill_round_rect 121 184 40 11 2 #FF
 draw_round_rect 121 184 40 11 2 #60
 textm 129 185 "Open" #60 x1
 present
-msg 1 {cmd:"file_select",mode:"open"}
+msg 1 {cmd:"file_select",mode:"open",types:"nsf"}
 == control file_selected
 fill_rect 1 11 278 188 #FF
 gfxblock 1 again

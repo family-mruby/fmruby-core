@@ -57,9 +57,8 @@ KEY_ESC = 1
 KEY_L = 38
 KEY_DOWN = 108
 # file_manager.rb's layout.
-FMGR_W = 300
-FMGR_H = 206
 FMGR_ITEM_H = 12
+PATH_ROW_H = 13
 CTX_ITEM_H = 14
 LX_PAGE = 6
 MANY = 8
@@ -278,15 +277,21 @@ class OpenRun
 
   # ------------------------------------------------- the File Manager
 
-  # Its rectangle on the frame (system_desktop.app.rb: centred under the bar).
+  # Its rectangle on the frame (panels.rb: sized from it, centred under the bar).
   def fmgr_xy
-    w, h = frame_size
-    [(w - FMGR_W) / 2, MENU_BAR_H + (h - MENU_BAR_H - FMGR_H) / 2 + 2]
+    [(frame_size[0] - fmgr_w) / 2, MENU_BAR_H + (frame_size[1] - MENU_BAR_H - fmgr_h) / 2]
+  end
+
+  def fmgr_w = [frame_size[0] * 8 / 10, 300].max
+
+  def fmgr_h
+    room = frame_size[1] - MENU_BAR_H
+    room - room / 20 - 8
   end
 
   def row_xy(i)
     x, y = fmgr_xy
-    [x + 40, y + 14 + 1 + FMGR_ITEM_H + 1 + i * FMGR_ITEM_H + FMGR_ITEM_H / 2]
+    [x + 40, y + 14 + PATH_ROW_H + FMGR_ITEM_H + 1 + i * FMGR_ITEM_H + FMGR_ITEM_H / 2]
   end
 
   def open_fmgr
@@ -366,14 +371,14 @@ class OpenRun
     # then the Linux item (its top left at the click, inside the window).
     fx, fy = fmgr_xy
     ctx_h = CTX_ITEM_H * 4 + 2
-    cy = ry + ctx_h > fy + FMGR_H ? fy + FMGR_H - ctx_h : ry
+    cy = ry + ctx_h > fy + fmgr_h ? fy + fmgr_h - ctx_h : ry
     click(rx + 10, cy + 1 + 3 * CTX_ITEM_H + CTX_ITEM_H / 2)
     sleep 0.8
     shot("linux_menu.png")
     apps_line = log_text.scan(/File manager: Linux apps for \/mnt\/host\/doc\.pdf \(([^)]*)\): (\d+)/).last
     # The apps' menu: where the context menu was, 2 apps.
     lx_h = CTX_ITEM_H * 2 + 2
-    ly = cy + lx_h > fy + FMGR_H - 2 ? fy + FMGR_H - lx_h - 2 : cy
+    ly = cy + lx_h > fy + fmgr_h - 2 ? fy + fmgr_h - lx_h - 2 : cy
     n = taken.size
     click(rx + 10, ly + 1 + CTX_ITEM_H + CTX_ITEM_H / 2)
     got = taken_after(n, "the second app") rescue []

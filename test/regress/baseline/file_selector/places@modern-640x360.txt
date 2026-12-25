@@ -1,0 +1,687 @@
+# scene file_selector/places
+# profile modern-640x360
+# window 640x360 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+present
+== control file_select
+fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 14 4 #C5
+fill_rect 64 29 512 10 #C5
+draw_round_rect 64 25 512 322 4 #60
+draw_line 64 25 66 25 #01
+draw_line 64 26 64 27 #01
+draw_line 573 25 575 25 #01
+draw_line 575 26 575 27 #01
+draw_line 64 344 64 346 #01
+draw_line 65 346 66 346 #01
+draw_line 575 344 575 346 #01
+draw_line 573 346 574 346 #01
+textm 68 28 "Open" #FF bg=#C5 x1
+textm 70 41 "/home/art" #00 bg=#FF x1
+draw_line 65 51 574 51 #60
+textm 70 68 "[..]" #03 bg=#FF x1
+textm 70 80 "[icons]" #03 bg=#FF x1
+textm 70 92 " a_very_long_name_for_a_picture_that...r_in_a_wider_one_either.sprite.png" #00 bg=#FF x1
+textm 537 92 "68KB" #49 bg=#FF x1
+textm 70 104 " hero.png" #00 bg=#FF x1
+textm 543 104 "1KB" #49 bg=#FF x1
+textm 70 116 " notes.txt" #00 bg=#FF x1
+textm 549 116 "5B" #49 bg=#FF x1
+textm 70 128 " tiles.BMP" #00 bg=#FF x1
+textm 543 128 "20B" #49 bg=#FF x1
+textm 70 140 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 549 140 "1B" #49 bg=#FF x1
+fill_rect 565 66 10 261 #FF
+fill_rect 70 53 34 2 #FF
+fill_rect 70 63 34 2 #FF
+fill_round_rect 70 53 34 12 2 #60
+draw_round_rect 70 53 34 12 2 #60
+textm 81 55 "Up" #FF x1
+fill_rect 107 53 34 2 #FF
+fill_rect 107 63 34 2 #FF
+fill_round_rect 107 53 34 12 2 #60
+draw_round_rect 107 53 34 12 2 #60
+textm 112 55 "Home" #FF x1
+fill_rect 144 53 34 2 #FF
+fill_rect 144 63 34 2 #FF
+fill_round_rect 144 53 34 12 2 #60
+draw_round_rect 144 53 34 12 2 #60
+textm 152 55 "App" #FF x1
+fill_rect 181 53 34 2 #FF
+fill_rect 181 63 34 2 #FF
+fill_round_rect 181 53 34 12 2 #60
+draw_round_rect 181 53 34 12 2 #60
+textm 192 55 "SD" #FF x1
+fill_rect 478 329 44 2 #FF
+fill_rect 478 339 44 2 #FF
+fill_round_rect 478 329 44 12 2 #C5
+draw_round_rect 478 329 44 12 2 #60
+textm 488 331 "Open" #FF x1
+fill_rect 526 329 44 2 #FF
+fill_rect 526 339 44 2 #FF
+fill_round_rect 526 329 44 12 2 #60
+draw_round_rect 526 329 44 12 2 #60
+textm 530 331 "Cancel" #FF x1
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:64,rect_y:25,rect_w:512,rect_h:322,keyless:false,take_keys:false,opening:false}
+== click 198,59
+fill_rect 181 53 34 2 #FF
+fill_rect 181 63 34 2 #FF
+fill_round_rect 181 53 34 12 2 #FF
+draw_round_rect 181 53 34 12 2 #60
+textm 192 55 "SD" #60 x1
+present
+fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 14 4 #C5
+fill_rect 64 29 512 10 #C5
+draw_round_rect 64 25 512 322 4 #60
+draw_line 64 25 66 25 #01
+draw_line 64 26 64 27 #01
+draw_line 573 25 575 25 #01
+draw_line 575 26 575 27 #01
+draw_line 64 344 64 346 #01
+draw_line 65 346 66 346 #01
+draw_line 575 344 575 346 #01
+draw_line 573 346 574 346 #01
+textm 68 28 "Open" #FF bg=#C5 x1
+textm 70 41 "/mnt/sd" #00 bg=#FF x1
+draw_line 65 51 574 51 #60
+textm 70 68 "[..]" #03 bg=#FF x1
+textm 70 80 " card.txt" #00 bg=#FF x1
+textm 549 80 "1B" #49 bg=#FF x1
+fill_rect 565 66 10 261 #FF
+fill_rect 70 53 34 2 #FF
+fill_rect 70 63 34 2 #FF
+fill_round_rect 70 53 34 12 2 #60
+draw_round_rect 70 53 34 12 2 #60
+textm 81 55 "Up" #FF x1
+fill_rect 107 53 34 2 #FF
+fill_rect 107 63 34 2 #FF
+fill_round_rect 107 53 34 12 2 #60
+draw_round_rect 107 53 34 12 2 #60
+textm 112 55 "Home" #FF x1
+fill_rect 144 53 34 2 #FF
+fill_rect 144 63 34 2 #FF
+fill_round_rect 144 53 34 12 2 #60
+draw_round_rect 144 53 34 12 2 #60
+textm 152 55 "App" #FF x1
+fill_rect 181 53 34 2 #FF
+fill_rect 181 63 34 2 #FF
+fill_round_rect 181 53 34 12 2 #60
+draw_round_rect 181 53 34 12 2 #60
+textm 192 55 "SD" #FF x1
+fill_rect 478 329 44 2 #FF
+fill_rect 478 339 44 2 #FF
+fill_round_rect 478 329 44 12 2 #C5
+draw_round_rect 478 329 44 12 2 #60
+textm 488 331 "Open" #FF x1
+fill_rect 526 329 44 2 #FF
+fill_rect 526 339 44 2 #FF
+fill_round_rect 526 329 44 12 2 #60
+draw_round_rect 526 329 44 12 2 #60
+textm 530 331 "Cancel" #FF x1
+present
+== click 124,59
+fill_rect 107 53 34 2 #FF
+fill_rect 107 63 34 2 #FF
+fill_round_rect 107 53 34 12 2 #FF
+draw_round_rect 107 53 34 12 2 #60
+textm 112 55 "Home" #60 x1
+present
+fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 14 4 #C5
+fill_rect 64 29 512 10 #C5
+draw_round_rect 64 25 512 322 4 #60
+draw_line 64 25 66 25 #01
+draw_line 64 26 64 27 #01
+draw_line 573 25 575 25 #01
+draw_line 575 26 575 27 #01
+draw_line 64 344 64 346 #01
+draw_line 65 346 66 346 #01
+draw_line 575 344 575 346 #01
+draw_line 573 346 574 346 #01
+textm 68 28 "Open" #FF bg=#C5 x1
+textm 70 41 "/home" #00 bg=#FF x1
+draw_line 65 51 574 51 #60
+textm 70 68 "[..]" #03 bg=#FF x1
+textm 70 80 "[art]" #03 bg=#FF x1
+textm 70 92 "[asterism]" #03 bg=#FF x1
+textm 70 104 "[many]" #03 bg=#FF x1
+textm 70 116 "[projects]" #03 bg=#FF x1
+textm 70 128 "[zeta]" #03 bg=#FF x1
+textm 70 140 " Berry.rb" #00 bg=#FF x1
+textm 549 140 "7B" #49 bg=#FF x1
+textm 70 152 " apple.rb" #00 bg=#FF x1
+textm 549 152 "7B" #49 bg=#FF x1
+fill_rect 565 66 10 261 #FF
+fill_rect 70 53 34 2 #FF
+fill_rect 70 63 34 2 #FF
+fill_round_rect 70 53 34 12 2 #60
+draw_round_rect 70 53 34 12 2 #60
+textm 81 55 "Up" #FF x1
+fill_rect 107 53 34 2 #FF
+fill_rect 107 63 34 2 #FF
+fill_round_rect 107 53 34 12 2 #60
+draw_round_rect 107 53 34 12 2 #60
+textm 112 55 "Home" #FF x1
+fill_rect 144 53 34 2 #FF
+fill_rect 144 63 34 2 #FF
+fill_round_rect 144 53 34 12 2 #60
+draw_round_rect 144 53 34 12 2 #60
+textm 152 55 "App" #FF x1
+fill_rect 181 53 34 2 #FF
+fill_rect 181 63 34 2 #FF
+fill_round_rect 181 53 34 12 2 #60
+draw_round_rect 181 53 34 12 2 #60
+textm 192 55 "SD" #FF x1
+fill_rect 478 329 44 2 #FF
+fill_rect 478 339 44 2 #FF
+fill_round_rect 478 329 44 12 2 #C5
+draw_round_rect 478 329 44 12 2 #60
+textm 488 331 "Open" #FF x1
+fill_rect 526 329 44 2 #FF
+fill_rect 526 339 44 2 #FF
+fill_round_rect 526 329 44 12 2 #60
+draw_round_rect 526 329 44 12 2 #60
+textm 530 331 "Cancel" #FF x1
+present
+== click 87,59
+fill_rect 70 53 34 2 #FF
+fill_rect 70 63 34 2 #FF
+fill_round_rect 70 53 34 12 2 #FF
+draw_round_rect 70 53 34 12 2 #60
+textm 81 55 "Up" #60 x1
+present
+fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 14 4 #C5
+fill_rect 64 29 512 10 #C5
+draw_round_rect 64 25 512 322 4 #60
+draw_line 64 25 66 25 #01
+draw_line 64 26 64 27 #01
+draw_line 573 25 575 25 #01
+draw_line 575 26 575 27 #01
+draw_line 64 344 64 346 #01
+draw_line 65 346 66 346 #01
+draw_line 575 344 575 346 #01
+draw_line 573 346 574 346 #01
+textm 68 28 "Open" #FF bg=#C5 x1
+textm 70 41 "/" #00 bg=#FF x1
+draw_line 65 51 574 51 #60
+textm 70 68 "[app]" #03 bg=#FF x1
+textm 70 80 "[bin]" #03 bg=#FF x1
+textm 70 92 "[boot]" #03 bg=#FF x1
+textm 70 104 "[etc]" #03 bg=#FF x1
+textm 70 116 "[home]" #03 bg=#FF x1
+textm 70 128 "[lib]" #03 bg=#FF x1
+textm 70 140 "[mnt]" #03 bg=#FF x1
+textm 70 152 "[usr]" #03 bg=#FF x1
+textm 70 164 "[var]" #03 bg=#FF x1
+fill_rect 565 66 10 261 #FF
+fill_rect 70 53 34 2 #FF
+fill_rect 70 63 34 2 #FF
+fill_round_rect 70 53 34 12 2 #60
+draw_round_rect 70 53 34 12 2 #60
+textm 81 55 "Up" #FF x1
+fill_rect 107 53 34 2 #FF
+fill_rect 107 63 34 2 #FF
+fill_round_rect 107 53 34 12 2 #60
+draw_round_rect 107 53 34 12 2 #60
+textm 112 55 "Home" #FF x1
+fill_rect 144 53 34 2 #FF
+fill_rect 144 63 34 2 #FF
+fill_round_rect 144 53 34 12 2 #60
+draw_round_rect 144 53 34 12 2 #60
+textm 152 55 "App" #FF x1
+fill_rect 181 53 34 2 #FF
+fill_rect 181 63 34 2 #FF
+fill_round_rect 181 53 34 12 2 #60
+draw_round_rect 181 53 34 12 2 #60
+textm 192 55 "SD" #FF x1
+fill_rect 478 329 44 2 #FF
+fill_rect 478 339 44 2 #FF
+fill_round_rect 478 329 44 12 2 #C5
+draw_round_rect 478 329 44 12 2 #60
+textm 488 331 "Open" #FF x1
+fill_rect 526 329 44 2 #FF
+fill_rect 526 339 44 2 #FF
+fill_round_rect 526 329 44 12 2 #60
+draw_round_rect 526 329 44 12 2 #60
+textm 530 331 "Cancel" #FF x1
+present
+== click 161,59
+fill_rect 144 53 34 2 #FF
+fill_rect 144 63 34 2 #FF
+fill_round_rect 144 53 34 12 2 #FF
+draw_round_rect 144 53 34 12 2 #60
+textm 152 55 "App" #60 x1
+present
+fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 14 4 #C5
+fill_rect 64 29 512 10 #C5
+draw_round_rect 64 25 512 322 4 #60
+draw_line 64 25 66 25 #01
+draw_line 64 26 64 27 #01
+draw_line 573 25 575 25 #01
+draw_line 575 26 575 27 #01
+draw_line 64 344 64 346 #01
+draw_line 65 346 66 346 #01
+draw_line 575 344 575 346 #01
+draw_line 573 346 574 346 #01
+textm 68 28 "Open" #FF bg=#C5 x1
+textm 70 41 "/app" #00 bg=#FF x1
+draw_line 65 51 574 51 #60
+textm 70 68 "[..]" #03 bg=#FF x1
+textm 70 80 "[basic]" #03 bg=#FF x1
+textm 70 92 "[c]" #03 bg=#FF x1
+textm 70 104 "[debug]" #03 bg=#FF x1
+textm 70 116 "[demo]" #03 bg=#FF x1
+textm 70 128 "[game]" #03 bg=#FF x1
+textm 70 140 "[lua]" #03 bg=#FF x1
+textm 70 152 "[modern]" #03 bg=#FF x1
+textm 70 164 "[mruby]" #03 bg=#FF x1
+textm 70 176 "[python]" #03 bg=#FF x1
+textm 70 188 "[rust]" #03 bg=#FF x1
+textm 70 200 "[test]" #03 bg=#FF x1
+textm 70 212 "[tinygo]" #03 bg=#FF x1
+textm 70 224 "[tool]" #03 bg=#FF x1
+textm 70 236 "[web]" #03 bg=#FF x1
+textm 70 248 "[zig]" #03 bg=#FF x1
+fill_rect 565 66 10 261 #FF
+fill_rect 70 53 34 2 #FF
+fill_rect 70 63 34 2 #FF
+fill_round_rect 70 53 34 12 2 #60
+draw_round_rect 70 53 34 12 2 #60
+textm 81 55 "Up" #FF x1
+fill_rect 107 53 34 2 #FF
+fill_rect 107 63 34 2 #FF
+fill_round_rect 107 53 34 12 2 #60
+draw_round_rect 107 53 34 12 2 #60
+textm 112 55 "Home" #FF x1
+fill_rect 144 53 34 2 #FF
+fill_rect 144 63 34 2 #FF
+fill_round_rect 144 53 34 12 2 #60
+draw_round_rect 144 53 34 12 2 #60
+textm 152 55 "App" #FF x1
+fill_rect 181 53 34 2 #FF
+fill_rect 181 63 34 2 #FF
+fill_round_rect 181 53 34 12 2 #60
+draw_round_rect 181 53 34 12 2 #60
+textm 192 55 "SD" #FF x1
+fill_rect 478 329 44 2 #FF
+fill_rect 478 339 44 2 #FF
+fill_round_rect 478 329 44 12 2 #C5
+draw_round_rect 478 329 44 12 2 #60
+textm 488 331 "Open" #FF x1
+fill_rect 526 329 44 2 #FF
+fill_rect 526 339 44 2 #FF
+fill_round_rect 526 329 44 12 2 #60
+draw_round_rect 526 329 44 12 2 #60
+textm 530 331 "Cancel" #FF x1
+present
+== by the keys
+== key tab
+fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 14 4 #C5
+fill_rect 64 29 512 10 #C5
+draw_round_rect 64 25 512 322 4 #60
+draw_line 64 25 66 25 #01
+draw_line 64 26 64 27 #01
+draw_line 573 25 575 25 #01
+draw_line 575 26 575 27 #01
+draw_line 64 344 64 346 #01
+draw_line 65 346 66 346 #01
+draw_line 575 344 575 346 #01
+draw_line 573 346 574 346 #01
+textm 68 28 "Open" #FF bg=#C5 x1
+textm 70 41 "/app" #00 bg=#FF x1
+draw_line 65 51 574 51 #60
+draw_rect 69 52 36 14 #E0
+textm 70 68 "[..]" #03 bg=#FF x1
+textm 70 80 "[basic]" #03 bg=#FF x1
+textm 70 92 "[c]" #03 bg=#FF x1
+textm 70 104 "[debug]" #03 bg=#FF x1
+textm 70 116 "[demo]" #03 bg=#FF x1
+textm 70 128 "[game]" #03 bg=#FF x1
+textm 70 140 "[lua]" #03 bg=#FF x1
+textm 70 152 "[modern]" #03 bg=#FF x1
+textm 70 164 "[mruby]" #03 bg=#FF x1
+textm 70 176 "[python]" #03 bg=#FF x1
+textm 70 188 "[rust]" #03 bg=#FF x1
+textm 70 200 "[test]" #03 bg=#FF x1
+textm 70 212 "[tinygo]" #03 bg=#FF x1
+textm 70 224 "[tool]" #03 bg=#FF x1
+textm 70 236 "[web]" #03 bg=#FF x1
+textm 70 248 "[zig]" #03 bg=#FF x1
+fill_rect 565 66 10 261 #FF
+fill_rect 70 53 34 2 #FF
+fill_rect 70 63 34 2 #FF
+fill_round_rect 70 53 34 12 2 #60
+draw_round_rect 70 53 34 12 2 #60
+textm 81 55 "Up" #FF x1
+fill_rect 107 53 34 2 #FF
+fill_rect 107 63 34 2 #FF
+fill_round_rect 107 53 34 12 2 #60
+draw_round_rect 107 53 34 12 2 #60
+textm 112 55 "Home" #FF x1
+fill_rect 144 53 34 2 #FF
+fill_rect 144 63 34 2 #FF
+fill_round_rect 144 53 34 12 2 #60
+draw_round_rect 144 53 34 12 2 #60
+textm 152 55 "App" #FF x1
+fill_rect 181 53 34 2 #FF
+fill_rect 181 63 34 2 #FF
+fill_round_rect 181 53 34 12 2 #60
+draw_round_rect 181 53 34 12 2 #60
+textm 192 55 "SD" #FF x1
+fill_rect 478 329 44 2 #FF
+fill_rect 478 339 44 2 #FF
+fill_round_rect 478 329 44 12 2 #C5
+draw_round_rect 478 329 44 12 2 #60
+textm 488 331 "Open" #FF x1
+fill_rect 526 329 44 2 #FF
+fill_rect 526 339 44 2 #FF
+fill_round_rect 526 329 44 12 2 #60
+draw_round_rect 526 329 44 12 2 #60
+textm 530 331 "Cancel" #FF x1
+present
+== key right
+fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 14 4 #C5
+fill_rect 64 29 512 10 #C5
+draw_round_rect 64 25 512 322 4 #60
+draw_line 64 25 66 25 #01
+draw_line 64 26 64 27 #01
+draw_line 573 25 575 25 #01
+draw_line 575 26 575 27 #01
+draw_line 64 344 64 346 #01
+draw_line 65 346 66 346 #01
+draw_line 575 344 575 346 #01
+draw_line 573 346 574 346 #01
+textm 68 28 "Open" #FF bg=#C5 x1
+textm 70 41 "/app" #00 bg=#FF x1
+draw_line 65 51 574 51 #60
+draw_rect 106 52 36 14 #E0
+textm 70 68 "[..]" #03 bg=#FF x1
+textm 70 80 "[basic]" #03 bg=#FF x1
+textm 70 92 "[c]" #03 bg=#FF x1
+textm 70 104 "[debug]" #03 bg=#FF x1
+textm 70 116 "[demo]" #03 bg=#FF x1
+textm 70 128 "[game]" #03 bg=#FF x1
+textm 70 140 "[lua]" #03 bg=#FF x1
+textm 70 152 "[modern]" #03 bg=#FF x1
+textm 70 164 "[mruby]" #03 bg=#FF x1
+textm 70 176 "[python]" #03 bg=#FF x1
+textm 70 188 "[rust]" #03 bg=#FF x1
+textm 70 200 "[test]" #03 bg=#FF x1
+textm 70 212 "[tinygo]" #03 bg=#FF x1
+textm 70 224 "[tool]" #03 bg=#FF x1
+textm 70 236 "[web]" #03 bg=#FF x1
+textm 70 248 "[zig]" #03 bg=#FF x1
+fill_rect 565 66 10 261 #FF
+fill_rect 70 53 34 2 #FF
+fill_rect 70 63 34 2 #FF
+fill_round_rect 70 53 34 12 2 #60
+draw_round_rect 70 53 34 12 2 #60
+textm 81 55 "Up" #FF x1
+fill_rect 107 53 34 2 #FF
+fill_rect 107 63 34 2 #FF
+fill_round_rect 107 53 34 12 2 #60
+draw_round_rect 107 53 34 12 2 #60
+textm 112 55 "Home" #FF x1
+fill_rect 144 53 34 2 #FF
+fill_rect 144 63 34 2 #FF
+fill_round_rect 144 53 34 12 2 #60
+draw_round_rect 144 53 34 12 2 #60
+textm 152 55 "App" #FF x1
+fill_rect 181 53 34 2 #FF
+fill_rect 181 63 34 2 #FF
+fill_round_rect 181 53 34 12 2 #60
+draw_round_rect 181 53 34 12 2 #60
+textm 192 55 "SD" #FF x1
+fill_rect 478 329 44 2 #FF
+fill_rect 478 339 44 2 #FF
+fill_round_rect 478 329 44 12 2 #C5
+draw_round_rect 478 329 44 12 2 #60
+textm 488 331 "Open" #FF x1
+fill_rect 526 329 44 2 #FF
+fill_rect 526 339 44 2 #FF
+fill_round_rect 526 329 44 12 2 #60
+draw_round_rect 526 329 44 12 2 #60
+textm 530 331 "Cancel" #FF x1
+present
+== key enter
+fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 14 4 #C5
+fill_rect 64 29 512 10 #C5
+draw_round_rect 64 25 512 322 4 #60
+draw_line 64 25 66 25 #01
+draw_line 64 26 64 27 #01
+draw_line 573 25 575 25 #01
+draw_line 575 26 575 27 #01
+draw_line 64 344 64 346 #01
+draw_line 65 346 66 346 #01
+draw_line 575 344 575 346 #01
+draw_line 573 346 574 346 #01
+textm 68 28 "Open" #FF bg=#C5 x1
+textm 70 41 "/home" #00 bg=#FF x1
+draw_line 65 51 574 51 #60
+textm 70 68 "[..]" #03 bg=#FF x1
+textm 70 80 "[art]" #03 bg=#FF x1
+textm 70 92 "[asterism]" #03 bg=#FF x1
+textm 70 104 "[many]" #03 bg=#FF x1
+textm 70 116 "[projects]" #03 bg=#FF x1
+textm 70 128 "[zeta]" #03 bg=#FF x1
+textm 70 140 " Berry.rb" #00 bg=#FF x1
+textm 549 140 "7B" #49 bg=#FF x1
+textm 70 152 " apple.rb" #00 bg=#FF x1
+textm 549 152 "7B" #49 bg=#FF x1
+fill_rect 565 66 10 261 #FF
+fill_rect 70 53 34 2 #FF
+fill_rect 70 63 34 2 #FF
+fill_round_rect 70 53 34 12 2 #60
+draw_round_rect 70 53 34 12 2 #60
+textm 81 55 "Up" #FF x1
+fill_rect 107 53 34 2 #FF
+fill_rect 107 63 34 2 #FF
+fill_round_rect 107 53 34 12 2 #60
+draw_round_rect 107 53 34 12 2 #60
+textm 112 55 "Home" #FF x1
+fill_rect 144 53 34 2 #FF
+fill_rect 144 63 34 2 #FF
+fill_round_rect 144 53 34 12 2 #60
+draw_round_rect 144 53 34 12 2 #60
+textm 152 55 "App" #FF x1
+fill_rect 181 53 34 2 #FF
+fill_rect 181 63 34 2 #FF
+fill_round_rect 181 53 34 12 2 #60
+draw_round_rect 181 53 34 12 2 #60
+textm 192 55 "SD" #FF x1
+fill_rect 478 329 44 2 #FF
+fill_rect 478 339 44 2 #FF
+fill_round_rect 478 329 44 12 2 #C5
+draw_round_rect 478 329 44 12 2 #60
+textm 488 331 "Open" #FF x1
+fill_rect 526 329 44 2 #FF
+fill_rect 526 339 44 2 #FF
+fill_round_rect 526 329 44 12 2 #60
+draw_round_rect 526 329 44 12 2 #60
+textm 530 331 "Cancel" #FF x1
+present
+== key "b"
+fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 14 4 #C5
+fill_rect 64 29 512 10 #C5
+draw_round_rect 64 25 512 322 4 #60
+draw_line 64 25 66 25 #01
+draw_line 64 26 64 27 #01
+draw_line 573 25 575 25 #01
+draw_line 575 26 575 27 #01
+draw_line 64 344 64 346 #01
+draw_line 65 346 66 346 #01
+draw_line 575 344 575 346 #01
+draw_line 573 346 574 346 #01
+textm 68 28 "Open" #FF bg=#C5 x1
+textm 70 41 "/home" #00 bg=#FF x1
+draw_line 65 51 574 51 #60
+textm 70 68 "[..]" #03 bg=#FF x1
+textm 70 80 "[art]" #03 bg=#FF x1
+textm 70 92 "[asterism]" #03 bg=#FF x1
+textm 70 104 "[many]" #03 bg=#FF x1
+textm 70 116 "[projects]" #03 bg=#FF x1
+textm 70 128 "[zeta]" #03 bg=#FF x1
+fill_rect 66 138 508 12 #EE
+textm 70 140 " Berry.rb" #FF bg=#EE x1
+textm 549 140 "7B" #FF bg=#EE x1
+textm 70 152 " apple.rb" #00 bg=#FF x1
+textm 549 152 "7B" #49 bg=#FF x1
+fill_rect 565 66 10 261 #FF
+fill_rect 70 53 34 2 #FF
+fill_rect 70 63 34 2 #FF
+fill_round_rect 70 53 34 12 2 #60
+draw_round_rect 70 53 34 12 2 #60
+textm 81 55 "Up" #FF x1
+fill_rect 107 53 34 2 #FF
+fill_rect 107 63 34 2 #FF
+fill_round_rect 107 53 34 12 2 #60
+draw_round_rect 107 53 34 12 2 #60
+textm 112 55 "Home" #FF x1
+fill_rect 144 53 34 2 #FF
+fill_rect 144 63 34 2 #FF
+fill_round_rect 144 53 34 12 2 #60
+draw_round_rect 144 53 34 12 2 #60
+textm 152 55 "App" #FF x1
+fill_rect 181 53 34 2 #FF
+fill_rect 181 63 34 2 #FF
+fill_round_rect 181 53 34 12 2 #60
+draw_round_rect 181 53 34 12 2 #60
+textm 192 55 "SD" #FF x1
+fill_rect 478 329 44 2 #FF
+fill_rect 478 339 44 2 #FF
+fill_round_rect 478 329 44 12 2 #C5
+draw_round_rect 478 329 44 12 2 #60
+textm 488 331 "Open" #FF x1
+fill_rect 526 329 44 2 #FF
+fill_rect 526 339 44 2 #FF
+fill_round_rect 526 329 44 12 2 #60
+draw_round_rect 526 329 44 12 2 #60
+textm 530 331 "Cancel" #FF x1
+present
+== key "a"
+fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 14 4 #C5
+fill_rect 64 29 512 10 #C5
+draw_round_rect 64 25 512 322 4 #60
+draw_line 64 25 66 25 #01
+draw_line 64 26 64 27 #01
+draw_line 573 25 575 25 #01
+draw_line 575 26 575 27 #01
+draw_line 64 344 64 346 #01
+draw_line 65 346 66 346 #01
+draw_line 575 344 575 346 #01
+draw_line 573 346 574 346 #01
+textm 68 28 "Open" #FF bg=#C5 x1
+textm 70 41 "/home" #00 bg=#FF x1
+draw_line 65 51 574 51 #60
+textm 70 68 "[..]" #03 bg=#FF x1
+textm 70 80 "[art]" #03 bg=#FF x1
+textm 70 92 "[asterism]" #03 bg=#FF x1
+textm 70 104 "[many]" #03 bg=#FF x1
+textm 70 116 "[projects]" #03 bg=#FF x1
+textm 70 128 "[zeta]" #03 bg=#FF x1
+textm 70 140 " Berry.rb" #00 bg=#FF x1
+textm 549 140 "7B" #49 bg=#FF x1
+fill_rect 66 150 508 12 #EE
+textm 70 152 " apple.rb" #FF bg=#EE x1
+textm 549 152 "7B" #FF bg=#EE x1
+fill_rect 565 66 10 261 #FF
+fill_rect 70 53 34 2 #FF
+fill_rect 70 63 34 2 #FF
+fill_round_rect 70 53 34 12 2 #60
+draw_round_rect 70 53 34 12 2 #60
+textm 81 55 "Up" #FF x1
+fill_rect 107 53 34 2 #FF
+fill_rect 107 63 34 2 #FF
+fill_round_rect 107 53 34 12 2 #60
+draw_round_rect 107 53 34 12 2 #60
+textm 112 55 "Home" #FF x1
+fill_rect 144 53 34 2 #FF
+fill_rect 144 63 34 2 #FF
+fill_round_rect 144 53 34 12 2 #60
+draw_round_rect 144 53 34 12 2 #60
+textm 152 55 "App" #FF x1
+fill_rect 181 53 34 2 #FF
+fill_rect 181 63 34 2 #FF
+fill_round_rect 181 53 34 12 2 #60
+draw_round_rect 181 53 34 12 2 #60
+textm 192 55 "SD" #FF x1
+fill_rect 478 329 44 2 #FF
+fill_rect 478 339 44 2 #FF
+fill_round_rect 478 329 44 12 2 #C5
+draw_round_rect 478 329 44 12 2 #60
+textm 488 331 "Open" #FF x1
+fill_rect 526 329 44 2 #FF
+fill_rect 526 339 44 2 #FF
+fill_round_rect 526 329 44 12 2 #60
+draw_round_rect 526 329 44 12 2 #60
+textm 530 331 "Cancel" #FF x1
+present
+== key "a"
+fill_rect 64 25 512 322 #FF
+fill_round_rect 64 25 512 14 4 #C5
+fill_rect 64 29 512 10 #C5
+draw_round_rect 64 25 512 322 4 #60
+draw_line 64 25 66 25 #01
+draw_line 64 26 64 27 #01
+draw_line 573 25 575 25 #01
+draw_line 575 26 575 27 #01
+draw_line 64 344 64 346 #01
+draw_line 65 346 66 346 #01
+draw_line 575 344 575 346 #01
+draw_line 573 346 574 346 #01
+textm 68 28 "Open" #FF bg=#C5 x1
+textm 70 41 "/home" #00 bg=#FF x1
+draw_line 65 51 574 51 #60
+textm 70 68 "[..]" #03 bg=#FF x1
+fill_rect 66 78 508 12 #EE
+textm 70 80 "[art]" #FF bg=#EE x1
+textm 70 92 "[asterism]" #03 bg=#FF x1
+textm 70 104 "[many]" #03 bg=#FF x1
+textm 70 116 "[projects]" #03 bg=#FF x1
+textm 70 128 "[zeta]" #03 bg=#FF x1
+textm 70 140 " Berry.rb" #00 bg=#FF x1
+textm 549 140 "7B" #49 bg=#FF x1
+textm 70 152 " apple.rb" #00 bg=#FF x1
+textm 549 152 "7B" #49 bg=#FF x1
+fill_rect 565 66 10 261 #FF
+fill_rect 70 53 34 2 #FF
+fill_rect 70 63 34 2 #FF
+fill_round_rect 70 53 34 12 2 #60
+draw_round_rect 70 53 34 12 2 #60
+textm 81 55 "Up" #FF x1
+fill_rect 107 53 34 2 #FF
+fill_rect 107 63 34 2 #FF
+fill_round_rect 107 53 34 12 2 #60
+draw_round_rect 107 53 34 12 2 #60
+textm 112 55 "Home" #FF x1
+fill_rect 144 53 34 2 #FF
+fill_rect 144 63 34 2 #FF
+fill_round_rect 144 53 34 12 2 #60
+draw_round_rect 144 53 34 12 2 #60
+textm 152 55 "App" #FF x1
+fill_rect 181 53 34 2 #FF
+fill_rect 181 63 34 2 #FF
+fill_round_rect 181 53 34 12 2 #60
+draw_round_rect 181 53 34 12 2 #60
+textm 192 55 "SD" #FF x1
+fill_rect 478 329 44 2 #FF
+fill_rect 478 339 44 2 #FF
+fill_round_rect 478 329 44 12 2 #C5
+draw_round_rect 478 329 44 12 2 #60
+textm 488 331 "Open" #FF x1
+fill_rect 526 329 44 2 #FF
+fill_rect 526 339 44 2 #FF
+fill_round_rect 526 329 44 12 2 #60
+draw_round_rect 526 329 44 12 2 #60
+textm 530 331 "Cancel" #FF x1
+present

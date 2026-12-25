@@ -49,7 +49,7 @@ text 15 167 "l Loop: off" #FF defaultx1
 fill_round_rect 9 181 160 15 2 #25
 text 15 185 "space Stop" #FF defaultx1
 present
-msg 1 {cmd:"file_select",mode:"open"}
+msg 1 {cmd:"file_select",mode:"open",types:"mml"}
 == control file_selected
 fill_rect 1 11 176 202 #FF
 text 9 15 "MML" #00 bg=#FF defaultx1

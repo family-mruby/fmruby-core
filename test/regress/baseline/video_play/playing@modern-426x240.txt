@@ -140,7 +140,7 @@ present
 fill_rect 5 26 322 8 #FF
 text 5 26 "pick a file (SD is under /mnt/sd)  shown:0 drop:0" #00 defaultx1
 present
-msg 1 {cmd:"file_select",mode:"open"}
+msg 1 {cmd:"file_select",mode:"open",types:"mjpg,mjpeg"}
 == control file_selected
 video_control 2
 fill_rect 5 36 322 179 #00
