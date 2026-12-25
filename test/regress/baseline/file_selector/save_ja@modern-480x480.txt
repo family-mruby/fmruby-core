@@ -52,11 +52,11 @@ fill_rect 128 66 34 2 #FF
 fill_round_rect 128 56 34 12 2 #60
 draw_round_rect 128 56 34 12 2 #60
 textm 133 58 "アプリ" #FF x1
-fill_rect 54 446 60 2 #FF
-fill_rect 54 456 60 2 #FF
-fill_round_rect 54 446 60 12 2 #60
-draw_round_rect 54 446 60 12 2 #60
-textm 60 448 "新規フォルダ" #FF x1
+fill_rect 54 446 72 2 #FF
+fill_rect 54 456 72 2 #FF
+fill_round_rect 54 446 72 12 2 #60
+draw_round_rect 54 446 72 12 2 #60
+textm 66 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -133,11 +133,11 @@ fill_rect 128 66 34 2 #FF
 fill_round_rect 128 56 34 12 2 #60
 draw_round_rect 128 56 34 12 2 #60
 textm 133 58 "アプリ" #FF x1
-fill_rect 54 446 60 2 #FF
-fill_rect 54 456 60 2 #FF
-fill_round_rect 54 446 60 12 2 #60
-draw_round_rect 54 446 60 12 2 #60
-textm 60 448 "新規フォルダ" #FF x1
+fill_rect 54 446 72 2 #FF
+fill_rect 54 456 72 2 #FF
+fill_round_rect 54 446 72 12 2 #60
+draw_round_rect 54 446 72 12 2 #60
+textm 66 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -201,11 +201,11 @@ fill_rect 128 66 34 2 #FF
 fill_round_rect 128 56 34 12 2 #60
 draw_round_rect 128 56 34 12 2 #60
 textm 133 58 "アプリ" #FF x1
-fill_rect 54 446 60 2 #FF
-fill_rect 54 456 60 2 #FF
-fill_round_rect 54 446 60 12 2 #60
-draw_round_rect 54 446 60 12 2 #60
-textm 60 448 "新規フォルダ" #FF x1
+fill_rect 54 446 72 2 #FF
+fill_rect 54 456 72 2 #FF
+fill_round_rect 54 446 72 12 2 #60
+draw_round_rect 54 446 72 12 2 #60
+textm 66 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -288,11 +288,11 @@ fill_rect 128 66 34 2 #FF
 fill_round_rect 128 56 34 12 2 #60
 draw_round_rect 128 56 34 12 2 #60
 textm 133 58 "アプリ" #FF x1
-fill_rect 54 446 60 2 #FF
-fill_rect 54 456 60 2 #FF
-fill_round_rect 54 446 60 12 2 #60
-draw_round_rect 54 446 60 12 2 #60
-textm 60 448 "新規フォルダ" #FF x1
+fill_rect 54 446 72 2 #FF
+fill_rect 54 456 72 2 #FF
+fill_round_rect 54 446 72 12 2 #60
+draw_round_rect 54 446 72 12 2 #60
+textm 66 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -356,11 +356,11 @@ fill_rect 128 66 34 2 #FF
 fill_round_rect 128 56 34 12 2 #60
 draw_round_rect 128 56 34 12 2 #60
 textm 133 58 "アプリ" #FF x1
-fill_rect 54 446 60 2 #FF
-fill_rect 54 456 60 2 #FF
-fill_round_rect 54 446 60 12 2 #60
-draw_round_rect 54 446 60 12 2 #60
-textm 60 448 "新規フォルダ" #FF x1
+fill_rect 54 446 72 2 #FF
+fill_rect 54 456 72 2 #FF
+fill_round_rect 54 446 72 12 2 #60
+draw_round_rect 54 446 72 12 2 #60
+textm 66 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -443,11 +443,11 @@ fill_rect 128 66 34 2 #FF
 fill_round_rect 128 56 34 12 2 #60
 draw_round_rect 128 56 34 12 2 #60
 textm 133 58 "アプリ" #FF x1
-fill_rect 54 446 60 2 #FF
-fill_rect 54 456 60 2 #FF
-fill_round_rect 54 446 60 12 2 #60
-draw_round_rect 54 446 60 12 2 #60
-textm 60 448 "新規フォルダ" #FF x1
+fill_rect 54 446 72 2 #FF
+fill_rect 54 456 72 2 #FF
+fill_round_rect 54 446 72 12 2 #60
+draw_round_rect 54 446 72 12 2 #60
+textm 66 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -520,11 +520,11 @@ fill_rect 128 66 34 2 #FF
 fill_round_rect 128 56 34 12 2 #60
 draw_round_rect 128 56 34 12 2 #60
 textm 133 58 "アプリ" #FF x1
-fill_rect 54 446 60 2 #FF
-fill_rect 54 456 60 2 #FF
-fill_round_rect 54 446 60 12 2 #60
-draw_round_rect 54 446 60 12 2 #60
-textm 60 448 "新規フォルダ" #FF x1
+fill_rect 54 446 72 2 #FF
+fill_rect 54 456 72 2 #FF
+fill_round_rect 54 446 72 12 2 #60
+draw_round_rect 54 446 72 12 2 #60
+textm 66 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -585,11 +585,11 @@ fill_rect 128 66 34 2 #FF
 fill_round_rect 128 56 34 12 2 #60
 draw_round_rect 128 56 34 12 2 #60
 textm 133 58 "アプリ" #FF x1
-fill_rect 54 446 60 2 #FF
-fill_rect 54 456 60 2 #FF
-fill_round_rect 54 446 60 12 2 #60
-draw_round_rect 54 446 60 12 2 #60
-textm 60 448 "新規フォルダ" #FF x1
+fill_rect 54 446 72 2 #FF
+fill_rect 54 456 72 2 #FF
+fill_round_rect 54 446 72 12 2 #60
+draw_round_rect 54 446 72 12 2 #60
+textm 66 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -649,11 +649,11 @@ fill_rect 128 66 34 2 #FF
 fill_round_rect 128 56 34 12 2 #60
 draw_round_rect 128 56 34 12 2 #60
 textm 133 58 "アプリ" #FF x1
-fill_rect 54 446 60 2 #FF
-fill_rect 54 456 60 2 #FF
-fill_round_rect 54 446 60 12 2 #60
-draw_round_rect 54 446 60 12 2 #60
-textm 60 448 "新規フォルダ" #FF x1
+fill_rect 54 446 72 2 #FF
+fill_rect 54 456 72 2 #FF
+fill_round_rect 54 446 72 12 2 #60
+draw_round_rect 54 446 72 12 2 #60
+textm 66 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -729,11 +729,11 @@ fill_rect 128 66 34 2 #FF
 fill_round_rect 128 56 34 12 2 #60
 draw_round_rect 128 56 34 12 2 #60
 textm 133 58 "アプリ" #FF x1
-fill_rect 54 446 60 2 #FF
-fill_rect 54 456 60 2 #FF
-fill_round_rect 54 446 60 12 2 #60
-draw_round_rect 54 446 60 12 2 #60
-textm 60 448 "新規フォルダ" #FF x1
+fill_rect 54 446 72 2 #FF
+fill_rect 54 456 72 2 #FF
+fill_round_rect 54 446 72 12 2 #60
+draw_round_rect 54 446 72 12 2 #60
+textm 66 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -806,11 +806,11 @@ fill_rect 128 66 34 2 #FF
 fill_round_rect 128 56 34 12 2 #60
 draw_round_rect 128 56 34 12 2 #60
 textm 133 58 "アプリ" #FF x1
-fill_rect 54 446 60 2 #FF
-fill_rect 54 456 60 2 #FF
-fill_round_rect 54 446 60 12 2 #60
-draw_round_rect 54 446 60 12 2 #60
-textm 60 448 "新規フォルダ" #FF x1
+fill_rect 54 446 72 2 #FF
+fill_rect 54 456 72 2 #FF
+fill_round_rect 54 446 72 12 2 #60
+draw_round_rect 54 446 72 12 2 #60
+textm 66 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -827,7 +827,7 @@ fill_rect 88 431 338 10 #01
 fill_rect 54 56 34 12 #01
 fill_rect 91 56 34 12 #01
 fill_rect 128 56 34 12 #01
-fill_rect 54 446 60 12 #01
+fill_rect 54 446 72 12 #01
 fill_rect 334 446 44 12 #01
 fill_rect 382 446 44 12 #01
 present
@@ -883,11 +883,11 @@ fill_rect 128 66 34 2 #FF
 fill_round_rect 128 56 34 12 2 #60
 draw_round_rect 128 56 34 12 2 #60
 textm 133 58 "アプリ" #FF x1
-fill_rect 54 446 60 2 #FF
-fill_rect 54 456 60 2 #FF
-fill_round_rect 54 446 60 12 2 #60
-draw_round_rect 54 446 60 12 2 #60
-textm 60 448 "新規フォルダ" #FF x1
+fill_rect 54 446 72 2 #FF
+fill_rect 54 456 72 2 #FF
+fill_round_rect 54 446 72 12 2 #60
+draw_round_rect 54 446 72 12 2 #60
+textm 66 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -950,11 +950,11 @@ fill_rect 128 66 34 2 #FF
 fill_round_rect 128 56 34 12 2 #60
 draw_round_rect 128 56 34 12 2 #60
 textm 133 58 "アプリ" #FF x1
-fill_rect 54 446 60 2 #FF
-fill_rect 54 456 60 2 #FF
-fill_round_rect 54 446 60 12 2 #60
-draw_round_rect 54 446 60 12 2 #60
-textm 60 448 "新規フォルダ" #FF x1
+fill_rect 54 446 72 2 #FF
+fill_rect 54 456 72 2 #FF
+fill_round_rect 54 446 72 12 2 #60
+draw_round_rect 54 446 72 12 2 #60
+textm 66 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -1014,11 +1014,11 @@ fill_rect 128 66 34 2 #FF
 fill_round_rect 128 56 34 12 2 #60
 draw_round_rect 128 56 34 12 2 #60
 textm 133 58 "アプリ" #FF x1
-fill_rect 54 446 60 2 #FF
-fill_rect 54 456 60 2 #FF
-fill_round_rect 54 446 60 12 2 #60
-draw_round_rect 54 446 60 12 2 #60
-textm 60 448 "新規フォルダ" #FF x1
+fill_rect 54 446 72 2 #FF
+fill_rect 54 456 72 2 #FF
+fill_round_rect 54 446 72 12 2 #60
+draw_round_rect 54 446 72 12 2 #60
+textm 66 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -1077,11 +1077,11 @@ fill_rect 128 66 34 2 #FF
 fill_round_rect 128 56 34 12 2 #60
 draw_round_rect 128 56 34 12 2 #60
 textm 133 58 "アプリ" #FF x1
-fill_rect 54 446 60 2 #FF
-fill_rect 54 456 60 2 #FF
-fill_round_rect 54 446 60 12 2 #60
-draw_round_rect 54 446 60 12 2 #60
-textm 60 448 "新規フォルダ" #FF x1
+fill_rect 54 446 72 2 #FF
+fill_rect 54 456 72 2 #FF
+fill_round_rect 54 446 72 12 2 #60
+draw_round_rect 54 446 72 12 2 #60
+textm 66 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -1099,7 +1099,7 @@ fill_rect 88 431 338 10 #01
 fill_rect 54 56 34 12 #01
 fill_rect 91 56 34 12 #01
 fill_rect 128 56 34 12 #01
-fill_rect 54 446 60 12 #01
+fill_rect 54 446 72 12 #01
 fill_rect 334 446 44 12 #01
 fill_rect 382 446 44 12 #01
 present

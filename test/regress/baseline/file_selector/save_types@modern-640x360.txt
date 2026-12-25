@@ -49,17 +49,17 @@ fill_rect 144 53 34 2 #FF
 fill_rect 144 63 34 2 #FF
 fill_round_rect 144 53 34 12 2 #60
 draw_round_rect 144 53 34 12 2 #60
-textm 152 55 "App" #FF x1
+textm 149 55 "Apps" #FF x1
 fill_rect 486 53 84 2 #FF
 fill_rect 486 63 84 2 #FF
 fill_round_rect 486 53 84 12 2 #60
 draw_round_rect 486 53 84 12 2 #60
 textm 507 55 "png,bmp" #FF x1
-fill_rect 70 329 60 2 #FF
-fill_rect 70 339 60 2 #FF
-fill_round_rect 70 329 60 12 2 #60
-draw_round_rect 70 329 60 12 2 #60
-textm 79 331 "New dir" #FF x1
+fill_rect 70 329 72 2 #FF
+fill_rect 70 339 72 2 #FF
+fill_round_rect 70 329 72 12 2 #60
+draw_round_rect 70 329 72 12 2 #60
+textm 76 331 "New Folder" #FF x1
 fill_rect 478 329 44 2 #FF
 fill_rect 478 339 44 2 #FF
 fill_round_rect 478 329 44 12 2 #C5
@@ -133,17 +133,17 @@ fill_rect 144 53 34 2 #FF
 fill_rect 144 63 34 2 #FF
 fill_round_rect 144 53 34 12 2 #60
 draw_round_rect 144 53 34 12 2 #60
-textm 152 55 "App" #FF x1
+textm 149 55 "Apps" #FF x1
 fill_rect 486 53 84 2 #FF
 fill_rect 486 63 84 2 #FF
 fill_round_rect 486 53 84 12 2 #60
 draw_round_rect 486 53 84 12 2 #60
 textm 507 55 "png,bmp" #FF x1
-fill_rect 70 329 60 2 #FF
-fill_rect 70 339 60 2 #FF
-fill_round_rect 70 329 60 12 2 #60
-draw_round_rect 70 329 60 12 2 #60
-textm 79 331 "New dir" #FF x1
+fill_rect 70 329 72 2 #FF
+fill_rect 70 339 72 2 #FF
+fill_round_rect 70 329 72 12 2 #60
+draw_round_rect 70 329 72 12 2 #60
+textm 76 331 "New Folder" #FF x1
 fill_rect 478 329 44 2 #FF
 fill_rect 478 339 44 2 #FF
 fill_round_rect 478 329 44 12 2 #C5
@@ -204,17 +204,17 @@ fill_rect 144 53 34 2 #FF
 fill_rect 144 63 34 2 #FF
 fill_round_rect 144 53 34 12 2 #60
 draw_round_rect 144 53 34 12 2 #60
-textm 152 55 "App" #FF x1
+textm 149 55 "Apps" #FF x1
 fill_rect 486 53 84 2 #FF
 fill_rect 486 63 84 2 #FF
 fill_round_rect 486 53 84 12 2 #60
 draw_round_rect 486 53 84 12 2 #60
 textm 507 55 "png,bmp" #FF x1
-fill_rect 70 329 60 2 #FF
-fill_rect 70 339 60 2 #FF
-fill_round_rect 70 329 60 12 2 #60
-draw_round_rect 70 329 60 12 2 #60
-textm 79 331 "New dir" #FF x1
+fill_rect 70 329 72 2 #FF
+fill_rect 70 339 72 2 #FF
+fill_round_rect 70 329 72 12 2 #60
+draw_round_rect 70 329 72 12 2 #60
+textm 76 331 "New Folder" #FF x1
 fill_rect 478 329 44 2 #FF
 fill_rect 478 339 44 2 #FF
 fill_round_rect 478 329 44 12 2 #C5
@@ -234,7 +234,7 @@ fill_rect 70 53 34 12 #01
 fill_rect 107 53 34 12 #01
 fill_rect 144 53 34 12 #01
 fill_rect 486 53 84 12 #01
-fill_rect 70 329 60 12 #01
+fill_rect 70 329 72 12 #01
 fill_rect 478 329 44 12 #01
 fill_rect 526 329 44 12 #01
 present
@@ -286,17 +286,17 @@ fill_rect 144 53 34 2 #FF
 fill_rect 144 63 34 2 #FF
 fill_round_rect 144 53 34 12 2 #60
 draw_round_rect 144 53 34 12 2 #60
-textm 152 55 "App" #FF x1
+textm 149 55 "Apps" #FF x1
 fill_rect 486 53 84 2 #FF
 fill_rect 486 63 84 2 #FF
 fill_round_rect 486 53 84 12 2 #60
 draw_round_rect 486 53 84 12 2 #60
 textm 507 55 "png,bmp" #FF x1
-fill_rect 70 329 60 2 #FF
-fill_rect 70 339 60 2 #FF
-fill_round_rect 70 329 60 12 2 #60
-draw_round_rect 70 329 60 12 2 #60
-textm 79 331 "New dir" #FF x1
+fill_rect 70 329 72 2 #FF
+fill_rect 70 339 72 2 #FF
+fill_round_rect 70 329 72 12 2 #60
+draw_round_rect 70 329 72 12 2 #60
+textm 76 331 "New Folder" #FF x1
 fill_rect 478 329 44 2 #FF
 fill_rect 478 339 44 2 #FF
 fill_round_rect 478 329 44 12 2 #C5
@@ -316,7 +316,7 @@ fill_rect 70 53 34 12 #01
 fill_rect 107 53 34 12 #01
 fill_rect 144 53 34 12 #01
 fill_rect 486 53 84 12 #01
-fill_rect 70 329 60 12 #01
+fill_rect 70 329 72 12 #01
 fill_rect 478 329 44 12 #01
 fill_rect 526 329 44 12 #01
 present

@@ -66,12 +66,12 @@ fill_rect 81 49 34 2 #FF
 fill_rect 81 59 34 2 #FF
 fill_round_rect 81 49 34 12 2 #60
 draw_round_rect 81 49 34 12 2 #60
-textm 89 51 "App" #FF x1
-fill_rect 7 163 60 2 #FF
-fill_rect 7 173 60 2 #FF
-fill_round_rect 7 163 60 12 2 #60
-draw_round_rect 7 163 60 12 2 #60
-textm 16 165 "New dir" #FF x1
+textm 86 51 "Apps" #FF x1
+fill_rect 7 163 72 2 #FF
+fill_rect 7 173 72 2 #FF
+fill_round_rect 7 163 72 12 2 #60
+draw_round_rect 7 163 72 12 2 #60
+textm 13 165 "New Folder" #FF x1
 fill_rect 223 163 44 2 #FF
 fill_rect 223 173 44 2 #FF
 fill_round_rect 223 163 44 12 2 #C5
@@ -128,12 +128,12 @@ fill_rect 81 49 34 2 #FF
 fill_rect 81 59 34 2 #FF
 fill_round_rect 81 49 34 12 2 #60
 draw_round_rect 81 49 34 12 2 #60
-textm 89 51 "App" #FF x1
-fill_rect 7 163 60 2 #FF
-fill_rect 7 173 60 2 #FF
-fill_round_rect 7 163 60 12 2 #60
-draw_round_rect 7 163 60 12 2 #60
-textm 16 165 "New dir" #FF x1
+textm 86 51 "Apps" #FF x1
+fill_rect 7 163 72 2 #FF
+fill_rect 7 173 72 2 #FF
+fill_round_rect 7 163 72 12 2 #60
+draw_round_rect 7 163 72 12 2 #60
+textm 13 165 "New Folder" #FF x1
 fill_rect 223 163 44 2 #FF
 fill_rect 223 173 44 2 #FF
 fill_round_rect 223 163 44 12 2 #C5
@@ -189,12 +189,12 @@ fill_rect 81 49 34 2 #FF
 fill_rect 81 59 34 2 #FF
 fill_round_rect 81 49 34 12 2 #60
 draw_round_rect 81 49 34 12 2 #60
-textm 89 51 "App" #FF x1
-fill_rect 7 163 60 2 #FF
-fill_rect 7 173 60 2 #FF
-fill_round_rect 7 163 60 12 2 #60
-draw_round_rect 7 163 60 12 2 #60
-textm 16 165 "New dir" #FF x1
+textm 86 51 "Apps" #FF x1
+fill_rect 7 163 72 2 #FF
+fill_rect 7 173 72 2 #FF
+fill_round_rect 7 163 72 12 2 #60
+draw_round_rect 7 163 72 12 2 #60
+textm 13 165 "New Folder" #FF x1
 fill_rect 223 163 44 2 #FF
 fill_rect 223 173 44 2 #FF
 fill_round_rect 223 163 44 12 2 #C5
@@ -208,7 +208,7 @@ textm 275 165 "Cancel" #FF x1
 present
 == key enter
 fill_rect 41 148 274 10 #FF
-fill_rect 7 163 60 12 #FF
+fill_rect 7 163 72 12 #FF
 fill_rect 223 163 44 12 #FF
 fill_rect 271 163 44 12 #FF
 present
@@ -254,7 +254,7 @@ fill_rect 81 49 34 2 #FF
 fill_rect 81 59 34 2 #FF
 fill_round_rect 81 49 34 12 2 #60
 draw_round_rect 81 49 34 12 2 #60
-textm 89 51 "App" #FF x1
+textm 86 51 "Apps" #FF x1
 present
 == key down
 == key esc
@@ -301,12 +301,12 @@ fill_rect 81 49 34 2 #FF
 fill_rect 81 59 34 2 #FF
 fill_round_rect 81 49 34 12 2 #60
 draw_round_rect 81 49 34 12 2 #60
-textm 89 51 "App" #FF x1
-fill_rect 7 163 60 2 #FF
-fill_rect 7 173 60 2 #FF
-fill_round_rect 7 163 60 12 2 #60
-draw_round_rect 7 163 60 12 2 #60
-textm 16 165 "New dir" #FF x1
+textm 86 51 "Apps" #FF x1
+fill_rect 7 163 72 2 #FF
+fill_rect 7 173 72 2 #FF
+fill_round_rect 7 163 72 12 2 #60
+draw_round_rect 7 163 72 12 2 #60
+textm 13 165 "New Folder" #FF x1
 fill_rect 223 163 44 2 #FF
 fill_rect 223 173 44 2 #FF
 fill_round_rect 223 163 44 12 2 #C5
@@ -320,7 +320,7 @@ textm 275 165 "Cancel" #FF x1
 present
 == key enter
 fill_rect 41 148 274 10 #FF
-fill_rect 7 163 60 12 #FF
+fill_rect 7 163 72 12 #FF
 fill_rect 223 163 44 12 #FF
 fill_rect 271 163 44 12 #FF
 present
@@ -366,7 +366,7 @@ fill_rect 81 49 34 2 #FF
 fill_rect 81 59 34 2 #FF
 fill_round_rect 81 49 34 12 2 #60
 draw_round_rect 81 49 34 12 2 #60
-textm 89 51 "App" #FF x1
+textm 86 51 "Apps" #FF x1
 present
 == key enter
 fill_rect 310 62 10 85 #01

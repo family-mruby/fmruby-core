@@ -35,7 +35,7 @@ fill_rect 123 50 34 2 #FF
 fill_rect 123 60 34 2 #FF
 fill_round_rect 123 50 34 12 2 #60
 draw_round_rect 123 50 34 12 2 #60
-textm 131 52 "App" #FF x1
+textm 128 52 "Apps" #FF x1
 fill_rect 293 50 84 2 #FF
 fill_rect 293 60 84 2 #FF
 fill_round_rect 293 50 84 12 2 #60
@@ -111,7 +111,7 @@ fill_rect 123 50 34 2 #FF
 fill_rect 123 60 34 2 #FF
 fill_round_rect 123 50 34 12 2 #60
 draw_round_rect 123 50 34 12 2 #60
-textm 131 52 "App" #FF x1
+textm 128 52 "Apps" #FF x1
 fill_rect 293 50 84 2 #FF
 fill_rect 293 60 84 2 #FF
 fill_round_rect 293 50 84 12 2 #60
@@ -167,7 +167,7 @@ fill_rect 123 50 34 2 #FF
 fill_rect 123 60 34 2 #FF
 fill_round_rect 123 50 34 12 2 #60
 draw_round_rect 123 50 34 12 2 #60
-textm 131 52 "App" #FF x1
+textm 128 52 "Apps" #FF x1
 fill_rect 293 50 84 2 #FF
 fill_rect 293 60 84 2 #FF
 fill_round_rect 293 50 84 12 2 #60
@@ -246,17 +246,17 @@ fill_rect 123 50 34 2 #FF
 fill_rect 123 60 34 2 #FF
 fill_round_rect 123 50 34 12 2 #60
 draw_round_rect 123 50 34 12 2 #60
-textm 131 52 "App" #FF x1
+textm 128 52 "Apps" #FF x1
 fill_rect 293 50 84 2 #FF
 fill_rect 293 60 84 2 #FF
 fill_round_rect 293 50 84 12 2 #60
 draw_round_rect 293 50 84 12 2 #60
 textm 326 52 "png" #FF x1
-fill_rect 49 212 60 2 #FF
-fill_rect 49 222 60 2 #FF
-fill_round_rect 49 212 60 12 2 #60
-draw_round_rect 49 212 60 12 2 #60
-textm 58 214 "New dir" #FF x1
+fill_rect 49 212 72 2 #FF
+fill_rect 49 222 72 2 #FF
+fill_round_rect 49 212 72 12 2 #60
+draw_round_rect 49 212 72 12 2 #60
+textm 55 214 "New Folder" #FF x1
 fill_rect 285 212 44 2 #FF
 fill_rect 285 222 44 2 #FF
 fill_round_rect 285 212 44 12 2 #C5
@@ -328,17 +328,17 @@ fill_rect 123 50 34 2 #FF
 fill_rect 123 60 34 2 #FF
 fill_round_rect 123 50 34 12 2 #60
 draw_round_rect 123 50 34 12 2 #60
-textm 131 52 "App" #FF x1
+textm 128 52 "Apps" #FF x1
 fill_rect 293 50 84 2 #FF
 fill_rect 293 60 84 2 #FF
 fill_round_rect 293 50 84 12 2 #60
 draw_round_rect 293 50 84 12 2 #60
 textm 326 52 "png" #FF x1
-fill_rect 49 212 60 2 #FF
-fill_rect 49 222 60 2 #FF
-fill_round_rect 49 212 60 12 2 #60
-draw_round_rect 49 212 60 12 2 #60
-textm 58 214 "New dir" #FF x1
+fill_rect 49 212 72 2 #FF
+fill_rect 49 222 72 2 #FF
+fill_round_rect 49 212 72 12 2 #60
+draw_round_rect 49 212 72 12 2 #60
+textm 55 214 "New Folder" #FF x1
 fill_rect 285 212 44 2 #FF
 fill_rect 285 222 44 2 #FF
 fill_round_rect 285 212 44 12 2 #C5

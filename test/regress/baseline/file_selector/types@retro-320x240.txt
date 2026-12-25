@@ -44,7 +44,7 @@ fill_rect 110 43 34 2 #FF
 fill_rect 110 53 34 2 #FF
 fill_round_rect 110 43 34 12 2 #60
 draw_round_rect 110 43 34 12 2 #60
-textm 118 45 "App" #FF x1
+textm 115 45 "Apps" #FF x1
 fill_rect 200 43 84 2 #FF
 fill_rect 200 53 84 2 #FF
 fill_round_rect 200 43 84 12 2 #60
@@ -110,7 +110,7 @@ fill_rect 110 43 34 2 #FF
 fill_rect 110 53 34 2 #FF
 fill_round_rect 110 43 34 12 2 #60
 draw_round_rect 110 43 34 12 2 #60
-textm 118 45 "App" #FF x1
+textm 115 45 "Apps" #FF x1
 fill_rect 200 43 84 2 #FF
 fill_rect 200 53 84 2 #FF
 fill_round_rect 200 43 84 12 2 #60
@@ -170,7 +170,7 @@ fill_rect 110 43 34 2 #FF
 fill_rect 110 53 34 2 #FF
 fill_round_rect 110 43 34 12 2 #60
 draw_round_rect 110 43 34 12 2 #60
-textm 118 45 "App" #FF x1
+textm 115 45 "Apps" #FF x1
 fill_rect 200 43 84 2 #FF
 fill_rect 200 53 84 2 #FF
 fill_round_rect 200 43 84 12 2 #60
@@ -230,7 +230,7 @@ fill_rect 110 43 34 2 #FF
 fill_rect 110 53 34 2 #FF
 fill_round_rect 110 43 34 12 2 #60
 draw_round_rect 110 43 34 12 2 #60
-textm 118 45 "App" #FF x1
+textm 115 45 "Apps" #FF x1
 fill_rect 200 43 84 2 #FF
 fill_rect 200 53 84 2 #FF
 fill_round_rect 200 43 84 12 2 #60
@@ -290,7 +290,7 @@ fill_rect 110 43 34 2 #FF
 fill_rect 110 53 34 2 #FF
 fill_round_rect 110 43 34 12 2 #60
 draw_round_rect 110 43 34 12 2 #60
-textm 118 45 "App" #FF x1
+textm 115 45 "Apps" #FF x1
 fill_rect 200 43 84 2 #FF
 fill_rect 200 53 84 2 #FF
 fill_round_rect 200 43 84 12 2 #60
@@ -350,7 +350,7 @@ fill_rect 110 43 34 2 #FF
 fill_rect 110 53 34 2 #FF
 fill_round_rect 110 43 34 12 2 #60
 draw_round_rect 110 43 34 12 2 #60
-textm 118 45 "App" #FF x1
+textm 115 45 "Apps" #FF x1
 fill_rect 200 43 84 2 #FF
 fill_rect 200 53 84 2 #FF
 fill_round_rect 200 43 84 12 2 #60
@@ -408,7 +408,7 @@ fill_rect 110 43 34 2 #FF
 fill_rect 110 53 34 2 #FF
 fill_round_rect 110 43 34 12 2 #60
 draw_round_rect 110 43 34 12 2 #60
-textm 118 45 "App" #FF x1
+textm 115 45 "Apps" #FF x1
 fill_rect 200 43 84 2 #FF
 fill_rect 200 53 84 2 #FF
 fill_round_rect 200 43 84 12 2 #60

@@ -43,11 +43,11 @@ fill_rect 144 63 34 2 #FF
 fill_round_rect 144 53 34 12 2 #60
 draw_round_rect 144 53 34 12 2 #60
 textm 149 55 "アプリ" #FF x1
-fill_rect 70 329 60 2 #FF
-fill_rect 70 339 60 2 #FF
-fill_round_rect 70 329 60 12 2 #60
-draw_round_rect 70 329 60 12 2 #60
-textm 76 331 "新規フォルダ" #FF x1
+fill_rect 70 329 72 2 #FF
+fill_rect 70 339 72 2 #FF
+fill_round_rect 70 329 72 12 2 #60
+draw_round_rect 70 329 72 12 2 #60
+textm 82 331 "新規フォルダ" #FF x1
 fill_rect 478 329 44 2 #FF
 fill_rect 478 339 44 2 #FF
 fill_round_rect 478 329 44 12 2 #C5
@@ -60,12 +60,12 @@ draw_round_rect 526 329 44 12 2 #60
 textm 528 331 "キャンセル" #FF x1
 present
 msg 1 {cmd:"overlay_state",active:true,rect_x:64,rect_y:25,rect_w:512,rect_h:322,keyless:false,take_keys:false,opening:false}
-== click 100,335
-fill_rect 70 329 60 2 #FF
-fill_rect 70 339 60 2 #FF
-fill_round_rect 70 329 60 12 2 #FF
-draw_round_rect 70 329 60 12 2 #60
-textm 76 331 "新規フォルダ" #60 x1
+== click 106,335
+fill_rect 70 329 72 2 #FF
+fill_rect 70 339 72 2 #FF
+fill_round_rect 70 329 72 12 2 #FF
+draw_round_rect 70 329 72 12 2 #60
+textm 82 331 "新規フォルダ" #60 x1
 present
 fill_round_rect 64 25 512 322 4 #FF
 fill_round_rect 64 25 512 14 4 #C5
@@ -85,7 +85,7 @@ draw_line 65 51 574 51 #60
 textm 68 315 "新規:" #00 bg=#FF x1
 textm 70 68 " inner.txt" #00 bg=#FF x1
 textm 549 68 "1B" #49 bg=#FF x1
-fill_rect 70 329 60 12 #FF
+fill_rect 70 329 72 12 #FF
 fill_rect 565 66 10 247 #FF
 fill_rect 104 314 466 10 #FF
 draw_rect 104 314 466 10 #EE
@@ -205,11 +205,11 @@ fill_rect 144 63 34 2 #FF
 fill_round_rect 144 53 34 12 2 #60
 draw_round_rect 144 53 34 12 2 #60
 textm 149 55 "アプリ" #FF x1
-fill_rect 70 329 60 2 #FF
-fill_rect 70 339 60 2 #FF
-fill_round_rect 70 329 60 12 2 #60
-draw_round_rect 70 329 60 12 2 #60
-textm 76 331 "新規フォルダ" #FF x1
+fill_rect 70 329 72 2 #FF
+fill_rect 70 339 72 2 #FF
+fill_round_rect 70 329 72 12 2 #60
+draw_round_rect 70 329 72 12 2 #60
+textm 82 331 "新規フォルダ" #FF x1
 fill_rect 478 329 44 2 #FF
 fill_rect 478 339 44 2 #FF
 fill_round_rect 478 329 44 12 2 #C5
@@ -221,12 +221,12 @@ fill_round_rect 526 329 44 12 2 #60
 draw_round_rect 526 329 44 12 2 #60
 textm 528 331 "キャンセル" #FF x1
 present
-== click 100,335
-fill_rect 70 329 60 2 #FF
-fill_rect 70 339 60 2 #FF
-fill_round_rect 70 329 60 12 2 #FF
-draw_round_rect 70 329 60 12 2 #60
-textm 76 331 "新規フォルダ" #60 x1
+== click 106,335
+fill_rect 70 329 72 2 #FF
+fill_rect 70 339 72 2 #FF
+fill_round_rect 70 329 72 12 2 #FF
+draw_round_rect 70 329 72 12 2 #60
+textm 82 331 "新規フォルダ" #60 x1
 present
 fill_round_rect 64 25 512 322 4 #FF
 fill_round_rect 64 25 512 14 4 #C5
@@ -246,7 +246,7 @@ draw_line 65 51 574 51 #60
 textm 68 315 "新規:" #00 bg=#FF x1
 textm 70 68 " inner.txt" #00 bg=#FF x1
 textm 549 68 "1B" #49 bg=#FF x1
-fill_rect 70 329 60 12 #FF
+fill_rect 70 329 72 12 #FF
 fill_rect 565 66 10 247 #FF
 fill_rect 104 314 466 10 #FF
 draw_rect 104 314 466 10 #EE
@@ -364,11 +364,11 @@ fill_rect 144 63 34 2 #FF
 fill_round_rect 144 53 34 12 2 #60
 draw_round_rect 144 53 34 12 2 #60
 textm 149 55 "アプリ" #FF x1
-fill_rect 70 329 60 2 #FF
-fill_rect 70 339 60 2 #FF
-fill_round_rect 70 329 60 12 2 #60
-draw_round_rect 70 329 60 12 2 #60
-textm 76 331 "新規フォルダ" #FF x1
+fill_rect 70 329 72 2 #FF
+fill_rect 70 339 72 2 #FF
+fill_round_rect 70 329 72 12 2 #60
+draw_round_rect 70 329 72 12 2 #60
+textm 82 331 "新規フォルダ" #FF x1
 fill_rect 478 329 44 2 #FF
 fill_rect 478 339 44 2 #FF
 fill_round_rect 478 329 44 12 2 #C5
@@ -386,7 +386,7 @@ fill_rect 104 314 466 10 #01
 fill_rect 70 53 34 12 #01
 fill_rect 107 53 34 12 #01
 fill_rect 144 53 34 12 #01
-fill_rect 70 329 60 12 #01
+fill_rect 70 329 72 12 #01
 fill_rect 478 329 44 12 #01
 fill_rect 526 329 44 12 #01
 present
@@ -432,11 +432,11 @@ fill_rect 144 63 34 2 #FF
 fill_round_rect 144 53 34 12 2 #60
 draw_round_rect 144 53 34 12 2 #60
 textm 149 55 "アプリ" #FF x1
-fill_rect 70 329 60 2 #FF
-fill_rect 70 339 60 2 #FF
-fill_round_rect 70 329 60 12 2 #60
-draw_round_rect 70 329 60 12 2 #60
-textm 76 331 "新規フォルダ" #FF x1
+fill_rect 70 329 72 2 #FF
+fill_rect 70 339 72 2 #FF
+fill_round_rect 70 329 72 12 2 #60
+draw_round_rect 70 329 72 12 2 #60
+textm 82 331 "新規フォルダ" #FF x1
 fill_rect 478 329 44 2 #FF
 fill_rect 478 339 44 2 #FF
 fill_round_rect 478 329 44 12 2 #C5
@@ -449,12 +449,12 @@ draw_round_rect 526 329 44 12 2 #60
 textm 528 331 "キャンセル" #FF x1
 present
 msg 1 {cmd:"overlay_state",active:true,rect_x:64,rect_y:25,rect_w:512,rect_h:322,keyless:false,take_keys:false,opening:false}
-== click 100,335
-fill_rect 70 329 60 2 #FF
-fill_rect 70 339 60 2 #FF
-fill_round_rect 70 329 60 12 2 #FF
-draw_round_rect 70 329 60 12 2 #60
-textm 76 331 "新規フォルダ" #60 x1
+== click 106,335
+fill_rect 70 329 72 2 #FF
+fill_rect 70 339 72 2 #FF
+fill_round_rect 70 329 72 12 2 #FF
+draw_round_rect 70 329 72 12 2 #60
+textm 82 331 "新規フォルダ" #60 x1
 present
 fill_round_rect 64 25 512 322 4 #FF
 fill_round_rect 64 25 512 14 4 #C5
@@ -475,7 +475,7 @@ textm 68 315 "新規:" #00 bg=#FF x1
 textm 70 68 "[n]" #03 bg=#FF x1
 textm 70 80 " inner.txt" #00 bg=#FF x1
 textm 549 80 "1B" #49 bg=#FF x1
-fill_rect 70 329 60 12 #FF
+fill_rect 70 329 72 12 #FF
 fill_rect 565 66 10 247 #FF
 fill_rect 104 314 466 10 #FF
 draw_rect 104 314 466 10 #EE
