@@ -85,7 +85,7 @@ class SystemDesktopApp < FmrbApp
     end
     if @cdlg_open && !confirm_over_panel?
       round_panel_regions(regions, @cdlg_x, @cdlg_y,
-                          ConfirmDialogMixin::CDLG_W, ConfirmDialogMixin::CDLG_H)
+                          ConfirmDialogMixin::CDLG_W, @cdlg_h)
     end
     if @clk_open
       round_panel_regions(regions, @clk_x, @clk_y,
@@ -169,7 +169,7 @@ class SystemDesktopApp < FmrbApp
     x = @cdlg_x
     y = @cdlg_y
     w = ConfirmDialogMixin::CDLG_W
-    h = ConfirmDialogMixin::CDLG_H
+    h = @cdlg_h
     return true if @file_selector_open && rect_covers?(@fsel_x, @fsel_y, @fsel_w, @fsel_h, x, y, w, h)
     return true if @file_manager_open && rect_covers?(@fmgr_x, @fmgr_y, fmgr_w, fmgr_h, x, y, w, h)
     @launcher_open && rect_covers?(@launcher_x, @launcher_y, @lnc_w, @lnc_h, x, y, w, h)
@@ -259,7 +259,7 @@ class SystemDesktopApp < FmrbApp
     end
     if @cdlg_open
       return true if panel_has_point?(@cdlg_x, @cdlg_y, ConfirmDialogMixin::CDLG_W,
-                                      ConfirmDialogMixin::CDLG_H, px, py, sx, sy)
+                                      @cdlg_h, px, py, sx, sy)
     end
     if @clk_open
       return true if panel_has_point?(@clk_x, @clk_y, ClockSettingMixin::CLK_W,
@@ -350,7 +350,7 @@ class SystemDesktopApp < FmrbApp
     if @cdlg_open
       return true if rect_covers?(@cdlg_x, @cdlg_y,
                                   ConfirmDialogMixin::CDLG_W,
-                                  ConfirmDialogMixin::CDLG_H, x, y, w, h)
+                                  @cdlg_h, x, y, w, h)
     end
     if @clk_open
       return true if rect_covers?(@clk_x, @clk_y,

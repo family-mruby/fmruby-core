@@ -146,13 +146,9 @@ class SystemDesktopApp < FmrbApp
          # would otherwise make the if/elsif value void (Spinel)
   end
 
-  # "Close <name>?" in the user's language, "%s" replaced by hand the way
-  # fmgr_delete_question does it.
+  # "Close <name>?" in the user's language.
   def close_app_question(name)
-    t = FmrbI18n.t(:close_app_confirm)
-    at = t.index("%s")
-    return "#{t} #{name}" unless at
-    t[0, at] + name + t[at + 2, t.length - at - 2]
+    question_with_name(:close_app_confirm, name)
   end
 
   # ---- Questions answered inside the desktop (ConfirmDialogMixin) ----
@@ -172,6 +168,12 @@ class SystemDesktopApp < FmrbApp
   def fsel_drop_question
     close_confirm_dialog
     nil
+  end
+
+  # The confirm dialog breaks a question into lines: room for a long file
+  # name whole.
+  def question_px
+    ConfirmDialogMixin::CDLG_TEXT_W * 5
   end
 
   # The question is a dialog of its own here, not in the file dialog's panel.

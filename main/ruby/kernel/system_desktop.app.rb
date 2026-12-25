@@ -316,7 +316,8 @@ class SystemDesktopApp < FmrbApp
 
     # Confirm dialog state
     @cdlg_open = false
-    @cdlg_message = nil
+    @cdlg_lines = [""]
+    @cdlg_h = 0
     @cdlg_on_yes_cmd = nil
     @cdlg_on_yes_data = nil
     @cdlg_on_yes_local = nil

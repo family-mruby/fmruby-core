@@ -506,6 +506,11 @@ class KeysDesktopApp < FmrbApp
     draw_confirm_line(FmrbI18n.t(:"#{key}_confirm"))
   end
 
+  # What draw_confirm_line has room for: a question about a file keeps to it.
+  def question_px
+    @window_width - 28
+  end
+
   # A question on a line of its own at the bottom, with the keys that answer
   # it under it. The power entries and the File Manager's delete share it.
   # A long message is cut the way the mouse desktop's confirm dialog cuts it.

@@ -49,7 +49,8 @@ module DesktopCommonMixin
   end
 
   # A question about a file ("Delete <name>?") in the user's language, the
-  # name cut so that the question is whole on the confirm dialog's one line.
+  # name cut to what the desktop's question has room for (question_px): the
+  # question itself is always whole.
   # "%s" is replaced by hand: the slicing works the same on both engines.
   def question_with_name(key, name)
     t = FmrbI18n.t(key)
@@ -57,7 +58,7 @@ module DesktopCommonMixin
     return t unless at
     head = t[0, at]
     tail = t[at + 2, t.length - at - 2]
-    head + fit_name(name, 184 - FmrbI18n.text_width(head) - FmrbI18n.text_width(tail)) + tail
+    head + fit_name(name, question_px - FmrbI18n.text_width(head) - FmrbI18n.text_width(tail)) + tail
   end
 
   # path in at most px pixels: one that is too long loses its head, so the
