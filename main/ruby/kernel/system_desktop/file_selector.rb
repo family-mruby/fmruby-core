@@ -18,7 +18,7 @@ module FileSelectorMixin
   FSEL_BAR_H = 14
   FSEL_PLACE_W = 34
   FSEL_TYPES_W = 84
-  FSEL_MKDIR_W = 60
+  FSEL_MKDIR_W = 72
   # The size column: "1023KB" in the 6-pixel font
   FSEL_SIZE_W = 36
   FSEL_BG = FmrbConst::THEME_WINDOW_BG
@@ -617,15 +617,8 @@ module FileSelectorMixin
     "#{name}.#{@fsel_types.split(",")[0]}"
   end
 
-  # "Overwrite <name>?" in the user's language, the name cut so that the
-  # question is whole on the confirm dialog's one line.
   def fsel_overwrite_question(name)
-    t = FmrbI18n.t(:fsel_overwrite)
-    at = t.index("%s")
-    return t unless at
-    head = t[0, at]
-    tail = t[at + 2, t.length - at - 2]
-    head + fit_name(name, 184 - FmrbI18n.text_width(head) - FmrbI18n.text_width(tail)) + tail
+    question_with_name(:fsel_overwrite, name)
   end
 
   # The desktop's answers to fsel_ask_overwrite.

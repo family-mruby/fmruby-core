@@ -33,7 +33,7 @@ module FileManagerMixin
   # letter, and Delete stays on the Delete key rather than a letter that could
   # be hit while reaching for something else.
   FMGR_CTX_KEYS = {
-    "Run" => "Ent", "Edit" => "E", "Copy" => "C", "Delete" => "Del", "Paste" => "V", "Linux" => "L",
+    "Run" => "Enter", "Edit" => "E", "Copy" => "C", "Delete" => "Del", "Paste" => "V", "Linux" => "L",
     "Sprite" => "S"
   }
 
@@ -236,16 +236,16 @@ module FileManagerMixin
     header_y = y + FMGR_TITLE_H + DesktopCommonMixin::PATH_ROW_H
     header_bg = FmrbConst::THEME_HIGHLIGHT
     @gfx.fill_rect(x + 1, header_y, fmgr_w - 2, FMGR_ITEM_H, header_bg)
-    @gfx.draw_text(x + 6, header_y + 2, "Name", FMGR_TEXT, header_bg)
+    @gfx.draw_text_mixed(x + 6, header_y + 2, FmrbI18n.t(:fmgr_col_name), FMGR_TEXT, header_bg)
     size_col_x = x + fmgr_w - 60
-    @gfx.draw_text(size_col_x, header_y + 2, "Size", FMGR_TEXT, header_bg)
+    @gfx.draw_text_mixed(size_col_x, header_y + 2, FmrbI18n.t(:fmgr_col_size), FMGR_TEXT, header_bg)
 
     # Copy indicator — themed accent so it pops against the header band.
     # While a paste runs it counts the files done (file_copy.rb).
     if @fcopy_active
-      @gfx.draw_text(x + 40, header_y + 2, "[Copying #{@fcopy_done}]", FmrbConst::THEME_DIR_COLOR, header_bg)
+      @gfx.draw_text_mixed(x + 40, header_y + 2, "[#{FmrbI18n.t(:fmgr_copying)} #{@fcopy_done}]", FmrbConst::THEME_DIR_COLOR, header_bg)
     elsif @fmgr_copy_path
-      @gfx.draw_text(x + 40, header_y + 2, "[Copy]", FmrbConst::THEME_DIR_COLOR, header_bg)
+      @gfx.draw_text_mixed(x + 40, header_y + 2, "[#{FmrbI18n.t(:fmgr_copy)}]", FmrbConst::THEME_DIR_COLOR, header_bg)
     end
 
     # File list
@@ -281,8 +281,8 @@ module FileManagerMixin
       # Size column (files only). A file that cannot be opened says so there
       # instead of a size (fmgr_cannot_open).
       unless entry[:is_dir]
-        size_str = entry[:special] ? "special" : format_size(entry[:size])
-        @gfx.draw_text(size_col_x, item_y + 2, size_str, size_color, text_bg)
+        size_str = entry[:special] ? FmrbI18n.t(:fmgr_special) : format_size(entry[:size])
+        @gfx.draw_text_mixed(size_col_x, item_y + 2, size_str, size_color, text_bg)
       end
       i += 1
     end
@@ -340,12 +340,8 @@ module FileManagerMixin
 
     items.each_with_index do |label, i|
       iy = cy + 1 + i * FMGR_CTX_ITEM_H
-      if label == FMGR_CTX_LINUX || label == FMGR_CTX_SPRITE
-        # The items in the user's language (Japanese needs the mixed font).
-        @gfx.draw_text_mixed(cx + 6, iy + 3, fmgr_ctx_label(label), FMGR_CTX_TEXT)
-      else
-        @gfx.draw_text(cx + 6, iy + 3, label, FMGR_CTX_TEXT, FMGR_CTX_BG)
-      end
+      # In the user's language (Japanese needs the mixed font).
+      @gfx.draw_text_mixed(cx + 6, iy + 3, fmgr_ctx_label(label), FMGR_CTX_TEXT, FMGR_CTX_BG)
       key = FMGR_CTX_KEYS[label]
       # Right-aligned, at 6 pixels per character (the system font's advance).
       @gfx.draw_text(cx + cw - 4 - key.length * 6, iy + 3, key,
@@ -356,19 +352,30 @@ module FileManagerMixin
   # The menu's width: FMGR_CTX_W, wider when a translated item's label needs it.
   def fmgr_ctx_w(items)
     w = FMGR_CTX_W
-    w = fmgr_ctx_label_w(FMGR_CTX_LINUX, w) if items.include?(FMGR_CTX_LINUX)
-    w = fmgr_ctx_label_w(FMGR_CTX_SPRITE, w) if items.include?(FMGR_CTX_SPRITE)
+    i = 0
+    while i < items.size
+      w = fmgr_ctx_label_w(items[i], w)
+      i += 1
+    end
     w
   end
 
   # w, or wider when the label and its key need more.
   def fmgr_ctx_label_w(label, w)
-    lw = FmrbI18n.text_width(fmgr_ctx_label(label)) + 6 + 12 + 6 + 4
+    lw = FmrbI18n.text_width(fmgr_ctx_label(label)) + 6 + 12 + FMGR_CTX_KEYS[label].to_s.length * 6 + 4
     lw > w ? lw : w
   end
 
   def fmgr_ctx_label(label)
-    label == FMGR_CTX_SPRITE ? FmrbI18n.t(:fmgr_open_sprite) : FmrbI18n.t(:fmgr_open_linux)
+    case label
+    when "Run" then FmrbI18n.t(:fmgr_run)
+    when "Edit" then FmrbI18n.t(:fmgr_edit)
+    when "Copy" then FmrbI18n.t(:fmgr_copy)
+    when "Delete" then FmrbI18n.t(:sc_delete)
+    when "Paste" then FmrbI18n.t(:fmgr_paste)
+    when FMGR_CTX_SPRITE then FmrbI18n.t(:fmgr_open_sprite)
+    else FmrbI18n.t(:fmgr_open_linux)
+    end
   end
 
   def fmgr_picture?(name)
@@ -1150,14 +1157,8 @@ module FileManagerMixin
     nil
   end
 
-  # "Delete <name>?" in the user's language. The table's "%s" is replaced by
-  # hand: sprintf with a String argument is not something the kernel Ruby
-  # uses anywhere else, and the slicing below works the same on both engines.
   def fmgr_delete_question(name)
-    t = FmrbI18n.t(:fmgr_delete_confirm)
-    at = t.index("%s")
-    return "#{t} #{name}" unless at
-    t[0, at] + name + t[at + 2, t.length - at - 2]
+    question_with_name(:fmgr_delete_confirm, name)
   end
 
   def fmgr_delete_cancelled

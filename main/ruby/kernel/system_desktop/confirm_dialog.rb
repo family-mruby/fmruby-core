@@ -18,8 +18,8 @@ module ConfirmDialogMixin
     # Yes keeps its green. On a confirm dialog the colour is doing real work:
     # it separates the answer that acts from the answer that does not, and
     # position and label alone make a mis-click cheaper to make.
-    @ui.button(:cdlg_yes, 0, 0, BTN_W, BTN_H, "Yes", accent: CDLG_BTN_YES)
-    @ui.button(:cdlg_no, 0, 0, BTN_W, BTN_H, "No")
+    @ui.button(:cdlg_yes, 0, 0, BTN_W, BTN_H, FmrbI18n.t(:yes), accent: CDLG_BTN_YES)
+    @ui.button(:cdlg_no, 0, 0, BTN_W, BTN_H, FmrbI18n.t(:no))
     @ui.set_visible(:cdlg_yes, false)
     @ui.set_visible(:cdlg_no, false)
     nil
@@ -56,12 +56,7 @@ module ConfirmDialogMixin
     place_confirm_widgets
     @ui.set_visible(:cdlg_yes, true)
     @ui.set_visible(:cdlg_no, true)
-    # The file dialog's question is in the user's language as the dialog is;
-    # the others keep their English buttons.
-    over_file_selector = @file_selector_open
-    @ui.set_text(:cdlg_yes, over_file_selector ? FmrbI18n.t(:yes) : "Yes")
-    @ui.set_text(:cdlg_no, over_file_selector ? FmrbI18n.t(:no) : "No")
-    if over_file_selector
+    if @file_selector_open
       # Over the file dialog the whole screen is the question's: a click
       # beside it only closes it (handle_click). With its own rectangle the
       # kernel would pass that press on to the window below, which would then
@@ -101,7 +96,7 @@ module ConfirmDialogMixin
 
     # Window and title bar, rounded like an app's window
     draw_panel_frame(x, y, CDLG_W, CDLG_H, 14, CDLG_BG, CDLG_TITLE_BG)
-    title = @file_selector_open ? FmrbI18n.t(:confirm) : "Confirm"
+    title = FmrbI18n.t(:confirm)
     @gfx.draw_text_mixed(x + 4, y + 3, title, FmrbConst::THEME_TEXT_LIGHT, CDLG_TITLE_BG)
 
     # Message. Uses mixed:true so localized strings (e.g. JA "再起動しますか?")

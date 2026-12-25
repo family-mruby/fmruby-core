@@ -106,15 +106,15 @@ module EditorDebugPane
   end
 
   def dbg_menu_width
-    66
+    dropdown_width(dbg_menu_items)
   end
 
   # Debug dropdown adapts to whether a session is active.
   def dbg_menu_items
     if @dbg_active
-      ["Continue", "Step Over", "Step In", "Step Out", "Pause", "Toggle BP", "Detach"]
+      ["Continue", "Step Over", "Step In", "Step Out", "Pause", "Breakpoint", "Detach"]
     else
-      ["Attach...", "Toggle BP"]
+      ["Attach to App", "Breakpoint"]
     end
   end
 

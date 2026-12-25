@@ -152,13 +152,15 @@ module StorageDialogMixin
   def build_storage_widgets
     lclear = FmrbI18n.t(:clear_cache)
     lclose = FmrbI18n.t(:close)
+    lyes = FmrbI18n.t(:yes)
+    lno = FmrbI18n.t(:no)
     @ui.button(:str_clear, 0, 0, FmrbI18n.text_width(lclear) + 12, STR_BTN_H,
                lclear, accent: STR_BTN_WARN)
     @ui.button(:str_close, 0, 0, FmrbI18n.text_width(lclose) + 12, STR_BTN_H,
                lclose)
-    @ui.button(:str_yes, 0, 0, FmrbI18n.text_width("Yes") + 16, STR_BTN_H,
-               "Yes", accent: STR_BTN_WARN)
-    @ui.button(:str_no, 0, 0, FmrbI18n.text_width("No") + 16, STR_BTN_H, "No")
+    @ui.button(:str_yes, 0, 0, FmrbI18n.text_width(lyes) + 16, STR_BTN_H,
+               lyes, accent: STR_BTN_WARN)
+    @ui.button(:str_no, 0, 0, FmrbI18n.text_width(lno) + 16, STR_BTN_H, lno)
     hide_storage_widgets
     nil
   end
