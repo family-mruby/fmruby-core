@@ -254,7 +254,12 @@ module EditorMenu
       save_file
     when 3  # Save as
       @pending_file_op = :save
-      request_file_select("save")
+      f = @current_file
+      if f
+        request_file_select("save", name: f.split("/").last.to_s)
+      else
+        request_file_select("save")
+      end
     when 4  # Template
       open_template_menu
     when 5  # Close

@@ -14,6 +14,11 @@ module FileSelectorMixin
   FSEL_TITLE_H = 14
   FSEL_ITEM_H = 12
   FSEL_SB_W = 10
+  # The row of buttons over the list: the places, and the kinds of files
+  FSEL_BAR_H = 14
+  FSEL_PLACE_W = 34
+  FSEL_TYPES_W = 84
+  FSEL_MKDIR_W = 60
   # The size column: "1023KB" in the 6-pixel font
   FSEL_SIZE_W = 36
   FSEL_BG = FmrbConst::THEME_WINDOW_BG
@@ -27,8 +32,9 @@ module FileSelectorMixin
   # that cannot be listed gives way to its nearest parent that can -- the
   # dialog never makes a folder; that is the asking app's to do, if it wants
   # one. app: the name of the app that asks, under which the folder it last
-  # chose in is remembered.
-  def open_file_selector(requester_pid, mode = "open", start_dir = "", app = "")
+  # chose in is remembered. types: the extensions it wants listed, "png,bmp"
+  # ("" for every file). name: what the name field starts with (save).
+  def open_file_selector(requester_pid, mode = "open", start_dir = "", app = "", types = "", name = "")
     # A question left from the request this one replaces was about its file.
     fsel_drop_question unless @fsel_ask_path.empty?
     @file_selector_open = true
@@ -39,9 +45,15 @@ module FileSelectorMixin
     @file_selector_dir = fsel_start_dir(start_dir, app)
     @file_selector_scroll = 0
     @file_selector_selected = -1
-    @file_selector_filename = ""
-    @ui.set_field_text(:fsel_name, "")
-    @ui.set_text(:fsel_ok, FmrbI18n.t(mode == "save" ? :save : :fsel_open))
+    @fsel_types = types.downcase
+    @fsel_all_types = false
+    @fsel_naming = false
+    @fsel_kept_name = ""
+    @fsel_btn = -1
+    # The card is looked for once, when the dialog opens.
+    @fsel_has_sd = fsel_listable?("/mnt/sd")
+    @file_selector_filename = mode == "save" ? name : ""
+    @ui.set_field_text(:fsel_name, @file_selector_filename)
     # Double-click state, same shape as the launcher's: one click selects, two
     # activate. Measured in on_update ticks, not wall clock.
     @fsel_click_idx = -1
@@ -166,7 +178,7 @@ module FileSelectorMixin
         row = { name: name, is_dir: is_dir, size: -1 }
         if is_dir
           @file_selector_entries << row
-        else
+        elsif fsel_type_listed?(name)
           files << row
         end
       end
@@ -179,6 +191,13 @@ module FileSelectorMixin
     @file_selector_selected = -1
   end
 
+  # Whether a file is of the kinds the app asked for.
+  def fsel_type_listed?(name)
+    return true if @fsel_all_types || @fsel_types.empty?
+    ext = FmrbAssoc.extension_of(name).to_s
+    ",#{@fsel_types},".include?(",#{ext},")
+  end
+
   # ---- Layout ----
 
   # Where the list sits and how many rows fit. Drawing, clicking and the
@@ -187,7 +206,7 @@ module FileSelectorMixin
   # (save) and the buttons under it begin; an open dialog has the buttons only.
   def fsel_list_metrics
     bottom_y = @fsel_y + @fsel_h - (@file_selector_mode == "save" ? 32 : 18)
-    list_y = @fsel_y + FSEL_TITLE_H + DesktopCommonMixin::PATH_ROW_H + 1
+    list_y = @fsel_y + FSEL_TITLE_H + DesktopCommonMixin::PATH_ROW_H + FSEL_BAR_H
     list_h = bottom_y - list_y - 2
     { bottom_y: bottom_y, list_y: list_y, list_h: list_h,
       max_visible: list_h / FSEL_ITEM_H }
@@ -213,6 +232,8 @@ module FileSelectorMixin
     else
       fsel_draw_bottom(metrics[:bottom_y])
     end
+    fsel_place_bar(y + FSEL_TITLE_H + DesktopCommonMixin::PATH_ROW_H + 1)
+    fsel_draw_mark
 
     # File list
     list_y = metrics[:list_y]
@@ -290,13 +311,62 @@ module FileSelectorMixin
     size < 0 ? "-" : format_size(size)
   end
 
-  # Under the list: the name field of a save dialog, and the buttons.
+  # Over the list: the places on the left, the kinds of files on the right.
+  def fsel_place_bar(bar_y)
+    x = @fsel_x + 6
+    @ui.move(:fsel_up, x, bar_y, FSEL_PLACE_W, 12)
+    @ui.move(:fsel_home, x + FSEL_PLACE_W + 3, bar_y, FSEL_PLACE_W, 12)
+    @ui.move(:fsel_app, x + (FSEL_PLACE_W + 3) * 2, bar_y, FSEL_PLACE_W, 12)
+    @ui.move(:fsel_sd, x + (FSEL_PLACE_W + 3) * 3, bar_y, FSEL_PLACE_W, 12)
+    @ui.move(:fsel_types, @fsel_x + @fsel_w - 6 - FSEL_TYPES_W, bar_y, FSEL_TYPES_W, 12)
+    @ui.set_text(:fsel_types, @fsel_all_types ? FmrbI18n.t(:fsel_all) : @fsel_types)
+    @ui.set_visible(:fsel_up, true)
+    @ui.set_visible(:fsel_home, true)
+    @ui.set_visible(:fsel_app, true)
+    @ui.set_visible(:fsel_sd, @fsel_has_sd)
+    @ui.set_visible(:fsel_types, !@fsel_types.empty?)
+    nil
+  end
+
+  # The buttons Tab goes through, in its order.
+  def fsel_tab_buttons
+    ids = [:fsel_up, :fsel_home, :fsel_app]
+    ids << :fsel_sd if @fsel_has_sd
+    ids << :fsel_types unless @fsel_types.empty?
+    ids << :fsel_mkdir if @file_selector_mode == "save" && !@fsel_naming
+    ids
+  end
+
+  # The frame round the button the keyboard is on.
+  def fsel_draw_mark
+    return if @fsel_btn < 0
+    ids = fsel_tab_buttons
+    return if @fsel_btn >= ids.size
+    y = @fsel_y + FSEL_TITLE_H + DesktopCommonMixin::PATH_ROW_H + 1
+    x = @fsel_x + 6 + (FSEL_PLACE_W + 3) * @fsel_btn
+    w = FSEL_PLACE_W
+    id = ids[@fsel_btn]
+    if id == :fsel_types
+      w = FSEL_TYPES_W
+      x = @fsel_x + @fsel_w - 6 - w
+    elsif id == :fsel_mkdir
+      w = FSEL_MKDIR_W
+      x = @fsel_x + 6
+      y = @fsel_y + @fsel_h - 18
+    end
+    @gfx.draw_rect(x - 1, y - 1, w + 2, 14, FmrbGfx::RED)
+    nil
+  end
+
+  # Under the list: the name field of a save dialog, and the buttons. While a
+  # new folder is being named the field is the folder's name.
   def fsel_draw_bottom(bottom_y)
     x = @fsel_x
     r = @fsel_x + @fsel_w
     save_mode = (@file_selector_mode == "save")
     if save_mode
-      @gfx.draw_text_mixed(x + 4, bottom_y, FmrbI18n.t(:fsel_name), FSEL_TEXT, FSEL_BG)
+      label = FmrbI18n.t(@fsel_naming ? :fsel_folder : :fsel_name)
+      @gfx.draw_text_mixed(x + 4, bottom_y, label, FSEL_TEXT, FSEL_BG)
       @ui.move(:fsel_name, x + 40, bottom_y - 1, @fsel_w - 46, 10)
       # It has the keyboard as long as the dialog is up; a click on anything
       # else in here took it away.
@@ -304,6 +374,11 @@ module FileSelectorMixin
     end
     @ui.set_visible(:fsel_name, save_mode)
     btn_y = @fsel_y + @fsel_h - 18
+    @ui.move(:fsel_mkdir, x + 6, btn_y, FSEL_MKDIR_W, 12)
+    @ui.set_visible(:fsel_mkdir, save_mode && !@fsel_naming)
+    ok = save_mode ? FmrbI18n.t(:save) : FmrbI18n.t(:fsel_open)
+    ok = FmrbI18n.t(:fsel_create) if @fsel_naming
+    @ui.set_text(:fsel_ok, ok)
     @ui.move(:fsel_ok, r - 98, btn_y, 44, 12)
     @ui.set_visible(:fsel_ok, true)
     @ui.move(:fsel_cancel, r - 50, btn_y, 44, 12)
@@ -315,7 +390,13 @@ module FileSelectorMixin
     @ui.scrollbar(:fsel_sb, 0, 0, FSEL_SB_W, 40, 0, 1)
     # The typed name in save mode. Its Enter is the same as pressing Save.
     @ui.text_field(:fsel_name, 0, 0, 40, 10, "", max: 48)
-    # Open or Save, as the dialog's mode says
+    @ui.button(:fsel_up, 0, 0, FSEL_PLACE_W, 12, FmrbI18n.t(:fsel_up))
+    @ui.button(:fsel_home, 0, 0, FSEL_PLACE_W, 12, FmrbI18n.t(:fsel_home))
+    @ui.button(:fsel_app, 0, 0, FSEL_PLACE_W, 12, FmrbI18n.t(:fsel_app))
+    @ui.button(:fsel_sd, 0, 0, FSEL_PLACE_W, 12, "SD")
+    @ui.button(:fsel_types, 0, 0, FSEL_TYPES_W, 12, "")
+    @ui.button(:fsel_mkdir, 0, 0, FSEL_MKDIR_W, 12, FmrbI18n.t(:fsel_mkdir))
+    # Open, Save or Create: fsel_draw_bottom
     @ui.button(:fsel_ok, 0, 0, 44, 12, FmrbI18n.t(:fsel_open), accent: FSEL_TITLE_BG)
     @ui.button(:fsel_cancel, 0, 0, 44, 12, FmrbI18n.t(:cancel))
     hide_file_selector_widgets
@@ -324,6 +405,11 @@ module FileSelectorMixin
 
   def hide_file_selector_widgets
     @ui.set_visible(:fsel_sb, false)
+    @ui.set_visible(:fsel_up, false)
+    @ui.set_visible(:fsel_home, false)
+    @ui.set_visible(:fsel_app, false)
+    @ui.set_visible(:fsel_sd, false)
+    @ui.set_visible(:fsel_types, false)
     fsel_hide_bottom
     @ui.focus(nil)
     nil
@@ -331,6 +417,7 @@ module FileSelectorMixin
 
   def fsel_hide_bottom
     @ui.set_visible(:fsel_name, false)
+    @ui.set_visible(:fsel_mkdir, false)
     @ui.set_visible(:fsel_ok, false)
     @ui.set_visible(:fsel_cancel, false)
     nil
@@ -340,10 +427,29 @@ module FileSelectorMixin
     # Behind the question about overwriting nothing in here acts.
     return nil unless @fsel_ask_path.empty?
     fsel_clear_note
+    @fsel_btn = -1 unless id == :fsel_sb
+    fsel_press(id)
+  end
+
+  # What a button does, clicked or taken with Enter.
+  def fsel_press(id)
     case id
     when :fsel_sb
       @file_selector_scroll = @ui.value(:fsel_sb)
       draw_foreground
+    when :fsel_up
+      fsel_go_up
+    when :fsel_home
+      fsel_go_to("/home")
+    when :fsel_app
+      fsel_go_to("/app")
+    when :fsel_sd
+      fsel_go_to("/mnt/sd")
+    when :fsel_types
+      @fsel_all_types = !@fsel_all_types
+      fsel_go_to(@file_selector_dir)
+    when :fsel_mkdir
+      fsel_start_naming
     when :fsel_name
       fsel_save_typed_name
     when :fsel_ok
@@ -353,7 +459,62 @@ module FileSelectorMixin
         fsel_activate
       end
     when :fsel_cancel
+      fsel_cancel
+    end
+    nil
+  end
+
+  # Cancel and Esc: out of naming a folder first, then out of the dialog.
+  def fsel_cancel
+    if @fsel_naming
+      fsel_end_naming
+      draw_foreground
+    else
       close_file_selector(nil)
+    end
+    nil
+  end
+
+  # ---- A new folder (save) ----
+  #
+  # The name field is lent to it: the file's name comes back when the folder
+  # is made or given up.
+
+  def fsel_start_naming
+    @fsel_kept_name = @ui.field_text(:fsel_name).to_s
+    @fsel_naming = true
+    @ui.set_field_text(:fsel_name, "")
+    draw_foreground
+    nil
+  end
+
+  def fsel_end_naming
+    @fsel_naming = false
+    @ui.set_field_text(:fsel_name, @fsel_kept_name)
+    nil
+  end
+
+  # Makes the folder and goes into it.
+  def fsel_make_folder
+    name = @ui.field_text(:fsel_name).to_s
+    return if name.empty?
+    path = fsel_path_of(name)
+    if File.directory?(path)
+      fsel_notice(FmrbI18n.t(:fsel_is_folder))
+      return
+    end
+    made = false
+    begin
+      Dir.mkdir(path)
+      made = true
+    rescue
+      Log.warn("File selector: cannot make #{path}")
+    end
+    if made
+      fsel_end_naming
+      fsel_go_to(path)
+    else
+      fsel_notice(FmrbI18n.t(:fsel_no_folder))
     end
     nil
   end
@@ -379,7 +540,7 @@ module FileSelectorMixin
     entry = fsel_selected_entry
     # In save mode the name field follows the selection, so a file can be
     # overwritten without retyping its name.
-    if entry && !entry[:is_dir]
+    if entry && !entry[:is_dir] && !@fsel_naming
       @file_selector_filename = entry[:name]
       @ui.set_field_text(:fsel_name, @file_selector_filename)
     end
@@ -393,14 +554,20 @@ module FileSelectorMixin
       parts = @file_selector_dir.split("/")
       parts.pop
       up = parts.join("/")
-      @file_selector_dir = up.empty? ? "/" : up
+      fsel_go_to(up.empty? ? "/" : up)
     else
-      @file_selector_dir = fsel_path_of(name)
+      fsel_go_to(fsel_path_of(name))
     end
+    nil
+  end
+
+  def fsel_go_to(dir)
+    @file_selector_dir = dir
     scan_file_selector_dir
     # A fresh listing means the remembered row is meaningless.
     @fsel_click_idx = -1
     draw_foreground
+    nil
   end
 
   # Enter, or a double click: a directory opens, a file answers the dialog. In
@@ -415,10 +582,15 @@ module FileSelectorMixin
     elsif entry
       close_file_selector(fsel_path_of(entry[:name]))
     end
+    nil
   end
 
   # A name that is there already is asked about first; a folder's is refused.
   def fsel_save_typed_name
+    if @fsel_naming
+      fsel_make_folder
+      return nil
+    end
     @file_selector_filename = @ui.field_text(:fsel_name).to_s
     return if @file_selector_filename.length == 0
     path = fsel_path_of(@file_selector_filename)
@@ -474,6 +646,7 @@ module FileSelectorMixin
 
   def handle_file_selector_click(x, y)
     fsel_clear_note
+    fsel_mark(-1 - @fsel_btn) if @fsel_btn >= 0
     # File list
     metrics = fsel_list_metrics
     list_y = metrics[:list_y]
@@ -513,10 +686,21 @@ module FileSelectorMixin
   # keycode is a character on one and an SDL keysym on the other, so `R` and
   # KEY_UP (0x52) would be the same key there.
   #
+  # Tab goes to the buttons over the list and through them; Left and Right
+  # move along them, Enter takes one, any other key is the list's again.
+  #
   # Returns true when the key was the dialog's, so the caller knows whether to
   # pass it on to the filename field.
-  def handle_file_selector_key(scancode)
+  def handle_file_selector_key(scancode, character)
     fsel_clear_note
+    if scancode == FmrbConst::KEY_TAB
+      fsel_mark(1)
+      return true
+    end
+    if @fsel_btn >= 0
+      return true if fsel_button_key(scancode)
+      @fsel_btn = -1
+    end
     case scancode
     when FmrbConst::KEY_UP    then fsel_move_selection(-1)
     when FmrbConst::KEY_DOWN  then fsel_move_selection(1)
@@ -525,7 +709,7 @@ module FileSelectorMixin
     when FmrbConst::KEY_HOME  then fsel_move_to(0)
     when FmrbConst::KEY_END   then fsel_move_to(@file_selector_entries.size - 1)
     when FmrbConst::KEY_ENTER then fsel_activate
-    when FmrbConst::KEY_ESC   then close_file_selector(nil)
+    when FmrbConst::KEY_ESC   then fsel_cancel
     when FmrbConst::KEY_RIGHT
       entry = fsel_selected_entry
       fsel_navigate(entry[:name]) if entry && entry[:is_dir]
@@ -535,9 +719,64 @@ module FileSelectorMixin
       return false if @file_selector_mode == "save"
       fsel_go_up
     else
+      return false if @file_selector_mode == "save"
+      return fsel_jump(character)
+    end
+    true
+  end
+
+  # On to the next button, or back to the one before; past the last one the
+  # keyboard is the list's again.
+  def fsel_mark(step)
+    n = @fsel_btn + step
+    n = -1 if n >= fsel_tab_buttons.size || n < 0
+    @fsel_btn = n
+    draw_foreground
+    nil
+  end
+
+  # A key while a button is marked. False: it is not the buttons'.
+  def fsel_button_key(scancode)
+    if scancode == FmrbConst::KEY_RIGHT
+      fsel_mark(1)
+    elsif scancode == FmrbConst::KEY_LEFT
+      fsel_mark(-1)
+    elsif scancode == FmrbConst::KEY_ESC
+      @fsel_btn = -1
+      draw_foreground
+    elsif scancode == FmrbConst::KEY_ENTER
+      id = fsel_tab_buttons[@fsel_btn]
+      # The kinds of files stay marked: the next Enter is the way back.
+      @fsel_btn = -1 unless id == :fsel_types
+      fsel_press(id)
+    else
       return false
     end
     true
+  end
+
+  # A letter or a digit in an open dialog: on to the next name that begins
+  # with it, round from the last to the first.
+  def fsel_jump(character)
+    c = fsel_lower(character)
+    return false unless (c >= 97 && c <= 122) || (c >= 48 && c <= 57)
+    size = @file_selector_entries.size
+    from = @file_selector_selected
+    i = 1
+    while i <= size
+      idx = (from + i) % size
+      name = @file_selector_entries[idx][:name].to_s
+      if name.bytesize > 0 && fsel_lower(name.getbyte(0)) == c
+        fsel_move_to(idx)
+        return true
+      end
+      i += 1
+    end
+    true
+  end
+
+  def fsel_lower(c)
+    c >= 65 && c <= 90 ? c + 32 : c
   end
 
   def fsel_go_up

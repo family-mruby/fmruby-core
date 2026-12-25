@@ -258,7 +258,8 @@ class SpriteEditorApp < FmrbApp
     end
     @select_for = what
     @after_save = nil
-    request_file_select(what == :open ? "open" : "save", dir: STAMP_DIR)
+    name = what == :open || @path.nil? ? "" : File.basename(@path)
+    request_file_select(what == :open ? "open" : "save", dir: STAMP_DIR, types: ["png", "bmp"], name: name)
   end
 
   def save_to(path)

@@ -8,8 +8,6 @@
 
 module FileManagerMixin
   # File manager layout
-  FMGR_W = 300
-  FMGR_H = 206
   FMGR_TITLE_H = 14
   FMGR_ITEM_H = 12
   FMGR_BG = FmrbConst::THEME_WINDOW_BG
@@ -53,11 +51,8 @@ module FileManagerMixin
   FMGR_LX_MIN_W = 100
 
 
-  # The panel's size. The mouse desktop shows a window of FMGR_W x FMGR_H;
-  # a desktop that wants another size (the keys desktop fills the screen
-  # under its bar) defines these two itself.
-  def fmgr_w; FMGR_W; end
-  def fmgr_h; FMGR_H; end
+  # The panel's place and size are the desktop's: fmgr_w and fmgr_h, and
+  # fmgr_place, called every time it opens, for @fmgr_x and @fmgr_y.
   def open_file_manager
     @file_manager_open = true
     @file_manager_dir = fmgr_remembered_dir
@@ -79,10 +74,23 @@ module FileManagerMixin
     @fmgr_linux = FmrbSystem.linux_apps(2, FmrbI18n.lang) != ""
     close_launcher
     close_dropdown
+    fmgr_place
     scan_file_manager_dir
     notify_overlay_state(true, @fmgr_x, @fmgr_y, fmgr_w, fmgr_h)
     update_composite_regions
     draw_foreground
+  end
+
+  # The screen changed its size under the open panel. Its menus were placed
+  # for the old one.
+  def fmgr_resized
+    @fmgr_ctx_open = false
+    @fmgr_lx_open = false
+    fmgr_place
+    notify_overlay_state(true, @fmgr_x, @fmgr_y, fmgr_w, fmgr_h)
+    update_composite_regions
+    draw_foreground
+    nil
   end
 
   def close_file_manager
@@ -538,8 +546,10 @@ module FileManagerMixin
     # Clamp context menu within file manager window
     ctx_h = FMGR_CTX_ITEM_H * items.size + 2
     ctx_w = fmgr_ctx_w(items)
-    if @fmgr_ctx_x + ctx_w > @fmgr_x + fmgr_w
-      @fmgr_ctx_x = @fmgr_x + fmgr_w - ctx_w
+    # Left of the scroll bar, which is drawn over the panel after the menu.
+    right = @fmgr_x + fmgr_w - 1 - FMGR_SB_W
+    if @fmgr_ctx_x + ctx_w > right
+      @fmgr_ctx_x = right - ctx_w
     end
     if @fmgr_ctx_y + ctx_h > @fmgr_y + fmgr_h
       @fmgr_ctx_y = @fmgr_y + fmgr_h - ctx_h
@@ -985,7 +995,7 @@ module FileManagerMixin
       lw = FmrbI18n.text_width(label) + 12
       w = lw if lw > w
     end
-    max = fmgr_w - 8
+    max = fmgr_w - 8 - FMGR_SB_W
     w > max ? max : w
   end
 
@@ -995,7 +1005,8 @@ module FileManagerMixin
     w = fmgr_linux_menu_w
     x = @fmgr_ctx_x
     y = @fmgr_ctx_y
-    x = @fmgr_x + fmgr_w - w - 2 if x + w > @fmgr_x + fmgr_w - 2
+    right = @fmgr_x + fmgr_w - 1 - FMGR_SB_W
+    x = right - w if x + w > right
     x = @fmgr_x + 2 if x < @fmgr_x + 2
     y = @fmgr_y + fmgr_h - h - 2 if y + h > @fmgr_y + fmgr_h - 2
     y = @fmgr_y + FMGR_TITLE_H if y < @fmgr_y + FMGR_TITLE_H

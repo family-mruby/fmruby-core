@@ -476,12 +476,25 @@ class FmrbApp
   # request_reload, request_fullscreen(on) and the _raw forms of the two
   # below are the boundary's (C).
   # dir: the folder the dialog opens in ("" or left out: where it always
-  # opens). The boundary's form has no room for it, so a request with a
-  # folder goes as the message the boundary would have sent, plus "dir".
-  def request_file_select(mode = "open", dir: "")
-    return request_file_select_raw(mode) if dir.empty?
-    send_message(FmrbConst::PROC_ID_KERNEL, FmrbConst::MSG_TYPE_APP_CONTROL,
-      {"cmd" => "file_select", "mode" => mode, "dir" => dir})
+  # opens). types: the extensions to list (["png", "bmp"]; empty: every
+  # file). name: the file name a save dialog starts with. The boundary's form
+  # has no room for them, so a request with any goes as the message the
+  # boundary would have sent, plus what was given.
+  # A message is 176 bytes at most, and the kernel adds to this one on its way
+  # to the desktop: what does not fit is left out, the name first -- a longer
+  # message would not be sent at all.
+  def request_file_select(mode = "open", dir: "", types: [], name: "")
+    list = types.join(",")
+    return request_file_select_raw(mode) if dir.empty? && list.empty? && name.empty?
+    msg = { "cmd" => "file_select", "mode" => mode }
+    msg["dir"] = dir unless dir.empty?
+    room = 110 - dir.bytesize
+    if !list.empty? && list.bytesize <= room
+      msg["types"] = list
+      room -= list.bytesize
+    end
+    msg["name"] = name if !name.empty? && name.bytesize <= room
+    send_message(FmrbConst::PROC_ID_KERNEL, FmrbConst::MSG_TYPE_APP_CONTROL, msg)
     nil
   end
 

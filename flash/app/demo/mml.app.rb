@@ -183,7 +183,7 @@ class MmlDemoApp < FmrbApp
   def open_file
     @status = "pick a .mml file"
     draw
-    request_file_select("open")
+    request_file_select("open", types: ["mml"])
   end
 
   # Load and play a file. The device is chosen first because load_file sends

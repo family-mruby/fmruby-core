@@ -1702,22 +1702,28 @@ class FmrbApp
   #
   # ファイル選択の Window を開くよう頼む。選ばれた道は `on_control` に届く。
   # "open" か "save" を渡す。dir: で最初に開くフォルダを渡せる (無ければ
-  # 有る所まで親へ戻る。省くと今までどおり)。
+  # 有る所まで親へ戻る。省くと、そのアプリが前に選んだフォルダか /home)。
+  # types: で並べる拡張子を絞り (画面で「すべて」に戻せる)、name: で保存の
+  # 名前の欄に最初から入れておく名前を渡す。
   # ```ruby
   # request_file_select("open")
   # request_file_select("save", dir: "/home/stamps")
+  # request_file_select("save", types: ["png", "bmp"], name: "hero.png")
   # ```
   # <<en>>
   # Asks for the file dialog; the chosen path arrives at `on_control`.
   # Pass "open" or "save". dir: names the folder it opens in (one that does
   # not exist gives way to its nearest parent that does; left out, the
-  # dialog opens where it always has).
+  # dialog opens in the folder this app last chose in, or in /home).
+  # types: lists only files with these extensions (the user can switch to
+  # all of them), name: is what the name field of a save dialog starts with.
   # ```ruby
   # request_file_select("open")
   # request_file_select("save", dir: "/home/stamps")
+  # request_file_select("save", types: ["png", "bmp"], name: "hero.png")
   # ```
   %a{fmrb.internal}
-  def request_file_select: (String mode, ?dir: String) -> void
+  def request_file_select: (String mode, ?dir: String, ?types: Array[String], ?name: String) -> void
 
   # request_file_select の省略なしの形 <<en>> request_file_select with nothing left out
   #

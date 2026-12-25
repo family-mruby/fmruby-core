@@ -176,7 +176,7 @@ class VideoPlayApp < FmrbApp
     if hit == BTN_OPEN
       @message = "pick a file (SD is under /mnt/sd)"
       draw_status
-      request_file_select("open")
+      request_file_select("open", types: ["mjpg", "mjpeg"])
       return
     end
 

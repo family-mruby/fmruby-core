@@ -81,7 +81,7 @@ class SystemDesktopApp < FmrbApp
     end
     if @file_manager_open
       round_panel_regions(regions, @fmgr_x, @fmgr_y,
-                          FileManagerMixin::FMGR_W, FileManagerMixin::FMGR_H)
+                          fmgr_w, fmgr_h)
     end
     if @cdlg_open
       regions << { dst_x: @cdlg_x, dst_y: @cdlg_y,
@@ -125,18 +125,40 @@ class SystemDesktopApp < FmrbApp
     @gfx.set_composite_regions(regions)
   end
 
-  # The file dialog's place and size: about eight tenths of the screen's width
-  # and all but a margin of the height under the menu bar (260x208 on 320x240,
-  # 340x208 on 426x240, 512x320 on 640x360). Worked out every time it opens.
-  def fsel_place
+  # The size of the file dialog and of the File Manager, from the screen's:
+  # about eight tenths of its width but not under min_w, and all but a margin
+  # of the height under the menu bar (208 on 240 lines, 322 on 360). A Retro
+  # screen has 16 lines less to draw on, so there the margin gives way first.
+  def file_panel_w(min_w)
     w = @window_width * 8 / 10
-    w = 260 if w < 260
+    w < min_w ? min_w : w
+  end
+
+  def file_panel_h
     room = @window_height - MENU_BAR_HEIGHT
     h = room - room / 20 - 8
-    @fsel_w = w
-    @fsel_h = h
-    @fsel_x = (@window_width - w) / 2
-    @fsel_y = MENU_BAR_HEIGHT + (room - h) / 2
+    h < 206 && room >= 206 ? 206 : h
+  end
+
+  def file_panel_y
+    MENU_BAR_HEIGHT + (@window_height - MENU_BAR_HEIGHT - file_panel_h) / 2
+  end
+
+  # Worked out every time the panel opens.
+  def fsel_place
+    @fsel_w = file_panel_w(260)
+    @fsel_h = file_panel_h
+    @fsel_x = (@window_width - @fsel_w) / 2
+    @fsel_y = file_panel_y
+    nil
+  end
+
+  def fmgr_w; file_panel_w(300); end
+  def fmgr_h; file_panel_h; end
+
+  def fmgr_place
+    @fmgr_x = (@window_width - fmgr_w) / 2
+    @fmgr_y = file_panel_y
     nil
   end
 
@@ -218,8 +240,8 @@ class SystemDesktopApp < FmrbApp
                                       px, py, sx, sy)
     end
     if @file_manager_open
-      return true if panel_has_point?(@fmgr_x, @fmgr_y, FileManagerMixin::FMGR_W,
-                                      FileManagerMixin::FMGR_H, px, py, sx, sy)
+      return true if panel_has_point?(@fmgr_x, @fmgr_y, fmgr_w,
+                                      fmgr_h, px, py, sx, sy)
     end
     if @cdlg_open
       return true if panel_has_point?(@cdlg_x, @cdlg_y, ConfirmDialogMixin::CDLG_W,
@@ -308,8 +330,8 @@ class SystemDesktopApp < FmrbApp
     end
     if @file_manager_open
       return true if rect_covers?(@fmgr_x, @fmgr_y,
-                                  FileManagerMixin::FMGR_W,
-                                  FileManagerMixin::FMGR_H, x, y, w, h)
+                                  fmgr_w,
+                                  fmgr_h, x, y, w, h)
     end
     if @cdlg_open
       return true if rect_covers?(@cdlg_x, @cdlg_y,

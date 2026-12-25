@@ -515,7 +515,7 @@ class NsfPlayerApp < FmrbApp
     when :track  then change_track(@ui.value(:track) - 1)
     when :play   then toggle_play
     when :repeat then cycle_repeat
-    when :folder then request_file_select("open")
+    when :folder then request_file_select("open", types: ["nsf"])
     when :sb     then @scroll = @ui.value(:sb); draw_ui
     else
       @ui.flush

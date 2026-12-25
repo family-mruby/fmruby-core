@@ -245,8 +245,8 @@ class ImageViewerApp < FmrbApp
   def act(id)
     case id
     when :open
-      dir = @path ? File.dirname(@path) : "/home"
-      request_file_select("open", dir: dir)
+      dir = @path ? File.dirname(@path) : ""
+      request_file_select("open", dir: dir, types: ["png", "bmp"])
     when :edit then open_in_editor
     when :prev then step_picture(-1)
     when :next then step_picture(1)

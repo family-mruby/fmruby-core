@@ -521,7 +521,8 @@ class FmrbKernelImpl < FmrbKernel
         _set_hid_target(@desktop_pid)
         @hid_target_pid = @desktop_pid
         fwd = { "cmd" => "file_select", "mode" => data["mode"] || "open", "requester_pid" => pid,
-                "dir" => (data["dir"] || "").to_s }
+                "dir" => (data["dir"] || "").to_s, "types" => (data["types"] || "").to_s,
+                "name" => (data["name"] || "").to_s }
         binary = MessagePack.pack(fwd)
         # The name of the app that asks: the desktop remembers the folder it
         # last chose in. Left out when the message has no room for it (176

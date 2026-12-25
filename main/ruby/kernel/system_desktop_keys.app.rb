@@ -114,6 +114,12 @@ class KeysDesktopApp < FmrbApp
     @fsel_note = ""
     @fsel_ask_path = ""
     @fsel_ask_message = ""
+    @fsel_types = ""
+    @fsel_all_types = false
+    @fsel_naming = false
+    @fsel_kept_name = ""
+    @fsel_btn = -1
+    @fsel_has_sd = false
 
     @file_manager_open = false
     @file_manager_dir = "/"
@@ -159,8 +165,14 @@ class KeysDesktopApp < FmrbApp
 
   # ---- The shared panels at full size ----
   #
-  # The mouse desktop shows them as windows of a fixed size; here they fill
+  # The mouse desktop shows them as windows sized from the screen; here they fill
   # the area under the bar.
+  def fmgr_place
+    @fmgr_x = 0
+    @fmgr_y = BAR_H
+    nil
+  end
+
   def fmgr_w; @window_width; end
   def fmgr_h; @window_height - BAR_H - (@fmgr_confirm ? CONFIRM_H : 0); end
 
@@ -216,8 +228,6 @@ class KeysDesktopApp < FmrbApp
     @ui = FmrbUI.new(self, bg_painter: self)
     build_file_selector_widgets
     build_file_manager_widgets
-    @fmgr_x = 0
-    @fmgr_y = BAR_H
     build_menu
     # Where apps go. The kernel places every app it starts there, full
     # screen, and asks this desktop before it shows the menu again.
@@ -862,7 +872,7 @@ class KeysDesktopApp < FmrbApp
       open_switcher
     elsif cmd == "file_select"
       open_file_selector(msg["requester_pid"], msg["mode"] || "open", (msg["dir"] || "").to_s,
-                         (msg["app"] || "").to_s)
+                         (msg["app"] || "").to_s, (msg["types"] || "").to_s, (msg["name"] || "").to_s)
     elsif cmd == "app_starting"
       @starting_name = msg["name"] || ""
       @starting_at = Machine.board_millis
@@ -954,7 +964,7 @@ class KeysDesktopApp < FmrbApp
         fsel_question_key(scancode)
         return
       end
-      return if handle_file_selector_key(scancode)
+      return if handle_file_selector_key(scancode, character)
       if @file_selector_mode == "save"
         wid = @ui.handle(ev)
         if wid

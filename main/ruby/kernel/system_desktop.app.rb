@@ -255,6 +255,12 @@ class SystemDesktopApp < FmrbApp
     @fsel_note = ""
     @fsel_ask_path = ""
     @fsel_ask_message = ""
+    @fsel_types = ""
+    @fsel_all_types = false
+    @fsel_naming = false
+    @fsel_kept_name = ""
+    @fsel_btn = -1
+    @fsel_has_sd = false
 
     # Launcher window position and size (launcher_layout)
     @launcher_x = 0
@@ -439,11 +445,6 @@ class SystemDesktopApp < FmrbApp
     # The desktop icons resolve against the launcher list and share its
     # bitmaps, so they come after it. Drawn with the wallpaper.
     build_desktop_icons
-
-    # Center file manager (nudge 2px down so the title bar clears the menu
-    # bar boundary visually).
-    @fmgr_x = (@window_width - FMGR_W) / 2
-    @fmgr_y = MENU_BAR_HEIGHT + (@window_height - MENU_BAR_HEIGHT - FMGR_H) / 2 + 2
 
     init_taskbar
     @taskbar_focused_pid = nil
@@ -957,7 +958,7 @@ class SystemDesktopApp < FmrbApp
       # goes into the name field, which FmrbUI owns -- the widget takes the
       # key only because the dialog gave it the focus when it opened.
       if @file_selector_open
-        return if handle_file_selector_key(scancode)
+        return if handle_file_selector_key(scancode, character)
         if @file_selector_mode == "save"
           wid = @ui.handle(ev)
           if wid
@@ -1153,6 +1154,7 @@ class SystemDesktopApp < FmrbApp
   def on_resize(new_width, new_height)
     close_launcher if @launcher_open
     launcher_layout
+    fmgr_resized if @file_manager_open
     fsel_resized if @file_selector_open
   end
 
