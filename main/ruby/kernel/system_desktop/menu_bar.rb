@@ -245,11 +245,10 @@ class SystemDesktopApp < FmrbApp
     else
       paint_bar(x, SOUND_CELL_W)
     end
-    # Speaker: a small magnet and a cone opening to the right.
-    @gfx.fill_rect(x + 1, 4, 2, 4, fg)
-    @gfx.draw_line(x + 3, 4, x + 5, 2, fg)
-    @gfx.draw_line(x + 3, 7, x + 5, 9, fg)
-    @gfx.draw_line(x + 5, 2, x + 5, 9, fg)
+    # Speaker: a small magnet and a solid cone opening to the right.
+    @gfx.fill_rect(x + 1, 4, 3, 4, fg)
+    @gfx.fill_rect(x + 4, 3, 1, 6, fg)
+    @gfx.fill_rect(x + 5, 2, 1, 8, fg)
     if muted
       @gfx.draw_line(x + 7, 4, x + 9, 7, fg)
       @gfx.draw_line(x + 7, 7, x + 9, 4, fg)
