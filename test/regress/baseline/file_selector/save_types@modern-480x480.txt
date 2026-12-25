@@ -1,0 +1,324 @@
+# scene file_selector/save_types
+# profile modern-480x480
+# window 480x480 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+present
+== control file_select
+fill_round_rect 48 28 384 436 4 #FF
+fill_round_rect 48 28 384 14 4 #C5
+fill_rect 48 32 384 10 #C5
+draw_round_rect 48 28 384 436 4 #60
+draw_line 48 28 50 28 #01
+draw_line 48 29 48 30 #01
+draw_line 429 28 431 28 #01
+draw_line 431 29 431 30 #01
+draw_line 48 461 48 463 #01
+draw_line 49 463 50 463 #01
+draw_line 431 461 431 463 #01
+draw_line 429 463 430 463 #01
+textm 52 31 "Save" #FF bg=#C5 x1
+textm 54 44 "/home/art" #00 bg=#FF x1
+draw_line 49 54 430 54 #60
+textm 52 432 "Name:" #00 bg=#FF x1
+textm 54 71 "[icons]" #03 bg=#FF x1
+textm 54 83 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
+textm 393 83 "68KB" #49 bg=#FF x1
+textm 54 95 " hero.png" #00 bg=#FF x1
+textm 399 95 "1KB" #49 bg=#FF x1
+textm 54 107 " tiles.BMP" #00 bg=#FF x1
+textm 399 107 "20B" #49 bg=#FF x1
+textm 54 119 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 405 119 "1B" #49 bg=#FF x1
+fill_rect 421 69 10 361 #FF
+fill_rect 88 431 338 10 #FF
+draw_rect 88 431 338 10 #EE
+textm 90 432 "hero" #00 x1
+draw_line 114 432 114 439 #00
+fill_rect 54 56 34 2 #FF
+fill_rect 54 66 34 2 #FF
+fill_round_rect 54 56 34 12 2 #60
+draw_round_rect 54 56 34 12 2 #60
+textm 65 58 "Up" #FF x1
+fill_rect 91 56 34 2 #FF
+fill_rect 91 66 34 2 #FF
+fill_round_rect 91 56 34 12 2 #60
+draw_round_rect 91 56 34 12 2 #60
+textm 96 58 "Home" #FF x1
+fill_rect 128 56 34 2 #FF
+fill_rect 128 66 34 2 #FF
+fill_round_rect 128 56 34 12 2 #60
+draw_round_rect 128 56 34 12 2 #60
+textm 136 58 "App" #FF x1
+fill_rect 342 56 84 2 #FF
+fill_rect 342 66 84 2 #FF
+fill_round_rect 342 56 84 12 2 #60
+draw_round_rect 342 56 84 12 2 #60
+textm 363 58 "png,bmp" #FF x1
+fill_rect 54 446 60 2 #FF
+fill_rect 54 456 60 2 #FF
+fill_round_rect 54 446 60 12 2 #60
+draw_round_rect 54 446 60 12 2 #60
+textm 63 448 "New dir" #FF x1
+fill_rect 334 446 44 2 #FF
+fill_rect 334 456 44 2 #FF
+fill_round_rect 334 446 44 12 2 #C5
+draw_round_rect 334 446 44 12 2 #60
+textm 344 448 "Save" #FF x1
+fill_rect 382 446 44 2 #FF
+fill_rect 382 456 44 2 #FF
+fill_round_rect 382 446 44 12 2 #60
+draw_round_rect 382 446 44 12 2 #60
+textm 386 448 "Cancel" #FF x1
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:48,rect_y:28,rect_w:384,rect_h:436,keyless:false,take_keys:false,opening:false}
+== key enter
+fill_round_rect 48 28 384 436 4 #FF
+fill_round_rect 48 28 384 14 4 #C5
+fill_rect 48 32 384 10 #C5
+draw_round_rect 48 28 384 436 4 #60
+draw_line 48 28 50 28 #01
+draw_line 48 29 48 30 #01
+draw_line 429 28 431 28 #01
+draw_line 431 29 431 30 #01
+draw_line 48 461 48 463 #01
+draw_line 49 463 50 463 #01
+draw_line 431 461 431 463 #01
+draw_line 429 463 430 463 #01
+textm 52 31 "Save" #FF bg=#C5 x1
+textm 54 44 "/home/art" #00 bg=#FF x1
+draw_line 49 54 430 54 #60
+textm 52 432 "Name:" #00 bg=#FF x1
+textm 54 71 "[icons]" #03 bg=#FF x1
+textm 54 83 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
+textm 393 83 "68KB" #49 bg=#FF x1
+textm 54 95 " hero.png" #00 bg=#FF x1
+textm 399 95 "1KB" #49 bg=#FF x1
+textm 54 107 " tiles.BMP" #00 bg=#FF x1
+textm 399 107 "20B" #49 bg=#FF x1
+textm 54 119 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 405 119 "1B" #49 bg=#FF x1
+fill_round_rect 140 200 200 80 4 #FF
+fill_round_rect 140 200 200 14 4 #C5
+fill_rect 140 204 200 10 #C5
+draw_round_rect 140 200 200 80 4 #60
+textm 144 203 "Confirm" #FF bg=#C5 x1
+textm 148 224 "Overwrite hero.png?" #00 bg=#FF x1
+fill_rect 190 256 40 2 #FF
+fill_rect 190 270 40 2 #FF
+fill_round_rect 190 256 40 16 2 #34
+draw_round_rect 190 256 40 16 2 #60
+textm 201 260 "Yes" #FF x1
+fill_rect 250 256 40 2 #FF
+fill_rect 250 270 40 2 #FF
+fill_round_rect 250 256 40 16 2 #60
+draw_round_rect 250 256 40 16 2 #60
+textm 264 260 "No" #FF x1
+fill_rect 421 69 10 361 #FF
+fill_rect 88 431 338 10 #FF
+draw_rect 88 431 338 10 #EE
+textm 90 432 "hero" #00 x1
+draw_line 114 432 114 439 #00
+fill_rect 54 56 34 2 #FF
+fill_rect 54 66 34 2 #FF
+fill_round_rect 54 56 34 12 2 #60
+draw_round_rect 54 56 34 12 2 #60
+textm 65 58 "Up" #FF x1
+fill_rect 91 56 34 2 #FF
+fill_rect 91 66 34 2 #FF
+fill_round_rect 91 56 34 12 2 #60
+draw_round_rect 91 56 34 12 2 #60
+textm 96 58 "Home" #FF x1
+fill_rect 128 56 34 2 #FF
+fill_rect 128 66 34 2 #FF
+fill_round_rect 128 56 34 12 2 #60
+draw_round_rect 128 56 34 12 2 #60
+textm 136 58 "App" #FF x1
+fill_rect 342 56 84 2 #FF
+fill_rect 342 66 84 2 #FF
+fill_round_rect 342 56 84 12 2 #60
+draw_round_rect 342 56 84 12 2 #60
+textm 363 58 "png,bmp" #FF x1
+fill_rect 54 446 60 2 #FF
+fill_rect 54 456 60 2 #FF
+fill_round_rect 54 446 60 12 2 #60
+draw_round_rect 54 446 60 12 2 #60
+textm 63 448 "New dir" #FF x1
+fill_rect 334 446 44 2 #FF
+fill_rect 334 456 44 2 #FF
+fill_round_rect 334 446 44 12 2 #C5
+draw_round_rect 334 446 44 12 2 #60
+textm 344 448 "Save" #FF x1
+fill_rect 382 446 44 2 #FF
+fill_rect 382 456 44 2 #FF
+fill_round_rect 382 446 44 12 2 #60
+draw_round_rect 382 446 44 12 2 #60
+textm 386 448 "Cancel" #FF x1
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:0,rect_y:0,rect_w:480,rect_h:480,keyless:false,take_keys:false,opening:false}
+== key esc
+fill_rect 190 256 40 16 #FF
+fill_rect 250 256 40 16 #FF
+present
+fill_round_rect 48 28 384 436 4 #FF
+fill_round_rect 48 28 384 14 4 #C5
+fill_rect 48 32 384 10 #C5
+draw_round_rect 48 28 384 436 4 #60
+draw_line 48 28 50 28 #01
+draw_line 48 29 48 30 #01
+draw_line 429 28 431 28 #01
+draw_line 431 29 431 30 #01
+draw_line 48 461 48 463 #01
+draw_line 49 463 50 463 #01
+draw_line 431 461 431 463 #01
+draw_line 429 463 430 463 #01
+textm 52 31 "Save" #FF bg=#C5 x1
+textm 54 44 "/home/art" #00 bg=#FF x1
+draw_line 49 54 430 54 #60
+textm 52 432 "Name:" #00 bg=#FF x1
+textm 54 71 "[icons]" #03 bg=#FF x1
+textm 54 83 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
+textm 393 83 "68KB" #49 bg=#FF x1
+textm 54 95 " hero.png" #00 bg=#FF x1
+textm 399 95 "1KB" #49 bg=#FF x1
+textm 54 107 " tiles.BMP" #00 bg=#FF x1
+textm 399 107 "20B" #49 bg=#FF x1
+textm 54 119 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 405 119 "1B" #49 bg=#FF x1
+fill_rect 421 69 10 361 #FF
+fill_rect 88 431 338 10 #FF
+draw_rect 88 431 338 10 #EE
+textm 90 432 "hero" #00 x1
+draw_line 114 432 114 439 #00
+fill_rect 54 56 34 2 #FF
+fill_rect 54 66 34 2 #FF
+fill_round_rect 54 56 34 12 2 #60
+draw_round_rect 54 56 34 12 2 #60
+textm 65 58 "Up" #FF x1
+fill_rect 91 56 34 2 #FF
+fill_rect 91 66 34 2 #FF
+fill_round_rect 91 56 34 12 2 #60
+draw_round_rect 91 56 34 12 2 #60
+textm 96 58 "Home" #FF x1
+fill_rect 128 56 34 2 #FF
+fill_rect 128 66 34 2 #FF
+fill_round_rect 128 56 34 12 2 #60
+draw_round_rect 128 56 34 12 2 #60
+textm 136 58 "App" #FF x1
+fill_rect 342 56 84 2 #FF
+fill_rect 342 66 84 2 #FF
+fill_round_rect 342 56 84 12 2 #60
+draw_round_rect 342 56 84 12 2 #60
+textm 363 58 "png,bmp" #FF x1
+fill_rect 54 446 60 2 #FF
+fill_rect 54 456 60 2 #FF
+fill_round_rect 54 446 60 12 2 #60
+draw_round_rect 54 446 60 12 2 #60
+textm 63 448 "New dir" #FF x1
+fill_rect 334 446 44 2 #FF
+fill_rect 334 456 44 2 #FF
+fill_round_rect 334 446 44 12 2 #C5
+draw_round_rect 334 446 44 12 2 #60
+textm 344 448 "Save" #FF x1
+fill_rect 382 446 44 2 #FF
+fill_rect 382 456 44 2 #FF
+fill_round_rect 382 446 44 12 2 #60
+draw_round_rect 382 446 44 12 2 #60
+textm 386 448 "Cancel" #FF x1
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:48,rect_y:28,rect_w:384,rect_h:436,keyless:false,take_keys:false,opening:false}
+== key esc
+fill_rect 421 69 10 361 #01
+fill_rect 88 431 338 10 #01
+fill_rect 54 56 34 12 #01
+fill_rect 91 56 34 12 #01
+fill_rect 128 56 34 12 #01
+fill_rect 342 56 84 12 #01
+fill_rect 54 446 60 12 #01
+fill_rect 334 446 44 12 #01
+fill_rect 382 446 44 12 #01
+present
+msg 1 {cmd:"file_select_result",target_pid:5,path:nil,mode:"save"}
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}
+== a new name
+== control file_select
+fill_round_rect 48 28 384 436 4 #FF
+fill_round_rect 48 28 384 14 4 #C5
+fill_rect 48 32 384 10 #C5
+draw_round_rect 48 28 384 436 4 #60
+draw_line 48 28 50 28 #01
+draw_line 48 29 48 30 #01
+draw_line 429 28 431 28 #01
+draw_line 431 29 431 30 #01
+draw_line 48 461 48 463 #01
+draw_line 49 463 50 463 #01
+draw_line 431 461 431 463 #01
+draw_line 429 463 430 463 #01
+textm 52 31 "Save" #FF bg=#C5 x1
+textm 54 44 "/home/art" #00 bg=#FF x1
+draw_line 49 54 430 54 #60
+textm 52 432 "Name:" #00 bg=#FF x1
+textm 54 71 "[icons]" #03 bg=#FF x1
+textm 54 83 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
+textm 393 83 "68KB" #49 bg=#FF x1
+textm 54 95 " hero.png" #00 bg=#FF x1
+textm 399 95 "1KB" #49 bg=#FF x1
+textm 54 107 " tiles.BMP" #00 bg=#FF x1
+textm 399 107 "20B" #49 bg=#FF x1
+textm 54 119 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 405 119 "1B" #49 bg=#FF x1
+fill_rect 421 69 10 361 #FF
+fill_rect 88 431 338 10 #FF
+draw_rect 88 431 338 10 #EE
+textm 90 432 "new.txt" #00 x1
+draw_line 132 432 132 439 #00
+fill_rect 54 56 34 2 #FF
+fill_rect 54 66 34 2 #FF
+fill_round_rect 54 56 34 12 2 #60
+draw_round_rect 54 56 34 12 2 #60
+textm 65 58 "Up" #FF x1
+fill_rect 91 56 34 2 #FF
+fill_rect 91 66 34 2 #FF
+fill_round_rect 91 56 34 12 2 #60
+draw_round_rect 91 56 34 12 2 #60
+textm 96 58 "Home" #FF x1
+fill_rect 128 56 34 2 #FF
+fill_rect 128 66 34 2 #FF
+fill_round_rect 128 56 34 12 2 #60
+draw_round_rect 128 56 34 12 2 #60
+textm 136 58 "App" #FF x1
+fill_rect 342 56 84 2 #FF
+fill_rect 342 66 84 2 #FF
+fill_round_rect 342 56 84 12 2 #60
+draw_round_rect 342 56 84 12 2 #60
+textm 363 58 "png,bmp" #FF x1
+fill_rect 54 446 60 2 #FF
+fill_rect 54 456 60 2 #FF
+fill_round_rect 54 446 60 12 2 #60
+draw_round_rect 54 446 60 12 2 #60
+textm 63 448 "New dir" #FF x1
+fill_rect 334 446 44 2 #FF
+fill_rect 334 456 44 2 #FF
+fill_round_rect 334 446 44 12 2 #C5
+draw_round_rect 334 446 44 12 2 #60
+textm 344 448 "Save" #FF x1
+fill_rect 382 446 44 2 #FF
+fill_rect 382 456 44 2 #FF
+fill_round_rect 382 446 44 12 2 #60
+draw_round_rect 382 446 44 12 2 #60
+textm 386 448 "Cancel" #FF x1
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:48,rect_y:28,rect_w:384,rect_h:436,keyless:false,take_keys:false,opening:false}
+== key enter
+fill_rect 421 69 10 361 #01
+fill_rect 88 431 338 10 #01
+fill_rect 54 56 34 12 #01
+fill_rect 91 56 34 12 #01
+fill_rect 128 56 34 12 #01
+fill_rect 342 56 84 12 #01
+fill_rect 54 446 60 12 #01
+fill_rect 334 446 44 12 #01
+fill_rect 382 446 44 12 #01
+present
+msg 1 {cmd:"file_select_result",target_pid:5,path:"/home/art/new.txt.png",mode:"save"}
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}

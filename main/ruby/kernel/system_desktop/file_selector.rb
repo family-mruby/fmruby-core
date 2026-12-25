@@ -594,6 +594,7 @@ module FileSelectorMixin
     end
     @file_selector_filename = @ui.field_text(:fsel_name).to_s
     return if @file_selector_filename.length == 0
+    @file_selector_filename = fsel_with_type(@file_selector_filename)
     path = fsel_path_of(@file_selector_filename)
     if File.directory?(path)
       fsel_notice(FmrbI18n.t(:fsel_is_folder))
@@ -605,6 +606,15 @@ module FileSelectorMixin
       close_file_selector(path)
     end
     nil
+  end
+
+  # The name with the first of the app's kinds as its extension, when it has
+  # none of them: the file that is asked about is the one the app writes.
+  def fsel_with_type(name)
+    return name if @fsel_types.empty?
+    ext = FmrbAssoc.extension_of(name).to_s
+    return name if !ext.empty? && ",#{@fsel_types},".include?(",#{ext},")
+    "#{name}.#{@fsel_types.split(",")[0]}"
   end
 
   # "Overwrite <name>?" in the user's language, the name cut so that the

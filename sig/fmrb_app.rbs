@@ -1704,7 +1704,8 @@ class FmrbApp
   # "open" か "save" を渡す。dir: で最初に開くフォルダを渡せる (無ければ
   # 有る所まで親へ戻る。省くと、そのアプリが前に選んだフォルダか /home)。
   # types: で並べる拡張子を絞り (画面で「すべて」に戻せる)、name: で保存の
-  # 名前の欄に最初から入れておく名前を渡す。
+  # 名前の欄に最初から入れておく名前を渡す。保存で types: のどれでもない
+  # 名前には、types: の先頭の拡張子が付く。
   # ```ruby
   # request_file_select("open")
   # request_file_select("save", dir: "/home/stamps")
@@ -1717,6 +1718,7 @@ class FmrbApp
   # dialog opens in the folder this app last chose in, or in /home).
   # types: lists only files with these extensions (the user can switch to
   # all of them), name: is what the name field of a save dialog starts with.
+  # A name saved without one of the types gets the first one's extension.
   # ```ruby
   # request_file_select("open")
   # request_file_select("save", dir: "/home/stamps")

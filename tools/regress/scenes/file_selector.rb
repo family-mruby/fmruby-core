@@ -194,6 +194,18 @@ Regress.app "file_selector", nil do
     s.key :enter
   end
 
+  scene "save_types" do |s|
+    s.start
+    # no extension: the first kind's, and hero.png is there already
+    FileSelectorScene.ask(s, "save", "dir" => "/home/art", "types" => "png,bmp", "name" => "hero")
+    s.key :enter
+    s.key :esc
+    s.key :esc
+    s.mark("a new name")
+    FileSelectorScene.ask(s, "save", "dir" => "/home/art", "types" => "png,bmp", "name" => "new.txt")
+    s.key :enter
+  end
+
   scene "new_folder_ja", lang: "ja" do |s|
     s.start
     FileSelectorScene.ask(s, "save", "dir" => "/home/zeta", "name" => "a.txt")
