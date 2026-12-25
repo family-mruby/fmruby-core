@@ -16,7 +16,7 @@
 # notifications, the desktop portal), and PipeWire with WirePlumber and a
 # null output of the check's own. Never the machine's services.
 #
-#   1. Wi-Fi: the network dialog's "Wi-Fi..." opens the settings window; the
+#   1. Wi-Fi: the network dialog's "Wi-Fi Settings" opens the settings window; the
 #      list (one entry per name, no hidden one); an open network connects
 #      and disconnects; a new secured one with a wrong password fails (and
 #      the connection made for it is deleted), with the right one connects;
@@ -356,11 +356,11 @@ class SettingsRun
     click(30, MENU_BAR_H + 1 + 9 * MENU_ITEM_H + MENU_ITEM_H / 2)     # Network
     sleep 1.0
     shot("network_dialog")
-    # The dialog's buttons: Refresh, Wi-Fi..., Close in the middle of its
+    # The dialog's buttons: Refresh, Wi-Fi Settings, Close in the middle of its
     # bottom (network_dialog.rb).
     nx = (fw - 240) / 2
     ny = (fh - 104) / 2
-    widths = [7 * 6 + 12, 8 * 6 + 12, 5 * 6 + 12]
+    widths = [7 * 6 + 12, 14 * 6 + 12, 5 * 6 + 12]
     bx = nx + (240 - (widths.sum + 16)) / 2
     click(bx + widths[0] + 8 + widths[1] / 2, ny + 104 - 22 + 8)
     wait_for("the settings window", 20) { log_text.include?("settings: the Wi-Fi page") }

@@ -161,7 +161,7 @@ module DesktopStrings
         net_door_none:   "Router check: none (no certificate)",
         refresh:         "Refresh",
         # The PC's settings and notices (L14)
-        wifi_settings:   "Wi-Fi...",
+        wifi_settings:   "Wi-Fi Settings",
         bluetooth:       "Bluetooth",
         display_look:    "Display...",
         notice_volume:   "Volume %d%%",
@@ -343,7 +343,7 @@ module DesktopStrings
         net_door_ok:     "ルータが確認",
         net_door_none:   "ルータの確認: なし (証明書なし)",
         refresh:         "更新",
-        wifi_settings:   "Wi-Fi の設定...",
+        wifi_settings:   "Wi-Fi の設定",
         bluetooth:       "Bluetooth",
         display_look:    "画面...",
         notice_volume:   "音量 %d%%",
