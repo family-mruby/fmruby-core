@@ -1,0 +1,256 @@
+# scene file_selector/long_path
+# profile retro-320x240
+# window 318x224 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+present
+== control file_select
+fill_rect 30 22 260 208 #FF
+fill_round_rect 30 22 260 14 4 #C5
+fill_rect 30 26 260 10 #C5
+draw_round_rect 30 22 260 208 4 #60
+draw_line 30 22 32 22 #01
+draw_line 30 23 30 24 #01
+draw_line 287 22 289 22 #01
+draw_line 289 23 289 24 #01
+draw_line 30 227 30 229 #01
+draw_line 31 229 32 229 #01
+draw_line 289 227 289 229 #01
+draw_line 287 229 288 229 #01
+textm 34 25 "Open" #FF bg=#C5 x1
+textm 36 38 "...th_a_long_name/and_one_more_level/last" #00 bg=#FF x1
+draw_line 31 48 288 48 #60
+textm 36 52 "[..]" #03 bg=#FF x1
+textm 36 64 " x.rb" #00 bg=#FF x1
+textm 263 64 "1B" #49 bg=#FF x1
+fill_rect 279 50 10 160 #FF
+fill_rect 192 212 44 2 #FF
+fill_rect 192 222 44 2 #FF
+fill_round_rect 192 212 44 12 2 #C5
+draw_round_rect 192 212 44 12 2 #60
+textm 202 214 "Open" #FF x1
+fill_rect 240 212 44 2 #FF
+fill_rect 240 222 44 2 #FF
+fill_round_rect 240 212 44 12 2 #60
+draw_round_rect 240 212 44 12 2 #60
+textm 244 214 "Cancel" #FF x1
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:30,rect_y:22,rect_w:260,rect_h:208,keyless:false,take_keys:false,opening:false}
+== key left
+fill_rect 30 22 260 208 #FF
+fill_round_rect 30 22 260 14 4 #C5
+fill_rect 30 26 260 10 #C5
+draw_round_rect 30 22 260 208 4 #60
+draw_line 30 22 32 22 #01
+draw_line 30 23 30 24 #01
+draw_line 287 22 289 22 #01
+draw_line 289 23 289 24 #01
+draw_line 30 227 30 229 #01
+draw_line 31 229 32 229 #01
+draw_line 289 227 289 229 #01
+draw_line 287 229 288 229 #01
+textm 34 25 "Open" #FF bg=#C5 x1
+textm 36 38 "...er_with_a_long_name/and_one_more_level" #00 bg=#FF x1
+draw_line 31 48 288 48 #60
+textm 36 52 "[..]" #03 bg=#FF x1
+textm 36 64 "[last]" #03 bg=#FF x1
+fill_rect 279 50 10 160 #FF
+fill_rect 192 212 44 2 #FF
+fill_rect 192 222 44 2 #FF
+fill_round_rect 192 212 44 12 2 #C5
+draw_round_rect 192 212 44 12 2 #60
+textm 202 214 "Open" #FF x1
+fill_rect 240 212 44 2 #FF
+fill_rect 240 222 44 2 #FF
+fill_round_rect 240 212 44 12 2 #60
+draw_round_rect 240 212 44 12 2 #60
+textm 244 214 "Cancel" #FF x1
+present
+== key esc
+fill_rect 279 50 10 160 #01
+fill_rect 192 212 44 12 #01
+fill_rect 240 212 44 12 #01
+present
+msg 1 {cmd:"file_select_result",target_pid:5,path:nil,mode:"open"}
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}
+== control file_select
+fill_rect 30 22 260 208 #FF
+fill_round_rect 30 22 260 14 4 #C5
+fill_rect 30 26 260 10 #C5
+draw_round_rect 30 22 260 208 4 #60
+draw_line 30 22 32 22 #01
+draw_line 30 23 30 24 #01
+draw_line 287 22 289 22 #01
+draw_line 289 23 289 24 #01
+draw_line 30 227 30 229 #01
+draw_line 31 229 32 229 #01
+draw_line 289 227 289 229 #01
+draw_line 287 229 288 229 #01
+textm 34 25 "Open" #FF bg=#C5 x1
+textm 36 38 "/home/many" #00 bg=#FF x1
+draw_line 31 48 288 48 #60
+textm 36 52 "[..]" #03 bg=#FF x1
+textm 36 64 " f00.txt" #00 bg=#FF x1
+textm 263 64 "0B" #49 bg=#FF x1
+textm 36 76 " f01.txt" #00 bg=#FF x1
+textm 263 76 "1B" #49 bg=#FF x1
+textm 36 88 " f02.txt" #00 bg=#FF x1
+textm 263 88 "2B" #49 bg=#FF x1
+textm 36 100 " f03.txt" #00 bg=#FF x1
+textm 263 100 "3B" #49 bg=#FF x1
+textm 36 112 " f04.txt" #00 bg=#FF x1
+textm 263 112 "4B" #49 bg=#FF x1
+textm 36 124 " f05.txt" #00 bg=#FF x1
+textm 263 124 "5B" #49 bg=#FF x1
+textm 36 136 " f06.txt" #00 bg=#FF x1
+textm 263 136 "6B" #49 bg=#FF x1
+textm 36 148 " f07.txt" #00 bg=#FF x1
+textm 263 148 "7B" #49 bg=#FF x1
+textm 36 160 " f08.txt" #00 bg=#FF x1
+textm 263 160 "8B" #49 bg=#FF x1
+textm 36 172 " f09.txt" #00 bg=#FF x1
+textm 263 172 "9B" #49 bg=#FF x1
+textm 36 184 " f10.txt" #00 bg=#FF x1
+textm 257 184 "10B" #49 bg=#FF x1
+textm 36 196 " f11.txt" #00 bg=#FF x1
+textm 257 196 "11B" #49 bg=#FF x1
+fill_rect 280 50 9 160 #FF
+draw_line 279 50 279 209 #60
+fill_triangle 284 52 281 56 287 56 #60
+fill_triangle 284 207 281 203 287 203 #60
+fill_round_rect 281 60 7 58 3 #60
+fill_rect 192 212 44 2 #FF
+fill_rect 192 222 44 2 #FF
+fill_round_rect 192 212 44 12 2 #C5
+draw_round_rect 192 212 44 12 2 #60
+textm 202 214 "Open" #FF x1
+fill_rect 240 212 44 2 #FF
+fill_rect 240 222 44 2 #FF
+fill_round_rect 240 212 44 12 2 #60
+draw_round_rect 240 212 44 12 2 #60
+textm 244 214 "Cancel" #FF x1
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:30,rect_y:22,rect_w:260,rect_h:208,keyless:false,take_keys:false,opening:false}
+== key end
+fill_rect 30 22 260 208 #FF
+fill_round_rect 30 22 260 14 4 #C5
+fill_rect 30 26 260 10 #C5
+draw_round_rect 30 22 260 208 4 #60
+draw_line 30 22 32 22 #01
+draw_line 30 23 30 24 #01
+draw_line 287 22 289 22 #01
+draw_line 289 23 289 24 #01
+draw_line 30 227 30 229 #01
+draw_line 31 229 32 229 #01
+draw_line 289 227 289 229 #01
+draw_line 287 229 288 229 #01
+textm 34 25 "Open" #FF bg=#C5 x1
+textm 36 38 "/home/many" #00 bg=#FF x1
+draw_line 31 48 288 48 #60
+textm 36 52 " f17.txt" #00 bg=#FF x1
+textm 257 52 "17B" #49 bg=#FF x1
+textm 36 64 " f18.txt" #00 bg=#FF x1
+textm 257 64 "18B" #49 bg=#FF x1
+textm 36 76 " f19.txt" #00 bg=#FF x1
+textm 257 76 "19B" #49 bg=#FF x1
+textm 36 88 " f20.txt" #00 bg=#FF x1
+textm 257 88 "20B" #49 bg=#FF x1
+textm 36 100 " f21.txt" #00 bg=#FF x1
+textm 257 100 "21B" #49 bg=#FF x1
+textm 36 112 " f22.txt" #00 bg=#FF x1
+textm 257 112 "22B" #49 bg=#FF x1
+textm 36 124 " f23.txt" #00 bg=#FF x1
+textm 257 124 "23B" #49 bg=#FF x1
+textm 36 136 " f24.txt" #00 bg=#FF x1
+textm 257 136 "24B" #49 bg=#FF x1
+textm 36 148 " f25.txt" #00 bg=#FF x1
+textm 257 148 "25B" #49 bg=#FF x1
+textm 36 160 " f26.txt" #00 bg=#FF x1
+textm 257 160 "26B" #49 bg=#FF x1
+textm 36 172 " f27.txt" #00 bg=#FF x1
+textm 257 172 "27B" #49 bg=#FF x1
+textm 36 184 " f28.txt" #00 bg=#FF x1
+textm 257 184 "28B" #49 bg=#FF x1
+textm 36 196 " f29.txt" #00 bg=#FF x1
+textm 257 196 "29B" #49 bg=#FF x1
+fill_rect 280 50 9 160 #FF
+draw_line 279 50 279 209 #60
+fill_triangle 284 52 281 56 287 56 #60
+fill_triangle 284 207 281 203 287 203 #60
+fill_round_rect 281 142 7 58 3 #60
+fill_rect 192 212 44 2 #FF
+fill_rect 192 222 44 2 #FF
+fill_round_rect 192 212 44 12 2 #C5
+draw_round_rect 192 212 44 12 2 #60
+textm 202 214 "Open" #FF x1
+fill_rect 240 212 44 2 #FF
+fill_rect 240 222 44 2 #FF
+fill_round_rect 240 212 44 12 2 #60
+draw_round_rect 240 212 44 12 2 #60
+textm 244 214 "Cancel" #FF x1
+present
+fill_rect 30 22 260 208 #FF
+fill_round_rect 30 22 260 14 4 #C5
+fill_rect 30 26 260 10 #C5
+draw_round_rect 30 22 260 208 4 #60
+draw_line 30 22 32 22 #01
+draw_line 30 23 30 24 #01
+draw_line 287 22 289 22 #01
+draw_line 289 23 289 24 #01
+draw_line 30 227 30 229 #01
+draw_line 31 229 32 229 #01
+draw_line 289 227 289 229 #01
+draw_line 287 229 288 229 #01
+textm 34 25 "Open" #FF bg=#C5 x1
+textm 36 38 "/home/many" #00 bg=#FF x1
+draw_line 31 48 288 48 #60
+textm 36 52 " f17.txt" #00 bg=#FF x1
+textm 257 52 "17B" #49 bg=#FF x1
+textm 36 64 " f18.txt" #00 bg=#FF x1
+textm 257 64 "18B" #49 bg=#FF x1
+textm 36 76 " f19.txt" #00 bg=#FF x1
+textm 257 76 "19B" #49 bg=#FF x1
+textm 36 88 " f20.txt" #00 bg=#FF x1
+textm 257 88 "20B" #49 bg=#FF x1
+textm 36 100 " f21.txt" #00 bg=#FF x1
+textm 257 100 "21B" #49 bg=#FF x1
+textm 36 112 " f22.txt" #00 bg=#FF x1
+textm 257 112 "22B" #49 bg=#FF x1
+textm 36 124 " f23.txt" #00 bg=#FF x1
+textm 257 124 "23B" #49 bg=#FF x1
+textm 36 136 " f24.txt" #00 bg=#FF x1
+textm 257 136 "24B" #49 bg=#FF x1
+textm 36 148 " f25.txt" #00 bg=#FF x1
+textm 257 148 "25B" #49 bg=#FF x1
+textm 36 160 " f26.txt" #00 bg=#FF x1
+textm 257 160 "26B" #49 bg=#FF x1
+textm 36 172 " f27.txt" #00 bg=#FF x1
+textm 257 172 "27B" #49 bg=#FF x1
+textm 36 184 " f28.txt" #00 bg=#FF x1
+textm 257 184 "28B" #49 bg=#FF x1
+fill_rect 32 194 246 12 #EE
+textm 36 196 " f29.txt" #FF bg=#EE x1
+textm 257 196 "29B" #FF bg=#EE x1
+fill_rect 280 50 9 160 #FF
+draw_line 279 50 279 209 #60
+fill_triangle 284 52 281 56 287 56 #60
+fill_triangle 284 207 281 203 287 203 #60
+fill_round_rect 281 142 7 58 3 #60
+fill_rect 192 212 44 2 #FF
+fill_rect 192 222 44 2 #FF
+fill_round_rect 192 212 44 12 2 #C5
+draw_round_rect 192 212 44 12 2 #60
+textm 202 214 "Open" #FF x1
+fill_rect 240 212 44 2 #FF
+fill_rect 240 222 44 2 #FF
+fill_round_rect 240 212 44 12 2 #60
+draw_round_rect 240 212 44 12 2 #60
+textm 244 214 "Cancel" #FF x1
+present
+== key enter
+fill_rect 279 50 10 160 #01
+fill_rect 192 212 44 12 #01
+fill_rect 240 212 44 12 #01
+present
+msg 1 {cmd:"file_select_result",target_pid:5,path:"/home/many/f29.txt",mode:"open"}
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}

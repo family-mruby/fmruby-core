@@ -1,0 +1,121 @@
+# scene keys_file_selector/open_ja
+# profile modern-426x240
+# window 320x170 lang ja
+== start
+sprite_clip 1 11 318 158
+composite_regions [0,0,0,0,4,4,1,316,0,316,0,4,4,1,0,166,0,166,4,4,1,316,166,316,166,4,4,1,4,0,4,0,312,4,0,4,166,4,166,312,4,0,0,4,0,4,320,162,0]
+composite_regions [0,0,0,0,320,170,0]
+clear #01
+fill_rect 1 11 320 10 #C5
+textm 3 12 "Family mruby" #FF bg=#C5 x1
+draw_wallclock 236 12 255 197
+fill_rect 222 11 10 10 #FF
+textm 223 12 "A" #C5 bg=#FF x1
+fill_rect 1 21 320 160 #FF
+textm 5 23 "アプリ" #60 bg=#FF x1
+draw_line 3 33 318 33 #60
+fill_rect 3 35 316 12 #EE
+textm 9 37 "エディタ" #FF bg=#EE x1
+textm 9 49 "シェル" #00 bg=#FF x1
+textm 9 61 "ファイル" #00 bg=#FF x1
+textm 9 73 "終了" #00 bg=#FF x1
+present
+msg 1 {cmd:"desktop_keys",x:0,y:10,w:320,h:160}
+== control file_select
+composite_regions [0,0,0,0,320,170,0]
+clear #01
+fill_rect 1 11 320 10 #C5
+textm 3 12 "Family mruby" #FF bg=#C5 x1
+draw_wallclock 236 12 255 197
+fill_rect 222 11 10 10 #FF
+textm 223 12 "A" #C5 bg=#FF x1
+fill_rect 1 21 320 160 #FF
+draw_rect 1 21 320 160 #60
+fill_rect 2 22 318 13 #C5
+textm 5 24 "開く" #FF bg=#C5 x1
+textm 7 37 "/home/art" #00 bg=#FF x1
+draw_line 2 47 319 47 #60
+textm 7 51 "[..]" #03 bg=#FF x1
+textm 7 63 "[icons]" #03 bg=#FF x1
+textm 7 75 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
+textm 282 75 "68KB" #49 bg=#FF x1
+textm 7 87 " hero.png" #00 bg=#FF x1
+textm 288 87 "1KB" #49 bg=#FF x1
+textm 7 99 " notes.txt" #00 bg=#FF x1
+textm 294 99 "5B" #49 bg=#FF x1
+textm 7 111 " tiles.BMP" #00 bg=#FF x1
+textm 288 111 "20B" #49 bg=#FF x1
+textm 7 123 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #00 bg=#FF x1
+textm 294 123 "1B" #49 bg=#FF x1
+fill_rect 310 49 10 112 #FF
+fill_rect 223 163 44 2 #FF
+fill_rect 223 173 44 2 #FF
+fill_round_rect 223 163 44 12 2 #C5
+draw_round_rect 223 163 44 12 2 #60
+textm 237 165 "開く" #FF x1
+fill_rect 271 163 44 2 #FF
+fill_rect 271 173 44 2 #FF
+fill_round_rect 271 163 44 12 2 #60
+draw_round_rect 271 163 44 12 2 #60
+textm 273 165 "キャンセル" #FF x1
+present
+== key end
+clear #01
+fill_rect 1 11 320 10 #C5
+textm 3 12 "Family mruby" #FF bg=#C5 x1
+draw_wallclock 236 12 255 197
+fill_rect 222 11 10 10 #FF
+textm 223 12 "A" #C5 bg=#FF x1
+fill_rect 1 21 320 160 #FF
+draw_rect 1 21 320 160 #60
+fill_rect 2 22 318 13 #C5
+textm 5 24 "開く" #FF bg=#C5 x1
+textm 7 37 "/home/art" #00 bg=#FF x1
+draw_line 2 47 319 47 #60
+textm 7 51 "[..]" #03 bg=#FF x1
+textm 7 63 "[icons]" #03 bg=#FF x1
+textm 7 75 " a_very_long_name_fo..._either.sprite.png" #00 bg=#FF x1
+textm 282 75 "68KB" #49 bg=#FF x1
+textm 7 87 " hero.png" #00 bg=#FF x1
+textm 288 87 "1KB" #49 bg=#FF x1
+textm 7 99 " notes.txt" #00 bg=#FF x1
+textm 294 99 "5B" #49 bg=#FF x1
+textm 7 111 " tiles.BMP" #00 bg=#FF x1
+textm 288 111 "20B" #49 bg=#FF x1
+fill_rect 3 121 316 12 #EE
+textm 7 123 " 絵を描く練習用のとても長い名...ァイルその二つ目の控え.png" #FF bg=#EE x1
+textm 294 123 "1B" #FF bg=#EE x1
+fill_rect 310 49 10 112 #FF
+fill_rect 223 163 44 2 #FF
+fill_rect 223 173 44 2 #FF
+fill_round_rect 223 163 44 12 2 #C5
+draw_round_rect 223 163 44 12 2 #60
+textm 237 165 "開く" #FF x1
+fill_rect 271 163 44 2 #FF
+fill_rect 271 173 44 2 #FF
+fill_round_rect 271 163 44 12 2 #60
+draw_round_rect 271 163 44 12 2 #60
+textm 273 165 "キャンセル" #FF x1
+present
+== key enter
+fill_rect 310 49 10 112 #01
+fill_rect 223 163 44 12 #01
+fill_rect 271 163 44 12 #01
+present
+composite_regions [0,0,0,0,320,170,0]
+clear #01
+fill_rect 1 11 320 10 #C5
+textm 3 12 "Family mruby" #FF bg=#C5 x1
+draw_wallclock 236 12 255 197
+fill_rect 222 11 10 10 #FF
+textm 223 12 "A" #C5 bg=#FF x1
+fill_rect 1 21 320 160 #FF
+textm 5 23 "アプリ" #60 bg=#FF x1
+draw_line 3 33 318 33 #60
+fill_rect 3 35 316 12 #EE
+textm 9 37 "エディタ" #FF bg=#EE x1
+textm 9 49 "シェル" #00 bg=#FF x1
+textm 9 61 "ファイル" #00 bg=#FF x1
+textm 9 73 "終了" #00 bg=#FF x1
+present
+msg 1 {cmd:"file_select_result",target_pid:5,path:"<98 bytes>",mode:"open"}

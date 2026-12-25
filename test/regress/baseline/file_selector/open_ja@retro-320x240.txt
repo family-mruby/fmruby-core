@@ -1,0 +1,326 @@
+# scene file_selector/open_ja
+# profile retro-320x240
+# window 318x224 fullscreen lang ja
+== start
+sprite_clip 0 0 0 0
+present
+== control file_select
+fill_rect 30 22 260 208 #FF
+fill_round_rect 30 22 260 14 4 #C5
+fill_rect 30 26 260 10 #C5
+draw_round_rect 30 22 260 208 4 #60
+draw_line 30 22 32 22 #01
+draw_line 30 23 30 24 #01
+draw_line 287 22 289 22 #01
+draw_line 289 23 289 24 #01
+draw_line 30 227 30 229 #01
+draw_line 31 229 32 229 #01
+draw_line 289 227 289 229 #01
+draw_line 287 229 288 229 #01
+textm 34 25 "開く" #FF bg=#C5 x1
+textm 36 38 "/home" #00 bg=#FF x1
+draw_line 31 48 288 48 #60
+textm 36 52 "[..]" #03 bg=#FF x1
+textm 36 64 "[art]" #03 bg=#FF x1
+textm 36 76 "[asterism]" #03 bg=#FF x1
+textm 36 88 "[many]" #03 bg=#FF x1
+textm 36 100 "[projects]" #03 bg=#FF x1
+textm 36 112 "[zeta]" #03 bg=#FF x1
+textm 36 124 " Berry.rb" #00 bg=#FF x1
+textm 263 124 "7B" #49 bg=#FF x1
+textm 36 136 " apple.rb" #00 bg=#FF x1
+textm 263 136 "7B" #49 bg=#FF x1
+fill_rect 279 50 10 160 #FF
+fill_rect 192 212 44 2 #FF
+fill_rect 192 222 44 2 #FF
+fill_round_rect 192 212 44 12 2 #C5
+draw_round_rect 192 212 44 12 2 #60
+textm 206 214 "開く" #FF x1
+fill_rect 240 212 44 2 #FF
+fill_rect 240 222 44 2 #FF
+fill_round_rect 240 212 44 12 2 #60
+draw_round_rect 240 212 44 12 2 #60
+textm 242 214 "キャンセル" #FF x1
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:30,rect_y:22,rect_w:260,rect_h:208,keyless:false,take_keys:false,opening:false}
+== click 214,218
+fill_rect 192 212 44 2 #FF
+fill_rect 192 222 44 2 #FF
+fill_round_rect 192 212 44 12 2 #FF
+draw_round_rect 192 212 44 12 2 #60
+textm 206 214 "開く" #C5 x1
+present
+== key down
+fill_rect 30 22 260 208 #FF
+fill_round_rect 30 22 260 14 4 #C5
+fill_rect 30 26 260 10 #C5
+draw_round_rect 30 22 260 208 4 #60
+draw_line 30 22 32 22 #01
+draw_line 30 23 30 24 #01
+draw_line 287 22 289 22 #01
+draw_line 289 23 289 24 #01
+draw_line 30 227 30 229 #01
+draw_line 31 229 32 229 #01
+draw_line 289 227 289 229 #01
+draw_line 287 229 288 229 #01
+textm 34 25 "開く" #FF bg=#C5 x1
+textm 36 38 "/home" #00 bg=#FF x1
+draw_line 31 48 288 48 #60
+fill_rect 32 50 256 12 #EE
+textm 36 52 "[..]" #FF bg=#EE x1
+textm 36 64 "[art]" #03 bg=#FF x1
+textm 36 76 "[asterism]" #03 bg=#FF x1
+textm 36 88 "[many]" #03 bg=#FF x1
+textm 36 100 "[projects]" #03 bg=#FF x1
+textm 36 112 "[zeta]" #03 bg=#FF x1
+textm 36 124 " Berry.rb" #00 bg=#FF x1
+textm 263 124 "7B" #49 bg=#FF x1
+textm 36 136 " apple.rb" #00 bg=#FF x1
+textm 263 136 "7B" #49 bg=#FF x1
+fill_rect 279 50 10 160 #FF
+fill_rect 192 212 44 2 #FF
+fill_rect 192 222 44 2 #FF
+fill_round_rect 192 212 44 12 2 #C5
+draw_round_rect 192 212 44 12 2 #60
+textm 206 214 "開く" #FF x1
+fill_rect 240 212 44 2 #FF
+fill_rect 240 222 44 2 #FF
+fill_round_rect 240 212 44 12 2 #60
+draw_round_rect 240 212 44 12 2 #60
+textm 242 214 "キャンセル" #FF x1
+present
+== key down
+fill_rect 30 22 260 208 #FF
+fill_round_rect 30 22 260 14 4 #C5
+fill_rect 30 26 260 10 #C5
+draw_round_rect 30 22 260 208 4 #60
+draw_line 30 22 32 22 #01
+draw_line 30 23 30 24 #01
+draw_line 287 22 289 22 #01
+draw_line 289 23 289 24 #01
+draw_line 30 227 30 229 #01
+draw_line 31 229 32 229 #01
+draw_line 289 227 289 229 #01
+draw_line 287 229 288 229 #01
+textm 34 25 "開く" #FF bg=#C5 x1
+textm 36 38 "/home" #00 bg=#FF x1
+draw_line 31 48 288 48 #60
+textm 36 52 "[..]" #03 bg=#FF x1
+fill_rect 32 62 256 12 #EE
+textm 36 64 "[art]" #FF bg=#EE x1
+textm 36 76 "[asterism]" #03 bg=#FF x1
+textm 36 88 "[many]" #03 bg=#FF x1
+textm 36 100 "[projects]" #03 bg=#FF x1
+textm 36 112 "[zeta]" #03 bg=#FF x1
+textm 36 124 " Berry.rb" #00 bg=#FF x1
+textm 263 124 "7B" #49 bg=#FF x1
+textm 36 136 " apple.rb" #00 bg=#FF x1
+textm 263 136 "7B" #49 bg=#FF x1
+fill_rect 279 50 10 160 #FF
+fill_rect 192 212 44 2 #FF
+fill_rect 192 222 44 2 #FF
+fill_round_rect 192 212 44 12 2 #C5
+draw_round_rect 192 212 44 12 2 #60
+textm 206 214 "開く" #FF x1
+fill_rect 240 212 44 2 #FF
+fill_rect 240 222 44 2 #FF
+fill_round_rect 240 212 44 12 2 #60
+draw_round_rect 240 212 44 12 2 #60
+textm 242 214 "キャンセル" #FF x1
+present
+== click 214,218
+fill_rect 192 212 44 2 #FF
+fill_rect 192 222 44 2 #FF
+fill_round_rect 192 212 44 12 2 #FF
+draw_round_rect 192 212 44 12 2 #60
+textm 206 214 "開く" #C5 x1
+present
+fill_rect 30 22 260 208 #FF
+fill_round_rect 30 22 260 14 4 #C5
+fill_rect 30 26 260 10 #C5
+draw_round_rect 30 22 260 208 4 #60
+draw_line 30 22 32 22 #01
+draw_line 30 23 30 24 #01
+draw_line 287 22 289 22 #01
+draw_line 289 23 289 24 #01
+draw_line 30 227 30 229 #01
+draw_line 31 229 32 229 #01
+draw_line 289 227 289 229 #01
+draw_line 287 229 288 229 #01
+textm 34 25 "開く" #FF bg=#C5 x1
+textm 36 38 "/home/art" #00 bg=#FF x1
+draw_line 31 48 288 48 #60
+textm 36 52 "[..]" #03 bg=#FF x1
+textm 36 64 "[icons]" #03 bg=#FF x1
+textm 36 76 " a_very_long_na...er.sprite.png" #00 bg=#FF x1
+textm 251 76 "68KB" #49 bg=#FF x1
+textm 36 88 " hero.png" #00 bg=#FF x1
+textm 257 88 "1KB" #49 bg=#FF x1
+textm 36 100 " notes.txt" #00 bg=#FF x1
+textm 263 100 "5B" #49 bg=#FF x1
+textm 36 112 " tiles.BMP" #00 bg=#FF x1
+textm 257 112 "20B" #49 bg=#FF x1
+textm 36 124 " 絵を描く練習用のとて...の二つ目の控え.png" #00 bg=#FF x1
+textm 263 124 "1B" #49 bg=#FF x1
+fill_rect 279 50 10 160 #FF
+fill_rect 192 212 44 2 #FF
+fill_rect 192 222 44 2 #FF
+fill_round_rect 192 212 44 12 2 #C5
+draw_round_rect 192 212 44 12 2 #60
+textm 206 214 "開く" #FF x1
+fill_rect 240 212 44 2 #FF
+fill_rect 240 222 44 2 #FF
+fill_round_rect 240 212 44 12 2 #60
+draw_round_rect 240 212 44 12 2 #60
+textm 242 214 "キャンセル" #FF x1
+present
+== key end
+fill_rect 30 22 260 208 #FF
+fill_round_rect 30 22 260 14 4 #C5
+fill_rect 30 26 260 10 #C5
+draw_round_rect 30 22 260 208 4 #60
+draw_line 30 22 32 22 #01
+draw_line 30 23 30 24 #01
+draw_line 287 22 289 22 #01
+draw_line 289 23 289 24 #01
+draw_line 30 227 30 229 #01
+draw_line 31 229 32 229 #01
+draw_line 289 227 289 229 #01
+draw_line 287 229 288 229 #01
+textm 34 25 "開く" #FF bg=#C5 x1
+textm 36 38 "/home/art" #00 bg=#FF x1
+draw_line 31 48 288 48 #60
+textm 36 52 "[..]" #03 bg=#FF x1
+textm 36 64 "[icons]" #03 bg=#FF x1
+textm 36 76 " a_very_long_na...er.sprite.png" #00 bg=#FF x1
+textm 251 76 "68KB" #49 bg=#FF x1
+textm 36 88 " hero.png" #00 bg=#FF x1
+textm 257 88 "1KB" #49 bg=#FF x1
+textm 36 100 " notes.txt" #00 bg=#FF x1
+textm 263 100 "5B" #49 bg=#FF x1
+textm 36 112 " tiles.BMP" #00 bg=#FF x1
+textm 257 112 "20B" #49 bg=#FF x1
+fill_rect 32 122 256 12 #EE
+textm 36 124 " 絵を描く練習用のとて...の二つ目の控え.png" #FF bg=#EE x1
+textm 263 124 "1B" #FF bg=#EE x1
+fill_rect 279 50 10 160 #FF
+fill_rect 192 212 44 2 #FF
+fill_rect 192 222 44 2 #FF
+fill_round_rect 192 212 44 12 2 #C5
+draw_round_rect 192 212 44 12 2 #60
+textm 206 214 "開く" #FF x1
+fill_rect 240 212 44 2 #FF
+fill_rect 240 222 44 2 #FF
+fill_round_rect 240 212 44 12 2 #60
+draw_round_rect 240 212 44 12 2 #60
+textm 242 214 "キャンセル" #FF x1
+present
+== click 214,218
+fill_rect 192 212 44 2 #FF
+fill_rect 192 222 44 2 #FF
+fill_round_rect 192 212 44 12 2 #FF
+draw_round_rect 192 212 44 12 2 #60
+textm 206 214 "開く" #C5 x1
+present
+fill_rect 279 50 10 160 #01
+fill_rect 192 212 44 12 #01
+fill_rect 240 212 44 12 #01
+present
+msg 1 {cmd:"file_select_result",target_pid:5,path:"<98 bytes>",mode:"open"}
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}
+== again: the folder of the last choice
+== control file_select
+fill_rect 30 22 260 208 #FF
+fill_round_rect 30 22 260 14 4 #C5
+fill_rect 30 26 260 10 #C5
+draw_round_rect 30 22 260 208 4 #60
+draw_line 30 22 32 22 #01
+draw_line 30 23 30 24 #01
+draw_line 287 22 289 22 #01
+draw_line 289 23 289 24 #01
+draw_line 30 227 30 229 #01
+draw_line 31 229 32 229 #01
+draw_line 289 227 289 229 #01
+draw_line 287 229 288 229 #01
+textm 34 25 "開く" #FF bg=#C5 x1
+textm 36 38 "/home/art" #00 bg=#FF x1
+draw_line 31 48 288 48 #60
+textm 36 52 "[..]" #03 bg=#FF x1
+textm 36 64 "[icons]" #03 bg=#FF x1
+textm 36 76 " a_very_long_na...er.sprite.png" #00 bg=#FF x1
+textm 251 76 "68KB" #49 bg=#FF x1
+textm 36 88 " hero.png" #00 bg=#FF x1
+textm 257 88 "1KB" #49 bg=#FF x1
+textm 36 100 " notes.txt" #00 bg=#FF x1
+textm 263 100 "5B" #49 bg=#FF x1
+textm 36 112 " tiles.BMP" #00 bg=#FF x1
+textm 257 112 "20B" #49 bg=#FF x1
+textm 36 124 " 絵を描く練習用のとて...の二つ目の控え.png" #00 bg=#FF x1
+textm 263 124 "1B" #49 bg=#FF x1
+fill_rect 279 50 10 160 #FF
+fill_rect 192 212 44 2 #FF
+fill_rect 192 222 44 2 #FF
+fill_round_rect 192 212 44 12 2 #C5
+draw_round_rect 192 212 44 12 2 #60
+textm 206 214 "開く" #FF x1
+fill_rect 240 212 44 2 #FF
+fill_rect 240 222 44 2 #FF
+fill_round_rect 240 212 44 12 2 #60
+draw_round_rect 240 212 44 12 2 #60
+textm 242 214 "キャンセル" #FF x1
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:30,rect_y:22,rect_w:260,rect_h:208,keyless:false,take_keys:false,opening:false}
+== key esc
+fill_rect 279 50 10 160 #01
+fill_rect 192 212 44 12 #01
+fill_rect 240 212 44 12 #01
+present
+msg 1 {cmd:"file_select_result",target_pid:5,path:nil,mode:"open"}
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}
+== another app: /home
+== control file_select
+fill_rect 30 22 260 208 #FF
+fill_round_rect 30 22 260 14 4 #C5
+fill_rect 30 26 260 10 #C5
+draw_round_rect 30 22 260 208 4 #60
+draw_line 30 22 32 22 #01
+draw_line 30 23 30 24 #01
+draw_line 287 22 289 22 #01
+draw_line 289 23 289 24 #01
+draw_line 30 227 30 229 #01
+draw_line 31 229 32 229 #01
+draw_line 289 227 289 229 #01
+draw_line 287 229 288 229 #01
+textm 34 25 "開く" #FF bg=#C5 x1
+textm 36 38 "/home" #00 bg=#FF x1
+draw_line 31 48 288 48 #60
+textm 36 52 "[..]" #03 bg=#FF x1
+textm 36 64 "[art]" #03 bg=#FF x1
+textm 36 76 "[asterism]" #03 bg=#FF x1
+textm 36 88 "[many]" #03 bg=#FF x1
+textm 36 100 "[projects]" #03 bg=#FF x1
+textm 36 112 "[zeta]" #03 bg=#FF x1
+textm 36 124 " Berry.rb" #00 bg=#FF x1
+textm 263 124 "7B" #49 bg=#FF x1
+textm 36 136 " apple.rb" #00 bg=#FF x1
+textm 263 136 "7B" #49 bg=#FF x1
+fill_rect 279 50 10 160 #FF
+fill_rect 192 212 44 2 #FF
+fill_rect 192 222 44 2 #FF
+fill_round_rect 192 212 44 12 2 #C5
+draw_round_rect 192 212 44 12 2 #60
+textm 206 214 "開く" #FF x1
+fill_rect 240 212 44 2 #FF
+fill_rect 240 222 44 2 #FF
+fill_round_rect 240 212 44 12 2 #60
+draw_round_rect 240 212 44 12 2 #60
+textm 242 214 "キャンセル" #FF x1
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:30,rect_y:22,rect_w:260,rect_h:208,keyless:false,take_keys:false,opening:false}
+== key esc
+fill_rect 279 50 10 160 #01
+fill_rect 192 212 44 12 #01
+fill_rect 240 212 44 12 #01
+present
+msg 1 {cmd:"file_select_result",target_pid:5,path:nil,mode:"open"}
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}
