@@ -138,16 +138,14 @@ class SystemDesktopApp < FmrbApp
   # Free internal RAM readout, leftmost of the status cells, always shown --
   # internal RAM is the scarce resource here (one running app costs ~25KB),
   # so this answers "can I open another app" at a glance. Fetch, format and
-  # draw all happen in C (allocation-free); the Linux sim shows "---KB".
+  # draw all happen in C (allocation-free). Boards only: a PC and a browser
+  # have no internal RAM to show, and the battery takes the readout's place.
   # Order left-to-right: RAM, kana, BLE, wifi, speaker, clock -- the readout
   # sits apart so the icon cells line up.
   MEMINFO_W = 30  # 5 chars x 6px, fixed width
 
   def draw_meminfo
-    # Nothing to say in a browser: there is no internal RAM figure to fetch,
-    # so the cell would sit there reading "---KB" for ever. An empty slot is
-    # better than a broken-looking one.
-    return if ON_WEB
+    return unless FmrbConst::PLATFORM == "esp32"
     x = @window_width - STATUS_RIGHT - WIFI_ICON_W - 7 - BLE_CELL_W - 1 - 4 - KANA_CELL_W - 4 - MEMINFO_W -
         rshell_pad
     paint_bar(x, MEMINFO_W)
@@ -165,7 +163,8 @@ class SystemDesktopApp < FmrbApp
     level = FmrbApp.battery_level
     return unless level
     x = @window_width - STATUS_RIGHT - WIFI_ICON_W - 7 - BLE_CELL_W - 1 - 4 - KANA_CELL_W - 4 -
-        MEMINFO_W - 4 - BATTERY_W - rshell_pad
+        BATTERY_W - rshell_pad
+    x -= MEMINFO_W + 4 if FmrbConst::PLATFORM == "esp32"
     paint_bar(x, BATTERY_W)
     @gfx.draw_rect(x, 3, 9, 6, FmrbGfx::WHITE)
     @gfx.fill_rect(x + 9, 5, 1, 2, FmrbGfx::WHITE)
@@ -175,43 +174,31 @@ class SystemDesktopApp < FmrbApp
     @gfx.draw_text(x + 12, 2, label, FmrbGfx::WHITE)
   end
 
-  # BLE indicator, left of the free-RAM readout, drawn as a filled box so
-  # it cannot be misread as part of the neighboring RAM digits. Three
-  # states: off/unavailable = empty gray box (no letter, so it reads as an
-  # inactive slot and keeps the three icon cells from leaving a gap where
-  # BLE is off -- e.g. the Linux sim, or Retro before a manual start),
-  # gray box + white B = enabled and waiting for a central, white box +
-  # bar-colored B (inverted) = client connected. A letterless box is what
-  # tells "off" apart from "waiting", which also uses the gray box. The
-  # state read is a bare fixnum, the label a constant -- the 1Hz repaint
-  # stays allocation-free.
-  BLE_LABEL = "B"
+  # The Bluetooth mark, right of the kana cell. Its colour is the state, the
+  # way the wifi bars' is: gray with a red slash = off, gray = on and waiting
+  # for a central, white = one is connected, yellow = the settings window is
+  # open (the board takes settings over BLE). Allocation-free.
   BLE_CELL_W = 10
-  # While the settings window is open the cell turns yellow, so a board that
-  # takes settings over BLE says so without opening the menu.
-  BLE_SETUP_BG = 0xFC
   BLE_SETUP_SECONDS = 300
 
   def draw_ble_icon
-    # Right of the RAM readout, next to the wifi icon (7px gap to wifi)
+    # 7px gap to the wifi icon
     x = @window_width - STATUS_RIGHT - WIFI_ICON_W - 7 - BLE_CELL_W - 1
+    paint_bar(x, BLE_CELL_W)
     state = FmrbSystem.ble_state
-    if state == 0
-      @gfx.fill_rect(x, 1, BLE_CELL_W, 10, FmrbGfx::GRAY)
-      return
-    end
-    box = (state == 2) ? FmrbGfx::WHITE : FmrbGfx::GRAY
-    fg  = (state == 2) ? MENU_BG : FmrbGfx::WHITE
-    if FmrbSystem.ble_settings_left > 0
-      box = BLE_SETUP_BG
-      fg = FmrbGfx::BLACK
-    end
-    @gfx.fill_rect(x, 1, BLE_CELL_W, 10, box)
-    @gfx.draw_text(x + 2, 2, BLE_LABEL, fg, box)
+    color = (state == 2) ? FmrbGfx::WHITE : FmrbGfx::GRAY
+    color = 0xFC if state != 0 && FmrbSystem.ble_settings_left > 0
+    cx = x + 5
+    @gfx.fill_rect(cx, 2, 1, 9, color)
+    @gfx.draw_line(cx, 2, cx + 2, 4, color)
+    @gfx.draw_line(cx + 2, 4, cx - 2, 8, color)
+    @gfx.draw_line(cx - 2, 4, cx + 2, 8, color)
+    @gfx.draw_line(cx + 2, 8, cx, 10, color)
+    @gfx.draw_line(x + 1, 10, x + 9, 2, FmrbGfx::RED) if state == 0
   end
 
   # Kana input mode, between the free-RAM readout and the BLE cell so the
-  # three icon cells (kana, BLE, wifi) sit together. Drawn like the BLE cell
+  # three icon cells (kana, BLE, wifi) sit together. A filled box,
   # so it reads as an indicator and not as a stray letter: gray box + white
   # "A" for ASCII, white box + inverted kana while kana input is on.
   # Mode 3 (FMRB_KANA_MODE_IME): a PC's or the browser's IME types instead and
@@ -227,10 +214,9 @@ class SystemDesktopApp < FmrbApp
     end
     x = @window_width - STATUS_RIGHT - WIFI_ICON_W - 7 - BLE_CELL_W - 1 - 4 - KANA_CELL_W
     @kana_icon_x = x
-    # One fixed style for every mode: white box, menu-colored glyph. The old
-    # gray direct-input cell sat next to the BLE icon's disconnected gray and
-    # read as "this feature is off/unavailable", when the indicator is a live
-    # clickable control in either mode. The glyph alone carries the mode.
+    # One fixed style for every mode: white box, menu-colored glyph. A gray
+    # box would read as "off", when the indicator is a live clickable control
+    # in either mode. The glyph alone carries the mode.
     @gfx.fill_rect(x, 1, KANA_CELL_W, 10, FmrbGfx::WHITE)
     @gfx.draw_text(x + 1, 2, KANA_LABELS[@kana_mode] || "A", MENU_BG, FmrbGfx::WHITE, mixed: true)
   end
@@ -342,23 +328,15 @@ class SystemDesktopApp < FmrbApp
     if @wifi_probe == 0
       @wifi_probe = FmrbApp.wifi_info ? 1 : 2
     end
-    unless @wifi_probe == 1
-      # No WiFi on this build: an empty gray box, like the BLE cell, so the
-      # three status icons keep a uniform row instead of leaving a gap.
-      # @wifi_icon_x stays nil -- with no radio there is no network dialog
-      # to open, so the placeholder is not clickable.
-      @wifi_icon_x = nil
-      x = @window_width - STATUS_RIGHT - WIFI_ICON_W - 4
-      @gfx.fill_rect(x, 1, WIFI_ICON_W, 10, FmrbGfx::GRAY)
-      return
-    end
     x = @window_width - STATUS_RIGHT - WIFI_ICON_W - 4
-    @wifi_icon_x = x
+    # No WiFi on this build: the same mark as disconnected, but there is no
+    # network dialog to open, so it is not clickable.
+    @wifi_icon_x = @wifi_probe == 1 ? x : nil
     # Clear the icon cell first: this draw must be self-contained now that
     # the 1Hz tick repaints it without a full menu-bar repaint underneath
     # (stale disconnect slashes would linger otherwise).
     paint_bar(x - 1, WIFI_ICON_W + 2)
-    connected = FmrbApp.wifi_connected?
+    connected = @wifi_probe == 1 && FmrbApp.wifi_connected?
     if connected && FmrbSystem.rd_stream_state > 0
       # Remote desktop video (MJPEG or H.264) is going out: a small screen
       # pictogram instead of the signal bars, so "someone is watching this
