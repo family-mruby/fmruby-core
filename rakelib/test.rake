@@ -388,6 +388,7 @@ namespace :png332 do
   PNG332_TEST_BUILD = "#{PNG332_TEST_DIR}/build"
   PNG332_RUNNER_BIN = "#{PNG332_TEST_BUILD}/png332_test"
   PNG332_PNGLE_BIN  = "#{PNG332_TEST_BUILD}/png332_pngle_test"
+  PNG332_DATA_BIN   = "#{PNG332_TEST_BUILD}/png_data_test"
   PNG332_GEM_DIR    = "lib/gems/picoruby-fmrb-bmp332"
   PNG332_CFLAGS     = "-std=c11 -O1 -g -Wall -Wextra -Werror"
   # The display sides' reader (fmrb_png332_pngle.h) runs LovyanGFX's pngle:
@@ -411,11 +412,18 @@ namespace :png332 do
     sh "#{cc} #{PNG332_CFLAGS} -I #{PNG332_GEM_DIR}/include -I #{PNG332_LGFX_DIR} " \
        "#{PNG332_TEST_DIR}/pngle.c #{PNG332_TEST_BUILD}/lgfx_pngle.o #{PNG332_TEST_BUILD}/lgfx_miniz.o " \
        "-o #{PNG332_PNGLE_BIN}"
+    # drawPng's bytes of a broken file (fmrb_png_data.hpp) over LovyanGFX's own
+    # reader; ASan sees a read outside them
+    cxx = ENV["CXX"] || "c++"
+    sh "#{cxx} -std=c++17 -O1 -g -Wall -fsanitize=address -I #{PNG332_GEM_DIR}/include " \
+       "-isystem #{PNG332_LGFX_DIR} #{PNG332_TEST_DIR}/png_data.cpp " \
+       "#{PNG332_TEST_BUILD}/lgfx_pngle.o #{PNG332_TEST_BUILD}/lgfx_miniz.o -o #{PNG332_DATA_BIN}"
   end
 
   desc "Sprite editor PNG read/write tests (host cc + Ruby, no docker)"
   task :test => :runner do
     ruby "#{PNG332_TEST_DIR}/run.rb #{PNG332_RUNNER_BIN} #{PNG332_TEST_BUILD} #{PNG332_PNGLE_BIN}"
+    sh PNG332_DATA_BIN
   end
 
   desc "Remove the host PNG332 test build"

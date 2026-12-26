@@ -62,6 +62,7 @@ extern "C" {
 #include "host_task.h"         // the input sources follow the screen size
 #include "fmrb_app.h"          // which app a canvas belongs to (the screen mode rules)
 }
+#include "fmrb_png_data.hpp"    // a PNG's bytes for drawPng, safe with a broken file
 
 #include <msgpack.h>
 #include <cstring>
@@ -3912,7 +3913,8 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
             return 1;
         }
         spr->fillScreen(0xFFFF);
-        spr->drawPng(buf, (size_t)fsz, 0, 0);
+        FmrbPngData png(buf, (size_t)fsz);
+        spr->drawPng(&png, 0, 0);
         fmrb_sys_free(buf);
 
         uint16_t id = take_free_id(&g_next_image_store_id, [](uint16_t i) {
