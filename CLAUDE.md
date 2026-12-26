@@ -154,7 +154,7 @@ rake -T # その他のコマンドの使い方
 
 fmruby-coreは、ESP32-S3で実行する
 映像出力(NTSC)と音声出力（APUエミュレータを利用したI2S）は子マイコン（ESP32-WROVER）で実行する
-S3とWROVERの間はSPI通信
+S3とWROVERの間はUART (921600 bps)。SPI の経路も残っているが、手入れの対象にしていない
 
 ### 開発環境構成（Linux）
 
