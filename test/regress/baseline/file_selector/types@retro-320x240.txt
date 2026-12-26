@@ -26,7 +26,7 @@ textm 35 63 "Home" #FF bg=#EE x1
 textm 35 79 "Apps" #00 bg=#FF x1
 textm 35 95 "Temp" #00 bg=#FF x1
 textm 35 111 "Root" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[icons]" #03 bg=#FF x1
 textm 68 56 " a_very_long....sprite.png" #00 bg=#FF x1
 textm 251 56 "68KB" #49 bg=#FF x1
@@ -82,7 +82,7 @@ textm 35 63 "Home" #FF bg=#EE x1
 textm 35 79 "Apps" #00 bg=#FF x1
 textm 35 95 "Temp" #00 bg=#FF x1
 textm 35 111 "Root" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[icons]" #03 bg=#FF x1
 textm 68 56 " a_very_long....sprite.png" #00 bg=#FF x1
 textm 251 56 "68KB" #49 bg=#FF x1
@@ -134,7 +134,7 @@ textm 35 63 "Home" #FF bg=#EE x1
 textm 35 79 "Apps" #00 bg=#FF x1
 textm 35 95 "Temp" #00 bg=#FF x1
 textm 35 111 "Root" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[icons]" #03 bg=#FF x1
 textm 68 56 " a_very_long....sprite.png" #00 bg=#FF x1
 textm 251 56 "68KB" #49 bg=#FF x1
@@ -186,7 +186,7 @@ draw_rect 31 59 31 16 #E0
 textm 35 79 "Apps" #00 bg=#FF x1
 textm 35 95 "Temp" #00 bg=#FF x1
 textm 35 111 "Root" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[icons]" #03 bg=#FF x1
 textm 68 56 " a_very_long....sprite.png" #00 bg=#FF x1
 textm 251 56 "68KB" #49 bg=#FF x1
@@ -238,7 +238,7 @@ textm 35 79 "Apps" #00 bg=#FF x1
 draw_rect 31 75 31 16 #E0
 textm 35 95 "Temp" #00 bg=#FF x1
 textm 35 111 "Root" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[icons]" #03 bg=#FF x1
 textm 68 56 " a_very_long....sprite.png" #00 bg=#FF x1
 textm 251 56 "68KB" #49 bg=#FF x1
@@ -290,7 +290,7 @@ textm 35 79 "Apps" #00 bg=#FF x1
 textm 35 95 "Temp" #00 bg=#FF x1
 draw_rect 31 91 31 16 #E0
 textm 35 111 "Root" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[icons]" #03 bg=#FF x1
 textm 68 56 " a_very_long....sprite.png" #00 bg=#FF x1
 textm 251 56 "68KB" #49 bg=#FF x1
@@ -342,7 +342,7 @@ textm 35 79 "Apps" #00 bg=#FF x1
 textm 35 95 "Temp" #00 bg=#FF x1
 textm 35 111 "Root" #00 bg=#FF x1
 draw_rect 31 107 31 16 #E0
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[icons]" #03 bg=#FF x1
 textm 68 56 " a_very_long....sprite.png" #00 bg=#FF x1
 textm 251 56 "68KB" #49 bg=#FF x1
@@ -394,7 +394,7 @@ textm 35 63 "Home" #FF bg=#EE x1
 textm 35 79 "Apps" #00 bg=#FF x1
 textm 35 95 "Temp" #00 bg=#FF x1
 textm 35 111 "Root" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[icons]" #03 bg=#FF x1
 textm 68 56 " a_very_long....sprite.png" #00 bg=#FF x1
 textm 251 56 "68KB" #49 bg=#FF x1
@@ -446,7 +446,7 @@ textm 35 63 "Home" #FF bg=#EE x1
 textm 35 79 "Apps" #00 bg=#FF x1
 textm 35 95 "Temp" #00 bg=#FF x1
 textm 35 111 "Root" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[icons]" #03 bg=#FF x1
 textm 68 56 " a_very_long....sprite.png" #00 bg=#FF x1
 textm 251 56 "68KB" #49 bg=#FF x1

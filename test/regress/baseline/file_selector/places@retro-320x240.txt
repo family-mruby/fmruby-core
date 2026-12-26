@@ -27,7 +27,7 @@ textm 35 79 "Apps" #00 bg=#FF x1
 textm 35 95 "Temp" #00 bg=#FF x1
 textm 35 111 "Root" #00 bg=#FF x1
 textm 35 127 "SD" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[icons]" #03 bg=#FF x1
 textm 68 56 " a_very_long....sprite.png" #00 bg=#FF x1
 textm 251 56 "68KB" #49 bg=#FF x1
@@ -75,7 +75,7 @@ textm 35 95 "Temp" #00 bg=#FF x1
 textm 35 111 "Root" #00 bg=#FF x1
 fill_rect 32 123 29 16 #EE
 textm 35 127 "SD" #FF bg=#EE x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 " card.txt" #00 bg=#FF x1
 textm 263 44 "1B" #49 bg=#FF x1
 fill_rect 279 42 10 159 #FF
@@ -113,7 +113,7 @@ textm 35 79 "Apps" #00 bg=#FF x1
 textm 35 95 "Temp" #00 bg=#FF x1
 textm 35 111 "Root" #00 bg=#FF x1
 textm 35 127 "SD" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[art]" #03 bg=#FF x1
 textm 68 56 "[asterism]" #03 bg=#FF x1
 textm 68 68 "[many]" #03 bg=#FF x1
@@ -158,7 +158,7 @@ textm 35 95 "Temp" #00 bg=#FF x1
 fill_rect 32 107 29 16 #EE
 textm 35 111 "Root" #FF bg=#EE x1
 textm 35 127 "SD" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[app]" #03 bg=#FF x1
 textm 68 56 "[bin]" #03 bg=#FF x1
 textm 68 68 "[boot]" #03 bg=#FF x1
@@ -203,7 +203,7 @@ textm 35 79 "Apps" #FF bg=#EE x1
 textm 35 95 "Temp" #00 bg=#FF x1
 textm 35 111 "Root" #00 bg=#FF x1
 textm 35 127 "SD" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[basic]" #03 bg=#FF x1
 textm 68 56 "[c]" #03 bg=#FF x1
 textm 68 68 "[debug]" #03 bg=#FF x1
@@ -256,7 +256,7 @@ fill_rect 32 91 29 16 #EE
 textm 35 95 "Temp" #FF bg=#EE x1
 textm 35 111 "Root" #00 bg=#FF x1
 textm 35 127 "SD" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[.X11-unix]" #03 bg=#FF x1
 textm 68 56 "[.vscode-cpptools-1000]" #03 bg=#FF x1
 textm 68 68 "[amz_fetch]" #03 bg=#FF x1
@@ -309,7 +309,7 @@ textm 35 95 "Temp" #00 bg=#FF x1
 fill_rect 32 107 29 16 #EE
 textm 35 111 "Root" #FF bg=#EE x1
 textm 35 127 "SD" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[app]" #03 bg=#FF x1
 textm 68 56 "[bin]" #03 bg=#FF x1
 textm 68 68 "[boot]" #03 bg=#FF x1
@@ -356,7 +356,7 @@ textm 35 95 "Temp" #00 bg=#FF x1
 fill_rect 32 107 29 16 #EE
 textm 35 111 "Root" #FF bg=#EE x1
 textm 35 127 "SD" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[app]" #03 bg=#FF x1
 textm 68 56 "[bin]" #03 bg=#FF x1
 textm 68 68 "[boot]" #03 bg=#FF x1
@@ -402,7 +402,7 @@ textm 35 95 "Temp" #00 bg=#FF x1
 fill_rect 32 107 29 16 #EE
 textm 35 111 "Root" #FF bg=#EE x1
 textm 35 127 "SD" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[app]" #03 bg=#FF x1
 textm 68 56 "[bin]" #03 bg=#FF x1
 textm 68 68 "[boot]" #03 bg=#FF x1
@@ -447,7 +447,7 @@ textm 35 79 "Apps" #00 bg=#FF x1
 textm 35 95 "Temp" #00 bg=#FF x1
 textm 35 111 "Root" #00 bg=#FF x1
 textm 35 127 "SD" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[art]" #03 bg=#FF x1
 textm 68 56 "[asterism]" #03 bg=#FF x1
 textm 68 68 "[many]" #03 bg=#FF x1
@@ -492,7 +492,7 @@ textm 35 79 "Apps" #00 bg=#FF x1
 textm 35 95 "Temp" #00 bg=#FF x1
 textm 35 111 "Root" #00 bg=#FF x1
 textm 35 127 "SD" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[art]" #03 bg=#FF x1
 textm 68 56 "[asterism]" #03 bg=#FF x1
 textm 68 68 "[many]" #03 bg=#FF x1
@@ -538,7 +538,7 @@ textm 35 79 "Apps" #00 bg=#FF x1
 textm 35 95 "Temp" #00 bg=#FF x1
 textm 35 111 "Root" #00 bg=#FF x1
 textm 35 127 "SD" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 textm 68 44 "[art]" #03 bg=#FF x1
 textm 68 56 "[asterism]" #03 bg=#FF x1
 textm 68 68 "[many]" #03 bg=#FF x1
@@ -584,7 +584,7 @@ textm 35 79 "Apps" #00 bg=#FF x1
 textm 35 95 "Temp" #00 bg=#FF x1
 textm 35 111 "Root" #00 bg=#FF x1
 textm 35 127 "SD" #00 bg=#FF x1
-draw_line 62 42 62 200 #60
+draw_line 62 42 62 219 #AD
 fill_rect 64 42 224 12 #EE
 textm 68 44 "[art]" #FF bg=#EE x1
 textm 68 56 "[asterism]" #03 bg=#FF x1

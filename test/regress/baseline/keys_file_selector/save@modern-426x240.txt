@@ -35,14 +35,14 @@ fill_rect 2 22 318 13 #C5
 textm 5 24 "Save" #FF bg=#C5 x1
 textm 7 37 "/home/art" #00 bg=#FF x1
 draw_line 2 47 319 47 #60
-textm 5 149 "Name:" #00 bg=#FF x1
+textm 37 149 "Name:" #00 bg=#FF x1
 textm 6 53 "Up" #00 bg=#FF x1
 fill_rect 3 65 29 16 #EE
 textm 6 69 "Home" #FF bg=#EE x1
 textm 6 85 "Apps" #00 bg=#FF x1
 textm 6 101 "Temp" #00 bg=#FF x1
 textm 6 117 "Root" #00 bg=#FF x1
-draw_line 33 48 33 146 #60
+draw_line 33 48 33 179 #AD
 textm 39 50 "[icons]" #03 bg=#FF x1
 textm 39 62 " a_very_long_name...ither.sprite.png" #00 bg=#FF x1
 textm 282 62 "68KB" #49 bg=#FF x1
@@ -55,15 +55,15 @@ textm 288 98 "20B" #49 bg=#FF x1
 textm 39 110 " 絵を描く練習用のとても長...ルその二つ目の控え.png" #00 bg=#FF x1
 textm 294 110 "1B" #49 bg=#FF x1
 fill_rect 310 48 10 99 #FF
-fill_rect 41 148 274 10 #FF
-draw_rect 41 148 274 10 #EE
-textm 43 149 "hero.png" #00 x1
-draw_line 91 149 91 156 #00
-fill_rect 7 163 72 2 #FF
-fill_rect 7 173 72 2 #FF
-fill_round_rect 7 163 72 12 2 #60
-draw_round_rect 7 163 72 12 2 #60
-textm 13 165 "New Folder" #FF x1
+fill_rect 73 148 242 10 #FF
+draw_rect 73 148 242 10 #EE
+textm 75 149 "hero.png" #00 x1
+draw_line 123 149 123 156 #00
+fill_rect 39 163 72 2 #FF
+fill_rect 39 173 72 2 #FF
+fill_round_rect 39 163 72 12 2 #60
+draw_round_rect 39 163 72 12 2 #60
+textm 45 165 "New Folder" #FF x1
 fill_rect 223 163 44 2 #FF
 fill_rect 223 173 44 2 #FF
 fill_round_rect 223 163 44 12 2 #C5
@@ -88,7 +88,7 @@ fill_rect 2 22 318 13 #C5
 textm 5 24 "Save" #FF bg=#C5 x1
 textm 7 37 "/home/art" #00 bg=#FF x1
 draw_line 2 47 319 47 #60
-textm 5 149 "Name:" #00 bg=#FF x1
+textm 37 149 "Name:" #00 bg=#FF x1
 textm 6 53 "Up" #00 bg=#FF x1
 draw_rect 2 49 31 16 #E0
 fill_rect 3 65 29 16 #EE
@@ -96,7 +96,7 @@ textm 6 69 "Home" #FF bg=#EE x1
 textm 6 85 "Apps" #00 bg=#FF x1
 textm 6 101 "Temp" #00 bg=#FF x1
 textm 6 117 "Root" #00 bg=#FF x1
-draw_line 33 48 33 146 #60
+draw_line 33 48 33 179 #AD
 textm 39 50 "[icons]" #03 bg=#FF x1
 textm 39 62 " a_very_long_name...ither.sprite.png" #00 bg=#FF x1
 textm 282 62 "68KB" #49 bg=#FF x1
@@ -109,15 +109,15 @@ textm 288 98 "20B" #49 bg=#FF x1
 textm 39 110 " 絵を描く練習用のとても長...ルその二つ目の控え.png" #00 bg=#FF x1
 textm 294 110 "1B" #49 bg=#FF x1
 fill_rect 310 48 10 99 #FF
-fill_rect 41 148 274 10 #FF
-draw_rect 41 148 274 10 #EE
-textm 43 149 "hero.png" #00 x1
-draw_line 91 149 91 156 #00
-fill_rect 7 163 72 2 #FF
-fill_rect 7 173 72 2 #FF
-fill_round_rect 7 163 72 12 2 #60
-draw_round_rect 7 163 72 12 2 #60
-textm 13 165 "New Folder" #FF x1
+fill_rect 73 148 242 10 #FF
+draw_rect 73 148 242 10 #EE
+textm 75 149 "hero.png" #00 x1
+draw_line 123 149 123 156 #00
+fill_rect 39 163 72 2 #FF
+fill_rect 39 173 72 2 #FF
+fill_round_rect 39 163 72 12 2 #60
+draw_round_rect 39 163 72 12 2 #60
+textm 45 165 "New Folder" #FF x1
 fill_rect 223 163 44 2 #FF
 fill_rect 223 173 44 2 #FF
 fill_round_rect 223 163 44 12 2 #C5
@@ -142,7 +142,7 @@ fill_rect 2 22 318 13 #C5
 textm 5 24 "Save" #FF bg=#C5 x1
 textm 7 37 "/home/art" #00 bg=#FF x1
 draw_line 2 47 319 47 #60
-textm 5 149 "Name:" #00 bg=#FF x1
+textm 37 149 "Name:" #00 bg=#FF x1
 textm 6 53 "Up" #00 bg=#FF x1
 fill_rect 3 65 29 16 #EE
 textm 6 69 "Home" #FF bg=#EE x1
@@ -150,7 +150,7 @@ draw_rect 2 65 31 16 #E0
 textm 6 85 "Apps" #00 bg=#FF x1
 textm 6 101 "Temp" #00 bg=#FF x1
 textm 6 117 "Root" #00 bg=#FF x1
-draw_line 33 48 33 146 #60
+draw_line 33 48 33 179 #AD
 textm 39 50 "[icons]" #03 bg=#FF x1
 textm 39 62 " a_very_long_name...ither.sprite.png" #00 bg=#FF x1
 textm 282 62 "68KB" #49 bg=#FF x1
@@ -163,15 +163,15 @@ textm 288 98 "20B" #49 bg=#FF x1
 textm 39 110 " 絵を描く練習用のとても長...ルその二つ目の控え.png" #00 bg=#FF x1
 textm 294 110 "1B" #49 bg=#FF x1
 fill_rect 310 48 10 99 #FF
-fill_rect 41 148 274 10 #FF
-draw_rect 41 148 274 10 #EE
-textm 43 149 "hero.png" #00 x1
-draw_line 91 149 91 156 #00
-fill_rect 7 163 72 2 #FF
-fill_rect 7 173 72 2 #FF
-fill_round_rect 7 163 72 12 2 #60
-draw_round_rect 7 163 72 12 2 #60
-textm 13 165 "New Folder" #FF x1
+fill_rect 73 148 242 10 #FF
+draw_rect 73 148 242 10 #EE
+textm 75 149 "hero.png" #00 x1
+draw_line 123 149 123 156 #00
+fill_rect 39 163 72 2 #FF
+fill_rect 39 173 72 2 #FF
+fill_round_rect 39 163 72 12 2 #60
+draw_round_rect 39 163 72 12 2 #60
+textm 45 165 "New Folder" #FF x1
 fill_rect 223 163 44 2 #FF
 fill_rect 223 173 44 2 #FF
 fill_round_rect 223 163 44 12 2 #C5
@@ -196,14 +196,14 @@ fill_rect 2 22 318 13 #C5
 textm 5 24 "Save" #FF bg=#C5 x1
 textm 7 37 "/home/art" #00 bg=#FF x1
 draw_line 2 47 319 47 #60
-textm 5 149 "Name:" #00 bg=#FF x1
+textm 37 149 "Name:" #00 bg=#FF x1
 textm 6 53 "Up" #00 bg=#FF x1
 fill_rect 3 65 29 16 #EE
 textm 6 69 "Home" #FF bg=#EE x1
 textm 6 85 "Apps" #00 bg=#FF x1
 textm 6 101 "Temp" #00 bg=#FF x1
 textm 6 117 "Root" #00 bg=#FF x1
-draw_line 33 48 33 146 #60
+draw_line 33 48 33 179 #AD
 textm 39 50 "[icons]" #03 bg=#FF x1
 textm 39 62 " a_very_long_name...ither.sprite.png" #00 bg=#FF x1
 textm 282 62 "68KB" #49 bg=#FF x1
@@ -216,15 +216,15 @@ textm 288 98 "20B" #49 bg=#FF x1
 textm 39 110 " 絵を描く練習用のとても長...ルその二つ目の控え.png" #00 bg=#FF x1
 textm 294 110 "1B" #49 bg=#FF x1
 fill_rect 310 48 10 99 #FF
-fill_rect 41 148 274 10 #FF
-draw_rect 41 148 274 10 #EE
-textm 43 149 "hero.png" #00 x1
-draw_line 91 149 91 156 #00
-fill_rect 7 163 72 2 #FF
-fill_rect 7 173 72 2 #FF
-fill_round_rect 7 163 72 12 2 #60
-draw_round_rect 7 163 72 12 2 #60
-textm 13 165 "New Folder" #FF x1
+fill_rect 73 148 242 10 #FF
+draw_rect 73 148 242 10 #EE
+textm 75 149 "hero.png" #00 x1
+draw_line 123 149 123 156 #00
+fill_rect 39 163 72 2 #FF
+fill_rect 39 173 72 2 #FF
+fill_round_rect 39 163 72 12 2 #60
+draw_round_rect 39 163 72 12 2 #60
+textm 45 165 "New Folder" #FF x1
 fill_rect 223 163 44 2 #FF
 fill_rect 223 173 44 2 #FF
 fill_round_rect 223 163 44 12 2 #C5
@@ -237,8 +237,8 @@ draw_round_rect 271 163 44 12 2 #60
 textm 275 165 "Cancel" #FF x1
 present
 == key enter
-fill_rect 41 148 274 10 #FF
-fill_rect 7 163 72 12 #FF
+fill_rect 73 148 242 10 #FF
+fill_rect 39 163 72 12 #FF
 fill_rect 223 163 44 12 #FF
 fill_rect 271 163 44 12 #FF
 present
@@ -260,7 +260,7 @@ textm 6 69 "Home" #FF bg=#EE x1
 textm 6 85 "Apps" #00 bg=#FF x1
 textm 6 101 "Temp" #00 bg=#FF x1
 textm 6 117 "Root" #00 bg=#FF x1
-draw_line 33 48 33 146 #60
+draw_line 33 48 33 146 #AD
 textm 39 50 "[icons]" #03 bg=#FF x1
 textm 39 62 " a_very_long_name...ither.sprite.png" #00 bg=#FF x1
 textm 282 62 "68KB" #49 bg=#FF x1
@@ -292,14 +292,14 @@ fill_rect 2 22 318 13 #C5
 textm 5 24 "Save" #FF bg=#C5 x1
 textm 7 37 "/home/art" #00 bg=#FF x1
 draw_line 2 47 319 47 #60
-textm 5 149 "Name:" #00 bg=#FF x1
+textm 37 149 "Name:" #00 bg=#FF x1
 textm 6 53 "Up" #00 bg=#FF x1
 fill_rect 3 65 29 16 #EE
 textm 6 69 "Home" #FF bg=#EE x1
 textm 6 85 "Apps" #00 bg=#FF x1
 textm 6 101 "Temp" #00 bg=#FF x1
 textm 6 117 "Root" #00 bg=#FF x1
-draw_line 33 48 33 146 #60
+draw_line 33 48 33 179 #AD
 textm 39 50 "[icons]" #03 bg=#FF x1
 textm 39 62 " a_very_long_name...ither.sprite.png" #00 bg=#FF x1
 textm 282 62 "68KB" #49 bg=#FF x1
@@ -312,15 +312,15 @@ textm 288 98 "20B" #49 bg=#FF x1
 textm 39 110 " 絵を描く練習用のとても長...ルその二つ目の控え.png" #00 bg=#FF x1
 textm 294 110 "1B" #49 bg=#FF x1
 fill_rect 310 48 10 99 #FF
-fill_rect 41 148 274 10 #FF
-draw_rect 41 148 274 10 #EE
-textm 43 149 "hero.png" #00 x1
-draw_line 91 149 91 156 #00
-fill_rect 7 163 72 2 #FF
-fill_rect 7 173 72 2 #FF
-fill_round_rect 7 163 72 12 2 #60
-draw_round_rect 7 163 72 12 2 #60
-textm 13 165 "New Folder" #FF x1
+fill_rect 73 148 242 10 #FF
+draw_rect 73 148 242 10 #EE
+textm 75 149 "hero.png" #00 x1
+draw_line 123 149 123 156 #00
+fill_rect 39 163 72 2 #FF
+fill_rect 39 173 72 2 #FF
+fill_round_rect 39 163 72 12 2 #60
+draw_round_rect 39 163 72 12 2 #60
+textm 45 165 "New Folder" #FF x1
 fill_rect 223 163 44 2 #FF
 fill_rect 223 173 44 2 #FF
 fill_round_rect 223 163 44 12 2 #C5
@@ -333,8 +333,8 @@ draw_round_rect 271 163 44 12 2 #60
 textm 275 165 "Cancel" #FF x1
 present
 == key enter
-fill_rect 41 148 274 10 #FF
-fill_rect 7 163 72 12 #FF
+fill_rect 73 148 242 10 #FF
+fill_rect 39 163 72 12 #FF
 fill_rect 223 163 44 12 #FF
 fill_rect 271 163 44 12 #FF
 present
@@ -356,7 +356,7 @@ textm 6 69 "Home" #FF bg=#EE x1
 textm 6 85 "Apps" #00 bg=#FF x1
 textm 6 101 "Temp" #00 bg=#FF x1
 textm 6 117 "Root" #00 bg=#FF x1
-draw_line 33 48 33 146 #60
+draw_line 33 48 33 146 #AD
 textm 39 50 "[icons]" #03 bg=#FF x1
 textm 39 62 " a_very_long_name...ither.sprite.png" #00 bg=#FF x1
 textm 282 62 "68KB" #49 bg=#FF x1

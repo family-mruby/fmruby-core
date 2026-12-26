@@ -26,7 +26,7 @@ textm 53 76 "Home" #FF bg=#EE x1
 textm 53 92 "Apps" #00 bg=#FF x1
 textm 53 108 "Temp" #00 bg=#FF x1
 textm 53 124 "Root" #00 bg=#FF x1
-draw_line 80 55 80 443 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 "[icons]" #03 bg=#FF x1
 textm 86 69 " a_very_long_name_for_a...one_either.sprite.png" #00 bg=#FF x1
 textm 393 69 "68KB" #49 bg=#FF x1
@@ -82,7 +82,7 @@ textm 53 76 "Home" #FF bg=#EE x1
 textm 53 92 "Apps" #00 bg=#FF x1
 textm 53 108 "Temp" #00 bg=#FF x1
 textm 53 124 "Root" #00 bg=#FF x1
-draw_line 80 55 80 443 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 "[icons]" #03 bg=#FF x1
 textm 86 69 " a_very_long_name_for_a...one_either.sprite.png" #00 bg=#FF x1
 textm 393 69 "68KB" #49 bg=#FF x1
@@ -134,7 +134,7 @@ textm 53 76 "Home" #FF bg=#EE x1
 textm 53 92 "Apps" #00 bg=#FF x1
 textm 53 108 "Temp" #00 bg=#FF x1
 textm 53 124 "Root" #00 bg=#FF x1
-draw_line 80 55 80 443 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 "[icons]" #03 bg=#FF x1
 textm 86 69 " a_very_long_name_for_a...one_either.sprite.png" #00 bg=#FF x1
 textm 393 69 "68KB" #49 bg=#FF x1
@@ -186,7 +186,7 @@ draw_rect 49 72 31 16 #E0
 textm 53 92 "Apps" #00 bg=#FF x1
 textm 53 108 "Temp" #00 bg=#FF x1
 textm 53 124 "Root" #00 bg=#FF x1
-draw_line 80 55 80 443 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 "[icons]" #03 bg=#FF x1
 textm 86 69 " a_very_long_name_for_a...one_either.sprite.png" #00 bg=#FF x1
 textm 393 69 "68KB" #49 bg=#FF x1
@@ -238,7 +238,7 @@ textm 53 92 "Apps" #00 bg=#FF x1
 draw_rect 49 88 31 16 #E0
 textm 53 108 "Temp" #00 bg=#FF x1
 textm 53 124 "Root" #00 bg=#FF x1
-draw_line 80 55 80 443 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 "[icons]" #03 bg=#FF x1
 textm 86 69 " a_very_long_name_for_a...one_either.sprite.png" #00 bg=#FF x1
 textm 393 69 "68KB" #49 bg=#FF x1
@@ -290,7 +290,7 @@ textm 53 92 "Apps" #00 bg=#FF x1
 textm 53 108 "Temp" #00 bg=#FF x1
 draw_rect 49 104 31 16 #E0
 textm 53 124 "Root" #00 bg=#FF x1
-draw_line 80 55 80 443 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 "[icons]" #03 bg=#FF x1
 textm 86 69 " a_very_long_name_for_a...one_either.sprite.png" #00 bg=#FF x1
 textm 393 69 "68KB" #49 bg=#FF x1
@@ -342,7 +342,7 @@ textm 53 92 "Apps" #00 bg=#FF x1
 textm 53 108 "Temp" #00 bg=#FF x1
 textm 53 124 "Root" #00 bg=#FF x1
 draw_rect 49 120 31 16 #E0
-draw_line 80 55 80 443 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 "[icons]" #03 bg=#FF x1
 textm 86 69 " a_very_long_name_for_a...one_either.sprite.png" #00 bg=#FF x1
 textm 393 69 "68KB" #49 bg=#FF x1
@@ -394,7 +394,7 @@ textm 53 76 "Home" #FF bg=#EE x1
 textm 53 92 "Apps" #00 bg=#FF x1
 textm 53 108 "Temp" #00 bg=#FF x1
 textm 53 124 "Root" #00 bg=#FF x1
-draw_line 80 55 80 443 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 "[icons]" #03 bg=#FF x1
 textm 86 69 " a_very_long_name_for_a...one_either.sprite.png" #00 bg=#FF x1
 textm 393 69 "68KB" #49 bg=#FF x1
@@ -446,7 +446,7 @@ textm 53 76 "Home" #FF bg=#EE x1
 textm 53 92 "Apps" #00 bg=#FF x1
 textm 53 108 "Temp" #00 bg=#FF x1
 textm 53 124 "Root" #00 bg=#FF x1
-draw_line 80 55 80 443 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 "[icons]" #03 bg=#FF x1
 textm 86 69 " a_very_long_name_for_a...one_either.sprite.png" #00 bg=#FF x1
 textm 393 69 "68KB" #49 bg=#FF x1

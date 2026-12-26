@@ -41,7 +41,7 @@ textm 6 69 "ホーム" #FF bg=#EE x1
 textm 6 85 "アプリ" #00 bg=#FF x1
 textm 6 101 "一時" #00 bg=#FF x1
 textm 6 117 "ルート" #00 bg=#FF x1
-draw_line 33 48 33 160 #60
+draw_line 33 48 33 179 #AD
 textm 39 50 "[icons]" #03 bg=#FF x1
 textm 39 62 " a_very_long_name...ither.sprite.png" #00 bg=#FF x1
 textm 282 62 "68KB" #49 bg=#FF x1
@@ -84,7 +84,7 @@ textm 6 69 "ホーム" #FF bg=#EE x1
 textm 6 85 "アプリ" #00 bg=#FF x1
 textm 6 101 "一時" #00 bg=#FF x1
 textm 6 117 "ルート" #00 bg=#FF x1
-draw_line 33 48 33 160 #60
+draw_line 33 48 33 179 #AD
 textm 39 50 "[icons]" #03 bg=#FF x1
 textm 39 62 " a_very_long_name...ither.sprite.png" #00 bg=#FF x1
 textm 282 62 "68KB" #49 bg=#FF x1

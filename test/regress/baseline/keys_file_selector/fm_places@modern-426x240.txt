@@ -41,7 +41,7 @@ textm 6 85 "Apps" #00 bg=#FF x1
 textm 6 101 "Temp" #00 bg=#FF x1
 fill_rect 3 113 29 16 #EE
 textm 6 117 "Root" #FF bg=#EE x1
-draw_line 33 48 33 179 #60
+draw_line 33 48 33 179 #AD
 fill_rect 34 48 286 12 #EE
 textm 39 50 "Name" #00 bg=#EE x1
 textm 261 50 "Size" #00 bg=#EE x1
@@ -75,7 +75,7 @@ textm 6 85 "Apps" #00 bg=#FF x1
 fill_rect 3 97 29 16 #EE
 textm 6 101 "Temp" #FF bg=#EE x1
 textm 6 117 "Root" #00 bg=#FF x1
-draw_line 33 48 33 179 #60
+draw_line 33 48 33 179 #AD
 fill_rect 34 48 286 12 #EE
 textm 39 50 "Name" #00 bg=#EE x1
 textm 261 50 "Size" #00 bg=#EE x1
@@ -114,7 +114,7 @@ textm 6 69 "Home" #FF bg=#EE x1
 textm 6 85 "Apps" #00 bg=#FF x1
 textm 6 101 "Temp" #00 bg=#FF x1
 textm 6 117 "Root" #00 bg=#FF x1
-draw_line 33 48 33 179 #60
+draw_line 33 48 33 179 #AD
 fill_rect 34 48 286 12 #EE
 textm 39 50 "Name" #00 bg=#EE x1
 textm 261 50 "Size" #00 bg=#EE x1
@@ -149,7 +149,7 @@ textm 6 69 "Home" #FF bg=#EE x1
 textm 6 85 "Apps" #00 bg=#FF x1
 textm 6 101 "Temp" #00 bg=#FF x1
 textm 6 117 "Root" #00 bg=#FF x1
-draw_line 33 48 33 179 #60
+draw_line 33 48 33 179 #AD
 fill_rect 34 48 286 12 #EE
 textm 39 50 "Name" #00 bg=#EE x1
 textm 261 50 "Size" #00 bg=#EE x1
@@ -185,7 +185,7 @@ textm 6 69 "Home" #FF bg=#EE x1
 textm 6 85 "Apps" #00 bg=#FF x1
 textm 6 101 "Temp" #00 bg=#FF x1
 textm 6 117 "Root" #00 bg=#FF x1
-draw_line 33 48 33 147 #60
+draw_line 33 48 33 147 #AD
 fill_rect 34 48 286 12 #EE
 textm 39 50 "Name" #00 bg=#EE x1
 textm 261 50 "Size" #00 bg=#EE x1
@@ -226,7 +226,7 @@ textm 6 69 "Home" #FF bg=#EE x1
 textm 6 85 "Apps" #00 bg=#FF x1
 textm 6 101 "Temp" #00 bg=#FF x1
 textm 6 117 "Root" #00 bg=#FF x1
-draw_line 33 48 33 179 #60
+draw_line 33 48 33 179 #AD
 fill_rect 34 48 286 12 #EE
 textm 39 50 "Name" #00 bg=#EE x1
 textm 261 50 "Size" #00 bg=#EE x1
@@ -262,7 +262,7 @@ textm 6 85 "Apps" #00 bg=#FF x1
 textm 6 101 "Temp" #00 bg=#FF x1
 fill_rect 3 113 29 16 #EE
 textm 6 117 "Root" #FF bg=#EE x1
-draw_line 33 48 33 179 #60
+draw_line 33 48 33 179 #AD
 fill_rect 34 48 286 12 #EE
 textm 39 50 "Name" #00 bg=#EE x1
 textm 261 50 "Size" #00 bg=#EE x1

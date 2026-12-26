@@ -20,26 +20,26 @@ draw_line 429 463 430 463 #01
 textm 52 31 "保存" #FF bg=#C5 x1
 textm 54 44 "/home/zeta" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 52 432 "名前:" #00 bg=#FF x1
+textm 84 432 "名前:" #00 bg=#FF x1
 textm 53 60 "上へ" #00 bg=#FF x1
 fill_rect 50 72 29 16 #EE
 textm 53 76 "ホーム" #FF bg=#EE x1
 textm 53 92 "アプリ" #00 bg=#FF x1
 textm 53 108 "一時" #00 bg=#FF x1
 textm 53 124 "ルート" #00 bg=#FF x1
-draw_line 80 55 80 429 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 " inner.txt" #00 bg=#FF x1
 textm 405 57 "1B" #49 bg=#FF x1
 fill_rect 421 55 10 375 #FF
-fill_rect 88 431 338 10 #FF
-draw_rect 88 431 338 10 #EE
-textm 90 432 "a.txt" #00 x1
-draw_line 120 432 120 439 #00
-fill_rect 54 446 72 2 #FF
-fill_rect 54 456 72 2 #FF
-fill_round_rect 54 446 72 12 2 #60
-draw_round_rect 54 446 72 12 2 #60
-textm 66 448 "新規フォルダ" #FF x1
+fill_rect 120 431 306 10 #FF
+draw_rect 120 431 306 10 #EE
+textm 122 432 "a.txt" #00 x1
+draw_line 152 432 152 439 #00
+fill_rect 86 446 72 2 #FF
+fill_rect 86 456 72 2 #FF
+fill_round_rect 86 446 72 12 2 #60
+draw_round_rect 86 446 72 12 2 #60
+textm 98 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -52,12 +52,12 @@ draw_round_rect 382 446 44 12 2 #60
 textm 384 448 "キャンセル" #FF x1
 present
 msg 1 {cmd:"overlay_state",active:true,rect_x:48,rect_y:28,rect_w:384,rect_h:436,keyless:false,take_keys:false,opening:false}
-== click 90,452
-fill_rect 54 446 72 2 #FF
-fill_rect 54 456 72 2 #FF
-fill_round_rect 54 446 72 12 2 #FF
-draw_round_rect 54 446 72 12 2 #60
-textm 66 448 "新規フォルダ" #60 x1
+== click 122,452
+fill_rect 86 446 72 2 #FF
+fill_rect 86 456 72 2 #FF
+fill_round_rect 86 446 72 12 2 #FF
+draw_round_rect 86 446 72 12 2 #60
+textm 98 448 "新規フォルダ" #60 x1
 present
 fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
@@ -74,21 +74,21 @@ draw_line 429 463 430 463 #01
 textm 52 31 "保存" #FF bg=#C5 x1
 textm 54 44 "/home/zeta" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 52 432 "新規:" #00 bg=#FF x1
+textm 84 432 "新規:" #00 bg=#FF x1
 textm 53 60 "上へ" #00 bg=#FF x1
 fill_rect 50 72 29 16 #EE
 textm 53 76 "ホーム" #FF bg=#EE x1
 textm 53 92 "アプリ" #00 bg=#FF x1
 textm 53 108 "一時" #00 bg=#FF x1
 textm 53 124 "ルート" #00 bg=#FF x1
-draw_line 80 55 80 429 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 " inner.txt" #00 bg=#FF x1
 textm 405 57 "1B" #49 bg=#FF x1
-fill_rect 54 446 72 12 #FF
+fill_rect 86 446 72 12 #FF
 fill_rect 421 55 10 375 #FF
-fill_rect 88 431 338 10 #FF
-draw_rect 88 431 338 10 #EE
-draw_line 90 432 90 439 #00
+fill_rect 120 431 306 10 #FF
+draw_rect 120 431 306 10 #EE
+draw_line 122 432 122 439 #00
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -116,21 +116,21 @@ draw_line 429 463 430 463 #01
 textm 52 31 "保存" #FF bg=#C5 x1
 textm 54 44 "/home/zeta" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 52 432 "新規:" #00 bg=#FF x1
+textm 84 432 "新規:" #00 bg=#FF x1
 textm 53 60 "上へ" #00 bg=#FF x1
 fill_rect 50 72 29 16 #EE
 textm 53 76 "ホーム" #FF bg=#EE x1
 textm 53 92 "アプリ" #00 bg=#FF x1
 textm 53 108 "一時" #00 bg=#FF x1
 textm 53 124 "ルート" #00 bg=#FF x1
-draw_line 80 55 80 429 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 " inner.txt" #00 bg=#FF x1
 textm 405 57 "1B" #49 bg=#FF x1
 fill_rect 421 55 10 375 #FF
-fill_rect 88 431 338 10 #FF
-draw_rect 88 431 338 10 #EE
-textm 90 432 "x" #00 x1
-draw_line 96 432 96 439 #00
+fill_rect 120 431 306 10 #FF
+draw_rect 120 431 306 10 #EE
+textm 122 432 "x" #00 x1
+draw_line 128 432 128 439 #00
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -158,26 +158,26 @@ draw_line 429 463 430 463 #01
 textm 52 31 "保存" #FF bg=#C5 x1
 textm 54 44 "/home/zeta" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 52 432 "名前:" #00 bg=#FF x1
+textm 84 432 "名前:" #00 bg=#FF x1
 textm 53 60 "上へ" #00 bg=#FF x1
 fill_rect 50 72 29 16 #EE
 textm 53 76 "ホーム" #FF bg=#EE x1
 textm 53 92 "アプリ" #00 bg=#FF x1
 textm 53 108 "一時" #00 bg=#FF x1
 textm 53 124 "ルート" #00 bg=#FF x1
-draw_line 80 55 80 429 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 " inner.txt" #00 bg=#FF x1
 textm 405 57 "1B" #49 bg=#FF x1
 fill_rect 421 55 10 375 #FF
-fill_rect 88 431 338 10 #FF
-draw_rect 88 431 338 10 #EE
-textm 90 432 "a.txt" #00 x1
-draw_line 120 432 120 439 #00
-fill_rect 54 446 72 2 #FF
-fill_rect 54 456 72 2 #FF
-fill_round_rect 54 446 72 12 2 #60
-draw_round_rect 54 446 72 12 2 #60
-textm 66 448 "新規フォルダ" #FF x1
+fill_rect 120 431 306 10 #FF
+draw_rect 120 431 306 10 #EE
+textm 122 432 "a.txt" #00 x1
+draw_line 152 432 152 439 #00
+fill_rect 86 446 72 2 #FF
+fill_rect 86 456 72 2 #FF
+fill_round_rect 86 446 72 12 2 #60
+draw_round_rect 86 446 72 12 2 #60
+textm 98 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -189,12 +189,12 @@ fill_round_rect 382 446 44 12 2 #60
 draw_round_rect 382 446 44 12 2 #60
 textm 384 448 "キャンセル" #FF x1
 present
-== click 90,452
-fill_rect 54 446 72 2 #FF
-fill_rect 54 456 72 2 #FF
-fill_round_rect 54 446 72 12 2 #FF
-draw_round_rect 54 446 72 12 2 #60
-textm 66 448 "新規フォルダ" #60 x1
+== click 122,452
+fill_rect 86 446 72 2 #FF
+fill_rect 86 456 72 2 #FF
+fill_round_rect 86 446 72 12 2 #FF
+draw_round_rect 86 446 72 12 2 #60
+textm 98 448 "新規フォルダ" #60 x1
 present
 fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
@@ -211,21 +211,21 @@ draw_line 429 463 430 463 #01
 textm 52 31 "保存" #FF bg=#C5 x1
 textm 54 44 "/home/zeta" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 52 432 "新規:" #00 bg=#FF x1
+textm 84 432 "新規:" #00 bg=#FF x1
 textm 53 60 "上へ" #00 bg=#FF x1
 fill_rect 50 72 29 16 #EE
 textm 53 76 "ホーム" #FF bg=#EE x1
 textm 53 92 "アプリ" #00 bg=#FF x1
 textm 53 108 "一時" #00 bg=#FF x1
 textm 53 124 "ルート" #00 bg=#FF x1
-draw_line 80 55 80 429 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 " inner.txt" #00 bg=#FF x1
 textm 405 57 "1B" #49 bg=#FF x1
-fill_rect 54 446 72 12 #FF
+fill_rect 86 446 72 12 #FF
 fill_rect 421 55 10 375 #FF
-fill_rect 88 431 338 10 #FF
-draw_rect 88 431 338 10 #EE
-draw_line 90 432 90 439 #00
+fill_rect 120 431 306 10 #FF
+draw_rect 120 431 306 10 #EE
+draw_line 122 432 122 439 #00
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -253,21 +253,21 @@ draw_line 429 463 430 463 #01
 textm 52 31 "保存" #FF bg=#C5 x1
 textm 54 44 "/home/zeta" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 52 432 "新規:" #00 bg=#FF x1
+textm 84 432 "新規:" #00 bg=#FF x1
 textm 53 60 "上へ" #00 bg=#FF x1
 fill_rect 50 72 29 16 #EE
 textm 53 76 "ホーム" #FF bg=#EE x1
 textm 53 92 "アプリ" #00 bg=#FF x1
 textm 53 108 "一時" #00 bg=#FF x1
 textm 53 124 "ルート" #00 bg=#FF x1
-draw_line 80 55 80 429 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 " inner.txt" #00 bg=#FF x1
 textm 405 57 "1B" #49 bg=#FF x1
 fill_rect 421 55 10 375 #FF
-fill_rect 88 431 338 10 #FF
-draw_rect 88 431 338 10 #EE
-textm 90 432 "n" #00 x1
-draw_line 96 432 96 439 #00
+fill_rect 120 431 306 10 #FF
+draw_rect 120 431 306 10 #EE
+textm 122 432 "n" #00 x1
+draw_line 128 432 128 439 #00
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -295,24 +295,24 @@ draw_line 429 463 430 463 #01
 textm 52 31 "保存" #FF bg=#C5 x1
 textm 54 44 "/home/zeta/n" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 52 432 "名前:" #00 bg=#FF x1
+textm 84 432 "名前:" #00 bg=#FF x1
 textm 53 60 "上へ" #00 bg=#FF x1
 fill_rect 50 72 29 16 #EE
 textm 53 76 "ホーム" #FF bg=#EE x1
 textm 53 92 "アプリ" #00 bg=#FF x1
 textm 53 108 "一時" #00 bg=#FF x1
 textm 53 124 "ルート" #00 bg=#FF x1
-draw_line 80 55 80 429 #60
+draw_line 80 55 80 462 #AD
 fill_rect 421 55 10 375 #FF
-fill_rect 88 431 338 10 #FF
-draw_rect 88 431 338 10 #EE
-textm 90 432 "a.txt" #00 x1
-draw_line 120 432 120 439 #00
-fill_rect 54 446 72 2 #FF
-fill_rect 54 456 72 2 #FF
-fill_round_rect 54 446 72 12 2 #60
-draw_round_rect 54 446 72 12 2 #60
-textm 66 448 "新規フォルダ" #FF x1
+fill_rect 120 431 306 10 #FF
+draw_rect 120 431 306 10 #EE
+textm 122 432 "a.txt" #00 x1
+draw_line 152 432 152 439 #00
+fill_rect 86 446 72 2 #FF
+fill_rect 86 456 72 2 #FF
+fill_round_rect 86 446 72 12 2 #60
+draw_round_rect 86 446 72 12 2 #60
+textm 98 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -326,8 +326,8 @@ textm 384 448 "キャンセル" #FF x1
 present
 == key enter
 fill_rect 421 55 10 375 #01
-fill_rect 88 431 338 10 #01
-fill_rect 54 446 72 12 #01
+fill_rect 120 431 306 10 #01
+fill_rect 86 446 72 12 #01
 fill_rect 334 446 44 12 #01
 fill_rect 382 446 44 12 #01
 present
@@ -350,26 +350,26 @@ draw_line 429 463 430 463 #01
 textm 52 31 "保存" #FF bg=#C5 x1
 textm 54 44 "/home/zeta" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 52 432 "名前:" #00 bg=#FF x1
+textm 84 432 "名前:" #00 bg=#FF x1
 textm 53 60 "上へ" #00 bg=#FF x1
 fill_rect 50 72 29 16 #EE
 textm 53 76 "ホーム" #FF bg=#EE x1
 textm 53 92 "アプリ" #00 bg=#FF x1
 textm 53 108 "一時" #00 bg=#FF x1
 textm 53 124 "ルート" #00 bg=#FF x1
-draw_line 80 55 80 429 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 "[n]" #03 bg=#FF x1
 textm 86 69 " inner.txt" #00 bg=#FF x1
 textm 405 69 "1B" #49 bg=#FF x1
 fill_rect 421 55 10 375 #FF
-fill_rect 88 431 338 10 #FF
-draw_rect 88 431 338 10 #EE
-draw_line 90 432 90 439 #00
-fill_rect 54 446 72 2 #FF
-fill_rect 54 456 72 2 #FF
-fill_round_rect 54 446 72 12 2 #60
-draw_round_rect 54 446 72 12 2 #60
-textm 66 448 "新規フォルダ" #FF x1
+fill_rect 120 431 306 10 #FF
+draw_rect 120 431 306 10 #EE
+draw_line 122 432 122 439 #00
+fill_rect 86 446 72 2 #FF
+fill_rect 86 456 72 2 #FF
+fill_round_rect 86 446 72 12 2 #60
+draw_round_rect 86 446 72 12 2 #60
+textm 98 448 "新規フォルダ" #FF x1
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -382,12 +382,12 @@ draw_round_rect 382 446 44 12 2 #60
 textm 384 448 "キャンセル" #FF x1
 present
 msg 1 {cmd:"overlay_state",active:true,rect_x:48,rect_y:28,rect_w:384,rect_h:436,keyless:false,take_keys:false,opening:false}
-== click 90,452
-fill_rect 54 446 72 2 #FF
-fill_rect 54 456 72 2 #FF
-fill_round_rect 54 446 72 12 2 #FF
-draw_round_rect 54 446 72 12 2 #60
-textm 66 448 "新規フォルダ" #60 x1
+== click 122,452
+fill_rect 86 446 72 2 #FF
+fill_rect 86 456 72 2 #FF
+fill_round_rect 86 446 72 12 2 #FF
+draw_round_rect 86 446 72 12 2 #60
+textm 98 448 "新規フォルダ" #60 x1
 present
 fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
@@ -404,22 +404,22 @@ draw_line 429 463 430 463 #01
 textm 52 31 "保存" #FF bg=#C5 x1
 textm 54 44 "/home/zeta" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 52 432 "新規:" #00 bg=#FF x1
+textm 84 432 "新規:" #00 bg=#FF x1
 textm 53 60 "上へ" #00 bg=#FF x1
 fill_rect 50 72 29 16 #EE
 textm 53 76 "ホーム" #FF bg=#EE x1
 textm 53 92 "アプリ" #00 bg=#FF x1
 textm 53 108 "一時" #00 bg=#FF x1
 textm 53 124 "ルート" #00 bg=#FF x1
-draw_line 80 55 80 429 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 "[n]" #03 bg=#FF x1
 textm 86 69 " inner.txt" #00 bg=#FF x1
 textm 405 69 "1B" #49 bg=#FF x1
-fill_rect 54 446 72 12 #FF
+fill_rect 86 446 72 12 #FF
 fill_rect 421 55 10 375 #FF
-fill_rect 88 431 338 10 #FF
-draw_rect 88 431 338 10 #EE
-draw_line 90 432 90 439 #00
+fill_rect 120 431 306 10 #FF
+draw_rect 120 431 306 10 #EE
+draw_line 122 432 122 439 #00
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -447,22 +447,22 @@ draw_line 429 463 430 463 #01
 textm 52 31 "保存" #FF bg=#C5 x1
 textm 54 44 "/home/zeta" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 52 432 "新規:" #00 bg=#FF x1
+textm 84 432 "新規:" #00 bg=#FF x1
 textm 53 60 "上へ" #00 bg=#FF x1
 fill_rect 50 72 29 16 #EE
 textm 53 76 "ホーム" #FF bg=#EE x1
 textm 53 92 "アプリ" #00 bg=#FF x1
 textm 53 108 "一時" #00 bg=#FF x1
 textm 53 124 "ルート" #00 bg=#FF x1
-draw_line 80 55 80 429 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 "[n]" #03 bg=#FF x1
 textm 86 69 " inner.txt" #00 bg=#FF x1
 textm 405 69 "1B" #49 bg=#FF x1
 fill_rect 421 55 10 375 #FF
-fill_rect 88 431 338 10 #FF
-draw_rect 88 431 338 10 #EE
-textm 90 432 "n" #00 x1
-draw_line 96 432 96 439 #00
+fill_rect 120 431 306 10 #FF
+draw_rect 120 431 306 10 #EE
+textm 122 432 "n" #00 x1
+draw_line 128 432 128 439 #00
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -496,24 +496,24 @@ draw_line 429 463 430 463 #01
 textm 52 31 "保存" #FF bg=#C5 x1
 textm 54 44 "/home/zeta" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 52 432 "新規:" #00 bg=#FF x1
+textm 84 432 "新規:" #00 bg=#FF x1
 textm 53 60 "上へ" #00 bg=#FF x1
 fill_rect 50 72 29 16 #EE
 textm 53 76 "ホーム" #FF bg=#EE x1
 textm 53 92 "アプリ" #00 bg=#FF x1
 textm 53 108 "一時" #00 bg=#FF x1
 textm 53 124 "ルート" #00 bg=#FF x1
-draw_line 80 55 80 429 #60
+draw_line 80 55 80 462 #AD
 textm 86 57 "[n]" #03 bg=#FF x1
 textm 86 69 " inner.txt" #00 bg=#FF x1
 textm 405 69 "1B" #49 bg=#FF x1
 fill_rect 82 415 338 12 #E0
 textm 86 417 "同じ名前のフォルダがあります" #FF bg=#E0 x1
 fill_rect 421 55 10 375 #FF
-fill_rect 88 431 338 10 #FF
-draw_rect 88 431 338 10 #EE
-textm 90 432 "n" #00 x1
-draw_line 96 432 96 439 #00
+fill_rect 120 431 306 10 #FF
+draw_rect 120 431 306 10 #EE
+textm 122 432 "n" #00 x1
+draw_line 128 432 128 439 #00
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5

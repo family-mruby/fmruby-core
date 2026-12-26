@@ -27,7 +27,7 @@ textm 48 102 "Temp" #00 bg=#FF x1
 fill_rect 45 114 29 16 #EE
 textm 48 118 "Root" #FF bg=#EE x1
 textm 48 134 "SD" #00 bg=#FF x1
-draw_line 75 49 75 228 #60
+draw_line 75 49 75 228 #AD
 fill_rect 76 49 306 12 #EE
 textm 81 51 "Name" #00 bg=#EE x1
 textm 323 51 "Size" #00 bg=#EE x1
@@ -66,7 +66,7 @@ textm 48 86 "Apps" #00 bg=#FF x1
 textm 48 102 "Temp" #00 bg=#FF x1
 textm 48 118 "Root" #00 bg=#FF x1
 textm 48 134 "SD" #00 bg=#FF x1
-draw_line 75 49 75 228 #60
+draw_line 75 49 75 228 #AD
 fill_rect 76 49 306 12 #EE
 textm 81 51 "Name" #00 bg=#EE x1
 textm 323 51 "Size" #00 bg=#EE x1
@@ -106,7 +106,7 @@ textm 48 86 "Apps" #FF bg=#EE x1
 textm 48 102 "Temp" #00 bg=#FF x1
 textm 48 118 "Root" #00 bg=#FF x1
 textm 48 134 "SD" #00 bg=#FF x1
-draw_line 75 49 75 228 #60
+draw_line 75 49 75 228 #AD
 fill_rect 76 49 306 12 #EE
 textm 81 51 "Name" #00 bg=#EE x1
 textm 323 51 "Size" #00 bg=#EE x1
@@ -154,7 +154,7 @@ fill_rect 45 98 29 16 #EE
 textm 48 102 "Temp" #FF bg=#EE x1
 textm 48 118 "Root" #00 bg=#FF x1
 textm 48 134 "SD" #00 bg=#FF x1
-draw_line 75 49 75 228 #60
+draw_line 75 49 75 228 #AD
 fill_rect 76 49 306 12 #EE
 textm 81 51 "Name" #00 bg=#EE x1
 textm 323 51 "Size" #00 bg=#EE x1
@@ -202,7 +202,7 @@ textm 48 102 "Temp" #00 bg=#FF x1
 fill_rect 45 114 29 16 #EE
 textm 48 118 "Root" #FF bg=#EE x1
 textm 48 134 "SD" #00 bg=#FF x1
-draw_line 75 49 75 228 #60
+draw_line 75 49 75 228 #AD
 fill_rect 76 49 306 12 #EE
 textm 81 51 "Name" #00 bg=#EE x1
 textm 323 51 "Size" #00 bg=#EE x1
@@ -241,7 +241,7 @@ textm 48 102 "Temp" #00 bg=#FF x1
 textm 48 118 "Root" #00 bg=#FF x1
 fill_rect 45 130 29 16 #EE
 textm 48 134 "SD" #FF bg=#EE x1
-draw_line 75 49 75 228 #60
+draw_line 75 49 75 228 #AD
 fill_rect 76 49 306 12 #EE
 textm 81 51 "Name" #00 bg=#EE x1
 textm 323 51 "Size" #00 bg=#EE x1
@@ -273,7 +273,7 @@ textm 48 102 "Temp" #00 bg=#FF x1
 fill_rect 45 114 29 16 #EE
 textm 48 118 "Root" #FF bg=#EE x1
 textm 48 134 "SD" #00 bg=#FF x1
-draw_line 75 49 75 228 #60
+draw_line 75 49 75 228 #AD
 fill_rect 76 49 306 12 #EE
 textm 81 51 "Name" #00 bg=#EE x1
 textm 323 51 "Size" #00 bg=#EE x1
@@ -304,7 +304,7 @@ textm 48 102 "Temp" #00 bg=#FF x1
 textm 48 118 "Root" #00 bg=#FF x1
 fill_rect 45 130 29 16 #EE
 textm 48 134 "SD" #FF bg=#EE x1
-draw_line 75 49 75 228 #60
+draw_line 75 49 75 228 #AD
 fill_rect 76 49 306 12 #EE
 textm 81 51 "Name" #00 bg=#EE x1
 textm 323 51 "Size" #00 bg=#EE x1

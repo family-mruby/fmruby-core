@@ -26,7 +26,7 @@ textm 48 70 "Home" #FF bg=#EE x1
 textm 48 86 "Apps" #00 bg=#FF x1
 textm 48 102 "Temp" #00 bg=#FF x1
 textm 48 118 "Root" #00 bg=#FF x1
-draw_line 75 49 75 209 #60
+draw_line 75 49 75 228 #AD
 fill_rect 372 49 10 161 #FF
 fill_rect 296 36 84 2 #FF
 fill_rect 296 46 84 2 #FF
@@ -89,7 +89,7 @@ textm 48 70 "Home" #FF bg=#EE x1
 textm 48 86 "Apps" #00 bg=#FF x1
 textm 48 102 "Temp" #00 bg=#FF x1
 textm 48 118 "Root" #00 bg=#FF x1
-draw_line 75 49 75 209 #60
+draw_line 75 49 75 228 #AD
 textm 81 51 "[art]" #03 bg=#FF x1
 textm 81 63 "[asterism]" #03 bg=#FF x1
 textm 81 75 "[many]" #03 bg=#FF x1
@@ -134,7 +134,7 @@ textm 48 86 "Apps" #00 bg=#FF x1
 textm 48 102 "Temp" #00 bg=#FF x1
 fill_rect 45 114 29 16 #EE
 textm 48 118 "Root" #FF bg=#EE x1
-draw_line 75 49 75 209 #60
+draw_line 75 49 75 228 #AD
 textm 81 51 "[app]" #03 bg=#FF x1
 textm 81 63 "[bin]" #03 bg=#FF x1
 textm 81 75 "[boot]" #03 bg=#FF x1
@@ -188,28 +188,28 @@ draw_line 380 229 381 229 #01
 textm 47 25 "Save" #FF bg=#C5 x1
 textm 49 38 "/home/zeta" #00 bg=#FF x1
 draw_line 44 48 381 48 #60
-textm 47 198 "Name:" #00 bg=#FF x1
+textm 79 198 "Name:" #00 bg=#FF x1
 textm 48 54 "Up" #00 bg=#FF x1
 fill_rect 45 66 29 16 #EE
 textm 48 70 "Home" #FF bg=#EE x1
 textm 48 86 "Apps" #00 bg=#FF x1
 textm 48 102 "Temp" #00 bg=#FF x1
 textm 48 118 "Root" #00 bg=#FF x1
-draw_line 75 49 75 195 #60
+draw_line 75 49 75 228 #AD
 fill_rect 372 49 10 147 #FF
-fill_rect 83 197 294 10 #FF
-draw_rect 83 197 294 10 #EE
-draw_line 85 198 85 205 #00
+fill_rect 115 197 262 10 #FF
+draw_rect 115 197 262 10 #EE
+draw_line 117 198 117 205 #00
 fill_rect 296 36 84 2 #FF
 fill_rect 296 46 84 2 #FF
 fill_round_rect 296 36 84 12 2 #60
 draw_round_rect 296 36 84 12 2 #60
 textm 329 38 "png" #FF x1
-fill_rect 49 212 72 2 #FF
-fill_rect 49 222 72 2 #FF
-fill_round_rect 49 212 72 12 2 #60
-draw_round_rect 49 212 72 12 2 #60
-textm 55 214 "New Folder" #FF x1
+fill_rect 81 212 72 2 #FF
+fill_rect 81 222 72 2 #FF
+fill_round_rect 81 212 72 12 2 #60
+draw_round_rect 81 212 72 12 2 #60
+textm 87 214 "New Folder" #FF x1
 fill_rect 285 212 44 2 #FF
 fill_rect 285 222 44 2 #FF
 fill_round_rect 285 212 44 12 2 #C5
@@ -233,8 +233,8 @@ fill_round_rect 285 212 44 12 2 #FF
 draw_round_rect 285 212 44 12 2 #60
 textm 295 214 "Save" #C5 x1
 present
-fill_rect 83 197 294 10 #FF
-draw_rect 83 197 294 10 #60
+fill_rect 115 197 262 10 #FF
+draw_rect 115 197 262 10 #60
 fill_rect 285 212 44 2 #FF
 fill_rect 285 222 44 2 #FF
 fill_round_rect 285 212 44 12 2 #C5
@@ -257,33 +257,33 @@ draw_line 380 229 381 229 #01
 textm 47 25 "Save" #FF bg=#C5 x1
 textm 49 38 "/home" #00 bg=#FF x1
 draw_line 44 48 381 48 #60
-textm 47 198 "Name:" #00 bg=#FF x1
+textm 79 198 "Name:" #00 bg=#FF x1
 textm 48 54 "Up" #00 bg=#FF x1
 fill_rect 45 66 29 16 #EE
 textm 48 70 "Home" #FF bg=#EE x1
 textm 48 86 "Apps" #00 bg=#FF x1
 textm 48 102 "Temp" #00 bg=#FF x1
 textm 48 118 "Root" #00 bg=#FF x1
-draw_line 75 49 75 195 #60
+draw_line 75 49 75 228 #AD
 textm 81 51 "[art]" #03 bg=#FF x1
 textm 81 63 "[asterism]" #03 bg=#FF x1
 textm 81 75 "[many]" #03 bg=#FF x1
 textm 81 87 "[projects]" #03 bg=#FF x1
 textm 81 99 "[zeta]" #03 bg=#FF x1
 fill_rect 372 49 10 147 #FF
-fill_rect 83 197 294 10 #FF
-draw_rect 83 197 294 10 #EE
-draw_line 85 198 85 205 #00
+fill_rect 115 197 262 10 #FF
+draw_rect 115 197 262 10 #EE
+draw_line 117 198 117 205 #00
 fill_rect 296 36 84 2 #FF
 fill_rect 296 46 84 2 #FF
 fill_round_rect 296 36 84 12 2 #60
 draw_round_rect 296 36 84 12 2 #60
 textm 329 38 "png" #FF x1
-fill_rect 49 212 72 2 #FF
-fill_rect 49 222 72 2 #FF
-fill_round_rect 49 212 72 12 2 #60
-draw_round_rect 49 212 72 12 2 #60
-textm 55 214 "New Folder" #FF x1
+fill_rect 81 212 72 2 #FF
+fill_rect 81 222 72 2 #FF
+fill_round_rect 81 212 72 12 2 #60
+draw_round_rect 81 212 72 12 2 #60
+textm 87 214 "New Folder" #FF x1
 fill_rect 285 212 44 2 #FF
 fill_rect 285 222 44 2 #FF
 fill_round_rect 285 212 44 12 2 #C5

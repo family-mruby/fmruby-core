@@ -26,7 +26,7 @@ textm 53 92 "Apps" #00 bg=#FF x1
 textm 53 108 "Temp" #00 bg=#FF x1
 fill_rect 50 120 29 16 #EE
 textm 53 124 "Root" #FF bg=#EE x1
-draw_line 80 55 80 462 #60
+draw_line 80 55 80 462 #AD
 fill_rect 81 55 350 12 #EE
 textm 86 57 "Name" #00 bg=#EE x1
 textm 372 57 "Size" #00 bg=#EE x1
@@ -62,7 +62,7 @@ textm 53 76 "Home" #FF bg=#EE x1
 textm 53 92 "Apps" #00 bg=#FF x1
 textm 53 108 "Temp" #00 bg=#FF x1
 textm 53 124 "Root" #00 bg=#FF x1
-draw_line 80 55 80 462 #60
+draw_line 80 55 80 462 #AD
 fill_rect 81 55 350 12 #EE
 textm 86 57 "Name" #00 bg=#EE x1
 textm 372 57 "Size" #00 bg=#EE x1
@@ -99,7 +99,7 @@ textm 53 76 "Home" #FF bg=#EE x1
 textm 53 92 "Apps" #00 bg=#FF x1
 textm 53 108 "Temp" #00 bg=#FF x1
 textm 53 124 "Root" #00 bg=#FF x1
-draw_line 80 55 80 462 #60
+draw_line 80 55 80 462 #AD
 fill_rect 81 55 350 12 #EE
 textm 86 57 "Name" #00 bg=#EE x1
 textm 372 57 "Size" #00 bg=#EE x1
@@ -138,7 +138,7 @@ textm 53 76 "Home" #FF bg=#EE x1
 textm 53 92 "Apps" #00 bg=#FF x1
 textm 53 108 "Temp" #00 bg=#FF x1
 textm 53 124 "Root" #00 bg=#FF x1
-draw_line 80 55 80 462 #60
+draw_line 80 55 80 462 #AD
 fill_rect 81 55 350 12 #EE
 textm 86 57 "Name" #00 bg=#EE x1
 textm 372 57 "Size" #00 bg=#EE x1
@@ -175,7 +175,7 @@ textm 53 76 "Home" #FF bg=#EE x1
 textm 53 92 "Apps" #00 bg=#FF x1
 textm 53 108 "Temp" #00 bg=#FF x1
 textm 53 124 "Root" #00 bg=#FF x1
-draw_line 80 55 80 462 #60
+draw_line 80 55 80 462 #AD
 fill_rect 81 55 350 12 #EE
 textm 86 57 "Name" #00 bg=#EE x1
 textm 372 57 "Size" #00 bg=#EE x1
@@ -264,7 +264,7 @@ textm 53 76 "Home" #FF bg=#EE x1
 textm 53 92 "Apps" #00 bg=#FF x1
 textm 53 108 "Temp" #00 bg=#FF x1
 textm 53 124 "Root" #00 bg=#FF x1
-draw_line 80 55 80 462 #60
+draw_line 80 55 80 462 #AD
 fill_rect 81 55 350 12 #EE
 textm 86 57 "Name" #00 bg=#EE x1
 textm 372 57 "Size" #00 bg=#EE x1
@@ -353,7 +353,7 @@ textm 53 76 "Home" #FF bg=#EE x1
 textm 53 92 "Apps" #00 bg=#FF x1
 textm 53 108 "Temp" #00 bg=#FF x1
 textm 53 124 "Root" #00 bg=#FF x1
-draw_line 80 55 80 462 #60
+draw_line 80 55 80 462 #AD
 fill_rect 81 55 350 12 #EE
 textm 86 57 "Name" #00 bg=#EE x1
 textm 372 57 "Size" #00 bg=#EE x1

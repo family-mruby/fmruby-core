@@ -26,7 +26,7 @@ textm 15 79 "アプリ" #00 bg=#FF x1
 textm 15 95 "一時" #00 bg=#FF x1
 fill_rect 12 107 29 16 #EE
 textm 15 111 "ルート" #FF bg=#EE x1
-draw_line 42 42 42 219 #60
+draw_line 42 42 42 219 #AD
 fill_rect 43 42 266 12 #EE
 textm 48 44 "名前" #00 bg=#EE x1
 textm 250 44 "サイズ" #00 bg=#EE x1
@@ -67,7 +67,7 @@ textm 15 63 "ホーム" #FF bg=#EE x1
 textm 15 79 "アプリ" #00 bg=#FF x1
 textm 15 95 "一時" #00 bg=#FF x1
 textm 15 111 "ルート" #00 bg=#FF x1
-draw_line 42 42 42 219 #60
+draw_line 42 42 42 219 #AD
 fill_rect 43 42 266 12 #EE
 textm 48 44 "名前" #00 bg=#EE x1
 textm 250 44 "サイズ" #00 bg=#EE x1
@@ -105,7 +105,7 @@ textm 15 63 "ホーム" #FF bg=#EE x1
 textm 15 79 "アプリ" #00 bg=#FF x1
 textm 15 95 "一時" #00 bg=#FF x1
 textm 15 111 "ルート" #00 bg=#FF x1
-draw_line 42 42 42 219 #60
+draw_line 42 42 42 219 #AD
 fill_rect 43 42 266 12 #EE
 textm 48 44 "名前" #00 bg=#EE x1
 textm 250 44 "サイズ" #00 bg=#EE x1
@@ -143,7 +143,7 @@ textm 15 63 "ホーム" #FF bg=#EE x1
 textm 15 79 "アプリ" #00 bg=#FF x1
 textm 15 95 "一時" #00 bg=#FF x1
 textm 15 111 "ルート" #00 bg=#FF x1
-draw_line 42 42 42 219 #60
+draw_line 42 42 42 219 #AD
 fill_rect 43 42 266 12 #EE
 textm 48 44 "名前" #00 bg=#EE x1
 textm 250 44 "サイズ" #00 bg=#EE x1
@@ -182,7 +182,7 @@ textm 15 63 "ホーム" #FF bg=#EE x1
 textm 15 79 "アプリ" #00 bg=#FF x1
 textm 15 95 "一時" #00 bg=#FF x1
 textm 15 111 "ルート" #00 bg=#FF x1
-draw_line 42 42 42 219 #60
+draw_line 42 42 42 219 #AD
 fill_rect 43 42 266 12 #EE
 textm 48 44 "名前" #00 bg=#EE x1
 textm 250 44 "サイズ" #00 bg=#EE x1
@@ -223,7 +223,7 @@ textm 15 63 "ホーム" #FF bg=#EE x1
 textm 15 79 "アプリ" #00 bg=#FF x1
 textm 15 95 "一時" #00 bg=#FF x1
 textm 15 111 "ルート" #00 bg=#FF x1
-draw_line 42 42 42 219 #60
+draw_line 42 42 42 219 #AD
 fill_rect 43 42 266 12 #EE
 textm 48 44 "名前" #00 bg=#EE x1
 textm 250 44 "サイズ" #00 bg=#EE x1
@@ -263,7 +263,7 @@ textm 15 63 "ホーム" #FF bg=#EE x1
 textm 15 79 "アプリ" #00 bg=#FF x1
 textm 15 95 "一時" #00 bg=#FF x1
 textm 15 111 "ルート" #00 bg=#FF x1
-draw_line 42 42 42 219 #60
+draw_line 42 42 42 219 #AD
 fill_rect 43 42 266 12 #EE
 textm 48 44 "名前" #00 bg=#EE x1
 textm 250 44 "サイズ" #00 bg=#EE x1
@@ -314,7 +314,7 @@ textm 15 63 "ホーム" #FF bg=#EE x1
 textm 15 79 "アプリ" #00 bg=#FF x1
 textm 15 95 "一時" #00 bg=#FF x1
 textm 15 111 "ルート" #00 bg=#FF x1
-draw_line 42 42 42 219 #60
+draw_line 42 42 42 219 #AD
 fill_rect 43 42 266 12 #EE
 textm 48 44 "名前" #00 bg=#EE x1
 textm 250 44 "サイズ" #00 bg=#EE x1
@@ -355,7 +355,7 @@ textm 15 63 "ホーム" #FF bg=#EE x1
 textm 15 79 "アプリ" #00 bg=#FF x1
 textm 15 95 "一時" #00 bg=#FF x1
 textm 15 111 "ルート" #00 bg=#FF x1
-draw_line 42 42 42 219 #60
+draw_line 42 42 42 219 #AD
 fill_rect 43 42 266 12 #EE
 textm 48 44 "名前" #00 bg=#EE x1
 textm 250 44 "サイズ" #00 bg=#EE x1
@@ -397,7 +397,7 @@ textm 15 63 "ホーム" #FF bg=#EE x1
 textm 15 79 "アプリ" #00 bg=#FF x1
 textm 15 95 "一時" #00 bg=#FF x1
 textm 15 111 "ルート" #00 bg=#FF x1
-draw_line 42 42 42 219 #60
+draw_line 42 42 42 219 #AD
 fill_rect 43 42 266 12 #EE
 textm 48 44 "名前" #00 bg=#EE x1
 textm 250 44 "サイズ" #00 bg=#EE x1
@@ -438,7 +438,7 @@ textm 15 63 "ホーム" #FF bg=#EE x1
 textm 15 79 "アプリ" #00 bg=#FF x1
 textm 15 95 "一時" #00 bg=#FF x1
 textm 15 111 "ルート" #00 bg=#FF x1
-draw_line 42 42 42 219 #60
+draw_line 42 42 42 219 #AD
 fill_rect 43 42 266 12 #EE
 textm 48 44 "名前" #00 bg=#EE x1
 textm 250 44 "サイズ" #00 bg=#EE x1

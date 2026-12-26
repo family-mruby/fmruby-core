@@ -26,7 +26,7 @@ textm 48 70 "Home" #FF bg=#EE x1
 textm 48 86 "Apps" #00 bg=#FF x1
 textm 48 102 "Temp" #00 bg=#FF x1
 textm 48 118 "Root" #00 bg=#FF x1
-draw_line 75 49 75 209 #60
+draw_line 75 49 75 228 #AD
 textm 81 51 " x.rb" #00 bg=#FF x1
 textm 356 51 "1B" #49 bg=#FF x1
 fill_rect 372 49 10 161 #FF
@@ -64,7 +64,7 @@ textm 48 70 "Home" #FF bg=#EE x1
 textm 48 86 "Apps" #00 bg=#FF x1
 textm 48 102 "Temp" #00 bg=#FF x1
 textm 48 118 "Root" #00 bg=#FF x1
-draw_line 75 49 75 209 #60
+draw_line 75 49 75 228 #AD
 textm 81 51 "[last]" #03 bg=#FF x1
 fill_rect 372 49 10 161 #FF
 fill_rect 285 212 44 2 #FF
@@ -107,7 +107,7 @@ textm 48 70 "Home" #FF bg=#EE x1
 textm 48 86 "Apps" #00 bg=#FF x1
 textm 48 102 "Temp" #00 bg=#FF x1
 textm 48 118 "Root" #00 bg=#FF x1
-draw_line 75 49 75 209 #60
+draw_line 75 49 75 228 #AD
 textm 81 51 " f00.txt" #00 bg=#FF x1
 textm 356 51 "0B" #49 bg=#FF x1
 textm 81 63 " f01.txt" #00 bg=#FF x1
@@ -173,7 +173,7 @@ textm 48 70 "Home" #FF bg=#EE x1
 textm 48 86 "Apps" #00 bg=#FF x1
 textm 48 102 "Temp" #00 bg=#FF x1
 textm 48 118 "Root" #00 bg=#FF x1
-draw_line 75 49 75 209 #60
+draw_line 75 49 75 228 #AD
 textm 81 51 " f17.txt" #00 bg=#FF x1
 textm 350 51 "17B" #49 bg=#FF x1
 textm 81 63 " f18.txt" #00 bg=#FF x1
@@ -237,7 +237,7 @@ textm 48 70 "Home" #FF bg=#EE x1
 textm 48 86 "Apps" #00 bg=#FF x1
 textm 48 102 "Temp" #00 bg=#FF x1
 textm 48 118 "Root" #00 bg=#FF x1
-draw_line 75 49 75 209 #60
+draw_line 75 49 75 228 #AD
 textm 81 51 " f17.txt" #00 bg=#FF x1
 textm 350 51 "17B" #49 bg=#FF x1
 textm 81 63 " f18.txt" #00 bg=#FF x1

@@ -26,7 +26,7 @@ textm 69 89 "Apps" #00 bg=#FF x1
 textm 69 105 "Temp" #00 bg=#FF x1
 fill_rect 66 117 29 16 #EE
 textm 69 121 "Root" #FF bg=#EE x1
-draw_line 96 52 96 345 #60
+draw_line 96 52 96 345 #AD
 fill_rect 97 52 478 12 #EE
 textm 102 54 "Name" #00 bg=#EE x1
 textm 516 54 "Size" #00 bg=#EE x1
@@ -63,7 +63,7 @@ textm 69 73 "Home" #FF bg=#EE x1
 textm 69 89 "Apps" #00 bg=#FF x1
 textm 69 105 "Temp" #00 bg=#FF x1
 textm 69 121 "Root" #00 bg=#FF x1
-draw_line 96 52 96 345 #60
+draw_line 96 52 96 345 #AD
 fill_rect 97 52 478 12 #EE
 textm 102 54 "Name" #00 bg=#EE x1
 textm 516 54 "Size" #00 bg=#EE x1
@@ -102,7 +102,7 @@ textm 69 73 "Home" #FF bg=#EE x1
 textm 69 89 "Apps" #00 bg=#FF x1
 textm 69 105 "Temp" #00 bg=#FF x1
 textm 69 121 "Root" #00 bg=#FF x1
-draw_line 96 52 96 345 #60
+draw_line 96 52 96 345 #AD
 fill_rect 97 52 478 12 #EE
 textm 102 54 "Name" #00 bg=#EE x1
 textm 516 54 "Size" #00 bg=#EE x1
@@ -136,7 +136,7 @@ textm 69 73 "Home" #FF bg=#EE x1
 textm 69 89 "Apps" #00 bg=#FF x1
 textm 69 105 "Temp" #00 bg=#FF x1
 textm 69 121 "Root" #00 bg=#FF x1
-draw_line 96 52 96 326 #60
+draw_line 96 52 96 345 #AD
 textm 102 54 "[icons]" #03 bg=#FF x1
 textm 102 66 " a_very_long_name_for_a_picture_t...in_a_wider_one_either.sprite.png" #00 bg=#FF x1
 textm 537 66 "68KB" #49 bg=#FF x1
@@ -185,7 +185,7 @@ textm 69 73 "Home" #FF bg=#EE x1
 textm 69 89 "Apps" #00 bg=#FF x1
 textm 69 105 "Temp" #00 bg=#FF x1
 textm 69 121 "Root" #00 bg=#FF x1
-draw_line 96 52 96 345 #60
+draw_line 96 52 96 345 #AD
 fill_rect 97 52 478 12 #EE
 textm 102 54 "Name" #00 bg=#EE x1
 textm 516 54 "Size" #00 bg=#EE x1
@@ -219,7 +219,7 @@ textm 69 89 "Apps" #00 bg=#FF x1
 textm 69 105 "Temp" #00 bg=#FF x1
 fill_rect 66 117 29 16 #EE
 textm 69 121 "Root" #FF bg=#EE x1
-draw_line 96 52 96 326 #60
+draw_line 96 52 96 345 #AD
 textm 102 54 "[app]" #03 bg=#FF x1
 textm 102 66 "[bin]" #03 bg=#FF x1
 textm 102 78 "[boot]" #03 bg=#FF x1
@@ -267,7 +267,7 @@ textm 69 73 "Home" #FF bg=#EE x1
 textm 69 89 "Apps" #00 bg=#FF x1
 textm 69 105 "Temp" #00 bg=#FF x1
 textm 69 121 "Root" #00 bg=#FF x1
-draw_line 96 52 96 345 #60
+draw_line 96 52 96 345 #AD
 fill_rect 97 52 478 12 #EE
 textm 102 54 "Name" #00 bg=#EE x1
 textm 516 54 "Size" #00 bg=#EE x1
@@ -307,7 +307,7 @@ textm 69 73 "Home" #FF bg=#EE x1
 textm 69 89 "Apps" #00 bg=#FF x1
 textm 69 105 "Temp" #00 bg=#FF x1
 textm 69 121 "Root" #00 bg=#FF x1
-draw_line 96 52 96 345 #60
+draw_line 96 52 96 345 #AD
 fill_rect 97 52 478 12 #EE
 textm 102 54 "Name" #00 bg=#EE x1
 textm 516 54 "Size" #00 bg=#EE x1
