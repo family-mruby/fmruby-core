@@ -243,7 +243,10 @@ module FileSelectorMixin
     list_h = metrics[:list_h]
     max_visible = metrics[:max_visible]
     has_scrollbar = @file_selector_entries.size > max_visible
-    draw_places(x, list_y, list_h, @file_selector_dir, @fsel_has_sd,
+    # The line goes on beside the field and the buttons, down to the border;
+    # the keys desktop's question takes the whole width there.
+    places_h = @fsel_ask_path.empty? || !fsel_question_inside? ? y + @fsel_h - 1 - list_y : list_h
+    draw_places(x, list_y, places_h, @file_selector_dir, @fsel_has_sd,
                 @fsel_btn < place_count(@fsel_has_sd) ? @fsel_btn : -1)
     lx = fsel_list_x
     lw = x + w - lx
@@ -349,7 +352,7 @@ module FileSelectorMixin
       @gfx.draw_rect(@fsel_x + @fsel_w - 4 - FSEL_TYPES_W, @fsel_y + FSEL_TITLE_H - 1, FSEL_TYPES_W + 2, 14,
                      FmrbGfx::RED)
     elsif id == :fsel_mkdir
-      @gfx.draw_rect(@fsel_x + 5, @fsel_y + @fsel_h - 19, FSEL_MKDIR_W + 2, 14, FmrbGfx::RED)
+      @gfx.draw_rect(fsel_list_x + 5, @fsel_y + @fsel_h - 19, FSEL_MKDIR_W + 2, 14, FmrbGfx::RED)
     end
     nil
   end
@@ -357,13 +360,13 @@ module FileSelectorMixin
   # Under the list: the name field of a save dialog, and the buttons. While a
   # new folder is being named the field is the folder's name.
   def fsel_draw_bottom(bottom_y)
-    x = @fsel_x
+    x = fsel_list_x
     r = @fsel_x + @fsel_w
     save_mode = (@file_selector_mode == "save")
     if save_mode
       label = FmrbI18n.t(@fsel_naming ? :fsel_folder : :fsel_name)
       @gfx.draw_text_mixed(x + 4, bottom_y, label, FSEL_TEXT, FSEL_BG)
-      @ui.move(:fsel_name, x + 40, bottom_y - 1, @fsel_w - 46, 10)
+      @ui.move(:fsel_name, x + 40, bottom_y - 1, r - x - 46, 10)
       # It has the keyboard as long as the dialog is up; a click on anything
       # else in here took it away.
       @ui.focus(:fsel_name)

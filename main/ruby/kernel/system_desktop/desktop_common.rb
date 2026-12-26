@@ -116,8 +116,19 @@ module DesktopCommonMixin
       i += 1
     end
     line_x = x + DesktopCommonMixin::PLACES_W
-    @gfx.draw_line(line_x, y, line_x, y + h - 1, FmrbConst::THEME_BORDER)
+    @gfx.draw_line(line_x, y, line_x, y + h - 1, soft_line_color)
     nil
+  end
+
+  # A line inside a panel, fainter than its frame: half way from the border's
+  # colour to the panel's ground, channel by channel (RGB332).
+  def soft_line_color
+    a = FmrbConst::THEME_BORDER
+    b = FmrbConst::THEME_WINDOW_BG
+    r = ((a >> 5) + (b >> 5)) / 2
+    g = (((a >> 2) & 7) + ((b >> 2) & 7)) / 2
+    c = (r << 5) | (g << 2) | (((a & 3) + (b & 3)) / 2)
+    c == 1 ? 0 : c  # 0x01 is the transparent colour
   end
 
   # Whether path is a folder that can be opened.
