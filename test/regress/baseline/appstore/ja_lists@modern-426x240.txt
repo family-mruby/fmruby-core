@@ -58,30 +58,6 @@ gfxblock 1 again
 gfxblock 2 again
 present
 == update
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
 fill_rect 3 152 52 2 #FF
 fill_rect 3 164 52 2 #FF
 fill_round_rect 3 152 52 14 2 #60
@@ -93,7 +69,6 @@ text 3 31 ">" #00 bg=#FF defaultx1
 text 11 31 " " #00 bg=#FF defaultx1
 text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
 fill_rect 1 41 278 75 #FF
-draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
@@ -104,9 +79,6 @@ draw_round_rect 205 14 54 11 2 #00
 textm 3 121 "v2.0.0 ツール" #00 bg=#FF x1
 textm 3 131 "An app in directories" #00 bg=#FF x1
 textm 3 169 "アプリ 1 本 - modern" #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 fill_rect 1 11 278 178 #FF
 fill_triangle 278 181 278 188 271 188 #C5
@@ -468,124 +440,14 @@ gfxblock 1 again
 gfxblock 2 again
 present
 == update 1/2
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 30 278 86 #FF
-text 3 31 " " #00 bg=#FF defaultx1
-textm 21 31 "メイン: https://raw.githubusercontent.com/fa" #00 bg=#FF x1
-text 3 42 ">" #00 bg=#FF defaultx1
-text 21 42 "example.org: https://example.org/apps/" #00 bg=#FF defaultx1
-fill_rect 1 169 269 20 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
 textm 3 169 "example.org を追加しました" #00 bg=#FF x1
-draw_line 1 118 278 118 #60
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 15 27 15 #60
-draw_line 1 16 1 27 #60
-draw_line 28 16 28 27 #60
-textm 7 18 "探す" #60 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 13 135 13 #60
-draw_line 109 14 109 27 #60
-draw_line 136 14 136 27 #60
-fill_rect 110 13 26 2 #EE
-draw_line 110 27 135 27 #FF
-textm 115 16 "一覧" #00 x1
-draw_line 115 24 130 24 #EE
-fill_rect 3 121 66 2 #FF
-fill_rect 3 135 66 2 #FF
-fill_round_rect 3 121 66 16 2 #60
-draw_round_rect 3 121 66 16 2 #60
-textm 28 125 "削除" #FF x1
-fill_rect 73 121 66 2 #FF
-fill_rect 73 135 66 2 #FF
-fill_round_rect 73 121 66 16 2 #60
-draw_round_rect 73 121 66 16 2 #60
-textm 86 125 "既定に戻す" #FF x1
-fill_rect 143 121 66 2 #FF
-fill_rect 143 135 66 2 #FF
-fill_round_rect 143 121 66 16 2 #60
-draw_round_rect 143 121 66 16 2 #60
-textm 164 125 "メイン" #FF x1
-fill_rect 3 141 204 16 #FF
-draw_rect 3 141 204 16 #60
-fill_rect 211 141 66 2 #FF
-fill_rect 211 155 66 2 #FF
-fill_round_rect 211 141 66 16 2 #60
-draw_round_rect 211 141 66 16 2 #60
-textm 236 145 "追加" #FF x1
-present
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 2/2
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 30 278 86 #FF
-text 3 31 " " #00 bg=#FF defaultx1
-textm 21 31 "メイン: https://raw.githubusercontent.com/fa" #00 bg=#FF x1
-text 3 42 ">" #00 bg=#FF defaultx1
-text 21 42 "example.org: https://example.org/apps/" #00 bg=#FF defaultx1
-fill_rect 1 169 269 20 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
 textm 3 169 "example.org を追加しました" #00 bg=#FF x1
-draw_line 1 118 278 118 #60
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 15 27 15 #60
-draw_line 1 16 1 27 #60
-draw_line 28 16 28 27 #60
-textm 7 18 "探す" #60 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 13 135 13 #60
-draw_line 109 14 109 27 #60
-draw_line 136 14 136 27 #60
-fill_rect 110 13 26 2 #EE
-draw_line 110 27 135 27 #FF
-textm 115 16 "一覧" #00 x1
-draw_line 115 24 130 24 #EE
-fill_rect 3 121 66 2 #FF
-fill_rect 3 135 66 2 #FF
-fill_round_rect 3 121 66 16 2 #60
-draw_round_rect 3 121 66 16 2 #60
-textm 28 125 "削除" #FF x1
-fill_rect 73 121 66 2 #FF
-fill_rect 73 135 66 2 #FF
-fill_round_rect 73 121 66 16 2 #60
-draw_round_rect 73 121 66 16 2 #60
-textm 86 125 "既定に戻す" #FF x1
-fill_rect 143 121 66 2 #FF
-fill_rect 143 135 66 2 #FF
-fill_round_rect 143 121 66 16 2 #60
-draw_round_rect 143 121 66 16 2 #60
-textm 164 125 "メイン" #FF x1
-fill_rect 3 141 204 16 #FF
-draw_rect 3 141 204 16 #60
-fill_rect 211 141 66 2 #FF
-fill_rect 211 155 66 2 #FF
-fill_round_rect 211 141 66 16 2 #60
-draw_round_rect 211 141 66 16 2 #60
-textm 236 145 "追加" #FF x1
-present
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == click 244,149
 fill_rect 1 11 278 178 #FF
@@ -769,63 +631,9 @@ gfxblock 1 again
 gfxblock 2 again
 present
 == update
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 30 278 86 #FF
-text 3 31 ">" #00 bg=#FF defaultx1
-textm 21 31 "メイン: https://raw.githubusercontent.com/fa" #00 bg=#FF x1
-fill_rect 1 169 269 20 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
 textm 3 169 "example.org を削除しました" #00 bg=#FF x1
-draw_line 1 118 278 118 #60
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 15 27 15 #60
-draw_line 1 16 1 27 #60
-draw_line 28 16 28 27 #60
-textm 7 18 "探す" #60 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 13 135 13 #60
-draw_line 109 14 109 27 #60
-draw_line 136 14 136 27 #60
-fill_rect 110 13 26 2 #EE
-draw_line 110 27 135 27 #FF
-textm 115 16 "一覧" #00 x1
-draw_line 115 24 130 24 #EE
-fill_rect 3 121 66 2 #FF
-fill_rect 3 135 66 2 #FF
-fill_round_rect 3 121 66 16 2 #60
-draw_round_rect 3 121 66 16 2 #60
-textm 28 125 "削除" #FF x1
-fill_rect 73 121 66 2 #FF
-fill_rect 73 135 66 2 #FF
-fill_round_rect 73 121 66 16 2 #60
-draw_round_rect 73 121 66 16 2 #60
-textm 86 125 "既定に戻す" #FF x1
-fill_rect 143 121 66 2 #FF
-fill_rect 143 135 66 2 #FF
-fill_round_rect 143 121 66 16 2 #60
-draw_round_rect 143 121 66 16 2 #60
-textm 164 125 "メイン" #FF x1
-fill_rect 3 141 204 16 #FF
-draw_rect 3 141 204 16 #60
-textm 5 145 "https://example.org/apps/" #00 x1
-fill_rect 211 141 66 2 #FF
-fill_rect 211 155 66 2 #FF
-fill_round_rect 211 141 66 16 2 #60
-draw_round_rect 211 141 66 16 2 #60
-textm 236 145 "追加" #FF x1
-present
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == click 106,129
 fill_rect 1 11 278 178 #FF
@@ -887,63 +695,9 @@ gfxblock 1 again
 gfxblock 2 again
 present
 == update
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 30 278 86 #FF
-text 3 31 ">" #00 bg=#FF defaultx1
-textm 21 31 "メイン: https://raw.githubusercontent.com/fa" #00 bg=#FF x1
-fill_rect 1 169 269 20 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
 textm 3 169 "公式の一覧だけに戻しました" #00 bg=#FF x1
-draw_line 1 118 278 118 #60
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 15 27 15 #60
-draw_line 1 16 1 27 #60
-draw_line 28 16 28 27 #60
-textm 7 18 "探す" #60 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 13 135 13 #60
-draw_line 109 14 109 27 #60
-draw_line 136 14 136 27 #60
-fill_rect 110 13 26 2 #EE
-draw_line 110 27 135 27 #FF
-textm 115 16 "一覧" #00 x1
-draw_line 115 24 130 24 #EE
-fill_rect 3 121 66 2 #FF
-fill_rect 3 135 66 2 #FF
-fill_round_rect 3 121 66 16 2 #60
-draw_round_rect 3 121 66 16 2 #60
-textm 28 125 "削除" #FF x1
-fill_rect 73 121 66 2 #FF
-fill_rect 73 135 66 2 #FF
-fill_round_rect 73 121 66 16 2 #60
-draw_round_rect 73 121 66 16 2 #60
-textm 86 125 "既定に戻す" #FF x1
-fill_rect 143 121 66 2 #FF
-fill_rect 143 135 66 2 #FF
-fill_round_rect 143 121 66 16 2 #60
-draw_round_rect 143 121 66 16 2 #60
-textm 164 125 "メイン" #FF x1
-fill_rect 3 141 204 16 #FF
-draw_rect 3 141 204 16 #60
-textm 5 145 "https://example.org/apps/" #00 x1
-fill_rect 211 141 66 2 #FF
-fill_rect 211 155 66 2 #FF
-fill_round_rect 211 141 66 16 2 #60
-draw_round_rect 211 141 66 16 2 #60
-textm 236 145 "追加" #FF x1
-present
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 fill_rect 1 11 278 178 #FF
 fill_triangle 278 181 278 188 271 188 #C5

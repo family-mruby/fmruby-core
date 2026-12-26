@@ -57,30 +57,6 @@ gfxblock 1 again
 gfxblock 2 again
 present
 == update 1/2
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 148 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 35 13 #60
-draw_line 1 14 1 27 #60
-draw_line 36 14 36 27 #60
-fill_rect 2 13 34 2 #EE
-draw_line 2 27 35 27 #FF
-textm 7 16 "Find" #00 x1
-draw_line 40 15 103 15 #60
-draw_line 39 16 39 27 #60
-draw_line 104 16 104 27 #60
-textm 45 18 "Installed" #60 x1
-draw_line 108 15 147 15 #60
-draw_line 107 16 107 27 #60
-draw_line 148 16 148 27 #60
-textm 113 18 "Lists" #60 x1
-draw_line 7 24 30 24 #EE
 fill_rect 3 152 52 2 #FF
 fill_rect 3 164 52 2 #FF
 fill_round_rect 3 152 52 14 2 #60
@@ -97,175 +73,53 @@ text 3 31 ">" #00 bg=#FF defaultx1
 text 11 31 "^" #00 bg=#FF defaultx1
 text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
 fill_rect 1 41 278 75 #FF
-draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
 text 3 121 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
 textm 3 131 "An app in directories" #00 bg=#FF x1
 text 3 169 "1 apps - retro" #00 bg=#FF defaultx1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 2/2
 == click 29,159
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 148 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 35 13 #60
-draw_line 1 14 1 27 #60
-draw_line 36 14 36 27 #60
-fill_rect 2 13 34 2 #EE
-draw_line 2 27 35 27 #FF
-textm 7 16 "Find" #00 x1
-draw_line 40 15 103 15 #60
-draw_line 39 16 39 27 #60
-draw_line 104 16 104 27 #60
-textm 45 18 "Installed" #60 x1
-draw_line 108 15 147 15 #60
-draw_line 107 16 107 27 #60
-draw_line 148 16 148 27 #60
-textm 113 18 "Lists" #60 x1
 draw_line 7 24 30 24 #EE
 fill_rect 3 152 52 2 #FF
 fill_rect 3 164 52 2 #FF
 fill_round_rect 3 152 52 14 2 #60
 draw_round_rect 3 152 52 14 2 #60
 textm 11 155 "Update" #FF x1
-fill_rect 59 152 52 2 #FF
-fill_rect 59 164 52 2 #FF
-fill_round_rect 59 152 52 14 2 #60
-draw_round_rect 59 152 52 14 2 #60
-textm 67 155 "Remove" #FF x1
 present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
 text 11 31 "^" #00 bg=#FF defaultx1
 text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
 fill_rect 1 41 278 75 #FF
-draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
 text 3 121 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
 textm 3 131 "An app in directories" #00 bg=#FF x1
 text 3 169 "getting 1/4..." #00 bg=#FF defaultx1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 1/14
 == update 2/14
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 148 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 35 13 #60
-draw_line 1 14 1 27 #60
-draw_line 36 14 36 27 #60
-fill_rect 2 13 34 2 #EE
-draw_line 2 27 35 27 #FF
-textm 7 16 "Find" #00 x1
-draw_line 40 15 103 15 #60
-draw_line 39 16 39 27 #60
-draw_line 104 16 104 27 #60
-textm 45 18 "Installed" #60 x1
-draw_line 108 15 147 15 #60
-draw_line 107 16 107 27 #60
-draw_line 148 16 148 27 #60
-textm 113 18 "Lists" #60 x1
-draw_line 7 24 30 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 11 155 "Update" #FF x1
-fill_rect 59 152 52 2 #FF
-fill_rect 59 164 52 2 #FF
-fill_round_rect 59 152 52 14 2 #60
-draw_round_rect 59 152 52 14 2 #60
-textm 67 155 "Remove" #FF x1
-present
-fill_rect 1 30 278 11 #FF
-text 3 31 ">" #00 bg=#FF defaultx1
-text 11 31 "^" #00 bg=#FF defaultx1
-text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 41 278 75 #FF
-draw_line 1 118 278 118 #60
-fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
-text 3 121 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
-textm 3 131 "An app in directories" #00 bg=#FF x1
 text 3 169 "getting 2/4..." #00 bg=#FF defaultx1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 3/14
 == update 4/14
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 148 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 35 13 #60
-draw_line 1 14 1 27 #60
-draw_line 36 14 36 27 #60
-fill_rect 2 13 34 2 #EE
-draw_line 2 27 35 27 #FF
-textm 7 16 "Find" #00 x1
-draw_line 40 15 103 15 #60
-draw_line 39 16 39 27 #60
-draw_line 104 16 104 27 #60
-textm 45 18 "Installed" #60 x1
-draw_line 108 15 147 15 #60
-draw_line 107 16 107 27 #60
-draw_line 148 16 148 27 #60
-textm 113 18 "Lists" #60 x1
-draw_line 7 24 30 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 11 155 "Update" #FF x1
-fill_rect 59 152 52 2 #FF
-fill_rect 59 164 52 2 #FF
-fill_round_rect 59 152 52 14 2 #60
-draw_round_rect 59 152 52 14 2 #60
-textm 67 155 "Remove" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
 text 11 31 "^" #00 bg=#FF defaultx1
 text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
 fill_rect 1 41 278 75 #FF
-draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
 text 3 121 "v2.0.0 (have 1.0.0) tool" #00 bg=#FF defaultx1
 textm 3 131 "An app in directories" #00 bg=#FF x1
 text 3 169 "assets/big.txt: cannot write (write failed)" #00 bg=#FF defaultx1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 5/14
 == update 6/14

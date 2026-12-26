@@ -351,6 +351,21 @@ Regress.app "appstore", "main/ruby/default_app/appstore.app.rb" do
 
   # The same app needing deep 3.0.0, which the list does not have: nothing
   # is installed and the note says why.
+  # Files that come in while a confirm is open draw nothing over it.
+  scene "install_under_confirm", on: retro do |s|
+    StoreDirs.setup(s, StoreDirs::FILES)
+    StoreDirs.seed_v1(s)
+    s.start
+    s.update
+    s.tap(:b_go)
+    s.update(4)
+    s.app.open_confirm(s.app.current, ["User"])
+    s.app.draw_screen
+    s.update(4)
+    s.key :esc
+    s.update(8)
+  end
+
   scene "install_dep_too_old", on: retro do |s|
     StoreDirs.setup_user(s, "3.0.0")
     StoreDirs.seed_v1(s)

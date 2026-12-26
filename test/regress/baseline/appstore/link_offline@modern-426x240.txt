@@ -126,41 +126,12 @@ gfxblock 1 again
 gfxblock 2 again
 present
 == update 1/2
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-present
 fill_rect 1 30 278 86 #FF
 textm 3 32 "(まだ何もありません)" #00 x1
-draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
 fill_rect 205 14 54 11 #FF
 textm 3 169 "一覧: 応答 404" #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 2/2

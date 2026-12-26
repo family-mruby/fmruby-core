@@ -232,6 +232,34 @@ class AppStoreApp < FmrbApp
     end
   end
 
+  # The rows, the buttons and what is written about the selection, over what
+  # is there: nothing is cleared as a whole first, which draw_screen does and
+  # shows (the flush of its widgets presents before the list is drawn). For a
+  # change that leaves the face as it is. The buttons first: their flush
+  # presents too, while the rest still stands.
+  def refresh
+    return if @pic
+    return draw_screen if @link || @confirm
+    return draw_progress if @face == :sources
+    draw_actions(current)
+    draw_list
+    draw_detail
+    @gfx.present
+  end
+
+  # How far an install is: the note alone. Not over a confirm or a picture;
+  # closing either draws the whole window.
+  def draw_progress
+    return if @pic || @confirm
+    if @link
+      draw_link_progress
+    else
+      clear_note
+      draw_note
+    end
+    @gfx.present
+  end
+
   def face_index
     return 1 if @face == :installed
     return 2 if @face == :sources
@@ -558,11 +586,8 @@ class AppStoreApp < FmrbApp
     # rows stop short of it, and so does the note's second line, which runs
     # there.
     # The action row (ACT_DY) is left to its buttons and the place choice.
-    corner = resize_corner
     @gfx.fill_rect(x, y, w, ACT_DY, theme_bg)
-    nh = DETAIL_H - NOTE_DY
-    @gfx.fill_rect(x, y + NOTE_DY, w, nh - corner, theme_bg)
-    @gfx.fill_rect(x, y + DETAIL_H - corner, w - corner, corner, theme_bg) if corner > 0
+    clear_note
     a = current
     draw_actions(a)
     draw_pic_box
@@ -600,6 +625,13 @@ class AppStoreApp < FmrbApp
       @gfx.draw_text(x + 2, y + 20, second, colour, theme_bg, mixed: true)
     end
     draw_note
+  end
+
+  def clear_note
+    corner = resize_corner
+    w = area_w
+    @gfx.fill_rect(0, note_y, w, DETAIL_H - NOTE_DY - corner, theme_bg)
+    @gfx.fill_rect(0, detail_y + DETAIL_H - corner, w - corner, corner, theme_bg) if corner > 0
   end
 
   # The note on its two lines: the useful ones are failures, and a failure

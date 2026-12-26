@@ -302,7 +302,12 @@ class AppStoreApp < FmrbApp
       when :s_main     then edit_main
       end
       keep_tabs_focus(id)
-      draw_screen
+      # An app's own buttons leave the rest of the window as it is
+      if id == :b_go || id == :b_del || id == :b_sd_del
+        refresh
+      else
+        draw_screen
+      end
       return
     end
     if @face == :sources && t == :key_down
@@ -445,12 +450,18 @@ class AppStoreApp < FmrbApp
       else
         finish_fetch
       end
-      draw_screen
+      refresh
     end
     if @job
-      before = @job[:idx]
+      job = @job
+      before = job[:idx]
       step_install
-      draw_screen if @job.nil? || @job[:idx] != before
+      if !job.equal?(@job)
+        # In, failed, or on to the next app: the rows' marks may differ
+        refresh
+      elsif job[:idx] != before
+        draw_progress
+      end
     end
     step_gem_install if @gem_job
     step_link if @link

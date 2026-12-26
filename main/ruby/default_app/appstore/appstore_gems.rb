@@ -165,12 +165,14 @@ module AppStoreGemsMixin
       Log.info("appstore: gems: #{@note} (#{job.files_done} files, #{job.bytes_done} bytes, #{job.ms} ms)")
       @gem_job = nil
       gems_then_apps(job)
-      draw_screen
+      refresh
       return
     end
-    @note = tr("getting #{job.progress}", "取得中 #{job.progress}") unless msgs.empty? && before == job.progress
-    draw_detail
-    @gfx.present
+    return if msgs.empty? && before == job.progress
+    note = tr("getting #{job.progress}", "取得中 #{job.progress}")
+    return if note == @note
+    @note = note
+    draw_progress
   end
 
   def remove_gem(a)

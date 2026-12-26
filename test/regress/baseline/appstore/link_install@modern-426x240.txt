@@ -81,91 +81,31 @@ gfxblock 2 again
 present
 == update 2/14
 == update 3/14
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-textm 5 14 "Opening an app from a link" #00 bg=#FF x1
-textm 5 25 "From the official App Store" #60 bg=#FF x1
-textm 5 40 "Deep v2.0.0" #00 bg=#FF x1
-draw_line 1 51 278 51 #60
-fill_circle 10 61 3 #00
-textm 21 57 "Get the list of apps" #00 bg=#FF x1
-text 8 71 ">" #00 bg=#FF defaultx1
+fill_rect 21 70 254 8 #FF
 textm 21 70 "Get the files 2/5" #00 bg=#FF x1
 draw_rect 21 82 250 7 #60
 fill_rect 22 83 49 5 #EE
-draw_circle 10 98 3 #60
-textm 21 94 "Start the app" #60 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 4/14
 == update 5/14
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-textm 5 14 "Opening an app from a link" #00 bg=#FF x1
-textm 5 25 "From the official App Store" #60 bg=#FF x1
-textm 5 40 "Deep v2.0.0" #00 bg=#FF x1
-draw_line 1 51 278 51 #60
-fill_circle 10 61 3 #00
-textm 21 57 "Get the list of apps" #00 bg=#FF x1
-text 8 71 ">" #00 bg=#FF defaultx1
+fill_rect 21 70 254 8 #FF
 textm 21 70 "Get the files 3/5" #00 bg=#FF x1
 draw_rect 21 82 250 7 #60
 fill_rect 22 83 99 5 #EE
-draw_circle 10 98 3 #60
-textm 21 94 "Start the app" #60 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 6/14
 == update 7/14
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-textm 5 14 "Opening an app from a link" #00 bg=#FF x1
-textm 5 25 "From the official App Store" #60 bg=#FF x1
-textm 5 40 "Deep v2.0.0" #00 bg=#FF x1
-draw_line 1 51 278 51 #60
-fill_circle 10 61 3 #00
-textm 21 57 "Get the list of apps" #00 bg=#FF x1
-text 8 71 ">" #00 bg=#FF defaultx1
+fill_rect 21 70 254 8 #FF
 textm 21 70 "Get the files 4/5" #00 bg=#FF x1
 draw_rect 21 82 250 7 #60
 fill_rect 22 83 148 5 #EE
-draw_circle 10 98 3 #60
-textm 21 94 "Start the app" #60 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 8/14
 == update 9/14
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-textm 5 14 "Opening an app from a link" #00 bg=#FF x1
-textm 5 25 "From the official App Store" #60 bg=#FF x1
-textm 5 40 "Deep v2.0.0" #00 bg=#FF x1
-draw_line 1 51 278 51 #60
-fill_circle 10 61 3 #00
-textm 21 57 "Get the list of apps" #00 bg=#FF x1
-text 8 71 ">" #00 bg=#FF defaultx1
+fill_rect 21 70 254 8 #FF
 textm 21 70 "Get the files 5/5" #00 bg=#FF x1
 draw_rect 21 82 250 7 #60
 fill_rect 22 83 198 5 #EE
-draw_circle 10 98 3 #60
-textm 21 94 "Start the app" #60 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 10/14
 == update 11/14

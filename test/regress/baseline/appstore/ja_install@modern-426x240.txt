@@ -58,30 +58,6 @@ gfxblock 1 again
 gfxblock 2 again
 present
 == update
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
 fill_rect 3 152 52 2 #FF
 fill_rect 3 164 52 2 #FF
 fill_round_rect 3 152 52 14 2 #60
@@ -102,7 +78,6 @@ text 3 42 " " #00 bg=#FF defaultx1
 text 11 42 " " #00 bg=#FF defaultx1
 text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
 fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
@@ -113,9 +88,6 @@ draw_round_rect 205 14 54 11 2 #00
 textm 3 121 "v2.0.0 (今は 1.0.0) ツール" #00 bg=#FF x1
 textm 3 131 "An app in directories" #00 bg=#FF x1
 textm 3 169 "アプリ 2 本 - modern" #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == key down
 fill_rect 1 30 278 11 #FF
@@ -145,29 +117,6 @@ textm 3 131 "An app that needs deep" #00 bg=#FF x1
 textm 3 169 "アプリ 2 本 - modern" #00 bg=#FF x1
 present
 == click 29,159
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
 draw_line 7 24 22 24 #EE
 fill_rect 3 152 52 2 #FF
 fill_rect 3 164 52 2 #FF
@@ -184,7 +133,6 @@ text 3 42 ">" #00 bg=#FF defaultx1
 text 11 42 " " #00 bg=#FF defaultx1
 text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
 fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
@@ -195,266 +143,33 @@ draw_round_rect 205 14 54 11 2 #00
 textm 3 121 "v1.0.0 Deep を 2.0.0 に更新します" #00 bg=#FF x1
 textm 3 131 "An app that needs deep" #00 bg=#FF x1
 textm 3 169 "取得中 Deep 1/5..." #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 1/20
 == update 2/20
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 5 155 "インストール" #FF x1
-present
-fill_rect 1 30 278 11 #FF
-text 3 31 " " #00 bg=#FF defaultx1
-text 11 31 "^" #00 bg=#FF defaultx1
-text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 41 278 11 #FF
-text 3 42 ">" #00 bg=#FF defaultx1
-text 11 42 " " #00 bg=#FF defaultx1
-text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
-fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
-fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
-fill_rect 205 14 54 11 #FF
-fill_round_rect 205 14 54 11 2 #FF
-textm 224 15 "画像" #00 bg=#FF x1
-draw_round_rect 205 14 54 11 2 #00
-textm 3 121 "v1.0.0 Deep を 2.0.0 に更新します" #00 bg=#FF x1
-textm 3 131 "An app that needs deep" #00 bg=#FF x1
 textm 3 169 "取得中 Deep 2/5..." #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 3/20
 == update 4/20
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 5 155 "インストール" #FF x1
-present
-fill_rect 1 30 278 11 #FF
-text 3 31 " " #00 bg=#FF defaultx1
-text 11 31 "^" #00 bg=#FF defaultx1
-text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 41 278 11 #FF
-text 3 42 ">" #00 bg=#FF defaultx1
-text 11 42 " " #00 bg=#FF defaultx1
-text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
-fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
-fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
-fill_rect 205 14 54 11 #FF
-fill_round_rect 205 14 54 11 2 #FF
-textm 224 15 "画像" #00 bg=#FF x1
-draw_round_rect 205 14 54 11 2 #00
-textm 3 121 "v1.0.0 Deep を 2.0.0 に更新します" #00 bg=#FF x1
-textm 3 131 "An app that needs deep" #00 bg=#FF x1
 textm 3 169 "取得中 Deep 3/5..." #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 5/20
 == update 6/20
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 5 155 "インストール" #FF x1
-present
-fill_rect 1 30 278 11 #FF
-text 3 31 " " #00 bg=#FF defaultx1
-text 11 31 "^" #00 bg=#FF defaultx1
-text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 41 278 11 #FF
-text 3 42 ">" #00 bg=#FF defaultx1
-text 11 42 " " #00 bg=#FF defaultx1
-text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
-fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
-fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
-fill_rect 205 14 54 11 #FF
-fill_round_rect 205 14 54 11 2 #FF
-textm 224 15 "画像" #00 bg=#FF x1
-draw_round_rect 205 14 54 11 2 #00
-textm 3 121 "v1.0.0 Deep を 2.0.0 に更新します" #00 bg=#FF x1
-textm 3 131 "An app that needs deep" #00 bg=#FF x1
 textm 3 169 "取得中 Deep 4/5..." #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 7/20
 == update 8/20
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 5 155 "インストール" #FF x1
-present
-fill_rect 1 30 278 11 #FF
-text 3 31 " " #00 bg=#FF defaultx1
-text 11 31 "^" #00 bg=#FF defaultx1
-text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 41 278 11 #FF
-text 3 42 ">" #00 bg=#FF defaultx1
-text 11 42 " " #00 bg=#FF defaultx1
-text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
-fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
-fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
-fill_rect 205 14 54 11 #FF
-fill_round_rect 205 14 54 11 2 #FF
-textm 224 15 "画像" #00 bg=#FF x1
-draw_round_rect 205 14 54 11 2 #00
-textm 3 121 "v1.0.0 Deep を 2.0.0 に更新します" #00 bg=#FF x1
-textm 3 131 "An app that needs deep" #00 bg=#FF x1
 textm 3 169 "取得中 Deep 5/5..." #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 9/20
 == update 10/20
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 5 155 "インストール" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 " " #00 bg=#FF defaultx1
 text 11 31 "=" #00 bg=#FF defaultx1
@@ -464,7 +179,6 @@ text 3 42 ">" #00 bg=#FF defaultx1
 text 11 42 " " #00 bg=#FF defaultx1
 text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
 fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
@@ -475,97 +189,15 @@ draw_round_rect 205 14 54 11 2 #00
 textm 3 121 "v1.0.0 ゲーム" #00 bg=#FF x1
 textm 3 131 "An app that needs deep" #00 bg=#FF x1
 textm 3 169 "取得中 User 1/2..." #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 11/20
 == update 12/20
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 5 155 "インストール" #FF x1
-present
-fill_rect 1 30 278 11 #FF
-text 3 31 " " #00 bg=#FF defaultx1
-text 11 31 "=" #00 bg=#FF defaultx1
-text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 41 278 11 #FF
-text 3 42 ">" #00 bg=#FF defaultx1
-text 11 42 " " #00 bg=#FF defaultx1
-text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
-fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
-fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
-fill_rect 205 14 54 11 #FF
-fill_round_rect 205 14 54 11 2 #FF
-textm 224 15 "画像" #00 bg=#FF x1
-draw_round_rect 205 14 54 11 2 #00
-textm 3 121 "v1.0.0 ゲーム" #00 bg=#FF x1
-textm 3 131 "An app that needs deep" #00 bg=#FF x1
 textm 3 169 "取得中 User 2/2..." #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 13/20
 == update 14/20
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 5 155 "インストール" #FF x1
 fill_rect 59 152 52 2 #FF
 fill_rect 59 164 52 2 #FF
 fill_round_rect 59 152 52 14 2 #60
@@ -581,7 +213,6 @@ text 3 42 ">" #00 bg=#FF defaultx1
 text 11 42 "=" #00 bg=#FF defaultx1
 text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
 fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
@@ -592,9 +223,6 @@ draw_round_rect 205 14 54 11 2 #00
 textm 3 121 "v1.0.0 (今は 1.0.0) ゲーム" #00 bg=#FF x1
 textm 3 131 "An app that needs deep" #00 bg=#FF x1
 textm 3 169 "Deep も一緒にインストールしました。" #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 msg 1 {cmd:"apps_installed",name:"user"}
 == update 15/20
@@ -636,40 +264,12 @@ textm 3 131 "An app in directories" #00 bg=#FF x1
 textm 3 169 "Deep も一緒にインストールしました。" #00 bg=#FF x1
 present
 == click 29,159
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
 draw_line 7 24 22 24 #EE
 fill_rect 3 152 52 2 #FF
 fill_rect 3 164 52 2 #FF
 fill_round_rect 3 152 52 14 2 #60
 draw_round_rect 3 152 52 14 2 #60
 textm 5 155 "インストール" #FF x1
-fill_rect 59 152 52 2 #FF
-fill_rect 59 164 52 2 #FF
-fill_round_rect 59 152 52 14 2 #60
-draw_round_rect 59 152 52 14 2 #60
-textm 77 155 "削除" #FF x1
 present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
@@ -680,7 +280,6 @@ text 3 42 " " #00 bg=#FF defaultx1
 text 11 42 "=" #00 bg=#FF defaultx1
 text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
 fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
@@ -691,169 +290,21 @@ draw_round_rect 205 14 54 11 2 #00
 textm 3 121 "v2.0.0 (今は 2.0.0) ツール" #00 bg=#FF x1
 textm 3 131 "An app in directories" #00 bg=#FF x1
 textm 3 169 "取得中 1/5..." #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 1/14
 == update 2/14
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 5 155 "インストール" #FF x1
-fill_rect 59 152 52 2 #FF
-fill_rect 59 164 52 2 #FF
-fill_round_rect 59 152 52 14 2 #60
-draw_round_rect 59 152 52 14 2 #60
-textm 77 155 "削除" #FF x1
-present
-fill_rect 1 30 278 11 #FF
-text 3 31 ">" #00 bg=#FF defaultx1
-text 11 31 "=" #00 bg=#FF defaultx1
-text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 41 278 11 #FF
-text 3 42 " " #00 bg=#FF defaultx1
-text 11 42 "=" #00 bg=#FF defaultx1
-text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
-fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
-fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
-fill_rect 205 14 54 11 #FF
-fill_round_rect 205 14 54 11 2 #FF
-textm 224 15 "画像" #00 bg=#FF x1
-draw_round_rect 205 14 54 11 2 #00
-textm 3 121 "v2.0.0 (今は 2.0.0) ツール" #00 bg=#FF x1
-textm 3 131 "An app in directories" #00 bg=#FF x1
 textm 3 169 "取得中 2/5..." #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 3/14
 == update 4/14
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 5 155 "インストール" #FF x1
-fill_rect 59 152 52 2 #FF
-fill_rect 59 164 52 2 #FF
-fill_round_rect 59 152 52 14 2 #60
-draw_round_rect 59 152 52 14 2 #60
-textm 77 155 "削除" #FF x1
-present
-fill_rect 1 30 278 11 #FF
-text 3 31 ">" #00 bg=#FF defaultx1
-text 11 31 "=" #00 bg=#FF defaultx1
-text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 41 278 11 #FF
-text 3 42 " " #00 bg=#FF defaultx1
-text 11 42 "=" #00 bg=#FF defaultx1
-text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
-fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
-fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
-fill_rect 205 14 54 11 #FF
-fill_round_rect 205 14 54 11 2 #FF
-textm 224 15 "画像" #00 bg=#FF x1
-draw_round_rect 205 14 54 11 2 #00
-textm 3 121 "v2.0.0 (今は 2.0.0) ツール" #00 bg=#FF x1
-textm 3 131 "An app in directories" #00 bg=#FF x1
 textm 3 169 "取得中 3/5..." #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 5/14
 == update 6/14
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 5 155 "インストール" #FF x1
-fill_rect 59 152 52 2 #FF
-fill_rect 59 164 52 2 #FF
-fill_round_rect 59 152 52 14 2 #60
-draw_round_rect 59 152 52 14 2 #60
-textm 77 155 "削除" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
 text 11 31 "=" #00 bg=#FF defaultx1
@@ -863,7 +314,6 @@ text 3 42 " " #00 bg=#FF defaultx1
 text 11 42 "=" #00 bg=#FF defaultx1
 text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
 fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
@@ -874,9 +324,6 @@ draw_round_rect 205 14 54 11 2 #00
 textm 3 121 "v2.0.0 (今は 2.0.0) ツール" #00 bg=#FF x1
 textm 3 131 "An app in directories" #00 bg=#FF x1
 textm 3 169 "assets/a.txt: 大きさが 100B (一覧では 300B)" #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 7/14
 == update 8/14
@@ -888,40 +335,12 @@ present
 == update 14/14
 == note: assets/a.txt: 大きさが 100B (一覧では 300B)
 == click 29,159
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
 draw_line 7 24 22 24 #EE
 fill_rect 3 152 52 2 #FF
 fill_rect 3 164 52 2 #FF
 fill_round_rect 3 152 52 14 2 #60
 draw_round_rect 3 152 52 14 2 #60
 textm 5 155 "インストール" #FF x1
-fill_rect 59 152 52 2 #FF
-fill_rect 59 164 52 2 #FF
-fill_round_rect 59 152 52 14 2 #60
-draw_round_rect 59 152 52 14 2 #60
-textm 77 155 "削除" #FF x1
 present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
@@ -932,7 +351,6 @@ text 3 42 " " #00 bg=#FF defaultx1
 text 11 42 "=" #00 bg=#FF defaultx1
 text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
 fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
@@ -943,291 +361,33 @@ draw_round_rect 205 14 54 11 2 #00
 textm 3 121 "v2.0.0 (今は 2.0.0) ツール" #00 bg=#FF x1
 textm 3 131 "An app in directories" #00 bg=#FF x1
 textm 3 169 "取得中 1/5..." #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 1/14
 == update 2/14
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 5 155 "インストール" #FF x1
-fill_rect 59 152 52 2 #FF
-fill_rect 59 164 52 2 #FF
-fill_round_rect 59 152 52 14 2 #60
-draw_round_rect 59 152 52 14 2 #60
-textm 77 155 "削除" #FF x1
-present
-fill_rect 1 30 278 11 #FF
-text 3 31 ">" #00 bg=#FF defaultx1
-text 11 31 "=" #00 bg=#FF defaultx1
-text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 41 278 11 #FF
-text 3 42 " " #00 bg=#FF defaultx1
-text 11 42 "=" #00 bg=#FF defaultx1
-text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
-fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
-fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
-fill_rect 205 14 54 11 #FF
-fill_round_rect 205 14 54 11 2 #FF
-textm 224 15 "画像" #00 bg=#FF x1
-draw_round_rect 205 14 54 11 2 #00
-textm 3 121 "v2.0.0 (今は 2.0.0) ツール" #00 bg=#FF x1
-textm 3 131 "An app in directories" #00 bg=#FF x1
 textm 3 169 "取得中 2/5..." #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 3/14
 == update 4/14
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 5 155 "インストール" #FF x1
-fill_rect 59 152 52 2 #FF
-fill_rect 59 164 52 2 #FF
-fill_round_rect 59 152 52 14 2 #60
-draw_round_rect 59 152 52 14 2 #60
-textm 77 155 "削除" #FF x1
-present
-fill_rect 1 30 278 11 #FF
-text 3 31 ">" #00 bg=#FF defaultx1
-text 11 31 "=" #00 bg=#FF defaultx1
-text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 41 278 11 #FF
-text 3 42 " " #00 bg=#FF defaultx1
-text 11 42 "=" #00 bg=#FF defaultx1
-text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
-fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
-fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
-fill_rect 205 14 54 11 #FF
-fill_round_rect 205 14 54 11 2 #FF
-textm 224 15 "画像" #00 bg=#FF x1
-draw_round_rect 205 14 54 11 2 #00
-textm 3 121 "v2.0.0 (今は 2.0.0) ツール" #00 bg=#FF x1
-textm 3 131 "An app in directories" #00 bg=#FF x1
 textm 3 169 "取得中 3/5..." #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 5/14
 == update 6/14
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 5 155 "インストール" #FF x1
-fill_rect 59 152 52 2 #FF
-fill_rect 59 164 52 2 #FF
-fill_round_rect 59 152 52 14 2 #60
-draw_round_rect 59 152 52 14 2 #60
-textm 77 155 "削除" #FF x1
-present
-fill_rect 1 30 278 11 #FF
-text 3 31 ">" #00 bg=#FF defaultx1
-text 11 31 "=" #00 bg=#FF defaultx1
-text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 41 278 11 #FF
-text 3 42 " " #00 bg=#FF defaultx1
-text 11 42 "=" #00 bg=#FF defaultx1
-text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
-fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
-fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
-fill_rect 205 14 54 11 #FF
-fill_round_rect 205 14 54 11 2 #FF
-textm 224 15 "画像" #00 bg=#FF x1
-draw_round_rect 205 14 54 11 2 #00
-textm 3 121 "v2.0.0 (今は 2.0.0) ツール" #00 bg=#FF x1
-textm 3 131 "An app in directories" #00 bg=#FF x1
 textm 3 169 "取得中 4/5..." #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 7/14
 == update 8/14
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 5 155 "インストール" #FF x1
-fill_rect 59 152 52 2 #FF
-fill_rect 59 164 52 2 #FF
-fill_round_rect 59 152 52 14 2 #60
-draw_round_rect 59 152 52 14 2 #60
-textm 77 155 "削除" #FF x1
-present
-fill_rect 1 30 278 11 #FF
-text 3 31 ">" #00 bg=#FF defaultx1
-text 11 31 "=" #00 bg=#FF defaultx1
-text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 41 278 11 #FF
-text 3 42 " " #00 bg=#FF defaultx1
-text 11 42 "=" #00 bg=#FF defaultx1
-text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
-fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
-fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
-fill_rect 205 14 54 11 #FF
-fill_round_rect 205 14 54 11 2 #FF
-textm 224 15 "画像" #00 bg=#FF x1
-draw_round_rect 205 14 54 11 2 #00
-textm 3 121 "v2.0.0 (今は 2.0.0) ツール" #00 bg=#FF x1
-textm 3 131 "An app in directories" #00 bg=#FF x1
 textm 3 169 "取得中 5/5..." #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 9/14
 == update 10/14
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 5 155 "インストール" #FF x1
-fill_rect 59 152 52 2 #FF
-fill_rect 59 164 52 2 #FF
-fill_round_rect 59 152 52 14 2 #60
-draw_round_rect 59 152 52 14 2 #60
-textm 77 155 "削除" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
 text 11 31 "=" #00 bg=#FF defaultx1
@@ -1237,7 +397,6 @@ text 3 42 " " #00 bg=#FF defaultx1
 text 11 42 "=" #00 bg=#FF defaultx1
 text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
 fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
@@ -1248,9 +407,6 @@ draw_round_rect 205 14 54 11 2 #00
 textm 3 121 "v2.0.0 (今は 2.0.0) ツール" #00 bg=#FF x1
 textm 3 131 "An app in directories" #00 bg=#FF x1
 textm 3 169 "ファイルが一覧と合いません (4f09f0b7 と e9611787)" #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 11/14
 == update 12/14
@@ -1258,40 +414,12 @@ present
 == update 14/14
 == note: ファイルが一覧と合いません (4f09f0b7 と e9611787)
 == click 29,159
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
 draw_line 7 24 22 24 #EE
 fill_rect 3 152 52 2 #FF
 fill_rect 3 164 52 2 #FF
 fill_round_rect 3 152 52 14 2 #60
 draw_round_rect 3 152 52 14 2 #60
 textm 5 155 "インストール" #FF x1
-fill_rect 59 152 52 2 #FF
-fill_rect 59 164 52 2 #FF
-fill_round_rect 59 152 52 14 2 #60
-draw_round_rect 59 152 52 14 2 #60
-textm 77 155 "削除" #FF x1
 present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
@@ -1302,7 +430,6 @@ text 3 42 " " #00 bg=#FF defaultx1
 text 11 42 "=" #00 bg=#FF defaultx1
 text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
 fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
@@ -1313,169 +440,21 @@ draw_round_rect 205 14 54 11 2 #00
 textm 3 121 "v2.0.0 (今は 2.0.0) ツール" #00 bg=#FF x1
 textm 3 131 "An app in directories" #00 bg=#FF x1
 textm 3 169 "取得中 1/5..." #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 1/14
 == update 2/14
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 5 155 "インストール" #FF x1
-fill_rect 59 152 52 2 #FF
-fill_rect 59 164 52 2 #FF
-fill_round_rect 59 152 52 14 2 #60
-draw_round_rect 59 152 52 14 2 #60
-textm 77 155 "削除" #FF x1
-present
-fill_rect 1 30 278 11 #FF
-text 3 31 ">" #00 bg=#FF defaultx1
-text 11 31 "=" #00 bg=#FF defaultx1
-text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 41 278 11 #FF
-text 3 42 " " #00 bg=#FF defaultx1
-text 11 42 "=" #00 bg=#FF defaultx1
-text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
-fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
-fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
-fill_rect 205 14 54 11 #FF
-fill_round_rect 205 14 54 11 2 #FF
-textm 224 15 "画像" #00 bg=#FF x1
-draw_round_rect 205 14 54 11 2 #00
-textm 3 121 "v2.0.0 (今は 2.0.0) ツール" #00 bg=#FF x1
-textm 3 131 "An app in directories" #00 bg=#FF x1
 textm 3 169 "取得中 2/5..." #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 3/14
 == update 4/14
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 5 155 "インストール" #FF x1
-fill_rect 59 152 52 2 #FF
-fill_rect 59 164 52 2 #FF
-fill_round_rect 59 152 52 14 2 #60
-draw_round_rect 59 152 52 14 2 #60
-textm 77 155 "削除" #FF x1
-present
-fill_rect 1 30 278 11 #FF
-text 3 31 ">" #00 bg=#FF defaultx1
-text 11 31 "=" #00 bg=#FF defaultx1
-text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
-fill_rect 1 41 278 11 #FF
-text 3 42 " " #00 bg=#FF defaultx1
-text 11 42 "=" #00 bg=#FF defaultx1
-text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
-fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
-fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
-fill_rect 205 14 54 11 #FF
-fill_round_rect 205 14 54 11 2 #FF
-textm 224 15 "画像" #00 bg=#FF x1
-draw_round_rect 205 14 54 11 2 #00
-textm 3 121 "v2.0.0 (今は 2.0.0) ツール" #00 bg=#FF x1
-textm 3 131 "An app in directories" #00 bg=#FF x1
 textm 3 169 "取得中 3/5..." #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 5/14
 == update 6/14
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
-fill_rect 3 152 52 2 #FF
-fill_rect 3 164 52 2 #FF
-fill_round_rect 3 152 52 14 2 #60
-draw_round_rect 3 152 52 14 2 #60
-textm 5 155 "インストール" #FF x1
-fill_rect 59 152 52 2 #FF
-fill_rect 59 164 52 2 #FF
-fill_round_rect 59 152 52 14 2 #60
-draw_round_rect 59 152 52 14 2 #60
-textm 77 155 "削除" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
 text 11 31 "=" #00 bg=#FF defaultx1
@@ -1485,7 +464,6 @@ text 3 42 " " #00 bg=#FF defaultx1
 text 11 42 "=" #00 bg=#FF defaultx1
 text 21 42 "User v1.0.0" #00 bg=#FF defaultx1
 fill_rect 1 52 278 64 #FF
-draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
@@ -1496,9 +474,6 @@ draw_round_rect 205 14 54 11 2 #00
 textm 3 121 "v2.0.0 (今は 2.0.0) ツール" #00 bg=#FF x1
 textm 3 131 "An app in directories" #00 bg=#FF x1
 textm 3 169 "assets/a.txt: 応答 404" #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 7/14
 == update 8/14

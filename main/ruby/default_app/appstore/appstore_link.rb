@@ -184,6 +184,14 @@ class AppStoreApp < FmrbApp
     @ui.flush
   end
 
+  # One more file is in: the files' step and its bar. The bar only grows
+  # here; another app's files start with the whole screen.
+  def draw_link_progress
+    @gfx.fill_rect(20, 59, area_w - 24, 8, theme_bg)
+    link_text(20, 59, link_files_text, theme_fg)
+    draw_link_bar(20, 71, area_w - 28, 7)
+  end
+
   def link_text(x, y, text, color)
     @gfx.draw_text(x, y, fit_text(text, area_w - x - 4), color, theme_bg, mixed: true)
   end

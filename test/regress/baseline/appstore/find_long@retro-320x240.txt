@@ -57,30 +57,6 @@ gfxblock 1 again
 gfxblock 2 again
 present
 == update 1/2
-fill_rect 1 11 278 178 #FF
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
-draw_circle 270 19 4 #00
-fill_rect 271 15 4 3 #FF
-fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 136 14 #FF
-draw_line 1 27 278 27 #60
-draw_line 2 13 27 13 #60
-draw_line 1 14 1 27 #60
-draw_line 28 14 28 27 #60
-fill_rect 2 13 26 2 #EE
-draw_line 2 27 27 27 #FF
-textm 7 16 "探す" #00 x1
-draw_line 32 15 105 15 #60
-draw_line 31 16 31 27 #60
-draw_line 106 16 106 27 #60
-textm 37 18 "インストール済み" #60 x1
-draw_line 110 15 135 15 #60
-draw_line 109 16 109 27 #60
-draw_line 136 16 136 27 #60
-textm 115 18 "一覧" #60 x1
-draw_line 7 24 22 24 #EE
 fill_rect 3 152 52 2 #FF
 fill_rect 3 164 52 2 #FF
 fill_round_rect 3 152 52 14 2 #60
@@ -100,16 +76,12 @@ text 3 53 " " #00 bg=#FF defaultx1
 text 11 53 " " #00 bg=#FF defaultx1
 textm 21 53 "ブロック (Blocks) v0.9.1" #00 bg=#FF x1
 fill_rect 1 63 278 53 #FF
-draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
 textm 3 121 "v1.2.0 ツール" #00 bg=#FF x1
 textm 3 131 "目覚まし付きの時計" #00 bg=#FF x1
 textm 3 169 "アプリ 3 本 - retro" #00 bg=#FF x1
-fill_triangle 278 181 278 188 271 188 #C5
-gfxblock 1 again
-gfxblock 2 again
 present
 == update 2/2
 == key down
