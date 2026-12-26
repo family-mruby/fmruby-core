@@ -20,17 +20,24 @@ textm 14 18 "File Manager" #FF bg=#C5 x1
 textm 16 31 "/" #00 bg=#FF x1
 draw_line 11 41 308 41 #60
 fill_circle 303 22 3 #FF
-fill_rect 11 42 298 12 #EE
-textm 16 44 "Name" #00 bg=#EE x1
+textm 15 47 "Up" #00 bg=#FF x1
+textm 15 63 "Home" #00 bg=#FF x1
+textm 15 79 "Apps" #00 bg=#FF x1
+textm 15 95 "Temp" #00 bg=#FF x1
+fill_rect 12 107 29 16 #EE
+textm 15 111 "Root" #FF bg=#EE x1
+draw_line 42 42 42 219 #60
+fill_rect 43 42 266 12 #EE
+textm 48 44 "Name" #00 bg=#EE x1
 textm 250 44 "Size" #00 bg=#EE x1
-textm 16 57 "[app]" #03 bg=#FF x1
-textm 16 69 "[bin]" #03 bg=#FF x1
-textm 16 81 "[boot]" #03 bg=#FF x1
-textm 16 93 "[etc]" #03 bg=#FF x1
-textm 16 105 "[home]" #03 bg=#FF x1
-textm 16 117 "[lib]" #03 bg=#FF x1
-textm 16 129 "[usr]" #03 bg=#FF x1
-textm 16 141 "[var]" #03 bg=#FF x1
+textm 48 57 "[app]" #03 bg=#FF x1
+textm 48 69 "[bin]" #03 bg=#FF x1
+textm 48 81 "[boot]" #03 bg=#FF x1
+textm 48 93 "[etc]" #03 bg=#FF x1
+textm 48 105 "[home]" #03 bg=#FF x1
+textm 48 117 "[lib]" #03 bg=#FF x1
+textm 48 129 "[usr]" #03 bg=#FF x1
+textm 48 141 "[var]" #03 bg=#FF x1
 fill_rect 299 55 10 163 #FF
 present
 fill_round_rect 10 15 300 206 4 #FF
@@ -49,19 +56,25 @@ textm 14 18 "File Manager" #FF bg=#C5 x1
 textm 16 31 "/home" #00 bg=#FF x1
 draw_line 11 41 308 41 #60
 fill_circle 303 22 3 #FF
-fill_rect 11 42 298 12 #EE
-textm 16 44 "Name" #00 bg=#EE x1
+textm 15 47 "Up" #00 bg=#FF x1
+fill_rect 12 59 29 16 #EE
+textm 15 63 "Home" #FF bg=#EE x1
+textm 15 79 "Apps" #00 bg=#FF x1
+textm 15 95 "Temp" #00 bg=#FF x1
+textm 15 111 "Root" #00 bg=#FF x1
+draw_line 42 42 42 219 #60
+fill_rect 43 42 266 12 #EE
+textm 48 44 "Name" #00 bg=#EE x1
 textm 250 44 "Size" #00 bg=#EE x1
-textm 16 57 "[..]" #03 bg=#FF x1
-textm 16 69 "[art]" #03 bg=#FF x1
-textm 16 81 "[asterism]" #03 bg=#FF x1
-textm 16 93 "[many]" #03 bg=#FF x1
-textm 16 105 "[projects]" #03 bg=#FF x1
-textm 16 117 "[zeta]" #03 bg=#FF x1
-textm 16 129 " Berry.rb" #00 bg=#FF x1
+textm 48 57 "[art]" #03 bg=#FF x1
+textm 48 69 "[asterism]" #03 bg=#FF x1
+textm 48 81 "[many]" #03 bg=#FF x1
+textm 48 93 "[projects]" #03 bg=#FF x1
+textm 48 105 "[zeta]" #03 bg=#FF x1
+textm 48 117 " Berry.rb" #00 bg=#FF x1
+textm 250 117 "7B" #49 bg=#FF x1
+textm 48 129 " apple.rb" #00 bg=#FF x1
 textm 250 129 "7B" #49 bg=#FF x1
-textm 16 141 " apple.rb" #00 bg=#FF x1
-textm 250 141 "7B" #49 bg=#FF x1
 fill_rect 299 55 10 163 #FF
 present
 fill_round_rect 10 15 300 206 4 #FF
@@ -80,21 +93,27 @@ textm 14 18 "File Manager" #FF bg=#C5 x1
 textm 16 31 "/home/art" #00 bg=#FF x1
 draw_line 11 41 308 41 #60
 fill_circle 303 22 3 #FF
-fill_rect 11 42 298 12 #EE
-textm 16 44 "Name" #00 bg=#EE x1
+textm 15 47 "Up" #00 bg=#FF x1
+fill_rect 12 59 29 16 #EE
+textm 15 63 "Home" #FF bg=#EE x1
+textm 15 79 "Apps" #00 bg=#FF x1
+textm 15 95 "Temp" #00 bg=#FF x1
+textm 15 111 "Root" #00 bg=#FF x1
+draw_line 42 42 42 219 #60
+fill_rect 43 42 266 12 #EE
+textm 48 44 "Name" #00 bg=#EE x1
 textm 250 44 "Size" #00 bg=#EE x1
-textm 16 57 "[..]" #03 bg=#FF x1
-textm 16 69 "[icons]" #03 bg=#FF x1
-textm 16 81 " a_very_long_name_...ither.sprite.png" #00 bg=#FF x1
-textm 250 81 "68KB" #49 bg=#FF x1
-textm 16 93 " hero.png" #00 bg=#FF x1
-textm 250 93 "1KB" #49 bg=#FF x1
-textm 16 105 " notes.txt" #00 bg=#FF x1
-textm 250 105 "5B" #49 bg=#FF x1
-textm 16 117 " tiles.BMP" #00 bg=#FF x1
-textm 250 117 "20B" #49 bg=#FF x1
-textm 16 129 " 絵を描く練習用のとても長...ルその二つ目の控え.png" #00 bg=#FF x1
-textm 250 129 "1B" #49 bg=#FF x1
+textm 48 57 "[icons]" #03 bg=#FF x1
+textm 48 69 " a_very_long_na...er.sprite.png" #00 bg=#FF x1
+textm 250 69 "68KB" #49 bg=#FF x1
+textm 48 81 " hero.png" #00 bg=#FF x1
+textm 250 81 "1KB" #49 bg=#FF x1
+textm 48 93 " notes.txt" #00 bg=#FF x1
+textm 250 93 "5B" #49 bg=#FF x1
+textm 48 105 " tiles.BMP" #00 bg=#FF x1
+textm 250 105 "20B" #49 bg=#FF x1
+textm 48 117 " 絵を描く練習用のとて...の二つ目の控え.png" #00 bg=#FF x1
+textm 250 117 "1B" #49 bg=#FF x1
 fill_rect 299 55 10 163 #FF
 present
 fill_round_rect 10 15 300 206 4 #FF
@@ -113,19 +132,25 @@ textm 14 18 "File Manager" #FF bg=#C5 x1
 textm 16 31 "/home" #00 bg=#FF x1
 draw_line 11 41 308 41 #60
 fill_circle 303 22 3 #FF
-fill_rect 11 42 298 12 #EE
-textm 16 44 "Name" #00 bg=#EE x1
+textm 15 47 "Up" #00 bg=#FF x1
+fill_rect 12 59 29 16 #EE
+textm 15 63 "Home" #FF bg=#EE x1
+textm 15 79 "Apps" #00 bg=#FF x1
+textm 15 95 "Temp" #00 bg=#FF x1
+textm 15 111 "Root" #00 bg=#FF x1
+draw_line 42 42 42 219 #60
+fill_rect 43 42 266 12 #EE
+textm 48 44 "Name" #00 bg=#EE x1
 textm 250 44 "Size" #00 bg=#EE x1
-textm 16 57 "[..]" #03 bg=#FF x1
-textm 16 69 "[art]" #03 bg=#FF x1
-textm 16 81 "[asterism]" #03 bg=#FF x1
-textm 16 93 "[many]" #03 bg=#FF x1
-textm 16 105 "[projects]" #03 bg=#FF x1
-textm 16 117 "[zeta]" #03 bg=#FF x1
-textm 16 129 " Berry.rb" #00 bg=#FF x1
+textm 48 57 "[art]" #03 bg=#FF x1
+textm 48 69 "[asterism]" #03 bg=#FF x1
+textm 48 81 "[many]" #03 bg=#FF x1
+textm 48 93 "[projects]" #03 bg=#FF x1
+textm 48 105 "[zeta]" #03 bg=#FF x1
+textm 48 117 " Berry.rb" #00 bg=#FF x1
+textm 250 117 "7B" #49 bg=#FF x1
+textm 48 129 " apple.rb" #00 bg=#FF x1
 textm 250 129 "7B" #49 bg=#FF x1
-textm 16 141 " apple.rb" #00 bg=#FF x1
-textm 250 141 "7B" #49 bg=#FF x1
 fill_rect 299 55 10 163 #FF
 present
 fill_round_rect 10 15 300 206 4 #FF
@@ -144,40 +169,48 @@ textm 14 18 "File Manager" #FF bg=#C5 x1
 textm 16 31 "/home/many" #00 bg=#FF x1
 draw_line 11 41 308 41 #60
 fill_circle 303 22 3 #FF
-fill_rect 11 42 298 12 #EE
-textm 16 44 "Name" #00 bg=#EE x1
+textm 15 47 "Up" #00 bg=#FF x1
+fill_rect 12 59 29 16 #EE
+textm 15 63 "Home" #FF bg=#EE x1
+textm 15 79 "Apps" #00 bg=#FF x1
+textm 15 95 "Temp" #00 bg=#FF x1
+textm 15 111 "Root" #00 bg=#FF x1
+draw_line 42 42 42 219 #60
+fill_rect 43 42 266 12 #EE
+textm 48 44 "Name" #00 bg=#EE x1
 textm 250 44 "Size" #00 bg=#EE x1
-textm 16 57 "[..]" #03 bg=#FF x1
-textm 16 69 " f00.txt" #00 bg=#FF x1
-textm 250 69 "0B" #49 bg=#FF x1
-textm 16 81 " f01.txt" #00 bg=#FF x1
-textm 250 81 "1B" #49 bg=#FF x1
-textm 16 93 " f02.txt" #00 bg=#FF x1
-textm 250 93 "2B" #49 bg=#FF x1
-textm 16 105 " f03.txt" #00 bg=#FF x1
-textm 250 105 "3B" #49 bg=#FF x1
-textm 16 117 " f04.txt" #00 bg=#FF x1
-textm 250 117 "4B" #49 bg=#FF x1
-textm 16 129 " f05.txt" #00 bg=#FF x1
-textm 250 129 "5B" #49 bg=#FF x1
-textm 16 141 " f06.txt" #00 bg=#FF x1
-textm 250 141 "6B" #49 bg=#FF x1
-textm 16 153 " f07.txt" #00 bg=#FF x1
-textm 250 153 "7B" #49 bg=#FF x1
-textm 16 165 " f08.txt" #00 bg=#FF x1
-textm 250 165 "8B" #49 bg=#FF x1
-textm 16 177 " f09.txt" #00 bg=#FF x1
-textm 250 177 "9B" #49 bg=#FF x1
-textm 16 189 " f10.txt" #00 bg=#FF x1
-textm 250 189 "10B" #49 bg=#FF x1
-textm 16 201 " f11.txt" #00 bg=#FF x1
-textm 250 201 "11B" #49 bg=#FF x1
+textm 48 57 " f00.txt" #00 bg=#FF x1
+textm 250 57 "0B" #49 bg=#FF x1
+textm 48 69 " f01.txt" #00 bg=#FF x1
+textm 250 69 "1B" #49 bg=#FF x1
+textm 48 81 " f02.txt" #00 bg=#FF x1
+textm 250 81 "2B" #49 bg=#FF x1
+textm 48 93 " f03.txt" #00 bg=#FF x1
+textm 250 93 "3B" #49 bg=#FF x1
+textm 48 105 " f04.txt" #00 bg=#FF x1
+textm 250 105 "4B" #49 bg=#FF x1
+textm 48 117 " f05.txt" #00 bg=#FF x1
+textm 250 117 "5B" #49 bg=#FF x1
+textm 48 129 " f06.txt" #00 bg=#FF x1
+textm 250 129 "6B" #49 bg=#FF x1
+textm 48 141 " f07.txt" #00 bg=#FF x1
+textm 250 141 "7B" #49 bg=#FF x1
+textm 48 153 " f08.txt" #00 bg=#FF x1
+textm 250 153 "8B" #49 bg=#FF x1
+textm 48 165 " f09.txt" #00 bg=#FF x1
+textm 250 165 "9B" #49 bg=#FF x1
+textm 48 177 " f10.txt" #00 bg=#FF x1
+textm 250 177 "10B" #49 bg=#FF x1
+textm 48 189 " f11.txt" #00 bg=#FF x1
+textm 250 189 "11B" #49 bg=#FF x1
+textm 48 201 " f12.txt" #00 bg=#FF x1
+textm 250 201 "12B" #49 bg=#FF x1
 draw_line 299 218 299 219 #60
 fill_rect 300 55 9 163 #FF
 draw_line 299 55 299 217 #60
 fill_triangle 304 57 301 61 307 61 #60
 fill_triangle 304 215 301 211 307 211 #60
-fill_round_rect 301 65 7 59 3 #60
+fill_round_rect 301 65 7 61 3 #60
 present
 == the last row's menu, inside the panel
 fill_round_rect 10 15 300 206 4 #FF
@@ -196,41 +229,48 @@ textm 14 18 "File Manager" #FF bg=#C5 x1
 textm 16 31 "/home/many" #00 bg=#FF x1
 draw_line 11 41 308 41 #60
 fill_circle 303 22 3 #FF
-fill_rect 11 42 298 12 #EE
-textm 16 44 "Name" #00 bg=#EE x1
+textm 15 47 "Up" #00 bg=#FF x1
+fill_rect 12 59 29 16 #EE
+textm 15 63 "Home" #FF bg=#EE x1
+textm 15 79 "Apps" #00 bg=#FF x1
+textm 15 95 "Temp" #00 bg=#FF x1
+textm 15 111 "Root" #00 bg=#FF x1
+draw_line 42 42 42 219 #60
+fill_rect 43 42 266 12 #EE
+textm 48 44 "Name" #00 bg=#EE x1
 textm 250 44 "Size" #00 bg=#EE x1
-textm 16 57 " f17.txt" #00 bg=#FF x1
+textm 48 57 " f17.txt" #00 bg=#FF x1
 textm 250 57 "17B" #49 bg=#FF x1
-textm 16 69 " f18.txt" #00 bg=#FF x1
+textm 48 69 " f18.txt" #00 bg=#FF x1
 textm 250 69 "18B" #49 bg=#FF x1
-textm 16 81 " f19.txt" #00 bg=#FF x1
+textm 48 81 " f19.txt" #00 bg=#FF x1
 textm 250 81 "19B" #49 bg=#FF x1
-textm 16 93 " f20.txt" #00 bg=#FF x1
+textm 48 93 " f20.txt" #00 bg=#FF x1
 textm 250 93 "20B" #49 bg=#FF x1
-textm 16 105 " f21.txt" #00 bg=#FF x1
+textm 48 105 " f21.txt" #00 bg=#FF x1
 textm 250 105 "21B" #49 bg=#FF x1
-textm 16 117 " f22.txt" #00 bg=#FF x1
+textm 48 117 " f22.txt" #00 bg=#FF x1
 textm 250 117 "22B" #49 bg=#FF x1
-textm 16 129 " f23.txt" #00 bg=#FF x1
+textm 48 129 " f23.txt" #00 bg=#FF x1
 textm 250 129 "23B" #49 bg=#FF x1
-textm 16 141 " f24.txt" #00 bg=#FF x1
+textm 48 141 " f24.txt" #00 bg=#FF x1
 textm 250 141 "24B" #49 bg=#FF x1
-textm 16 153 " f25.txt" #00 bg=#FF x1
+textm 48 153 " f25.txt" #00 bg=#FF x1
 textm 250 153 "25B" #49 bg=#FF x1
-textm 16 165 " f26.txt" #00 bg=#FF x1
+textm 48 165 " f26.txt" #00 bg=#FF x1
 textm 250 165 "26B" #49 bg=#FF x1
-textm 16 177 " f27.txt" #00 bg=#FF x1
+textm 48 177 " f27.txt" #00 bg=#FF x1
 textm 250 177 "27B" #49 bg=#FF x1
-textm 16 189 " f28.txt" #00 bg=#FF x1
+textm 48 189 " f28.txt" #00 bg=#FF x1
 textm 250 189 "28B" #49 bg=#FF x1
-textm 16 201 " f29.txt" #00 bg=#FF x1
+textm 48 201 " f29.txt" #00 bg=#FF x1
 textm 250 201 "29B" #49 bg=#FF x1
 draw_line 299 218 299 219 #60
 fill_rect 300 55 9 163 #FF
 draw_line 299 55 299 217 #60
 fill_triangle 304 57 301 61 307 61 #60
 fill_triangle 304 215 301 211 307 211 #60
-fill_round_rect 301 149 7 59 3 #60
+fill_round_rect 301 147 7 61 3 #60
 present
 fill_round_rect 10 15 300 206 4 #FF
 fill_round_rect 10 15 300 14 4 #C5
@@ -248,42 +288,49 @@ textm 14 18 "File Manager" #FF bg=#C5 x1
 textm 16 31 "/home/many" #00 bg=#FF x1
 draw_line 11 41 308 41 #60
 fill_circle 303 22 3 #FF
-fill_rect 11 42 298 12 #EE
-textm 16 44 "Name" #00 bg=#EE x1
+textm 15 47 "Up" #00 bg=#FF x1
+fill_rect 12 59 29 16 #EE
+textm 15 63 "Home" #FF bg=#EE x1
+textm 15 79 "Apps" #00 bg=#FF x1
+textm 15 95 "Temp" #00 bg=#FF x1
+textm 15 111 "Root" #00 bg=#FF x1
+draw_line 42 42 42 219 #60
+fill_rect 43 42 266 12 #EE
+textm 48 44 "Name" #00 bg=#EE x1
 textm 250 44 "Size" #00 bg=#EE x1
-textm 16 57 " f17.txt" #00 bg=#FF x1
+textm 48 57 " f17.txt" #00 bg=#FF x1
 textm 250 57 "17B" #49 bg=#FF x1
-textm 16 69 " f18.txt" #00 bg=#FF x1
+textm 48 69 " f18.txt" #00 bg=#FF x1
 textm 250 69 "18B" #49 bg=#FF x1
-textm 16 81 " f19.txt" #00 bg=#FF x1
+textm 48 81 " f19.txt" #00 bg=#FF x1
 textm 250 81 "19B" #49 bg=#FF x1
-textm 16 93 " f20.txt" #00 bg=#FF x1
+textm 48 93 " f20.txt" #00 bg=#FF x1
 textm 250 93 "20B" #49 bg=#FF x1
-textm 16 105 " f21.txt" #00 bg=#FF x1
+textm 48 105 " f21.txt" #00 bg=#FF x1
 textm 250 105 "21B" #49 bg=#FF x1
-textm 16 117 " f22.txt" #00 bg=#FF x1
+textm 48 117 " f22.txt" #00 bg=#FF x1
 textm 250 117 "22B" #49 bg=#FF x1
-textm 16 129 " f23.txt" #00 bg=#FF x1
+textm 48 129 " f23.txt" #00 bg=#FF x1
 textm 250 129 "23B" #49 bg=#FF x1
-textm 16 141 " f24.txt" #00 bg=#FF x1
+textm 48 141 " f24.txt" #00 bg=#FF x1
 textm 250 141 "24B" #49 bg=#FF x1
-textm 16 153 " f25.txt" #00 bg=#FF x1
+textm 48 153 " f25.txt" #00 bg=#FF x1
 textm 250 153 "25B" #49 bg=#FF x1
-textm 16 165 " f26.txt" #00 bg=#FF x1
+textm 48 165 " f26.txt" #00 bg=#FF x1
 textm 250 165 "26B" #49 bg=#FF x1
-textm 16 177 " f27.txt" #00 bg=#FF x1
+textm 48 177 " f27.txt" #00 bg=#FF x1
 textm 250 177 "27B" #49 bg=#FF x1
-textm 16 189 " f28.txt" #00 bg=#FF x1
+textm 48 189 " f28.txt" #00 bg=#FF x1
 textm 250 189 "28B" #49 bg=#FF x1
-fill_rect 12 199 296 12 #EE
-textm 16 201 " f29.txt" #FF bg=#EE x1
+fill_rect 44 199 264 12 #EE
+textm 48 201 " f29.txt" #FF bg=#EE x1
 textm 250 201 "29B" #FF bg=#EE x1
 draw_line 299 218 299 219 #60
 fill_rect 300 55 9 163 #FF
 draw_line 299 55 299 217 #60
 fill_triangle 304 57 301 61 307 61 #60
 fill_triangle 304 215 301 211 307 211 #60
-fill_round_rect 301 149 7 59 3 #60
+fill_round_rect 301 147 7 61 3 #60
 present
 fill_round_rect 10 15 300 206 4 #FF
 fill_round_rect 10 15 300 14 4 #C5
@@ -301,35 +348,42 @@ textm 14 18 "File Manager" #FF bg=#C5 x1
 textm 16 31 "/home/many" #00 bg=#FF x1
 draw_line 11 41 308 41 #60
 fill_circle 303 22 3 #FF
-fill_rect 11 42 298 12 #EE
-textm 16 44 "Name" #00 bg=#EE x1
+textm 15 47 "Up" #00 bg=#FF x1
+fill_rect 12 59 29 16 #EE
+textm 15 63 "Home" #FF bg=#EE x1
+textm 15 79 "Apps" #00 bg=#FF x1
+textm 15 95 "Temp" #00 bg=#FF x1
+textm 15 111 "Root" #00 bg=#FF x1
+draw_line 42 42 42 219 #60
+fill_rect 43 42 266 12 #EE
+textm 48 44 "Name" #00 bg=#EE x1
 textm 250 44 "Size" #00 bg=#EE x1
-textm 16 57 " f17.txt" #00 bg=#FF x1
+textm 48 57 " f17.txt" #00 bg=#FF x1
 textm 250 57 "17B" #49 bg=#FF x1
-textm 16 69 " f18.txt" #00 bg=#FF x1
+textm 48 69 " f18.txt" #00 bg=#FF x1
 textm 250 69 "18B" #49 bg=#FF x1
-textm 16 81 " f19.txt" #00 bg=#FF x1
+textm 48 81 " f19.txt" #00 bg=#FF x1
 textm 250 81 "19B" #49 bg=#FF x1
-textm 16 93 " f20.txt" #00 bg=#FF x1
+textm 48 93 " f20.txt" #00 bg=#FF x1
 textm 250 93 "20B" #49 bg=#FF x1
-textm 16 105 " f21.txt" #00 bg=#FF x1
+textm 48 105 " f21.txt" #00 bg=#FF x1
 textm 250 105 "21B" #49 bg=#FF x1
-textm 16 117 " f22.txt" #00 bg=#FF x1
+textm 48 117 " f22.txt" #00 bg=#FF x1
 textm 250 117 "22B" #49 bg=#FF x1
-textm 16 129 " f23.txt" #00 bg=#FF x1
+textm 48 129 " f23.txt" #00 bg=#FF x1
 textm 250 129 "23B" #49 bg=#FF x1
-textm 16 141 " f24.txt" #00 bg=#FF x1
+textm 48 141 " f24.txt" #00 bg=#FF x1
 textm 250 141 "24B" #49 bg=#FF x1
-textm 16 153 " f25.txt" #00 bg=#FF x1
+textm 48 153 " f25.txt" #00 bg=#FF x1
 textm 250 153 "25B" #49 bg=#FF x1
-textm 16 165 " f26.txt" #00 bg=#FF x1
+textm 48 165 " f26.txt" #00 bg=#FF x1
 textm 250 165 "26B" #49 bg=#FF x1
-textm 16 177 " f27.txt" #00 bg=#FF x1
+textm 48 177 " f27.txt" #00 bg=#FF x1
 textm 250 177 "27B" #49 bg=#FF x1
-textm 16 189 " f28.txt" #00 bg=#FF x1
+textm 48 189 " f28.txt" #00 bg=#FF x1
 textm 250 189 "28B" #49 bg=#FF x1
-fill_rect 12 199 296 12 #EE
-textm 16 201 " f29.txt" #FF bg=#EE x1
+fill_rect 44 199 264 12 #EE
+textm 48 201 " f29.txt" #FF bg=#EE x1
 textm 250 201 "29B" #FF bg=#EE x1
 draw_line 299 218 299 219 #60
 fill_rect 110 177 90 44 #FF
@@ -344,7 +398,7 @@ fill_rect 300 55 9 163 #FF
 draw_line 299 55 299 217 #60
 fill_triangle 304 57 301 61 307 61 #60
 fill_triangle 304 215 301 211 307 211 #60
-fill_round_rect 301 149 7 59 3 #60
+fill_round_rect 301 147 7 61 3 #60
 present
 fill_rect 299 55 10 163 #01
 present

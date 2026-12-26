@@ -1,0 +1,460 @@
+# scene file_selector/fm_places_en
+# profile modern-480x480
+# window 480x480 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+present
+fill_round_rect 48 28 384 436 4 #FF
+fill_round_rect 48 28 384 14 4 #C5
+fill_rect 48 32 384 10 #C5
+draw_round_rect 48 28 384 436 4 #60
+draw_line 48 28 50 28 #01
+draw_line 48 29 48 30 #01
+draw_line 429 28 431 28 #01
+draw_line 431 29 431 30 #01
+draw_line 48 461 48 463 #01
+draw_line 49 463 50 463 #01
+draw_line 431 461 431 463 #01
+draw_line 429 463 430 463 #01
+textm 52 31 "File Manager" #FF bg=#C5 x1
+textm 54 44 "/" #00 bg=#FF x1
+draw_line 49 54 430 54 #60
+fill_circle 425 35 3 #FF
+textm 53 60 "Up" #00 bg=#FF x1
+textm 53 76 "Home" #00 bg=#FF x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+fill_rect 50 120 29 16 #EE
+textm 53 124 "Root" #FF bg=#EE x1
+draw_line 80 55 80 462 #60
+fill_rect 81 55 350 12 #EE
+textm 86 57 "Name" #00 bg=#EE x1
+textm 372 57 "Size" #00 bg=#EE x1
+textm 86 70 "[app]" #03 bg=#FF x1
+textm 86 82 "[bin]" #03 bg=#FF x1
+textm 86 94 "[boot]" #03 bg=#FF x1
+textm 86 106 "[etc]" #03 bg=#FF x1
+textm 86 118 "[home]" #03 bg=#FF x1
+textm 86 130 "[lib]" #03 bg=#FF x1
+textm 86 142 "[usr]" #03 bg=#FF x1
+textm 86 154 "[var]" #03 bg=#FF x1
+fill_rect 421 68 10 393 #FF
+present
+== key "5"
+msg 1 {cmd:"overlay_state",active:true,rect_x:48,rect_y:28,rect_w:384,rect_h:436,keyless:false,take_keys:false,opening:false}
+== click 64,144
+== click 64,64
+== key "1"
+fill_round_rect 48 28 384 436 4 #FF
+fill_round_rect 48 28 384 14 4 #C5
+fill_rect 48 32 384 10 #C5
+draw_round_rect 48 28 384 436 4 #60
+draw_line 48 28 50 28 #01
+draw_line 48 29 48 30 #01
+draw_line 429 28 431 28 #01
+draw_line 431 29 431 30 #01
+draw_line 48 461 48 463 #01
+draw_line 49 463 50 463 #01
+draw_line 431 461 431 463 #01
+draw_line 429 463 430 463 #01
+textm 52 31 "File Manager" #FF bg=#C5 x1
+textm 54 44 "/home" #00 bg=#FF x1
+draw_line 49 54 430 54 #60
+fill_circle 425 35 3 #FF
+textm 53 60 "Up" #00 bg=#FF x1
+fill_rect 50 72 29 16 #EE
+textm 53 76 "Home" #FF bg=#EE x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+textm 53 124 "Root" #00 bg=#FF x1
+draw_line 80 55 80 462 #60
+fill_rect 81 55 350 12 #EE
+textm 86 57 "Name" #00 bg=#EE x1
+textm 372 57 "Size" #00 bg=#EE x1
+textm 86 70 "[art]" #03 bg=#FF x1
+textm 86 82 "[asterism]" #03 bg=#FF x1
+textm 86 94 "[many]" #03 bg=#FF x1
+textm 86 106 "[projects]" #03 bg=#FF x1
+textm 86 118 "[zeta]" #03 bg=#FF x1
+textm 86 130 " Berry.rb" #00 bg=#FF x1
+textm 372 130 "7B" #49 bg=#FF x1
+textm 86 142 " apple.rb" #00 bg=#FF x1
+textm 372 142 "7B" #49 bg=#FF x1
+fill_rect 421 68 10 393 #FF
+present
+== click 82,74
+fill_round_rect 48 28 384 436 4 #FF
+fill_round_rect 48 28 384 14 4 #C5
+fill_rect 48 32 384 10 #C5
+draw_round_rect 48 28 384 436 4 #60
+draw_line 48 28 50 28 #01
+draw_line 48 29 48 30 #01
+draw_line 429 28 431 28 #01
+draw_line 431 29 431 30 #01
+draw_line 48 461 48 463 #01
+draw_line 49 463 50 463 #01
+draw_line 431 461 431 463 #01
+draw_line 429 463 430 463 #01
+textm 52 31 "File Manager" #FF bg=#C5 x1
+textm 54 44 "/home" #00 bg=#FF x1
+draw_line 49 54 430 54 #60
+fill_circle 425 35 3 #FF
+textm 53 60 "Up" #00 bg=#FF x1
+fill_rect 50 72 29 16 #EE
+textm 53 76 "Home" #FF bg=#EE x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+textm 53 124 "Root" #00 bg=#FF x1
+draw_line 80 55 80 462 #60
+fill_rect 81 55 350 12 #EE
+textm 86 57 "Name" #00 bg=#EE x1
+textm 372 57 "Size" #00 bg=#EE x1
+fill_rect 82 68 348 12 #EE
+textm 86 70 "[art]" #FF bg=#EE x1
+textm 86 82 "[asterism]" #03 bg=#FF x1
+textm 86 94 "[many]" #03 bg=#FF x1
+textm 86 106 "[projects]" #03 bg=#FF x1
+textm 86 118 "[zeta]" #03 bg=#FF x1
+textm 86 130 " Berry.rb" #00 bg=#FF x1
+textm 372 130 "7B" #49 bg=#FF x1
+textm 86 142 " apple.rb" #00 bg=#FF x1
+textm 372 142 "7B" #49 bg=#FF x1
+fill_rect 421 68 10 393 #FF
+present
+fill_round_rect 48 28 384 436 4 #FF
+fill_round_rect 48 28 384 14 4 #C5
+fill_rect 48 32 384 10 #C5
+draw_round_rect 48 28 384 436 4 #60
+draw_line 48 28 50 28 #01
+draw_line 48 29 48 30 #01
+draw_line 429 28 431 28 #01
+draw_line 431 29 431 30 #01
+draw_line 48 461 48 463 #01
+draw_line 49 463 50 463 #01
+draw_line 431 461 431 463 #01
+draw_line 429 463 430 463 #01
+textm 52 31 "File Manager" #FF bg=#C5 x1
+textm 54 44 "/home" #00 bg=#FF x1
+draw_line 49 54 430 54 #60
+fill_circle 425 35 3 #FF
+textm 53 60 "Up" #00 bg=#FF x1
+fill_rect 50 72 29 16 #EE
+textm 53 76 "Home" #FF bg=#EE x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+textm 53 124 "Root" #00 bg=#FF x1
+draw_line 80 55 80 462 #60
+fill_rect 81 55 350 12 #EE
+textm 86 57 "Name" #00 bg=#EE x1
+textm 372 57 "Size" #00 bg=#EE x1
+fill_rect 82 68 348 12 #EE
+textm 86 70 "[art]" #FF bg=#EE x1
+textm 86 82 "[asterism]" #03 bg=#FF x1
+textm 86 94 "[many]" #03 bg=#FF x1
+textm 86 106 "[projects]" #03 bg=#FF x1
+textm 86 118 "[zeta]" #03 bg=#FF x1
+textm 86 130 " Berry.rb" #00 bg=#FF x1
+textm 372 130 "7B" #49 bg=#FF x1
+textm 86 142 " apple.rb" #00 bg=#FF x1
+textm 372 142 "7B" #49 bg=#FF x1
+fill_rect 421 68 10 393 #FF
+present
+== key enter
+fill_round_rect 48 28 384 436 4 #FF
+fill_round_rect 48 28 384 14 4 #C5
+fill_rect 48 32 384 10 #C5
+draw_round_rect 48 28 384 436 4 #60
+draw_line 48 28 50 28 #01
+draw_line 48 29 48 30 #01
+draw_line 429 28 431 28 #01
+draw_line 431 29 431 30 #01
+draw_line 48 461 48 463 #01
+draw_line 49 463 50 463 #01
+draw_line 431 461 431 463 #01
+draw_line 429 463 430 463 #01
+textm 52 31 "File Manager" #FF bg=#C5 x1
+textm 54 44 "/home/art" #00 bg=#FF x1
+draw_line 49 54 430 54 #60
+fill_circle 425 35 3 #FF
+textm 53 60 "Up" #00 bg=#FF x1
+fill_rect 50 72 29 16 #EE
+textm 53 76 "Home" #FF bg=#EE x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+textm 53 124 "Root" #00 bg=#FF x1
+draw_line 80 55 80 462 #60
+fill_rect 81 55 350 12 #EE
+textm 86 57 "Name" #00 bg=#EE x1
+textm 372 57 "Size" #00 bg=#EE x1
+textm 86 70 "[icons]" #03 bg=#FF x1
+textm 86 82 " a_very_long_name_for_...ne_either.sprite.png" #00 bg=#FF x1
+textm 372 82 "68KB" #49 bg=#FF x1
+textm 86 94 " hero.png" #00 bg=#FF x1
+textm 372 94 "1KB" #49 bg=#FF x1
+textm 86 106 " notes.txt" #00 bg=#FF x1
+textm 372 106 "5B" #49 bg=#FF x1
+textm 86 118 " tiles.BMP" #00 bg=#FF x1
+textm 372 118 "20B" #49 bg=#FF x1
+textm 86 130 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 372 130 "1B" #49 bg=#FF x1
+fill_rect 421 68 10 393 #FF
+present
+== click 64,96 button 3
+== click 82,98 button 3
+fill_round_rect 48 28 384 436 4 #FF
+fill_round_rect 48 28 384 14 4 #C5
+fill_rect 48 32 384 10 #C5
+draw_round_rect 48 28 384 436 4 #60
+draw_line 48 28 50 28 #01
+draw_line 48 29 48 30 #01
+draw_line 429 28 431 28 #01
+draw_line 431 29 431 30 #01
+draw_line 48 461 48 463 #01
+draw_line 49 463 50 463 #01
+draw_line 431 461 431 463 #01
+draw_line 429 463 430 463 #01
+textm 52 31 "File Manager" #FF bg=#C5 x1
+textm 54 44 "/home/art" #00 bg=#FF x1
+draw_line 49 54 430 54 #60
+fill_circle 425 35 3 #FF
+textm 53 60 "Up" #00 bg=#FF x1
+fill_rect 50 72 29 16 #EE
+textm 53 76 "Home" #FF bg=#EE x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+textm 53 124 "Root" #00 bg=#FF x1
+draw_line 80 55 80 462 #60
+fill_rect 81 55 350 12 #EE
+textm 86 57 "Name" #00 bg=#EE x1
+textm 372 57 "Size" #00 bg=#EE x1
+textm 86 70 "[icons]" #03 bg=#FF x1
+textm 86 82 " a_very_long_name_for_...ne_either.sprite.png" #00 bg=#FF x1
+textm 372 82 "68KB" #49 bg=#FF x1
+fill_rect 82 92 348 12 #EE
+textm 86 94 " hero.png" #FF bg=#EE x1
+textm 372 94 "1KB" #FF bg=#EE x1
+textm 86 106 " notes.txt" #00 bg=#FF x1
+textm 372 106 "5B" #49 bg=#FF x1
+textm 86 118 " tiles.BMP" #00 bg=#FF x1
+textm 372 118 "20B" #49 bg=#FF x1
+textm 86 130 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 372 130 "1B" #49 bg=#FF x1
+fill_rect 421 68 10 393 #FF
+present
+fill_round_rect 48 28 384 436 4 #FF
+fill_round_rect 48 28 384 14 4 #C5
+fill_rect 48 32 384 10 #C5
+draw_round_rect 48 28 384 436 4 #60
+draw_line 48 28 50 28 #01
+draw_line 48 29 48 30 #01
+draw_line 429 28 431 28 #01
+draw_line 431 29 431 30 #01
+draw_line 48 461 48 463 #01
+draw_line 49 463 50 463 #01
+draw_line 431 461 431 463 #01
+draw_line 429 463 430 463 #01
+textm 52 31 "File Manager" #FF bg=#C5 x1
+textm 54 44 "/home/art" #00 bg=#FF x1
+draw_line 49 54 430 54 #60
+fill_circle 425 35 3 #FF
+textm 53 60 "Up" #00 bg=#FF x1
+fill_rect 50 72 29 16 #EE
+textm 53 76 "Home" #FF bg=#EE x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+textm 53 124 "Root" #00 bg=#FF x1
+draw_line 80 55 80 462 #60
+fill_rect 81 55 350 12 #EE
+textm 86 57 "Name" #00 bg=#EE x1
+textm 372 57 "Size" #00 bg=#EE x1
+textm 86 70 "[icons]" #03 bg=#FF x1
+textm 86 82 " a_very_long_name_for_...ne_either.sprite.png" #00 bg=#FF x1
+textm 372 82 "68KB" #49 bg=#FF x1
+fill_rect 82 92 348 12 #EE
+textm 86 94 " hero.png" #FF bg=#EE x1
+textm 372 94 "1KB" #FF bg=#EE x1
+textm 86 106 " notes.txt" #00 bg=#FF x1
+textm 372 106 "5B" #49 bg=#FF x1
+textm 86 118 " tiles.BMP" #00 bg=#FF x1
+textm 372 118 "20B" #49 bg=#FF x1
+textm 86 130 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 372 130 "1B" #49 bg=#FF x1
+fill_rect 82 98 154 58 #FF
+draw_rect 82 98 154 58 #60
+textm 88 102 "Edit" #00 bg=#FF x1
+text 226 102 "E" #49 bg=#FF defaultx1
+textm 88 116 "Copy" #00 bg=#FF x1
+text 226 116 "C" #49 bg=#FF defaultx1
+textm 88 130 "Delete" #00 bg=#FF x1
+text 214 130 "Del" #49 bg=#FF defaultx1
+textm 88 144 "Open in Sprite Editor" #00 bg=#FF x1
+text 226 144 "S" #49 bg=#FF defaultx1
+fill_rect 421 68 10 393 #FF
+present
+== click 64,96 button 3
+fill_round_rect 48 28 384 436 4 #FF
+fill_round_rect 48 28 384 14 4 #C5
+fill_rect 48 32 384 10 #C5
+draw_round_rect 48 28 384 436 4 #60
+draw_line 48 28 50 28 #01
+draw_line 48 29 48 30 #01
+draw_line 429 28 431 28 #01
+draw_line 431 29 431 30 #01
+draw_line 48 461 48 463 #01
+draw_line 49 463 50 463 #01
+draw_line 431 461 431 463 #01
+draw_line 429 463 430 463 #01
+textm 52 31 "File Manager" #FF bg=#C5 x1
+textm 54 44 "/home/art" #00 bg=#FF x1
+draw_line 49 54 430 54 #60
+fill_circle 425 35 3 #FF
+textm 53 60 "Up" #00 bg=#FF x1
+fill_rect 50 72 29 16 #EE
+textm 53 76 "Home" #FF bg=#EE x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+textm 53 124 "Root" #00 bg=#FF x1
+draw_line 80 55 80 462 #60
+fill_rect 81 55 350 12 #EE
+textm 86 57 "Name" #00 bg=#EE x1
+textm 372 57 "Size" #00 bg=#EE x1
+textm 86 70 "[icons]" #03 bg=#FF x1
+textm 86 82 " a_very_long_name_for_...ne_either.sprite.png" #00 bg=#FF x1
+textm 372 82 "68KB" #49 bg=#FF x1
+fill_rect 82 92 348 12 #EE
+textm 86 94 " hero.png" #FF bg=#EE x1
+textm 372 94 "1KB" #FF bg=#EE x1
+textm 86 106 " notes.txt" #00 bg=#FF x1
+textm 372 106 "5B" #49 bg=#FF x1
+textm 86 118 " tiles.BMP" #00 bg=#FF x1
+textm 372 118 "20B" #49 bg=#FF x1
+textm 86 130 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 372 130 "1B" #49 bg=#FF x1
+fill_rect 421 68 10 393 #FF
+present
+== key "c"
+fill_round_rect 48 28 384 436 4 #FF
+fill_round_rect 48 28 384 14 4 #C5
+fill_rect 48 32 384 10 #C5
+draw_round_rect 48 28 384 436 4 #60
+draw_line 48 28 50 28 #01
+draw_line 48 29 48 30 #01
+draw_line 429 28 431 28 #01
+draw_line 431 29 431 30 #01
+draw_line 48 461 48 463 #01
+draw_line 49 463 50 463 #01
+draw_line 431 461 431 463 #01
+draw_line 429 463 430 463 #01
+textm 52 31 "File Manager" #FF bg=#C5 x1
+textm 54 44 "/home/art" #00 bg=#FF x1
+draw_line 49 54 430 54 #60
+fill_circle 425 35 3 #FF
+textm 53 60 "Up" #00 bg=#FF x1
+fill_rect 50 72 29 16 #EE
+textm 53 76 "Home" #FF bg=#EE x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+textm 53 124 "Root" #00 bg=#FF x1
+draw_line 80 55 80 462 #60
+fill_rect 81 55 350 12 #EE
+textm 86 57 "Name" #00 bg=#EE x1
+textm 372 57 "Size" #00 bg=#EE x1
+textm 120 57 "[Copy]" #03 bg=#EE x1
+textm 86 70 "[icons]" #03 bg=#FF x1
+textm 86 82 " a_very_long_name_for_...ne_either.sprite.png" #00 bg=#FF x1
+textm 372 82 "68KB" #49 bg=#FF x1
+fill_rect 82 92 348 12 #EE
+textm 86 94 " hero.png" #FF bg=#EE x1
+textm 372 94 "1KB" #FF bg=#EE x1
+textm 86 106 " notes.txt" #00 bg=#FF x1
+textm 372 106 "5B" #49 bg=#FF x1
+textm 86 118 " tiles.BMP" #00 bg=#FF x1
+textm 372 118 "20B" #49 bg=#FF x1
+textm 86 130 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 372 130 "1B" #49 bg=#FF x1
+fill_rect 421 68 10 393 #FF
+present
+== click 64,64
+fill_round_rect 48 28 384 436 4 #FF
+fill_round_rect 48 28 384 14 4 #C5
+fill_rect 48 32 384 10 #C5
+draw_round_rect 48 28 384 436 4 #60
+draw_line 48 28 50 28 #01
+draw_line 48 29 48 30 #01
+draw_line 429 28 431 28 #01
+draw_line 431 29 431 30 #01
+draw_line 48 461 48 463 #01
+draw_line 49 463 50 463 #01
+draw_line 431 461 431 463 #01
+draw_line 429 463 430 463 #01
+textm 52 31 "File Manager" #FF bg=#C5 x1
+textm 54 44 "/home/art" #00 bg=#FF x1
+draw_line 49 54 430 54 #60
+fill_circle 425 35 3 #FF
+textm 53 60 "Up" #00 bg=#FF x1
+fill_rect 50 72 29 16 #EE
+textm 53 76 "Home" #FF bg=#EE x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+textm 53 124 "Root" #00 bg=#FF x1
+draw_line 80 55 80 462 #60
+fill_rect 81 55 350 12 #EE
+textm 86 57 "Name" #00 bg=#EE x1
+textm 372 57 "Size" #00 bg=#EE x1
+textm 120 57 "[Copy]" #03 bg=#EE x1
+textm 86 70 "[icons]" #03 bg=#FF x1
+textm 86 82 " a_very_long_name_for_...ne_either.sprite.png" #00 bg=#FF x1
+textm 372 82 "68KB" #49 bg=#FF x1
+fill_rect 82 92 348 12 #EE
+textm 86 94 " hero.png" #FF bg=#EE x1
+textm 372 94 "1KB" #FF bg=#EE x1
+textm 86 106 " notes.txt" #00 bg=#FF x1
+textm 372 106 "5B" #49 bg=#FF x1
+textm 86 118 " tiles.BMP" #00 bg=#FF x1
+textm 372 118 "20B" #49 bg=#FF x1
+textm 86 130 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 372 130 "1B" #49 bg=#FF x1
+fill_rect 421 68 10 393 #FF
+present
+fill_round_rect 48 28 384 436 4 #FF
+fill_round_rect 48 28 384 14 4 #C5
+fill_rect 48 32 384 10 #C5
+draw_round_rect 48 28 384 436 4 #60
+draw_line 48 28 50 28 #01
+draw_line 48 29 48 30 #01
+draw_line 429 28 431 28 #01
+draw_line 431 29 431 30 #01
+draw_line 48 461 48 463 #01
+draw_line 49 463 50 463 #01
+draw_line 431 461 431 463 #01
+draw_line 429 463 430 463 #01
+textm 52 31 "File Manager" #FF bg=#C5 x1
+textm 54 44 "/home" #00 bg=#FF x1
+draw_line 49 54 430 54 #60
+fill_circle 425 35 3 #FF
+textm 53 60 "Up" #00 bg=#FF x1
+fill_rect 50 72 29 16 #EE
+textm 53 76 "Home" #FF bg=#EE x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+textm 53 124 "Root" #00 bg=#FF x1
+draw_line 80 55 80 462 #60
+fill_rect 81 55 350 12 #EE
+textm 86 57 "Name" #00 bg=#EE x1
+textm 372 57 "Size" #00 bg=#EE x1
+textm 120 57 "[Copy]" #03 bg=#EE x1
+textm 86 70 "[art]" #03 bg=#FF x1
+textm 86 82 "[asterism]" #03 bg=#FF x1
+textm 86 94 "[many]" #03 bg=#FF x1
+textm 86 106 "[projects]" #03 bg=#FF x1
+textm 86 118 "[zeta]" #03 bg=#FF x1
+textm 86 130 " Berry.rb" #00 bg=#FF x1
+textm 372 130 "7B" #49 bg=#FF x1
+textm 86 142 " apple.rb" #00 bg=#FF x1
+textm 372 142 "7B" #49 bg=#FF x1
+fill_rect 421 68 10 393 #FF
+present
+== key esc
+fill_rect 421 68 10 393 #01
+present
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}

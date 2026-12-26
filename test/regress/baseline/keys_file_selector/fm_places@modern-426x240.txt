@@ -1,0 +1,298 @@
+# scene keys_file_selector/fm_places
+# profile modern-426x240
+# window 320x170 lang en
+== start
+sprite_clip 1 11 318 158
+composite_regions [0,0,0,0,4,4,1,316,0,316,0,4,4,1,0,166,0,166,4,4,1,316,166,316,166,4,4,1,4,0,4,0,312,4,0,4,166,4,166,312,4,0,0,4,0,4,320,162,0]
+composite_regions [0,0,0,0,320,170,0]
+clear #01
+fill_rect 1 11 320 10 #C5
+textm 3 12 "Family mruby" #FF bg=#C5 x1
+draw_wallclock 236 12 255 197
+fill_rect 222 11 10 10 #FF
+textm 223 12 "A" #C5 bg=#FF x1
+fill_rect 1 21 320 160 #FF
+textm 5 23 "Apps" #60 bg=#FF x1
+draw_line 3 33 318 33 #60
+fill_rect 3 35 316 12 #EE
+textm 9 37 "Editor" #FF bg=#EE x1
+textm 9 49 "Shell" #00 bg=#FF x1
+textm 9 61 "File Manager" #00 bg=#FF x1
+textm 9 73 "Exit" #00 bg=#FF x1
+present
+msg 1 {cmd:"desktop_keys",x:0,y:10,w:320,h:160}
+composite_regions [0,0,0,0,320,170,0]
+clear #01
+fill_rect 1 11 320 10 #C5
+textm 3 12 "File Manager" #FF bg=#C5 x1
+draw_wallclock 236 12 255 197
+fill_rect 222 11 10 10 #FF
+textm 223 12 "A" #C5 bg=#FF x1
+fill_rect 1 21 320 160 #FF
+draw_rect 1 21 320 160 #60
+fill_rect 2 22 318 13 #C5
+textm 5 24 "File Manager" #FF bg=#C5 x1
+textm 7 37 "/" #00 bg=#FF x1
+draw_line 2 47 319 47 #60
+fill_circle 314 28 3 #FF
+textm 6 53 "Up" #00 bg=#FF x1
+textm 6 69 "Home" #00 bg=#FF x1
+textm 6 85 "Apps" #00 bg=#FF x1
+textm 6 101 "Temp" #00 bg=#FF x1
+fill_rect 3 113 29 16 #EE
+textm 6 117 "Root" #FF bg=#EE x1
+draw_line 33 48 33 179 #60
+fill_rect 34 48 286 12 #EE
+textm 39 50 "Name" #00 bg=#EE x1
+textm 261 50 "Size" #00 bg=#EE x1
+textm 39 63 "[app]" #03 bg=#FF x1
+textm 39 75 "[bin]" #03 bg=#FF x1
+textm 39 87 "[boot]" #03 bg=#FF x1
+textm 39 99 "[etc]" #03 bg=#FF x1
+textm 39 111 "[home]" #03 bg=#FF x1
+textm 39 123 "[lib]" #03 bg=#FF x1
+textm 39 135 "[usr]" #03 bg=#FF x1
+textm 39 147 "[var]" #03 bg=#FF x1
+fill_rect 310 61 10 118 #FF
+present
+== key "3"
+clear #01
+fill_rect 1 11 320 10 #C5
+textm 3 12 "File Manager" #FF bg=#C5 x1
+draw_wallclock 236 12 255 197
+fill_rect 222 11 10 10 #FF
+textm 223 12 "A" #C5 bg=#FF x1
+fill_rect 1 21 320 160 #FF
+draw_rect 1 21 320 160 #60
+fill_rect 2 22 318 13 #C5
+textm 5 24 "File Manager" #FF bg=#C5 x1
+textm 7 37 "/tmp" #00 bg=#FF x1
+draw_line 2 47 319 47 #60
+fill_circle 314 28 3 #FF
+textm 6 53 "Up" #00 bg=#FF x1
+textm 6 69 "Home" #00 bg=#FF x1
+textm 6 85 "Apps" #00 bg=#FF x1
+fill_rect 3 97 29 16 #EE
+textm 6 101 "Temp" #FF bg=#EE x1
+textm 6 117 "Root" #00 bg=#FF x1
+draw_line 33 48 33 179 #60
+fill_rect 34 48 286 12 #EE
+textm 39 50 "Name" #00 bg=#EE x1
+textm 261 50 "Size" #00 bg=#EE x1
+textm 39 63 "[.X11-unix]" #03 bg=#FF x1
+textm 39 75 "[.vscode-cpptools-1000]" #03 bg=#FF x1
+textm 39 87 "[amz_fetch]" #03 bg=#FF x1
+textm 39 99 "[cc-daemon-1000]" #03 bg=#FF x1
+textm 39 111 "[claude-1000]" #03 bg=#FF x1
+textm 39 123 "[claude-host-1000]" #03 bg=#FF x1
+textm 39 135 "[claude_lazy]" #03 bg=#FF x1
+textm 39 147 "[e10]" #03 bg=#FF x1
+textm 39 159 "[e14]" #03 bg=#FF x1
+fill_rect 311 61 9 118 #FF
+draw_line 310 61 310 178 #60
+fill_triangle 315 63 312 67 318 67 #60
+fill_triangle 315 176 312 172 318 172 #60
+fill_round_rect 312 71 7 6 3 #60
+present
+== key "1"
+clear #01
+fill_rect 1 11 320 10 #C5
+textm 3 12 "File Manager" #FF bg=#C5 x1
+draw_wallclock 236 12 255 197
+fill_rect 222 11 10 10 #FF
+textm 223 12 "A" #C5 bg=#FF x1
+fill_rect 1 21 320 160 #FF
+draw_rect 1 21 320 160 #60
+fill_rect 2 22 318 13 #C5
+textm 5 24 "File Manager" #FF bg=#C5 x1
+textm 7 37 "/home" #00 bg=#FF x1
+draw_line 2 47 319 47 #60
+fill_circle 314 28 3 #FF
+textm 6 53 "Up" #00 bg=#FF x1
+fill_rect 3 65 29 16 #EE
+textm 6 69 "Home" #FF bg=#EE x1
+textm 6 85 "Apps" #00 bg=#FF x1
+textm 6 101 "Temp" #00 bg=#FF x1
+textm 6 117 "Root" #00 bg=#FF x1
+draw_line 33 48 33 179 #60
+fill_rect 34 48 286 12 #EE
+textm 39 50 "Name" #00 bg=#EE x1
+textm 261 50 "Size" #00 bg=#EE x1
+textm 39 63 "[art]" #03 bg=#FF x1
+textm 39 75 "[asterism]" #03 bg=#FF x1
+textm 39 87 "[many]" #03 bg=#FF x1
+textm 39 99 "[projects]" #03 bg=#FF x1
+textm 39 111 "[zeta]" #03 bg=#FF x1
+textm 39 123 " Berry.rb" #00 bg=#FF x1
+textm 261 123 "7B" #49 bg=#FF x1
+textm 39 135 " apple.rb" #00 bg=#FF x1
+textm 261 135 "7B" #49 bg=#FF x1
+fill_rect 310 61 10 118 #FF
+present
+== key down
+clear #01
+fill_rect 1 11 320 10 #C5
+textm 3 12 "File Manager" #FF bg=#C5 x1
+draw_wallclock 236 12 255 197
+fill_rect 222 11 10 10 #FF
+textm 223 12 "A" #C5 bg=#FF x1
+fill_rect 1 21 320 160 #FF
+draw_rect 1 21 320 160 #60
+fill_rect 2 22 318 13 #C5
+textm 5 24 "File Manager" #FF bg=#C5 x1
+textm 7 37 "/home" #00 bg=#FF x1
+draw_line 2 47 319 47 #60
+fill_circle 314 28 3 #FF
+textm 6 53 "Up" #00 bg=#FF x1
+fill_rect 3 65 29 16 #EE
+textm 6 69 "Home" #FF bg=#EE x1
+textm 6 85 "Apps" #00 bg=#FF x1
+textm 6 101 "Temp" #00 bg=#FF x1
+textm 6 117 "Root" #00 bg=#FF x1
+draw_line 33 48 33 179 #60
+fill_rect 34 48 286 12 #EE
+textm 39 50 "Name" #00 bg=#EE x1
+textm 261 50 "Size" #00 bg=#EE x1
+fill_rect 35 61 284 12 #EE
+textm 39 63 "[art]" #FF bg=#EE x1
+textm 39 75 "[asterism]" #03 bg=#FF x1
+textm 39 87 "[many]" #03 bg=#FF x1
+textm 39 99 "[projects]" #03 bg=#FF x1
+textm 39 111 "[zeta]" #03 bg=#FF x1
+textm 39 123 " Berry.rb" #00 bg=#FF x1
+textm 261 123 "7B" #49 bg=#FF x1
+textm 39 135 " apple.rb" #00 bg=#FF x1
+textm 261 135 "7B" #49 bg=#FF x1
+fill_rect 310 61 10 118 #FF
+present
+== key delete
+clear #01
+fill_rect 1 11 320 10 #C5
+textm 3 12 "File Manager" #FF bg=#C5 x1
+draw_wallclock 236 12 255 197
+fill_rect 222 11 10 10 #FF
+textm 223 12 "A" #C5 bg=#FF x1
+fill_rect 1 21 320 128 #FF
+draw_rect 1 21 320 128 #60
+fill_rect 2 22 318 13 #C5
+textm 5 24 "File Manager" #FF bg=#C5 x1
+textm 7 37 "/home" #00 bg=#FF x1
+draw_line 2 47 319 47 #60
+fill_circle 314 28 3 #FF
+textm 6 53 "Up" #00 bg=#FF x1
+fill_rect 3 65 29 16 #EE
+textm 6 69 "Home" #FF bg=#EE x1
+textm 6 85 "Apps" #00 bg=#FF x1
+textm 6 101 "Temp" #00 bg=#FF x1
+textm 6 117 "Root" #00 bg=#FF x1
+draw_line 33 48 33 147 #60
+fill_rect 34 48 286 12 #EE
+textm 39 50 "Name" #00 bg=#EE x1
+textm 261 50 "Size" #00 bg=#EE x1
+fill_rect 35 61 284 12 #EE
+textm 39 63 "[art]" #FF bg=#EE x1
+textm 39 75 "[asterism]" #03 bg=#FF x1
+textm 39 87 "[many]" #03 bg=#FF x1
+textm 39 99 "[projects]" #03 bg=#FF x1
+textm 39 111 "[zeta]" #03 bg=#FF x1
+textm 39 123 " Berry.rb" #00 bg=#FF x1
+textm 261 123 "7B" #49 bg=#FF x1
+textm 39 135 " apple.rb" #00 bg=#FF x1
+textm 261 135 "7B" #49 bg=#FF x1
+fill_rect 1 149 320 32 #FF
+fill_rect 9 151 304 26 #FF
+draw_rect 9 151 304 26 #60
+textm 15 154 "Delete art?" #00 bg=#FF x1
+textm 15 165 "Enter:yes  Esc:no" #60 bg=#FF x1
+fill_rect 310 61 10 86 #FF
+present
+== key esc
+clear #01
+fill_rect 1 11 320 10 #C5
+textm 3 12 "File Manager" #FF bg=#C5 x1
+draw_wallclock 236 12 255 197
+fill_rect 222 11 10 10 #FF
+textm 223 12 "A" #C5 bg=#FF x1
+fill_rect 1 21 320 160 #FF
+draw_rect 1 21 320 160 #60
+fill_rect 2 22 318 13 #C5
+textm 5 24 "File Manager" #FF bg=#C5 x1
+textm 7 37 "/home" #00 bg=#FF x1
+draw_line 2 47 319 47 #60
+fill_circle 314 28 3 #FF
+textm 6 53 "Up" #00 bg=#FF x1
+fill_rect 3 65 29 16 #EE
+textm 6 69 "Home" #FF bg=#EE x1
+textm 6 85 "Apps" #00 bg=#FF x1
+textm 6 101 "Temp" #00 bg=#FF x1
+textm 6 117 "Root" #00 bg=#FF x1
+draw_line 33 48 33 179 #60
+fill_rect 34 48 286 12 #EE
+textm 39 50 "Name" #00 bg=#EE x1
+textm 261 50 "Size" #00 bg=#EE x1
+fill_rect 35 61 284 12 #EE
+textm 39 63 "[art]" #FF bg=#EE x1
+textm 39 75 "[asterism]" #03 bg=#FF x1
+textm 39 87 "[many]" #03 bg=#FF x1
+textm 39 99 "[projects]" #03 bg=#FF x1
+textm 39 111 "[zeta]" #03 bg=#FF x1
+textm 39 123 " Berry.rb" #00 bg=#FF x1
+textm 261 123 "7B" #49 bg=#FF x1
+textm 39 135 " apple.rb" #00 bg=#FF x1
+textm 261 135 "7B" #49 bg=#FF x1
+fill_rect 310 61 10 118 #FF
+present
+== key left
+clear #01
+fill_rect 1 11 320 10 #C5
+textm 3 12 "File Manager" #FF bg=#C5 x1
+draw_wallclock 236 12 255 197
+fill_rect 222 11 10 10 #FF
+textm 223 12 "A" #C5 bg=#FF x1
+fill_rect 1 21 320 160 #FF
+draw_rect 1 21 320 160 #60
+fill_rect 2 22 318 13 #C5
+textm 5 24 "File Manager" #FF bg=#C5 x1
+textm 7 37 "/" #00 bg=#FF x1
+draw_line 2 47 319 47 #60
+fill_circle 314 28 3 #FF
+textm 6 53 "Up" #00 bg=#FF x1
+textm 6 69 "Home" #00 bg=#FF x1
+textm 6 85 "Apps" #00 bg=#FF x1
+textm 6 101 "Temp" #00 bg=#FF x1
+fill_rect 3 113 29 16 #EE
+textm 6 117 "Root" #FF bg=#EE x1
+draw_line 33 48 33 179 #60
+fill_rect 34 48 286 12 #EE
+textm 39 50 "Name" #00 bg=#EE x1
+textm 261 50 "Size" #00 bg=#EE x1
+textm 39 63 "[app]" #03 bg=#FF x1
+textm 39 75 "[bin]" #03 bg=#FF x1
+textm 39 87 "[boot]" #03 bg=#FF x1
+textm 39 99 "[etc]" #03 bg=#FF x1
+textm 39 111 "[home]" #03 bg=#FF x1
+textm 39 123 "[lib]" #03 bg=#FF x1
+textm 39 135 "[usr]" #03 bg=#FF x1
+textm 39 147 "[var]" #03 bg=#FF x1
+fill_rect 310 61 10 118 #FF
+present
+== key esc
+fill_rect 310 61 10 118 #01
+present
+composite_regions [0,0,0,0,320,170,0]
+clear #01
+fill_rect 1 11 320 10 #C5
+textm 3 12 "Family mruby" #FF bg=#C5 x1
+draw_wallclock 236 12 255 197
+fill_rect 222 11 10 10 #FF
+textm 223 12 "A" #C5 bg=#FF x1
+fill_rect 1 21 320 160 #FF
+textm 5 23 "Apps" #60 bg=#FF x1
+draw_line 3 33 318 33 #60
+fill_rect 3 35 316 12 #EE
+textm 9 37 "Editor" #FF bg=#EE x1
+textm 9 49 "Shell" #00 bg=#FF x1
+textm 9 61 "File Manager" #00 bg=#FF x1
+textm 9 73 "Exit" #00 bg=#FF x1
+present
+# unstubbed: FmrbSystem.linux_apps

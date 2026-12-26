@@ -1,0 +1,313 @@
+# scene file_selector/both_open
+# profile retro-320x240
+# window 318x224 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+present
+fill_round_rect 10 15 300 206 4 #FF
+fill_round_rect 10 15 300 14 4 #C5
+fill_rect 10 19 300 10 #C5
+draw_round_rect 10 15 300 206 4 #60
+draw_line 10 15 12 15 #01
+draw_line 10 16 10 17 #01
+draw_line 307 15 309 15 #01
+draw_line 309 16 309 17 #01
+draw_line 10 218 10 220 #01
+draw_line 11 220 12 220 #01
+draw_line 309 218 309 220 #01
+draw_line 307 220 308 220 #01
+textm 14 18 "File Manager" #FF bg=#C5 x1
+textm 16 31 "/" #00 bg=#FF x1
+draw_line 11 41 308 41 #60
+fill_circle 303 22 3 #FF
+textm 15 47 "Up" #00 bg=#FF x1
+textm 15 63 "Home" #00 bg=#FF x1
+textm 15 79 "Apps" #00 bg=#FF x1
+textm 15 95 "Temp" #00 bg=#FF x1
+fill_rect 12 107 29 16 #EE
+textm 15 111 "Root" #FF bg=#EE x1
+draw_line 42 42 42 219 #60
+fill_rect 43 42 266 12 #EE
+textm 48 44 "Name" #00 bg=#EE x1
+textm 250 44 "Size" #00 bg=#EE x1
+textm 48 57 "[app]" #03 bg=#FF x1
+textm 48 69 "[bin]" #03 bg=#FF x1
+textm 48 81 "[boot]" #03 bg=#FF x1
+textm 48 93 "[etc]" #03 bg=#FF x1
+textm 48 105 "[home]" #03 bg=#FF x1
+textm 48 117 "[lib]" #03 bg=#FF x1
+textm 48 129 "[usr]" #03 bg=#FF x1
+textm 48 141 "[var]" #03 bg=#FF x1
+fill_rect 299 55 10 163 #FF
+present
+== key "1"
+fill_round_rect 10 15 300 206 4 #FF
+fill_round_rect 10 15 300 14 4 #C5
+fill_rect 10 19 300 10 #C5
+draw_round_rect 10 15 300 206 4 #60
+draw_line 10 15 12 15 #01
+draw_line 10 16 10 17 #01
+draw_line 307 15 309 15 #01
+draw_line 309 16 309 17 #01
+draw_line 10 218 10 220 #01
+draw_line 11 220 12 220 #01
+draw_line 309 218 309 220 #01
+draw_line 307 220 308 220 #01
+textm 14 18 "File Manager" #FF bg=#C5 x1
+textm 16 31 "/home" #00 bg=#FF x1
+draw_line 11 41 308 41 #60
+fill_circle 303 22 3 #FF
+textm 15 47 "Up" #00 bg=#FF x1
+fill_rect 12 59 29 16 #EE
+textm 15 63 "Home" #FF bg=#EE x1
+textm 15 79 "Apps" #00 bg=#FF x1
+textm 15 95 "Temp" #00 bg=#FF x1
+textm 15 111 "Root" #00 bg=#FF x1
+draw_line 42 42 42 219 #60
+fill_rect 43 42 266 12 #EE
+textm 48 44 "Name" #00 bg=#EE x1
+textm 250 44 "Size" #00 bg=#EE x1
+textm 48 57 "[art]" #03 bg=#FF x1
+textm 48 69 "[asterism]" #03 bg=#FF x1
+textm 48 81 "[many]" #03 bg=#FF x1
+textm 48 93 "[projects]" #03 bg=#FF x1
+textm 48 105 "[zeta]" #03 bg=#FF x1
+textm 48 117 " Berry.rb" #00 bg=#FF x1
+textm 250 117 "7B" #49 bg=#FF x1
+textm 48 129 " apple.rb" #00 bg=#FF x1
+textm 250 129 "7B" #49 bg=#FF x1
+fill_rect 299 55 10 163 #FF
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:10,rect_y:15,rect_w:300,rect_h:206,keyless:false,take_keys:false,opening:false}
+== control file_select
+fill_round_rect 10 15 300 206 4 #FF
+fill_round_rect 10 15 300 14 4 #C5
+fill_rect 10 19 300 10 #C5
+draw_round_rect 10 15 300 206 4 #60
+draw_line 10 15 12 15 #01
+draw_line 10 16 10 17 #01
+draw_line 307 15 309 15 #01
+draw_line 309 16 309 17 #01
+draw_line 10 218 10 220 #01
+draw_line 11 220 12 220 #01
+draw_line 309 218 309 220 #01
+draw_line 307 220 308 220 #01
+textm 14 18 "File Manager" #FF bg=#C5 x1
+textm 16 31 "/home" #00 bg=#FF x1
+draw_line 11 41 308 41 #60
+fill_circle 303 22 3 #FF
+textm 15 47 "Up" #00 bg=#FF x1
+fill_rect 12 59 29 16 #EE
+textm 15 63 "Home" #FF bg=#EE x1
+textm 15 79 "Apps" #00 bg=#FF x1
+textm 15 95 "Temp" #00 bg=#FF x1
+textm 15 111 "Root" #00 bg=#FF x1
+draw_line 42 42 42 219 #60
+fill_rect 43 42 266 12 #EE
+textm 48 44 "Name" #00 bg=#EE x1
+textm 250 44 "Size" #00 bg=#EE x1
+textm 48 57 "[art]" #03 bg=#FF x1
+textm 48 69 "[asterism]" #03 bg=#FF x1
+textm 48 81 "[many]" #03 bg=#FF x1
+textm 48 93 "[projects]" #03 bg=#FF x1
+textm 48 105 "[zeta]" #03 bg=#FF x1
+textm 48 117 " Berry.rb" #00 bg=#FF x1
+textm 250 117 "7B" #49 bg=#FF x1
+textm 48 129 " apple.rb" #00 bg=#FF x1
+textm 250 129 "7B" #49 bg=#FF x1
+fill_round_rect 30 15 260 206 4 #FF
+fill_round_rect 30 15 260 14 4 #C5
+fill_rect 30 19 260 10 #C5
+draw_round_rect 30 15 260 206 4 #60
+textm 34 18 "Open" #FF bg=#C5 x1
+textm 36 31 "/home/art" #00 bg=#FF x1
+draw_line 31 41 288 41 #60
+textm 35 47 "Up" #00 bg=#FF x1
+fill_rect 32 59 29 16 #EE
+textm 35 63 "Home" #FF bg=#EE x1
+textm 35 79 "Apps" #00 bg=#FF x1
+textm 35 95 "Temp" #00 bg=#FF x1
+textm 35 111 "Root" #00 bg=#FF x1
+draw_line 62 42 62 200 #60
+textm 68 44 "[icons]" #03 bg=#FF x1
+textm 68 56 " a_very_long....sprite.png" #00 bg=#FF x1
+textm 251 56 "68KB" #49 bg=#FF x1
+textm 68 68 " hero.png" #00 bg=#FF x1
+textm 257 68 "1KB" #49 bg=#FF x1
+textm 68 80 " notes.txt" #00 bg=#FF x1
+textm 263 80 "5B" #49 bg=#FF x1
+textm 68 92 " tiles.BMP" #00 bg=#FF x1
+textm 257 92 "20B" #49 bg=#FF x1
+textm 68 104 " 絵を描く練習用の...つ目の控え.png" #00 bg=#FF x1
+textm 263 104 "1B" #49 bg=#FF x1
+fill_rect 299 55 10 163 #FF
+fill_rect 279 42 10 159 #FF
+fill_rect 192 203 44 2 #FF
+fill_rect 192 213 44 2 #FF
+fill_round_rect 192 203 44 12 2 #C5
+draw_round_rect 192 203 44 12 2 #60
+textm 202 205 "Open" #FF x1
+fill_rect 240 203 44 2 #FF
+fill_rect 240 213 44 2 #FF
+fill_round_rect 240 203 44 12 2 #60
+draw_round_rect 240 203 44 12 2 #60
+textm 244 205 "Cancel" #FF x1
+present
+msg 1 {cmd:"overlay_state",active:true,rect_x:30,rect_y:15,rect_w:260,rect_h:206,keyless:false,take_keys:false,opening:false}
+== click 46,115
+fill_round_rect 10 15 300 206 4 #FF
+fill_round_rect 10 15 300 14 4 #C5
+fill_rect 10 19 300 10 #C5
+draw_round_rect 10 15 300 206 4 #60
+draw_line 10 15 12 15 #01
+draw_line 10 16 10 17 #01
+draw_line 307 15 309 15 #01
+draw_line 309 16 309 17 #01
+draw_line 10 218 10 220 #01
+draw_line 11 220 12 220 #01
+draw_line 309 218 309 220 #01
+draw_line 307 220 308 220 #01
+textm 14 18 "File Manager" #FF bg=#C5 x1
+textm 16 31 "/home" #00 bg=#FF x1
+draw_line 11 41 308 41 #60
+fill_circle 303 22 3 #FF
+textm 15 47 "Up" #00 bg=#FF x1
+fill_rect 12 59 29 16 #EE
+textm 15 63 "Home" #FF bg=#EE x1
+textm 15 79 "Apps" #00 bg=#FF x1
+textm 15 95 "Temp" #00 bg=#FF x1
+textm 15 111 "Root" #00 bg=#FF x1
+draw_line 42 42 42 219 #60
+fill_rect 43 42 266 12 #EE
+textm 48 44 "Name" #00 bg=#EE x1
+textm 250 44 "Size" #00 bg=#EE x1
+textm 48 57 "[art]" #03 bg=#FF x1
+textm 48 69 "[asterism]" #03 bg=#FF x1
+textm 48 81 "[many]" #03 bg=#FF x1
+textm 48 93 "[projects]" #03 bg=#FF x1
+textm 48 105 "[zeta]" #03 bg=#FF x1
+textm 48 117 " Berry.rb" #00 bg=#FF x1
+textm 250 117 "7B" #49 bg=#FF x1
+textm 48 129 " apple.rb" #00 bg=#FF x1
+textm 250 129 "7B" #49 bg=#FF x1
+fill_round_rect 30 15 260 206 4 #FF
+fill_round_rect 30 15 260 14 4 #C5
+fill_rect 30 19 260 10 #C5
+draw_round_rect 30 15 260 206 4 #60
+textm 34 18 "Open" #FF bg=#C5 x1
+textm 36 31 "/" #00 bg=#FF x1
+draw_line 31 41 288 41 #60
+textm 35 47 "Up" #00 bg=#FF x1
+textm 35 63 "Home" #00 bg=#FF x1
+textm 35 79 "Apps" #00 bg=#FF x1
+textm 35 95 "Temp" #00 bg=#FF x1
+fill_rect 32 107 29 16 #EE
+textm 35 111 "Root" #FF bg=#EE x1
+draw_line 62 42 62 200 #60
+textm 68 44 "[app]" #03 bg=#FF x1
+textm 68 56 "[bin]" #03 bg=#FF x1
+textm 68 68 "[boot]" #03 bg=#FF x1
+textm 68 80 "[etc]" #03 bg=#FF x1
+textm 68 92 "[home]" #03 bg=#FF x1
+textm 68 104 "[lib]" #03 bg=#FF x1
+textm 68 116 "[usr]" #03 bg=#FF x1
+textm 68 128 "[var]" #03 bg=#FF x1
+fill_rect 279 42 10 159 #FF
+fill_rect 192 203 44 2 #FF
+fill_rect 192 213 44 2 #FF
+fill_round_rect 192 203 44 12 2 #C5
+draw_round_rect 192 203 44 12 2 #60
+textm 202 205 "Open" #FF x1
+fill_rect 240 203 44 2 #FF
+fill_rect 240 213 44 2 #FF
+fill_round_rect 240 203 44 12 2 #60
+draw_round_rect 240 203 44 12 2 #60
+textm 244 205 "Cancel" #FF x1
+present
+== key esc
+fill_rect 279 42 10 159 #FF
+fill_rect 192 203 44 12 #FF
+fill_rect 240 203 44 12 #FF
+present
+fill_round_rect 10 15 300 206 4 #FF
+fill_round_rect 10 15 300 14 4 #C5
+fill_rect 10 19 300 10 #C5
+draw_round_rect 10 15 300 206 4 #60
+draw_line 10 15 12 15 #01
+draw_line 10 16 10 17 #01
+draw_line 307 15 309 15 #01
+draw_line 309 16 309 17 #01
+draw_line 10 218 10 220 #01
+draw_line 11 220 12 220 #01
+draw_line 309 218 309 220 #01
+draw_line 307 220 308 220 #01
+textm 14 18 "File Manager" #FF bg=#C5 x1
+textm 16 31 "/home" #00 bg=#FF x1
+draw_line 11 41 308 41 #60
+fill_circle 303 22 3 #FF
+textm 15 47 "Up" #00 bg=#FF x1
+fill_rect 12 59 29 16 #EE
+textm 15 63 "Home" #FF bg=#EE x1
+textm 15 79 "Apps" #00 bg=#FF x1
+textm 15 95 "Temp" #00 bg=#FF x1
+textm 15 111 "Root" #00 bg=#FF x1
+draw_line 42 42 42 219 #60
+fill_rect 43 42 266 12 #EE
+textm 48 44 "Name" #00 bg=#EE x1
+textm 250 44 "Size" #00 bg=#EE x1
+textm 48 57 "[art]" #03 bg=#FF x1
+textm 48 69 "[asterism]" #03 bg=#FF x1
+textm 48 81 "[many]" #03 bg=#FF x1
+textm 48 93 "[projects]" #03 bg=#FF x1
+textm 48 105 "[zeta]" #03 bg=#FF x1
+textm 48 117 " Berry.rb" #00 bg=#FF x1
+textm 250 117 "7B" #49 bg=#FF x1
+textm 48 129 " apple.rb" #00 bg=#FF x1
+textm 250 129 "7B" #49 bg=#FF x1
+fill_rect 299 55 10 163 #FF
+present
+msg 1 {cmd:"file_select_result",target_pid:5,path:nil,mode:"open"}
+msg 1 {cmd:"overlay_state",active:true,rect_x:10,rect_y:15,rect_w:300,rect_h:206,keyless:false,take_keys:false,opening:false}
+== key down
+fill_round_rect 10 15 300 206 4 #FF
+fill_round_rect 10 15 300 14 4 #C5
+fill_rect 10 19 300 10 #C5
+draw_round_rect 10 15 300 206 4 #60
+draw_line 10 15 12 15 #01
+draw_line 10 16 10 17 #01
+draw_line 307 15 309 15 #01
+draw_line 309 16 309 17 #01
+draw_line 10 218 10 220 #01
+draw_line 11 220 12 220 #01
+draw_line 309 218 309 220 #01
+draw_line 307 220 308 220 #01
+textm 14 18 "File Manager" #FF bg=#C5 x1
+textm 16 31 "/home" #00 bg=#FF x1
+draw_line 11 41 308 41 #60
+fill_circle 303 22 3 #FF
+textm 15 47 "Up" #00 bg=#FF x1
+fill_rect 12 59 29 16 #EE
+textm 15 63 "Home" #FF bg=#EE x1
+textm 15 79 "Apps" #00 bg=#FF x1
+textm 15 95 "Temp" #00 bg=#FF x1
+textm 15 111 "Root" #00 bg=#FF x1
+draw_line 42 42 42 219 #60
+fill_rect 43 42 266 12 #EE
+textm 48 44 "Name" #00 bg=#EE x1
+textm 250 44 "Size" #00 bg=#EE x1
+fill_rect 44 55 264 12 #EE
+textm 48 57 "[art]" #FF bg=#EE x1
+textm 48 69 "[asterism]" #03 bg=#FF x1
+textm 48 81 "[many]" #03 bg=#FF x1
+textm 48 93 "[projects]" #03 bg=#FF x1
+textm 48 105 "[zeta]" #03 bg=#FF x1
+textm 48 117 " Berry.rb" #00 bg=#FF x1
+textm 250 117 "7B" #49 bg=#FF x1
+textm 48 129 " apple.rb" #00 bg=#FF x1
+textm 250 129 "7B" #49 bg=#FF x1
+fill_rect 299 55 10 163 #FF
+present
+== key esc
+fill_rect 299 55 10 163 #01
+present
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}

@@ -1,0 +1,460 @@
+# scene file_selector/fm_places_ja
+# profile modern-426x240
+# window 426x240 fullscreen lang ja
+== start
+sprite_clip 0 0 0 0
+present
+fill_round_rect 43 22 340 208 4 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "ファイル" #FF bg=#C5 x1
+textm 49 38 "/" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+textm 48 54 "上へ" #00 bg=#FF x1
+textm 48 70 "ホーム" #00 bg=#FF x1
+textm 48 86 "アプリ" #00 bg=#FF x1
+textm 48 102 "一時" #00 bg=#FF x1
+fill_rect 45 114 29 16 #EE
+textm 48 118 "ルート" #FF bg=#EE x1
+draw_line 75 49 75 228 #60
+fill_rect 76 49 306 12 #EE
+textm 81 51 "名前" #00 bg=#EE x1
+textm 323 51 "サイズ" #00 bg=#EE x1
+textm 81 64 "[app]" #03 bg=#FF x1
+textm 81 76 "[bin]" #03 bg=#FF x1
+textm 81 88 "[boot]" #03 bg=#FF x1
+textm 81 100 "[etc]" #03 bg=#FF x1
+textm 81 112 "[home]" #03 bg=#FF x1
+textm 81 124 "[lib]" #03 bg=#FF x1
+textm 81 136 "[usr]" #03 bg=#FF x1
+textm 81 148 "[var]" #03 bg=#FF x1
+fill_rect 372 62 10 165 #FF
+present
+== key "5"
+msg 1 {cmd:"overlay_state",active:true,rect_x:43,rect_y:22,rect_w:340,rect_h:208,keyless:false,take_keys:false,opening:false}
+== click 59,138
+== click 59,58
+== key "1"
+fill_round_rect 43 22 340 208 4 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "ファイル" #FF bg=#C5 x1
+textm 49 38 "/home" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+textm 48 54 "上へ" #00 bg=#FF x1
+fill_rect 45 66 29 16 #EE
+textm 48 70 "ホーム" #FF bg=#EE x1
+textm 48 86 "アプリ" #00 bg=#FF x1
+textm 48 102 "一時" #00 bg=#FF x1
+textm 48 118 "ルート" #00 bg=#FF x1
+draw_line 75 49 75 228 #60
+fill_rect 76 49 306 12 #EE
+textm 81 51 "名前" #00 bg=#EE x1
+textm 323 51 "サイズ" #00 bg=#EE x1
+textm 81 64 "[art]" #03 bg=#FF x1
+textm 81 76 "[asterism]" #03 bg=#FF x1
+textm 81 88 "[many]" #03 bg=#FF x1
+textm 81 100 "[projects]" #03 bg=#FF x1
+textm 81 112 "[zeta]" #03 bg=#FF x1
+textm 81 124 " Berry.rb" #00 bg=#FF x1
+textm 323 124 "7B" #49 bg=#FF x1
+textm 81 136 " apple.rb" #00 bg=#FF x1
+textm 323 136 "7B" #49 bg=#FF x1
+fill_rect 372 62 10 165 #FF
+present
+== click 77,68
+fill_round_rect 43 22 340 208 4 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "ファイル" #FF bg=#C5 x1
+textm 49 38 "/home" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+textm 48 54 "上へ" #00 bg=#FF x1
+fill_rect 45 66 29 16 #EE
+textm 48 70 "ホーム" #FF bg=#EE x1
+textm 48 86 "アプリ" #00 bg=#FF x1
+textm 48 102 "一時" #00 bg=#FF x1
+textm 48 118 "ルート" #00 bg=#FF x1
+draw_line 75 49 75 228 #60
+fill_rect 76 49 306 12 #EE
+textm 81 51 "名前" #00 bg=#EE x1
+textm 323 51 "サイズ" #00 bg=#EE x1
+fill_rect 77 62 304 12 #EE
+textm 81 64 "[art]" #FF bg=#EE x1
+textm 81 76 "[asterism]" #03 bg=#FF x1
+textm 81 88 "[many]" #03 bg=#FF x1
+textm 81 100 "[projects]" #03 bg=#FF x1
+textm 81 112 "[zeta]" #03 bg=#FF x1
+textm 81 124 " Berry.rb" #00 bg=#FF x1
+textm 323 124 "7B" #49 bg=#FF x1
+textm 81 136 " apple.rb" #00 bg=#FF x1
+textm 323 136 "7B" #49 bg=#FF x1
+fill_rect 372 62 10 165 #FF
+present
+fill_round_rect 43 22 340 208 4 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "ファイル" #FF bg=#C5 x1
+textm 49 38 "/home" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+textm 48 54 "上へ" #00 bg=#FF x1
+fill_rect 45 66 29 16 #EE
+textm 48 70 "ホーム" #FF bg=#EE x1
+textm 48 86 "アプリ" #00 bg=#FF x1
+textm 48 102 "一時" #00 bg=#FF x1
+textm 48 118 "ルート" #00 bg=#FF x1
+draw_line 75 49 75 228 #60
+fill_rect 76 49 306 12 #EE
+textm 81 51 "名前" #00 bg=#EE x1
+textm 323 51 "サイズ" #00 bg=#EE x1
+fill_rect 77 62 304 12 #EE
+textm 81 64 "[art]" #FF bg=#EE x1
+textm 81 76 "[asterism]" #03 bg=#FF x1
+textm 81 88 "[many]" #03 bg=#FF x1
+textm 81 100 "[projects]" #03 bg=#FF x1
+textm 81 112 "[zeta]" #03 bg=#FF x1
+textm 81 124 " Berry.rb" #00 bg=#FF x1
+textm 323 124 "7B" #49 bg=#FF x1
+textm 81 136 " apple.rb" #00 bg=#FF x1
+textm 323 136 "7B" #49 bg=#FF x1
+fill_rect 372 62 10 165 #FF
+present
+== key enter
+fill_round_rect 43 22 340 208 4 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "ファイル" #FF bg=#C5 x1
+textm 49 38 "/home/art" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+textm 48 54 "上へ" #00 bg=#FF x1
+fill_rect 45 66 29 16 #EE
+textm 48 70 "ホーム" #FF bg=#EE x1
+textm 48 86 "アプリ" #00 bg=#FF x1
+textm 48 102 "一時" #00 bg=#FF x1
+textm 48 118 "ルート" #00 bg=#FF x1
+draw_line 75 49 75 228 #60
+fill_rect 76 49 306 12 #EE
+textm 81 51 "名前" #00 bg=#EE x1
+textm 323 51 "サイズ" #00 bg=#EE x1
+textm 81 64 "[icons]" #03 bg=#FF x1
+textm 81 76 " a_very_long_name_...either.sprite.png" #00 bg=#FF x1
+textm 323 76 "68KB" #49 bg=#FF x1
+textm 81 88 " hero.png" #00 bg=#FF x1
+textm 323 88 "1KB" #49 bg=#FF x1
+textm 81 100 " notes.txt" #00 bg=#FF x1
+textm 323 100 "5B" #49 bg=#FF x1
+textm 81 112 " tiles.BMP" #00 bg=#FF x1
+textm 323 112 "20B" #49 bg=#FF x1
+textm 81 124 " 絵を描く練習用のとても長い...ルその二つ目の控え.png" #00 bg=#FF x1
+textm 323 124 "1B" #49 bg=#FF x1
+fill_rect 372 62 10 165 #FF
+present
+== click 59,90 button 3
+== click 77,92 button 3
+fill_round_rect 43 22 340 208 4 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "ファイル" #FF bg=#C5 x1
+textm 49 38 "/home/art" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+textm 48 54 "上へ" #00 bg=#FF x1
+fill_rect 45 66 29 16 #EE
+textm 48 70 "ホーム" #FF bg=#EE x1
+textm 48 86 "アプリ" #00 bg=#FF x1
+textm 48 102 "一時" #00 bg=#FF x1
+textm 48 118 "ルート" #00 bg=#FF x1
+draw_line 75 49 75 228 #60
+fill_rect 76 49 306 12 #EE
+textm 81 51 "名前" #00 bg=#EE x1
+textm 323 51 "サイズ" #00 bg=#EE x1
+textm 81 64 "[icons]" #03 bg=#FF x1
+textm 81 76 " a_very_long_name_...either.sprite.png" #00 bg=#FF x1
+textm 323 76 "68KB" #49 bg=#FF x1
+fill_rect 77 86 304 12 #EE
+textm 81 88 " hero.png" #FF bg=#EE x1
+textm 323 88 "1KB" #FF bg=#EE x1
+textm 81 100 " notes.txt" #00 bg=#FF x1
+textm 323 100 "5B" #49 bg=#FF x1
+textm 81 112 " tiles.BMP" #00 bg=#FF x1
+textm 323 112 "20B" #49 bg=#FF x1
+textm 81 124 " 絵を描く練習用のとても長い...ルその二つ目の控え.png" #00 bg=#FF x1
+textm 323 124 "1B" #49 bg=#FF x1
+fill_rect 372 62 10 165 #FF
+present
+fill_round_rect 43 22 340 208 4 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "ファイル" #FF bg=#C5 x1
+textm 49 38 "/home/art" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+textm 48 54 "上へ" #00 bg=#FF x1
+fill_rect 45 66 29 16 #EE
+textm 48 70 "ホーム" #FF bg=#EE x1
+textm 48 86 "アプリ" #00 bg=#FF x1
+textm 48 102 "一時" #00 bg=#FF x1
+textm 48 118 "ルート" #00 bg=#FF x1
+draw_line 75 49 75 228 #60
+fill_rect 76 49 306 12 #EE
+textm 81 51 "名前" #00 bg=#EE x1
+textm 323 51 "サイズ" #00 bg=#EE x1
+textm 81 64 "[icons]" #03 bg=#FF x1
+textm 81 76 " a_very_long_name_...either.sprite.png" #00 bg=#FF x1
+textm 323 76 "68KB" #49 bg=#FF x1
+fill_rect 77 86 304 12 #EE
+textm 81 88 " hero.png" #FF bg=#EE x1
+textm 323 88 "1KB" #FF bg=#EE x1
+textm 81 100 " notes.txt" #00 bg=#FF x1
+textm 323 100 "5B" #49 bg=#FF x1
+textm 81 112 " tiles.BMP" #00 bg=#FF x1
+textm 323 112 "20B" #49 bg=#FF x1
+textm 81 124 " 絵を描く練習用のとても長い...ルその二つ目の控え.png" #00 bg=#FF x1
+textm 323 124 "1B" #49 bg=#FF x1
+fill_rect 77 92 124 58 #FF
+draw_rect 77 92 124 58 #60
+textm 83 96 "編集" #00 bg=#FF x1
+text 191 96 "E" #49 bg=#FF defaultx1
+textm 83 110 "コピー" #00 bg=#FF x1
+text 191 110 "C" #49 bg=#FF defaultx1
+textm 83 124 "削除" #00 bg=#FF x1
+text 179 124 "Del" #49 bg=#FF defaultx1
+textm 83 138 "スプライトエディタで開く" #00 bg=#FF x1
+text 191 138 "S" #49 bg=#FF defaultx1
+fill_rect 372 62 10 165 #FF
+present
+== click 59,90 button 3
+fill_round_rect 43 22 340 208 4 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "ファイル" #FF bg=#C5 x1
+textm 49 38 "/home/art" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+textm 48 54 "上へ" #00 bg=#FF x1
+fill_rect 45 66 29 16 #EE
+textm 48 70 "ホーム" #FF bg=#EE x1
+textm 48 86 "アプリ" #00 bg=#FF x1
+textm 48 102 "一時" #00 bg=#FF x1
+textm 48 118 "ルート" #00 bg=#FF x1
+draw_line 75 49 75 228 #60
+fill_rect 76 49 306 12 #EE
+textm 81 51 "名前" #00 bg=#EE x1
+textm 323 51 "サイズ" #00 bg=#EE x1
+textm 81 64 "[icons]" #03 bg=#FF x1
+textm 81 76 " a_very_long_name_...either.sprite.png" #00 bg=#FF x1
+textm 323 76 "68KB" #49 bg=#FF x1
+fill_rect 77 86 304 12 #EE
+textm 81 88 " hero.png" #FF bg=#EE x1
+textm 323 88 "1KB" #FF bg=#EE x1
+textm 81 100 " notes.txt" #00 bg=#FF x1
+textm 323 100 "5B" #49 bg=#FF x1
+textm 81 112 " tiles.BMP" #00 bg=#FF x1
+textm 323 112 "20B" #49 bg=#FF x1
+textm 81 124 " 絵を描く練習用のとても長い...ルその二つ目の控え.png" #00 bg=#FF x1
+textm 323 124 "1B" #49 bg=#FF x1
+fill_rect 372 62 10 165 #FF
+present
+== key "c"
+fill_round_rect 43 22 340 208 4 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "ファイル" #FF bg=#C5 x1
+textm 49 38 "/home/art" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+textm 48 54 "上へ" #00 bg=#FF x1
+fill_rect 45 66 29 16 #EE
+textm 48 70 "ホーム" #FF bg=#EE x1
+textm 48 86 "アプリ" #00 bg=#FF x1
+textm 48 102 "一時" #00 bg=#FF x1
+textm 48 118 "ルート" #00 bg=#FF x1
+draw_line 75 49 75 228 #60
+fill_rect 76 49 306 12 #EE
+textm 81 51 "名前" #00 bg=#EE x1
+textm 323 51 "サイズ" #00 bg=#EE x1
+textm 115 51 "[コピー]" #03 bg=#EE x1
+textm 81 64 "[icons]" #03 bg=#FF x1
+textm 81 76 " a_very_long_name_...either.sprite.png" #00 bg=#FF x1
+textm 323 76 "68KB" #49 bg=#FF x1
+fill_rect 77 86 304 12 #EE
+textm 81 88 " hero.png" #FF bg=#EE x1
+textm 323 88 "1KB" #FF bg=#EE x1
+textm 81 100 " notes.txt" #00 bg=#FF x1
+textm 323 100 "5B" #49 bg=#FF x1
+textm 81 112 " tiles.BMP" #00 bg=#FF x1
+textm 323 112 "20B" #49 bg=#FF x1
+textm 81 124 " 絵を描く練習用のとても長い...ルその二つ目の控え.png" #00 bg=#FF x1
+textm 323 124 "1B" #49 bg=#FF x1
+fill_rect 372 62 10 165 #FF
+present
+== click 59,58
+fill_round_rect 43 22 340 208 4 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "ファイル" #FF bg=#C5 x1
+textm 49 38 "/home/art" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+textm 48 54 "上へ" #00 bg=#FF x1
+fill_rect 45 66 29 16 #EE
+textm 48 70 "ホーム" #FF bg=#EE x1
+textm 48 86 "アプリ" #00 bg=#FF x1
+textm 48 102 "一時" #00 bg=#FF x1
+textm 48 118 "ルート" #00 bg=#FF x1
+draw_line 75 49 75 228 #60
+fill_rect 76 49 306 12 #EE
+textm 81 51 "名前" #00 bg=#EE x1
+textm 323 51 "サイズ" #00 bg=#EE x1
+textm 115 51 "[コピー]" #03 bg=#EE x1
+textm 81 64 "[icons]" #03 bg=#FF x1
+textm 81 76 " a_very_long_name_...either.sprite.png" #00 bg=#FF x1
+textm 323 76 "68KB" #49 bg=#FF x1
+fill_rect 77 86 304 12 #EE
+textm 81 88 " hero.png" #FF bg=#EE x1
+textm 323 88 "1KB" #FF bg=#EE x1
+textm 81 100 " notes.txt" #00 bg=#FF x1
+textm 323 100 "5B" #49 bg=#FF x1
+textm 81 112 " tiles.BMP" #00 bg=#FF x1
+textm 323 112 "20B" #49 bg=#FF x1
+textm 81 124 " 絵を描く練習用のとても長い...ルその二つ目の控え.png" #00 bg=#FF x1
+textm 323 124 "1B" #49 bg=#FF x1
+fill_rect 372 62 10 165 #FF
+present
+fill_round_rect 43 22 340 208 4 #FF
+fill_round_rect 43 22 340 14 4 #C5
+fill_rect 43 26 340 10 #C5
+draw_round_rect 43 22 340 208 4 #60
+draw_line 43 22 45 22 #01
+draw_line 43 23 43 24 #01
+draw_line 380 22 382 22 #01
+draw_line 382 23 382 24 #01
+draw_line 43 227 43 229 #01
+draw_line 44 229 45 229 #01
+draw_line 382 227 382 229 #01
+draw_line 380 229 381 229 #01
+textm 47 25 "ファイル" #FF bg=#C5 x1
+textm 49 38 "/home" #00 bg=#FF x1
+draw_line 44 48 381 48 #60
+fill_circle 376 29 3 #FF
+textm 48 54 "上へ" #00 bg=#FF x1
+fill_rect 45 66 29 16 #EE
+textm 48 70 "ホーム" #FF bg=#EE x1
+textm 48 86 "アプリ" #00 bg=#FF x1
+textm 48 102 "一時" #00 bg=#FF x1
+textm 48 118 "ルート" #00 bg=#FF x1
+draw_line 75 49 75 228 #60
+fill_rect 76 49 306 12 #EE
+textm 81 51 "名前" #00 bg=#EE x1
+textm 323 51 "サイズ" #00 bg=#EE x1
+textm 115 51 "[コピー]" #03 bg=#EE x1
+textm 81 64 "[art]" #03 bg=#FF x1
+textm 81 76 "[asterism]" #03 bg=#FF x1
+textm 81 88 "[many]" #03 bg=#FF x1
+textm 81 100 "[projects]" #03 bg=#FF x1
+textm 81 112 "[zeta]" #03 bg=#FF x1
+textm 81 124 " Berry.rb" #00 bg=#FF x1
+textm 323 124 "7B" #49 bg=#FF x1
+textm 81 136 " apple.rb" #00 bg=#FF x1
+textm 323 136 "7B" #49 bg=#FF x1
+fill_rect 372 62 10 165 #FF
+present
+== key esc
+fill_rect 372 62 10 165 #01
+present
+msg 1 {cmd:"overlay_state",active:false,rect_x:0,rect_y:0,rect_w:0,rect_h:0,keyless:false,take_keys:false,opening:false}

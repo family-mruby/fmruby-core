@@ -20,38 +20,26 @@ draw_line 429 463 430 463 #01
 textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "/home/art" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 "[icons]" #03 bg=#FF x1
-textm 54 83 " a_very_long_name_for_a_p...er_one_either.sprite.png" #00 bg=#FF x1
-textm 393 83 "68KB" #49 bg=#FF x1
-textm 54 95 " hero.png" #00 bg=#FF x1
-textm 399 95 "1KB" #49 bg=#FF x1
-textm 54 107 " notes.txt" #00 bg=#FF x1
-textm 405 107 "5B" #49 bg=#FF x1
-textm 54 119 " tiles.BMP" #00 bg=#FF x1
-textm 399 119 "20B" #49 bg=#FF x1
-textm 54 131 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
-textm 405 131 "1B" #49 bg=#FF x1
-fill_rect 421 69 10 375 #FF
-fill_rect 54 56 34 2 #FF
-fill_rect 54 66 34 2 #FF
-fill_round_rect 54 56 34 12 2 #60
-draw_round_rect 54 56 34 12 2 #60
-textm 65 58 "Up" #FF x1
-fill_rect 91 56 34 2 #FF
-fill_rect 91 66 34 2 #FF
-fill_round_rect 91 56 34 12 2 #60
-draw_round_rect 91 56 34 12 2 #60
-textm 96 58 "Home" #FF x1
-fill_rect 128 56 34 2 #FF
-fill_rect 128 66 34 2 #FF
-fill_round_rect 128 56 34 12 2 #60
-draw_round_rect 128 56 34 12 2 #60
-textm 133 58 "Apps" #FF x1
-fill_rect 165 56 34 2 #FF
-fill_rect 165 66 34 2 #FF
-fill_round_rect 165 56 34 12 2 #60
-draw_round_rect 165 56 34 12 2 #60
-textm 176 58 "SD" #FF x1
+textm 53 60 "Up" #00 bg=#FF x1
+fill_rect 50 72 29 16 #EE
+textm 53 76 "Home" #FF bg=#EE x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+textm 53 124 "Root" #00 bg=#FF x1
+textm 53 140 "SD" #00 bg=#FF x1
+draw_line 80 55 80 443 #60
+textm 86 57 "[icons]" #03 bg=#FF x1
+textm 86 69 " a_very_long_name_for_a...one_either.sprite.png" #00 bg=#FF x1
+textm 393 69 "68KB" #49 bg=#FF x1
+textm 86 81 " hero.png" #00 bg=#FF x1
+textm 399 81 "1KB" #49 bg=#FF x1
+textm 86 93 " notes.txt" #00 bg=#FF x1
+textm 405 93 "5B" #49 bg=#FF x1
+textm 86 105 " tiles.BMP" #00 bg=#FF x1
+textm 399 105 "20B" #49 bg=#FF x1
+textm 86 117 " 絵を描く練習用のとても長い名前のファイルその二つ目の控え.png" #00 bg=#FF x1
+textm 405 117 "1B" #49 bg=#FF x1
+fill_rect 421 55 10 389 #FF
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -64,13 +52,7 @@ draw_round_rect 382 446 44 12 2 #60
 textm 386 448 "Cancel" #FF x1
 present
 msg 1 {cmd:"overlay_state",active:true,rect_x:48,rect_y:28,rect_w:384,rect_h:436,keyless:false,take_keys:false,opening:false}
-== click 182,62
-fill_rect 165 56 34 2 #FF
-fill_rect 165 66 34 2 #FF
-fill_round_rect 165 56 34 12 2 #FF
-draw_round_rect 165 56 34 12 2 #60
-textm 176 58 "SD" #60 x1
-present
+== click 64,144
 fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
@@ -86,29 +68,17 @@ draw_line 429 463 430 463 #01
 textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "/mnt/sd" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 " card.txt" #00 bg=#FF x1
-textm 405 71 "1B" #49 bg=#FF x1
-fill_rect 421 69 10 375 #FF
-fill_rect 54 56 34 2 #FF
-fill_rect 54 66 34 2 #FF
-fill_round_rect 54 56 34 12 2 #60
-draw_round_rect 54 56 34 12 2 #60
-textm 65 58 "Up" #FF x1
-fill_rect 91 56 34 2 #FF
-fill_rect 91 66 34 2 #FF
-fill_round_rect 91 56 34 12 2 #60
-draw_round_rect 91 56 34 12 2 #60
-textm 96 58 "Home" #FF x1
-fill_rect 128 56 34 2 #FF
-fill_rect 128 66 34 2 #FF
-fill_round_rect 128 56 34 12 2 #60
-draw_round_rect 128 56 34 12 2 #60
-textm 133 58 "Apps" #FF x1
-fill_rect 165 56 34 2 #FF
-fill_rect 165 66 34 2 #FF
-fill_round_rect 165 56 34 12 2 #60
-draw_round_rect 165 56 34 12 2 #60
-textm 176 58 "SD" #FF x1
+textm 53 60 "Up" #00 bg=#FF x1
+textm 53 76 "Home" #00 bg=#FF x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+textm 53 124 "Root" #00 bg=#FF x1
+fill_rect 50 136 29 16 #EE
+textm 53 140 "SD" #FF bg=#EE x1
+draw_line 80 55 80 443 #60
+textm 86 57 " card.txt" #00 bg=#FF x1
+textm 405 57 "1B" #49 bg=#FF x1
+fill_rect 421 55 10 389 #FF
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -120,13 +90,7 @@ fill_round_rect 382 446 44 12 2 #60
 draw_round_rect 382 446 44 12 2 #60
 textm 386 448 "Cancel" #FF x1
 present
-== click 108,62
-fill_rect 91 56 34 2 #FF
-fill_rect 91 66 34 2 #FF
-fill_round_rect 91 56 34 12 2 #FF
-draw_round_rect 91 56 34 12 2 #60
-textm 96 58 "Home" #60 x1
-present
+== click 64,80
 fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
@@ -142,36 +106,24 @@ draw_line 429 463 430 463 #01
 textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "/home" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 "[art]" #03 bg=#FF x1
-textm 54 83 "[asterism]" #03 bg=#FF x1
-textm 54 95 "[many]" #03 bg=#FF x1
-textm 54 107 "[projects]" #03 bg=#FF x1
-textm 54 119 "[zeta]" #03 bg=#FF x1
-textm 54 131 " Berry.rb" #00 bg=#FF x1
-textm 405 131 "7B" #49 bg=#FF x1
-textm 54 143 " apple.rb" #00 bg=#FF x1
-textm 405 143 "7B" #49 bg=#FF x1
-fill_rect 421 69 10 375 #FF
-fill_rect 54 56 34 2 #FF
-fill_rect 54 66 34 2 #FF
-fill_round_rect 54 56 34 12 2 #60
-draw_round_rect 54 56 34 12 2 #60
-textm 65 58 "Up" #FF x1
-fill_rect 91 56 34 2 #FF
-fill_rect 91 66 34 2 #FF
-fill_round_rect 91 56 34 12 2 #60
-draw_round_rect 91 56 34 12 2 #60
-textm 96 58 "Home" #FF x1
-fill_rect 128 56 34 2 #FF
-fill_rect 128 66 34 2 #FF
-fill_round_rect 128 56 34 12 2 #60
-draw_round_rect 128 56 34 12 2 #60
-textm 133 58 "Apps" #FF x1
-fill_rect 165 56 34 2 #FF
-fill_rect 165 66 34 2 #FF
-fill_round_rect 165 56 34 12 2 #60
-draw_round_rect 165 56 34 12 2 #60
-textm 176 58 "SD" #FF x1
+textm 53 60 "Up" #00 bg=#FF x1
+fill_rect 50 72 29 16 #EE
+textm 53 76 "Home" #FF bg=#EE x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+textm 53 124 "Root" #00 bg=#FF x1
+textm 53 140 "SD" #00 bg=#FF x1
+draw_line 80 55 80 443 #60
+textm 86 57 "[art]" #03 bg=#FF x1
+textm 86 69 "[asterism]" #03 bg=#FF x1
+textm 86 81 "[many]" #03 bg=#FF x1
+textm 86 93 "[projects]" #03 bg=#FF x1
+textm 86 105 "[zeta]" #03 bg=#FF x1
+textm 86 117 " Berry.rb" #00 bg=#FF x1
+textm 405 117 "7B" #49 bg=#FF x1
+textm 86 129 " apple.rb" #00 bg=#FF x1
+textm 405 129 "7B" #49 bg=#FF x1
+fill_rect 421 55 10 389 #FF
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -183,13 +135,7 @@ fill_round_rect 382 446 44 12 2 #60
 draw_round_rect 382 446 44 12 2 #60
 textm 386 448 "Cancel" #FF x1
 present
-== click 71,62
-fill_rect 54 56 34 2 #FF
-fill_rect 54 66 34 2 #FF
-fill_round_rect 54 56 34 12 2 #FF
-draw_round_rect 54 56 34 12 2 #60
-textm 65 58 "Up" #60 x1
-present
+== click 64,64
 fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
@@ -205,36 +151,24 @@ draw_line 429 463 430 463 #01
 textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "/" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 "[app]" #03 bg=#FF x1
-textm 54 83 "[bin]" #03 bg=#FF x1
-textm 54 95 "[boot]" #03 bg=#FF x1
-textm 54 107 "[etc]" #03 bg=#FF x1
-textm 54 119 "[home]" #03 bg=#FF x1
-textm 54 131 "[lib]" #03 bg=#FF x1
-textm 54 143 "[mnt]" #03 bg=#FF x1
-textm 54 155 "[usr]" #03 bg=#FF x1
-textm 54 167 "[var]" #03 bg=#FF x1
-fill_rect 421 69 10 375 #FF
-fill_rect 54 56 34 2 #FF
-fill_rect 54 66 34 2 #FF
-fill_round_rect 54 56 34 12 2 #60
-draw_round_rect 54 56 34 12 2 #60
-textm 65 58 "Up" #FF x1
-fill_rect 91 56 34 2 #FF
-fill_rect 91 66 34 2 #FF
-fill_round_rect 91 56 34 12 2 #60
-draw_round_rect 91 56 34 12 2 #60
-textm 96 58 "Home" #FF x1
-fill_rect 128 56 34 2 #FF
-fill_rect 128 66 34 2 #FF
-fill_round_rect 128 56 34 12 2 #60
-draw_round_rect 128 56 34 12 2 #60
-textm 133 58 "Apps" #FF x1
-fill_rect 165 56 34 2 #FF
-fill_rect 165 66 34 2 #FF
-fill_round_rect 165 56 34 12 2 #60
-draw_round_rect 165 56 34 12 2 #60
-textm 176 58 "SD" #FF x1
+textm 53 60 "Up" #00 bg=#FF x1
+textm 53 76 "Home" #00 bg=#FF x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+fill_rect 50 120 29 16 #EE
+textm 53 124 "Root" #FF bg=#EE x1
+textm 53 140 "SD" #00 bg=#FF x1
+draw_line 80 55 80 443 #60
+textm 86 57 "[app]" #03 bg=#FF x1
+textm 86 69 "[bin]" #03 bg=#FF x1
+textm 86 81 "[boot]" #03 bg=#FF x1
+textm 86 93 "[etc]" #03 bg=#FF x1
+textm 86 105 "[home]" #03 bg=#FF x1
+textm 86 117 "[lib]" #03 bg=#FF x1
+textm 86 129 "[mnt]" #03 bg=#FF x1
+textm 86 141 "[usr]" #03 bg=#FF x1
+textm 86 153 "[var]" #03 bg=#FF x1
+fill_rect 421 55 10 389 #FF
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -246,13 +180,7 @@ fill_round_rect 382 446 44 12 2 #60
 draw_round_rect 382 446 44 12 2 #60
 textm 386 448 "Cancel" #FF x1
 present
-== click 145,62
-fill_rect 128 56 34 2 #FF
-fill_rect 128 66 34 2 #FF
-fill_round_rect 128 56 34 12 2 #FF
-draw_round_rect 128 56 34 12 2 #60
-textm 133 58 "Apps" #60 x1
-present
+== click 64,96
 fill_round_rect 48 28 384 436 4 #FF
 fill_round_rect 48 28 384 14 4 #C5
 fill_rect 48 32 384 10 #C5
@@ -268,42 +196,147 @@ draw_line 429 463 430 463 #01
 textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "/app" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 "[basic]" #03 bg=#FF x1
-textm 54 83 "[c]" #03 bg=#FF x1
-textm 54 95 "[debug]" #03 bg=#FF x1
-textm 54 107 "[demo]" #03 bg=#FF x1
-textm 54 119 "[game]" #03 bg=#FF x1
-textm 54 131 "[lua]" #03 bg=#FF x1
-textm 54 143 "[modern]" #03 bg=#FF x1
-textm 54 155 "[mruby]" #03 bg=#FF x1
-textm 54 167 "[python]" #03 bg=#FF x1
-textm 54 179 "[rust]" #03 bg=#FF x1
-textm 54 191 "[test]" #03 bg=#FF x1
-textm 54 203 "[tinygo]" #03 bg=#FF x1
-textm 54 215 "[tool]" #03 bg=#FF x1
-textm 54 227 "[web]" #03 bg=#FF x1
-textm 54 239 "[zig]" #03 bg=#FF x1
-fill_rect 421 69 10 375 #FF
-fill_rect 54 56 34 2 #FF
-fill_rect 54 66 34 2 #FF
-fill_round_rect 54 56 34 12 2 #60
-draw_round_rect 54 56 34 12 2 #60
-textm 65 58 "Up" #FF x1
-fill_rect 91 56 34 2 #FF
-fill_rect 91 66 34 2 #FF
-fill_round_rect 91 56 34 12 2 #60
-draw_round_rect 91 56 34 12 2 #60
-textm 96 58 "Home" #FF x1
-fill_rect 128 56 34 2 #FF
-fill_rect 128 66 34 2 #FF
-fill_round_rect 128 56 34 12 2 #60
-draw_round_rect 128 56 34 12 2 #60
-textm 133 58 "Apps" #FF x1
-fill_rect 165 56 34 2 #FF
-fill_rect 165 66 34 2 #FF
-fill_round_rect 165 56 34 12 2 #60
-draw_round_rect 165 56 34 12 2 #60
-textm 176 58 "SD" #FF x1
+textm 53 60 "Up" #00 bg=#FF x1
+textm 53 76 "Home" #00 bg=#FF x1
+fill_rect 50 88 29 16 #EE
+textm 53 92 "Apps" #FF bg=#EE x1
+textm 53 108 "Temp" #00 bg=#FF x1
+textm 53 124 "Root" #00 bg=#FF x1
+textm 53 140 "SD" #00 bg=#FF x1
+draw_line 80 55 80 443 #60
+textm 86 57 "[basic]" #03 bg=#FF x1
+textm 86 69 "[c]" #03 bg=#FF x1
+textm 86 81 "[debug]" #03 bg=#FF x1
+textm 86 93 "[demo]" #03 bg=#FF x1
+textm 86 105 "[game]" #03 bg=#FF x1
+textm 86 117 "[lua]" #03 bg=#FF x1
+textm 86 129 "[modern]" #03 bg=#FF x1
+textm 86 141 "[mruby]" #03 bg=#FF x1
+textm 86 153 "[python]" #03 bg=#FF x1
+textm 86 165 "[rust]" #03 bg=#FF x1
+textm 86 177 "[test]" #03 bg=#FF x1
+textm 86 189 "[tinygo]" #03 bg=#FF x1
+textm 86 201 "[tool]" #03 bg=#FF x1
+textm 86 213 "[web]" #03 bg=#FF x1
+textm 86 225 "[zig]" #03 bg=#FF x1
+fill_rect 421 55 10 389 #FF
+fill_rect 334 446 44 2 #FF
+fill_rect 334 456 44 2 #FF
+fill_round_rect 334 446 44 12 2 #C5
+draw_round_rect 334 446 44 12 2 #60
+textm 344 448 "Open" #FF x1
+fill_rect 382 446 44 2 #FF
+fill_rect 382 456 44 2 #FF
+fill_round_rect 382 446 44 12 2 #60
+draw_round_rect 382 446 44 12 2 #60
+textm 386 448 "Cancel" #FF x1
+present
+== click 64,112
+fill_round_rect 48 28 384 436 4 #FF
+fill_round_rect 48 28 384 14 4 #C5
+fill_rect 48 32 384 10 #C5
+draw_round_rect 48 28 384 436 4 #60
+draw_line 48 28 50 28 #01
+draw_line 48 29 48 30 #01
+draw_line 429 28 431 28 #01
+draw_line 431 29 431 30 #01
+draw_line 48 461 48 463 #01
+draw_line 49 463 50 463 #01
+draw_line 431 461 431 463 #01
+draw_line 429 463 430 463 #01
+textm 52 31 "Open" #FF bg=#C5 x1
+textm 54 44 "/tmp" #00 bg=#FF x1
+draw_line 49 54 430 54 #60
+textm 53 60 "Up" #00 bg=#FF x1
+textm 53 76 "Home" #00 bg=#FF x1
+textm 53 92 "Apps" #00 bg=#FF x1
+fill_rect 50 104 29 16 #EE
+textm 53 108 "Temp" #FF bg=#EE x1
+textm 53 124 "Root" #00 bg=#FF x1
+textm 53 140 "SD" #00 bg=#FF x1
+draw_line 80 55 80 443 #60
+textm 86 57 "[.X11-unix]" #03 bg=#FF x1
+textm 86 69 "[.vscode-cpptools-1000]" #03 bg=#FF x1
+textm 86 81 "[amz_fetch]" #03 bg=#FF x1
+textm 86 93 "[cc-daemon-1000]" #03 bg=#FF x1
+textm 86 105 "[claude-1000]" #03 bg=#FF x1
+textm 86 117 "[claude-host-1000]" #03 bg=#FF x1
+textm 86 129 "[claude_lazy]" #03 bg=#FF x1
+textm 86 141 "[e10]" #03 bg=#FF x1
+textm 86 153 "[e14]" #03 bg=#FF x1
+textm 86 165 "[e14seq]" #03 bg=#FF x1
+textm 86 177 "[e14t2]" #03 bg=#FF x1
+textm 86 189 "[e14t3]" #03 bg=#FF x1
+textm 86 201 "[e14t4]" #03 bg=#FF x1
+textm 86 213 "[e14t5]" #03 bg=#FF x1
+textm 86 225 "[e2]" #03 bg=#FF x1
+textm 86 237 "[e2base]" #03 bg=#FF x1
+textm 86 249 "[e2work]" #03 bg=#FF x1
+textm 86 261 "[e3]" #03 bg=#FF x1
+textm 86 273 "[e4]" #03 bg=#FF x1
+textm 86 285 "[e8_rdb_before]" #03 bg=#FF x1
+textm 86 297 "[e8cdp]" #03 bg=#FF x1
+textm 86 309 "[fmrb-device-test-app20261215-214973-atuu2h]" #03 bg=#FF x1
+textm 86 321 "[fmrb-device-test-app20261215-215416-ihdziu]" #03 bg=#FF x1
+textm 86 333 "[fmrb-device-test-app20261215-217424-5hx8uy]" #03 bg=#FF x1
+textm 86 345 "[fmrb-device-test-app20261216-930971-cmjozo]" #03 bg=#FF x1
+textm 86 357 "[fmrb-device-test-app20261216-931455-fzlaqc]" #03 bg=#FF x1
+textm 86 369 "[fmrb-device-test-app20261222-2180413-e645vf]" #03 bg=#FF x1
+textm 86 381 "[fmrb-device-test-app20261222-2183109-tnxhgi]" #03 bg=#FF x1
+textm 86 393 "[fmrb-device-test-app20261222-2927942-onw0l6]" #03 bg=#FF x1
+textm 86 405 "[fmrb-device-test-app20261223-4054610-qijspr]" #03 bg=#FF x1
+textm 86 417 "[fmrb-device-test-app20261223-4065964-kq32a5]" #03 bg=#FF x1
+textm 86 429 "[fmrb-device-test20261215-214973-su3obn]" #03 bg=#FF x1
+fill_rect 422 55 9 389 #FF
+draw_line 421 55 421 443 #60
+fill_triangle 426 57 423 61 429 61 #60
+fill_triangle 426 441 423 437 429 437 #60
+fill_round_rect 423 65 7 21 3 #60
+fill_rect 334 446 44 2 #FF
+fill_rect 334 456 44 2 #FF
+fill_round_rect 334 446 44 12 2 #C5
+draw_round_rect 334 446 44 12 2 #60
+textm 344 448 "Open" #FF x1
+fill_rect 382 446 44 2 #FF
+fill_rect 382 456 44 2 #FF
+fill_round_rect 382 446 44 12 2 #60
+draw_round_rect 382 446 44 12 2 #60
+textm 386 448 "Cancel" #FF x1
+present
+== click 64,128
+fill_round_rect 48 28 384 436 4 #FF
+fill_round_rect 48 28 384 14 4 #C5
+fill_rect 48 32 384 10 #C5
+draw_round_rect 48 28 384 436 4 #60
+draw_line 48 28 50 28 #01
+draw_line 48 29 48 30 #01
+draw_line 429 28 431 28 #01
+draw_line 431 29 431 30 #01
+draw_line 48 461 48 463 #01
+draw_line 49 463 50 463 #01
+draw_line 431 461 431 463 #01
+draw_line 429 463 430 463 #01
+textm 52 31 "Open" #FF bg=#C5 x1
+textm 54 44 "/" #00 bg=#FF x1
+draw_line 49 54 430 54 #60
+textm 53 60 "Up" #00 bg=#FF x1
+textm 53 76 "Home" #00 bg=#FF x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+fill_rect 50 120 29 16 #EE
+textm 53 124 "Root" #FF bg=#EE x1
+textm 53 140 "SD" #00 bg=#FF x1
+draw_line 80 55 80 443 #60
+textm 86 57 "[app]" #03 bg=#FF x1
+textm 86 69 "[bin]" #03 bg=#FF x1
+textm 86 81 "[boot]" #03 bg=#FF x1
+textm 86 93 "[etc]" #03 bg=#FF x1
+textm 86 105 "[home]" #03 bg=#FF x1
+textm 86 117 "[lib]" #03 bg=#FF x1
+textm 86 129 "[mnt]" #03 bg=#FF x1
+textm 86 141 "[usr]" #03 bg=#FF x1
+textm 86 153 "[var]" #03 bg=#FF x1
+fill_rect 421 55 10 389 #FF
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -330,45 +363,27 @@ draw_line 49 463 50 463 #01
 draw_line 431 461 431 463 #01
 draw_line 429 463 430 463 #01
 textm 52 31 "Open" #FF bg=#C5 x1
-textm 54 44 "/app" #00 bg=#FF x1
+textm 54 44 "/" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-draw_rect 53 55 36 14 #E0
-textm 54 71 "[basic]" #03 bg=#FF x1
-textm 54 83 "[c]" #03 bg=#FF x1
-textm 54 95 "[debug]" #03 bg=#FF x1
-textm 54 107 "[demo]" #03 bg=#FF x1
-textm 54 119 "[game]" #03 bg=#FF x1
-textm 54 131 "[lua]" #03 bg=#FF x1
-textm 54 143 "[modern]" #03 bg=#FF x1
-textm 54 155 "[mruby]" #03 bg=#FF x1
-textm 54 167 "[python]" #03 bg=#FF x1
-textm 54 179 "[rust]" #03 bg=#FF x1
-textm 54 191 "[test]" #03 bg=#FF x1
-textm 54 203 "[tinygo]" #03 bg=#FF x1
-textm 54 215 "[tool]" #03 bg=#FF x1
-textm 54 227 "[web]" #03 bg=#FF x1
-textm 54 239 "[zig]" #03 bg=#FF x1
-fill_rect 421 69 10 375 #FF
-fill_rect 54 56 34 2 #FF
-fill_rect 54 66 34 2 #FF
-fill_round_rect 54 56 34 12 2 #60
-draw_round_rect 54 56 34 12 2 #60
-textm 65 58 "Up" #FF x1
-fill_rect 91 56 34 2 #FF
-fill_rect 91 66 34 2 #FF
-fill_round_rect 91 56 34 12 2 #60
-draw_round_rect 91 56 34 12 2 #60
-textm 96 58 "Home" #FF x1
-fill_rect 128 56 34 2 #FF
-fill_rect 128 66 34 2 #FF
-fill_round_rect 128 56 34 12 2 #60
-draw_round_rect 128 56 34 12 2 #60
-textm 133 58 "Apps" #FF x1
-fill_rect 165 56 34 2 #FF
-fill_rect 165 66 34 2 #FF
-fill_round_rect 165 56 34 12 2 #60
-draw_round_rect 165 56 34 12 2 #60
-textm 176 58 "SD" #FF x1
+textm 53 60 "Up" #00 bg=#FF x1
+draw_rect 49 56 31 16 #E0
+textm 53 76 "Home" #00 bg=#FF x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+fill_rect 50 120 29 16 #EE
+textm 53 124 "Root" #FF bg=#EE x1
+textm 53 140 "SD" #00 bg=#FF x1
+draw_line 80 55 80 443 #60
+textm 86 57 "[app]" #03 bg=#FF x1
+textm 86 69 "[bin]" #03 bg=#FF x1
+textm 86 81 "[boot]" #03 bg=#FF x1
+textm 86 93 "[etc]" #03 bg=#FF x1
+textm 86 105 "[home]" #03 bg=#FF x1
+textm 86 117 "[lib]" #03 bg=#FF x1
+textm 86 129 "[mnt]" #03 bg=#FF x1
+textm 86 141 "[usr]" #03 bg=#FF x1
+textm 86 153 "[var]" #03 bg=#FF x1
+fill_rect 421 55 10 389 #FF
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -394,45 +409,27 @@ draw_line 49 463 50 463 #01
 draw_line 431 461 431 463 #01
 draw_line 429 463 430 463 #01
 textm 52 31 "Open" #FF bg=#C5 x1
-textm 54 44 "/app" #00 bg=#FF x1
+textm 54 44 "/" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-draw_rect 90 55 36 14 #E0
-textm 54 71 "[basic]" #03 bg=#FF x1
-textm 54 83 "[c]" #03 bg=#FF x1
-textm 54 95 "[debug]" #03 bg=#FF x1
-textm 54 107 "[demo]" #03 bg=#FF x1
-textm 54 119 "[game]" #03 bg=#FF x1
-textm 54 131 "[lua]" #03 bg=#FF x1
-textm 54 143 "[modern]" #03 bg=#FF x1
-textm 54 155 "[mruby]" #03 bg=#FF x1
-textm 54 167 "[python]" #03 bg=#FF x1
-textm 54 179 "[rust]" #03 bg=#FF x1
-textm 54 191 "[test]" #03 bg=#FF x1
-textm 54 203 "[tinygo]" #03 bg=#FF x1
-textm 54 215 "[tool]" #03 bg=#FF x1
-textm 54 227 "[web]" #03 bg=#FF x1
-textm 54 239 "[zig]" #03 bg=#FF x1
-fill_rect 421 69 10 375 #FF
-fill_rect 54 56 34 2 #FF
-fill_rect 54 66 34 2 #FF
-fill_round_rect 54 56 34 12 2 #60
-draw_round_rect 54 56 34 12 2 #60
-textm 65 58 "Up" #FF x1
-fill_rect 91 56 34 2 #FF
-fill_rect 91 66 34 2 #FF
-fill_round_rect 91 56 34 12 2 #60
-draw_round_rect 91 56 34 12 2 #60
-textm 96 58 "Home" #FF x1
-fill_rect 128 56 34 2 #FF
-fill_rect 128 66 34 2 #FF
-fill_round_rect 128 56 34 12 2 #60
-draw_round_rect 128 56 34 12 2 #60
-textm 133 58 "Apps" #FF x1
-fill_rect 165 56 34 2 #FF
-fill_rect 165 66 34 2 #FF
-fill_round_rect 165 56 34 12 2 #60
-draw_round_rect 165 56 34 12 2 #60
-textm 176 58 "SD" #FF x1
+textm 53 60 "Up" #00 bg=#FF x1
+textm 53 76 "Home" #00 bg=#FF x1
+draw_rect 49 72 31 16 #E0
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+fill_rect 50 120 29 16 #EE
+textm 53 124 "Root" #FF bg=#EE x1
+textm 53 140 "SD" #00 bg=#FF x1
+draw_line 80 55 80 443 #60
+textm 86 57 "[app]" #03 bg=#FF x1
+textm 86 69 "[bin]" #03 bg=#FF x1
+textm 86 81 "[boot]" #03 bg=#FF x1
+textm 86 93 "[etc]" #03 bg=#FF x1
+textm 86 105 "[home]" #03 bg=#FF x1
+textm 86 117 "[lib]" #03 bg=#FF x1
+textm 86 129 "[mnt]" #03 bg=#FF x1
+textm 86 141 "[usr]" #03 bg=#FF x1
+textm 86 153 "[var]" #03 bg=#FF x1
+fill_rect 421 55 10 389 #FF
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -460,36 +457,24 @@ draw_line 429 463 430 463 #01
 textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "/home" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 "[art]" #03 bg=#FF x1
-textm 54 83 "[asterism]" #03 bg=#FF x1
-textm 54 95 "[many]" #03 bg=#FF x1
-textm 54 107 "[projects]" #03 bg=#FF x1
-textm 54 119 "[zeta]" #03 bg=#FF x1
-textm 54 131 " Berry.rb" #00 bg=#FF x1
-textm 405 131 "7B" #49 bg=#FF x1
-textm 54 143 " apple.rb" #00 bg=#FF x1
-textm 405 143 "7B" #49 bg=#FF x1
-fill_rect 421 69 10 375 #FF
-fill_rect 54 56 34 2 #FF
-fill_rect 54 66 34 2 #FF
-fill_round_rect 54 56 34 12 2 #60
-draw_round_rect 54 56 34 12 2 #60
-textm 65 58 "Up" #FF x1
-fill_rect 91 56 34 2 #FF
-fill_rect 91 66 34 2 #FF
-fill_round_rect 91 56 34 12 2 #60
-draw_round_rect 91 56 34 12 2 #60
-textm 96 58 "Home" #FF x1
-fill_rect 128 56 34 2 #FF
-fill_rect 128 66 34 2 #FF
-fill_round_rect 128 56 34 12 2 #60
-draw_round_rect 128 56 34 12 2 #60
-textm 133 58 "Apps" #FF x1
-fill_rect 165 56 34 2 #FF
-fill_rect 165 66 34 2 #FF
-fill_round_rect 165 56 34 12 2 #60
-draw_round_rect 165 56 34 12 2 #60
-textm 176 58 "SD" #FF x1
+textm 53 60 "Up" #00 bg=#FF x1
+fill_rect 50 72 29 16 #EE
+textm 53 76 "Home" #FF bg=#EE x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+textm 53 124 "Root" #00 bg=#FF x1
+textm 53 140 "SD" #00 bg=#FF x1
+draw_line 80 55 80 443 #60
+textm 86 57 "[art]" #03 bg=#FF x1
+textm 86 69 "[asterism]" #03 bg=#FF x1
+textm 86 81 "[many]" #03 bg=#FF x1
+textm 86 93 "[projects]" #03 bg=#FF x1
+textm 86 105 "[zeta]" #03 bg=#FF x1
+textm 86 117 " Berry.rb" #00 bg=#FF x1
+textm 405 117 "7B" #49 bg=#FF x1
+textm 86 129 " apple.rb" #00 bg=#FF x1
+textm 405 129 "7B" #49 bg=#FF x1
+fill_rect 421 55 10 389 #FF
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -517,37 +502,25 @@ draw_line 429 463 430 463 #01
 textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "/home" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 "[art]" #03 bg=#FF x1
-textm 54 83 "[asterism]" #03 bg=#FF x1
-textm 54 95 "[many]" #03 bg=#FF x1
-textm 54 107 "[projects]" #03 bg=#FF x1
-textm 54 119 "[zeta]" #03 bg=#FF x1
-fill_rect 50 129 380 12 #EE
-textm 54 131 " Berry.rb" #FF bg=#EE x1
-textm 405 131 "7B" #FF bg=#EE x1
-textm 54 143 " apple.rb" #00 bg=#FF x1
-textm 405 143 "7B" #49 bg=#FF x1
-fill_rect 421 69 10 375 #FF
-fill_rect 54 56 34 2 #FF
-fill_rect 54 66 34 2 #FF
-fill_round_rect 54 56 34 12 2 #60
-draw_round_rect 54 56 34 12 2 #60
-textm 65 58 "Up" #FF x1
-fill_rect 91 56 34 2 #FF
-fill_rect 91 66 34 2 #FF
-fill_round_rect 91 56 34 12 2 #60
-draw_round_rect 91 56 34 12 2 #60
-textm 96 58 "Home" #FF x1
-fill_rect 128 56 34 2 #FF
-fill_rect 128 66 34 2 #FF
-fill_round_rect 128 56 34 12 2 #60
-draw_round_rect 128 56 34 12 2 #60
-textm 133 58 "Apps" #FF x1
-fill_rect 165 56 34 2 #FF
-fill_rect 165 66 34 2 #FF
-fill_round_rect 165 56 34 12 2 #60
-draw_round_rect 165 56 34 12 2 #60
-textm 176 58 "SD" #FF x1
+textm 53 60 "Up" #00 bg=#FF x1
+fill_rect 50 72 29 16 #EE
+textm 53 76 "Home" #FF bg=#EE x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+textm 53 124 "Root" #00 bg=#FF x1
+textm 53 140 "SD" #00 bg=#FF x1
+draw_line 80 55 80 443 #60
+textm 86 57 "[art]" #03 bg=#FF x1
+textm 86 69 "[asterism]" #03 bg=#FF x1
+textm 86 81 "[many]" #03 bg=#FF x1
+textm 86 93 "[projects]" #03 bg=#FF x1
+textm 86 105 "[zeta]" #03 bg=#FF x1
+fill_rect 82 115 348 12 #EE
+textm 86 117 " Berry.rb" #FF bg=#EE x1
+textm 405 117 "7B" #FF bg=#EE x1
+textm 86 129 " apple.rb" #00 bg=#FF x1
+textm 405 129 "7B" #49 bg=#FF x1
+fill_rect 421 55 10 389 #FF
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -575,37 +548,25 @@ draw_line 429 463 430 463 #01
 textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "/home" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-textm 54 71 "[art]" #03 bg=#FF x1
-textm 54 83 "[asterism]" #03 bg=#FF x1
-textm 54 95 "[many]" #03 bg=#FF x1
-textm 54 107 "[projects]" #03 bg=#FF x1
-textm 54 119 "[zeta]" #03 bg=#FF x1
-textm 54 131 " Berry.rb" #00 bg=#FF x1
-textm 405 131 "7B" #49 bg=#FF x1
-fill_rect 50 141 380 12 #EE
-textm 54 143 " apple.rb" #FF bg=#EE x1
-textm 405 143 "7B" #FF bg=#EE x1
-fill_rect 421 69 10 375 #FF
-fill_rect 54 56 34 2 #FF
-fill_rect 54 66 34 2 #FF
-fill_round_rect 54 56 34 12 2 #60
-draw_round_rect 54 56 34 12 2 #60
-textm 65 58 "Up" #FF x1
-fill_rect 91 56 34 2 #FF
-fill_rect 91 66 34 2 #FF
-fill_round_rect 91 56 34 12 2 #60
-draw_round_rect 91 56 34 12 2 #60
-textm 96 58 "Home" #FF x1
-fill_rect 128 56 34 2 #FF
-fill_rect 128 66 34 2 #FF
-fill_round_rect 128 56 34 12 2 #60
-draw_round_rect 128 56 34 12 2 #60
-textm 133 58 "Apps" #FF x1
-fill_rect 165 56 34 2 #FF
-fill_rect 165 66 34 2 #FF
-fill_round_rect 165 56 34 12 2 #60
-draw_round_rect 165 56 34 12 2 #60
-textm 176 58 "SD" #FF x1
+textm 53 60 "Up" #00 bg=#FF x1
+fill_rect 50 72 29 16 #EE
+textm 53 76 "Home" #FF bg=#EE x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+textm 53 124 "Root" #00 bg=#FF x1
+textm 53 140 "SD" #00 bg=#FF x1
+draw_line 80 55 80 443 #60
+textm 86 57 "[art]" #03 bg=#FF x1
+textm 86 69 "[asterism]" #03 bg=#FF x1
+textm 86 81 "[many]" #03 bg=#FF x1
+textm 86 93 "[projects]" #03 bg=#FF x1
+textm 86 105 "[zeta]" #03 bg=#FF x1
+textm 86 117 " Berry.rb" #00 bg=#FF x1
+textm 405 117 "7B" #49 bg=#FF x1
+fill_rect 82 127 348 12 #EE
+textm 86 129 " apple.rb" #FF bg=#EE x1
+textm 405 129 "7B" #FF bg=#EE x1
+fill_rect 421 55 10 389 #FF
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
@@ -633,37 +594,25 @@ draw_line 429 463 430 463 #01
 textm 52 31 "Open" #FF bg=#C5 x1
 textm 54 44 "/home" #00 bg=#FF x1
 draw_line 49 54 430 54 #60
-fill_rect 50 69 380 12 #EE
-textm 54 71 "[art]" #FF bg=#EE x1
-textm 54 83 "[asterism]" #03 bg=#FF x1
-textm 54 95 "[many]" #03 bg=#FF x1
-textm 54 107 "[projects]" #03 bg=#FF x1
-textm 54 119 "[zeta]" #03 bg=#FF x1
-textm 54 131 " Berry.rb" #00 bg=#FF x1
-textm 405 131 "7B" #49 bg=#FF x1
-textm 54 143 " apple.rb" #00 bg=#FF x1
-textm 405 143 "7B" #49 bg=#FF x1
-fill_rect 421 69 10 375 #FF
-fill_rect 54 56 34 2 #FF
-fill_rect 54 66 34 2 #FF
-fill_round_rect 54 56 34 12 2 #60
-draw_round_rect 54 56 34 12 2 #60
-textm 65 58 "Up" #FF x1
-fill_rect 91 56 34 2 #FF
-fill_rect 91 66 34 2 #FF
-fill_round_rect 91 56 34 12 2 #60
-draw_round_rect 91 56 34 12 2 #60
-textm 96 58 "Home" #FF x1
-fill_rect 128 56 34 2 #FF
-fill_rect 128 66 34 2 #FF
-fill_round_rect 128 56 34 12 2 #60
-draw_round_rect 128 56 34 12 2 #60
-textm 133 58 "Apps" #FF x1
-fill_rect 165 56 34 2 #FF
-fill_rect 165 66 34 2 #FF
-fill_round_rect 165 56 34 12 2 #60
-draw_round_rect 165 56 34 12 2 #60
-textm 176 58 "SD" #FF x1
+textm 53 60 "Up" #00 bg=#FF x1
+fill_rect 50 72 29 16 #EE
+textm 53 76 "Home" #FF bg=#EE x1
+textm 53 92 "Apps" #00 bg=#FF x1
+textm 53 108 "Temp" #00 bg=#FF x1
+textm 53 124 "Root" #00 bg=#FF x1
+textm 53 140 "SD" #00 bg=#FF x1
+draw_line 80 55 80 443 #60
+fill_rect 82 55 348 12 #EE
+textm 86 57 "[art]" #FF bg=#EE x1
+textm 86 69 "[asterism]" #03 bg=#FF x1
+textm 86 81 "[many]" #03 bg=#FF x1
+textm 86 93 "[projects]" #03 bg=#FF x1
+textm 86 105 "[zeta]" #03 bg=#FF x1
+textm 86 117 " Berry.rb" #00 bg=#FF x1
+textm 405 117 "7B" #49 bg=#FF x1
+textm 86 129 " apple.rb" #00 bg=#FF x1
+textm 405 129 "7B" #49 bg=#FF x1
+fill_rect 421 55 10 389 #FF
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5
