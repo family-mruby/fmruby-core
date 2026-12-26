@@ -181,8 +181,15 @@ module FileSelectorMixin
   # Whether a file is of the kinds the app asked for.
   def fsel_type_listed?(name)
     return true if @fsel_all_types || @fsel_types.empty?
-    ext = FmrbAssoc.extension_of(name).to_s
-    ",#{@fsel_types},".include?(",#{ext},")
+    fsel_type?(FmrbAssoc.extension_of(name).to_s)
+  end
+
+  # Whether ext is one of the kinds. The list is in a local on purpose: two
+  # strings made in one expression are not both safe from the Spinel desktop's
+  # GC, which let a file of another kind through now and then.
+  def fsel_type?(ext)
+    kinds = ",#{@fsel_types},"
+    kinds.include?(",#{ext},")
   end
 
   # ---- Layout ----
@@ -584,7 +591,7 @@ module FileSelectorMixin
   def fsel_with_type(name)
     return name if @fsel_types.empty?
     ext = FmrbAssoc.extension_of(name).to_s
-    return name if !ext.empty? && ",#{@fsel_types},".include?(",#{ext},")
+    return name if !ext.empty? && fsel_type?(ext)
     "#{name}.#{@fsel_types.split(",")[0]}"
   end
 
