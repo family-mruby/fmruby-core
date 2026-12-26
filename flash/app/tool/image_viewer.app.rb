@@ -176,6 +176,8 @@ class ImageViewerApp < FmrbApp
     @hits.add(:next, @next_x, 0, 16, BAR_H)
   end
 
+  # The width of a word of the bar (bar_word): the menus' small font, 6 pixels
+  # for ASCII and 8 for the rest.
   def text_px(s)
     n = s.bytesize
     i = 0
@@ -185,7 +187,7 @@ class ImageViewerApp < FmrbApp
       if b < 0x80
         px += 6
       elsif b >= 0xC0
-        px += 12
+        px += 8
       end
       i += 1
     end
@@ -212,7 +214,7 @@ class ImageViewerApp < FmrbApp
   end
 
   def bar_word(x, label, on)
-    @gfx.draw_text(x + 5, 2, label, on ? @bar_fg : @bar_dim)
+    @gfx.draw_text_mixed(x + 5, 4, label, on ? @bar_fg : @bar_dim)
   end
 
   def draw_picture
