@@ -27,8 +27,8 @@ class AppStoreApp < FmrbApp
   # of the system uses for exactly this.
   PIC_DIR = "/cache/app/appstore"
   # The largest picture file the store takes from a list (what the official
-  # list's validate allows, doc/store_pictures). It is held in the VM pool
-  # while it is written out, and no display side reads a larger one.
+  # list's validate allows, doc/store_pictures): no display side reads a
+  # larger one.
   PIC_MAX_BYTES = 65536
 
   # What each machine gives an app, from fmrb_mem_config.h and the display

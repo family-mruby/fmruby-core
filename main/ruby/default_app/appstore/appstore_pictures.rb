@@ -106,28 +106,34 @@ class AppStoreApp < FmrbApp
       pic[:ask] = false
       a = pic[:app]
       path = pic[:imgs][pic[:i]]
-      pic[:req] = FmrbNet.request(a["src"].to_s + a["base"].to_s + path)
+      begin
+        Dir.mkdir("/cache/app") unless Dir.exist?("/cache/app")
+        Dir.mkdir(PIC_DIR) unless Dir.exist?(PIC_DIR)
+      rescue => e
+        pic[:err] = "cannot keep it: #{e.message}"
+        return true
+      end
+      pic[:req] = FmrbDownload.new(a["src"].to_s + a["base"].to_s + path, picture_file(pic), PIC_MAX_BYTES)
     end
     req = pic[:req]
     return false if req.nil?
     return false unless req.done?
     pic[:req] = nil
-    unless req.ok?
-      pic[:err] = req.error || "status #{req.status}"
-      return true
-    end
-    body = req.body.to_s
-    if body.bytesize > PIC_MAX_BYTES
-      pic[:err] = "#{body.bytesize} bytes, more than #{PIC_MAX_BYTES}"
-      return true
-    end
     path = picture_file(pic)
-    begin
-      Dir.mkdir("/cache/app") unless Dir.exist?("/cache/app")
-      Dir.mkdir(PIC_DIR) unless Dir.exist?(PIC_DIR)
-      File.open(path, "w") { |f| f.write(body) }
-    rescue => e
-      pic[:err] = "cannot keep it: #{e.message}"
+    pic[:err] = if req.write_error
+                  "cannot keep it: #{req.write_error}"
+                elsif req.bytes > PIC_MAX_BYTES
+                  "#{req.bytes} bytes, more than #{PIC_MAX_BYTES}"
+                elsif !req.ok?
+                  req.error
+                end
+    if pic[:err]
+      # Not left half: a file that is there is not fetched again
+      begin
+        File.delete(path) if File.exist?(path)
+      rescue => e
+        Log.warn("appstore: #{path}: #{e.message}")
+      end
       return true
     end
     load_picture(path)

@@ -10,8 +10,9 @@
 # file is written as it arrives into a hidden directory beside the app's,
 # /app/usr/.<id>.part/, and that directory takes the app's place only once
 # every file is there and the whole app matches the list's digest -- so the
-# store holds one file at a time however large the app is, and an install
-# that fails leaves the app that was there as it was (doc/appstore_dirs).
+# store holds a few KB at a time however large the files are, and an install
+# that fails leaves the app that was there as it was (doc/appstore_dirs,
+# doc/store_stream_ja).
 #
 # Three faces, because a 320x240 window cannot hold two lists side by side:
 # "find" is the published lists, "installed" is what is on this machine, and

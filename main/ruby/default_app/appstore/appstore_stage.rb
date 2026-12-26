@@ -28,9 +28,9 @@ class AppStoreApp < FmrbApp
     Dir.mkdir(stage)
   end
 
-  # One fetched file into the staging directory, making the directories on
-  # its way.
-  def write_staged(job, name, data)
+  # Where a file of the app goes in the staging directory, the directories on
+  # its way made.
+  def staged_path(job, name)
     path = stage_dir(job[:app]["id"].to_s, job[:root])
     parts = name.split("/")
     i = 0
@@ -39,9 +39,20 @@ class AppStoreApp < FmrbApp
       Dir.mkdir(path) unless Dir.exist?(path)
       i += 1
     end
-    data = with_large_memory(data) if job[:large] && name.end_with?(".app.toml")
-    data = with_source(data, job[:app]) if name == "#{job[:app]['id']}.app.toml"
-    File.write("#{path}/#{parts[parts.size - 1]}", data)
+    "#{path}/#{parts[parts.size - 1]}"
+  end
+
+  # What this machine writes into a fetched .app.toml, once the digest has
+  # its bytes as they came. Read back whole: whatever starts the app does
+  # that too.
+  def complete_toml(job, name, path)
+    large = job[:large] && name.end_with?(".app.toml")
+    own = name == "#{job[:app]['id']}.app.toml" && !main_source?(job[:app])
+    return unless large || own
+    data = File.read(path)
+    data = with_large_memory(data) if large
+    data = with_source(data, job[:app]) if own
+    File.write(path, data)
   end
 
   # The complete staging directory takes the installed app's place. The
@@ -176,14 +187,14 @@ class AppStoreApp < FmrbApp
 
   # Each file is framed by its own name and length before its bytes, so that
   # two different splits of the same stream cannot hash alike. tools/registry.rb
-  # in family-mruby-apps builds it the same way, in the same order.
-  def digest_file(d, name, body)
+  # in family-mruby-apps builds it the same way, in the same order. The length
+  # is the list's: a file of another one never gets as far as the digest.
+  def digest_head(d, name, size)
     return unless d
     d.update(name)
     d.update("\n")
-    d.update(body.bytesize.to_s)
+    d.update(size.to_s)
     d.update("\n")
-    d.update(body)
   end
 
   def to_hex(bin)
@@ -200,7 +211,7 @@ class AppStoreApp < FmrbApp
   end
 
   # Driven from on_update. Each file goes into the staging directory as it
-  # arrives, and only the whole, checked app is put in place, so a failure
+  # arrives (FmrbDownload), a few KB at a time, and only the whole, checked app is put in place, so a failure
   # halfway through cannot leave half an app behind.
   def step_install
     job = @job
@@ -214,27 +225,34 @@ class AppStoreApp < FmrbApp
       job[:pos] = r[1]
       f = { "path" => r[0][1].to_s, "size" => r[0][2].to_i }
       job[:file] = f
-      job[:req] = FmrbNet.request(job[:app]["src"].to_s + job[:app]["base"].to_s + f["path"].to_s)
+      digest_head(job[:digest], f["path"], f["size"])
+      begin
+        f["to"] = staged_path(job, f["path"])
+      rescue => e
+        fail_job("#{f['path']}: cannot write (#{e.message})")
+        return
+      end
+      job[:req] = FmrbDownload.new(job[:app]["src"].to_s + job[:app]["base"].to_s + f["path"],
+                                   f["to"], f["size"], job[:digest])
       return
     end
-    return unless job[:req].done?
     req = job[:req]
+    return unless req.done?
     f = job[:file]
-    unless req.ok?
-      fail_job("#{f['path']}: #{req.error || "status #{req.status}"}")
-      return
-    end
-    body = req.body.to_s
-    size = f["size"]
-    # Size first: it is free, and a truncated transfer is worth catching
-    # before the digest gets a chance to blame the whole app for it.
-    if size.is_a?(Integer) && body.bytesize != size
-      fail_job("#{f['path']}: #{body.bytesize}B, expected #{size}B")
-      return
-    end
-    digest_file(job[:digest], f["path"].to_s, body)
     begin
-      write_staged(job, f["path"].to_s, body)
+      raise req.write_error if req.write_error
+      unless req.came?
+        fail_job("#{f['path']}: #{req.error}")
+        return
+      end
+      # Size first: it is free, and a truncated transfer is worth catching
+      # before the digest gets a chance to blame the whole app for it. A file
+      # longer than the list says was stopped where it passed that.
+      if req.bytes != f["size"]
+        fail_job("#{f['path']}: #{req.bytes}B, expected #{f['size']}B")
+        return
+      end
+      complete_toml(job, f["path"], f["to"])
     rescue => e
       fail_job("#{f['path']}: cannot write (#{e.message})")
       return

@@ -226,6 +226,97 @@ Regress.app "appstore", "main/ruby/default_app/appstore.app.rb" do
     StoreDirs.show(s)
   end
 
+  # The files are written as they arrive (doc/store_stream_ja), so these stop
+  # with a part of one on the disk: v1 stays as it was and nothing staged is
+  # left. The server's file ends early, is longer than the list says, and the
+  # disk fills up on the way.
+  def self.install_over_v1(s)
+    StoreDirs.seed_v1(s)
+    s.start
+    s.update(2) # two lists in install_large_file
+    s.tap(:b_go)
+    s.update(14)
+    StoreDirs.show(s)
+  end
+
+  scene "install_cut_short", on: retro do |s|
+    StoreDirs.setup(s, StoreDirs::BIG)
+    s.env.extra[:http][StoreDirs::BIG_URL] = [StoreDirs::BIG_BODY[0, 12_000], "the connection closed 18000 bytes early"]
+    install_over_v1(s)
+  end
+
+  scene "install_too_long", on: retro do |s|
+    StoreDirs.setup(s, StoreDirs::BIG)
+    s.env.extra[:http][StoreDirs::BIG_URL] = StoreDirs::BIG_BODY * 3
+    install_over_v1(s)
+  end
+
+  scene "install_no_room", on: retro do |s|
+    StoreDirs.setup(s, StoreDirs::BIG)
+    StoreDirs.disk_of(10_000)
+    install_over_v1(s)
+  end
+
+  # What is written is what was sent, for a file of many pieces and an empty
+  # one; the .app.toml gets its two additions after the digest was taken (an
+  # app of an added list that wants a large pool).
+  scene "install_large_file", on: retro do |s|
+    StoreDirs.setup(s, StoreDirs::BIG, base: "https://example.org/apps/", heap: 900)
+    s.env.extra[:http]["#{StoreDirs::BASE}registry.tsv"] = "1\n"
+    s.seed("/home/appstore_sources.txt", "https://example.org/apps/\n")
+    install_over_v1(s)
+    StoreDirs::BIG.each do |n, b|
+      got = File.binread("/app/usr/deep/#{n}")
+      s.mark("#{n}: #{got == b.b ? 'as sent' : (got.start_with?(b.b) ? "as sent, and #{got[b.bytesize..].inspect}" : 'DIFFERS')}")
+    end
+  end
+
+  # ---- gems (doc/rack_server N4) ----
+  # On one Modern screen: two gems, the second needing the first.
+
+  modern = ->(t) { t.family == "modern" && t.screen == [426, 240] }
+
+  scene "gem_install", on: modern do |s|
+    StoreDirs.setup_gems(s)
+    s.start
+    s.update
+    s.app.select(2)
+    s.tap(:b_go)
+    s.update(4)
+    StoreDirs.show(s, "/home/lib/ruby/gems")
+    s.click(s.ox + 70, s.oy + 8)
+    s.update
+    s.tap(:b_del)
+    s.update
+    s.key :enter
+    s.update
+    StoreDirs.show(s, "/home/lib/ruby/gems")
+  end
+
+  # The file ends early each time it is asked for: nothing is left of it.
+  scene "gem_cut_short", on: modern do |s|
+    StoreDirs.setup_gems(s)
+    url = "#{StoreDirs::BASE}gems/two-1.0.0/lib/two.rb"
+    s.env.extra[:http][url] = [s.env.extra[:http][url][0, 5000], "the connection closed 1000 bytes early"]
+    s.start
+    s.update
+    s.app.select(2)
+    s.tap(:b_go)
+    s.update(24)
+    StoreDirs.show(s, "/home/lib/ruby/gems")
+  end
+
+  # A picture larger than the store takes: said so, and not kept half
+  scene "picture_too_large", on: modern do |s|
+    web(s)
+    s.env.extra[:http]["#{StoreDirs::BASE}apps/clock/clock.png"] = UiScenes.png(640, 360) + "x" * 100_000
+    s.start
+    s.update
+    s.key :space
+    s.update(2)
+    s.mark("kept: #{Dir.children('/cache/app/appstore').join(', ')}")
+  end
+
   # Removing an app another installed app needs (its .app.toml's
   # app_requires) asks first, through FmrbAppDeps, which the launcher's
   # Delete shares (doc/archive/launcher_curation L2b). No keeps both.
@@ -446,8 +537,31 @@ module StoreDirs
     ["assets/maps/b.txt", "b" * 200],
     ["assets/maps/c.txt", "c"]
   ].freeze
+  # The same with a file of many pieces and an empty one
+  BIG_BODY = (1..6000).map { |i| format("%04d\n", i) }.join
+  BIG = [FILES[0], ["assets/big.txt", BIG_BODY], ["assets/empty.txt", ""], FILES[1]].freeze
+  BIG_URL = "#{BASE}apps/deep/assets/big.txt"
 
   module_function
+
+  # The board's storage with room for n more bytes: a write past it fails,
+  # as the firmware's does.
+  def disk_of(n)
+    left = n
+    File.singleton_class.prepend(Module.new do
+      define_method(:open) do |p, mode = "r", *rest, **kw, &blk|
+        f = super(p, mode, *rest, **kw, &blk)
+        if p.to_s.start_with?("/app/usr/") && mode == "w"
+          f.define_singleton_method(:write) do |x|
+            left -= x.bytesize
+            raise "write failed" if left < 0
+            super(x)
+          end
+        end
+        f
+      end
+    end)
+  end
 
   # tools/registry.rb's digest: each file framed by its name and length.
   def digest(files)
@@ -456,14 +570,31 @@ module StoreDirs
     d.hexdigest
   end
 
-  def setup(s, files, digest: nil, missing: nil)
+  def setup(s, files, digest: nil, missing: nil, base: BASE, heap: "")
     sum = digest || digest(files)
     row = ["A", "deep", "2.0.0", "Deep", "", "An app in directories", "", "tool", "author-a", "retro,modern,web",
-           "", "", "", "", sum, "apps/deep/", "", ""]
+           "", "", heap, "", sum, "apps/deep/", "", ""]
     tsv = "1\n#{row.join("\t")}\n" + files.map { |n, b| "F\t#{n}\t#{b.bytesize}\n" }.join
-    http = { "#{BASE}registry.tsv" => tsv }
-    files.each { |n, b| http["#{BASE}apps/deep/#{n}"] = b unless n == missing }
+    http = { "#{base}registry.tsv" => tsv }
+    files.each { |n, b| http["#{base}apps/deep/#{n}"] = b unless n == missing }
     s.env.extra[:http] = http
+    define_digest
+  end
+
+  # An app and two gems, one needing the other, on a machine with room.
+  def setup_gems(s)
+    setup(s, FILES)
+    http = s.env.extra[:http]
+    [["one", ""], ["two", "one"]].each do |n, needs|
+      files = [["lib/#{n}.rb", "# #{n}\n" * 1000], ["gem.json", "{\n  \"needs\": [#{needs.empty? ? '' : "\"#{needs}\""}]\n}\n"]]
+      http["#{BASE}registry.tsv"] += "G\t#{n}\t1.0.0\tMIT\t#{needs}\tgems/#{n}-1.0.0/\t\t\t\n" +
+                                     files.map { |p, b| "H\t#{p}\t#{b.bytesize}\t#{Digest::SHA256.hexdigest(b)}\n" }.join
+      files.each { |p, b| http["#{BASE}gems/#{n}-1.0.0/#{p}"] = b }
+    end
+    FmrbApp.define_singleton_method(:free_bytes) { |p| p.to_s.start_with?("/mnt/sd") ? 0 : 4_000_000 }
+  end
+
+  def define_digest
     # The board's MbedTLS::Digest, over Ruby's: the store's own check runs.
     unless Object.const_defined?(:MbedTLS)
       Object.const_set(:MbedTLS, Module.new)
@@ -505,10 +636,10 @@ module StoreDirs
     s.seed("/app/usr/deep/assets/only_in_v1.txt", "v1")
   end
 
-  # Every file under /app/usr with its size, and the note.
-  def show(s)
+  # Every file under dir with its size, and the note.
+  def show(s, dir = "/app/usr")
     s.mark("note: #{s.ivar(:@note)}")
-    walk("/app/usr").each { |line| s.mark(line) }
+    walk(dir).each { |line| s.mark(line) }
   end
 
   def walk(dir, rel = "")

@@ -657,12 +657,103 @@ module FmrbGems
     out
   end
 
-  # The sha256 of body as hex, or nil where there is no digest to be had
-  def self.sha256(body)
+  # A sha256 to update and finish, or nil where there is none to be had
+  def self.new_digest
     return nil unless Object.const_defined?(:MbedTLS)
-    d = ::MbedTLS::Digest.new(:sha256)
-    d.update(body)
-    hex(d.finish)
+    ::MbedTLS::Digest.new(:sha256)
+  end
+end
+
+# One file fetched straight to the disk: what arrives goes to path (and into
+# digest, when one is given) and is let go, so the size of the file does not
+# show in the VM (doc/store_stream_ja). The store's apps and pictures and the
+# gems come in through this.
+#
+# Asked like FmrbNet.request: done? until it is true, then what came of it.
+# The file is closed then, and holds only what came: the caller removes it
+# when that is not all of it. More than max bytes are not taken: the fetch
+# stops there, with bytes past max.
+class FmrbDownload
+  # Smaller pieces (a slow line brings them) are put together to at least
+  # this much before a write
+  WRITE_BYTES = 4096
+  # What came so far, and why it could not be written (nil when it could)
+  attr_reader :bytes, :write_error
+
+  def initialize(url, path, max, digest = nil)
+    @path = path
+    @max = max
+    @digest = digest
+    @bytes = 0
+    @buf = ""
+    @out = nil
+    @write_error = nil
+    @closed = false
+    # On a board all of it happens in here
+    @req = ::FmrbNet.request(url) { |piece| take(piece) }
+  end
+
+  def done?
+    return false unless @req.done?
+    finish unless @closed
+    true
+  end
+
+  # Whether the body came. An answer cut short counts, as it is its size
+  # that tells: compare bytes with what the list says.
+  def came?
+    @bytes > 0 || @req.ok?
+  end
+
+  # Whether the server ended it as a good answer
+  def ok?
+    @req.ok?
+  end
+
+  # Why it did not come
+  def error
+    @req.error || "status #{@req.status}"
+  end
+
+  def cancel
+    @req.cancel
+    close
+  end
+
+  # The next piece; false to stop the fetch
+  def take(piece)
+    @bytes += piece.bytesize
+    return false if @bytes > @max
+    @digest.update(piece) if @digest
+    if @buf.empty? && piece.bytesize >= ::FmrbDownload::WRITE_BYTES
+      put(piece)
+    else
+      @buf << piece
+      @buf.bytesize < ::FmrbDownload::WRITE_BYTES || put(@buf)
+    end
+  end
+
+  # An error stays here: in the browser take runs inside done?
+  def put(data)
+    @out ||= File.open(@path, "w")
+    @out.write(data)
+    @buf.replace("")
+    true
+  rescue => e
+    @write_error = e.message
+    false
+  end
+
+  # The rest, and a file for an empty body too
+  def finish
+    put(@buf) if came? && @write_error.nil? && @bytes <= @max && (@out.nil? || !@buf.empty?)
+    close
+  end
+
+  def close
+    @closed = true
+    @out.close if @out
+    @out = nil
   end
 end
 
@@ -721,10 +812,6 @@ class FmrbGemInstall
   RETRIES = 2
   # The wait before the first try again; the second waits twice as long
   RETRY_WAIT_MS = 500
-  # A fetch leaves a few copies of its body behind, big Strings the VM's
-  # collector does not count; a collection after this many bytes keeps the
-  # garbage from piling up to the pool's top
-  GC_EVERY_BYTES = 65536
   attr_reader :failed, :entries, :root, :files_done, :bytes_done
 
   def initialize(entries, root)
@@ -741,7 +828,6 @@ class FmrbGemInstall
     @bytes_done = 0
     @tries = 0
     @retry_at = nil
-    @since_gc = 0
     @t0 = Machine.board_millis
     begin
       ::FmrbGems.mkdir_p(root)
@@ -749,7 +835,7 @@ class FmrbGemInstall
     rescue => e
       give_up("cannot write in #{root}: #{e.message}")
     end
-    give_up("no sha256 on this machine") if !@failed && ::FmrbGems.sha256("").nil?
+    give_up("no sha256 on this machine") if !@failed && ::FmrbGems.new_digest.nil?
   end
 
   def done?
@@ -833,37 +919,36 @@ class FmrbGemInstall
     if @req.nil?
       return if @retry_at && Machine.board_millis < @retry_at
       @retry_at = nil
-      @req = ::FmrbNet.request(g["src"].to_s + g["base"].to_s + f["path"].to_s)
+      @digest = ::FmrbGems.new_digest
+      begin
+        @path = staged_path(g, f["to"] || f["path"])
+      rescue => e
+        return cannot_write(g, f, e.message)
+      end
+      @req = ::FmrbDownload.new(g["src"].to_s + g["base"].to_s + f["path"].to_s, @path, f["size"], @digest)
       return
     end
     return unless @req.done?
     req = @req
     @req = nil
-    return try_again("#{g['name']}: #{f['path']}: #{req.error || "status #{req.status}"}") unless req.ok?
-    body = req.body.to_s
-    if body.bytesize != f["size"]
-      return try_again("#{g['name']}: #{f['path']}: #{body.bytesize}B, the list says #{f['size']}B")
+    return cannot_write(g, f, req.write_error) if req.write_error
+    return try_again("#{g['name']}: #{f['path']}: #{req.error}") unless req.came?
+    if req.bytes != f["size"]
+      return try_again("#{g['name']}: #{f['path']}: #{req.bytes}B, the list says #{f['size']}B")
     end
-    sum = ::FmrbGems.sha256(body)
+    sum = ::FmrbGems.hex(@digest.finish)
     return try_again("#{g['name']}: #{f['path']}: the sha256 does not match the list") if sum != f["sha256"]
     if f["path"] == ::FmrbGems::MANIFEST && ::FmrbGems.mrb_set(g, @root)
-      body = ::FmrbGems.with_rite(body, ::FmrbGems.rite)
-    end
-    begin
-      write(g, f["to"] || f["path"], body)
-    rescue => e
-      return give_up("#{g['name']}: #{f['path']}: cannot write (#{e.message})")
+      begin
+        File.write(@path, ::FmrbGems.with_rite(File.read(@path), ::FmrbGems.rite))
+      rescue => e
+        return cannot_write(g, f, e.message)
+      end
     end
     @tries = 0
     @files_done += 1
-    @bytes_done += body.bytesize
-    @since_gc += body.bytesize
+    @bytes_done += req.bytes
     @fi += 1
-    if @since_gc >= ::FmrbGemInstall::GC_EVERY_BYTES
-      body = nil
-      @since_gc = 0
-      GC.start
-    end
     finish_gem(g) if @fi >= @files.size
   end
 
@@ -877,7 +962,12 @@ class FmrbGemInstall
     nil
   end
 
-  def write(g, path, body)
+  def cannot_write(g, f, why)
+    give_up("#{g['name']}: #{f['path']}: cannot write (#{why})")
+  end
+
+  # Where path of g goes in the staging directory, its directories made
+  def staged_path(g, path)
     dir = stage(g)
     parts = path.split("/")
     i = 0
@@ -886,7 +976,7 @@ class FmrbGemInstall
       Dir.mkdir(dir) unless Dir.exist?(dir)
       i += 1
     end
-    File.write("#{dir}/#{parts[parts.size - 1]}", body)
+    "#{dir}/#{parts[parts.size - 1]}"
   end
 
   # The checked directory takes the gem's place; the installed copy of the
