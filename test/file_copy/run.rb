@@ -139,11 +139,6 @@ Dir.mktmpdir("file_copy") do |top|
   check "a neighbour whose name begins the same", d.copy_to("app", "#{top}/from/app2"), []
   check "the neighbour has it", tree("#{top}/from/app2/app"), tree(src)
 
-  # The parent row is not something to copy.
-  d.go(src)
-  d.fmgr_copy_file(d.pick(".."))
-  check "the parent row", d.instance_variable_get(:@fmgr_copy_path).to_s.end_with?(".."), false
-
   # A file where the folder should go, and a folder where the file should.
   FileUtils.mkdir_p("#{top}/clash/a.rb")
   File.write("#{top}/clash/app", "a file")

@@ -9,8 +9,8 @@
 #
 # It starts in the fixture tree (fixtures.rb, seed_fm: /tmp/regress_fm and the
 # state pointing there), never in "/" or /app, so the listing is the same
-# whatever apps flash/app holds. There the rows are "..", alpha, beta and
-# gamma.txt: two downs select alpha. Each scene closes the File Manager again,
+# whatever apps flash/app holds. There the rows are alpha, beta and
+# gamma.txt: one down selects alpha. Each scene closes the File Manager again,
 # so the desktop comes back as it was.
 
 Regress::Screens.scene "fmgr_remember", on: %w[modern retro native] do |s|
@@ -21,7 +21,6 @@ Regress::Screens.scene "fmgr_remember", on: %w[modern retro native] do |s|
   s.park
   s.wait_stable
   s.mark
-  s.key "down"
   s.key "down"
   s.key "enter"
   s.wait_change(area, what: "the File Manager in alpha")
@@ -52,7 +51,6 @@ Regress::Screens.scene "keys_fmgr_remember", on: %w[native-keys] do |s|
   end
   open_fm.call("the File Manager from the menu")
   s.mark
-  s.key "down"
   s.key "down"
   s.key "enter"
   s.wait_change(what: "the File Manager in alpha")

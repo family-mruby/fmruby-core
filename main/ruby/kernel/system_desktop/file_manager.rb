@@ -68,6 +68,8 @@ module FileManagerMixin
     @fmgr_ctx_idx = -1
     @fmgr_copy_path = nil
     @fmgr_lx_open = false
+    # The card is looked for once, when the panel opens.
+    @fmgr_has_sd = dir_listable?("/mnt/sd")
     # Asked once per opening: "" on every machine without Linux apps (the
     # devices, the simulation, the browser, a native machine that is not the
     # compositor), so the item and the Linux defaults are never offered there.
@@ -115,21 +117,13 @@ module FileManagerMixin
     dir = st["dir"]
     return "/" unless dir.is_a?(String)
     path = dir.to_s
-    return "/" unless path.start_with?("/")
-    begin
-      d = Dir.open(path)
-      d.close
-    rescue => e
-      return "/"
-    end
-    path
+    dir_listable?(path) ? path : "/"
   end
 
   def scan_file_manager_dir
     @file_manager_entries = []
-    @file_manager_entries << { name: "..", is_dir: true, size: 0, special: false } unless @file_manager_dir == "/"
-
-    # Folders first, then files, each by name.
+    # Folders first, then files, each by name. No row for the parent: Up in
+    # the column of places is that, and Left.
     files = []
     begin
       dir = Dir.open(@file_manager_dir)
@@ -199,7 +193,6 @@ module FileManagerMixin
   def fmgr_selected_virtual_path
     return nil if @file_manager_selected < 0 || @file_manager_selected >= @file_manager_entries.size
     entry = @file_manager_entries[@file_manager_selected]
-    return nil if entry[:name] == ".."
     if @file_manager_dir == "/"
       "/#{entry[:name]}"
     else
@@ -233,19 +226,22 @@ module FileManagerMixin
     @gfx.fill_circle(close_cx, close_cy, 3, FmrbConst::THEME_TEXT_LIGHT)
 
     # Column header
-    header_y = y + FMGR_TITLE_H + DesktopCommonMixin::PATH_ROW_H
+    header_y = fmgr_places_y
     header_bg = FmrbConst::THEME_HIGHLIGHT
-    @gfx.fill_rect(x + 1, header_y, fmgr_w - 2, FMGR_ITEM_H, header_bg)
-    @gfx.draw_text_mixed(x + 6, header_y + 2, FmrbI18n.t(:fmgr_col_name), FMGR_TEXT, header_bg)
+    draw_places(x, header_y, y + fmgr_h - 1 - header_y, @file_manager_dir, @fmgr_has_sd, -1)
+    lx = fmgr_list_x
+    lw = x + fmgr_w - lx
+    @gfx.fill_rect(lx + 1, header_y, lw - 2, FMGR_ITEM_H, header_bg)
+    @gfx.draw_text_mixed(lx + 6, header_y + 2, FmrbI18n.t(:fmgr_col_name), FMGR_TEXT, header_bg)
     size_col_x = x + fmgr_w - 60
     @gfx.draw_text_mixed(size_col_x, header_y + 2, FmrbI18n.t(:fmgr_col_size), FMGR_TEXT, header_bg)
 
     # Copy indicator — themed accent so it pops against the header band.
     # While a paste runs it counts the files done (file_copy.rb).
     if @fcopy_active
-      @gfx.draw_text_mixed(x + 40, header_y + 2, "[#{FmrbI18n.t(:fmgr_copying)} #{@fcopy_done}]", FmrbConst::THEME_DIR_COLOR, header_bg)
+      @gfx.draw_text_mixed(lx + 40, header_y + 2, "[#{FmrbI18n.t(:fmgr_copying)} #{@fcopy_done}]", FmrbConst::THEME_DIR_COLOR, header_bg)
     elsif @fmgr_copy_path
-      @gfx.draw_text_mixed(x + 40, header_y + 2, "[#{FmrbI18n.t(:fmgr_copy)}]", FmrbConst::THEME_DIR_COLOR, header_bg)
+      @gfx.draw_text_mixed(lx + 40, header_y + 2, "[#{FmrbI18n.t(:fmgr_copy)}]", FmrbConst::THEME_DIR_COLOR, header_bg)
     end
 
     # File list
@@ -262,7 +258,7 @@ module FileManagerMixin
       item_y = list_y + i * FMGR_ITEM_H
 
       if idx == @file_manager_selected || idx == @fmgr_pressed_idx
-        @gfx.fill_rect(x + 2, item_y, fmgr_w - 4, FMGR_ITEM_H, FMGR_SEL_BG)
+        @gfx.fill_rect(lx + 2, item_y, lw - 4, FMGR_ITEM_H, FMGR_SEL_BG)
         text_color = FmrbConst::THEME_TEXT_LIGHT
         text_bg = FMGR_SEL_BG
         size_color = FmrbConst::THEME_TEXT_LIGHT
@@ -275,8 +271,8 @@ module FileManagerMixin
       # Name column
       prefix = entry[:is_dir] ? "[" : " "
       suffix = entry[:is_dir] ? "]" : ""
-      label = "#{prefix}#{fit_name(entry[:name], fmgr_w - 72 - 12)}#{suffix}"
-      @gfx.draw_text_mixed(x + 6, item_y + 2, label, text_color, text_bg)
+      label = "#{prefix}#{fit_name(entry[:name], lw - 72 - 12)}#{suffix}"
+      @gfx.draw_text_mixed(lx + 6, item_y + 2, label, text_color, text_bg)
 
       # Size column (files only). A file that cannot be opened says so there
       # instead of a size (fmgr_cannot_open).
@@ -388,7 +384,6 @@ module FileManagerMixin
 
     if @fmgr_ctx_idx >= 0 && @fmgr_ctx_idx < @file_manager_entries.size
       entry = @file_manager_entries[@fmgr_ctx_idx]
-      return [] if entry[:name] == ".."
 
       if entry[:is_dir]
         items = FMGR_CTX_ITEMS_DIR.dup
@@ -407,9 +402,18 @@ module FileManagerMixin
 
   # ---- Metrics ----
 
+  # The places begin under the path row, beside the column header.
+  def fmgr_places_y
+    @fmgr_y + FMGR_TITLE_H + DesktopCommonMixin::PATH_ROW_H
+  end
+
+  # The list is right of the places.
+  def fmgr_list_x
+    @fmgr_x + DesktopCommonMixin::PLACES_W
+  end
+
   def fmgr_list_metrics
-    header_y = @fmgr_y + FMGR_TITLE_H + DesktopCommonMixin::PATH_ROW_H
-    list_y = header_y + FMGR_ITEM_H + 1
+    list_y = fmgr_places_y + FMGR_ITEM_H + 1
     list_h = fmgr_h - FMGR_TITLE_H - DesktopCommonMixin::PATH_ROW_H - FMGR_ITEM_H - 3
     max_visible = list_h / FMGR_ITEM_H
     { list_y: list_y, list_h: list_h, max_visible: max_visible }
@@ -417,16 +421,12 @@ module FileManagerMixin
 
   # ---- Click handling ----
 
-  # Index of the list entry under (x, y), or -1 if outside the rows.
-  # Excludes scrollbar column and "no entry" gaps so press feedback only
-  # highlights real entries.
+  # Index of the list entry under (x, y), or -1 if outside the rows: over the
+  # places, the header or a gap below the last entry.
   def fmgr_entry_at(x, y)
     m = fmgr_list_metrics
     list_y = m[:list_y]
-    list_h = m[:list_h]
-    max_visible = m[:max_visible]
-    return -1 if @ui.find(:fmgr_sb).hit?(x, y)
-    return -1 unless y >= list_y && y < list_y + max_visible * FMGR_ITEM_H
+    return -1 unless x >= fmgr_list_x && y >= list_y && y < list_y + m[:max_visible] * FMGR_ITEM_H
     idx = @file_manager_scroll + (y - list_y) / FMGR_ITEM_H
     return -1 if idx < 0 || idx >= @file_manager_entries.size
     idx
@@ -440,7 +440,8 @@ module FileManagerMixin
     return unless @file_manager_open
     return if @fmgr_ctx_open
 
-    new_pressed = fmgr_entry_at(x, y)
+    # A press on the scroll bar is not one on the row beside it.
+    new_pressed = @ui.find(:fmgr_sb).hit?(x, y) ? -1 : fmgr_entry_at(x, y)
     if new_pressed != @fmgr_pressed_idx
       @fmgr_pressed_idx = new_pressed
       draw_foreground
@@ -494,28 +495,28 @@ module FileManagerMixin
       return
     end
 
-    m = fmgr_list_metrics
-    list_y = m[:list_y]
-    max_visible = m[:max_visible]
-    total = @file_manager_entries.size
+    place = place_at(x, y, @fmgr_x, fmgr_places_y, @fmgr_has_sd)
+    if place >= 0
+      fmgr_go_place(place)
+      draw_foreground if had_pressed
+      return
+    end
 
     # File list area
-    if y >= list_y && y < list_y + max_visible * FMGR_ITEM_H
-      idx = @file_manager_scroll + (y - list_y) / FMGR_ITEM_H
-      if idx >= 0 && idx < total
-        # One click selects, two activate -- the same rule as the file selector
-        # (file_selector.rb). Navigating a directory on a single click meant a
-        # reflex double-click entered the directory and then acted on whatever
-        # row happened to sit under the pointer in the fresh listing.
-        now = click_ms
-        double = (idx == @fmgr_last_click_idx) && ((now - @fmgr_last_click_time) < DesktopCommonMixin::DOUBLE_CLICK_MS)
-        @fmgr_last_click_idx = idx
-        @fmgr_last_click_time = now
-        fmgr_select(idx)
-        return unless double
+    idx = fmgr_entry_at(x, y)
+    if idx >= 0
+      # One click selects, two activate -- the same rule as the file selector
+      # (file_selector.rb). Navigating a directory on a single click meant a
+      # reflex double-click entered the directory and then acted on whatever
+      # row happened to sit under the pointer in the fresh listing.
+      now = click_ms
+      double = (idx == @fmgr_last_click_idx) && ((now - @fmgr_last_click_time) < DesktopCommonMixin::DOUBLE_CLICK_MS)
+      @fmgr_last_click_idx = idx
+      @fmgr_last_click_time = now
+      fmgr_select(idx)
+      return unless double
 
-        fmgr_activate
-      end
+      fmgr_activate
     end
     # The click did not select or activate a row (empty space, etc.). Clear a
     # stray press highlight left from mouse-down. (Row selection above keeps the
@@ -525,28 +526,25 @@ module FileManagerMixin
 
   def handle_file_manager_right_click(x, y)
     # Close existing context menu first
+    had_menu = @fmgr_ctx_open || @fmgr_lx_open
     @fmgr_ctx_open = false
     @fmgr_lx_open = false
 
-    m = fmgr_list_metrics
-    list_y = m[:list_y]
-    max_visible = m[:max_visible]
-
-    # Check if right-click is on a file entry
-    idx = -1
-    if y >= list_y && y < list_y + max_visible * FMGR_ITEM_H
-      tmp = @file_manager_scroll + (y - list_y) / FMGR_ITEM_H
-      if tmp >= 0 && tmp < @file_manager_entries.size
-        entry = @file_manager_entries[tmp]
-        idx = tmp unless entry[:name] == ".."
-      end
+    # The places have no menu.
+    if x < fmgr_list_x
+      draw_foreground if had_menu
+      return
     end
-
+    # Check if right-click is on a file entry
+    idx = fmgr_entry_at(x, y)
     @fmgr_ctx_idx = idx
     @file_manager_selected = idx if idx >= 0
 
     items = fmgr_ctx_items
-    return if items.empty?
+    if items.empty?
+      draw_foreground if had_menu
+      return
+    end
 
     @fmgr_ctx_x = x
     @fmgr_ctx_y = y
@@ -634,7 +632,18 @@ module FileManagerMixin
   end
 
   def fmgr_go_up
-    fmgr_navigate_dir("..") unless @file_manager_dir == "/"
+    fmgr_go_to(parent_dir(@file_manager_dir)) unless @file_manager_dir == "/"
+    nil
+  end
+
+  # A place, clicked or by its digit.
+  def fmgr_go_place(i)
+    if i == DesktopCommonMixin::PLACE_UP
+      fmgr_go_up
+    else
+      fmgr_go_to(place_path(i))
+    end
+    nil
   end
 
   def fmgr_move_selection(delta)
@@ -675,7 +684,8 @@ module FileManagerMixin
   # Scancodes, not keycodes: a scancode is the HID usage ID on the device and
   # the SDL scancode in the simulator, and those are the same numbers, while a
   # keycode is a character on one and an SDL keysym on the other. The letters
-  # below do come from the character, since that is what a letter is.
+  # below do come from the character, since that is what a letter is, and so do
+  # the digits: 1 to 5 go to the places after Up (draw_places).
   def handle_file_manager_key(scancode, character)
     if @fmgr_lx_open
       # The Linux apps' menu is the one menu with a selection of its own:
@@ -733,6 +743,8 @@ module FileManagerMixin
         fmgr_open_linux_menu(@file_manager_selected, false)
       elsif character == 115 || character == 83     # s / S
         fmgr_open_in_sprite_editor(@file_manager_selected)
+      elsif character >= 49 && character < 48 + place_count(@fmgr_has_sd)  # 1 to 5
+        fmgr_go_place(character - 48)
       end
     end
     nil  # same reason as fmgr_activate
@@ -747,7 +759,6 @@ module FileManagerMixin
     idx = @file_manager_selected
     return if idx < 0 || idx >= @file_manager_entries.size
     entry = @file_manager_entries[idx]
-    return if entry[:name] == ".."
 
     @fmgr_ctx_idx = idx
     items = fmgr_ctx_items
@@ -771,24 +782,14 @@ module FileManagerMixin
   # ---- File operations ----
 
   def fmgr_navigate_dir(name)
-    if name == ".."
-      # join can come out empty at the first level ("/bin" -> ["", "bin"] ->
-      # [""]), and [""] is not empty -- so the test has to be on the joined
-      # string, not on the array. Getting that wrong left the directory as ""
-      # rather than "/", which listed the root with a "[..]" row above it.
-      parts = @file_manager_dir.split("/")
-      parts.pop
-      up = parts.join("/")
-      @file_manager_dir = up.empty? ? "/" : up
-    else
-      if @file_manager_dir == "/"
-        @file_manager_dir = "/#{name}"
-      else
-        @file_manager_dir = "#{@file_manager_dir}/#{name}"
-      end
-    end
+    fmgr_go_to(@file_manager_dir == "/" ? "/#{name}" : "#{@file_manager_dir}/#{name}")
+  end
+
+  def fmgr_go_to(dir)
+    @file_manager_dir = dir
     scan_file_manager_dir
     draw_foreground
+    nil
   end
 
   def fmgr_run_file(idx)
@@ -937,7 +938,7 @@ module FileManagerMixin
   def fmgr_open_linux_menu(idx, at_menu)
     return nil if idx < 0 || idx >= @file_manager_entries.size
     entry = @file_manager_entries[idx]
-    return nil if entry[:is_dir] || entry[:special] || entry[:name] == ".."
+    return nil if entry[:is_dir] || entry[:special]
     vpath = @file_manager_dir == "/" ? "/#{entry[:name]}" : "#{@file_manager_dir}/#{entry[:name]}"
     text = FmrbSystem.linux_handlers(vpath)
     apps = []
@@ -1085,7 +1086,6 @@ module FileManagerMixin
   def fmgr_copy_file(idx)
     return if idx < 0 || idx >= @file_manager_entries.size
     entry = @file_manager_entries[idx]
-    return if entry[:name] == ".."
     return fmgr_cannot_open(entry) if entry[:special]
     vpath = if @file_manager_dir == "/"
               "/#{entry[:name]}"
@@ -1138,7 +1138,6 @@ module FileManagerMixin
   def fmgr_delete_file(idx)
     return if idx < 0 || idx >= @file_manager_entries.size
     entry = @file_manager_entries[idx]
-    return if entry[:name] == ".."
 
     vpath = if @file_manager_dir == "/"
               "/#{entry[:name]}"

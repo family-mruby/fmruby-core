@@ -316,12 +316,12 @@ class OpenRun
     open_fmgr
     return if @fmgr_at_host
     enter_row(@root.index("mnt"))
-    enter_row(1)
+    enter_row(0)
     @fmgr_at_host = true
   end
 
-  # The row of a file in /mnt/host ("..", then the names).
-  def host_row(name) = 1 + @host.index(name)
+  # The row of a file in /mnt/host.
+  def host_row(name) = @host.index(name)
 
   def taken_after(n, what)
     wait_for(what, 15) { taken.size > n && taken[n..] }

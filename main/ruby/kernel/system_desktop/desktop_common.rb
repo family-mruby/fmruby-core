@@ -8,6 +8,8 @@
 #   read_conf_string     one top-level string of system_conf
 #   click_ms             the clock double-clicks are measured on
 #   draw_path_row        the folder the File Manager or the file dialog is in
+#   draw_places          the column of places at their left, with place_at (the
+#                        row under a click) and place_path (where it goes)
 #   fit_name, fit_path   a name or a path cut to a width in pixels
 
 module DesktopCommonMixin
@@ -25,14 +27,116 @@ module DesktopCommonMixin
 
   # The row under the title of the File Manager and of the file dialog: the
   # folder it is showing, and a line below it. x, y, w: the panel's row.
+  # taken: what a button at its right end takes of the path's width.
   PATH_ROW_H = 13
 
-  def draw_path_row(x, y, w, dir)
-    @gfx.draw_text_mixed(x + 6, y + 2, fit_path(dir, w - 12), FmrbConst::THEME_TEXT,
+  def draw_path_row(x, y, w, dir, taken = 0)
+    @gfx.draw_text_mixed(x + 6, y + 2, fit_path(dir, w - 12 - taken), FmrbConst::THEME_TEXT,
                          FmrbConst::THEME_WINDOW_BG)
     line_y = y + DesktopCommonMixin::PATH_ROW_H - 1
     @gfx.draw_line(x + 1, line_y, x + w - 2, line_y, FmrbConst::THEME_BORDER)
     nil
+  end
+
+  # ---- The column of places (doc/file_selector) ----
+  #
+  # At the left of the list in the File Manager and in the file dialog, under
+  # the path row: Up, Home, Apps, Temp, Root, and the SD card's when there is
+  # one (has_sd; the last, so that no gap is left without it). Nothing is kept
+  # here: both panels can be open at once, and each passes what is its own.
+  # x, y: the panel's left edge and the first line under its path row.
+
+  # Up to the line between the column and the list. The list's part of the
+  # panel begins at that line, as the panel does at its left border.
+  PLACES_W = 32
+  PLACE_H = 16
+  PLACE_UP = 0
+
+  def place_count(has_sd)
+    has_sd ? 6 : 5
+  end
+
+  def place_label(i)
+    case i
+    when 0 then FmrbI18n.t(:place_up)
+    when 1 then FmrbI18n.t(:place_home)
+    when 2 then FmrbI18n.t(:place_apps)
+    when 3 then FmrbI18n.t(:place_temp)
+    when 4 then FmrbI18n.t(:place_root)
+    else "SD"
+    end
+  end
+
+  # Where a place goes. Up has no folder of its own (parent_dir).
+  def place_path(i)
+    case i
+    when 1 then "/home"
+    when 2 then "/app"
+    when 3 then "/tmp"
+    when 5 then "/mnt/sd"
+    else "/"
+    end
+  end
+
+  # The place dir is in: the deepest of them, so Root only when no other is.
+  def place_of(dir, has_sd)
+    i = place_count(has_sd) - 1
+    while i > 0
+      return i if i != 4 && (dir == place_path(i) || dir.start_with?("#{place_path(i)}/"))
+      i -= 1
+    end
+    4
+  end
+
+  # The place under (px, py), or -1.
+  def place_at(px, py, x, y, has_sd)
+    return -1 if px <= x || px >= x + DesktopCommonMixin::PLACES_W || py <= y
+    i = (py - y - 1) / DesktopCommonMixin::PLACE_H
+    i < place_count(has_sd) ? i : -1
+  end
+
+  # h: down to where the line beside the list ends. mark: the place the
+  # keyboard is on, or -1.
+  def draw_places(x, y, h, dir, has_sd, mark)
+    now = place_of(dir, has_sd)
+    row_h = DesktopCommonMixin::PLACE_H
+    n = place_count(has_sd)
+    i = 0
+    while i < n
+      row_y = y + 1 + i * row_h
+      fg = FmrbConst::THEME_TEXT
+      bg = FmrbConst::THEME_WINDOW_BG
+      if i == now
+        fg = FmrbConst::THEME_TEXT_LIGHT
+        bg = FmrbConst::THEME_HIGHLIGHT
+        @gfx.fill_rect(x + 2, row_y, 29, row_h, bg)
+      end
+      @gfx.draw_text_mixed(x + 5, row_y + 4, place_label(i), fg, bg)
+      @gfx.draw_rect(x + 1, row_y, 31, row_h, FmrbGfx::RED) if i == mark
+      i += 1
+    end
+    line_x = x + DesktopCommonMixin::PLACES_W
+    @gfx.draw_line(line_x, y, line_x, y + h - 1, FmrbConst::THEME_BORDER)
+    nil
+  end
+
+  # Whether path is a folder that can be opened.
+  def dir_listable?(path)
+    return false unless path.start_with?("/")
+    d = Dir.open(path)
+    d.close
+    true
+  rescue
+    false
+  end
+
+  # The folder dir is in. join comes out empty at the first level ("/app" ->
+  # ["", "app"] -> [""]), and "" is not a path.
+  def parent_dir(dir)
+    parts = dir.split("/")
+    parts.pop
+    up = parts.join("/")
+    up.empty? ? "/" : up
   end
 
   # name in at most px pixels: one that is too long loses its middle, so its

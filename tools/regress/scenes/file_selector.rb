@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 #
 # The file dialog an app asks for (doc/file_selector), and the File Manager's
-# panel beside it (the same path row, order and shortened names).
+# panel beside it (the same path row, places, order and shortened names).
 #
 # The mouse desktop's: the shipped mixins and the two files that reopen its
 # class for the panels and the questions (panels.rb, kernel_messages.rb),
@@ -31,6 +31,19 @@ module FileSelectorScene
 
   def ask(s, mode, more = {})
     s.control({ "cmd" => "file_select", "requester_pid" => 5, "mode" => mode, "dir" => "", "app" => "Editor" }.merge(more))
+  end
+
+  # A click on row i of the column of places: up, home, apps, temp, root, sd.
+  def place(s, i, button: 1)
+    fm = s.app.instance_variable_get(:@file_manager_open)
+    x = s.app.instance_variable_get(fm ? :@fmgr_x : :@fsel_x)
+    y = fm ? s.app.fmgr_places_y : s.app.fsel_places_y
+    s.click(x + 16, y + 1 + i * 16 + 8, button: button)
+  end
+
+  # A click on row i of the File Manager's list, near the column of places.
+  def fm_row(s, i, button: 1)
+    s.click(s.app.fmgr_list_x + 2, s.app.fmgr_list_metrics[:list_y] + i * 12 + 6, button: button)
   end
 
   def define
@@ -83,15 +96,22 @@ module FileSelectorScene
             return
           end
           @ui.flush
-          return if ev[:type] == :mouse_down
+          if ev[:type] == :mouse_down
+            handle_file_manager_press(ev[:x], ev[:y]) if @file_manager_open && hit_file_manager?(ev[:x], ev[:y])
+            return
+          end
           if @cdlg_open
             close_confirm_dialog unless hit_confirm_dialog?(ev[:x], ev[:y])
           elsif @file_selector_open
             return handle_file_selector_click(ev[:x], ev[:y]) if hit_file_selector?(ev[:x], ev[:y])
             close_file_selector(nil)
+          elsif @file_manager_open
+            return handle_file_manager_right_click(ev[:x], ev[:y]) if ev[:button] == 3
+            handle_file_manager_click(ev[:x], ev[:y])
           end
         when :key_down
           return handle_confirm_dialog_key(ev[:scancode]) if @cdlg_open
+          return handle_file_manager_key(ev[:scancode], ev[:character] || 0) if @file_manager_open && !@file_selector_open
           return unless @file_selector_open
           return if handle_file_selector_key(ev[:scancode], ev[:character] || 0)
           return unless @file_selector_mode == "save"
@@ -153,10 +173,12 @@ Regress.app "file_selector", nil do
     s.seed("/mnt/sd/card.txt", "c")
     s.start
     FileSelectorScene.ask(s, "open", "dir" => "/home/art")
-    s.tap(:fsel_sd)
-    s.tap(:fsel_home)
-    s.tap(:fsel_up)
-    s.tap(:fsel_app)
+    FileSelectorScene.place(s, 5)        # SD
+    FileSelectorScene.place(s, 1)        # Home
+    FileSelectorScene.place(s, 0)        # up
+    FileSelectorScene.place(s, 2)        # Apps
+    FileSelectorScene.place(s, 3)        # Temp
+    FileSelectorScene.place(s, 4)        # Root
     s.mark("by the keys")
     s.key :tab
     s.key :right
@@ -176,7 +198,7 @@ Regress.app "file_selector", nil do
     s.key :left                          # up, by the keys
     s.key :backspace
     s.mark("in / Up does nothing")
-    s.tap(:fsel_up)
+    FileSelectorScene.place(s, 0)
     s.key :left
     s.key :esc
     s.mark("save")
@@ -190,7 +212,7 @@ Regress.app "file_selector", nil do
     s.start
     FileSelectorScene.ask(s, "open", "dir" => "/home/art", "types" => "png,bmp")
     s.tap(:fsel_types)
-    4.times { s.key :tab }
+    6.times { s.key :tab }               # past the five places
     s.key :enter
   end
 
@@ -238,12 +260,42 @@ Regress.app "file_selector", nil do
     s.app.open_file_manager
     s.app.fmgr_navigate_dir("home")
     s.app.fmgr_navigate_dir("art")
-    s.app.fmgr_navigate_dir("..")
+    s.app.fmgr_go_up
     s.app.fmgr_navigate_dir("many")
     s.mark("the last row's menu, inside the panel")
-    s.app.fmgr_move_to(30)
+    s.app.fmgr_move_to(29)
     s.app.fmgr_open_context_for_selection
     s.app.close_file_manager
+  end
+
+  # The column of places in the File Manager, by the mouse and by the digits.
+  %w[en ja].each do |lang|
+    scene "fm_places_#{lang}", lang: lang do |s|
+      s.start
+      s.app.open_file_manager            # "/": Root, no SD card
+      s.key "5"                          # no card: nothing
+      FileSelectorScene.place(s, 5)      # nor by the mouse
+      FileSelectorScene.place(s, 0)      # up in "/": nothing
+      s.key "1"
+      FileSelectorScene.fm_row(s, 0)     # [art]
+      s.key :enter                       # /home/art: Home still
+      FileSelectorScene.place(s, 2, button: 3)   # no menu over the places
+      FileSelectorScene.fm_row(s, 2, button: 3)  # hero.png's menu
+      FileSelectorScene.place(s, 2, button: 3)   # taken down
+      s.key "c"
+      FileSelectorScene.place(s, 0)      # up, the copy still marked
+      s.key :esc
+    end
+  end
+
+  scene "fm_places_sd" do |s|
+    s.seed("/mnt/sd/card.txt", "c")
+    s.start
+    s.app.open_file_manager
+    (1..5).each { |i| s.key i.to_s }
+    FileSelectorScene.place(s, 0)        # /mnt: Root
+    FileSelectorScene.place(s, 5)
+    s.key :esc
   end
 
   # The confirm dialog breaks a long question into lines and grows with them.
@@ -288,11 +340,24 @@ Regress.app "keys_file_selector", "main/ruby/kernel/system_desktop_keys.app.rb" 
     s.start
     FileSelectorScene.ask(s, "save", "dir" => "/home/art", "name" => "hero.png")
     s.key :tab
+    s.key :right
     s.key :esc                           # back to the list
     s.key :enter
     s.key :down                          # swallowed by the question
     s.key :esc
     s.key :enter
     s.key :enter
+  end
+
+  scene "fm_places" do |t|
+    t.start
+    t.app.open_file_manager
+    t.key "3"
+    t.key "1"
+    t.key :down
+    t.key :delete                        # the question takes the last rows
+    t.key :esc
+    t.key :left
+    t.key :esc
   end
 end

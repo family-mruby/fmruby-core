@@ -276,6 +276,7 @@ class SystemDesktopApp < FmrbApp
     @file_manager_entries = []
     @file_manager_scroll = 0
     @file_manager_selected = -1
+    @fmgr_has_sd = false
     @fmgr_x = 0
     @fmgr_y = 0
     @fmgr_last_click_idx = -1
