@@ -401,6 +401,29 @@ class FmrbUI
   # ```
   def flush: () -> bool
 
+  # 部品を描くだけで、画面には出さない <<en>> Draw changed widgets without showing them
+  #
+  # flush と同じく変わった部品だけを描きますが、present は呼びません。
+  # 何か描いたら true。部品のあとに自分の絵も描いてから、まとめて
+  # 1 回で画面に出したいときに使います。最後に自分で present を呼びます。
+  # ```ruby
+  # clear_user_area
+  # @ui.paint
+  # draw_picture
+  # @gfx.present
+  # ```
+  # <<en>>
+  # Draws the same widgets as flush but does not call present; returns true
+  # when anything was drawn. Use it when your own picture is drawn after the
+  # widgets and both should appear at once. Call present yourself at the end.
+  # ```ruby
+  # clear_user_area
+  # @ui.paint
+  # draw_picture
+  # @gfx.present
+  # ```
+  def paint: () -> bool
+
   # 全部を描き直しの印にする <<en>> Mark every widget for redraw
   #
   # clear_user_area や大きさ変更のあとに呼びます。

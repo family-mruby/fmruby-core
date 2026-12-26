@@ -145,7 +145,7 @@ class AppStoreApp < FmrbApp
   # The selection's buttons: Install (Update when a newer version is out),
   # Remove when it is installed, Remove SD when the card holds a copy too.
   # And whether the place an install goes is offered (choice_to). Settled
-  # before a flush, so a button that goes is not drawn first and painted
+  # before a paint, so a button that goes is not drawn first and painted
   # over after; nothing is sent when nothing changed.
   def sync_actions
     a = @face == :sources ? nil : current
@@ -203,20 +203,22 @@ class AppStoreApp < FmrbApp
       return
     end
     @choice_shown = false
-    # The tabs are FmrbUI's and come with the flush; right of them in their
+    # Everything is presented once, at the end: the widgets are painted, not
+    # flushed, or the cleared list would show for a moment.
+    # The tabs are FmrbUI's and come with the paint; right of them in their
     # row are Reload (here) and Pictures (with the details: it follows the
     # selection).
     draw_reload_icon
     if @face == :sources
       draw_sources
       draw_rules
-      @ui.flush
+      @ui.paint
       draw_window_frame
       @gfx.present
       return
     end
     sync_actions
-    @ui.flush
+    @ui.paint
     draw_list
     draw_rules
     draw_detail
@@ -233,10 +235,8 @@ class AppStoreApp < FmrbApp
   end
 
   # The rows, the buttons and what is written about the selection, over what
-  # is there: nothing is cleared as a whole first, which draw_screen does and
-  # shows (the flush of its widgets presents before the list is drawn). For a
-  # change that leaves the face as it is. The buttons first: their flush
-  # presents too, while the rest still stands.
+  # is there: nothing is cleared as a whole first, which draw_screen does.
+  # For a change that leaves the face as it is.
   def refresh
     return if @pic
     return draw_screen if @link || @confirm
@@ -321,11 +321,11 @@ class AppStoreApp < FmrbApp
   # The place an install goes, at the action row's right end, as two radio
   # marks rather than a button: it is a setting that Install reads, not an
   # action. Drawn only when offered (choice_to); its room is cleared when it
-  # goes, before the buttons are flushed over it. Its left edge is
+  # goes, before the buttons are painted over it. Its left edge is
   # area_w - CHOICE_W.
 
   # The action row for a: the place choice's room is cleared when it goes,
-  # then the buttons are settled and flushed, then the choice is drawn when
+  # then the buttons are settled and painted, then the choice is drawn when
   # it is offered -- in that order, since a button and the choice can take
   # the same place (one at a time) on a narrow window.
   def draw_actions(a)
@@ -335,7 +335,7 @@ class AppStoreApp < FmrbApp
     end
     @choice_shown = !to.nil?
     sync_actions
-    @ui.flush
+    @ui.paint
     draw_choice(to) if to
   end
 

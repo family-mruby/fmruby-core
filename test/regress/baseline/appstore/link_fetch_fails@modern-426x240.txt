@@ -142,7 +142,6 @@ fill_rect 5 184 116 2 #FF
 fill_round_rect 5 170 116 16 2 #60
 draw_round_rect 5 170 116 16 2 #60
 textm 21 174 "App Store を開く" #FF x1
-present
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
 gfxblock 2 again

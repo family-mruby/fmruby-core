@@ -44,7 +44,6 @@ draw_line 107 16 107 27 #60
 draw_line 148 16 148 27 #60
 textm 113 18 "Lists" #60 x1
 draw_line 7 24 30 24 #EE
-present
 fill_rect 1 30 278 86 #FF
 text 3 32 "(nothing yet)" #00 defaultx1
 draw_line 1 118 278 118 #60
@@ -63,7 +62,6 @@ fill_rect 3 164 52 2 #FF
 fill_round_rect 3 152 52 14 2 #60
 draw_round_rect 3 152 52 14 2 #60
 textm 8 155 "Install" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
 text 11 31 " " #00 bg=#FF defaultx1
@@ -112,7 +110,6 @@ fill_rect 3 164 52 2 #FF
 fill_round_rect 3 152 52 14 2 #60
 draw_round_rect 3 152 52 14 2 #60
 textm 8 155 "Install" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 " " #00 bg=#FF defaultx1
 text 11 31 " " #00 bg=#FF defaultx1
@@ -141,7 +138,6 @@ fill_rect 59 164 52 2 #FF
 fill_round_rect 59 152 52 14 2 #60
 draw_round_rect 59 152 52 14 2 #60
 textm 67 155 "Remove" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 " " #00 bg=#FF defaultx1
 text 11 31 " " #00 bg=#FF defaultx1
@@ -210,7 +206,6 @@ fill_rect 59 164 52 2 #FF
 fill_round_rect 59 152 52 14 2 #60
 draw_round_rect 59 152 52 14 2 #60
 textm 67 155 "Remove" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
 text 11 31 "=" #00 bg=#FF defaultx1
@@ -277,7 +272,6 @@ fill_rect 146 96 40 2 #FF
 fill_round_rect 146 82 40 16 2 #60
 draw_round_rect 146 82 40 16 2 #60
 textm 160 86 "No" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
 text 11 31 "=" #00 bg=#FF defaultx1
@@ -380,7 +374,6 @@ fill_rect 59 164 52 2 #FF
 fill_round_rect 59 152 52 14 2 #60
 draw_round_rect 59 152 52 14 2 #60
 textm 67 155 "Remove" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
 text 11 31 "=" #00 bg=#FF defaultx1

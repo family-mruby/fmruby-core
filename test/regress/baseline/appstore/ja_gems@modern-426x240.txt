@@ -44,7 +44,6 @@ draw_line 109 16 109 27 #60
 draw_line 136 16 136 27 #60
 textm 115 18 "一覧" #60 x1
 draw_line 7 24 22 24 #EE
-present
 fill_rect 1 30 278 86 #FF
 textm 3 32 "(まだ何もありません)" #00 x1
 draw_line 1 118 278 118 #60
@@ -63,7 +62,6 @@ fill_rect 3 164 52 2 #FF
 fill_round_rect 3 152 52 14 2 #60
 draw_round_rect 3 152 52 14 2 #60
 textm 5 155 "インストール" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
 text 11 31 " " #00 bg=#FF defaultx1
@@ -115,7 +113,6 @@ fill_rect 3 164 52 2 #FF
 fill_round_rect 3 152 52 14 2 #60
 draw_round_rect 3 152 52 14 2 #60
 textm 5 155 "インストール" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 " " #00 bg=#FF defaultx1
 text 11 31 " " #00 bg=#FF defaultx1
@@ -147,7 +144,6 @@ fill_rect 59 164 52 2 #FF
 fill_round_rect 59 152 52 14 2 #60
 draw_round_rect 59 152 52 14 2 #60
 textm 77 155 "削除" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 " " #00 bg=#FF defaultx1
 text 11 31 " " #00 bg=#FF defaultx1
@@ -210,7 +206,6 @@ fill_rect 59 164 52 2 #FF
 fill_round_rect 59 152 52 14 2 #60
 draw_round_rect 59 152 52 14 2 #60
 textm 77 155 "削除" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
 text 11 31 "=" #00 bg=#FF defaultx1
@@ -276,7 +271,6 @@ fill_rect 146 96 40 2 #FF
 fill_round_rect 146 82 40 16 2 #60
 draw_round_rect 146 82 40 16 2 #60
 textm 154 86 "いいえ" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
 text 11 31 "=" #00 bg=#FF defaultx1
@@ -378,7 +372,6 @@ fill_rect 59 164 52 2 #FF
 fill_round_rect 59 152 52 14 2 #60
 draw_round_rect 59 152 52 14 2 #60
 textm 77 155 "削除" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
 text 11 31 "=" #00 bg=#FF defaultx1
@@ -426,7 +419,6 @@ fill_rect 3 164 52 2 #FF
 fill_round_rect 3 152 52 14 2 #60
 draw_round_rect 3 152 52 14 2 #60
 textm 5 155 "インストール" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 ">" #00 bg=#FF defaultx1
 text 11 31 " " #00 bg=#FF defaultx1
@@ -517,7 +509,6 @@ fill_rect 146 97 40 2 #FF
 fill_round_rect 146 83 40 16 2 #60
 draw_round_rect 146 83 40 16 2 #60
 textm 154 87 "いいえ" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 " " #00 bg=#FF defaultx1
 text 11 31 " " #00 bg=#FF defaultx1
@@ -620,7 +611,6 @@ fill_rect 3 164 52 2 #FF
 fill_round_rect 3 152 52 14 2 #60
 draw_round_rect 3 152 52 14 2 #60
 textm 5 155 "インストール" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 " " #00 bg=#FF defaultx1
 text 11 31 " " #00 bg=#FF defaultx1
@@ -692,7 +682,6 @@ fill_rect 146 97 40 2 #FF
 fill_round_rect 146 83 40 16 2 #60
 draw_round_rect 146 83 40 16 2 #60
 textm 154 87 "いいえ" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 " " #00 bg=#FF defaultx1
 text 11 31 " " #00 bg=#FF defaultx1
@@ -795,7 +784,6 @@ fill_rect 3 164 52 2 #FF
 fill_round_rect 3 152 52 14 2 #60
 draw_round_rect 3 152 52 14 2 #60
 textm 5 155 "インストール" #FF x1
-present
 fill_rect 1 30 278 11 #FF
 text 3 31 " " #00 bg=#FF defaultx1
 text 11 31 " " #00 bg=#FF defaultx1

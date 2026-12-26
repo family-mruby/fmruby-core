@@ -181,7 +181,7 @@ class AppStoreApp < FmrbApp
     # The confirm goes over the picture and the buttons over both.
     draw_confirm if @confirm
     @ui.invalidate_all
-    @ui.flush
+    @ui.paint
   end
 
   # One more file is in: the files' step and its bar. The bar only grows

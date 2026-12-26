@@ -1350,6 +1350,15 @@ class FmrbUI
 
   # Draw every dirty widget and present once. Returns true when anything was
   # drawn. This is the only place that calls present.
+  def flush
+    return false unless paint
+    @gfx.present
+    true
+  end
+
+  # Draw every dirty widget without presenting, for an app that has more of
+  # its picture to draw and presents it all at once. Returns true when
+  # anything was drawn.
   #
   # Two passes, holes first. A hole is the ground coming back, and the ground
   # belongs underneath: filled in widget order it landed on top of an earlier
@@ -1358,7 +1367,7 @@ class FmrbUI
   # app could work around it, since reordering the widgets only moves the
   # damage to the other direction of the swap. The second pass costs one more
   # walk of the array and allocates nothing.
-  def flush
+  def paint
     n = @widgets.size
     drawn = 0
     i = 0
@@ -1408,9 +1417,7 @@ class FmrbUI
       i += 1
     end
     @gfx.set_text_size(saved) if size != saved
-    return false if drawn == 0
-    @gfx.present
-    true
+    drawn > 0
   end
 
   # A restored app (doc/checkpoint, FmrbApp#_checkpoint_restored): the theme

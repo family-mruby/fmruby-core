@@ -58,6 +58,22 @@ g4.log.clear
 ui4.flush
 check("no size command when nothing differs", g4.count(:size), 0)
 
+# --- paint: the widgets without the present -------------------------------
+
+gpt = FakeGfx.new(1)
+uipt = FmrbUI.new(FakeApp.new(gpt))
+uipt.button(:go, 0, 0, 40, 16, "GO")
+check("paint draws", uipt.paint, true)
+check("paint does not present", gpt.count(:present), 0)
+painted = gpt.log.dup
+check("nothing is left for flush after paint", uipt.flush, false)
+check("a second paint draws nothing", uipt.paint, false)
+uipt.invalidate_all
+gpt.log.clear
+uipt.flush
+check("flush draws the same, then presents", gpt.log.reject { |e| e[0] == :present }, painted)
+check("flush presents once", gpt.count(:present), 1)
+
 # --- events ---------------------------------------------------------------
 
 # x, y in the window's coordinates; the event carries the area's (the default
