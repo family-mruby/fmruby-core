@@ -255,33 +255,7 @@ textm 69 105 "Temp" #FF bg=#EE x1
 textm 69 121 "Root" #00 bg=#FF x1
 textm 69 137 "SD" #00 bg=#FF x1
 draw_line 96 52 96 345 #AD
-textm 102 54 "[.X11-unix]" #03 bg=#FF x1
-textm 102 66 "[.vscode-cpptools-1000]" #03 bg=#FF x1
-textm 102 78 "[amz_fetch]" #03 bg=#FF x1
-textm 102 90 "[cc-daemon-1000]" #03 bg=#FF x1
-textm 102 102 "[claude-1000]" #03 bg=#FF x1
-textm 102 114 "[claude-host-1000]" #03 bg=#FF x1
-textm 102 126 "[claude_lazy]" #03 bg=#FF x1
-textm 102 138 "[e10]" #03 bg=#FF x1
-textm 102 150 "[e14]" #03 bg=#FF x1
-textm 102 162 "[e14seq]" #03 bg=#FF x1
-textm 102 174 "[e14t2]" #03 bg=#FF x1
-textm 102 186 "[e14t3]" #03 bg=#FF x1
-textm 102 198 "[e14t4]" #03 bg=#FF x1
-textm 102 210 "[e14t5]" #03 bg=#FF x1
-textm 102 222 "[e2]" #03 bg=#FF x1
-textm 102 234 "[e2base]" #03 bg=#FF x1
-textm 102 246 "[e2work]" #03 bg=#FF x1
-textm 102 258 "[e3]" #03 bg=#FF x1
-textm 102 270 "[e4]" #03 bg=#FF x1
-textm 102 282 "[e8_rdb_before]" #03 bg=#FF x1
-textm 102 294 "[e8cdp]" #03 bg=#FF x1
-textm 102 306 "[fmrb-device-test-app20261215-214973-atuu2h]" #03 bg=#FF x1
-fill_rect 566 52 9 275 #FF
-draw_line 565 52 565 326 #60
-fill_triangle 570 54 567 58 573 58 #60
-fill_triangle 570 324 567 320 573 320 #60
-fill_round_rect 567 62 7 10 3 #60
+fill_rect 565 52 10 275 #FF
 fill_rect 478 329 44 2 #FF
 fill_rect 478 339 44 2 #FF
 fill_round_rect 478 329 44 12 2 #C5

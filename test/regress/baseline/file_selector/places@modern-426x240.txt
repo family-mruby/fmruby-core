@@ -257,24 +257,7 @@ textm 48 102 "Temp" #FF bg=#EE x1
 textm 48 118 "Root" #00 bg=#FF x1
 textm 48 134 "SD" #00 bg=#FF x1
 draw_line 75 49 75 228 #AD
-textm 81 51 "[.X11-unix]" #03 bg=#FF x1
-textm 81 63 "[.vscode-cpptools-1000]" #03 bg=#FF x1
-textm 81 75 "[amz_fetch]" #03 bg=#FF x1
-textm 81 87 "[cc-daemon-1000]" #03 bg=#FF x1
-textm 81 99 "[claude-1000]" #03 bg=#FF x1
-textm 81 111 "[claude-host-1000]" #03 bg=#FF x1
-textm 81 123 "[claude_lazy]" #03 bg=#FF x1
-textm 81 135 "[e10]" #03 bg=#FF x1
-textm 81 147 "[e14]" #03 bg=#FF x1
-textm 81 159 "[e14seq]" #03 bg=#FF x1
-textm 81 171 "[e14t2]" #03 bg=#FF x1
-textm 81 183 "[e14t3]" #03 bg=#FF x1
-textm 81 195 "[e14t4]" #03 bg=#FF x1
-fill_rect 373 49 9 161 #FF
-draw_line 372 49 372 209 #60
-fill_triangle 377 51 374 55 380 55 #60
-fill_triangle 377 207 374 203 380 203 #60
-fill_round_rect 374 59 7 6 3 #60
+fill_rect 372 49 10 161 #FF
 fill_rect 285 212 44 2 #FF
 fill_rect 285 222 44 2 #FF
 fill_round_rect 285 212 44 12 2 #C5

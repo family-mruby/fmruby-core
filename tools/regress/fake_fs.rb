@@ -50,8 +50,9 @@ module Regress
         return false unless @active && p.is_a?(String) && p.start_with?("/")
         # An app's file in /tmp has to be the run's own: the runs go side by
         # side, and the host's /tmp (the tools' own files are there) is one.
-        # The same for what an app remembers (app_state).
-        return true if p.start_with?("/tmp/appstore_") || (p.start_with?("/tmp/") && p.end_with?(".state.toml"))
+        # The same for what an app remembers (app_state), and for the listing
+        # of /tmp itself: a record must not name what this machine has there.
+        return true if p == "/tmp" || p == "/tmp/" || p.start_with?("/tmp/appstore_") || (p.start_with?("/tmp/") && p.end_with?(".state.toml"))
         @pass.none? { |h| p == h || p.start_with?(h + "/") }
       end
 
@@ -100,7 +101,7 @@ module Regress
 
       def directory?(p)
         p = norm(p)
-        Real.directory?(over(p)) || base_dir?(p) || p == "/"
+        Real.directory?(over(p)) || base_dir?(p) || p == "/" || p == "/tmp"
       end
 
       def file?(p)

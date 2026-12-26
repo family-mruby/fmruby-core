@@ -255,43 +255,7 @@ textm 53 108 "Temp" #FF bg=#EE x1
 textm 53 124 "Root" #00 bg=#FF x1
 textm 53 140 "SD" #00 bg=#FF x1
 draw_line 80 55 80 462 #AD
-textm 86 57 "[.X11-unix]" #03 bg=#FF x1
-textm 86 69 "[.vscode-cpptools-1000]" #03 bg=#FF x1
-textm 86 81 "[amz_fetch]" #03 bg=#FF x1
-textm 86 93 "[cc-daemon-1000]" #03 bg=#FF x1
-textm 86 105 "[claude-1000]" #03 bg=#FF x1
-textm 86 117 "[claude-host-1000]" #03 bg=#FF x1
-textm 86 129 "[claude_lazy]" #03 bg=#FF x1
-textm 86 141 "[e10]" #03 bg=#FF x1
-textm 86 153 "[e14]" #03 bg=#FF x1
-textm 86 165 "[e14seq]" #03 bg=#FF x1
-textm 86 177 "[e14t2]" #03 bg=#FF x1
-textm 86 189 "[e14t3]" #03 bg=#FF x1
-textm 86 201 "[e14t4]" #03 bg=#FF x1
-textm 86 213 "[e14t5]" #03 bg=#FF x1
-textm 86 225 "[e2]" #03 bg=#FF x1
-textm 86 237 "[e2base]" #03 bg=#FF x1
-textm 86 249 "[e2work]" #03 bg=#FF x1
-textm 86 261 "[e3]" #03 bg=#FF x1
-textm 86 273 "[e4]" #03 bg=#FF x1
-textm 86 285 "[e8_rdb_before]" #03 bg=#FF x1
-textm 86 297 "[e8cdp]" #03 bg=#FF x1
-textm 86 309 "[fmrb-device-test-app20261215-214973-atuu2h]" #03 bg=#FF x1
-textm 86 321 "[fmrb-device-test-app20261215-215416-ihdziu]" #03 bg=#FF x1
-textm 86 333 "[fmrb-device-test-app20261215-217424-5hx8uy]" #03 bg=#FF x1
-textm 86 345 "[fmrb-device-test-app20261216-930971-cmjozo]" #03 bg=#FF x1
-textm 86 357 "[fmrb-device-test-app20261216-931455-fzlaqc]" #03 bg=#FF x1
-textm 86 369 "[fmrb-device-test-app20261222-2180413-e645vf]" #03 bg=#FF x1
-textm 86 381 "[fmrb-device-test-app20261222-2183109-tnxhgi]" #03 bg=#FF x1
-textm 86 393 "[fmrb-device-test-app20261222-2927942-onw0l6]" #03 bg=#FF x1
-textm 86 405 "[fmrb-device-test-app20261223-4054610-qijspr]" #03 bg=#FF x1
-textm 86 417 "[fmrb-device-test-app20261223-4065964-kq32a5]" #03 bg=#FF x1
-textm 86 429 "[fmrb-device-test20261215-214973-su3obn]" #03 bg=#FF x1
-fill_rect 422 55 9 389 #FF
-draw_line 421 55 421 443 #60
-fill_triangle 426 57 423 61 429 61 #60
-fill_triangle 426 441 423 437 429 437 #60
-fill_round_rect 423 65 7 21 3 #60
+fill_rect 421 55 10 389 #FF
 fill_rect 334 446 44 2 #FF
 fill_rect 334 456 44 2 #FF
 fill_round_rect 334 446 44 12 2 #C5

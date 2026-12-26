@@ -155,44 +155,7 @@ draw_line 80 55 80 462 #AD
 fill_rect 81 55 350 12 #EE
 textm 86 57 "Name" #00 bg=#EE x1
 textm 372 57 "Size" #00 bg=#EE x1
-textm 86 70 "[.X11-unix]" #03 bg=#FF x1
-textm 86 82 "[.vscode-cpptools-1000]" #03 bg=#FF x1
-textm 86 94 "[amz_fetch]" #03 bg=#FF x1
-textm 86 106 "[cc-daemon-1000]" #03 bg=#FF x1
-textm 86 118 "[claude-1000]" #03 bg=#FF x1
-textm 86 130 "[claude-host-1000]" #03 bg=#FF x1
-textm 86 142 "[claude_lazy]" #03 bg=#FF x1
-textm 86 154 "[e10]" #03 bg=#FF x1
-textm 86 166 "[e14]" #03 bg=#FF x1
-textm 86 178 "[e14seq]" #03 bg=#FF x1
-textm 86 190 "[e14t2]" #03 bg=#FF x1
-textm 86 202 "[e14t3]" #03 bg=#FF x1
-textm 86 214 "[e14t4]" #03 bg=#FF x1
-textm 86 226 "[e14t5]" #03 bg=#FF x1
-textm 86 238 "[e2]" #03 bg=#FF x1
-textm 86 250 "[e2base]" #03 bg=#FF x1
-textm 86 262 "[e2work]" #03 bg=#FF x1
-textm 86 274 "[e3]" #03 bg=#FF x1
-textm 86 286 "[e4]" #03 bg=#FF x1
-textm 86 298 "[e8_rdb_before]" #03 bg=#FF x1
-textm 86 310 "[e8cdp]" #03 bg=#FF x1
-textm 86 322 "[fmrb-device-test-app20261215-214973-atuu2h]" #03 bg=#FF x1
-textm 86 334 "[fmrb-device-test-app20261215-215416-ihdziu]" #03 bg=#FF x1
-textm 86 346 "[fmrb-device-test-app20261215-217424-5hx8uy]" #03 bg=#FF x1
-textm 86 358 "[fmrb-device-test-app20261216-930971-cmjozo]" #03 bg=#FF x1
-textm 86 370 "[fmrb-device-test-app20261216-931455-fzlaqc]" #03 bg=#FF x1
-textm 86 382 "[fmrb-device-test-app20261222-2180413-e645vf]" #03 bg=#FF x1
-textm 86 394 "[fmrb-device-test-app20261222-2183109-tnxhgi]" #03 bg=#FF x1
-textm 86 406 "[fmrb-device-test-app20261222-2927942-onw0l6]" #03 bg=#FF x1
-textm 86 418 "[fmrb-device-test-app20261223-4054610-qijspr]" #03 bg=#FF x1
-textm 86 430 "[fmrb-device-test-app20261223-4065964-kq32a5]" #03 bg=#FF x1
-textm 86 442 "[fmrb-device-test20261215-214973-su3obn]" #03 bg=#FF x1
-draw_line 421 461 421 462 #60
-fill_rect 422 68 9 393 #FF
-draw_line 421 68 421 460 #60
-fill_triangle 426 70 423 74 429 74 #60
-fill_triangle 426 458 423 454 429 454 #60
-fill_round_rect 423 78 7 21 3 #60
+fill_rect 421 68 10 393 #FF
 present
 == key "4"
 fill_round_rect 48 28 384 436 4 #FF

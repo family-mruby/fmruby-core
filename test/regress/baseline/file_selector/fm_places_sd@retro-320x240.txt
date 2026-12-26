@@ -158,25 +158,7 @@ draw_line 42 42 42 219 #AD
 fill_rect 43 42 266 12 #EE
 textm 48 44 "Name" #00 bg=#EE x1
 textm 250 44 "Size" #00 bg=#EE x1
-textm 48 57 "[.X11-unix]" #03 bg=#FF x1
-textm 48 69 "[.vscode-cpptools-1000]" #03 bg=#FF x1
-textm 48 81 "[amz_fetch]" #03 bg=#FF x1
-textm 48 93 "[cc-daemon-1000]" #03 bg=#FF x1
-textm 48 105 "[claude-1000]" #03 bg=#FF x1
-textm 48 117 "[claude-host-1000]" #03 bg=#FF x1
-textm 48 129 "[claude_lazy]" #03 bg=#FF x1
-textm 48 141 "[e10]" #03 bg=#FF x1
-textm 48 153 "[e14]" #03 bg=#FF x1
-textm 48 165 "[e14seq]" #03 bg=#FF x1
-textm 48 177 "[e14t2]" #03 bg=#FF x1
-textm 48 189 "[e14t3]" #03 bg=#FF x1
-textm 48 201 "[e14t4]" #03 bg=#FF x1
-draw_line 299 218 299 219 #60
-fill_rect 300 55 9 163 #FF
-draw_line 299 55 299 217 #60
-fill_triangle 304 57 301 61 307 61 #60
-fill_triangle 304 215 301 211 307 211 #60
-fill_round_rect 301 65 7 6 3 #60
+fill_rect 299 55 10 163 #FF
 present
 == key "4"
 fill_round_rect 10 15 300 206 4 #FF
