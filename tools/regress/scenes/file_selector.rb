@@ -79,8 +79,8 @@ module FileSelectorScene
       def launcher_delete_cancelled = nil
 
       def draw_foreground
-        draw_file_selector if @file_selector_open
         draw_file_manager if @file_manager_open
+        draw_file_selector if @file_selector_open
         draw_confirm_dialog if @cdlg_open
         @gfx.present unless @ui.flush
       end
@@ -97,7 +97,7 @@ module FileSelectorScene
           end
           @ui.flush
           if ev[:type] == :mouse_down
-            handle_file_manager_press(ev[:x], ev[:y]) if @file_manager_open && hit_file_manager?(ev[:x], ev[:y])
+            handle_file_manager_press(ev[:x], ev[:y]) if @file_manager_open && !@file_selector_open && hit_file_manager?(ev[:x], ev[:y])
             return
           end
           if @cdlg_open
@@ -295,6 +295,19 @@ Regress.app "file_selector", nil do
     (1..5).each { |i| s.key i.to_s }
     FileSelectorScene.place(s, 0)        # /mnt: Root
     FileSelectorScene.place(s, 5)
+    s.key :esc
+  end
+
+  # An app asks for a file while the File Manager is open: the file dialog is
+  # over it, and each keeps its own folder.
+  scene "both_open" do |s|
+    s.start
+    s.app.open_file_manager
+    s.key "1"
+    FileSelectorScene.ask(s, "open", "dir" => "/home/art")
+    s.click(s.app.fsel_list_x - 16, s.app.fsel_places_y + 1 + 4 * 16 + 8)   # Root, in the dialog
+    s.key :esc
+    s.key :down
     s.key :esc
   end
 

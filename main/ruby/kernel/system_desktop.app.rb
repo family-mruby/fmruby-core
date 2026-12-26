@@ -526,8 +526,9 @@ class SystemDesktopApp < FmrbApp
     draw_menu_bar
     draw_dropdown if @dropdown_open
     draw_launcher if @launcher_open
-    draw_file_selector if @file_selector_open
     draw_file_manager if @file_manager_open
+    # Over the File Manager when both are open: it has the input.
+    draw_file_selector if @file_selector_open
     draw_confirm_dialog if @cdlg_open
     draw_clock_setting if @clk_open
     draw_config_dialog if @cfg_open
@@ -820,7 +821,7 @@ class SystemDesktopApp < FmrbApp
       @mouse_down_y = ev[:y]
       # Press feedback for the file manager: highlight the entry under the
       # cursor until release. Other overlays do not currently need this.
-      if @file_manager_open && hit_file_manager?(ev[:x], ev[:y])
+      if @file_manager_open && !@file_selector_open && hit_file_manager?(ev[:x], ev[:y])
         handle_file_manager_press(ev[:x], ev[:y])
       end
       return
@@ -866,7 +867,7 @@ class SystemDesktopApp < FmrbApp
       end
 
       button = ev[:button] || 1
-      if button == 3 && @file_manager_open
+      if button == 3 && @file_manager_open && !@file_selector_open
         # Right click in file manager
         if hit_file_manager?(ev[:x], ev[:y])
           handle_file_manager_right_click(ev[:x], ev[:y])

@@ -297,7 +297,8 @@ module FileManagerMixin
     end
     @ui.set_range(:fmgr_sb, @file_manager_entries.size, max_visible)
     @ui.set_value(:fmgr_sb, @file_manager_scroll)
-    @ui.set_visible(:fmgr_sb, true)
+    # Widgets are drawn after the panels: not over the file dialog.
+    @ui.set_visible(:fmgr_sb, !@file_selector_open)
     @ui.invalidate_all
 
     # Context menu (drawn on top)
