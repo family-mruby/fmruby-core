@@ -136,7 +136,13 @@ class AiHelperApp < FmrbApp
     out
   end
 
-  def text_px(s)
+  # A word of the menus: they are in the small font the system's menus have.
+  def menu_px(s)
+    text_px(s, 8)
+  end
+
+  # wide: the width of a character that is not ASCII
+  def text_px(s, wide = 12)
     n = s.bytesize
     i = 0
     px = 0
@@ -145,7 +151,7 @@ class AiHelperApp < FmrbApp
       if b < 0x80
         px += 6
       elsif b >= 0xC0
-        px += 12
+        px += wide
       end
       i += 1
     end
@@ -317,7 +323,7 @@ class AiHelperApp < FmrbApp
         i += 1
         next
       end
-      w = text_px(label) + 10
+      w = menu_px(label) + 10
       w += 8 if id == :edit
       on = (id == :m_ask && @mode == "ask") || (id == :m_hint && @mode == "hint") ||
            (id == :m_make && @mode == "make") || (id == :edit && @menu_open)
@@ -327,10 +333,10 @@ class AiHelperApp < FmrbApp
         @gfx.fill_rect(x, 1, w, MENU_H - 2, @bar_fg)
         fg = @bar_bg
       end
-      @gfx.draw_text(x + 5, 2, label, fg)
+      @gfx.draw_text_mixed(x + 5, 4, label, fg)
       if id == :edit
         @edit_x = x
-        ax = x + 5 + text_px(label) + 2
+        ax = x + 5 + menu_px(label) + 2
         @gfx.fill_triangle(ax, 6, ax + 6, 6, ax + 3, 9, fg)
       end
       @hits.add(id, x, 0, w, MENU_H)
@@ -344,7 +350,7 @@ class AiHelperApp < FmrbApp
     w = 0
     i = 0
     while i < EDIT_ITEMS.size
-      tw = text_px(EDIT_ITEMS[i][1])
+      tw = menu_px(EDIT_ITEMS[i][1])
       w = tw if tw > w
       i += 1
     end
@@ -361,7 +367,7 @@ class AiHelperApp < FmrbApp
     @gfx.draw_rect(b[0], b[1], b[2], b[3], theme_border)
     i = 0
     while i < EDIT_ITEMS.size
-      @gfx.draw_text(b[0] + 7, b[1] + 3 + i * ITEM_H, EDIT_ITEMS[i][1], theme_fg)
+      @gfx.draw_text_mixed(b[0] + 7, b[1] + 5 + i * ITEM_H, EDIT_ITEMS[i][1], theme_fg)
       if i > 0
         ly = b[1] + 1 + i * ITEM_H
         @gfx.draw_line(b[0] + 3, ly, b[0] + b[2] - 4, ly, theme_border)

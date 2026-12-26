@@ -83,11 +83,11 @@ class SpriteEditorApp < FmrbApp
     @hits.clear
     x = 2
     @file_x = x
-    w = text_px(@w[:file]) + 10
+    w = menu_px(@w[:file]) + 10
     @hits.add(:m_file, x, 0, w, MENU_H)
     x += w + 2
     @edit_x = x
-    w = text_px(@w[:edit]) + 10
+    w = menu_px(@w[:edit]) + 10
     @hits.add(:m_edit, x, 0, w, MENU_H)
     i = 0
     while i < TOOLS.size
@@ -194,7 +194,13 @@ class SpriteEditorApp < FmrbApp
     (n + @list_cols - 1) / @list_cols
   end
 
-  def text_px(s)
+  # A word of the menus: they are in the small font the system's menus have.
+  def menu_px(s)
+    text_px(s, 8)
+  end
+
+  # wide: the width of a character that is not ASCII
+  def text_px(s, wide = 12)
     n = s.bytesize
     i = 0
     px = 0
@@ -203,7 +209,7 @@ class SpriteEditorApp < FmrbApp
       if b < 0x80
         px += 6
       elsif b >= 0xC0
-        px += 12
+        px += wide
       end
       i += 1
     end
@@ -237,13 +243,13 @@ class SpriteEditorApp < FmrbApp
   end
 
   def menu_word(id, x, label, on)
-    w = text_px(label) + 10
+    w = menu_px(label) + 10
     fg = @bar_fg
     if on
       @gfx.fill_rect(x, 1, w, MENU_H - 2, @bar_fg)
       fg = @bar_bg
     end
-    @gfx.draw_text(x + 5, 2, label, fg)
+    @gfx.draw_text_mixed(x + 5, 4, label, fg)
   end
 
   def menu_list
@@ -255,9 +261,9 @@ class SpriteEditorApp < FmrbApp
     w = 0
     i = 0
     while i < items.size
-      tw = text_px(@w[items[i]])
+      tw = menu_px(@w[items[i]])
       hk = HOTKEYS[items[i]]
-      tw += 12 + text_px(hk) if hk
+      tw += 12 + menu_px(hk) if hk
       w = tw if tw > w
       i += 1
     end
@@ -275,10 +281,10 @@ class SpriteEditorApp < FmrbApp
     @gfx.draw_rect(b[0], b[1], b[2], b[3], theme_border)
     i = 0
     while i < items.size
-      y = b[1] + 3 + i * ITEM_H
-      @gfx.draw_text(b[0] + 7, y, @w[items[i]], theme_fg)
+      y = b[1] + 5 + i * ITEM_H
+      @gfx.draw_text_mixed(b[0] + 7, y, @w[items[i]], theme_fg)
       hk = HOTKEYS[items[i]]
-      @gfx.draw_text(b[0] + b[2] - 7 - text_px(hk), y, hk, theme_border) if hk
+      @gfx.draw_text_mixed(b[0] + b[2] - 7 - menu_px(hk), y, hk, theme_border) if hk
       if i > 0
         ly = b[1] + 1 + i * ITEM_H
         @gfx.draw_line(b[0] + 3, ly, b[0] + b[2] - 4, ly, theme_border)
