@@ -343,6 +343,36 @@ Dir.mktmpdir("serial_fs") do |tmp|
     check "baud back after bye", port.baud, 115_200
   end
 
+  # ---- the answer to a wclose is lost: the file is there all the same ----
+  root_wc = File.join(tmp, "board_wclose")
+  FileUtils.mkdir_p(root_wc)
+  home_wc = seed_home(root_wc)
+  with_board(exe, root_wc) do |fs, port|
+    fs.connect(timeout: 10)
+    closes = 0
+    port.define_singleton_method(:write) do |out|
+      closes += 1 if out.include?(" wclose ")
+      super(out)
+    end
+    lost = false
+    after = nil
+    fs.define_singleton_method(:wait_status) do |*a|
+      fields = super(*a)
+      next fields if closes.zero? || lost
+
+      lost = true
+      after&.call
+      nil
+    end
+    fs.put("/home/lost.txt", "landed")
+    check "lost wclose answer: asked again", closes, 2
+    check "lost wclose answer: the file", File.binread(File.join(home_wc, "lost.txt")), "landed"
+    closes = 0
+    lost = false
+    after = -> { File.binwrite(File.join(home_wc, "lost.txt"), "another") }
+    check "lost wclose answer, not our file", raised { fs.put("/home/lost.txt", "landed") }&.last, "state no wopen"
+  end
+
   # ---- a line that spoils bytes, with log lines between ours ----
   root2 = File.join(tmp, "board2")
   FileUtils.mkdir_p(root2)

@@ -382,7 +382,7 @@ class FmrbSerialFs
       off += piece.bytesize
       break if data.empty?
     end
-    request("wclose", data.bytesize, format("%08x", Zlib.crc32(data)))
+    close_put(path, data)
     { "ok" => true, "size" => data.bytesize }
   end
 
@@ -480,6 +480,15 @@ class FmrbSerialFs
   end
 
   private
+
+  # A wclose whose answer was lost and was sent again finds nothing open: the
+  # file is in place already, which its md5 tells.
+  def close_put(path, data)
+    request("wclose", data.bytesize, format("%08x", Zlib.crc32(data)))
+  rescue DeviceError => e
+    raise unless e.message == "state no wopen" && @retried
+    raise unless md5(path) == { "size" => data.bytesize, "md5" => Digest::MD5.hexdigest(data) }
+  end
 
   def next_seq
     @seq = @seq >= 999_999 ? 1 : @seq + 1
