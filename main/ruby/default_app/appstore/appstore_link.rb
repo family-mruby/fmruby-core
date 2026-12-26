@@ -27,12 +27,6 @@ class AppStoreApp < FmrbApp
     nil
   end
 
-  # The words in the language shown. Literals rather than an FmrbI18n table,
-  # which every machine's store would hold in its pool.
-  def link_t(en, ja)
-    FmrbApp.language.to_s == "ja" ? ja : en
-  end
-
   # ---- the steps ----------------------------------------------------------
   #
   # @link: id, app (its row of the official list), at (0 the list, 1 the
@@ -107,7 +101,7 @@ class AppStoreApp < FmrbApp
   end
 
   def link_fail(en, ja, detail)
-    @link[:why] = link_t(en, ja)
+    @link[:why] = tr(en, ja)
     @link[:detail] = detail.to_s
     Log.warn("appstore: link #{@link[:id]}: #{en} #{detail}")
     @ui.set_visible(:l_store, true)
@@ -148,7 +142,7 @@ class AppStoreApp < FmrbApp
 
   # Its one button and the confirm's two (an app that uses gems asks).
   def build_link_ui
-    @ui.button(:l_store, 4, area_h - BAR_H - 3, LINK_BTN_W, BAR_H, link_t("Open App Store", "App Store を開く"))
+    @ui.button(:l_store, 4, area_h - BAR_H - 3, LINK_BTN_W, BAR_H, tr("Open App Store", "App Store を開く"))
     @ui.set_visible(:l_store, !@link[:why].nil?)
     build_confirm_buttons
   end
@@ -172,14 +166,14 @@ class AppStoreApp < FmrbApp
   def draw_link
     l = @link
     a = l[:app]
-    link_text(4, 3, link_t("Opening an app from a link", "リンクのアプリを開きます"), theme_fg)
-    link_text(4, 14, link_t("From the official App Store", "公式の App Store から取得します"), theme_border)
+    link_text(4, 3, tr("Opening an app from a link", "リンクのアプリを開きます"), theme_fg)
+    link_text(4, 14, tr("From the official App Store", "公式の App Store から取得します"), theme_border)
     link_text(4, 29, a ? "#{name_ja(a) || a['name']} v#{a['version']}" : l[:id], theme_fg)
     @gfx.draw_line(0, 40, area_w - 1, 40, theme_border)
-    link_line(46, 0, link_t("Get the list of apps", "アプリの一覧を取得"))
+    link_line(46, 0, tr("Get the list of apps", "アプリの一覧を取得"))
     link_line(59, 1, link_files_text)
     draw_link_bar(20, 71, area_w - 28, 7)
-    link_line(83, 2, link_t("Start the app", "アプリを起動"))
+    link_line(83, 2, tr("Start the app", "アプリを起動"))
     if l[:why]
       link_text(4, 97, l[:why], theme_fg)
       link_text(4, 108, l[:detail], theme_border)
@@ -211,10 +205,10 @@ class AppStoreApp < FmrbApp
   # What the files' step says: n/m, with the name of an app the linked one
   # needs while that one comes in.
   def link_files_text
-    return link_t("Already here, nothing to get", "取得済み") if @link[:kept]
-    head = link_t("Get the files", "ファイルを取得")
+    return tr("Already here, nothing to get", "取得済み") if @link[:kept]
+    head = tr("Get the files", "ファイルを取得")
     job = @job
-    return "#{head} (#{link_t('gems', 'gem')})" if @gem_job
+    return "#{head} (#{tr('gems', 'gem')})" if @gem_job
     return head unless job
     text = "#{head} #{job[:idx] + 1}/#{job[:count]}"
     text = "#{text} (#{name_ja(job[:app]) || job[:app]['name']})" unless job[:app].equal?(@link[:app])

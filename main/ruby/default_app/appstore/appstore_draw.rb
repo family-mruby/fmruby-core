@@ -7,6 +7,28 @@ class AppStoreApp < FmrbApp
     ROW_H
   end
 
+  # ---- the words ----------------------------------------------------------
+
+  def ja?
+    FmrbI18n.lang == "ja"
+  end
+
+  # A sentence in the language shown. Written out in both where it is said:
+  # the order of the parts differs, and a literal stays in the program while
+  # an FmrbI18n table would stand in the pool, both languages of it.
+  def tr(en, ja)
+    ja? ? ja : en
+  end
+
+  # text in the small font, ASCII 6 px and Japanese 8 px wide
+  def put_text(x, y, text, fg, bg = theme_bg)
+    if text.bytesize == text.length
+      @gfx.draw_text(x, y, text, fg, bg)
+    else
+      @gfx.draw_text(x, y, text, fg, bg, mixed: true)
+    end
+  end
+
   # ---- layout -------------------------------------------------------------
 
   def area_w
@@ -64,6 +86,10 @@ class AppStoreApp < FmrbApp
     n < 1 ? 1 : n
   end
 
+  def tab_labels
+    ja? ? ["探す", "インストール済み", "一覧"] : ["Find", "Installed", "Lists"]
+  end
+
   def build_ui
     return build_link_ui if @link
     w = area_w
@@ -71,26 +97,26 @@ class AppStoreApp < FmrbApp
     # Pictures sit right of them in the same row (draw_screen). They have the
     # focus from the start (the mark under the chosen label), so Left and
     # Right turn the faces; on_event gives it back to them (keep_tabs_focus).
-    @ui.tabs(:tabs, 0, TABS_TOP, w, TAB_ROW_H, TAB_LABELS, selected: face_index)
+    @ui.tabs(:tabs, 0, TABS_TOP, w, TAB_ROW_H, tab_labels, selected: face_index)
     # What to do with the selected app, under what is written about it.
     # Which of them show follows the selection (sync_actions).
     ay = act_y
-    @ui.button(:b_go, EDGE, ay, ACT_W, ACT_H, "Install")
-    @ui.button(:b_del, EDGE + ACT_W + BTN_GAP, ay, ACT_W, ACT_H, "Remove")
+    @ui.button(:b_go, EDGE, ay, ACT_W, ACT_H, tr("Install", "インストール"))
+    @ui.button(:b_del, EDGE + ACT_W + BTN_GAP, ay, ACT_W, ACT_H, tr("Remove", "削除"))
     # For an app that is on the card as well as in this machine's storage:
     # removes the card's copy (sd_twin?).
-    @ui.button(:b_sd_del, EDGE + 2 * (ACT_W + BTN_GAP), ay, ACT_SD_W, ACT_H, "Remove SD")
+    @ui.button(:b_sd_del, EDGE + 2 * (ACT_W + BTN_GAP), ay, ACT_SD_W, ACT_H, tr("Remove SD", "SD の方を削除"))
     # The "lists" face: what to do with the selected list where the details
     # of an app would be, and a URL to add under them.
     col2 = BTN_W + BTN_GAP
-    @ui.button(:s_del, EDGE, detail_y, BTN_W, BAR_H, "Remove")
-    @ui.button(:s_def, EDGE + col2, detail_y, BTN_W, BAR_H, "Default")
+    @ui.button(:s_del, EDGE, detail_y, BTN_W, BAR_H, tr("Remove", "削除"))
+    @ui.button(:s_def, EDGE + col2, detail_y, BTN_W, BAR_H, tr("Default", "既定に戻す"))
     # The main list's URL: an empty field takes it to be changed, a URL in
     # the field becomes it (BASE_FILE).
-    @ui.button(:s_main, EDGE + 2 * col2, detail_y, BTN_W, BAR_H, "Main")
+    @ui.button(:s_main, EDGE + 2 * col2, detail_y, BTN_W, BAR_H, tr("Main", "メイン"))
     uy = detail_y + BAR_H + 4
     @ui.text_field(:s_url, EDGE, uy, w - BTN_W - BTN_GAP - 2 * EDGE, BAR_H, "", max: 120)
-    @ui.button(:s_add, w - BTN_W - EDGE, uy, BTN_W, BAR_H, "Add")
+    @ui.button(:s_add, w - BTN_W - EDGE, uy, BTN_W, BAR_H, tr("Add", "追加"))
     @act = nil
     show_face_widgets
     build_confirm_buttons
@@ -100,8 +126,8 @@ class AppStoreApp < FmrbApp
   # The confirm's answers, placed when it opens (confirm_box). Yes keeps the
   # desktop's confirm green: it is the answer that acts.
   def build_confirm_buttons
-    @ui.button(:c_yes, 0, 0, CONFIRM_BTN_W, BAR_H, "Yes", accent: CONFIRM_YES)
-    @ui.button(:c_no, 0, 0, CONFIRM_BTN_W, BAR_H, "No")
+    @ui.button(:c_yes, 0, 0, CONFIRM_BTN_W, BAR_H, tr("Yes", "はい"), accent: CONFIRM_YES)
+    @ui.button(:c_no, 0, 0, CONFIRM_BTN_W, BAR_H, tr("No", "いいえ"))
     @ui.set_visible(:c_yes, false)
     @ui.set_visible(:c_no, false)
   end
@@ -128,7 +154,7 @@ class AppStoreApp < FmrbApp
     sd_del = false
     if a
       mark = install_mark(a)
-      go = mark == "^" ? "Update" : "Install"
+      go = mark == "^" ? tr("Update", "更新") : tr("Install", "インストール")
       if gem_row?(a)
         del = mark != " "
       else
@@ -244,7 +270,8 @@ class AppStoreApp < FmrbApp
     @gfx.fill_rect(x, y, PIC_BOX_W, h, theme_bg)
     return unless pic_box?
     # A button picture (FmrbGfx#draw_button) with the outline it had
-    @gfx.draw_button(x, y, PIC_BOX_W, h, "Pictures", theme_bg, theme_fg)
+    @gfx.draw_button(x, y, PIC_BOX_W, h, tr("Pictures", ""), theme_bg, theme_fg)
+    put_text(x + (PIC_BOX_W - 16) / 2, y + (h - 8) / 2, "画像", theme_fg) if ja?
     @gfx.draw_round_rect(x, y, PIC_BOX_W, h, FmrbGfx::CORNER_R, theme_fg)
   end
 
@@ -292,11 +319,11 @@ class AppStoreApp < FmrbApp
     ty = y + 3
     cy = y + ACT_H / 2
     fg = theme_fg
-    @gfx.draw_text(x, ty, "to:", theme_border, theme_bg)
+    put_text(x, ty, tr("to:", "場所"), theme_border)
     @gfx.draw_circle(x + 26, cy, 3, fg)
     @gfx.draw_text(x + 32, ty, "SD", fg, theme_bg)
     @gfx.draw_circle(x + 56, cy, 3, fg)
-    @gfx.draw_text(x + 62, ty, "int.", fg, theme_bg)
+    put_text(x + 62, ty, tr("int.", "本体"), fg)
     @gfx.fill_circle(sd ? x + 26 : x + 56, cy, 1, fg)
   end
 
@@ -407,7 +434,8 @@ class AppStoreApp < FmrbApp
     w = area_w
     if total == 0
       @gfx.fill_rect(x, y, w, list_h, theme_bg)
-      @gfx.draw_text(x + 2, y + 2, @face == :find ? "(nothing yet)" : "(none installed)", theme_fg)
+      none = @face == :find ? tr("(nothing yet)", "(まだ何もありません)") : tr("(none installed)", "(何も入っていません)")
+      put_text(x + 2, y + 2, none, theme_fg, nil)
       return
     end
     @scroll = 0 if @scroll > total - 1
@@ -482,17 +510,17 @@ class AppStoreApp < FmrbApp
   def row_label(a)
     return gem_label(a) if gem_row?(a)
     mark = os_too_old?(a) ? " [#{a['min_os']}+]" : ""
-    mark = " [dev]" + mark if a["stage"] == "dev"
+    mark = tr(" [dev]", " [開発中]") + mark if a["stage"] == "dev"
     mark = mark + " +SD" if sd_twin?(a["id"].to_s)
     from = source_name(a["src"])
     mark = mark + " @" + from unless from.empty?
-    room = row_cols - mark.length
-    room = 4 if room < 4
+    room = row_cols * 6 - FmrbI18n.text_width(mark)
+    room = 24 if room < 24
     ver = " v#{a['version']}"
     head = shown_name(a) + ver
     # Too long for the row: the Japanese name alone before anything is cut
-    head = name_ja(a) + ver if name_ja(a) && FmrbI18n.text_width(head) > room * 6
-    fit_text(fit_text(head, room * 6) + mark, row_cols * 6)
+    head = name_ja(a) + ver if name_ja(a) && FmrbI18n.text_width(head) > room
+    fit_text(fit_text(head, room) + mark, row_cols * 6)
   end
 
   # What the launcher calls the app (name_ja when the language is Japanese),
@@ -502,9 +530,14 @@ class AppStoreApp < FmrbApp
     ja ? "#{ja} (#{a['name']})" : a["name"].to_s
   end
 
+  # The name alone, for a sentence
+  def plain_name(a)
+    name_ja(a) || a["name"].to_s
+  end
+
   # nil when the English name is the one to show
   def name_ja(a)
-    return nil unless FmrbApp.language.to_s == "ja"
+    return nil unless ja?
     ja = a["name_ja"].to_s
     ja.empty? || ja == a["name"] ? nil : ja
   end
@@ -542,37 +575,65 @@ class AppStoreApp < FmrbApp
       # what the user has to know before pressing Install, and the line
       # is too short on Retro for both.
       with = dependency_note(a)
-      kind = with ? with : a["category"].to_s
+      kind = with ? with : category_name(a["category"].to_s)
       from = source_name(a["src"])
-      kind = "from #{from}, #{kind}" unless from.empty?
-      on_sd = have && installed_root(a["id"].to_s) == SD_INSTALL_ROOT ? ", SD" : ""
-      on_sd = ", also on SD" if have && sd_twin?(a["id"].to_s)
-      head = have ? "v#{ver} (have #{have}#{on_sd}) #{kind}" : "v#{ver} #{kind}"
-      @gfx.draw_text(x + 2, y, head[0, cols].to_s, theme_fg, theme_bg)
+      kind = tr("from #{from}, #{kind}", "#{from} から、#{kind}") unless from.empty?
+      if have
+        on_sd = ""
+        if sd_twin?(a["id"].to_s)
+          on_sd = tr(", also on SD", "、SD にも")
+        elsif installed_root(a["id"].to_s) == SD_INSTALL_ROOT
+          on_sd = tr(", SD", "、SD")
+        end
+        kind = tr("(have #{have}#{on_sd}) #{kind}", "(今は #{have}#{on_sd}) #{kind}")
+      end
+      put_text(x + 2, y, fit_text("v#{ver} #{kind}", cols * 6), theme_fg)
       why = blocked_reason(a)
       # Not checked here is a note, not a stop: it says nobody has run it on
       # this kind of machine yet, not that it fails. Shown before the
       # description in the same dim colour; Install still works.
       desc = description(a)
-      line = why || (unchecked_here?(a) ? "not checked on #{@env}: #{desc}" : desc)
+      line = why || (unchecked_here?(a) ? tr("not checked on #{@env}: #{desc}", "#{@env} では未確認: #{desc}") : desc)
       colour = (why || unchecked_here?(a)) ? theme_border : theme_fg
       first, second = wrap_text(line.to_s, w - 4)
       @gfx.draw_text(x + 2, y + 10, first, colour, theme_bg, mixed: true)
       @gfx.draw_text(x + 2, y + 20, second, colour, theme_bg, mixed: true)
     end
-    # Two lines for the note: the useful ones are failures, and a failure
-    # explains itself in more characters than a 280 px window holds.
+    draw_note
+  end
+
+  # The note on its two lines: the useful ones are failures, and a failure
+  # explains itself in more characters than a 280 px window holds. Broken
+  # where the line is full; the second one stops short of the resize corner.
+  def draw_note
     note = @note.to_s
-    @gfx.draw_text(x + 2, note_y, note[0, cols].to_s, theme_fg, theme_bg)
-    last_cols = (w - corner - 2) / 6
-    rest = note.length > cols ? note[cols, last_cols].to_s : ""
-    @gfx.draw_text(x + 2, note_y + 10, rest, theme_fg, theme_bg)
+    first = fit_text(note, area_w / 6 * 6)
+    n = first.length
+    rest = n < note.length ? note[n, note.length - n].to_s : ""
+    put_text(2, note_y, first, theme_fg)
+    put_text(2, note_y + 10, fit_text(rest, (area_w - resize_corner - 2) / 6 * 6), theme_fg)
+  end
+
+  # The list's word for what kind of app it is, as the launcher's tabs say
+  # it; one not known here is shown as it is.
+  def category_name(c)
+    return c unless ja?
+    case c
+    when "development" then "開発"
+    when "tool" then "ツール"
+    when "game" then "ゲーム"
+    when "media" then "メディア"
+    when "iot" then "デバイス"
+    when "demo" then "デモ"
+    when "stamp" then "スタンプ"
+    else c
+    end
   end
 
   # The app's one line in the language shown: description_ja when the
   # language is Japanese and the list has one, else description.
   def description(a)
-    if FmrbApp.language.to_s == "ja"
+    if ja?
       ja = a["description_ja"].to_s
       return ja unless ja.empty?
     end

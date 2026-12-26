@@ -53,8 +53,8 @@ class AppStoreApp < FmrbApp
   def set_place(gem, place)
     return if (gem ? @gem_to : @app_to) == place
     gem ? (@gem_to = place) : (@app_to = place)
-    where = place == "sd" ? "the SD card" : "this machine's storage"
-    @note = "#{gem ? 'gems' : 'apps'} go to #{where}"
+    where = place_name(place)
+    @note = tr("#{gem ? 'gems' : 'apps'} go to #{where}", "#{gem ? 'gem ' : 'アプリ'}は#{where}に入れます")
   end
 
   # The installed .app.toml is the record: app_id and app_version are in it,
@@ -118,7 +118,7 @@ class AppStoreApp < FmrbApp
 
   def start_install(a)
     if @gem_job
-      @note = "an install is running"
+      @note = busy_text
       return
     end
     why = blocked_reason(a)
@@ -138,11 +138,11 @@ class AppStoreApp < FmrbApp
     while i < plan.size
       bad = check_files(plan[i])
       if plan[i]["file_n"] == 0
-        @note = "the list has no files for #{plan[i]['name']}"
+        @note = FmrbGems.no_files_text(plain_name(plan[i]))
         return
       end
       if bad
-        @note = "the list puts #{bad} outside #{plan[i]['name']}"
+        @note = FmrbGems.outside_text(bad, plain_name(plan[i]))
         return
       end
       i += 1
@@ -184,7 +184,7 @@ class AppStoreApp < FmrbApp
       p = plan[i]
       i += 1
       next if installed_root(p["id"].to_s) || sd_ok?(p)
-      out << p["name"].to_s
+      out << plain_name(p)
     end
     out
   end
@@ -208,14 +208,19 @@ class AppStoreApp < FmrbApp
     n = a["file_n"]
     @job = { app: a, count: n, idx: 0, pos: a["list"].body_at(a["at"]), file: nil, req: nil, digest: new_digest,
              large: large_memory_needed?(a), root: target_root(a),
-             label: @queue.empty? && @installed.empty? ? "" : "#{a['name']} " }
-    @note = "getting #{@job[:label]}1/#{n}..."
+             label: @queue.empty? && @installed.empty? ? "" : "#{plain_name(a)} " }
+    @note = getting_text(@job)
     begin
       open_stage(a["id"].to_s, @job[:root])
     rescue => e
-      fail_job("cannot write in #{@job[:root]}: #{e.message}")
+      fail_job(tr("cannot write in #{@job[:root]}: #{e.message}", "#{@job[:root]} に書き込めません: #{e.message}"))
     end
     true
+  end
+
+  def getting_text(job)
+    what = "#{job[:label]}#{job[:idx] + 1}/#{job[:count]}..."
+    tr("getting #{what}", "取得中 #{what}")
   end
 
   # An install that went wrong: the apps after it in the queue are not
@@ -242,7 +247,7 @@ class AppStoreApp < FmrbApp
     begin
       swap_in(id, job[:root])
     rescue => e
-      fail_job("cannot put #{id} in place (#{e.message})")
+      fail_job(tr("cannot put #{id} in place (#{e.message})", "#{id} を置き換えられません (#{e.message})"))
       return
     end
     drop_launcher_cache
@@ -250,24 +255,33 @@ class AppStoreApp < FmrbApp
     @job = nil
     @installed << a
     return if next_job
-    tail = job[:unchecked] ? " (size checked only)" : ""
-    with = ""
-    if @installed.size > 1
-      names = []
-      i = 0
-      while i < @installed.size - 1
-        names << @installed[i]["name"].to_s
-        i += 1
-      end
-      with = " with #{names.join(', ')}"
+    names = []
+    i = 0
+    while i < @installed.size - 1
+      names << plain_name(@installed[i])
+      i += 1
     end
-    with = with_gems_note(with)
-    @note = if large
-              "installed#{with}#{tail}, large pool."
-            else
-              "installed#{with}#{tail}."
-            end
+    gems = @with_gems
+    @with_gems = nil
+    @note = ja? ? installed_ja(names, gems, large, job[:unchecked]) : installed_en(names, gems, large, job[:unchecked])
     tell_launcher(id)
+  end
+
+  # What went in with the app (names: apps, gems: how many or nil), and what
+  # is worth knowing about it
+  def installed_en(names, gems, large, unchecked)
+    with = names.empty? ? "" : " with #{names.join(', ')}"
+    with = with.empty? ? " with #{gems_text(gems)}" : "#{with} and #{gems_text(gems)}" if gems
+    "installed#{with}#{unchecked ? ' (size checked only)' : ''}#{large ? ', large pool' : ''}."
+  end
+
+  def installed_ja(names, gems, large, unchecked)
+    also = names.join(", ")
+    also = also.empty? ? "gem #{gems} 個" : "#{also} と gem #{gems} 個" if gems
+    note = also.empty? ? "インストールしました。" : "#{also} も一緒にインストールしました。"
+    note += "大きいメモリで動きます。" if large
+    note += "確認したのは大きさだけです。" if unchecked
+    note
   end
 
   # The firmware's key is a boolean and means a different number on every
@@ -322,7 +336,7 @@ class AppStoreApp < FmrbApp
   def remove_app(a)
     id = a["id"].to_s
     unless installed_version(id)
-      @note = "it is not installed"
+      @note = tr("it is not installed", "インストールされていません")
       return
     end
     users = dependents(id)
@@ -341,13 +355,14 @@ class AppStoreApp < FmrbApp
     rescue => e
       drop_launcher_cache
       tell_launcher(a["id"].to_s)
-      @note = "could not remove all of it: #{e.message}"
+      @note = not_all_removed_text(e)
       return
     end
     drop_picture_copies(a["id"].to_s) unless twin
     drop_launcher_cache
     tell_launcher(a["id"].to_s)
-    @note = twin ? "removed. The copy on SD is the one now." : "removed."
+    @note = tr("removed.", "削除しました。")
+    @note += tr(" The copy on SD is the one now.", "これからは SD の方を使います。") if twin
   end
 
   # The copies of its pictures an app keeps on the display side, by the custom
@@ -373,14 +388,14 @@ class AppStoreApp < FmrbApp
   def remove_sd_copy_files(a)
     id = a["id"].to_s
     forget_installed
+    @note = tr("removed the copy on SD.", "SD の方を削除しました。")
     begin
       remove_tree("#{SD_INSTALL_ROOT}/#{id}")
     rescue => e
-      @note = "could not remove all of the copy on SD: #{e.message}"
+      @note = tr("could not remove all of the copy on SD: #{e.message}", "SD の方を全部は削除できませんでした: #{e.message}")
     end
     drop_launcher_cache
     tell_launcher(id)
-    @note = "removed the copy on SD." unless @note.to_s.start_with?("could not")
   end
 
   # Boot trusts this file without revalidating it, so an app that was just

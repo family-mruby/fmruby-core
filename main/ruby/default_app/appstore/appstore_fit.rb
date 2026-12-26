@@ -20,14 +20,15 @@ class AppStoreApp < FmrbApp
   # nil when it can run here, otherwise the reason in one short line.
   def blocked_reason(a)
     if os_too_old?(a)
-      return "needs firmware #{a['min_os']}+ (this: #{os_version})"
+      return tr("needs firmware #{a['min_os']}+ (this: #{os_version})",
+                "ファームウェア #{a['min_os']} 以降が必要です (この端末は #{os_version})")
     end
     mw = num(a, "min_width")
-    return "needs #{mw}px wide" if mw && mw > @info[:w]
+    return tr("needs #{mw}px wide", "画面の幅が #{mw}px 必要です") if mw && mw > @info[:w]
     mh = num(a, "min_height")
-    return "needs #{mh}px tall" if mh && mh > @info[:h]
+    return tr("needs #{mh}px tall", "画面の高さが #{mh}px 必要です") if mh && mh > @info[:h]
     kb = heap_kb(a)
-    return "needs #{kb}KB heap" if kb && kb > @info[:large]
+    return tr("needs #{kb}KB heap", "メモリが #{kb}KB 必要です") if kb && kb > @info[:large]
     gems_blocked(a)
   end
 
@@ -132,12 +133,13 @@ class AppStoreApp < FmrbApp
       have = installed_version(id)
       next if have && (want.empty? || version_cmp(have, want) >= 0)
       dep = app_by_id(id, a["src"])
-      return "needs #{id}, which the list does not have" unless dep
+      return tr("needs #{id}, which the list does not have", "必要な #{id} が一覧にありません") unless dep
       if !want.empty? && version_cmp(dep["version"].to_s, want) < 0
-        return "needs #{dep['name']} #{want}+, the list has #{dep['version']}"
+        return tr("needs #{dep['name']} #{want}+, the list has #{dep['version']}",
+                  "#{plain_name(dep)} #{want} 以降が必要ですが、一覧にあるのは #{dep['version']} です")
       end
       why = blocked_reason(dep)
-      return "needs #{dep['name']}: #{why}" if why
+      return tr("needs #{dep['name']}: #{why}", "必要な #{plain_name(dep)} が入りません: #{why}") if why
       why = add_dependencies(dep, plan, seen)
       return why if why
       plan << dep
@@ -169,15 +171,15 @@ class AppStoreApp < FmrbApp
       dep = plan[i]
       i += 1
       if installed_version(dep["id"].to_s)
-        ups << "#{dep['name']} to #{dep['version']}"
+        ups << tr("#{dep['name']} to #{dep['version']}", "#{plain_name(dep)} を #{dep['version']} に")
       else
-        adds << dep["name"].to_s
+        adds << plain_name(dep)
       end
     end
     parts = []
-    parts << "also installs #{adds.join(', ')}" unless adds.empty?
-    parts << "also updates #{ups.join(', ')}" unless ups.empty?
-    parts.join(", ")
+    parts << tr("also installs #{adds.join(', ')}", "#{adds.join(', ')} も入れます") unless adds.empty?
+    parts << tr("also updates #{ups.join(', ')}", "#{ups.join(', ')}更新します") unless ups.empty?
+    parts.join(tr(", ", "、"))
   end
 
   # The names of the installed apps that need id: their own .app.toml says so
@@ -201,7 +203,7 @@ class AppStoreApp < FmrbApp
         next unless FmrbAppDeps.requires?(root, other, id) || listed_requires?(other, id)
         seen << other
         entry = app_by_id(other)
-        names << (entry ? entry["name"].to_s : other)
+        names << (entry ? plain_name(entry) : other)
       end
     end
     names

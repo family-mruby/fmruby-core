@@ -443,6 +443,152 @@ Regress.app "appstore", "main/ruby/default_app/appstore.app.rb" do
     s.mark("the list it started from: #{File.exist?("/tmp/appstore_#{FmrbApp.pid}") ? 'there' : 'gone'}")
   end
 
+  # ---- in Japanese (doc/store_stream_ja) ----
+  # Every screen and most of the notes, on the narrowest screen that has the
+  # store and on Modern's. find_long has the list and the Installed tab is in
+  # ja_remove.
+
+  narrow = ->(t) { t.family == "retro" || (t.family == "modern" && t.screen == [426, 240]) }
+
+  # The dependency's update in the details, the files as they come, the note
+  # at the end; then the failures, one install after the other.
+  scene "ja_install", lang: "ja", on: narrow do |s|
+    StoreDirs.setup_user(s, "2.0.0")
+    StoreDirs.seed_v1(s)
+    s.start
+    s.update
+    s.key :down
+    s.tap(:b_go)
+    s.update(20)
+    StoreDirs.show(s)
+    s.key :up
+    http = s.env.extra[:http]
+    a = "#{StoreDirs::BASE}apps/deep/assets/a.txt"
+    [["a" * 100, "the connection closed 200 bytes early"], "b" * 300, nil].each do |body|
+      http[a] = body
+      s.tap(:b_go)
+      s.update(14)
+      s.mark("note: #{s.ivar(:@note)}")
+    end
+  end
+
+  # Installed: Remove of an app another one uses (asks, No, then Yes), the
+  # copy on the card, and an empty tab.
+  scene "ja_remove", lang: "ja", on: narrow do |s|
+    StoreDirs.setup(s, StoreDirs::FILES)
+    StoreDirs.seed_v1(s)
+    s.seed("/app/usr/user/user.app.toml", "app_id = \"user\"\napp_version = \"1.0.0\"\napp_requires = [\"deep\"]\n")
+    s.seed("/mnt/sd/app/usr/deep/deep.app.toml", StoreDirs::TOML)
+    FmrbApp.define_singleton_method(:free_bytes) { |_p| 4_000_000 }
+    s.start
+    s.update
+    s.app.set_face(:installed)
+    s.app.draw_screen
+    s.tap(:b_sd_del)
+    s.key :esc
+    s.tap(:b_sd_del)
+    s.key :enter
+    s.tap(:b_del)
+    s.key :esc
+    s.tap(:b_del)
+    s.key :enter
+    s.app.set_face(:installed)
+    s.app.draw_screen
+  end
+
+  # The card chosen for an app that is not marked for it: the place, the
+  # confirm, No; then the reasons a selected app cannot go in.
+  scene "ja_place", lang: "ja", on: narrow do |s|
+    StoreDirs.setup(s, StoreDirs::FILES)
+    FmrbApp.define_singleton_method(:free_bytes) { |_p| 4_000_000 }
+    s.seed("/mnt/sd/keep", "")
+    head = "1\n"
+    row = ["", "1.0.0", "", "", "An app", "アプリの説明", "media", "author-a", "", "", "", "", "", "0" * 64, "apps/x/",
+           "", "", "", "", "", "", ""]
+    [{}, { 21 => "1" }, { 8 => "mini" }, { 9 => "900" }, { 10 => "900" }, { 11 => "9000" }, { 18 => "99.0" },
+     { 17 => "nothing" }, { 19 => "dev" }].each_with_index do |h, i|
+      f = row.dup
+      f[0] = "app_#{i}"
+      f[2] = "App #{i}"
+      h.each { |k, v| f[k] = v }
+      head += "A\t#{f.join("\t")}\nF\tx.app.rb\t1\n"
+    end
+    s.env.extra[:http]["#{StoreDirs::BASE}registry.tsv"] = head
+    s.seed("/home/appstore_show_dev.txt", "1")
+    s.start
+    s.update
+    s.tap(:b_go)
+    s.key :esc
+    s.key :down
+    s.click(s.ox + s.app.area_w - 20, s.oy + s.app.act_y + 5)
+    7.times { s.key :down }
+    s.tap(:b_go)
+  end
+
+  # The Lists tab: its buttons one after the other, and what they say.
+  scene "ja_lists", lang: "ja", on: narrow do |s|
+    StoreDirs.setup(s, StoreDirs::FILES)
+    s.env.extra[:http]["https://example.org/apps/registry.tsv"] = "2\n"
+    s.start
+    s.update
+    s.app.set_face(:sources)
+    s.app.draw_screen
+    s.tap(:s_del)
+    s.tap(:s_add)
+    s.tap(:s_main)
+    s.tap(:s_main)
+    s.app.set_url("https://example.org/apps/")
+    s.tap(:s_add)
+    s.update(2)
+    s.app.set_url("https://example.org/apps/")
+    s.tap(:s_add)
+    s.click(s.ox + 40, s.oy + s.app.list_y + 14)
+    s.tap(:s_del)
+    s.update
+    s.tap(:s_def)
+    s.update
+    s.app.set_face(:find)
+    s.app.draw_screen
+  end
+
+  # The gems' rows, details, Install, Installed and Remove, then an app that
+  # names them (its confirm).
+  scene "ja_gems", lang: "ja", on: modern do |s|
+    StoreDirs.setup_gems(s)
+    s.env.extra[:http]["#{StoreDirs::BASE}registry.tsv"] +=
+      (["A", "web", "1.0.0", "Web", "", "An app of gems", "", "tool", "author-a", "", "", "", "", "", "0" * 64,
+        "apps/web/", "", "", "", "", "", "one,two", ""].join("\t") + "\nF\tweb.app.rb\t1\n")
+    s.start
+    s.update
+    s.app.select(3)
+    s.tap(:b_go)
+    s.update(4)
+    s.app.set_face(:installed)
+    s.app.draw_screen
+    s.tap(:b_del)
+    s.key :enter
+    s.app.set_face(:find)
+    s.app.draw_screen
+    s.app.select(1)
+    s.tap(:b_go)
+    s.key :esc
+    s.tap(:b_go)
+    s.key :enter
+    s.update(4)
+  end
+
+  scene "ja_pictures", lang: "ja", on: modern do |s|
+    web(s)
+    s.env.extra[:http].delete("#{StoreDirs::BASE}apps/clock/clock_2.png")
+    s.start
+    s.update
+    s.key :space
+    s.update
+    s.key :right
+    s.update
+    s.key :esc
+  end
+
   # ---- an app named by a link (the browser's ?app=<id>, appstore_link.rb) ----
   # On the browser's screen only, with BOARD saying it is the browser.
 

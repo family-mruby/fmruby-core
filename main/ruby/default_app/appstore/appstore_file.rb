@@ -74,10 +74,14 @@ class AppStoreList
     @skipping = false     # inside a line longer than LINE_MAX
     @in_app = false       # the lines now are of an app that was taken
     @in_gem = false
-    @cut = @full ? "no room left in /tmp" : nil
+    @cut = @full ? no_room_text : nil
     @apps_before = @apps.bytesize
     @gems_before = @gems.bytesize
     @bytes = 0
+  end
+
+  def no_room_text
+    FmrbGems.tr("no room left in /tmp", "/tmp に空きがありません")
   end
 
   # Whether anything of the list being taken in came
@@ -156,7 +160,7 @@ class AppStoreList
     @skipping = true
     @in_app = false
     @in_gem = false
-    @cut = "a line is too long"
+    @cut = FmrbGems.tr("a line is too long", "長すぎる行があります")
     Log.warn("appstore: skipped a line of more than #{LINE_MAX} bytes")
   end
 
@@ -226,7 +230,7 @@ class AppStoreList
 
   def room_for_entry?(ix)
     return true if ix.bytesize < MAX_ENTRIES * ENTRY
-    @cut = "more than #{MAX_ENTRIES} entries"
+    @cut = FmrbGems.tr("more than #{MAX_ENTRIES} entries", "#{MAX_ENTRIES} 件を超えました")
     @full = true
     false
   end
@@ -250,7 +254,7 @@ class AppStoreList
       @bytes_out += len
     else
       @full = true
-      @cut = "no room left in /tmp"
+      @cut = no_room_text
       drop_last while last_at >= @bytes_out
       drop_last if new_apps > 0 || new_gems > 0
     end

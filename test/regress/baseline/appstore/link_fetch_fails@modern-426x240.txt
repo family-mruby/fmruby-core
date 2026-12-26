@@ -181,7 +181,7 @@ draw_rect 21 82 250 7 #60
 draw_circle 10 98 3 #60
 textm 21 94 "アプリを起動" #60 bg=#FF x1
 textm 5 108 "アプリを入れられませんでした。" #00 bg=#FF x1
-textm 5 119 "assets/maps/b.txt: status 404" #60 bg=#FF x1
+textm 5 119 "assets/maps/b.txt: 応答 404" #60 bg=#FF x1
 fill_rect 5 170 116 2 #FF
 fill_rect 5 184 116 2 #FF
 fill_round_rect 5 170 116 16 2 #60
@@ -197,7 +197,7 @@ present
 == update 12/14
 == update 13/14
 == update 14/14
-== note: assets/maps/b.txt: status 404
+== note: assets/maps/b.txt: 応答 404
 == deep/
 == deep/assets/
 == deep/assets/a.txt 2

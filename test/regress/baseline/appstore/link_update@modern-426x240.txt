@@ -212,7 +212,7 @@ msg 1 {cmd:"spawn",app_name:"/app/usr/deep/deep.app.rb"}
 == update 12/14
 == update 13/14
 == update 14/14
-== note: installed.
+== note: インストールしました。
 == deep/
 == deep/assets/
 == deep/assets/a.txt 300

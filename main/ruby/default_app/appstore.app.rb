@@ -58,6 +58,10 @@
 # opens as one screen that gets the app from the official list, starts it
 # and closes (appstore_link.rb).
 #
+# The words: a sentence is written in both languages where it is said (tr,
+# appstore_draw.rb), and only the one shown becomes a String. What names a
+# thing (an app, a gem, a URL) and an exception's own text stay as they are.
+#
 # The store is in parts, the files of appstore/, which the build puts in
 # front of this file (main/ruby/compile_ruby_to_bytecode.cmake): the
 # constants (appstore_const.rb), the lists and reading them (appstore_lists.rb),
@@ -87,7 +91,7 @@ class AppStoreApp < FmrbApp
     @row_i = 0
     @sel = 0
     @scroll = 0
-    @note = "fetching the list..."
+    @note = ""
     @job = nil                 # an install in progress
     @queue = []                # the apps to install after @job (dependencies first)
     @installed = []            # the apps of this install that are already in
@@ -97,6 +101,7 @@ class AppStoreApp < FmrbApp
     @src_sel = 0               # the selected row of the "lists" face
     @url_head = ""             # what the bar's field has scrolled off its left
     @gems_ok = FmrbGems.supported?
+    FmrbGems.follow_language
     @gem_inst = nil            # FmrbGems.installed, until something changes it
     @gem_job = nil             # an FmrbGemInstall in progress
     @card = FmrbGems.sd?
@@ -226,17 +231,18 @@ class AppStoreApp < FmrbApp
     @ui.focus(:tabs)
     return close_gems_confirm(c, yes) if c[:gems]
     if c[:not_sd]
-      yes ? install_checked(c[:plan]) : (@note = "not installed")
+      yes ? install_checked(c[:plan]) : (@note = tr("not installed", "インストールしませんでした"))
       return
     end
     if c[:sd_copy]
-      yes ? remove_sd_copy_files(c[:app]) : (@note = "kept the copy on SD")
+      yes ? remove_sd_copy_files(c[:app]) : (@note = tr("kept the copy on SD", "SD の方を残しました"))
       return
     end
     if yes
       gem_row?(c[:app]) ? remove_gem_files(c[:app]) : remove_files_of(c[:app])
     else
-      @note = "kept #{c[:app]['name']}"
+      name = plain_name(c[:app])
+      @note = tr("kept #{name}", "#{name} を残しました")
     end
   end
 
@@ -246,21 +252,24 @@ class AppStoreApp < FmrbApp
     @gfx.fill_rect(x, y, w, h, theme_bg)
     @gfx.draw_rect(x, y, w, h, theme_border)
     @gfx.fill_rect(x + 1, y + 1, w - 2, 12, FmrbConst::THEME_MENU_BG)
-    @gfx.draw_text(x + 4, y + 3, "Confirm", theme_fg_light, FmrbConst::THEME_MENU_BG)
+    put_text(x + 4, y + 3, tr("Confirm", "確認"), theme_fg_light, FmrbConst::THEME_MENU_BG)
     c = @confirm
     return draw_gems_confirm(x, y, cols) if c[:gems]
+    name = plain_name(c[:app])
     lines = if c[:not_sd]
-              ["Install to this machine, not SD?", "Not marked for the SD card:", c[:not_sd].join(", ")]
+              [tr("Install to this machine, not SD?", "SD でなく本体に入れますか?"),
+               tr("Not marked for the SD card:", "SD に入れられる印の無いアプリ:"), c[:not_sd].join(", ")]
             elsif c[:sd_copy]
-              ["Remove the copy on SD?", c[:app]["name"].to_s, "This machine's copy stays."]
+              [tr("Remove the copy on SD?", "SD の方を削除しますか?"), name,
+               tr("This machine's copy stays.", "本体の方は残ります。")]
             elsif gem_row?(c[:app])
-              gem_question_lines(c[:app]["name"].to_s, c[:users])
+              gem_question_lines(name, c[:users])
             else
-              FmrbAppDeps.question_lines(c[:app]["name"].to_s, c[:users], false)
+              FmrbAppDeps.question_lines(name, c[:users], ja?)
             end
     i = 0
     while i < lines.size
-      @gfx.draw_text(x + 4, y + 17 + i * 10, lines[i][0, cols].to_s, theme_fg, theme_bg)
+      put_text(x + 4, y + 17 + i * 10, fit_text(lines[i], cols * 6), theme_fg)
       i += 1
     end
   end

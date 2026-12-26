@@ -62,9 +62,9 @@ module AppStoreGemsMixin
     from = a["root"] ? "" : source_name(a["src"])
     mark = mark + " @" + from unless from.empty?
     head = "#{a['name']} v#{a['version']}"
-    room = row_cols - mark.length
-    room = 4 if room < 4
-    (head[0, room].to_s + mark)[0, row_cols].to_s
+    room = row_cols * 6 - FmrbI18n.text_width(mark)
+    room = 24 if room < 24
+    fit_text(fit_text(head, room) + mark, row_cols * 6)
   end
 
   def draw_gem_detail(a, x, y, w, cols)
@@ -72,13 +72,17 @@ module AppStoreGemsMixin
     have = FmrbGems.installed_version(a["name"], gems_installed)
     head = "v#{a['version']} gem"
     head = "#{head} #{a['licenses']}" unless a["licenses"].to_s.empty?
-    head = "#{head} (have #{have})" if have && !a["root"]
-    head = "#{head} in #{FmrbGems.where(a['root'])}" if a["root"]
+    head = "#{head} (#{tr("have #{have}", "今は #{have}")})" if have && !a["root"]
+    head = tr("#{head} in #{FmrbGems.where(a['root'])}", "#{head} (#{FmrbGems.where(a['root'])})") if a["root"]
     line = ""
     if a["root"]
       # Installed: what it needs (Remove takes this copy out)
       needs = FmrbGems.needs_of("#{a['root']}/#{a['name']}-#{a['version']}")
-      line = needs.empty? ? "needs no other gem" : "needs #{needs.join(', ')}"
+      line = if needs.empty?
+               tr("needs no other gem", "ほかの gem は要りません")
+             else
+               tr("needs #{needs.join(', ')}", "必要な gem: #{needs.join(', ')}")
+             end
     elsif e
       plan = gem_plan(e)
       if plan.is_a?(String)
@@ -90,16 +94,16 @@ module AppStoreGemsMixin
           adds << plan[i]["name"].to_s
           i += 1
         end
-        line = adds.empty? ? "" : "also installs #{adds.join(', ')}. "
-        line += "Install puts it in #{@gem_to == 'sd' ? 'the SD card' : "this machine's storage"}."
+        line = adds.empty? ? "" : tr("also installs #{adds.join(', ')}. ", "#{adds.join(', ')} も入れます。")
+        line += tr("Install puts it in #{place_name(@gem_to)}.", "#{place_name(@gem_to)}に入ります。")
       end
     else
-      line = "no list has this version"
+      line = tr("no list has this version", "このバージョンはどの一覧にもありません")
     end
-    @gfx.draw_text(x + 2, y, head[0, cols].to_s, theme_fg, theme_bg)
+    put_text(x + 2, y, fit_text(head, cols * 6), theme_fg)
     first, second = wrap_text(line, w - 4)
-    @gfx.draw_text(x + 2, y + 10, first, theme_fg, theme_bg)
-    @gfx.draw_text(x + 2, y + 20, second, theme_fg, theme_bg)
+    put_text(x + 2, y + 10, first, theme_fg)
+    put_text(x + 2, y + 20, second, theme_fg)
   end
 
   # The plan for e to the place chosen, kept while e stays selected (each
@@ -120,12 +124,12 @@ module AppStoreGemsMixin
 
   def start_gem_install(a)
     if @gem_job || @job
-      @note = "an install is running"
+      @note = busy_text
       return
     end
     e = gem_entry(a)
     unless e
-      @note = "no list has #{a['name']} #{a['version']}"
+      @note = tr("no list has #{a['name']} #{a['version']}", "#{a['name']} #{a['version']} はどの一覧にもありません")
       return
     end
     root = FmrbGems.root_of(@gem_to)
@@ -137,11 +141,11 @@ module AppStoreGemsMixin
     end
     why = FmrbGems.room_problem(plan, root)
     if why
-      @note = "not installed: #{why}"
+      @note = not_installed_text(why)
       return
     end
     @gem_job = FmrbGemInstall.new(plan, root)
-    @note = "getting #{e['name']}..."
+    @note = tr("getting #{e['name']}...", "取得中 #{e['name']}...")
   end
 
   def step_gem_install
@@ -152,9 +156,11 @@ module AppStoreGemsMixin
     if job.done?
       gems_changed
       @note = if job.ok?
-                "installed #{job.entries.size} gem#{job.entries.size == 1 ? '' : 's'} to #{FmrbGems.where(job.root)} in #{job.ms / 1000}.#{job.ms % 1000 / 100} s."
+                secs = "#{job.ms / 1000}.#{job.ms % 1000 / 100}"
+                tr("installed #{gems_text(job.entries.size)} to #{FmrbGems.where(job.root)} in #{secs} s.",
+                   "gem #{job.entries.size} 個を#{FmrbGems.where(job.root)}に入れました (#{secs} 秒)。")
               else
-                "not installed: #{job.failed}"
+                not_installed_text(job.failed)
               end
       Log.info("appstore: gems: #{@note} (#{job.files_done} files, #{job.bytes_done} bytes, #{job.ms} ms)")
       @gem_job = nil
@@ -162,7 +168,7 @@ module AppStoreGemsMixin
       draw_screen
       return
     end
-    @note = "getting #{job.progress}" unless msgs.empty? && before == job.progress
+    @note = tr("getting #{job.progress}", "取得中 #{job.progress}") unless msgs.empty? && before == job.progress
     draw_detail
     @gfx.present
   end
@@ -181,7 +187,7 @@ module AppStoreGemsMixin
       i += 1
     end
     unless found
-      @note = "it is not installed"
+      @note = tr("it is not installed", "インストールされていません")
       return
     end
     users = left == 0 ? FmrbGems.users(a["name"], inst) : []
@@ -195,15 +201,21 @@ module AppStoreGemsMixin
   # The confirm's three lines for a gem other gems need
   def gem_question_lines(name, users)
     n = users.size
+    if ja?
+      used = n == 1 ? "これを使う gem が入っています:" : "これを使う gem が #{n} 個入っています:"
+      return ["#{name} を削除しますか?", used, users.join(", ")]
+    end
     ["Remove #{name}?", n == 1 ? "Installed gem using it:" : "#{n} installed gems use it:", users.join(", ")]
   end
 
   def remove_gem_files(a)
     begin
       gone = FmrbGems.remove(a["name"], a["root"])
-      @note = "removed #{a['name']}#{gone.size > 1 ? " (#{gone.size} copies)" : ''}."
+      n = gone.size
+      @note = tr("removed #{a['name']}#{n > 1 ? " (#{n} copies)" : ''}.",
+                 "#{a['name']} を削除しました#{n > 1 ? " (#{n} か所)" : ''}。")
     rescue => e
-      @note = "could not remove all of it: #{e.message}"
+      @note = not_all_removed_text(e)
     end
     gems_changed
   end
@@ -232,7 +244,8 @@ module AppStoreGemsMixin
   def gems_blocked(a)
     g = a["gems"]
     return nil unless g.is_a?(Array) && !g.empty? && !@gems_ok
-    "needs Ruby gems (#{g.join(', ')}), which load on Modern and the browser only"
+    tr("needs Ruby gems (#{g.join(', ')}), which load on Modern and the browser only",
+       "Ruby gem (#{g.join(', ')}) が必要です。gem が動くのは Modern とブラウザ版だけです")
   end
 
   # Before the apps of plan (the app last) go in: the gems they use that are
@@ -244,7 +257,7 @@ module AppStoreGemsMixin
     names = app_gem_names(plan)
     return false if names.empty?
     if @gem_job
-      @note = "an install is running"
+      @note = busy_text
       return true
     end
     app_to = target_root(plan.last) == AppStoreApp::SD_INSTALL_ROOT ? "sd" : "internal"
@@ -252,13 +265,13 @@ module AppStoreGemsMixin
     gems_changed
     entries = FmrbGems.plan_names(@list, names, plan.last["src"], root)
     if entries.is_a?(String)
-      @note = "not installed: #{entries}"
+      @note = not_installed_text(entries)
       return true
     end
     return false if entries.empty?
     why = FmrbGems.room_problem(entries, root)
     if why
-      @note = "not installed: gems: #{why}"
+      @note = not_installed_text("#{tr('gems', 'gem')}: #{why}")
       return true
     end
     sizes = []
@@ -288,10 +301,15 @@ module AppStoreGemsMixin
       total += c[:sizes][i]
       i += 1
     end
-    to = c[:root] == FmrbGems::SD_ROOT ? "the SD card" : "this machine"
+    sd = c[:root] == FmrbGems::SD_ROOT
     n = e.size
-    lines = ["Install #{c[:app]['name']} with #{n} gem#{n == 1 ? '' : 's'}?",
-             "#{kb_text(total)} of gems to #{to}:"]
+    lines = if ja?
+              ["#{plain_name(c[:app])} と gem #{n} 個を入れますか?",
+               "gem は合わせて #{kb_text(total)}、#{sd ? 'SD カード' : '本体'}に入ります:"]
+            else
+              ["Install #{c[:app]['name']} with #{gems_text(n)}?",
+               "#{kb_text(total)} of gems to #{sd ? 'the SD card' : 'this machine'}:"]
+            end
     line = ""
     i = 0
     while i < n
@@ -329,7 +347,7 @@ module AppStoreGemsMixin
     while i < n && i < lines.size
       t = lines[i]
       t = "#{t[0, cols - 3]}..." if i == n - 1 && lines.size > n
-      @gfx.draw_text(x + 4, y + 17 + i * 10, t[0, cols].to_s, theme_fg, theme_bg)
+      put_text(x + 4, y + 17 + i * 10, fit_text(t, cols * 6), theme_fg)
       i += 1
     end
   end
@@ -338,12 +356,12 @@ module AppStoreGemsMixin
   # hands them on); No: nothing
   def close_gems_confirm(c, yes)
     unless yes
-      @note = "not installed"
+      @note = tr("not installed", "インストールしませんでした")
       return
     end
     @gem_job = FmrbGemInstall.new(c[:gems], c[:root])
     @after_gems = c[:plan]
-    @note = "getting the gems of #{c[:app]['name']}..."
+    @note = tr("getting the gems of #{c[:app]['name']}...", "#{plain_name(c[:app])} の gem を取得中...")
   end
 
   # The gems of an app are in (or failed): its apps go on, or nothing does
@@ -352,7 +370,7 @@ module AppStoreGemsMixin
     @after_gems = nil
     return unless plan
     unless job.ok?
-      @note = "not installed: #{job.failed}"
+      @note = not_installed_text(job.failed)
       return
     end
     @with_gems = job.entries.size
@@ -361,12 +379,24 @@ module AppStoreGemsMixin
     next_job
   end
 
-  # " with A, B" of an installed note, with the gems put in before the apps
-  def with_gems_note(with)
-    n = @with_gems
-    @with_gems = nil
-    return with unless n
-    gems = "#{n} gem#{n == 1 ? '' : 's'}"
-    with.empty? ? " with #{gems}" : "#{with} and #{gems}"
+  def gems_text(n)
+    "#{n} gem#{n == 1 ? '' : 's'}"
+  end
+
+  # What the notes of apps and gems share
+  def busy_text
+    tr("an install is running", "ほかのインストールの途中です")
+  end
+
+  def not_installed_text(why)
+    tr("not installed: #{why}", "インストールできません: #{why}")
+  end
+
+  def not_all_removed_text(e)
+    tr("could not remove all of it: #{e.message}", "全部は削除できませんでした: #{e.message}")
+  end
+
+  def place_name(place)
+    place == "sd" ? tr("the SD card", "SD カード") : tr("this machine's storage", "本体")
   end
 end

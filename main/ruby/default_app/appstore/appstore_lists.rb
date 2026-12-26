@@ -53,7 +53,7 @@ class AppStoreApp < FmrbApp
     end
     true
   rescue => e
-    @note = "cannot write #{SOURCES_FILE}: #{e.message}"
+    @note = tr("cannot write #{SOURCES_FILE}: #{e.message}", "#{SOURCES_FILE} に書き込めません: #{e.message}")
     false
   end
 
@@ -96,7 +96,8 @@ class AppStoreApp < FmrbApp
     @partial = false
     @sel = 0
     @scroll = 0
-    @note = "fetching the list..."
+    @note = tr("fetching the list...", "一覧を取得しています...")
+    @fetch_note = @note
     @req = request_list(0)
   end
 
@@ -143,21 +144,16 @@ class AppStoreApp < FmrbApp
     n = rows_visible - url_lines.size
     while i < n && i < @sources.size
       u = @sources[i]
-      label = i == 0 ? "main" : source_name(u)
-      line = "#{label}: #{u}"[0, row_cols].to_s
+      label = i == 0 ? tr("main", "メイン") : source_name(u)
+      line = fit_text("#{label}: #{u}", row_cols * 6)
       ry = y + i * ROW_H
       @gfx.draw_text(2, ry + 1, i == @src_sel ? ">" : " ", theme_fg, theme_bg)
-      @gfx.draw_text(20, ry + 1, line, theme_fg, theme_bg)
+      put_text(20, ry + 1, line, theme_fg)
       i += 1
     end
     draw_url_lines
-    cols = area_w / 6
-    note = @note.to_s
-    dy = note_y
-    @gfx.fill_rect(0, dy, w - resize_corner, 20, theme_bg)
-    @gfx.draw_text(2, dy, note[0, cols].to_s, theme_fg, theme_bg)
-    rest = note.length > cols ? note[cols, (w - resize_corner - 2) / 6].to_s : ""
-    @gfx.draw_text(2, dy + 10, rest, theme_fg, theme_bg)
+    @gfx.fill_rect(0, note_y, w - resize_corner, 20, theme_bg)
+    draw_note
   end
 
   # The bar's field shows only the start of what is typed (FmrbUI's field
@@ -226,33 +222,39 @@ class AppStoreApp < FmrbApp
   end
   # ---- the lists ----------------------------------------------------------
 
+  def not_url_text
+    tr("a list is a URL: http(s)://.../ (the folder of registry.tsv)",
+       "一覧は URL で書きます (http(s)://.../)。registry.tsv のあるフォルダです")
+  end
+
   def add_source
     u = source_url(url_text)
     if u.nil?
-      @note = "a list is a URL: http(s)://.../ (the folder of registry.tsv)"
+      @note = not_url_text
       return
     end
     if @sources.include?(u)
-      @note = "that list is already read"
+      @note = tr("that list is already read", "その一覧はもう入っています")
       return
     end
     @sources << u
     return unless save_sources
     set_url("")
     @src_sel = @sources.size - 1
-    refetch_keeping_note("added #{source_name(u)}")
+    refetch_keeping_note(tr("added #{source_name(u)}", "#{source_name(u)} を追加しました"))
   end
 
   def remove_source
     if @src_sel == 0
-      @note = "the main list stays; Default puts back the official one"
+      @note = tr("the main list stays; Default puts back the official one",
+                 "メインの一覧は削除できません。「既定に戻す」で公式の一覧に戻ります")
       return
     end
     u = @sources[@src_sel]
     @sources.delete_at(@src_sel)
     return unless save_sources
     @src_sel = 0
-    refetch_keeping_note("removed #{source_name(u)}")
+    refetch_keeping_note(tr("removed #{source_name(u)}", "#{source_name(u)} を削除しました"))
   end
 
   # Main with an empty bar puts the main list's URL on the bar; with a URL on
@@ -262,16 +264,17 @@ class AppStoreApp < FmrbApp
     text = url_text.strip
     if text.empty?
       set_url(base)
-      @note = "edit the URL, then Main again to read it as the main list"
+      @note = tr("edit the URL, then Main again to read it as the main list",
+                 "URL を直してもう一度「メイン」を押すと、メインの一覧になります")
       return
     end
     u = source_url(text)
     if u.nil?
-      @note = "a list is a URL: http(s)://.../ (the folder of registry.tsv)"
+      @note = not_url_text
       return
     end
     if u == base
-      @note = "that is the main list already"
+      @note = tr("that is the main list already", "すでにメインの一覧です")
       return
     end
     begin
@@ -281,10 +284,10 @@ class AppStoreApp < FmrbApp
         File.write(BASE_FILE, u + "\n")
       end
     rescue => e
-      @note = "cannot write #{BASE_FILE}: #{e.message}"
+      @note = tr("cannot write #{BASE_FILE}: #{e.message}", "#{BASE_FILE} に書き込めません: #{e.message}")
       return
     end
-    name = u == DEFAULT_BASE ? "the official list" : source_name(u)
+    name = u == DEFAULT_BASE ? tr("the official list", "公式の一覧") : source_name(u)
     list = [u]
     i = 1
     while i < @sources.size
@@ -296,7 +299,7 @@ class AppStoreApp < FmrbApp
     return unless save_sources
     set_url("")
     @src_sel = 0
-    refetch_keeping_note("main: #{name}")
+    refetch_keeping_note(tr("main: #{name}", "メイン: #{name}"))
   end
 
   # The official list alone: the added lists go, and so does BASE_FILE.
@@ -305,12 +308,12 @@ class AppStoreApp < FmrbApp
       File.delete(SOURCES_FILE) if File.exist?(SOURCES_FILE)
       File.delete(BASE_FILE) if File.exist?(BASE_FILE)
     rescue => e
-      @note = "cannot reset: #{e.message}"
+      @note = tr("cannot reset: #{e.message}", "既定に戻せません: #{e.message}")
       return
     end
     @base = nil
     @src_sel = 0
-    refetch_keeping_note("back to the official list only")
+    refetch_keeping_note(tr("back to the official list only", "公式の一覧だけに戻しました"))
   end
 
   # The list of apps follows the lists at once, so going back to Find shows
@@ -343,7 +346,7 @@ class AppStoreApp < FmrbApp
   def load_registry(req, i)
     url = @sources[i]
     ok = req.ok?
-    why = ok ? nil : (req.error || "status #{req.status}").to_s
+    why = ok ? nil : (req.error || tr("status #{req.status}", "応答 #{req.status}")).to_s
     @list.end_list(why)
     view_changed
     unless ok || @list.any?
@@ -351,16 +354,16 @@ class AppStoreApp < FmrbApp
       return
     end
     unless @list.understood?
-      fetch_error(i, why || "not a list this store understands")
+      fetch_error(i, why || tr("not a list this store understands", "読めない形式の一覧です"))
       return
     end
     apps = @list.new_apps
     gems = @list.new_gems
     if @list.cut
       @partial = true
-      fetch_error(i, "not all of it is shown (#{@list.cut})")
+      fetch_error(i, tr("not all of it is shown (#{@list.cut})", "一部だけ出しています (#{@list.cut})"))
     elsif apps == 0 && gems == 0
-      fetch_error(i, "no apps")
+      fetch_error(i, tr("no apps", "アプリがありません"))
       return
     end
     Log.info("appstore: #{apps} apps#{gems == 0 ? '' : " and #{gems} gems"} from #{url}")
@@ -369,7 +372,7 @@ class AppStoreApp < FmrbApp
   end
 
   def fetch_error(i, why)
-    name = i == 0 ? "list" : source_name(@sources[i])
+    name = i == 0 ? tr("list", "一覧") : source_name(@sources[i])
     @fetch_errors << "#{name}: #{why}"
     Log.warn("appstore: #{@sources[i]}: #{why}")
   end
@@ -378,17 +381,22 @@ class AppStoreApp < FmrbApp
     hidden = @show_dev ? 0 : @list.hidden
     apps = @list.size
     gems = @list.gem_count
-    note = "#{apps - hidden} apps - #{@env}"
-    note = "#{apps - hidden} apps, #{gems} gems - #{@env}" if gems > 0
-    note = "#{note} (#{hidden} in dev hidden)" if hidden > 0
+    if ja?
+      note = "アプリ #{apps - hidden} 本#{gems > 0 ? "、gem #{gems} 個" : ''} - #{@env}"
+      note += " (開発中の #{hidden} 本は隠しています)" if hidden > 0
+    else
+      note = "#{apps - hidden} apps#{gems > 0 ? ", #{gems} gems" : ''} - #{@env}"
+      note += " (#{hidden} in dev hidden)" if hidden > 0
+    end
     unless @fetch_errors.empty?
       # Nothing came: the failures are the whole story, as with one list.
       note = apps == 0 ? @fetch_errors.join("; ") : "#{@fetch_errors.join('; ')}; #{note}"
     end
-    if @note.to_s.start_with?("fetching") || @note.to_s.empty?
+    # In place of "fetching the list...", unless something else was said since
+    if @note.equal?(@fetch_note) || @note.to_s.empty?
       @note = note
     elsif @partial
-      @note = "#{@note}; not all is shown"
+      @note = tr("#{@note}; not all is shown", "#{@note} (一覧の一部だけ出しています)")
     end
     Log.info("appstore: #{apps} apps for #{@env}")
   end

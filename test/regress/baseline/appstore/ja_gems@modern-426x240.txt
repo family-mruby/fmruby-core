@@ -1,0 +1,1046 @@
+# scene appstore/ja_gems
+# profile modern-426x240
+# window 280x190 lang ja
+== start
+sprite_clip 1 11 278 178
+composite_regions [0,0,0,0,4,4,1,276,0,276,0,4,4,1,0,186,0,186,4,4,1,276,186,276,186,4,4,1,4,0,4,0,272,4,0,4,186,4,186,272,4,0,0,4,0,4,280,182,0]
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 {w:280,h:190}
+fill_round_rect 0 0 280 11 4 #C5
+fill_rect 0 4 280 7 #C5
+fill_rect 3 3 9 1 #FF
+fill_rect 3 5 9 1 #FF
+fill_rect 3 7 9 1 #FF
+text 15 2 "App Store" #FF defaultx1
+fill_circle 274 5 3 #FF
+draw_round_rect 0 0 280 190 4 #60
+gfxblock 2 {w:280,h:190}
+draw_line 0 0 2 0 #01
+draw_line 0 1 0 2 #01
+draw_line 277 0 279 0 #01
+draw_line 279 1 279 2 #01
+draw_line 0 187 0 189 #01
+draw_line 1 189 2 189 #01
+draw_line 279 187 279 189 #01
+draw_line 277 189 278 189 #01
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+draw_line 7 24 22 24 #EE
+present
+fill_rect 1 30 278 86 #FF
+textm 3 32 "(まだ何もありません)" #00 x1
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+textm 3 169 "一覧を取得しています..." #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+== update
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+draw_line 7 24 22 24 #EE
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 ">" #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 " " #00 bg=#FF defaultx1
+text 11 42 " " #00 bg=#FF defaultx1
+text 21 42 "Web v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 52 278 11 #FF
+text 3 53 " " #00 bg=#FF defaultx1
+text 11 53 " " #00 bg=#FF defaultx1
+text 21 53 "one v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 " " #00 bg=#FF defaultx1
+text 11 64 " " #00 bg=#FF defaultx1
+text 21 64 "two v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 74 278 42 #FF
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v2.0.0 ツール" #00 bg=#FF x1
+textm 3 131 "An app in directories" #00 bg=#FF x1
+textm 3 169 "アプリ 2 本、gem 2 個 - modern" #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 " " #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 ">" #00 bg=#FF defaultx1
+text 11 64 " " #00 bg=#FF defaultx1
+text 21 64 "two v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+text 3 121 "v1.0.0 gem MIT" #00 bg=#FF defaultx1
+textm 3 131 "one も入れます。本体に入ります。" #00 bg=#FF x1
+textm 3 169 "アプリ 2 本、gem 2 個 - modern" #00 bg=#FF x1
+present
+== click 29,159
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+draw_line 7 24 22 24 #EE
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 " " #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 " " #00 bg=#FF defaultx1
+text 11 42 " " #00 bg=#FF defaultx1
+text 21 42 "Web v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 52 278 11 #FF
+text 3 53 " " #00 bg=#FF defaultx1
+text 11 53 " " #00 bg=#FF defaultx1
+text 21 53 "one v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 ">" #00 bg=#FF defaultx1
+text 11 64 " " #00 bg=#FF defaultx1
+text 21 64 "two v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 74 278 42 #FF
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+text 3 121 "v1.0.0 gem MIT" #00 bg=#FF defaultx1
+textm 3 131 "one も入れます。本体に入ります。" #00 bg=#FF x1
+textm 3 169 "取得中 two..." #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+== update 1/4
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+draw_line 7 24 22 24 #EE
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+fill_rect 59 152 52 2 #FF
+fill_rect 59 164 52 2 #FF
+fill_round_rect 59 152 52 14 2 #60
+draw_round_rect 59 152 52 14 2 #60
+textm 77 155 "削除" #FF x1
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 " " #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 " " #00 bg=#FF defaultx1
+text 11 42 " " #00 bg=#FF defaultx1
+text 21 42 "Web v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 52 278 11 #FF
+text 3 53 " " #00 bg=#FF defaultx1
+text 11 53 "=" #00 bg=#FF defaultx1
+text 21 53 "one v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 ">" #00 bg=#FF defaultx1
+text 11 64 "=" #00 bg=#FF defaultx1
+text 21 64 "two v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 74 278 42 #FF
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+textm 3 121 "v1.0.0 gem MIT (今は 1.0.0)" #00 bg=#FF x1
+textm 3 131 "two 1.0.0 は入っています (本体)" #00 bg=#FF x1
+textm 3 169 "gem 2 個を本体に入れました (0.0 秒)。" #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+== update 2/4
+== update 3/4
+== update 4/4
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 15 27 15 #60
+draw_line 1 16 1 27 #60
+draw_line 28 16 28 27 #60
+textm 7 18 "探す" #60 x1
+draw_line 32 13 105 13 #60
+draw_line 31 14 31 27 #60
+draw_line 106 14 106 27 #60
+fill_rect 32 13 74 2 #EE
+draw_line 32 27 105 27 #FF
+textm 37 16 "インストール済み" #00 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+draw_line 37 24 100 24 #EE
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+fill_rect 59 152 52 2 #FF
+fill_rect 59 164 52 2 #FF
+fill_round_rect 59 152 52 14 2 #60
+draw_round_rect 59 152 52 14 2 #60
+textm 77 155 "削除" #FF x1
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 ">" #00 bg=#FF defaultx1
+text 11 31 "=" #00 bg=#FF defaultx1
+textm 21 31 "one v1.0.0 [gem, 本体]" #00 bg=#FF x1
+fill_rect 1 41 278 11 #FF
+text 3 42 " " #00 bg=#FF defaultx1
+text 11 42 "=" #00 bg=#FF defaultx1
+textm 21 42 "two v1.0.0 [gem, 本体]" #00 bg=#FF x1
+fill_rect 1 52 278 64 #FF
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+textm 3 121 "v1.0.0 gem MIT (本体)" #00 bg=#FF x1
+textm 3 131 "ほかの gem は要りません" #00 bg=#FF x1
+textm 3 169 "gem 2 個を本体に入れました (0.0 秒)。" #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+== click 85,159
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 15 27 15 #60
+draw_line 1 16 1 27 #60
+draw_line 28 16 28 27 #60
+textm 7 18 "探す" #60 x1
+draw_line 32 13 105 13 #60
+draw_line 31 14 31 27 #60
+draw_line 106 14 106 27 #60
+fill_rect 32 13 74 2 #EE
+draw_line 32 27 105 27 #FF
+textm 37 16 "インストール済み" #00 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+fill_rect 59 152 52 2 #FF
+fill_rect 59 164 52 2 #FF
+fill_round_rect 59 152 52 14 2 #60
+draw_round_rect 59 152 52 14 2 #60
+textm 77 155 "削除" #FF x1
+fill_rect 94 82 40 2 #FF
+fill_rect 94 96 40 2 #FF
+fill_round_rect 94 82 40 16 2 #34
+draw_round_rect 94 82 40 16 2 #60
+textm 106 86 "はい" #FF x1
+fill_rect 146 82 40 2 #FF
+fill_rect 146 96 40 2 #FF
+fill_round_rect 146 82 40 16 2 #60
+draw_round_rect 146 82 40 16 2 #60
+textm 154 86 "いいえ" #FF x1
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 ">" #00 bg=#FF defaultx1
+text 11 31 "=" #00 bg=#FF defaultx1
+textm 21 31 "one v1.0.0 [gem, 本体]" #00 bg=#FF x1
+fill_rect 1 41 278 11 #FF
+text 3 42 " " #00 bg=#FF defaultx1
+text 11 42 "=" #00 bg=#FF defaultx1
+textm 21 42 "two v1.0.0 [gem, 本体]" #00 bg=#FF x1
+fill_rect 1 52 278 64 #FF
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+textm 3 121 "v1.0.0 gem MIT (本体)" #00 bg=#FF x1
+textm 3 131 "ほかの gem は要りません" #00 bg=#FF x1
+textm 3 169 "gem 2 個を本体に入れました (0.0 秒)。" #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+fill_rect 30 32 220 70 #FF
+draw_rect 30 32 220 70 #60
+fill_rect 31 33 218 12 #C5
+textm 34 35 "確認" #FF bg=#C5 x1
+textm 34 49 "one を削除しますか?" #00 bg=#FF x1
+textm 34 59 "これを使う gem が入っています:" #00 bg=#FF x1
+text 34 69 "two" #00 bg=#FF defaultx1
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 15 27 15 #60
+draw_line 1 16 1 27 #60
+draw_line 28 16 28 27 #60
+textm 7 18 "探す" #60 x1
+draw_line 32 13 105 13 #60
+draw_line 31 14 31 27 #60
+draw_line 106 14 106 27 #60
+fill_rect 32 13 74 2 #EE
+draw_line 32 27 105 27 #FF
+textm 37 16 "インストール済み" #00 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+fill_rect 59 152 52 2 #FF
+fill_rect 59 164 52 2 #FF
+fill_round_rect 59 152 52 14 2 #60
+draw_round_rect 59 152 52 14 2 #60
+textm 77 155 "削除" #FF x1
+fill_rect 94 82 40 2 #FF
+fill_rect 94 96 40 2 #FF
+fill_round_rect 94 82 40 16 2 #34
+draw_round_rect 94 82 40 16 2 #60
+textm 106 86 "はい" #FF x1
+fill_rect 146 82 40 2 #FF
+fill_rect 146 96 40 2 #FF
+fill_round_rect 146 82 40 16 2 #60
+draw_round_rect 146 82 40 16 2 #60
+textm 154 86 "いいえ" #FF x1
+present
+== key enter
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 94 82 40 16 #FF
+fill_rect 146 82 40 16 #FF
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 15 27 15 #60
+draw_line 1 16 1 27 #60
+draw_line 28 16 28 27 #60
+textm 7 18 "探す" #60 x1
+draw_line 32 13 105 13 #60
+draw_line 31 14 31 27 #60
+draw_line 106 14 106 27 #60
+fill_rect 32 13 74 2 #EE
+draw_line 32 27 105 27 #FF
+textm 37 16 "インストール済み" #00 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+draw_line 37 24 100 24 #EE
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+fill_rect 59 152 52 2 #FF
+fill_rect 59 164 52 2 #FF
+fill_round_rect 59 152 52 14 2 #60
+draw_round_rect 59 152 52 14 2 #60
+textm 77 155 "削除" #FF x1
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 ">" #00 bg=#FF defaultx1
+text 11 31 "=" #00 bg=#FF defaultx1
+textm 21 31 "two v1.0.0 [gem, 本体]" #00 bg=#FF x1
+fill_rect 1 41 278 75 #FF
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+textm 3 121 "v1.0.0 gem MIT (本体)" #00 bg=#FF x1
+textm 3 131 "必要な gem: one" #00 bg=#FF x1
+textm 3 169 "one を削除しました。" #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 59 152 52 14 #FF
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+draw_line 7 24 22 24 #EE
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 ">" #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 " " #00 bg=#FF defaultx1
+text 11 42 " " #00 bg=#FF defaultx1
+text 21 42 "Web v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 52 278 11 #FF
+text 3 53 " " #00 bg=#FF defaultx1
+text 11 53 " " #00 bg=#FF defaultx1
+text 21 53 "one v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 " " #00 bg=#FF defaultx1
+text 11 64 "=" #00 bg=#FF defaultx1
+text 21 64 "two v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 74 278 42 #FF
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v2.0.0 ツール" #00 bg=#FF x1
+textm 3 131 "An app in directories" #00 bg=#FF x1
+textm 3 169 "one を削除しました。" #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 " " #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 ">" #00 bg=#FF defaultx1
+text 11 42 " " #00 bg=#FF defaultx1
+text 21 42 "Web v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 ツール" #00 bg=#FF x1
+textm 3 131 "An app of gems" #00 bg=#FF x1
+textm 3 169 "one を削除しました。" #00 bg=#FF x1
+present
+== click 29,159
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+fill_rect 94 83 40 2 #FF
+fill_rect 94 97 40 2 #FF
+fill_round_rect 94 83 40 16 2 #34
+draw_round_rect 94 83 40 16 2 #60
+textm 106 87 "はい" #FF x1
+fill_rect 146 83 40 2 #FF
+fill_rect 146 97 40 2 #FF
+fill_round_rect 146 83 40 16 2 #60
+draw_round_rect 146 83 40 16 2 #60
+textm 154 87 "いいえ" #FF x1
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 " " #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 ">" #00 bg=#FF defaultx1
+text 11 42 " " #00 bg=#FF defaultx1
+text 21 42 "Web v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 52 278 11 #FF
+text 3 53 " " #00 bg=#FF defaultx1
+text 11 53 " " #00 bg=#FF defaultx1
+text 21 53 "one v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 " " #00 bg=#FF defaultx1
+text 11 64 "=" #00 bg=#FF defaultx1
+text 21 64 "two v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 74 278 42 #FF
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 ツール" #00 bg=#FF x1
+textm 3 131 "An app of gems" #00 bg=#FF x1
+textm 3 169 "one を削除しました。" #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+fill_rect 9 32 262 71 #FF
+draw_rect 9 32 262 71 #60
+fill_rect 10 33 260 12 #C5
+textm 13 35 "確認" #FF bg=#C5 x1
+textm 13 49 "Web と gem 1 個を入れますか?" #00 bg=#FF x1
+textm 13 59 "gem は合わせて 6K、本体に入ります:" #00 bg=#FF x1
+text 13 69 "one 6K" #00 bg=#FF defaultx1
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+fill_rect 94 83 40 2 #FF
+fill_rect 94 97 40 2 #FF
+fill_round_rect 94 83 40 16 2 #34
+draw_round_rect 94 83 40 16 2 #60
+textm 106 87 "はい" #FF x1
+fill_rect 146 83 40 2 #FF
+fill_rect 146 97 40 2 #FF
+fill_round_rect 146 83 40 16 2 #60
+draw_round_rect 146 83 40 16 2 #60
+textm 154 87 "いいえ" #FF x1
+present
+== key esc
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 94 83 40 16 #FF
+fill_rect 146 83 40 16 #FF
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+draw_line 7 24 22 24 #EE
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 " " #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 ">" #00 bg=#FF defaultx1
+text 11 42 " " #00 bg=#FF defaultx1
+text 21 42 "Web v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 52 278 11 #FF
+text 3 53 " " #00 bg=#FF defaultx1
+text 11 53 " " #00 bg=#FF defaultx1
+text 21 53 "one v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 " " #00 bg=#FF defaultx1
+text 11 64 "=" #00 bg=#FF defaultx1
+text 21 64 "two v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 74 278 42 #FF
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 ツール" #00 bg=#FF x1
+textm 3 131 "An app of gems" #00 bg=#FF x1
+textm 3 169 "インストールしませんでした" #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+== click 29,159
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+fill_rect 94 83 40 2 #FF
+fill_rect 94 97 40 2 #FF
+fill_round_rect 94 83 40 16 2 #34
+draw_round_rect 94 83 40 16 2 #60
+textm 106 87 "はい" #FF x1
+fill_rect 146 83 40 2 #FF
+fill_rect 146 97 40 2 #FF
+fill_round_rect 146 83 40 16 2 #60
+draw_round_rect 146 83 40 16 2 #60
+textm 154 87 "いいえ" #FF x1
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 " " #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 ">" #00 bg=#FF defaultx1
+text 11 42 " " #00 bg=#FF defaultx1
+text 21 42 "Web v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 52 278 11 #FF
+text 3 53 " " #00 bg=#FF defaultx1
+text 11 53 " " #00 bg=#FF defaultx1
+text 21 53 "one v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 " " #00 bg=#FF defaultx1
+text 11 64 "=" #00 bg=#FF defaultx1
+text 21 64 "two v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 74 278 42 #FF
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 ツール" #00 bg=#FF x1
+textm 3 131 "An app of gems" #00 bg=#FF x1
+textm 3 169 "インストールしませんでした" #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+fill_rect 9 32 262 71 #FF
+draw_rect 9 32 262 71 #60
+fill_rect 10 33 260 12 #C5
+textm 13 35 "確認" #FF bg=#C5 x1
+textm 13 49 "Web と gem 1 個を入れますか?" #00 bg=#FF x1
+textm 13 59 "gem は合わせて 6K、本体に入ります:" #00 bg=#FF x1
+text 13 69 "one 6K" #00 bg=#FF defaultx1
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+fill_rect 94 83 40 2 #FF
+fill_rect 94 97 40 2 #FF
+fill_round_rect 94 83 40 16 2 #34
+draw_round_rect 94 83 40 16 2 #60
+textm 106 87 "はい" #FF x1
+fill_rect 146 83 40 2 #FF
+fill_rect 146 97 40 2 #FF
+fill_round_rect 146 83 40 16 2 #60
+draw_round_rect 146 83 40 16 2 #60
+textm 154 87 "いいえ" #FF x1
+present
+== key enter
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 94 83 40 16 #FF
+fill_rect 146 83 40 16 #FF
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+draw_line 7 24 22 24 #EE
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 " " #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 ">" #00 bg=#FF defaultx1
+text 11 42 " " #00 bg=#FF defaultx1
+text 21 42 "Web v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 52 278 11 #FF
+text 3 53 " " #00 bg=#FF defaultx1
+text 11 53 " " #00 bg=#FF defaultx1
+text 21 53 "one v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 " " #00 bg=#FF defaultx1
+text 11 64 "=" #00 bg=#FF defaultx1
+text 21 64 "two v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 74 278 42 #FF
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 ツール" #00 bg=#FF x1
+textm 3 131 "An app of gems" #00 bg=#FF x1
+textm 3 169 "Web の gem を取得中..." #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+== update 1/4
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+draw_line 7 24 22 24 #EE
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 " " #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 ">" #00 bg=#FF defaultx1
+text 11 42 " " #00 bg=#FF defaultx1
+text 21 42 "Web v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 52 278 11 #FF
+text 3 53 " " #00 bg=#FF defaultx1
+text 11 53 "=" #00 bg=#FF defaultx1
+text 21 53 "one v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 " " #00 bg=#FF defaultx1
+text 11 64 "=" #00 bg=#FF defaultx1
+text 21 64 "two v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 74 278 42 #FF
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 ツール" #00 bg=#FF x1
+textm 3 131 "An app of gems" #00 bg=#FF x1
+textm 3 169 "取得中 1/1..." #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+== update 2/4
+== update 3/4
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+draw_line 7 24 22 24 #EE
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 " " #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "Deep v2.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 ">" #00 bg=#FF defaultx1
+text 11 42 " " #00 bg=#FF defaultx1
+text 21 42 "Web v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 52 278 11 #FF
+text 3 53 " " #00 bg=#FF defaultx1
+text 11 53 "=" #00 bg=#FF defaultx1
+text 21 53 "one v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 " " #00 bg=#FF defaultx1
+text 11 64 "=" #00 bg=#FF defaultx1
+text 21 64 "two v1.0.0 [gem]" #00 bg=#FF defaultx1
+fill_rect 1 74 278 42 #FF
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 ツール" #00 bg=#FF x1
+textm 3 131 "An app of gems" #00 bg=#FF x1
+textm 3 169 "web.app.rb: 応答 404" #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+== update 4/4

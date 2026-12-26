@@ -51,6 +51,18 @@ module FmrbGems
   BASE_FILE = "/home/appstore_base.txt"
   SOURCES_FILE = "/home/appstore_sources.txt"
 
+  # What is said here is English for the shell; the store, whose screen
+  # follows the machine's language, asks for that (follow_language).
+  def self.follow_language
+    @follow = true
+  end
+
+  # The sentence in the language shown. Literals rather than an FmrbI18n
+  # table, whose words would stand in the VM: these stay in the program.
+  def self.tr(en, ja)
+    @follow && ::FmrbI18n.lang == "ja" ? ja : en
+  end
+
   # The machines whose VM can load the CRuby gems: Modern boards, the
   # simulation, the native program and the browser (doc/rack_server N11b;
   # there the gems go to /home, the browser's storage). Not Retro.
@@ -80,7 +92,7 @@ module FmrbGems
   end
 
   def self.where(root)
-    root == ::FmrbGems::SD_ROOT ? "sd" : "internal"
+    root == ::FmrbGems::SD_ROOT ? tr("sd", "SD") : tr("internal", "本体")
   end
 
   def self.top_of(root)
@@ -226,7 +238,7 @@ module FmrbGems
     while i < files.size
       p = files[i]["path"].to_s
       i += 1
-      return "an empty name" if p.empty?
+      return tr("an empty name", "空の名前") if p.empty?
       return p if p.start_with?("/") || p.end_with?("/")
       parts = p.split("/")
       j = 0
@@ -237,6 +249,14 @@ module FmrbGems
       end
     end
     nil
+  end
+
+  def self.outside_text(path, name)
+    tr("the list puts #{path} outside #{name}", "一覧の #{path} が #{name} のフォルダの外を指しています")
+  end
+
+  def self.no_files_text(name)
+    tr("the list has no files for #{name}", "一覧に #{name} のファイルがありません")
   end
 
   # The entry of name to install: the first list's that has it (the main
@@ -461,14 +481,15 @@ module FmrbGems
   # else the first list's newest.
   def self.plan(gems, name, root, top = nil)
     top ||= find(gems, name)
-    return "no gem named #{name} in the lists" unless top
+    return tr("no gem named #{name} in the lists", "#{name} という gem は一覧にありません") unless top
     list = installed
     i = 0
     while i < list.size
       g = list[i]
       i += 1
       if g["name"] == name && g["version"] == top["version"] && g["root"] == root
-        return "#{name} #{top['version']} is already installed (#{where(root)})"
+        return tr("#{name} #{top['version']} is already installed (#{where(root)})",
+                  "#{name} #{top['version']} は入っています (#{where(root)})")
       end
     end
     out = []
@@ -487,7 +508,9 @@ module FmrbGems
       next if seen.include?(n)
       seen << n
       dep = find(gems, n, g["src"]) || find(gems, n)
-      return "#{g['name']} needs #{n}, which the lists do not have" unless dep
+      unless dep
+        return tr("#{g['name']} needs #{n}, which the lists do not have", "#{g['name']} に必要な #{n} が一覧にありません")
+      end
       have = installed_version(n, list)
       next if have && version_cmp(have, dep["version"]) >= 0
       why = add_needs(gems, dep, out, seen, list)
@@ -519,7 +542,7 @@ module FmrbGems
       next if seen.include?(n)
       seen << n
       g = (src && find(gems, n, src)) || find(gems, n)
-      return "no gem named #{n} in the lists" unless g
+      return tr("no gem named #{n} in the lists", "#{n} という gem は一覧にありません") unless g
       have = installed_version(n, list)
       next if have && version_cmp(have, g["version"]) >= 0
       why = add_needs(gems, g, out, seen, list)
@@ -635,11 +658,14 @@ module FmrbGems
     need = estimate(entries, root)
     free = ::FmrbApp.free_bytes(top_of(root))
     if root == ::FmrbGems::HOME_ROOT
-      return "cannot tell the free space of #{::FmrbGems::HOME_TOP}" if free.nil?
+      if free.nil?
+        return tr("cannot tell the free space of #{::FmrbGems::HOME_TOP}", "#{::FmrbGems::HOME_TOP} の空きが分かりません")
+      end
       need += ::FmrbGems::KEEP_FREE
     end
     return nil if free.nil? || free >= need
-    "needs #{need / 1024} KB in #{where(root)}, #{free / 1024} KB free"
+    tr("needs #{need / 1024} KB in #{where(root)}, #{free / 1024} KB free",
+       "#{where(root)}に #{need / 1024} KB 要りますが、空きは #{free / 1024} KB です")
   end
 
   HEX = "0123456789abcdef"
@@ -712,7 +738,7 @@ class FmrbDownload
 
   # Why it did not come
   def error
-    @req.error || "status #{@req.status}"
+    @req.error || ::FmrbGems.tr("status #{@req.status}", "応答 #{@req.status}")
   end
 
   def cancel
@@ -833,9 +859,10 @@ class FmrbGemInstall
       ::FmrbGems.mkdir_p(root)
       ::FmrbGems.sweep(root)
     rescue => e
-      give_up("cannot write in #{root}: #{e.message}")
+      give_up(::FmrbGems.tr("cannot write in #{root}: #{e.message}", "#{root} に書き込めません: #{e.message}"))
     end
-    give_up("no sha256 on this machine") if !@failed && ::FmrbGems.new_digest.nil?
+    return if @failed || ::FmrbGems.new_digest
+    give_up(::FmrbGems.tr("no sha256 on this machine", "この端末では sha256 を計算できません"))
   end
 
   def done?
@@ -865,7 +892,7 @@ class FmrbGemInstall
 
   # Stop: the gem being fetched is thrown away (the ones before it are in)
   def cancel
-    give_up("stopped") unless @done
+    give_up(::FmrbGems.tr("stopped", "中止しました")) unless @done
   end
 
   def step(budget_ms = 50)
@@ -888,8 +915,8 @@ class FmrbGemInstall
     if @files.nil?
       @files = ::FmrbGems.files_for(g, @root)
       bad = ::FmrbGems.unsafe_path(@files)
-      return give_up("the list puts #{bad} outside #{g['name']}") if bad
-      return give_up("the list has no files for #{g['name']}") if @files.empty?
+      return give_up(::FmrbGems.outside_text(bad, g["name"])) if bad
+      return give_up(::FmrbGems.no_files_text(g["name"])) if @files.empty?
       # gem.json last: a directory with it is a whole gem
       last = nil
       rest = []
@@ -903,7 +930,10 @@ class FmrbGemInstall
           rest << f
         end
       end
-      return give_up("the list has no #{::FmrbGems::MANIFEST} for #{g['name']}") unless last
+      unless last
+        return give_up(::FmrbGems.tr("the list has no #{::FmrbGems::MANIFEST} for #{g['name']}",
+                                     "一覧に #{g['name']} の #{::FmrbGems::MANIFEST} がありません"))
+      end
       rest << last
       @files = rest
       @fi = 0
@@ -911,7 +941,7 @@ class FmrbGemInstall
         ::FmrbGems.remove_tree(stage(g))
         Dir.mkdir(stage(g))
       rescue => e
-        return give_up("cannot write in #{@root}: #{e.message}")
+        return give_up(::FmrbGems.tr("cannot write in #{@root}: #{e.message}", "#{@root} に書き込めません: #{e.message}"))
       end
       return
     end
@@ -934,10 +964,14 @@ class FmrbGemInstall
     return cannot_write(g, f, req.write_error) if req.write_error
     return try_again("#{g['name']}: #{f['path']}: #{req.error}") unless req.came?
     if req.bytes != f["size"]
-      return try_again("#{g['name']}: #{f['path']}: #{req.bytes}B, the list says #{f['size']}B")
+      why = ::FmrbGems.tr("#{req.bytes}B, the list says #{f['size']}B", "大きさが #{req.bytes}B (一覧では #{f['size']}B)")
+      return try_again("#{g['name']}: #{f['path']}: #{why}")
     end
     sum = ::FmrbGems.hex(@digest.finish)
-    return try_again("#{g['name']}: #{f['path']}: the sha256 does not match the list") if sum != f["sha256"]
+    if sum != f["sha256"]
+      why = ::FmrbGems.tr("the sha256 does not match the list", "sha256 が一覧と合いません")
+      return try_again("#{g['name']}: #{f['path']}: #{why}")
+    end
     if f["path"] == ::FmrbGems::MANIFEST && ::FmrbGems.mrb_set(g, @root)
       begin
         File.write(@path, ::FmrbGems.with_rite(File.read(@path), ::FmrbGems.rite))
@@ -963,7 +997,7 @@ class FmrbGemInstall
   end
 
   def cannot_write(g, f, why)
-    give_up("#{g['name']}: #{f['path']}: cannot write (#{why})")
+    give_up("#{g['name']}: #{f['path']}: #{::FmrbGems.tr("cannot write (#{why})", "書き込めません (#{why})")}")
   end
 
   # Where path of g goes in the staging directory, its directories made
@@ -1008,7 +1042,7 @@ class FmrbGemInstall
         ::FmrbGems.remove_tree(hidden)
       end
     rescue => e
-      return give_up("cannot put #{full} in place (#{e.message})")
+      return give_up(::FmrbGems.tr("cannot put #{full} in place (#{e.message})", "#{full} を置き換えられません (#{e.message})"))
     end
     mrb = ::FmrbGems.mrb_set(g, @root) || !::FmrbGems.has_mrb?(g) ? "" : ", without .mrb"
     @msgs << "#{full} -> #{::FmrbGems.where(@root)} (#{@files.size} files#{mrb})"

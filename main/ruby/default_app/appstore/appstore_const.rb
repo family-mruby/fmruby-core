@@ -44,7 +44,6 @@ class AppStoreApp < FmrbApp
   # row's bottom line runs under every tab but the chosen one.
   TABS_TOP = 2
   TAB_ROW_H = 15
-  TAB_LABELS = ["Find", "Installed", "Lists"]
   # The round arrow that reads the lists again, at the row's right end, and
   # the small Pictures box left of it (not on Retro)
   RELOAD_W = 16
@@ -67,6 +66,7 @@ class AppStoreApp < FmrbApp
   ACT_W = 52
   ACT_SD_W = 64
   # Where an install goes, at the action row's right end: "to: (o)SD ( )int."
+  # (in Japanese in the same places)
   CHOICE_W = 88
   # The longest list URL the bar takes (appstore_lists.rb, scroll_url)
   URL_MAX = 120

@@ -35,11 +35,11 @@ class AppStoreApp < FmrbApp
     return if a.nil? || !pictures?
     imgs = images_of(a)
     if imgs.empty?
-      @note = "#{a['name']} has no pictures"
+      @note = tr("#{a['name']} has no pictures", "#{plain_name(a)} の画像はありません")
       return
     end
     if @job
-      @note = "pictures after the install"
+      @note = tr("pictures after the install", "画像はインストールの後で見られます")
       return
     end
     @pic = { app: a, imgs: imgs, i: 0, n: imgs.size, ask: false, req: nil, img: nil, w: 0, h: 0, err: nil }
@@ -110,7 +110,7 @@ class AppStoreApp < FmrbApp
         Dir.mkdir("/cache/app") unless Dir.exist?("/cache/app")
         Dir.mkdir(PIC_DIR) unless Dir.exist?(PIC_DIR)
       rescue => e
-        pic[:err] = "cannot keep it: #{e.message}"
+        pic[:err] = tr("cannot keep it: #{e.message}", "保存できません: #{e.message}")
         return true
       end
       pic[:req] = FmrbDownload.new(a["src"].to_s + a["base"].to_s + path, picture_file(pic), PIC_MAX_BYTES)
@@ -121,9 +121,9 @@ class AppStoreApp < FmrbApp
     pic[:req] = nil
     path = picture_file(pic)
     pic[:err] = if req.write_error
-                  "cannot keep it: #{req.write_error}"
+                  tr("cannot keep it: #{req.write_error}", "保存できません: #{req.write_error}")
                 elsif req.bytes > PIC_MAX_BYTES
-                  "#{req.bytes} bytes, more than #{PIC_MAX_BYTES}"
+                  tr("#{req.bytes} bytes, more than #{PIC_MAX_BYTES}", "上限の #{PIC_MAX_BYTES} バイトを超えています")
                 elsif !req.ok?
                   req.error
                 end
@@ -147,13 +147,13 @@ class AppStoreApp < FmrbApp
     pic = @pic
     info = @gfx.picture_info(path)
     if info.nil?
-      pic[:err] = "not a picture"
+      pic[:err] = tr("not a picture", "画像ではありません")
       return
     end
     @gfx.sync_file(path)
     img = @gfx.create_image(path)
     if img.nil?
-      pic[:err] = "the display could not read it"
+      pic[:err] = tr("the display could not read it", "表示の側で読めませんでした")
       return
     end
     pic[:img] = img[:id]
@@ -184,8 +184,12 @@ class AppStoreApp < FmrbApp
       dh = (pic[:h] * s).to_i
       @gfx.draw_image(pic[:img], x: (w - dw) / 2, y: (h - dh) / 2, scale_x: s)
     else
-      line = pic[:err] ? "could not load it: #{pic[:err]}" : "loading..."
-      @gfx.draw_text(4, h / 2 - 4, fit_text(line, w - 8), pic[:err] ? theme_border : theme_fg, theme_bg)
+      line = if pic[:err]
+               tr("could not load it: #{pic[:err]}", "読み込めませんでした: #{pic[:err]}")
+             else
+               tr("loading...", "読み込み中...")
+             end
+      put_text(4, h / 2 - 4, fit_text(line, w - 8), pic[:err] ? theme_border : theme_fg)
     end
     fy = area_h - PIC_FOOT + 2
     count = "#{pic[:i] + 1}/#{pic[:n]}"

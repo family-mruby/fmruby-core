@@ -1,0 +1,700 @@
+# scene appstore/ja_place
+# profile modern-426x240
+# window 280x190 lang ja
+== start
+sprite_clip 1 11 278 178
+composite_regions [0,0,0,0,4,4,1,276,0,276,0,4,4,1,0,186,0,186,4,4,1,276,186,276,186,4,4,1,4,0,4,0,272,4,0,4,186,4,186,272,4,0,0,4,0,4,280,182,0]
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 {w:280,h:190}
+fill_round_rect 0 0 280 11 4 #C5
+fill_rect 0 4 280 7 #C5
+fill_rect 3 3 9 1 #FF
+fill_rect 3 5 9 1 #FF
+fill_rect 3 7 9 1 #FF
+text 15 2 "App Store" #FF defaultx1
+fill_circle 274 5 3 #FF
+draw_round_rect 0 0 280 190 4 #60
+gfxblock 2 {w:280,h:190}
+draw_line 0 0 2 0 #01
+draw_line 0 1 0 2 #01
+draw_line 277 0 279 0 #01
+draw_line 279 1 279 2 #01
+draw_line 0 187 0 189 #01
+draw_line 1 189 2 189 #01
+draw_line 279 187 279 189 #01
+draw_line 277 189 278 189 #01
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+draw_line 7 24 22 24 #EE
+present
+fill_rect 1 30 278 86 #FF
+textm 3 32 "(まだ何もありません)" #00 x1
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+textm 3 169 "一覧を取得しています..." #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+== update
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+draw_line 7 24 22 24 #EE
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 ">" #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "App 0 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 " " #00 bg=#FF defaultx1
+text 11 42 " " #00 bg=#FF defaultx1
+text 21 42 "App 1 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 52 278 11 #FF
+text 3 53 " " #00 bg=#FF defaultx1
+text 11 53 " " #00 bg=#FF defaultx1
+text 21 53 "App 2 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 " " #60 bg=#FF defaultx1
+text 11 64 " " #60 bg=#FF defaultx1
+text 21 64 "App 3 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 74 278 11 #FF
+text 3 75 " " #60 bg=#FF defaultx1
+text 11 75 " " #60 bg=#FF defaultx1
+text 21 75 "App 4 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 85 278 11 #FF
+text 3 86 " " #60 bg=#FF defaultx1
+text 11 86 " " #60 bg=#FF defaultx1
+text 21 86 "App 5 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 96 278 11 #FF
+text 3 97 " " #60 bg=#FF defaultx1
+text 11 97 " " #60 bg=#FF defaultx1
+text 21 97 "App 6 v1.0.0 [99.0+]" #60 bg=#FF defaultx1
+fill_rect 1 107 278 9 #FF
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 メディア" #00 bg=#FF x1
+textm 3 131 "アプリの説明" #00 bg=#FF x1
+textm 3 169 "アプリ 9 本 - modern" #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+== click 29,159
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+fill_rect 94 82 40 2 #FF
+fill_rect 94 96 40 2 #FF
+fill_round_rect 94 82 40 16 2 #34
+draw_round_rect 94 82 40 16 2 #60
+textm 106 86 "はい" #FF x1
+fill_rect 146 82 40 2 #FF
+fill_rect 146 96 40 2 #FF
+fill_round_rect 146 82 40 16 2 #60
+draw_round_rect 146 82 40 16 2 #60
+textm 154 86 "いいえ" #FF x1
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 ">" #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "App 0 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 " " #00 bg=#FF defaultx1
+text 11 42 " " #00 bg=#FF defaultx1
+text 21 42 "App 1 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 52 278 11 #FF
+text 3 53 " " #00 bg=#FF defaultx1
+text 11 53 " " #00 bg=#FF defaultx1
+text 21 53 "App 2 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 " " #60 bg=#FF defaultx1
+text 11 64 " " #60 bg=#FF defaultx1
+text 21 64 "App 3 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 74 278 11 #FF
+text 3 75 " " #60 bg=#FF defaultx1
+text 11 75 " " #60 bg=#FF defaultx1
+text 21 75 "App 4 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 85 278 11 #FF
+text 3 86 " " #60 bg=#FF defaultx1
+text 11 86 " " #60 bg=#FF defaultx1
+text 21 86 "App 5 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 96 278 11 #FF
+text 3 97 " " #60 bg=#FF defaultx1
+text 11 97 " " #60 bg=#FF defaultx1
+text 21 97 "App 6 v1.0.0 [99.0+]" #60 bg=#FF defaultx1
+fill_rect 1 107 278 9 #FF
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 メディア" #00 bg=#FF x1
+textm 3 131 "アプリの説明" #00 bg=#FF x1
+textm 3 169 "アプリ 9 本 - modern" #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+fill_rect 30 32 220 70 #FF
+draw_rect 30 32 220 70 #60
+fill_rect 31 33 218 12 #C5
+textm 34 35 "確認" #FF bg=#C5 x1
+textm 34 49 "SD でなく本体に入れますか?" #00 bg=#FF x1
+textm 34 59 "SD に入れられる印の無いアプリ:" #00 bg=#FF x1
+text 34 69 "App 0" #00 bg=#FF defaultx1
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+fill_rect 94 82 40 2 #FF
+fill_rect 94 96 40 2 #FF
+fill_round_rect 94 82 40 16 2 #34
+draw_round_rect 94 82 40 16 2 #60
+textm 106 86 "はい" #FF x1
+fill_rect 146 82 40 2 #FF
+fill_rect 146 96 40 2 #FF
+fill_round_rect 146 82 40 16 2 #60
+draw_round_rect 146 82 40 16 2 #60
+textm 154 86 "いいえ" #FF x1
+present
+== key esc
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 94 82 40 16 #FF
+fill_rect 146 82 40 16 #FF
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+draw_line 7 24 22 24 #EE
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 ">" #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "App 0 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 " " #00 bg=#FF defaultx1
+text 11 42 " " #00 bg=#FF defaultx1
+text 21 42 "App 1 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 52 278 11 #FF
+text 3 53 " " #00 bg=#FF defaultx1
+text 11 53 " " #00 bg=#FF defaultx1
+text 21 53 "App 2 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 " " #60 bg=#FF defaultx1
+text 11 64 " " #60 bg=#FF defaultx1
+text 21 64 "App 3 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 74 278 11 #FF
+text 3 75 " " #60 bg=#FF defaultx1
+text 11 75 " " #60 bg=#FF defaultx1
+text 21 75 "App 4 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 85 278 11 #FF
+text 3 86 " " #60 bg=#FF defaultx1
+text 11 86 " " #60 bg=#FF defaultx1
+text 21 86 "App 5 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 96 278 11 #FF
+text 3 97 " " #60 bg=#FF defaultx1
+text 11 97 " " #60 bg=#FF defaultx1
+text 21 97 "App 6 v1.0.0 [99.0+]" #60 bg=#FF defaultx1
+fill_rect 1 107 278 9 #FF
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 メディア" #00 bg=#FF x1
+textm 3 131 "アプリの説明" #00 bg=#FF x1
+textm 3 169 "インストールしませんでした" #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+== key down
+fill_rect 1 30 278 11 #FF
+text 3 31 " " #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "App 0 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 ">" #00 bg=#FF defaultx1
+text 11 42 " " #00 bg=#FF defaultx1
+text 21 42 "App 1 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 191 152 88 14 #FF
+textm 191 155 "場所" #60 bg=#FF x1
+draw_circle 217 159 3 #00
+text 223 155 "SD" #00 bg=#FF defaultx1
+draw_circle 247 159 3 #00
+textm 253 155 "本体" #00 bg=#FF x1
+fill_circle 217 159 1 #00
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 メディア" #00 bg=#FF x1
+textm 3 131 "アプリの説明" #00 bg=#FF x1
+textm 3 169 "インストールしませんでした" #00 bg=#FF x1
+present
+== click 259,157
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+draw_line 7 24 22 24 #EE
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 " " #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "App 0 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 ">" #00 bg=#FF defaultx1
+text 11 42 " " #00 bg=#FF defaultx1
+text 21 42 "App 1 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 52 278 11 #FF
+text 3 53 " " #00 bg=#FF defaultx1
+text 11 53 " " #00 bg=#FF defaultx1
+text 21 53 "App 2 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 " " #60 bg=#FF defaultx1
+text 11 64 " " #60 bg=#FF defaultx1
+text 21 64 "App 3 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 74 278 11 #FF
+text 3 75 " " #60 bg=#FF defaultx1
+text 11 75 " " #60 bg=#FF defaultx1
+text 21 75 "App 4 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 85 278 11 #FF
+text 3 86 " " #60 bg=#FF defaultx1
+text 11 86 " " #60 bg=#FF defaultx1
+text 21 86 "App 5 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 96 278 11 #FF
+text 3 97 " " #60 bg=#FF defaultx1
+text 11 97 " " #60 bg=#FF defaultx1
+text 21 97 "App 6 v1.0.0 [99.0+]" #60 bg=#FF defaultx1
+fill_rect 1 107 278 9 #FF
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 191 152 88 14 #FF
+textm 191 155 "場所" #60 bg=#FF x1
+draw_circle 217 159 3 #00
+text 223 155 "SD" #00 bg=#FF defaultx1
+draw_circle 247 159 3 #00
+textm 253 155 "本体" #00 bg=#FF x1
+fill_circle 247 159 1 #00
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 メディア" #00 bg=#FF x1
+textm 3 131 "アプリの説明" #00 bg=#FF x1
+textm 3 169 "アプリは本体に入れます" #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present
+== key down
+fill_rect 1 41 278 11 #FF
+text 3 42 " " #00 bg=#FF defaultx1
+text 11 42 " " #00 bg=#FF defaultx1
+text 21 42 "App 1 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 52 278 11 #FF
+text 3 53 ">" #00 bg=#FF defaultx1
+text 11 53 " " #00 bg=#FF defaultx1
+text 21 53 "App 2 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 191 152 88 14 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 メディア" #00 bg=#FF x1
+textm 3 131 "modern では未確認: アプリの説明" #60 bg=#FF x1
+textm 3 169 "アプリは本体に入れます" #00 bg=#FF x1
+present
+== key down
+fill_rect 1 52 278 11 #FF
+text 3 53 " " #00 bg=#FF defaultx1
+text 11 53 " " #00 bg=#FF defaultx1
+text 21 53 "App 2 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 ">" #60 bg=#FF defaultx1
+text 11 64 " " #60 bg=#FF defaultx1
+text 21 64 "App 3 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 メディア" #00 bg=#FF x1
+textm 3 131 "画面の幅が 900px 必要です" #60 bg=#FF x1
+textm 3 169 "アプリは本体に入れます" #00 bg=#FF x1
+present
+== key down
+fill_rect 1 63 278 11 #FF
+text 3 64 " " #60 bg=#FF defaultx1
+text 11 64 " " #60 bg=#FF defaultx1
+text 21 64 "App 3 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 74 278 11 #FF
+text 3 75 ">" #60 bg=#FF defaultx1
+text 11 75 " " #60 bg=#FF defaultx1
+text 21 75 "App 4 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 メディア" #00 bg=#FF x1
+textm 3 131 "画面の高さが 900px 必要です" #60 bg=#FF x1
+textm 3 169 "アプリは本体に入れます" #00 bg=#FF x1
+present
+== key down
+fill_rect 1 74 278 11 #FF
+text 3 75 " " #60 bg=#FF defaultx1
+text 11 75 " " #60 bg=#FF defaultx1
+text 21 75 "App 4 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 85 278 11 #FF
+text 3 86 ">" #60 bg=#FF defaultx1
+text 11 86 " " #60 bg=#FF defaultx1
+text 21 86 "App 5 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 メディア" #00 bg=#FF x1
+textm 3 131 "メモリが 9000KB 必要です" #60 bg=#FF x1
+textm 3 169 "アプリは本体に入れます" #00 bg=#FF x1
+present
+== key down
+fill_rect 1 85 278 11 #FF
+text 3 86 " " #60 bg=#FF defaultx1
+text 11 86 " " #60 bg=#FF defaultx1
+text 21 86 "App 5 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 96 278 11 #FF
+text 3 97 ">" #60 bg=#FF defaultx1
+text 11 97 " " #60 bg=#FF defaultx1
+text 21 97 "App 6 v1.0.0 [99.0+]" #60 bg=#FF defaultx1
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 メディア" #00 bg=#FF x1
+textm 3 131 "ファームウェア 99.0 以降が必要です (この端末は 9.9.9)" #60 bg=#FF x1
+textm 3 169 "アプリは本体に入れます" #00 bg=#FF x1
+present
+== key down
+fill_rect 1 30 278 11 #FF
+text 3 31 " " #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "App 1 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 " " #00 bg=#FF defaultx1
+text 11 42 " " #00 bg=#FF defaultx1
+text 21 42 "App 2 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 52 278 11 #FF
+text 3 53 " " #60 bg=#FF defaultx1
+text 11 53 " " #60 bg=#FF defaultx1
+text 21 53 "App 3 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 " " #60 bg=#FF defaultx1
+text 11 64 " " #60 bg=#FF defaultx1
+text 21 64 "App 4 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 74 278 11 #FF
+text 3 75 " " #60 bg=#FF defaultx1
+text 11 75 " " #60 bg=#FF defaultx1
+text 21 75 "App 5 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 85 278 11 #FF
+text 3 86 " " #60 bg=#FF defaultx1
+text 11 86 " " #60 bg=#FF defaultx1
+text 21 86 "App 6 v1.0.0 [99.0+]" #60 bg=#FF defaultx1
+fill_rect 1 96 278 11 #FF
+text 3 97 ">" #00 bg=#FF defaultx1
+text 11 97 " " #00 bg=#FF defaultx1
+text 21 97 "App 7 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 107 278 9 #FF
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 メディア" #00 bg=#FF x1
+textm 3 131 "アプリの説明" #00 bg=#FF x1
+textm 3 169 "アプリは本体に入れます" #00 bg=#FF x1
+present
+== key down
+fill_rect 1 30 278 11 #FF
+text 3 31 " " #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "App 2 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 " " #60 bg=#FF defaultx1
+text 11 42 " " #60 bg=#FF defaultx1
+text 21 42 "App 3 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 52 278 11 #FF
+text 3 53 " " #60 bg=#FF defaultx1
+text 11 53 " " #60 bg=#FF defaultx1
+text 21 53 "App 4 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 " " #60 bg=#FF defaultx1
+text 11 64 " " #60 bg=#FF defaultx1
+text 21 64 "App 5 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 74 278 11 #FF
+text 3 75 " " #60 bg=#FF defaultx1
+text 11 75 " " #60 bg=#FF defaultx1
+text 21 75 "App 6 v1.0.0 [99.0+]" #60 bg=#FF defaultx1
+fill_rect 1 85 278 11 #FF
+text 3 86 " " #00 bg=#FF defaultx1
+text 11 86 " " #00 bg=#FF defaultx1
+text 21 86 "App 7 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 96 278 11 #FF
+text 3 97 ">" #00 bg=#FF defaultx1
+text 11 97 " " #00 bg=#FF defaultx1
+textm 21 97 "App 8 v1.0.0 [開発中]" #00 bg=#FF x1
+fill_rect 1 107 278 9 #FF
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 メディア" #00 bg=#FF x1
+textm 3 131 "アプリの説明" #00 bg=#FF x1
+textm 3 169 "アプリは本体に入れます" #00 bg=#FF x1
+present
+== click 29,159
+fill_rect 1 11 278 178 #FF
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+draw_circle 270 19 4 #00
+fill_rect 271 15 4 3 #FF
+fill_triangle 273 15 270 13 270 17 #00
+fill_rect 1 13 136 14 #FF
+draw_line 1 27 278 27 #60
+draw_line 2 13 27 13 #60
+draw_line 1 14 1 27 #60
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+draw_line 7 24 22 24 #EE
+fill_rect 3 152 52 2 #FF
+fill_rect 3 164 52 2 #FF
+fill_round_rect 3 152 52 14 2 #60
+draw_round_rect 3 152 52 14 2 #60
+textm 5 155 "インストール" #FF x1
+present
+fill_rect 1 30 278 11 #FF
+text 3 31 " " #00 bg=#FF defaultx1
+text 11 31 " " #00 bg=#FF defaultx1
+text 21 31 "App 2 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 41 278 11 #FF
+text 3 42 " " #60 bg=#FF defaultx1
+text 11 42 " " #60 bg=#FF defaultx1
+text 21 42 "App 3 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 52 278 11 #FF
+text 3 53 " " #60 bg=#FF defaultx1
+text 11 53 " " #60 bg=#FF defaultx1
+text 21 53 "App 4 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 63 278 11 #FF
+text 3 64 " " #60 bg=#FF defaultx1
+text 11 64 " " #60 bg=#FF defaultx1
+text 21 64 "App 5 v1.0.0" #60 bg=#FF defaultx1
+fill_rect 1 74 278 11 #FF
+text 3 75 " " #60 bg=#FF defaultx1
+text 11 75 " " #60 bg=#FF defaultx1
+text 21 75 "App 6 v1.0.0 [99.0+]" #60 bg=#FF defaultx1
+fill_rect 1 85 278 11 #FF
+text 3 86 " " #00 bg=#FF defaultx1
+text 11 86 " " #00 bg=#FF defaultx1
+text 21 86 "App 7 v1.0.0" #00 bg=#FF defaultx1
+fill_rect 1 96 278 11 #FF
+text 3 97 ">" #00 bg=#FF defaultx1
+text 11 97 " " #00 bg=#FF defaultx1
+textm 21 97 "App 8 v1.0.0 [開発中]" #00 bg=#FF x1
+fill_rect 1 107 278 9 #FF
+draw_line 1 118 278 118 #60
+fill_rect 1 121 278 31 #FF
+fill_rect 1 169 278 11 #FF
+fill_rect 1 180 269 9 #FF
+fill_rect 205 14 54 11 #FF
+fill_round_rect 205 14 54 11 2 #FF
+textm 224 15 "画像" #00 bg=#FF x1
+draw_round_rect 205 14 54 11 2 #00
+textm 3 121 "v1.0.0 メディア" #00 bg=#FF x1
+textm 3 131 "アプリの説明" #00 bg=#FF x1
+textm 3 169 "取得中 1/1..." #00 bg=#FF x1
+fill_triangle 278 181 278 188 271 188 #C5
+gfxblock 1 again
+gfxblock 2 again
+present

@@ -157,7 +157,7 @@ class AppStoreApp < FmrbApp
   # p when it would land outside the app's directory (or has a part that is
   # empty, "." or ".."), or nil.
   def unsafe_path(p)
-    return "an empty name" if p.empty?
+    return tr("an empty name", "空の名前") if p.empty?
     return p if p.start_with?("/") || p.end_with?("/")
     parts = p.split("/")
     j = 0
@@ -219,7 +219,7 @@ class AppStoreApp < FmrbApp
     if job[:req].nil?
       r = job[:app]["list"].next_line(70, job[:pos]) # F
       if r.nil?
-        fail_job("the list cannot be read back; Reload")
+        fail_job(tr("the list cannot be read back; Reload", "一覧を読み出せません。右上の矢印で更新してください"))
         return
       end
       job[:pos] = r[1]
@@ -229,7 +229,7 @@ class AppStoreApp < FmrbApp
       begin
         f["to"] = staged_path(job, f["path"])
       rescue => e
-        fail_job("#{f['path']}: cannot write (#{e.message})")
+        fail_job("#{f['path']}: #{tr("cannot write (#{e.message})", "書き込めません (#{e.message})")}")
         return
       end
       job[:req] = FmrbDownload.new(job[:app]["src"].to_s + job[:app]["base"].to_s + f["path"],
@@ -249,12 +249,13 @@ class AppStoreApp < FmrbApp
       # before the digest gets a chance to blame the whole app for it. A file
       # longer than the list says was stopped where it passed that.
       if req.bytes != f["size"]
-        fail_job("#{f['path']}: #{req.bytes}B, expected #{f['size']}B")
+        why = tr("#{req.bytes}B, expected #{f['size']}B", "大きさが #{req.bytes}B (一覧では #{f['size']}B)")
+        fail_job("#{f['path']}: #{why}")
         return
       end
       complete_toml(job, f["path"], f["to"])
     rescue => e
-      fail_job("#{f['path']}: cannot write (#{e.message})")
+      fail_job("#{f['path']}: #{tr("cannot write (#{e.message})", "書き込めません (#{e.message})")}")
       return
     end
     job[:req] = nil
@@ -263,7 +264,7 @@ class AppStoreApp < FmrbApp
       return unless digest_ok?(job)
       finish_install(job)
     else
-      @note = "getting #{job[:label]}#{job[:idx] + 1}/#{job[:count]}..."
+      @note = getting_text(job)
     end
   end
 
@@ -278,7 +279,8 @@ class AppStoreApp < FmrbApp
     end
     got = to_hex(d.finish)
     return true if got == want
-    fail_job("the files do not match the list (#{got[0, 8]} vs #{want[0, 8]})")
+    fail_job(tr("the files do not match the list (#{got[0, 8]} vs #{want[0, 8]})",
+                "ファイルが一覧と合いません (#{got[0, 8]} と #{want[0, 8]})"))
     false
   end
 

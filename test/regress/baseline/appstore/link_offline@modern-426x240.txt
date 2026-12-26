@@ -75,7 +75,7 @@ draw_rect 21 82 250 7 #60
 draw_circle 10 98 3 #60
 textm 21 94 "アプリを起動" #60 bg=#FF x1
 textm 5 108 "アプリの一覧を取得できませんでした。" #00 bg=#FF x1
-textm 5 119 "list: status 404" #60 bg=#FF x1
+textm 5 119 "一覧: 応答 404" #60 bg=#FF x1
 fill_rect 5 170 116 2 #FF
 fill_rect 5 184 116 2 #FF
 fill_round_rect 5 170 116 16 2 #60
@@ -95,32 +95,32 @@ gfxblock 2 again
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
 fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 148 14 #FF
+fill_rect 1 13 136 14 #FF
 draw_line 1 27 278 27 #60
-draw_line 2 13 35 13 #60
+draw_line 2 13 27 13 #60
 draw_line 1 14 1 27 #60
-draw_line 36 14 36 27 #60
-fill_rect 2 13 34 2 #EE
-draw_line 2 27 35 27 #FF
-textm 7 16 "Find" #00 x1
-draw_line 40 15 103 15 #60
-draw_line 39 16 39 27 #60
-draw_line 104 16 104 27 #60
-textm 45 18 "Installed" #60 x1
-draw_line 108 15 147 15 #60
-draw_line 107 16 107 27 #60
-draw_line 148 16 148 27 #60
-textm 113 18 "Lists" #60 x1
-draw_line 7 24 30 24 #EE
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+draw_line 7 24 22 24 #EE
 present
 fill_rect 1 30 278 86 #FF
-text 3 32 "(nothing yet)" #00 defaultx1
+textm 3 32 "(まだ何もありません)" #00 x1
 draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
 fill_rect 205 14 54 11 #FF
-text 3 169 "fetching the list..." #00 bg=#FF defaultx1
+textm 3 169 "一覧を取得しています..." #00 bg=#FF x1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
 gfxblock 2 again
@@ -133,32 +133,32 @@ gfxblock 2 again
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
 fill_triangle 273 15 270 13 270 17 #00
-fill_rect 1 13 148 14 #FF
+fill_rect 1 13 136 14 #FF
 draw_line 1 27 278 27 #60
-draw_line 2 13 35 13 #60
+draw_line 2 13 27 13 #60
 draw_line 1 14 1 27 #60
-draw_line 36 14 36 27 #60
-fill_rect 2 13 34 2 #EE
-draw_line 2 27 35 27 #FF
-textm 7 16 "Find" #00 x1
-draw_line 40 15 103 15 #60
-draw_line 39 16 39 27 #60
-draw_line 104 16 104 27 #60
-textm 45 18 "Installed" #60 x1
-draw_line 108 15 147 15 #60
-draw_line 107 16 107 27 #60
-draw_line 148 16 148 27 #60
-textm 113 18 "Lists" #60 x1
-draw_line 7 24 30 24 #EE
+draw_line 28 14 28 27 #60
+fill_rect 2 13 26 2 #EE
+draw_line 2 27 27 27 #FF
+textm 7 16 "探す" #00 x1
+draw_line 32 15 105 15 #60
+draw_line 31 16 31 27 #60
+draw_line 106 16 106 27 #60
+textm 37 18 "インストール済み" #60 x1
+draw_line 110 15 135 15 #60
+draw_line 109 16 109 27 #60
+draw_line 136 16 136 27 #60
+textm 115 18 "一覧" #60 x1
+draw_line 7 24 22 24 #EE
 present
 fill_rect 1 30 278 86 #FF
-text 3 32 "(nothing yet)" #00 defaultx1
+textm 3 32 "(まだ何もありません)" #00 x1
 draw_line 1 118 278 118 #60
 fill_rect 1 121 278 31 #FF
 fill_rect 1 169 278 11 #FF
 fill_rect 1 180 269 9 #FF
 fill_rect 205 14 54 11 #FF
-text 3 169 "list: status 404" #00 bg=#FF defaultx1
+textm 3 169 "一覧: 応答 404" #00 bg=#FF x1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
 gfxblock 2 again
