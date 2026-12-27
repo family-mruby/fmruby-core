@@ -18,6 +18,9 @@
 # examples/arm/motion.rb).
 # - Arrows: forward, back, left, right; R / F: up, down; 1 2 3: the speed;
 #   O / C, Space / S as above; H: the posture to begin from.
+# - A / B: keeps where the arm is now as the place A / B; Shift+A / Shift+B
+#   goes there: motion.rb plans the way, tries it and moves (go), and tells how
+#   far it is in its state. Holding a direction meanwhile takes over.
 # - The controller: left stick forward, back, left, right; right stick up,
 #   down; L1 / R1 open / close; cross stops; triangle as H.
 # - jog goes out every update while something is held, one zero when it is let
@@ -185,6 +188,7 @@ class ArmPilotApp < FmrbApp
     @hand_st = nil     # what motion told last
     @hand_f = nil
     @jogs = []         # Futures
+    @places = {}       # "A", "B" => the angles kept
     @jogging = false
   end
 
@@ -334,6 +338,30 @@ class ArmPilotApp < FmrbApp
     @flight << ["move", @body.move(to, speed: SPEED), to]
   end
 
+  # The angles, not only the place of the hand: it comes back turned as it was.
+  def keep(name)
+    a = @st ? @st["angles"] : nil
+    return if a.nil?
+    @places[name] = a
+    @note = "#{name}: kept"
+  end
+
+  def go_to(name)
+    to = @places[name]
+    if to.nil?
+      @note = "#{name}: nothing kept yet"
+    elsif @motion.nil?
+      @note = "no motion.rb for #{@arm}"
+    else
+      @stick.lock
+      @flight << ["go #{name}", @motion.go([{ "angles" => to }], speed: SPEED)]
+    end
+  end
+
+  def place_key(ev, name)
+    ev_shift?(ev) ? go_to(name) : keep(name)
+  end
+
   def run_hand_key(ev)
     if ev[:type] == :gamepad_down
       case ev[:button]
@@ -348,6 +376,8 @@ class ArmPilotApp < FmrbApp
     when FmrbConst::KEY_2 then @stick.gear = 1
     when FmrbConst::KEY_3 then @stick.gear = 2
     when FmrbConst::KEY_H then go_ready
+    when FmrbConst::KEY_A then place_key(ev, "A")
+    when FmrbConst::KEY_B then place_key(ev, "B")
     when FmrbConst::KEY_O then @flight << ["grip", @body.grip(100)]
     when FmrbConst::KEY_C then @flight << ["grip", @body.grip(0)]
     end
@@ -377,6 +407,10 @@ class ArmPilotApp < FmrbApp
       if label == "move"
         @job_id = v
         @accepted = to
+      end
+      if label.start_with?("go ")
+        @note = "#{label}: plan #{v}"
+        next
       end
       @note = "#{label}: #{v == true ? 'ok' : "job #{v}"}"
     end
@@ -502,6 +536,21 @@ class ArmPilotApp < FmrbApp
     "#{@hand_st['status']}  #{@hand_st['why']}"
   end
 
+  # The plan made last and what became of it; plan_why: why not.
+  def plan_line
+    kept = "A #{@places['A'] ? 'kept' : '-'}  B #{@places['B'] ? 'kept' : '-'}"
+    p = @hand_st ? @hand_st["plan"] : nil
+    return kept if p.nil?
+    s = "#{kept}  plan #{p['id']} #{p['status']}"
+    s += format(" %.1f of %.1f s", p["at"], p["seconds"]) if p["at"] && p["seconds"]
+    s
+  end
+
+  def plan_why
+    p = @hand_st ? @hand_st["plan"] : nil
+    p && p["why"] ? "  #{p['why']}" : ""
+  end
+
   def by_line
     by = @hand_st ? @hand_st["by"] : nil
     s = "speed #{(@stick.speed * 1000).round} mm/s"
@@ -510,16 +559,17 @@ class ArmPilotApp < FmrbApp
   end
 
   def hand_lines
-    [head, place_line, hand_line, by_line, servo_line, job_line, @note, "",
+    [head, place_line, hand_line, by_line, plan_line, plan_why, servo_line, job_line, @note,
      "arrows: forward back left right", "R / F: up / down   1 2 3: speed",
-     "O / C: gripper   H: go to the ready posture", "Space: STOP   M: joints", "",
+     "A / B: keep this place   Shift+A / B: go there",
+     "O / C: gripper   H: go to the ready posture", "Space: STOP   M: joints",
      "controller: left stick, right stick up/down",
      "L1 / R1: gripper   triangle: ready   cross: STOP"]
   end
 
   # Only the lines that changed are drawn. true when something was.
   def draw_lines
-    return draw_text_rows(hand_lines, 2, 8) if @hand
+    return draw_text_rows(hand_lines, 2, 9) if @hand
     draw_text_rows(joint_lines, @joint + 1, 9)
   end
 
