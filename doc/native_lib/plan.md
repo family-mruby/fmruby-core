@@ -1,6 +1,6 @@
 # C のライブラリを後から入れる gem (QR コードの読み取り quirc から)
 
-> 状態: 進行中 | 更新: 2026-12-27 | C のライブラリを機械語にして gem に入れ、SD か内蔵の storage から PSRAM に読み込んで、薄い Ruby のラッパーから呼ぶ。最初の題材 quirc が sim と P4 の端末で動いた (L1・L2 済、report/l1l2.md)。残り: S3 の端末 (L3)、公開の前の決まり
+> 状態: 進行中 | 更新: 2026-12-27 | C のライブラリを機械語にして gem に入れ、SD か内蔵の storage から PSRAM に読み込んで、薄い Ruby のラッパーから呼ぶ。最初の題材 quirc が sim・P4・S3 の端末で動いた (L1〜L3 済、report/l1l2.md・l3.md)。残り: 公開の前の決まり
 
 ## 目的
 
@@ -70,7 +70,7 @@ Quirc.decode(gray, width, height)         # => [Quirc::Code(text, version, corne
 |---|---|
 | L1 (済) | `.fnl` を作る道具、読み込みと呼び出し、quirc の gem、見本のアプリ。sim で動かす |
 | L2 (済) | P4 の端末で動かし、読み込みと認識の時間・メモリを測る |
-| L3 | S3 の端末で同じ確認 |
+| L3 (済) | S3 の端末で同じ確認 (report/l3.md。SD からの読み込みは未確認) |
 
 ## 受け入れ条件
 
