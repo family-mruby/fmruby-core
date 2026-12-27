@@ -573,6 +573,12 @@ int fmrb_spx_app_rd_stream_state(void)
 #endif
 }
 
+/* Whether an app has the camera, for the desktop's mark. Polled at 1Hz. */
+int fmrb_spx_app_camera_in_use(void)
+{
+    return fmrb_platform_sys_camera_in_use() ? 1 : 0;
+}
+
 /* Set the kana input mode (0 off / 1 hiragana / 2 katakana). Behind the
  * clickable mode indicators; see fmrb_host_set_kana_mode. */
 int fmrb_spx_app_set_kana_mode(int mode)

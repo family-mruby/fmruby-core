@@ -14,6 +14,7 @@ class SystemDesktopApp < FmrbApp
     draw_wifi_icon
     draw_meminfo
     draw_battery
+    draw_camera_icon
     draw_ble_icon
     draw_kana_icon
     draw_rshell_icon
@@ -172,6 +173,36 @@ class SystemDesktopApp < FmrbApp
     @gfx.fill_rect(x + 1, 4, fill, 4, FmrbGfx::WHITE) if fill > 0
     label = FmrbApp.battery_charging? ? "#{level}+" : "#{level}%"
     @gfx.draw_text(x + 12, 2, label, FmrbGfx::WHITE)
+  end
+
+  # The camera's mark, up while an app has the camera (doc/camera): a red cell
+  # with a small camera, left of every other cell, where nothing has to move
+  # for it. The taskbar stops camera_pad sooner meanwhile, so an icon there is
+  # left out rather than drawn over. Not clickable, and no app can take it
+  # down. Drawn with the whole bar alone, not every second. The cell is 11 px
+  # and 4 px of gap (literals, as in rshell_mark.rb: no static for them).
+
+  # Asks once: true when the mark has to go up or down
+  # (update_taskbar_apps).
+  def camera_state_changed
+    on = FmrbSystem.camera_in_use?
+    return false if on == @camera_on
+    @camera_on = on
+    true
+  end
+
+  def camera_pad
+    @camera_on ? 14 : 0
+  end
+
+  def draw_camera_icon
+    return unless @camera_on
+    x = @window_width - STATUS_RIGHT - WIFI_ICON_W - 7 - BLE_CELL_W - 1 - 4 - KANA_CELL_W - 4 - MEMINFO_W - 4 - 11 -
+        rshell_pad
+    @gfx.fill_rect(x, 1, 11, 10, FmrbGfx::RED)
+    @gfx.fill_rect(x + 4, 2, 3, 1, FmrbGfx::WHITE)   # the finder
+    @gfx.fill_rect(x + 1, 3, 9, 7, FmrbGfx::WHITE)   # the body
+    @gfx.fill_rect(x + 4, 5, 3, 3, FmrbGfx::RED)     # the lens
   end
 
   # The Bluetooth mark, right of the kana cell. Its colour is the state, the

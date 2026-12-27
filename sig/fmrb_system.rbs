@@ -271,6 +271,13 @@ module FmrbSystem
   # ```
   def self.rd_stream_state: () -> Integer
 
+  # アプリがカメラを使用中か <<en>> Whether an app is using the camera
+  #
+  # カメラの無い機種では、いつも false。
+  # <<en>>
+  # Always false on a machine without a camera.
+  def self.camera_in_use?: () -> bool
+
   # 電源のメニューにある操作 <<en>> The power actions this machine offers
   #
   # `:reset`・`:exit`・`:power_off`・`:restart`・`:suspend`・`:lock` のうち

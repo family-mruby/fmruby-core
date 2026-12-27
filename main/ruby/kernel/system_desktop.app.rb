@@ -370,6 +370,10 @@ class SystemDesktopApp < FmrbApp
     # (rshell_mark.rb; a Retro desktop has no mark).
     @rshell_on = false
 
+    # An app has the camera (doc/camera): asked every second, the mark is up
+    # while it is true (menu_bar.rb).
+    @camera_on = false
+
     # Boot animation state
     @boot_anim_state = :init  # :init -> :revealing -> :done (or :skip -> :done)
     @wifi_probe = 0    # draw_wifi_icon: 0 not asked, 1 has WiFi, 2 none
@@ -636,8 +640,9 @@ class SystemDesktopApp < FmrbApp
       tick_config_dialog if @cfg_open
       tick_network_dialog if @net_open
       if taskbar_changed || @net_open
-        # Process set changed (taskbar layout moved) or the network dialog
-        # is showing live info: repaint everything.
+        # Process set changed (taskbar layout moved), the camera's mark goes
+        # up or down (it moves the taskbar's end), or the network dialog is
+        # showing live info: repaint everything.
         draw_foreground
       else
         # Nothing structural changed this second. The canvas is persistent,

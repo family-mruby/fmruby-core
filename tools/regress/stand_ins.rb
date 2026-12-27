@@ -323,8 +323,11 @@ module FmrbSystem
   def self.reboot = nil
   def self.ble_start = nil
   def self.ble_state = 0
+  def self.rd_stream_state = 0
   def self.ble_settings_window(*) = nil
   def self.ble_settings_left = nil
+  # What a scene put in env.extra[:camera_in_use].
+  def self.camera_in_use? = Regress::Env.extra[:camera_in_use] ? true : false
   # The PC's settings and notices (L14): none, as in the simulation.
   def self.wifi_networks(_scan = false) = ""
   def self.wifi_forget(_ssid) = false

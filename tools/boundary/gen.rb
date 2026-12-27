@@ -720,7 +720,7 @@ SpxPass = Struct.new(:klass, :singleton, :head, :name, :body)
 def spx_pass
   require_relative 'spx_records'
   SPX_PASS.map do |spec|
-    m = spec[:method].match(/\A(\w+)([.#])(\w+)(?:\((.*)\))?\z/) or abort "spx_records.rb: #{spec[:method]}?"
+    m = spec[:method].match(/\A(\w+)([.#])(\w+\??)(?:\((.*)\))?\z/) or abort "spx_records.rb: #{spec[:method]}?"
     head = "def #{m[2] == '.' ? 'self.' : ''}#{m[3]}#{m[4] ? "(#{m[4]})" : ''}"
     params = (m[4] || '').split(',').map { |a| a.strip.split(/\s*=/).first }
     unknown = ((spec[:bool] || []) + (spec[:str] || {}).keys).map(&:to_s) - params

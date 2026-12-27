@@ -92,6 +92,9 @@ typedef struct {
     /* The battery. false: no battery, or nothing to tell. */
     bool (*battery)(fmrb_sys_battery_t *out);
 
+    /* Whether an app has the camera (the menu bar's mark, 1 Hz). */
+    bool (*camera_in_use)(void);
+
     /* The operating system's own volume (the ALSA mixer). Each returns
      * false when there is none, and the caller falls back to the internal
      * volume (doc/reference/audio_output.md). step is 0..max_step. */
@@ -187,6 +190,7 @@ void fmrb_platform_sys_install(const fmrb_platform_sys_t *sys);
 bool fmrb_platform_sys_net_info(fmrb_sys_net_t *out);
 bool fmrb_platform_sys_net_connected(void);
 bool fmrb_platform_sys_battery(fmrb_sys_battery_t *out);
+bool fmrb_platform_sys_camera_in_use(void);
 bool fmrb_platform_sys_volume_get(int *step, bool *muted, int max_step);
 bool fmrb_platform_sys_volume_set(int step, int max_step);
 bool fmrb_platform_sys_mute_set(bool on);
