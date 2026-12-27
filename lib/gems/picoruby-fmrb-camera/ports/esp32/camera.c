@@ -23,6 +23,7 @@
 
 typedef struct {
     int w, h;
+    int given;  // bytes of pictures since the last collection
     bool open;
 } cam_t;
 
@@ -104,8 +105,17 @@ static fmrb_camera_format_t format_arg(mrb_state *mrb)
     return FMRB_CAMERA_RGB332;
 }
 
-static mrb_value picture(mrb_state *mrb, const cam_t *c, fmrb_camera_format_t format)
+// The collector counts objects, not bytes: an app that shows pictures makes
+// few objects, and its old pictures would fill the pool up to its limit.
+#define COLLECT_EVERY (512 * 1024)
+
+static mrb_value picture(mrb_state *mrb, cam_t *c, fmrb_camera_format_t format)
 {
+    c->given += c->w * c->h;
+    if (c->given > COLLECT_EVERY) {
+        mrb_full_gc(mrb);
+        c->given = c->w * c->h;
+    }
     mrb_value s = mrb_str_new(mrb, NULL, (mrb_int)c->w * c->h);
     check(mrb, fmrb_camera_read(format, (uint8_t *)RSTRING_PTR(s)));
     return s;
@@ -114,7 +124,7 @@ static mrb_value picture(mrb_state *mrb, const cam_t *c, fmrb_camera_format_t fo
 static mrb_value cam_capture(mrb_state *mrb, mrb_value self)
 {
     const fmrb_camera_format_t format = format_arg(mrb);
-    const cam_t *c = get(mrb, self);
+    cam_t *c = get(mrb, self);
     check(mrb, fmrb_camera_capture());
     return picture(mrb, c, format);
 }

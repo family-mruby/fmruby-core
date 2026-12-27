@@ -59,6 +59,7 @@ static const char *TAG = "camera";
 #define LUMA_TARGET 62           // of the linear picture, before the gamma
 #define SETTLE_FRAMES 3          // from a write to a frame made with it
 #define OPEN_STEPS 8
+#define FRAME_AGE_MS 100         // the oldest frame that an app is given
 
 typedef struct {
     fmrb_task_handle_t owner;
@@ -87,7 +88,8 @@ typedef struct {
 
     // By the interrupts, under s_mux
     int filling;            // being written by the DMA
-    int ready;              // the newest whole frame, -1: read already
+    int ready;              // the newest whole frame to show, -1: read already
+    int64_t ready_at;       // when it came
     int reading;            // the PPA's input, -1: none
     volatile uint32_t frames;
     uint32_t luma;          // mean of the frame
@@ -270,10 +272,16 @@ static bool on_frame(esp_cam_ctlr_handle_t ctlr, esp_cam_ctlr_trans_t *trans, vo
     (void)ctlr;
     camera_t *c = arg;
     portENTER_CRITICAL_SAFE(&s_mux);
-    for (int i = 0; i < FRAMES; i++) {
-        if (c->frame[i] == trans->buffer) c->ready = i;
-    }
     c->frames++;
+    // The sensor's black is a little (0.7 of 255) higher in every other frame,
+    // whatever its black level correction is set to; as a square root that is
+    // a red and blue flicker one can see. Only one kind is shown.
+    if (c->frames % 2 == 0) {
+        for (int i = 0; i < FRAMES; i++) {
+            if (c->frame[i] == trans->buffer) c->ready = i;
+        }
+        c->ready_at = esp_timer_get_time();
+    }
     portEXIT_CRITICAL_SAFE(&s_mux);
     return false;
 }
@@ -490,6 +498,19 @@ static bool wait_frames(camera_t *c, uint32_t n)
     return true;
 }
 
+// A frame that has not been read and is not from before a pause of the frames
+static bool wait_ready(camera_t *c)
+{
+    for (;;) {
+        portENTER_CRITICAL(&s_mux);
+        if (c->ready >= 0 && esp_timer_get_time() - c->ready_at > FRAME_AGE_MS * 1000) c->ready = -1;
+        const bool ready = c->ready >= 0;
+        portEXIT_CRITICAL(&s_mux);
+        if (ready) return true;
+        if (!wait_frames(c, 1)) return false;
+    }
+}
+
 // ---- exposure and white balance ------------------------------------------
 
 static uint32_t gain_index_of(const camera_t *c, uint32_t gain)
@@ -523,8 +544,11 @@ static void step_white(camera_t *c, float weight)
     const uint32_t n = c->white_n, r = c->white_r, g = c->white_g, b = c->white_b;
     portEXIT_CRITICAL(&s_mux);
     if (n < SENSOR_W * SENSOR_H / 200 || !r || !b) return;  // nothing grey in sight
-    c->red += ((float)g / r - c->red) * weight;
-    c->blue += ((float)g / b - c->blue) * weight;
+    const float red = (float)g / r, blue = (float)g / b;
+    // Nothing is written for a difference that nobody sees
+    if (fabsf(red - c->red) < c->red * 0.02f && fabsf(blue - c->blue) < c->blue * 0.02f) return;
+    c->red += (red - c->red) * weight;
+    c->blue += (blue - c->blue) * weight;
     isp_colors(c);
 }
 
@@ -667,17 +691,12 @@ static esp_err_t scale(camera_t *c, const uint8_t *frame)
 
 static const char *capture(camera_t *c)
 {
-    portENTER_CRITICAL(&s_mux);
-    c->ready = -1;
-    portEXIT_CRITICAL(&s_mux);
-    // The frame that is on its way began before this call; an app sees at
-    // most 1/30 s into the past.
-    if (!wait_frames(c, 1)) {
+    if (!wait_ready(c)) {
         FMRB_LOGW(TAG, "no frame for %d ms: starting the receiver again", FRAME_TIMEOUT_MS);
         pipeline_stop(c);
         const char *err = pipeline_start(c);
         if (err) return err;
-        if (!wait_frames(c, 2)) return "no picture comes from the camera";
+        if (!wait_ready(c)) return "no picture comes from the camera";
     }
     portENTER_CRITICAL(&s_mux);
     const int i = c->reading = c->ready;
