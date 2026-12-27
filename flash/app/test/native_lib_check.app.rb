@@ -128,6 +128,11 @@ class NativeLibCheck < FmrbApp
     lib.call(:drop, box)
     check_raise("dropped", ArgumentError, "handle") { lib.call(:unbox, box) }
     check_raise("dropped twice", ArgumentError, "handle") { lib.call(:drop, box) }
+    two = [lib.call(:box, 1), lib.call(:box, 2)]
+    check_raise("one given twice", ArgumentError, "twice") { lib.call(:drop2, two[0], two[0]) }
+    check("still there", lib.call(:unbox, two[0]), 1)
+    lib.call(:drop2, two[0], two[1])
+    check_raise("both dropped", ArgumentError, "handle") { lib.call(:unbox, two[1]) }
     boxes = []
     check_raise("handles", err, "too many") { 40.times { boxes << lib.call(:box, 1) } }
     check("31 more", boxes.size, 31)

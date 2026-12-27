@@ -357,22 +357,31 @@ static mrb_value lib_call(mrb_state *mrb, mrb_value self)
     if (argc != n) mrb_raisef(mrb, E_ARGUMENT_ERROR, "%n: wrong number of arguments (given %i, expected %d)", sym, argc, n);
     call_t c = { .l = l, .fn = f->fn, .need = fmrb_nlib_stack(l->code) + STACK_RESERVE };
     for (int i = 0; i < n; i++) take_arg(mrb, l, type[i], kind[i], argv[i], i + 1, &c.arg[i]);
+    /* One that is given up in this call is given once: the library would free
+     * it and then use it, or free it again */
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; type[i] == 'x' && j < n; j++) {
+            if (j != i && (type[j] == 'x' || type[j] == 'h') && c.arg[j].h == c.arg[i].h) {
+                mrb_raisef(mrb, E_ARGUMENT_ERROR, "%n: one handle given twice", sym);
+            }
+        }
+    }
     int place = 0;
     if (type[n] == 'h') {
+
         while (place < HANDLES && l->handles[place].p) place++;
         if (place == HANDLES) mrb_raise(mrb, error_class(mrb, "Error"), "too many handles");
     }
     /* Nothing raises from here to the end of the call */
-    for (int i = 0; i < n; i++) {
-        if (type[i] == 'x') find_handle(l, mrb_integer(argv[i]), kind[i])->p = NULL;
-    }
-
     run(&c);
     if (!c.ran) mrc_run_on_compile_stack(run, &c);
 
     if (!c.ran) {
         mrb_raisef(mrb, error_class(mrb, "Error"), "%n needs %d bytes of stack, and there are %d",
                    sym, (int)c.need, (int)c.left);
+    }
+    for (int i = 0; i < n; i++) {
+        if (type[i] == 'x') find_handle(l, mrb_integer(argv[i]), kind[i])->p = NULL;
     }
     if (c.error) raise_library_error(mrb, l, c.error);
     switch (type[n]) {

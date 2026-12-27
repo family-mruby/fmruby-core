@@ -74,6 +74,14 @@ static const char *drop(const fmrb_nlib_value_t *a, fmrb_nlib_value_t *r)
     return NULL;
 }
 
+static const char *drop2(const fmrb_nlib_value_t *a, fmrb_nlib_value_t *r)
+{
+    (void)r;
+    free(a[0].h);
+    free(a[1].h);
+    return NULL;
+}
+
 /* Memory that is never freed by the library */
 static const char *leak(const fmrb_nlib_value_t *a, fmrb_nlib_value_t *r)
 {
@@ -139,6 +147,7 @@ FMRB_NLIB_FUNCS = {
     { "box1", "i>h1", box },
     { "unbox", "h0>i", unbox },
     { "drop", "x0>v", drop },
+    { "drop2", "x0x0>v", drop2 },
     { "leak", "i>i", leak },
     { "stray", "s>s", stray },
     { "spin", "i>i", spin },
