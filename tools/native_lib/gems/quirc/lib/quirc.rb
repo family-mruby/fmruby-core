@@ -26,7 +26,16 @@ module Quirc
       raise ::ArgumentError, "#{width}x#{height} needs #{width * height} bytes, got #{gray.bytesize}"
     end
     @lib ||= ::NativeLib.open(NATIVE)
-    unpack(@lib.call(:decode, gray, width, height))
+    begin
+      bytes = @lib.call(:decode, gray, width, height)
+    rescue ::NativeLib::Error => e
+      raise unless e.message == "no memory"
+      # Objects nobody uses may be in the way: a library's allocations do not
+      # start the collector
+      ::GC.start
+      bytes = @lib.call(:decode, gray, width, height)
+    end
+    unpack(bytes)
   end
 
   # The records of quirc_gem.c
