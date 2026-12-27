@@ -1,0 +1,9 @@
+app_handle_name = "qr_camera"
+app_screen_name = "QR Camera"
+app_screen_name_ja = "QRカメラ"
+default_window_mode = "window"
+default_window_width = 326
+default_window_height = 212
+default_window_pos_x = 10
+default_window_pos_y = 18
+launcher_visible = true
