@@ -7,5 +7,3 @@ default_window_height = 150
 default_window_pos_x = 20
 default_window_pos_y = 30
 launcher_visible = false
-# One page: the case of a pool with no room for a library
-max_pages = 1

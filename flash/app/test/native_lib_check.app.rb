@@ -1,19 +1,20 @@
 # Checks NativeLib and the gem quirc where they run (doc/native_lib/report).
 # The gems quirc and nlib_check (test/native_lib/check) and the pictures of
-# tools/native_lib/make_qr_images.rb (in /home/native_lib) have to be there.
+# tools/native_lib/make_qr_images.rb (in /mnt/sd/native_lib or
+# /home/native_lib) have to be there.
 # Results go to the log ("nlib_check: ...").
 #
 #   A  all cases        T  times          H  open quirc and keep it
 #   S  20 s in a call that asks whether to end    D  5 s in one that does not
 #   C  close what H opened
 class NativeLibCheck < FmrbApp
-  DIR = "/home/native_lib"
   WORK = "/tmp"           # it has files only, no directories
 
   def on_create
     say("keys: A T H S D C")
     require "nlib_check"
     require "quirc"
+    @dir = Dir.exist?("/mnt/sd/native_lib") ? "/mnt/sd/native_lib" : "/home/native_lib"
   end
 
   def say(text)
@@ -79,6 +80,8 @@ class NativeLibCheck < FmrbApp
   end
 
   def run_all
+    from = FmrbApp.pool_used
+    say("pool: #{from}")
     @count = 0
     @bad = 0
     calls
@@ -181,7 +184,7 @@ class NativeLibCheck < FmrbApp
 
   # Sets @w and @h
   def picture(name)
-    data = File.open("#{DIR}/#{name}.pgm", "r") { |f| f.read }
+    data = File.open("#{@dir}/#{name}.pgm", "r") { |f| f.read }
     head = data.byteslice(0, 15)
     @w = head.split("\n")[1].split(" ")[0].to_i
     @h = head.split("\n")[1].split(" ")[1].to_i
@@ -199,6 +202,7 @@ class NativeLibCheck < FmrbApp
     check("one_320", texts("one_320"), ["https://example.com/family-mruby"])
     check("ja_320", texts("ja_320"), [ja])
     check("two_320", texts("two_320"), ["first", "second"])
+    check("two_640", texts("two_640"), ["first", ja])
     check("none_320", texts("none_320"), [])
     gray = picture("two_320")
     codes = ::Quirc.decode(gray, @w, @h)
@@ -238,7 +242,8 @@ class NativeLibCheck < FmrbApp
     check("no growth", b - a < 2000, true)
   end
 
-  # What is left is less than quirc needs for 640x480
+  # The pool filled to its last page, and what is left is less than quirc
+  # needs for 640x480
   def small_pool
     gray = picture("one_640")
     fill = []
