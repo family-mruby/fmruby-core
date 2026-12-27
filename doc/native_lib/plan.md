@@ -1,6 +1,6 @@
 # C のライブラリを後から入れる gem (QR コードの読み取り quirc から)
 
-> 状態: 進行中 | 更新: 2026-12-27 | C のライブラリを機械語にして gem に入れ、SD か内蔵の storage から PSRAM に読み込んで、薄い Ruby のラッパーから呼ぶ。最初の題材 quirc が sim・P4・S3 の端末で動いた (L1〜L3 済、report/l1l2.md・l3.md)。`gem install` で入る (L4)。残り: 公開の前の決まり
+> 状態: 進行中 | 更新: 2026-12-27 | C のライブラリを機械語にして gem に入れ、SD か内蔵の storage から PSRAM に読み込んで、薄い Ruby のラッパーから呼ぶ。最初の題材 quirc が sim・P4・S3 の端末で動いた (L1〜L3 済、report/l1l2.md・l3.md)。`gem install` で入る (L4)。残り: develop への取り込みと公開
 
 ## 目的
 
@@ -60,6 +60,11 @@ Quirc.decode(gray, width, height)         # => [Quirc::Code(text, version, corne
 | アプリのプールが足りない | `NativeLib::Error` (ライブラリの文) か `NoMemoryError` |
 | 移動できるアプリ (movable) | `NativeLib::LoadError` (VM の写しに機械語を入れられない) |
 
+### 信頼
+
+- 署名も許可の設定も入れない (2026-12-27 ユーザ)。機械語の gem も Ruby のアプリの配布と同じで、入れる人の責任とする。機械語が入っていることは gem の説明に書く。署名を入れるときは、Ruby のアプリの配布と一緒に考える。
+- 壊れたファイルと別の CPU のファイルを断るのは、端末を落とさないため。悪意は防げない。
+
 ### しないこと
 
 - ストアと gem の一覧への公開、署名、C++、`.data`・`.bss`、ファイルの読み書きの関数 (SQLite の段で足す)、カメラ。
@@ -83,5 +88,4 @@ Quirc.decode(gray, width, height)         # => [Quirc::Code(text, version, corne
 
 ## 未確定事項
 
-- 信頼できない `.fnl` の扱い。機械語は端末の鍵やファイルに手が届くので、公開する前に、署名や利用者の許可が要るかを決める (ユーザ)。
 - 大きいライブラリのために、flash に置いて実行する方式。
