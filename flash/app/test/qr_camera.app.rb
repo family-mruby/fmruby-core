@@ -67,14 +67,21 @@ class QrCamera < FmrbApp
     500
   end
 
+  # A corner may be outside the picture (it is worked out, not seen). It is
+  # taken to the edge: what is drawn beyond, the next picture does not cover.
   def draw_corners(corners)
     i = 0
     while i < 4
       a = corners[i]
       b = corners[(i + 1) & 3]
-      @gfx.draw_line(@left + a[0], a[1], @left + b[0], b[1], FmrbGfx::RED)
+      @gfx.draw_line(@left + inside(a[0], @w), inside(a[1], @h), @left + inside(b[0], @w), inside(b[1], @h), FmrbGfx::RED)
       i += 1
     end
+  end
+
+  def inside(v, size)
+    return 0 if v < 0
+    v < size ? v : size - 1
   end
 
   def on_resume
