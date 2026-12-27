@@ -1,0 +1,141 @@
+# 後から入れた C のライブラリを呼ぶ (NativeLib)。
+# 実装は lib/gems/picoruby-fmrb-native-lib (ports/esp32/native_lib.c) と
+# components/fmrb_nlib。計画は doc/native_lib/plan.md。
+
+# 後から入れた C のライブラリ <<en>> A C library that was added later
+#
+# PC で機械語にした C のライブラリ (`.fnl`) を、ファームを変えずに開いて呼ぶ。
+# ふつうは gem の Ruby の中で使う (例: `quirc`)。作り方は
+# tools/native_lib/fnl.rb、C の書き方は sdk/c/fmrb_nlib.h。
+#
+# コードは同じライブラリを開いたアプリの間で 1 つ。ライブラリが確保する
+# メモリは、開いたアプリのプールから出て、`close` かアプリの終わりで返る。
+#
+# **機械語なので、信頼できるファイルだけを置く**。まちがったライブラリは
+# 端末ごと止めうる。ブラウザ版では使えない (`NativeLib::LoadError`)。
+# ```ruby
+# lib = NativeLib.open(
+#   "/home/lib/ruby/gems/x-1/native")
+# lib.call(:add, 1, 2)
+# lib.close
+# ```
+# <<en>>
+# Opens and calls a C library that a PC made into machine code (`.fnl`),
+# with no change of the firmware. It is meant for the Ruby inside a gem (as
+# in `quirc`). tools/native_lib/fnl.rb makes the file, sdk/c/fmrb_nlib.h says
+# how the C is written.
+#
+# The apps that open the same library share one copy of its code. What the
+# library allocates comes from the pool of the app that opened it, and goes
+# back with `close` or when the app ends.
+#
+# **It is machine code: only put files there that you trust.** A wrong
+# library can stop the whole machine. Not in the browser build
+# (`NativeLib::LoadError`).
+# ```ruby
+# lib = NativeLib.open(
+#   "/home/lib/ruby/gems/x-1/native")
+# lib.call(:add, 1, 2)
+# lib.close
+# ```
+class NativeLib
+  # ライブラリを開けない <<en>> A library that cannot be opened
+  #
+  # 理由は `message` にある: ファイルが無い・別の CPU や別の版の物・壊れて
+  # いる・PSRAM が足りない・この版では使えない・movable のアプリ。
+  # ```ruby
+  # begin
+  #   NativeLib.open(dir)
+  # rescue NativeLib::LoadError => e
+  #   puts e.message
+  # end
+  # ```
+  # <<en>>
+  # `message` has the reason: no file, made for another CPU or version,
+  # broken, not enough PSRAM, not in this build, or a movable app.
+  # ```ruby
+  # begin
+  #   NativeLib.open(dir)
+  # rescue NativeLib::LoadError => e
+  #   puts e.message
+  # end
+  # ```
+  class LoadError < StandardError
+  end
+
+  # ライブラリが返した失敗 <<en>> A failure that the library reported
+  #
+  # `message` はライブラリの文 (メモリ不足の "no memory" など)。閉じた後の
+  # `call` と、スタックが足りないときもこれになる。
+  # ```ruby
+  # begin
+  #   lib.call(:decode, gray, 320, 240)
+  # rescue NativeLib::Error => e
+  #   puts e.message
+  # end
+  # ```
+  # <<en>>
+  # `message` is the library's text (such as "no memory"). A `call` after
+  # `close`, and one with too little stack, raise it too.
+  # ```ruby
+  # begin
+  #   lib.call(:decode, gray, 320, 240)
+  # rescue NativeLib::Error => e
+  #   puts e.message
+  # end
+  # ```
+  class Error < StandardError
+  end
+
+  # この端末用のファイルを開く <<en>> Open the file for this machine
+  #
+  # 中の `esp32p4.fnl`・`esp32s3.fnl`・`x86_64.fnl` から CPU に合う物を選ぶ。
+  # 開けなければ `NativeLib::LoadError`。
+  # ```ruby
+  # dir = File.dirname(__dir__)
+  # lib = NativeLib.open("#{dir}/native")
+  # ```
+  # <<en>>
+  # Takes the one for the CPU out of `esp32p4.fnl`, `esp32s3.fnl` and
+  # `x86_64.fnl`. `NativeLib::LoadError` when it cannot be opened.
+  # ```ruby
+  # dir = File.dirname(__dir__)
+  # lib = NativeLib.open("#{dir}/native")
+  # ```
+  def self.open: (String dir) -> NativeLib
+
+  # ライブラリの関数を呼ぶ <<en>> Call a function of the library
+  #
+  # 引数は 8 個まで。何を取り何を返すかは関数が決める (Integer・Float・
+  # String・nil、ライブラリの物を指す番号)。数がちがう・無い関数は
+  # ArgumentError、型がちがうと TypeError、ライブラリの失敗は
+  # `NativeLib::Error`。終わるまでこのアプリは止まる。
+  # ```ruby
+  # lib.call(:add, 40, 2)  # => 42
+  # ```
+  # <<en>>
+  # Up to 8 arguments. The function decides what it takes and gives
+  # (Integer, Float, String, nil, or a number that stands for a thing of the
+  # library). A wrong count or an unknown function is an ArgumentError, a
+  # wrong type a TypeError, a failure of the library `NativeLib::Error`. The
+  # app waits until it returns.
+  # ```ruby
+  # lib.call(:add, 40, 2)  # => 42
+  # ```
+  def call: (Symbol name, *untyped args) -> untyped
+
+  # 閉じて、使ったメモリを返す <<en>> Close it and give its memory back
+  #
+  # 閉じなくても、使わなくなれば GC が、アプリが終われば OS が片付ける。
+  # 2 回呼んでもよい。
+  # ```ruby
+  # lib.close
+  # ```
+  # <<en>>
+  # Without it, the collector does this once the object is unused, and the
+  # system when the app ends. Calling it twice is fine.
+  # ```ruby
+  # lib.close
+  # ```
+  def close: () -> nil
+end

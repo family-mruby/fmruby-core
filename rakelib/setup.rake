@@ -181,6 +181,8 @@ task :setup do
   # area512 (AREA512's widgets and dot images in C for the App Store's AREA512
   # layer: doc/area512_compat). ports/esp32 is compiled with the other ports.
   setup_mirror "#{mrbgem_path}/picoruby-fmrb-area512", "lib/gems/picoruby-fmrb-area512"
+  # native-lib (NativeLib: C libraries added later as gems, doc/native_lib)
+  setup_mirror "#{mrbgem_path}/picoruby-fmrb-native-lib", "lib/gems/picoruby-fmrb-native-lib"
   # core-ext (the core methods the editor's type list has and the app VM did
   # not: doc/ai_app_dev D2c)
   setup_mirror "#{mrbgem_path}/picoruby-fmrb-core-ext", "lib/gems/picoruby-fmrb-core-ext"

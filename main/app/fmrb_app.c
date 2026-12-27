@@ -3,6 +3,7 @@
 
 #include "fmrb_app_internal.h"
 #include "fmrb_app_native.h"
+#include "fmrb_nlib_loader.h"
 #include "fmrb_compile_stack.h"
 
 static const char *TAG = "fmrb_app";
@@ -1034,7 +1035,11 @@ bool fmrb_app_kill(int32_t id) {
         // Not a lock: a flag that the compile of machine code looks at
         fmrb_app_native_hold(ctx);
 #endif
+        // The table of loaded C libraries, for the few instructions a task
+        // has it; what the app had open goes back in destroy_vm.
+        fmrb_nlib_hold();
         fmrb_task_delete(task);
+        fmrb_nlib_release();
 #ifndef FMRB_NO_OTHER_LANGS
         fmrb_mp_unlock(mp_taken);
 #endif

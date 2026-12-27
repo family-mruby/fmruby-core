@@ -117,7 +117,7 @@ enum {
     G_ZENOH, G_ASTERISM, G_FMRB_ASTERISM,
     G_MIDI, G_MIDI_MML, G_FMRB_MIDI,
     G_MBEDTLS, G_SOCKET, G_URI, G_NET_HTTP, G_NET_WEBSOCKET,
-    G_PICORABBIT, G_JSON, G_FFT, G_RAYCAST, G_SPINEL_HELLO,
+    G_PICORABBIT, G_JSON, G_FFT, G_RAYCAST, G_SPINEL_HELLO, G_NATIVE_LIB,
     G_RACK, G_RACK_LITE,
     G_REGEXP, G_SYMBOL_EXT, G_CLASS_EXT, G_RANGE_EXT,
     G_ENCODING, G_PACK, G_BASE64, G_DIGEST,
@@ -131,7 +131,7 @@ static const char *const lazy_gem_names[G_COUNT] = {
     "picoruby-midi", "picoruby-midi-mml", "picoruby-fmrb-midi",
     "picoruby-mbedtls", "picoruby-socket", "picoruby-uri", "picoruby-net-http", "picoruby-net-websocket",
     "picoruby-fmrb-picorabbit", "picoruby-json", "picoruby-fmrb-fft", "picoruby-fmrb-raycast",
-    "picoruby-fmrb-spinel-hello",
+    "picoruby-fmrb-spinel-hello", "picoruby-fmrb-native-lib",
     "picoruby-fmrb-rack", "picoruby-fmrb-rack-lite",
     "mruby-regexp", "mruby-symbol-ext", "mruby-class-ext", "mruby-range-ext",
     "mruby-encoding", "mruby-pack", "picoruby-base64", "picoruby-digest",
@@ -209,6 +209,8 @@ static lazy_mask_t lazy_gems_of(mrb_state *mrb, mrb_sym name)
     case MRB_SYM(SpinelHelloCore):
     case MRB_SYM(SpinelHelloNative):
         return GEM(G_SPINEL_HELLO);
+    case MRB_SYM(NativeLib):
+        return GEM(G_NATIVE_LIB);
     // the Web apps (doc/rack_server): the server's name (the gem brings
     // picoruby-socket), and rack's for the small Rack, but not in a VM that
     // runs CRuby's libraries: the real rack (from the SD card or storage, N3) defines

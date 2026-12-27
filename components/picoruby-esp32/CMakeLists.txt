@@ -11,6 +11,7 @@ if(IDF_TARGET STREQUAL "linux")
         fmrb_hal
         fmrb_gfx
         fmrb_log
+        fmrb_nlib
     )
 
     if(ENABLE_ASAN)
@@ -55,6 +56,7 @@ else()
         fmrb_hal
         fmrb_gfx
         fmrb_log
+        fmrb_nlib
     )
 endif()
 
@@ -72,6 +74,7 @@ if(IDF_TARGET STREQUAL "linux")
     file(GLOB FMRB_SPINEL_HELLO_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-spinel-hello/ports/esp32/*.c")
     file(GLOB FMRB_RAYCAST_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-raycast/ports/esp32/*.c")
     file(GLOB FMRB_AREA512_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-area512/ports/esp32/*.c")
+    file(GLOB FMRB_NATIVE_LIB_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-native-lib/ports/esp32/*.c")
     file(GLOB FMRB_DEBUG_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-debug/ports/esp32/*.c")
     file(GLOB FMRB_EDITOR_CORE_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-editor-core/ports/esp32/*.c")
     file(GLOB FMRB_MIDI_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-midi/ports/esp32/*.c")
@@ -88,6 +91,7 @@ if(IDF_TARGET STREQUAL "linux")
         ${FMRB_SPINEL_HELLO_PORTS_SRCS}
         ${FMRB_RAYCAST_PORTS_SRCS}
         ${FMRB_AREA512_PORTS_SRCS}
+        ${FMRB_NATIVE_LIB_PORTS_SRCS}
         ${FMRB_DEBUG_PORTS_SRCS}
         ${FMRB_EDITOR_CORE_PORTS_SRCS}
         ${FMRB_MIDI_PORTS_SRCS}
@@ -118,6 +122,7 @@ else()
     file(GLOB FMRB_SPINEL_HELLO_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-spinel-hello/ports/esp32/*.c")
     file(GLOB FMRB_RAYCAST_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-raycast/ports/esp32/*.c")
     file(GLOB FMRB_AREA512_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-area512/ports/esp32/*.c")
+    file(GLOB FMRB_NATIVE_LIB_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-native-lib/ports/esp32/*.c")
     file(GLOB FMRB_DEBUG_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-debug/ports/esp32/*.c")
     file(GLOB FMRB_EDITOR_CORE_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-editor-core/ports/esp32/*.c")
     file(GLOB FMRB_MIDI_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-midi/ports/esp32/*.c")
@@ -135,6 +140,7 @@ else()
         ${FMRB_SPINEL_HELLO_PORTS_SRCS}
         ${FMRB_RAYCAST_PORTS_SRCS}
         ${FMRB_AREA512_PORTS_SRCS}
+        ${FMRB_NATIVE_LIB_PORTS_SRCS}
         ${FMRB_DEBUG_PORTS_SRCS}
         ${FMRB_EDITOR_CORE_PORTS_SRCS}
         ${FMRB_MIDI_PORTS_SRCS}

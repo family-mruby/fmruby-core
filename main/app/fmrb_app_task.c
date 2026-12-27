@@ -3,6 +3,7 @@
 
 #include "fmrb_app_internal.h"
 #include "fmrb_app_native.h"
+#include "fmrb_nlib_loader.h"
 
 static const char *TAG = "fmrb_app";
 
@@ -1053,6 +1054,10 @@ void destroy_vm(fmrb_app_task_context_t* ctx, bool forced) {
             FMRB_LOGW(TAG, "[%s] Unknown VM type: %d", ctx->app_name, ctx->vm_type);
             break;
     }
+    // The code of C libraries (NativeLib) the app had open. After the VM: what
+    // mrb_close frees has given its use back already, and this is the rest
+    // (all of them after a forced kill, whose task is deleted by now).
+    fmrb_nlib_app_ended(ctx->app_id);
     // The est handle points INTO this app's mempool and dies with the VM. It
     // was never cleared here, so after a slot was reused by a non-estalloc VM
     // (BASIC/Lua/MicroPython re-initialize the same pool region as TLSF), the
