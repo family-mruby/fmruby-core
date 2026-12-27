@@ -26,11 +26,9 @@ class QrReader < FmrbApp
 
   def show_guide
     if @ja
-      @texts = ["gem の quirc がありません。", "quirc-<版> のディレクトリを SD の",
-                "/lib/ruby/gems か本体の", "/home/lib/ruby/gems へ写してください。"]
+      @texts = ["gem の quirc がありません。Shell で", "gem install quirc", "と打つと入ります。"]
     else
-      @texts = ["The gem quirc is not here. Copy its", "directory quirc-VERSION to the SD card's",
-                "/lib/ruby/gems, or to the board's", "/home/lib/ruby/gems."]
+      @texts = ["The gem quirc is not here. Type", "gem install quirc", "in the Shell."]
     end
     draw_all
   end

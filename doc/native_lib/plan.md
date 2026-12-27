@@ -1,6 +1,6 @@
 # C のライブラリを後から入れる gem (QR コードの読み取り quirc から)
 
-> 状態: 進行中 | 更新: 2026-12-27 | C のライブラリを機械語にして gem に入れ、SD か内蔵の storage から PSRAM に読み込んで、薄い Ruby のラッパーから呼ぶ。最初の題材 quirc が sim・P4・S3 の端末で動いた (L1〜L3 済、report/l1l2.md・l3.md)。残り: 公開の前の決まり
+> 状態: 進行中 | 更新: 2026-12-27 | C のライブラリを機械語にして gem に入れ、SD か内蔵の storage から PSRAM に読み込んで、薄い Ruby のラッパーから呼ぶ。最初の題材 quirc が sim・P4・S3 の端末で動いた (L1〜L3 済、report/l1l2.md・l3.md)。`gem install` で入る (L4)。残り: 公開の前の決まり
 
 ## 目的
 
@@ -71,6 +71,7 @@ Quirc.decode(gray, width, height)         # => [Quirc::Code(text, version, corne
 | L1 (済) | `.fnl` を作る道具、読み込みと呼び出し、quirc の gem、見本のアプリ。sim で動かす |
 | L2 (済) | P4 の端末で動かし、読み込みと認識の時間・メモリを測る |
 | L3 (済) | S3 の端末で同じ確認 (report/l3.md。SD からの読み込みは未確認) |
+| L4 (済) | 配布: 一覧に `native/<CPU>.fnl` をすべて載せ、`gem install` とストアは自分の CPU の物だけを取る。自分の CPU の物が無い gem は断る。一覧は `tools/fmrb_sd_gems.rb catalog OUT --native DIR`。ネイティブ版で手元のサーバから `gem install quirc` して動いた (2026-12-27)。端末の `gem install` と、公開の一覧は未確認 |
 
 ## 受け入れ条件
 
@@ -83,5 +84,4 @@ Quirc.decode(gray, width, height)         # => [Quirc::Code(text, version, corne
 ## 未確定事項
 
 - 信頼できない `.fnl` の扱い。機械語は端末の鍵やファイルに手が届くので、公開する前に、署名や利用者の許可が要るかを決める (ユーザ)。
-- gem の一覧とストアで CPU ごとのファイルをどう配るか。
 - 大きいライブラリのために、flash に置いて実行する方式。

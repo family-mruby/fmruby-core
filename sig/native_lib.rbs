@@ -87,6 +87,20 @@ class NativeLib
   class Error < StandardError
   end
 
+  # この端末の CPU の名前 <<en>> The name of this machine's CPU
+  #
+  # 開くファイルの名前 (`esp32p4` など)。機械語を実行できないブラウザ版は nil。
+  # ```ruby
+  # NativeLib.cpu  # => "esp32p4"
+  # ```
+  # <<en>>
+  # It names the file that is opened. nil in the browser build, which cannot
+  # run machine code.
+  # ```ruby
+  # NativeLib.cpu  # => "esp32p4"
+  # ```
+  def self.cpu: () -> String?
+
   # この端末用のファイルを開く <<en>> Open the file for this machine
   #
   # 中の `esp32p4.fnl`・`esp32s3.fnl`・`x86_64.fnl` から CPU に合う物を選ぶ。

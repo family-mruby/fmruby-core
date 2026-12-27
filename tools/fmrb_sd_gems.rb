@@ -6,7 +6,7 @@
 #
 #   ruby tools/fmrb_sd_gems.rb install DIR [--gems sinatra,...] [--vm-path PATH] [--mrb]
 #   ruby tools/fmrb_sd_gems.rb list DIR
-#   ruby tools/fmrb_sd_gems.rb catalog OUT [--gems sinatra,...] [--vm-path PATH] [--mrb] [--no-tsv]
+#   ruby tools/fmrb_sd_gems.rb catalog OUT [--gems sinatra,...] [--native DIR]... [--vm-path PATH] [--mrb] [--no-tsv]
 #
 # DIR is the gems' root as this PC sees it: lib/ruby/gems on a card mounted
 # here, a directory sent to the board later (ruby ../tools/fmrb_rd_fs.rb
@@ -179,21 +179,43 @@ module FmrbSdGems
     Dir.children(m).select { |v| v.match?(/\A[0-9]{4}\z/) && File.directory?(File.join(m, v)) }.sort
   end
 
+  # A gem with a C library, as tools/native_lib/build_gem.rb leaves it (its
+  # .rb only: no .mrb are made for it): copied under top. Its name.
+  def add_native(top, dir)
+    man = File.join(dir, MANIFEST)
+    abort "fmrb_sd_gems: no #{MANIFEST} in #{dir} (rake native_lib:gem makes the gem)" unless File.file?(man)
+    j = JSON.parse(File.read(man))
+    cpus = Dir.glob("native/*.fnl", base: dir).map { |f| File.basename(f, ".fnl") }.sort
+    abort "fmrb_sd_gems: no native/*.fnl in #{dir}" if cpus.empty?
+    full = "#{j['name']}-#{j['version']}"
+    to = File.join(top, full)
+    unless File.expand_path(to) == File.expand_path(dir)
+      FileUtils.rm_rf(to)
+      FileUtils.cp_r(dir, to)
+    end
+    puts "fmrb_sd_gems: #{full} -> #{to} (machine code for #{cpus.join(', ')})"
+    full
+  end
+
   # The gems (and their needs) under out/gems/ and the list of them in
   # out/registry.tsv
-  def catalog(out, names, mrb: false, vm_path: VM_PATH, tsv: true)
+  def catalog(out, names, native: [], mrb: false, vm_path: VM_PATH, tsv: true)
     top = File.join(out, "gems")
     FileUtils.mkdir_p(top)
-    all = install(top, names, mrb: mrb, vm_path: vm_path, layout: :sets)
+    all = []
+    unless names.empty?
+      g = gems_lib
+      all = install(top, names, mrb: mrb, vm_path: vm_path, layout: :sets).map { |n| g.full_name(n) }
+    end
+    all += native.map { |d| add_native(top, d) }
     return all unless tsv
-    g = gems_lib
     lines = ["1"]
     total = 0
     count = 0
-    all.each do |name|
-      full = g.full_name(name)
+    all.each do |full|
       dir = File.join(top, full)
       man = JSON.parse(File.read(File.join(dir, MANIFEST)))
+      name = man["name"]
       fields = [name, man["version"], man["licenses"].join(","), man["needs"].join(","),
                 "gems/#{full}/", man["sha256"], man["mrb_root"].to_s, rites_of(dir).join(",")]
       bad = fields.find { |f| f.include?("\t") || f.include?("\n") }
@@ -271,24 +293,27 @@ module FmrbSdGems
 end
 
 if $PROGRAM_NAME == __FILE__
-  names = %w[sinatra]
+  names = nil
+  native = []
   mrb = false
   tsv = true
   vm_path = FmrbSdGems::VM_PATH
   op = OptionParser.new do |o|
-    o.banner = "usage: fmrb_sd_gems.rb install DIR [--gems a,b] [--vm-path PATH] [--mrb] | list DIR | catalog OUT [--gems a,b] [--mrb] [--no-tsv]"
-    o.on("--gems LIST", "gems of fmruby-web's web/gems.json (default sinatra)") { |v| names = v.split(",") }
+    o.banner = "usage: fmrb_sd_gems.rb install DIR [--gems a,b] [--vm-path PATH] [--mrb] | list DIR | catalog OUT [--gems a,b] [--native DIR]... [--mrb] [--no-tsv]"
+    o.on("--gems LIST", "gems of fmruby-web's web/gems.json (default sinatra; none with --native)") { |v| names = v.split(",") }
+    o.on("--native DIR", "catalog: a gem with a C library, as rake native_lib:gem leaves it (more than once for more)") { |v| native << v }
     o.on("--vm-path PATH", "DIR as the board sees it (default #{FmrbSdGems::VM_PATH})") { |v| vm_path = v }
     o.on("--mrb", "compile each file to .mrb too (docker)") { mrb = true }
     o.on("--no-tsv", "catalog: the gems only, no registry.tsv") { tsv = false }
   end
   op.parse!
+  names ||= native.empty? ? %w[sinatra] : []
   cmd, dir = ARGV
   abort op.banner unless dir
   case cmd
   when "install" then FmrbSdGems.install(dir, names, mrb: mrb, vm_path: vm_path)
   when "list" then FmrbSdGems.list(dir)
-  when "catalog" then FmrbSdGems.catalog(dir, names, mrb: mrb, vm_path: vm_path, tsv: tsv)
+  when "catalog" then FmrbSdGems.catalog(dir, names, native: native, mrb: mrb, vm_path: vm_path, tsv: tsv)
   else abort op.banner
   end
 end

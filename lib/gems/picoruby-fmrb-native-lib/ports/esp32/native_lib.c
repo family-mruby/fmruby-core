@@ -183,13 +183,22 @@ static struct RClass *error_class(mrb_state *mrb, const char *name)
     return mrb_class_get_under(mrb, mrb_class_get(mrb, "NativeLib"), name);
 }
 
+/* The files' names; none for NLIB_CPU_NONE */
+static const char *const s_cpu_names[] = {
+    [NLIB_CPU_NONE] = NULL, [NLIB_CPU_ESP32P4] = "esp32p4", [NLIB_CPU_ESP32S3] = "esp32s3", [NLIB_CPU_X86_64] = "x86_64"
+};
+
+static mrb_value lib_cpu(mrb_state *mrb, mrb_value klass)
+{
+    (void)klass;
+    const char *name = s_cpu_names[nlib_exec_cpu()];
+    return name ? mrb_str_new_cstr(mrb, name) : mrb_nil_value();
+}
+
 static mrb_value lib_open(mrb_state *mrb, mrb_value klass)
 {
     const char *dir;
     mrb_get_args(mrb, "z", &dir);
-    static const char *const names[] = {
-        [NLIB_CPU_ESP32P4] = "esp32p4", [NLIB_CPU_ESP32S3] = "esp32s3", [NLIB_CPU_X86_64] = "x86_64"
-    };
     const fmrb_app_task_context_t *ctx = fmrb_current();
     struct RClass *load_error = error_class(mrb, "LoadError");
     const uint16_t cpu = nlib_exec_cpu();
@@ -198,7 +207,7 @@ static mrb_value lib_open(mrb_state *mrb, mrb_value klass)
         mrb_raise(mrb, load_error, "a movable app cannot have a native library: its image could not hold the code");
     }
     char path[FMRB_MAX_PATH_LEN];
-    const int n = fmrb_snprintf(path, sizeof(path), "%s/%s.fnl", dir, names[cpu]);
+    const int n = fmrb_snprintf(path, sizeof(path), "%s/%s.fnl", dir, s_cpu_names[cpu]);
     if (n < 0 || (size_t)n >= sizeof(path)) mrb_raise(mrb, load_error, "the path is too long");
 
     /* The object first: from the moment the code is counted, it is in here */
@@ -408,6 +417,7 @@ void mrb_fmrb_native_lib_init(mrb_state *mrb)
     mrb_define_class_under(mrb, c, "LoadError", E_STANDARD_ERROR);
     mrb_define_class_under(mrb, c, "Error", E_STANDARD_ERROR);
     mrb_define_class_method(mrb, c, "open", lib_open, MRB_ARGS_REQ(1));
+    mrb_define_class_method(mrb, c, "cpu", lib_cpu, MRB_ARGS_NONE());
     mrb_define_method(mrb, c, "call", lib_call, MRB_ARGS_ANY());
     mrb_define_method(mrb, c, "close", lib_close, MRB_ARGS_NONE());
 }

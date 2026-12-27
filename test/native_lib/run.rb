@@ -12,6 +12,7 @@ unless RUBY_PLATFORM =~ /x86_64-linux/ && system("command -v gcc > /dev/null")
   puts "native_lib: skipped, not an x86-64 Linux with gcc"
   exit
 end
+exit 1 unless system("ruby", "#{__dir__}/install_test.rb")
 FileUtils.rm_rf(WORK)
 FileUtils.mkdir_p(["#{WORK}/include", "#{WORK}/files"])
 
