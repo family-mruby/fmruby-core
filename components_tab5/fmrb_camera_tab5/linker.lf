@@ -3,7 +3,7 @@
 # Their interrupts are not registered as cache-safe (the *_ISR_CACHE_SAFE
 # options are off), so they never run while the flash is busy and can live in
 # flash. An app that writes to flash with the camera open may lose a frame;
-# fmrb_camera.c restarts the pipeline when frames stop.
+# camera_sc202cs.c restarts the pipeline when frames stop.
 #
 # Their few static variables go to PSRAM: handles that tasks look at under a
 # lock of their own, no spinlock among them.

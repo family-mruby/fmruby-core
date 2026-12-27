@@ -1,5 +1,5 @@
 # Tab5 のカメラ (Camera)。Tab5 のファームだけにある。
-# 実装は lib/gems/picoruby-fmrb-camera と components_tab5/fmrb_camera。
+# 実装は lib/gems/picoruby-fmrb-camera と components/fmrb_camera (共通)、components_tab5/fmrb_camera_tab5 (Tab5 のカメラ)。
 # 計画は doc/camera/plan.md。
 
 # Tab5 のカメラで写真を撮る <<en>> Take pictures with the Tab5's camera

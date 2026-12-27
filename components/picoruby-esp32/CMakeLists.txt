@@ -1,4 +1,5 @@
 set(PICORUBY_DIR ${COMPONENT_DIR}/picoruby)
+include(${CMAKE_CURRENT_LIST_DIR}/../fmrb_common/fmrb_hw_defines.cmake)
 
 # Set platform-specific build configuration and dependencies
 if(IDF_TARGET STREQUAL "linux")
@@ -53,17 +54,12 @@ else()
         # S3 build stops at const.c while the P4 one goes through.
         esp_app_format
         lwip
+        fmrb_camera
         fmrb_hal
         fmrb_gfx
         fmrb_log
         fmrb_nlib
     )
-    # The camera gem's driver, on the board that has a camera (doc/camera).
-    # The environment, not FMRB_HW_TARGET: IDF's early requirement scan does
-    # not see the -D variables.
-    if("$ENV{FMRB_HW_TARGET}" STREQUAL "TAB5")
-        list(APPEND PLATFORM_PRIV_REQUIRES fmrb_camera)
-    endif()
 endif()
 
 # Set platform-specific source files
@@ -184,8 +180,10 @@ else()
         ${CMAKE_CURRENT_SOURCE_DIR}/../../lib/upstream/hal-esp32-dir/dir_hal.c
     )
 
-    # Camera, on the Tab5 only (lib/upstream/family_mruby_esp32p4.rb)
-    if("$ENV{FMRB_HW_TARGET}" STREQUAL "TAB5")
+    # Camera, on a board that has one (lib/upstream/family_mruby_esp32p4.rb
+    # has the gem then)
+    fmrb_hw_camera_driver(CAMERA_DRIVER)
+    if(CAMERA_DRIVER)
         list(APPEND PICORUBY_SRCS
             ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-camera/ports/esp32/camera.c)
     endif()
@@ -369,7 +367,6 @@ endif()
 # FmrbHw::PIN_* to Ruby). The macros are PRIVATE per component, so the shared
 # helper must be called here too or the constants silently fall back to Retro
 # pins.
-include(${CMAKE_CURRENT_LIST_DIR}/../fmrb_common/fmrb_hw_defines.cmake)
 fmrb_add_hw_defines()
 
 

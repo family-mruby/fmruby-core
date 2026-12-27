@@ -4,9 +4,7 @@
 #include "fmrb_app_internal.h"
 #include "fmrb_app_native.h"
 #include "fmrb_nlib_loader.h"
-#ifdef FMRB_HW_TAB5
 #include "fmrb_camera.h"
-#endif
 #include "fmrb_compile_stack.h"
 
 static const char *TAG = "fmrb_app";
@@ -809,9 +807,6 @@ static void force_release_resources(fmrb_app_task_context_t* ctx,
     // The handle is only a lookup key in the resource tables, so releasing
     // after the delete is fine and it is the only order available here.
     fmrb_uart_release_owner((void *)task);
-#ifdef FMRB_HW_TAB5
-    fmrb_camera_release_owner(task);
-#endif
 #if !defined(FMRB_PLATFORM_HOSTED)
     fmrb_midi_serial_release_owner((void *)task, (uint8_t)ctx->app_id);
 #endif
@@ -1008,12 +1003,11 @@ bool fmrb_app_kill(int32_t id) {
         // either outside every file operation or waiting for this lock, and
         // both are safe to delete. No bound: the operation always ends unless
         // the filesystem itself is dead, and deleting would not help then.
-#ifdef FMRB_HW_TAB5
         // A camera call the app is in ends first (it may be inside a driver or
-        // have the I2C bus's mutex), and it starts no other. Before the locks
-        // below: such a call takes up to a second or two and none of them.
-        fmrb_camera_hold();
-#endif
+        // have a bus's mutex), and it starts no other. Before the locks below:
+        // such a call takes time, and none of them. Not a lock: it is this
+        // task alone that is held back.
+        fmrb_camera_hold(task);
         uint32_t file_wait_ms = 0;
         while (!fmrb_hal_file_lock(KILL_FILE_WAIT_LOG_MS)) {
             file_wait_ms += KILL_FILE_WAIT_LOG_MS;
@@ -1051,9 +1045,6 @@ bool fmrb_app_kill(int32_t id) {
         // has it; what the app had open goes back in destroy_vm.
         fmrb_nlib_hold();
         fmrb_task_delete(task);
-#ifdef FMRB_HW_TAB5
-        fmrb_camera_unhold();
-#endif
         fmrb_nlib_release();
 #ifndef FMRB_NO_OTHER_LANGS
         fmrb_mp_unlock(mp_taken);
@@ -1064,6 +1055,11 @@ bool fmrb_app_kill(int32_t id) {
         // under this (now freed) handle yet.
         const size_t closed = fmrb_hal_file_close_owned_locked(task);
         fmrb_hal_file_unlock();
+        // Its camera, with none of the locks held (the close waits for a bus).
+        // Before unhold: a new task may be given the deleted one's handle, and
+        // must not open the camera until this is over.
+        fmrb_camera_release_owner(task);
+        fmrb_camera_unhold();
         if (closed) {
             FMRB_LOGW(TAG, "[%s gen=%u] Closed %u file(s) left open; a file being "
                       "written keeps what was written before the kill",

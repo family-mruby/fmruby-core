@@ -4,9 +4,7 @@
 #include "fmrb_app_internal.h"
 #include "fmrb_app_native.h"
 #include "fmrb_nlib_loader.h"
-#ifdef FMRB_HW_TAB5
 #include "fmrb_camera.h"
-#endif
 
 static const char *TAG = "fmrb_app";
 
@@ -1373,9 +1371,11 @@ cleanup:
     // app's notes on its way out).
     fmrb_midi_serial_release_owner((void *)fmrb_task_get_current(), (uint8_t)ctx->app_id);
 #endif
-#ifdef FMRB_HW_TAB5
+    // The camera, when the VM's end above has not closed it. Its close waits
+    // for a bus under g_ctx_lock: not before that lock, because a kill whose
+    // grace ends just then would delete this task on its way into the cleanup.
+    // Whoever has the bus takes no g_ctx_lock.
     fmrb_camera_release_owner(fmrb_task_get_current());
-#endif
 #ifndef CONFIG_IDF_TARGET_LINUX
     // Release HW resources (I2C, RMT, GPIO pins)
     hw_proxy_release_resources((hw_proxy_task_handle_t)fmrb_task_get_current());

@@ -475,6 +475,7 @@ set(FMRB_HOSTED_CORE_INCLUDES
   ${FMRB_ROOT}/components/fmrb_transport
   ${FMRB_ROOT}/components/fmrb_gfx
   ${FMRB_ROOT}/components/fmrb_audio
+  ${FMRB_ROOT}/components/fmrb_camera/include
   ${FMRB_ROOT}/components/fmrb_kanji
   ${FMRB_ROOT}/components/fmrb_nlib
   ${FMRB_ROOT}/sdk/c

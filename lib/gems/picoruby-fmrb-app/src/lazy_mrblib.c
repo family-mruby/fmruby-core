@@ -123,7 +123,7 @@ enum {
     G_ENCODING, G_PACK, G_BASE64, G_DIGEST,
     G_PROC_EXT, G_METHOD, G_TOPLEVEL_EXT, G_ENUM_CHAIN, G_PROC_BINDING, G_STRFTIME,
     G_TASK_THREAD, G_TASK_MONITOR, G_THREAD_IO, G_CRUBY_COMPAT,
-#ifdef FMRB_HAVE_CAMERA
+#ifdef FMRB_HAS_CAMERA
     G_CAMERA,
 #endif
     G_COUNT
@@ -141,7 +141,7 @@ static const char *const lazy_gem_names[G_COUNT] = {
     "mruby-proc-ext", "mruby-method", "mruby-toplevel-ext", "mruby-enum-chain", "mruby-proc-binding",
     "mruby-strftime", "mruby-task-thread", "mruby-task-monitor", "picoruby-fmrb-thread-io",
     "picoruby-cruby-compat",
-#ifdef FMRB_HAVE_CAMERA
+#ifdef FMRB_HAS_CAMERA
     "picoruby-fmrb-camera",
 #endif
 };
@@ -217,8 +217,8 @@ static lazy_mask_t lazy_gems_of(mrb_state *mrb, mrb_sym name)
         return GEM(G_SPINEL_HELLO);
     case MRB_SYM(NativeLib):
         return GEM(G_NATIVE_LIB);
-#ifdef FMRB_HAVE_CAMERA
-    // The Tab5's firmware alone (doc/camera)
+#ifdef FMRB_HAS_CAMERA
+    // A board with a camera alone (doc/camera)
     case MRB_SYM(Camera):
         return GEM(G_CAMERA);
 #endif

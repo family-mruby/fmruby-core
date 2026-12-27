@@ -1,20 +1,23 @@
-// The Tab5's camera (fmrb_camera.h).
+// The Tab5's camera: the driver behind fmrb_camera.h. The rules it keeps are
+// in fmrb_camera_driver.h.
 //
 //   SC202CS --MIPI-CSI--> ISP (RAW8 -> RGB565) --> three frames in PSRAM
 //                          |  statistics            |  PPA: scale
 //                          v                        v
 //                    exposure, white balance      picture --> gray / RGB332 / BMP
 //
-// The sensor sends 1280x720 at 30 frames a second for as long as an app has
-// the camera. No task belongs to it: the interrupts keep the newest frame and
+// The sensor sends 1280x720 at 30 frames a second for as long as the camera
+// is open. No task belongs to it: the interrupts keep the newest frame and
 // the newest statistics, and the app's own calls do the rest, one step of the
 // exposure and the white balance included.
 //
-// The owner alone calls in; fmrb_camera_release_owner comes after its last
-// call. So the state needs no lock but the interrupt's spinlock, and
-// fmrb_camera_hold keeps a task from being deleted halfway through a call (in
-// one of the drivers' critical regions, or with the I2C bus's mutex).
-#include "fmrb_camera.h"
+// The calls come one at a time, so the state needs no lock but the
+// interrupts' spinlock.
+//
+// Shared with others: the I2C bus (the display's service has its lock), the
+// PPA (a client of its own, queued by the driver), the MIPI supply (the
+// driver counts its users). The camera has no pin of the ESP32-P4's GPIOs.
+#include "fmrb_camera_driver.h"
 
 #include <math.h>
 #include <string.h>
@@ -33,11 +36,11 @@
 #include "sc202cs.h"
 
 #include "display_local_task.h"
-#include "fmrb_app.h"
 #include "fmrb_attr.h"
 #include "fmrb_log.h"
+#include "fmrb_rtos.h"
 
-static const char *TAG = "camera";
+static const char *TAG = "camera_tab5";
 
 #define SENSOR_W 1280
 #define SENSOR_H 720
@@ -61,9 +64,17 @@ static const char *TAG = "camera";
 #define OPEN_STEPS 8
 #define FRAME_AGE_MS 100         // the oldest frame that an app is given
 
+// The bounds of a call. Past them, or once the app is told to end, no frame is
+// waited for and nothing more is sent to the sensor. What is under way then
+// ends first: an I2C transfer (500 ms at most for the bus, and the transfer).
+#define OPEN_LIMIT_MS 3000
+#define CAPTURE_LIMIT_MS 1500
+
 typedef struct {
-    fmrb_task_handle_t owner;
     int w, h;
+    portMUX_TYPE *mux;      // against the interrupts; in internal RAM, while open
+    int64_t deadline;       // of the call under way
+    bool closing;           // which has no bound to give up at
 
     esp_ldo_channel_handle_t ldo;
     esp_cam_sensor_device_t *sensor;
@@ -84,9 +95,8 @@ typedef struct {
     uint8_t *frame[FRAMES];
     uint16_t *picture;  // w x h, RGB565, upright
     size_t picture_bytes;
-    bool have_picture;
 
-    // By the interrupts, under s_mux
+    // By the interrupts, under mux
     int filling;            // being written by the DMA
     int ready;              // the newest whole frame to show, -1: read already
     int64_t ready_at;       // when it came
@@ -102,65 +112,19 @@ typedef struct {
     float red, blue;        // gains, green is 1
 } camera_t;
 
-// In PSRAM, but for the spinlock: internal RAM is for the whole machine
-FMRB_EXT_RAM_BSS_ATTR static camera_t *s_cam;             // NULL: nobody has it
-FMRB_EXT_RAM_BSS_ATTR static fmrb_task_handle_t s_busy;   // a call is under way
-FMRB_EXT_RAM_BSS_ATTR static bool s_held;
-static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
+FMRB_EXT_RAM_BSS_ATTR static camera_t *s_cam;  // NULL: closed
 
-// ---- one call at a time, and none while a task is being deleted ----------
-
-static void enter(void)
+static void set_deadline(camera_t *c, int ms)
 {
-    for (;;) {
-        bool in = false;
-        portENTER_CRITICAL(&s_mux);
-        if (!s_held && !s_busy) {
-            s_busy = fmrb_task_get_current();
-            in = true;
-        }
-        portEXIT_CRITICAL(&s_mux);
-        if (in) return;
-        fmrb_task_delay(1);
-    }
+    c->deadline = esp_timer_get_time() + ms * 1000;
 }
 
-static void leave(void)
+static bool give_up(const camera_t *c)
 {
-    portENTER_CRITICAL(&s_mux);
-    s_busy = NULL;
-    portEXIT_CRITICAL(&s_mux);
+    return !c->closing && (fmrb_camera_stopping() || esp_timer_get_time() > c->deadline);
 }
 
-void fmrb_camera_hold(void)
-{
-    for (;;) {
-        bool held = false;
-        portENTER_CRITICAL(&s_mux);
-        if (!s_held && !s_busy) held = s_held = true;
-        portEXIT_CRITICAL(&s_mux);
-        if (held) return;
-        fmrb_task_delay(1);  // a call ends within a second or two
-    }
-}
-
-void fmrb_camera_unhold(void)
-{
-    portENTER_CRITICAL(&s_mux);
-    s_held = false;
-    portEXIT_CRITICAL(&s_mux);
-}
-
-bool fmrb_camera_mine(void)
-{
-    return s_cam && s_cam->owner == fmrb_task_get_current();
-}
-
-static bool stopping(void)
-{
-    const fmrb_app_task_context_t *ctx = fmrb_current();
-    return ctx && ctx->should_exit;
-}
+static const char s_no_picture[] = "no picture comes from the camera";
 
 // ---- the sensor's registers ----------------------------------------------
 
@@ -171,6 +135,7 @@ static esp_err_t sccb_write(esp_sccb_io_t *io, const uint8_t *data, size_t size,
 {
     (void)io;
     (void)timeout_ms;
+    if (give_up(s_cam)) return ESP_ERR_TIMEOUT;
     return display_local_i2c_write(SC202CS_SCCB_ADDR, data, size, SCCB_FREQ) == FMRB_OK ? ESP_OK : ESP_FAIL;
 }
 
@@ -195,8 +160,9 @@ static esp_err_t sensor_reg(camera_t *c, uint16_t reg, uint8_t value)
 
 static esp_err_t sensor_stream(camera_t *c, int on)
 {
+    if (on) c->streaming = true;  // an error may come after the sensor has started
     esp_err_t err = esp_cam_sensor_ioctl(c->sensor, ESP_CAM_SENSOR_IOC_S_STREAM, &on);
-    if (err == ESP_OK) c->streaming = on;
+    if (!on && err == ESP_OK) c->streaming = false;
     return err;
 }
 
@@ -253,7 +219,7 @@ static bool on_next(esp_cam_ctlr_handle_t ctlr, esp_cam_ctlr_trans_t *trans, voi
 {
     (void)ctlr;
     camera_t *c = arg;
-    portENTER_CRITICAL_SAFE(&s_mux);
+    portENTER_CRITICAL_SAFE(c->mux);
     int next = -1;
     for (int i = 0; i < FRAMES; i++) {
         if (i == c->filling || i == c->reading) continue;
@@ -261,7 +227,7 @@ static bool on_next(esp_cam_ctlr_handle_t ctlr, esp_cam_ctlr_trans_t *trans, voi
     }
     if (next == c->ready) c->ready = -1;
     c->filling = next;
-    portEXIT_CRITICAL_SAFE(&s_mux);
+    portEXIT_CRITICAL_SAFE(c->mux);
     trans->buffer = c->frame[next];
     trans->buflen = FRAME_BYTES;
     return false;
@@ -271,7 +237,7 @@ static bool on_frame(esp_cam_ctlr_handle_t ctlr, esp_cam_ctlr_trans_t *trans, vo
 {
     (void)ctlr;
     camera_t *c = arg;
-    portENTER_CRITICAL_SAFE(&s_mux);
+    portENTER_CRITICAL_SAFE(c->mux);
     c->frames++;
     // The sensor's black is a little (0.7 of 255) higher in every other frame,
     // whatever its black level correction is set to; as a square root that is
@@ -282,7 +248,7 @@ static bool on_frame(esp_cam_ctlr_handle_t ctlr, esp_cam_ctlr_trans_t *trans, vo
         }
         c->ready_at = esp_timer_get_time();
     }
-    portEXIT_CRITICAL_SAFE(&s_mux);
+    portEXIT_CRITICAL_SAFE(c->mux);
     return false;
 }
 
@@ -294,10 +260,10 @@ static bool on_luma(isp_ae_ctlr_t ae, const esp_isp_ae_env_detector_evt_data_t *
     for (int x = 0; x < ISP_AE_BLOCK_X_NUM; x++) {
         for (int y = 0; y < ISP_AE_BLOCK_Y_NUM; y++) sum += data->ae_result.luminance[x][y];
     }
-    portENTER_CRITICAL_SAFE(&s_mux);
+    portENTER_CRITICAL_SAFE(c->mux);
     c->luma = sum / (ISP_AE_BLOCK_X_NUM * ISP_AE_BLOCK_Y_NUM);
     c->luma_count++;
-    portEXIT_CRITICAL_SAFE(&s_mux);
+    portEXIT_CRITICAL_SAFE(c->mux);
     return false;
 }
 
@@ -305,12 +271,12 @@ static bool on_white(isp_awb_ctlr_t awb, const esp_isp_awb_evt_data_t *data, voi
 {
     (void)awb;
     camera_t *c = arg;
-    portENTER_CRITICAL_SAFE(&s_mux);
+    portENTER_CRITICAL_SAFE(c->mux);
     c->white_n = data->awb_result.white_patch_num;
     c->white_r = data->awb_result.sum_r;
     c->white_g = data->awb_result.sum_g;
     c->white_b = data->awb_result.sum_b;
-    portEXIT_CRITICAL_SAFE(&s_mux);
+    portEXIT_CRITICAL_SAFE(c->mux);
     return false;
 }
 
@@ -470,8 +436,8 @@ static const char *pipeline_start(camera_t *c)
     if ((err = esp_cam_ctlr_enable(c->csi)) != ESP_OK) goto fail;
     c->csi_enabled = true;
     if ((err = isp_start(c)) != ESP_OK) goto fail;
+    c->csi_started = true;  // it may fail with the receiver already marked as started
     if ((err = esp_cam_ctlr_start(c->csi)) != ESP_OK) goto fail;
-    c->csi_started = true;
     if ((err = sensor_stream(c, 1)) != ESP_OK) goto fail;
     return NULL;
 fail:
@@ -480,13 +446,15 @@ fail:
     return failed;
 }
 
-// Waits until n more frames are in.
+// Waits until n more frames are in. False when none comes, or at the end of
+// the call's time.
 static bool wait_frames(camera_t *c, uint32_t n)
 {
     uint32_t last = c->frames;
     const uint32_t goal = last + n;
     int64_t since = esp_timer_get_time();
     while ((int32_t)(c->frames - goal) < 0) {
+        if (give_up(c)) return false;
         if (c->frames != last) {
             last = c->frames;
             since = esp_timer_get_time();
@@ -502,10 +470,10 @@ static bool wait_frames(camera_t *c, uint32_t n)
 static bool wait_ready(camera_t *c)
 {
     for (;;) {
-        portENTER_CRITICAL(&s_mux);
+        portENTER_CRITICAL(c->mux);
         if (c->ready >= 0 && esp_timer_get_time() - c->ready_at > FRAME_AGE_MS * 1000) c->ready = -1;
         const bool ready = c->ready >= 0;
-        portEXIT_CRITICAL(&s_mux);
+        portEXIT_CRITICAL(c->mux);
         if (ready) return true;
         if (!wait_frames(c, 1)) return false;
     }
@@ -540,9 +508,9 @@ static bool step_exposure(camera_t *c)
 
 static void step_white(camera_t *c, float weight)
 {
-    portENTER_CRITICAL(&s_mux);
+    portENTER_CRITICAL(c->mux);
     const uint32_t n = c->white_n, r = c->white_r, g = c->white_g, b = c->white_b;
-    portEXIT_CRITICAL(&s_mux);
+    portEXIT_CRITICAL(c->mux);
     if (n < SENSOR_W * SENSOR_H / 200 || !r || !b) return;  // nothing grey in sight
     const float red = (float)g / r, blue = (float)g / b;
     // Nothing is written for a difference that nobody sees
@@ -554,22 +522,31 @@ static void step_white(camera_t *c, float weight)
 
 // ---- open and close ------------------------------------------------------
 
-static void close_camera(camera_t *c)
+static void tab5_close(void)
 {
+    camera_t *c = s_cam;
+    if (!c) return;
+    c->closing = true;
     pipeline_stop(c);
     if (c->sensor) esp_cam_sensor_del_dev(c->sensor);
     if (c->ldo) esp_ldo_release_channel(c->ldo);
-    if (c->ppa) {
-        // The owner may have been deleted while it waited for the PPA
-        for (int i = 0; i < 100 && ppa_unregister_client(c->ppa) == ESP_ERR_INVALID_STATE; i++) fmrb_task_delay_ms(1);
+    // No scaling is under way: capture waits for its own. Should the PPA say
+    // otherwise, it may write to the picture, and the memory is left to it.
+    esp_err_t ppa = ESP_OK;
+    for (int i = 0; c->ppa && i < 100; i++) {
+        ppa = ppa_unregister_client(c->ppa);
+        if (ppa != ESP_ERR_INVALID_STATE) break;
+        fmrb_task_delay_ms(1);
     }
-    for (int i = 0; i < FRAMES; i++) heap_caps_free(c->frame[i]);
-    heap_caps_free(c->picture);
-    portENTER_CRITICAL(&s_mux);
+    if (ppa == ESP_OK) {
+        for (int i = 0; i < FRAMES; i++) heap_caps_free(c->frame[i]);
+        heap_caps_free(c->picture);
+    } else {
+        FMRB_LOGE(TAG, "the PPA does not end: the camera's memory is lost");
+    }
     s_cam = NULL;
-    portEXIT_CRITICAL(&s_mux);
+    heap_caps_free(c->mux);
     heap_caps_free(c);
-    FMRB_LOGI(TAG, "closed");
 }
 
 static const char *start(camera_t *c)
@@ -593,8 +570,8 @@ static const char *start(camera_t *c)
     if (!err) err = pipeline_start(c);
     if (err) return err;
 
-    for (int i = 0; i < OPEN_STEPS && !stopping(); i++) {
-        if (!wait_frames(c, SETTLE_FRAMES)) return "no picture comes from the camera";
+    for (int i = 0; i < OPEN_STEPS; i++) {
+        if (!wait_frames(c, SETTLE_FRAMES)) return s_no_picture;
         const bool settled = step_exposure(c);
         step_white(c, 1);
         if (settled) break;
@@ -602,62 +579,26 @@ static const char *start(camera_t *c)
     return NULL;
 }
 
-const char *fmrb_camera_open(int w, int h)
+static const char *tab5_open(int w, int h)
 {
-    if (w < FMRB_CAMERA_MIN_SIDE || h < FMRB_CAMERA_MIN_SIDE || w > FMRB_CAMERA_MAX_W || h > FMRB_CAMERA_MAX_H) {
-        return "the size is 16x16 to 1280x720";
-    }
-    enter();
+    static const char *const no_memory = "not enough memory for the camera";
     camera_t *c = heap_caps_calloc(1, sizeof(*c), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    if (!c) {
-        leave();
-        return "not enough memory for the camera";
-    }
-    c->owner = fmrb_task_get_current();
+    if (!c) return no_memory;
+    s_cam = c;
+    c->mux = heap_caps_malloc(sizeof(*c->mux), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (!c->mux) return no_memory;
+    portMUX_INITIALIZE(c->mux);
     c->w = w;
     c->h = h;
     c->red = 1.8f;
     c->blue = 2.0f;
-    portENTER_CRITICAL(&s_mux);
-    const bool taken = s_cam != NULL;
-    if (!taken) s_cam = c;
-    portEXIT_CRITICAL(&s_mux);
-    if (taken) {
-        const bool mine = fmrb_camera_mine();
-        heap_caps_free(c);
-        leave();
-        return mine ? "the camera is open already" : "another app is using the camera";
-    }
-    const int64_t t0 = esp_timer_get_time();
+    set_deadline(c, OPEN_LIMIT_MS);
     const char *err = start(c);
-    if (err) {
-        close_camera(c);
-    } else {
-        FMRB_LOGI(TAG, "open: %dx%d in %d ms, exposure %u lines, gain x%.2f, white r %.2f b %.2f",
-                  w, h, (int)((esp_timer_get_time() - t0) / 1000), (unsigned)c->exposure,
-                  c->gains[c->gain_index] / 1000.0, c->red, c->blue);
+    if (!err) {
+        FMRB_LOGI(TAG, "exposure %u lines, gain x%.2f, white r %.2f b %.2f",
+                  (unsigned)c->exposure, c->gains[c->gain_index] / 1000.0, c->red, c->blue);
     }
-    leave();
     return err;
-}
-
-void fmrb_camera_close(void)
-{
-    enter();
-    if (fmrb_camera_mine()) close_camera(s_cam);
-    leave();
-}
-
-void fmrb_camera_release_owner(fmrb_task_handle_t owner)
-{
-    portENTER_CRITICAL(&s_mux);
-    const bool has = s_cam && s_cam->owner == owner;
-    portEXIT_CRITICAL(&s_mux);
-    if (!has) return;  // every app ends here: do not wait for another's call
-    FMRB_LOGI(TAG, "its app ended");
-    enter();
-    close_camera(s_cam);
-    leave();
 }
 
 // ---- a picture -----------------------------------------------------------
@@ -689,26 +630,29 @@ static esp_err_t scale(camera_t *c, const uint8_t *frame)
     return ppa_do_scale_rotate_mirror(c->ppa, &op);
 }
 
-static const char *capture(camera_t *c)
+static const char *tab5_capture(const uint16_t **picture)
 {
+    camera_t *c = s_cam;
+    set_deadline(c, CAPTURE_LIMIT_MS);
     if (!wait_ready(c)) {
+        if (give_up(c)) return s_no_picture;
         FMRB_LOGW(TAG, "no frame for %d ms: starting the receiver again", FRAME_TIMEOUT_MS);
         pipeline_stop(c);
         const char *err = pipeline_start(c);
         if (err) return err;
-        if (!wait_ready(c)) return "no picture comes from the camera";
+        if (!wait_ready(c)) return s_no_picture;
     }
-    portENTER_CRITICAL(&s_mux);
+    portENTER_CRITICAL(c->mux);
     const int i = c->reading = c->ready;
     c->ready = -1;
-    portEXIT_CRITICAL(&s_mux);
-    if (i < 0) return "no picture comes from the camera";
+    portEXIT_CRITICAL(c->mux);
+    if (i < 0) return s_no_picture;
     const esp_err_t err = scale(c, c->frame[i]);
-    portENTER_CRITICAL(&s_mux);
+    portENTER_CRITICAL(c->mux);
     c->reading = -1;
-    portEXIT_CRITICAL(&s_mux);
+    portEXIT_CRITICAL(c->mux);
     if (err != ESP_OK) return "cannot scale the camera's picture";
-    c->have_picture = true;
+    *picture = c->picture;
 
     if (c->frames - c->set_at >= SETTLE_FRAMES) {
         step_exposure(c);
@@ -717,65 +661,10 @@ static const char *capture(camera_t *c)
     return NULL;
 }
 
-static const char *const s_not_open = "the camera is closed";
-static const char *const s_no_picture = "no picture has been taken yet";
-
-const char *fmrb_camera_capture(void)
-{
-    enter();
-    const char *err = fmrb_camera_mine() ? capture(s_cam) : s_not_open;
-    leave();
-    return err;
-}
-
-const char *fmrb_camera_read(fmrb_camera_format_t format, uint8_t *dst)
-{
-    if (!fmrb_camera_mine()) return s_not_open;
-    const camera_t *c = s_cam;
-    if (!c->have_picture) return s_no_picture;
-    const uint16_t *src = c->picture;
-    if (format == FMRB_CAMERA_GRAY) {
-        for (size_t n = (size_t)c->w * c->h; n > 0; n--) {
-            const uint32_t p = *src++;
-            const uint32_t r = p >> 11, g = p >> 5 & 63, b = p & 31;
-            // 0.299, 0.587, 0.114, of the parts' own ranges
-            *dst++ = (uint8_t)((r * 2519 + g * 2434 + b * 960) >> 10);
-        }
-        return NULL;
-    }
-    static const uint8_t bayer[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
-    for (int y = 0; y < c->h; y++) {
-        for (int x = 0; x < c->w; x++) {
-            const uint32_t p = *src++;
-            const uint32_t t = bayer[y & 3][x & 3];
-            // From the top step down, so that white stays white
-            const uint32_t r = ((p >> 11) * 7 * 16 + t * 31 + 15) / (31 * 16);
-            const uint32_t g = ((p >> 5 & 63) * 7 * 16 + t * 63 + 31) / (63 * 16);
-            const uint32_t b = ((p & 31) * 3 * 16 + t * 31 + 15) / (31 * 16);
-            const uint8_t v = (uint8_t)(r << 5 | g << 2 | b);
-            *dst++ = v == 0x01 ? 0 : v;
-        }
-    }
-    return NULL;
-}
-
-const char *fmrb_camera_read_bmp(int y, int n, uint8_t *dst)
-{
-    if (!fmrb_camera_mine()) return s_not_open;
-    const camera_t *c = s_cam;
-    if (!c->have_picture) return s_no_picture;
-    const size_t pad = (4 - c->w * 3 % 4) % 4;
-    for (int row = y; row < y + n; row++) {
-        const uint16_t *src = c->picture + (size_t)(c->h - 1 - row) * c->w;
-        for (int x = 0; x < c->w; x++) {
-            const uint32_t p = *src++;
-            const uint32_t r = p >> 11, g = p >> 5 & 63, b = p & 31;
-            *dst++ = (uint8_t)(b << 3 | b >> 2);
-            *dst++ = (uint8_t)(g << 2 | g >> 4);
-            *dst++ = (uint8_t)(r << 3 | r >> 2);
-        }
-        memset(dst, 0, pad);
-        dst += pad;
-    }
-    return NULL;
-}
+const fmrb_camera_driver_t fmrb_camera_driver = {
+    .max_w = SENSOR_W,
+    .max_h = SENSOR_H,
+    .open = tab5_open,
+    .capture = tab5_capture,
+    .close = tab5_close,
+};

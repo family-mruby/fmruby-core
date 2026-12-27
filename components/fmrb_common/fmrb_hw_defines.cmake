@@ -42,6 +42,8 @@
 #     FMRB_HAS_PPA         the P4's 2D engine (PPA) and JPEG codec exist.
 #     FMRB_HAS_USB_HOST    a USB host port for keyboards and mice.
 #     FMRB_HAS_WIFI        a radio for WiFi STA.
+#     FMRB_HAS_CAMERA      a camera (doc/camera); the board's part of it is
+#                          named by fmrb_hw_camera_driver() below.
 #   Build options, for every board (rake passes them in the environment):
 #     FMRB_NO_FONT_JA      built with FMRB_FONT_JA=0: the efontJA fonts
 #                          (16 / 12 / 12 bold) are not in the firmware and
@@ -70,6 +72,20 @@ function(fmrb_hw_family_is_modern out_var)
     endif()
 endfunction()
 
+# fmrb_hw_camera_driver(<out_var>): the component that drives this board's
+# camera (components/fmrb_camera/include/fmrb_camera_driver.h), empty for a
+# board without one. The one place in the CMake files that says which board has
+# a camera; the rake side (libmruby's gem) is lib/upstream/
+# family_mruby_esp32p4.rb. From the environment, not the FMRB_HW_TARGET
+# variable: IDF's early requirement scan does not see the -D variables.
+function(fmrb_hw_camera_driver out_var)
+    if("$ENV{FMRB_HW_TARGET}" STREQUAL "TAB5" AND NOT IDF_TARGET STREQUAL "linux")
+        set(${out_var} "fmrb_camera_tab5" PARENT_SCOPE)
+    else()
+        set(${out_var} "" PARENT_SCOPE)
+    endif()
+endfunction()
+
 # Call fmrb_add_hw_defines() AFTER idf_component_register: IDF's early
 # requirement scan runs component CMakeLists in script mode (stopping at the
 # register call), where target_compile_definitions does not exist.
@@ -84,6 +100,10 @@ function(fmrb_add_hw_defines)
             target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_HW_FAMILY_MODERN)
         endif()
         return()
+    endif()
+    fmrb_hw_camera_driver(camera_driver)
+    if(camera_driver)
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_HAS_CAMERA)
     endif()
     if(IDF_TARGET STREQUAL "esp32p4")
         target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_HW_MODERN)

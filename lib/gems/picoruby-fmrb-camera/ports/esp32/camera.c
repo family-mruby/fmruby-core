@@ -1,7 +1,7 @@
 /*
- * Camera: still pictures from the Tab5's camera (doc/camera/plan.md; the
- * driver is components_tab5/fmrb_camera). Only the Tab5's firmware has this
- * gem.
+ * Camera: still pictures from the machine's camera (doc/camera/plan.md),
+ * through components/fmrb_camera. Only the firmware of a board with a camera
+ * has this gem.
  *
  *   cam = Camera.open(320, 180)
  *   gray = cam.capture(:gray)
@@ -52,8 +52,11 @@ static mrb_value cam_open(mrb_state *mrb, mrb_value klass)
 {
     mrb_int w = 320, h = 180;
     mrb_get_args(mrb, "|ii", &w, &h);
-    if (w < FMRB_CAMERA_MIN_SIDE || h < FMRB_CAMERA_MIN_SIDE || w > FMRB_CAMERA_MAX_W || h > FMRB_CAMERA_MAX_H) {
-        mrb_raise(mrb, E_ARGUMENT_ERROR, "the size is 16x16 to 1280x720");
+    int max_w, max_h;
+    fmrb_camera_max_size(&max_w, &max_h);
+    if (w < FMRB_CAMERA_MIN_SIDE || h < FMRB_CAMERA_MIN_SIDE || w > max_w || h > max_h) {
+        mrb_raisef(mrb, E_ARGUMENT_ERROR, "the size is %dx%d to %dx%d",
+                   (mrb_int)FMRB_CAMERA_MIN_SIDE, (mrb_int)FMRB_CAMERA_MIN_SIDE, (mrb_int)max_w, (mrb_int)max_h);
     }
     const fmrb_app_task_context_t *ctx = fmrb_current();
     if (ctx && (ctx->movable || ctx->load_mode == FMRB_LOAD_MODE_CHECKPOINT)) {
