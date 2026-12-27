@@ -1,0 +1,43 @@
+# The camera and ISP drivers mark their interrupt handlers IRAM_ATTR, which
+# would hold internal RAM on every Tab5 whether or not an app uses the camera.
+# Their interrupts are not registered as cache-safe (the *_ISR_CACHE_SAFE
+# options are off), so they never run while the flash is busy and can live in
+# flash. An app that writes to flash with the camera open may lose a frame;
+# fmrb_camera.c restarts the pipeline when frames stop.
+#
+# Their few static variables go to PSRAM: handles that tasks look at under a
+# lock of their own, no spinlock among them.
+[sections:camera_iram]
+entries:
+    .iram1+
+
+[scheme:camera_iram_to_flash]
+entries:
+    camera_iram -> flash_text
+
+[sections:camera_bss]
+entries:
+    .bss+
+    .sbss+
+    COMMON
+
+[scheme:camera_bss_to_psram]
+entries:
+    camera_bss -> extern_ram
+
+[mapping:fmrb_camera_cam]
+archive: libesp_driver_cam.a
+entries:
+    * (camera_iram_to_flash)
+    * (camera_bss_to_psram)
+
+[mapping:fmrb_camera_isp]
+archive: libesp_driver_isp.a
+entries:
+    * (camera_iram_to_flash)
+    * (camera_bss_to_psram)
+
+[mapping:fmrb_camera_sensor]
+archive: libespressif__esp_cam_sensor.a
+entries:
+    * (camera_bss_to_psram)

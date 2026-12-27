@@ -58,6 +58,12 @@ else()
         fmrb_log
         fmrb_nlib
     )
+    # The camera gem's driver, on the board that has a camera (doc/camera).
+    # The environment, not FMRB_HW_TARGET: IDF's early requirement scan does
+    # not see the -D variables.
+    if("$ENV{FMRB_HW_TARGET}" STREQUAL "TAB5")
+        list(APPEND PLATFORM_PRIV_REQUIRES fmrb_camera)
+    endif()
 endif()
 
 # Set platform-specific source files
@@ -177,6 +183,12 @@ else()
         ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-require/ports/esp32/platform.c
         ${CMAKE_CURRENT_SOURCE_DIR}/../../lib/upstream/hal-esp32-dir/dir_hal.c
     )
+
+    # Camera, on the Tab5 only (lib/upstream/family_mruby_esp32p4.rb)
+    if("$ENV{FMRB_HW_TARGET}" STREQUAL "TAB5")
+        list(APPEND PICORUBY_SRCS
+            ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-camera/ports/esp32/camera.c)
+    endif()
 
     # mrb_ro_data_p for libmruby (MRB_USE_CUSTOM_RO_DATA_P, S3 and P4:
     # lib/upstream/family_mruby_esp32.rb, family_mruby_esp32p4.rb). It reads

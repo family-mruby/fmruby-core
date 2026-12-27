@@ -2,6 +2,11 @@ cmake_minimum_required(VERSION 3.16)
 
 # Set component directories for Family mruby modules
 set(EXTRA_COMPONENT_DIRS "components")
+# The Tab5's camera and what it depends on (doc/camera): no other board has
+# one, so no other board's build sees these components.
+if(FMRB_HW_TARGET STREQUAL "TAB5")
+    list(APPEND EXTRA_COMPONENT_DIRS "components_tab5")
+endif()
 
 # No "new versions available" check in the component manager. That check
 # solves the dependencies afresh against the registry on every configure, and
@@ -41,6 +46,10 @@ endif()
 if(FMRB_HW_TARGET STREQUAL "COREP4X")
     set(ENV{FMRB_ESP_HOSTED_LINE} 2)
     idf_build_set_property(DEPENDENCIES_LOCK dependencies.hosted2.lock)
+elseif(FMRB_HW_TARGET STREQUAL "TAB5")
+    # The 1.4 line, and a lock of its own for the camera's components
+    set(ENV{FMRB_ESP_HOSTED_LINE} 1)
+    idf_build_set_property(DEPENDENCIES_LOCK dependencies.tab5.lock)
 else()
     set(ENV{FMRB_ESP_HOSTED_LINE} 1)
 endif()

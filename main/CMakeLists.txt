@@ -432,6 +432,12 @@ if(NOT IDF_TARGET STREQUAL "linux")
         list(APPEND COMPONENT_REQUIRES m5gfx esp_driver_ppa apu_emu
              esp_codec_dev esp_driver_i2s esp_driver_i2c esp_app_format
              esp_partition)
+        # The camera goes back when its app ends (fmrb_app.c, fmrb_app_task.c).
+        # The environment, not FMRB_HW_TARGET: IDF's early requirement scan
+        # does not see the -D variables.
+        if("$ENV{FMRB_HW_TARGET}" STREQUAL "TAB5")
+            list(APPEND COMPONENT_REQUIRES fmrb_camera)
+        endif()
         # BLE: NimBLE host on P4, controller on the C6 via esp_hosted (bt
         # itself is required below, with the choice of BLE sources).
         list(APPEND COMPONENT_REQUIRES esp_hosted)

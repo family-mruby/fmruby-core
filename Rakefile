@@ -564,6 +564,19 @@ def picoruby_ti_dir!
   PICORUBY_TI_VENDOR_DIR
 end
 
+# The signatures of the firmware being built: sig/*.rbs, and what only this
+# board has (sig/<board>/, e.g. sig/tab5: the camera). The editor offers what
+# the machine it runs on has, and the other boards' databases stay as they are.
+def picoruby_ti_board_sig_dir!
+  own = HW_TARGET.empty? ? [] : Dir["#{PICORUBY_TI_SIG_DIR}/#{HW_TARGET.downcase}/*.rbs"]
+  return PICORUBY_TI_SIG_DIR if own.empty?
+  work = File.expand_path("tmp/ti_board_sig", __dir__)
+  rm_rf work
+  mkdir_p work
+  FileUtils.cp(Dir["#{PICORUBY_TI_SIG_DIR}/*.rbs"] + own, work)
+  work
+end
+
 # Generate the type database C sources from sig/*.rbs. This runs with the HOST
 # ruby, like spinel:gen and for the same reason: the IDF build container has no
 # ruby set up for it. tidbgen parses the signatures with the `rbs` gem, so that
@@ -643,7 +656,7 @@ def picoruby_ti_gen_help
   require_relative "tools/tree_sync"
   tmp = File.expand_path("tmp/ti_gen_help", __dir__)
   rm_rf tmp
-  sh "#{RbConfig.ruby} tools/ti/gen_help.rb --sig-dir #{PICORUBY_TI_SIG_DIR} --out #{tmp}"
+  sh "#{RbConfig.ruby} tools/ti/gen_help.rb --sig-dir #{picoruby_ti_board_sig_dir!} --out #{tmp}"
   FmrbTreeSync.mirror("flash/help", { "" => tmp })
   rm_rf tmp
 end

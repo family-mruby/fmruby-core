@@ -1,0 +1,10 @@
+# The Tab5's camera (doc/camera). This directory is a component directory of
+# the Tab5 build only (CMakeLists.txt at the top), which keeps a dependency
+# lock of its own: no other board resolves, downloads or builds these.
+#
+# Both are Apache-2.0. Not esp_video / esp_ipa: esp_video wants an esp_h264
+# newer than the remote desktop's, drives the sensor through i2c_master
+# (LovyanGFX owns that bus), and esp_ipa may only be used on Espressif's chips.
+dependencies:
+  espressif/esp_cam_sensor: "==2.6.0"
+  espressif/esp_sccb_intf: "==1.1.0"
