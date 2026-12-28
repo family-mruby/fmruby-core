@@ -1,0 +1,432 @@
+# scene menu_bar/camera_mark
+# profile modern-640x360
+# window 640x360 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+clear #01
+fill_rect 0 0 640 4 #E9
+fill_rect 0 4 640 4 #C5
+fill_rect 0 8 640 4 #A1
+fill_rect 18 2 1 9 #60
+fill_rect 7 2 5 1 #40
+fill_rect 6 3 7 1 #40
+fill_rect 5 4 9 2 #40
+fill_rect 6 6 7 1 #40
+fill_rect 7 7 5 1 #40
+fill_rect 8 8 3 1 #40
+fill_rect 9 9 1 1 #40
+fill_rect 8 3 4 1 #C0
+fill_rect 9 4 4 1 #C0
+fill_rect 7 5 6 1 #C0
+fill_rect 8 6 4 1 #C0
+fill_rect 9 7 2 1 #C0
+fill_rect 9 8 1 1 #C0
+fill_rect 7 4 2 1 #ED
+fill_rect 6 5 1 1 #ED
+fill_rect 7 6 1 1 #ED
+fill_rect 8 7 1 1 #ED
+fill_rect 7 3 1 1 #FF
+fill_rect 6 4 1 1 #FF
+fill_rect 22 1 9 9 #CE
+text 24 2 "A" #FF bg=#CE defaultx1
+fill_rect 34 1 9 9 #CE
+text 36 2 "A" #FF bg=#CE defaultx1
+fill_rect 46 1 9 9 #CE
+text 48 2 "A" #FF bg=#CE defaultx1
+fill_rect 58 1 9 9 #CE
+text 60 2 "A" #FF bg=#CE defaultx1
+fill_rect 70 1 9 9 #CE
+text 72 2 "A" #FF bg=#CE defaultx1
+fill_rect 82 1 9 9 #CE
+text 84 2 "A" #FF bg=#CE defaultx1
+fill_rect 94 1 9 9 #CE
+text 96 2 "A" #FF bg=#CE defaultx1
+fill_rect 106 1 9 9 #CE
+text 108 2 "A" #FF bg=#CE defaultx1
+fill_rect 118 1 9 9 #CE
+text 120 2 "A" #FF bg=#CE defaultx1
+fill_rect 130 1 9 9 #CE
+text 132 2 "A" #FF bg=#CE defaultx1
+fill_rect 142 1 9 9 #CE
+text 144 2 "A" #FF bg=#CE defaultx1
+fill_rect 154 1 9 9 #CE
+text 156 2 "A" #FF bg=#CE defaultx1
+fill_rect 166 1 9 9 #CE
+text 168 2 "A" #FF bg=#CE defaultx1
+fill_rect 178 1 9 9 #CE
+text 180 2 "A" #FF bg=#CE defaultx1
+fill_rect 190 1 9 9 #CE
+text 192 2 "A" #FF bg=#CE defaultx1
+fill_rect 202 1 9 9 #CE
+text 204 2 "A" #FF bg=#CE defaultx1
+fill_rect 214 1 9 9 #CE
+text 216 2 "A" #FF bg=#CE defaultx1
+fill_rect 226 1 9 9 #CE
+text 228 2 "A" #FF bg=#CE defaultx1
+fill_rect 238 1 9 9 #CE
+text 240 2 "A" #FF bg=#CE defaultx1
+fill_rect 250 1 9 9 #CE
+text 252 2 "A" #FF bg=#CE defaultx1
+fill_rect 262 1 9 9 #CE
+text 264 2 "A" #FF bg=#CE defaultx1
+fill_rect 274 1 9 9 #CE
+text 276 2 "A" #FF bg=#CE defaultx1
+fill_rect 286 1 9 9 #CE
+text 288 2 "A" #FF bg=#CE defaultx1
+fill_rect 298 1 9 9 #CE
+text 300 2 "A" #FF bg=#CE defaultx1
+fill_rect 310 1 9 9 #CE
+text 312 2 "A" #FF bg=#CE defaultx1
+fill_rect 322 1 9 9 #CE
+text 324 2 "A" #FF bg=#CE defaultx1
+fill_rect 334 1 9 9 #CE
+text 336 2 "A" #FF bg=#CE defaultx1
+fill_rect 346 1 9 9 #CE
+text 348 2 "A" #FF bg=#CE defaultx1
+fill_rect 358 1 9 9 #CE
+text 360 2 "A" #FF bg=#CE defaultx1
+fill_rect 370 1 9 9 #CE
+text 372 2 "A" #FF bg=#CE defaultx1
+fill_rect 382 1 9 9 #CE
+text 384 2 "A" #FF bg=#CE defaultx1
+fill_rect 394 1 9 9 #CE
+text 396 2 "A" #FF bg=#CE defaultx1
+fill_rect 406 1 9 9 #CE
+text 408 2 "A" #FF bg=#CE defaultx1
+fill_rect 418 1 9 9 #CE
+text 420 2 "A" #FF bg=#CE defaultx1
+fill_rect 430 1 9 9 #CE
+text 432 2 "A" #FF bg=#CE defaultx1
+fill_rect 536 0 84 4 #E9
+fill_rect 536 4 84 4 #C5
+fill_rect 536 8 84 4 #A1
+draw_wallclock 536 2 255 -1
+fill_rect 507 0 12 4 #E9
+fill_rect 507 4 12 4 #C5
+fill_rect 507 8 12 4 #A1
+fill_rect 508 7 2 3 #FF
+fill_rect 511 5 2 5 #FF
+fill_rect 514 3 2 7 #FF
+fill_rect 446 0 30 4 #E9
+fill_rect 446 4 30 4 #C5
+fill_rect 446 8 30 4 #A1
+draw_free_iram 446 2 255 -1
+fill_rect 494 0 10 4 #E9
+fill_rect 494 4 10 4 #C5
+fill_rect 494 8 10 4 #A1
+fill_rect 499 2 1 9 #6D
+draw_line 499 2 501 4 #6D
+draw_line 501 4 497 8 #6D
+draw_line 497 4 501 8 #6D
+draw_line 501 8 499 10 #6D
+draw_line 495 10 503 2 #E0
+fill_rect 480 1 10 10 #FF
+textm 481 2 "A" #C5 bg=#FF x1
+fill_rect 522 0 10 4 #E9
+fill_rect 522 4 10 4 #C5
+fill_rect 522 8 10 4 #A1
+fill_rect 523 4 3 4 #FF
+fill_rect 526 3 1 6 #FF
+fill_rect 527 2 1 8 #FF
+draw_line 529 4 529 7 #FF
+draw_line 531 3 531 8 #FF
+fill_rect 624 0 10 4 #E9
+fill_rect 624 4 10 4 #C5
+fill_rect 624 8 10 4 #A1
+draw_line 627 3 626 4 #FF
+draw_line 631 3 632 4 #FF
+draw_line 625 5 625 8 #FF
+draw_line 633 5 633 8 #FF
+draw_line 626 9 626 9 #FF
+draw_line 632 9 632 9 #FF
+draw_line 627 10 631 10 #FF
+draw_line 629 1 629 6 #FF
+draw_line 0 12 640 12 #60
+present
+== run 2000 ms
+== an app opens the camera
+== run 2000 ms
+clear #01
+fill_rect 0 0 640 4 #E9
+fill_rect 0 4 640 4 #C5
+fill_rect 0 8 640 4 #A1
+fill_rect 18 2 1 9 #60
+fill_rect 7 2 5 1 #40
+fill_rect 6 3 7 1 #40
+fill_rect 5 4 9 2 #40
+fill_rect 6 6 7 1 #40
+fill_rect 7 7 5 1 #40
+fill_rect 8 8 3 1 #40
+fill_rect 9 9 1 1 #40
+fill_rect 8 3 4 1 #C0
+fill_rect 9 4 4 1 #C0
+fill_rect 7 5 6 1 #C0
+fill_rect 8 6 4 1 #C0
+fill_rect 9 7 2 1 #C0
+fill_rect 9 8 1 1 #C0
+fill_rect 7 4 2 1 #ED
+fill_rect 6 5 1 1 #ED
+fill_rect 7 6 1 1 #ED
+fill_rect 8 7 1 1 #ED
+fill_rect 7 3 1 1 #FF
+fill_rect 6 4 1 1 #FF
+fill_rect 22 1 9 9 #CE
+text 24 2 "A" #FF bg=#CE defaultx1
+fill_rect 34 1 9 9 #CE
+text 36 2 "A" #FF bg=#CE defaultx1
+fill_rect 46 1 9 9 #CE
+text 48 2 "A" #FF bg=#CE defaultx1
+fill_rect 58 1 9 9 #CE
+text 60 2 "A" #FF bg=#CE defaultx1
+fill_rect 70 1 9 9 #CE
+text 72 2 "A" #FF bg=#CE defaultx1
+fill_rect 82 1 9 9 #CE
+text 84 2 "A" #FF bg=#CE defaultx1
+fill_rect 94 1 9 9 #CE
+text 96 2 "A" #FF bg=#CE defaultx1
+fill_rect 106 1 9 9 #CE
+text 108 2 "A" #FF bg=#CE defaultx1
+fill_rect 118 1 9 9 #CE
+text 120 2 "A" #FF bg=#CE defaultx1
+fill_rect 130 1 9 9 #CE
+text 132 2 "A" #FF bg=#CE defaultx1
+fill_rect 142 1 9 9 #CE
+text 144 2 "A" #FF bg=#CE defaultx1
+fill_rect 154 1 9 9 #CE
+text 156 2 "A" #FF bg=#CE defaultx1
+fill_rect 166 1 9 9 #CE
+text 168 2 "A" #FF bg=#CE defaultx1
+fill_rect 178 1 9 9 #CE
+text 180 2 "A" #FF bg=#CE defaultx1
+fill_rect 190 1 9 9 #CE
+text 192 2 "A" #FF bg=#CE defaultx1
+fill_rect 202 1 9 9 #CE
+text 204 2 "A" #FF bg=#CE defaultx1
+fill_rect 214 1 9 9 #CE
+text 216 2 "A" #FF bg=#CE defaultx1
+fill_rect 226 1 9 9 #CE
+text 228 2 "A" #FF bg=#CE defaultx1
+fill_rect 238 1 9 9 #CE
+text 240 2 "A" #FF bg=#CE defaultx1
+fill_rect 250 1 9 9 #CE
+text 252 2 "A" #FF bg=#CE defaultx1
+fill_rect 262 1 9 9 #CE
+text 264 2 "A" #FF bg=#CE defaultx1
+fill_rect 274 1 9 9 #CE
+text 276 2 "A" #FF bg=#CE defaultx1
+fill_rect 286 1 9 9 #CE
+text 288 2 "A" #FF bg=#CE defaultx1
+fill_rect 298 1 9 9 #CE
+text 300 2 "A" #FF bg=#CE defaultx1
+fill_rect 310 1 9 9 #CE
+text 312 2 "A" #FF bg=#CE defaultx1
+fill_rect 322 1 9 9 #CE
+text 324 2 "A" #FF bg=#CE defaultx1
+fill_rect 334 1 9 9 #CE
+text 336 2 "A" #FF bg=#CE defaultx1
+fill_rect 346 1 9 9 #CE
+text 348 2 "A" #FF bg=#CE defaultx1
+fill_rect 358 1 9 9 #CE
+text 360 2 "A" #FF bg=#CE defaultx1
+fill_rect 370 1 9 9 #CE
+text 372 2 "A" #FF bg=#CE defaultx1
+fill_rect 382 1 9 9 #CE
+text 384 2 "A" #FF bg=#CE defaultx1
+fill_rect 394 1 9 9 #CE
+text 396 2 "A" #FF bg=#CE defaultx1
+fill_rect 406 1 9 9 #CE
+text 408 2 "A" #FF bg=#CE defaultx1
+fill_rect 418 1 9 9 #CE
+text 420 2 "A" #FF bg=#CE defaultx1
+fill_rect 536 0 84 4 #E9
+fill_rect 536 4 84 4 #C5
+fill_rect 536 8 84 4 #A1
+draw_wallclock 536 2 255 -1
+fill_rect 507 0 12 4 #E9
+fill_rect 507 4 12 4 #C5
+fill_rect 507 8 12 4 #A1
+fill_rect 508 7 2 3 #FF
+fill_rect 511 5 2 5 #FF
+fill_rect 514 3 2 7 #FF
+fill_rect 446 0 30 4 #E9
+fill_rect 446 4 30 4 #C5
+fill_rect 446 8 30 4 #A1
+draw_free_iram 446 2 255 -1
+fill_rect 431 1 11 10 #E0
+fill_rect 435 2 3 1 #FF
+fill_rect 432 3 9 7 #FF
+fill_rect 435 5 3 3 #E0
+fill_rect 494 0 10 4 #E9
+fill_rect 494 4 10 4 #C5
+fill_rect 494 8 10 4 #A1
+fill_rect 499 2 1 9 #6D
+draw_line 499 2 501 4 #6D
+draw_line 501 4 497 8 #6D
+draw_line 497 4 501 8 #6D
+draw_line 501 8 499 10 #6D
+draw_line 495 10 503 2 #E0
+fill_rect 480 1 10 10 #FF
+textm 481 2 "A" #C5 bg=#FF x1
+fill_rect 522 0 10 4 #E9
+fill_rect 522 4 10 4 #C5
+fill_rect 522 8 10 4 #A1
+fill_rect 523 4 3 4 #FF
+fill_rect 526 3 1 6 #FF
+fill_rect 527 2 1 8 #FF
+draw_line 529 4 529 7 #FF
+draw_line 531 3 531 8 #FF
+fill_rect 624 0 10 4 #E9
+fill_rect 624 4 10 4 #C5
+fill_rect 624 8 10 4 #A1
+draw_line 627 3 626 4 #FF
+draw_line 631 3 632 4 #FF
+draw_line 625 5 625 8 #FF
+draw_line 633 5 633 8 #FF
+draw_line 626 9 626 9 #FF
+draw_line 632 9 632 9 #FF
+draw_line 627 10 631 10 #FF
+draw_line 629 1 629 6 #FF
+draw_line 0 12 640 12 #60
+present
+== it has closed it
+== run 2000 ms
+clear #01
+fill_rect 0 0 640 4 #E9
+fill_rect 0 4 640 4 #C5
+fill_rect 0 8 640 4 #A1
+fill_rect 18 2 1 9 #60
+fill_rect 7 2 5 1 #40
+fill_rect 6 3 7 1 #40
+fill_rect 5 4 9 2 #40
+fill_rect 6 6 7 1 #40
+fill_rect 7 7 5 1 #40
+fill_rect 8 8 3 1 #40
+fill_rect 9 9 1 1 #40
+fill_rect 8 3 4 1 #C0
+fill_rect 9 4 4 1 #C0
+fill_rect 7 5 6 1 #C0
+fill_rect 8 6 4 1 #C0
+fill_rect 9 7 2 1 #C0
+fill_rect 9 8 1 1 #C0
+fill_rect 7 4 2 1 #ED
+fill_rect 6 5 1 1 #ED
+fill_rect 7 6 1 1 #ED
+fill_rect 8 7 1 1 #ED
+fill_rect 7 3 1 1 #FF
+fill_rect 6 4 1 1 #FF
+fill_rect 22 1 9 9 #CE
+text 24 2 "A" #FF bg=#CE defaultx1
+fill_rect 34 1 9 9 #CE
+text 36 2 "A" #FF bg=#CE defaultx1
+fill_rect 46 1 9 9 #CE
+text 48 2 "A" #FF bg=#CE defaultx1
+fill_rect 58 1 9 9 #CE
+text 60 2 "A" #FF bg=#CE defaultx1
+fill_rect 70 1 9 9 #CE
+text 72 2 "A" #FF bg=#CE defaultx1
+fill_rect 82 1 9 9 #CE
+text 84 2 "A" #FF bg=#CE defaultx1
+fill_rect 94 1 9 9 #CE
+text 96 2 "A" #FF bg=#CE defaultx1
+fill_rect 106 1 9 9 #CE
+text 108 2 "A" #FF bg=#CE defaultx1
+fill_rect 118 1 9 9 #CE
+text 120 2 "A" #FF bg=#CE defaultx1
+fill_rect 130 1 9 9 #CE
+text 132 2 "A" #FF bg=#CE defaultx1
+fill_rect 142 1 9 9 #CE
+text 144 2 "A" #FF bg=#CE defaultx1
+fill_rect 154 1 9 9 #CE
+text 156 2 "A" #FF bg=#CE defaultx1
+fill_rect 166 1 9 9 #CE
+text 168 2 "A" #FF bg=#CE defaultx1
+fill_rect 178 1 9 9 #CE
+text 180 2 "A" #FF bg=#CE defaultx1
+fill_rect 190 1 9 9 #CE
+text 192 2 "A" #FF bg=#CE defaultx1
+fill_rect 202 1 9 9 #CE
+text 204 2 "A" #FF bg=#CE defaultx1
+fill_rect 214 1 9 9 #CE
+text 216 2 "A" #FF bg=#CE defaultx1
+fill_rect 226 1 9 9 #CE
+text 228 2 "A" #FF bg=#CE defaultx1
+fill_rect 238 1 9 9 #CE
+text 240 2 "A" #FF bg=#CE defaultx1
+fill_rect 250 1 9 9 #CE
+text 252 2 "A" #FF bg=#CE defaultx1
+fill_rect 262 1 9 9 #CE
+text 264 2 "A" #FF bg=#CE defaultx1
+fill_rect 274 1 9 9 #CE
+text 276 2 "A" #FF bg=#CE defaultx1
+fill_rect 286 1 9 9 #CE
+text 288 2 "A" #FF bg=#CE defaultx1
+fill_rect 298 1 9 9 #CE
+text 300 2 "A" #FF bg=#CE defaultx1
+fill_rect 310 1 9 9 #CE
+text 312 2 "A" #FF bg=#CE defaultx1
+fill_rect 322 1 9 9 #CE
+text 324 2 "A" #FF bg=#CE defaultx1
+fill_rect 334 1 9 9 #CE
+text 336 2 "A" #FF bg=#CE defaultx1
+fill_rect 346 1 9 9 #CE
+text 348 2 "A" #FF bg=#CE defaultx1
+fill_rect 358 1 9 9 #CE
+text 360 2 "A" #FF bg=#CE defaultx1
+fill_rect 370 1 9 9 #CE
+text 372 2 "A" #FF bg=#CE defaultx1
+fill_rect 382 1 9 9 #CE
+text 384 2 "A" #FF bg=#CE defaultx1
+fill_rect 394 1 9 9 #CE
+text 396 2 "A" #FF bg=#CE defaultx1
+fill_rect 406 1 9 9 #CE
+text 408 2 "A" #FF bg=#CE defaultx1
+fill_rect 418 1 9 9 #CE
+text 420 2 "A" #FF bg=#CE defaultx1
+fill_rect 430 1 9 9 #CE
+text 432 2 "A" #FF bg=#CE defaultx1
+fill_rect 536 0 84 4 #E9
+fill_rect 536 4 84 4 #C5
+fill_rect 536 8 84 4 #A1
+draw_wallclock 536 2 255 -1
+fill_rect 507 0 12 4 #E9
+fill_rect 507 4 12 4 #C5
+fill_rect 507 8 12 4 #A1
+fill_rect 508 7 2 3 #FF
+fill_rect 511 5 2 5 #FF
+fill_rect 514 3 2 7 #FF
+fill_rect 446 0 30 4 #E9
+fill_rect 446 4 30 4 #C5
+fill_rect 446 8 30 4 #A1
+draw_free_iram 446 2 255 -1
+fill_rect 494 0 10 4 #E9
+fill_rect 494 4 10 4 #C5
+fill_rect 494 8 10 4 #A1
+fill_rect 499 2 1 9 #6D
+draw_line 499 2 501 4 #6D
+draw_line 501 4 497 8 #6D
+draw_line 497 4 501 8 #6D
+draw_line 501 8 499 10 #6D
+draw_line 495 10 503 2 #E0
+fill_rect 480 1 10 10 #FF
+textm 481 2 "A" #C5 bg=#FF x1
+fill_rect 522 0 10 4 #E9
+fill_rect 522 4 10 4 #C5
+fill_rect 522 8 10 4 #A1
+fill_rect 523 4 3 4 #FF
+fill_rect 526 3 1 6 #FF
+fill_rect 527 2 1 8 #FF
+draw_line 529 4 529 7 #FF
+draw_line 531 3 531 8 #FF
+fill_rect 624 0 10 4 #E9
+fill_rect 624 4 10 4 #C5
+fill_rect 624 8 10 4 #A1
+draw_line 627 3 626 4 #FF
+draw_line 631 3 632 4 #FF
+draw_line 625 5 625 8 #FF
+draw_line 633 5 633 8 #FF
+draw_line 626 9 626 9 #FF
+draw_line 632 9 632 9 #FF
+draw_line 627 10 631 10 #FF
+draw_line 629 1 629 6 #FF
+draw_line 0 12 640 12 #60
+present

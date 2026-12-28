@@ -27,7 +27,8 @@ namespace :ti do
 
   desc "Generate the type database from sig/*.rbs into the copied gem (host, pre-docker)"
   task :gen do
-    picoruby_ti_gen_db(picoruby_ti_dir!, "#{PICORUBY_TI_GEM_DIR}/src/generated")
+    picoruby_ti_gen_db(picoruby_ti_dir!, "#{PICORUBY_TI_GEM_DIR}/src/generated",
+                       sig_dir: picoruby_ti_board_sig_dir!)
     puts "picoruby-ti database generated in #{PICORUBY_TI_GEM_DIR}/src/generated"
   end
 

@@ -240,6 +240,10 @@ set(FMRB_HOSTED_CORE_SRCS
   ${FMRB_ROOT}/components/fmrb_hal/platform/posix/fmrb_tmpfs_posix.c
   ${FMRB_ROOT}/components/fmrb_hal/platform/posix/fmrb_hal_uart_posix.c
   ${FMRB_ROOT}/components/fmrb_hal/platform/esp32/fmrb_hal_link_local.c
+  # C libraries added later (doc/native_lib)
+  ${FMRB_ROOT}/components/fmrb_nlib/fmrb_nlib_loader.c
+  ${FMRB_ROOT}/components/fmrb_nlib/nlib_image.c
+  ${FMRB_ROOT}/components/fmrb_nlib/platform/posix/nlib_exec_posix.c
 )
 
 # lua (the component's explicit list: the directory also holds the
@@ -304,7 +308,7 @@ list(APPEND FMRB_HOSTED_CORE_SRCS
 # where they matter, the FreeRTOS-dependent ones compile against our port)
 foreach(gem fmrb-app fmrb-kernel fmrb-const fmrb-log fmrb-io fmrb-filesystem
         fmrb-msgpack fmrb-bmp332 fmrb-fft fmrb-spinel-hello fmrb-raycast
-        fmrb-area512 fmrb-debug fmrb-editor-core fmrb-midi)
+        fmrb-area512 fmrb-native-lib fmrb-debug fmrb-editor-core fmrb-midi)
   file(GLOB GEM_PORT_SRCS ${MRBGEMS}/picoruby-${gem}/ports/esp32/*.c)
   list(APPEND FMRB_HOSTED_CORE_SRCS ${GEM_PORT_SRCS})
   # (also on their own: the checkpoint table maker compiles them again,
@@ -471,7 +475,10 @@ set(FMRB_HOSTED_CORE_INCLUDES
   ${FMRB_ROOT}/components/fmrb_transport
   ${FMRB_ROOT}/components/fmrb_gfx
   ${FMRB_ROOT}/components/fmrb_audio
+  ${FMRB_ROOT}/components/fmrb_camera/include
   ${FMRB_ROOT}/components/fmrb_kanji
+  ${FMRB_ROOT}/components/fmrb_nlib
+  ${FMRB_ROOT}/sdk/c
   ${FMRB_ROOT}/components/mem_allocator/include
   ${FMRB_ROOT}/components/mem_allocator
   ${FMRB_ROOT}/components/tar_lib/microtar/src

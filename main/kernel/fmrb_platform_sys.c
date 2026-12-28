@@ -9,6 +9,7 @@
  *     the first non-loopback IPv4 of the host; on the browser build always
  *     connected, with no address; elsewhere none;
  *   - battery: none;
+ *   - camera: the board's (FMRB_HAS_CAMERA, doc/camera); elsewhere none;
  *   - volume: none (the internal volume, doc/reference/audio_output.md);
  *   - power: the device's reset (esp_restart); on the Linux builds the
  *     process ends, which is what FmrbSystem.reboot did there.
@@ -18,6 +19,7 @@
 #include <stdlib.h>
 
 #include "fmrb_platform_sys.h"
+#include "fmrb_camera.h"
 #include "fmrb_log.h"
 
 #if defined(FMRB_HAS_WIFI)
@@ -140,6 +142,9 @@ static const fmrb_platform_sys_t s_default_sys = {
     .wifi_disconnect = wifi_request_disconnect,
     .wifi_forget = wifi_request_forget,
 #endif
+#if defined(FMRB_HAS_CAMERA)
+    .camera_in_use = fmrb_camera_in_use,
+#endif
     .power_actions = default_power_actions,
     .power = default_power,
 };
@@ -190,6 +195,12 @@ bool fmrb_platform_sys_battery(fmrb_sys_battery_t *out)
 {
     const fmrb_platform_sys_t *s = fmrb_platform_sys();
     return s->battery ? s->battery(out) : false;
+}
+
+bool fmrb_platform_sys_camera_in_use(void)
+{
+    const fmrb_platform_sys_t *s = fmrb_platform_sys();
+    return s->camera_in_use ? s->camera_in_use() : false;
 }
 
 bool fmrb_platform_sys_volume_get(int *step, bool *muted, int max_step)

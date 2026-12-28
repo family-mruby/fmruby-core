@@ -31,6 +31,7 @@ module TaskbarMixin
   # more is the margin. draw_taskbar and handle_taskbar_click both stop here,
   # so a click never lands on an icon that was not drawn. While a remote
   # shell session is open its mark takes rshell_pad more (the desktop's).
+  # The camera's mark takes camera_pad (menu_bar.rb) while an app has it.
   TASKBAR_RIGHT_RESERVE = 184
 
   def init_taskbar
@@ -39,14 +40,16 @@ module TaskbarMixin
     @taskbar_gen = -1
   end
 
-  # Returns true when the app list was rebuilt (callers use this to decide
+  # Returns true when the app list was rebuilt, or the camera's mark takes or
+  # gives back its place at the end of the taskbar (menu_bar.rb) (callers use this to decide
   # between a full foreground repaint and the cheap clock-only path).
   def update_taskbar_apps
     # Generation gate: FmrbApp.ps allocates a large Hash per process, and
     # for minutes at a time nothing spawns, exits or changes state. ps_gen
     # is a bare counter read; only a change pays for the real rebuild.
     gen = FmrbApp.ps_gen
-    return false if gen == @taskbar_gen
+    return camera_state_changed if gen == @taskbar_gen
+    camera_state_changed
     @taskbar_gen = gen
 
     procs = FmrbApp.ps
@@ -82,7 +85,7 @@ module TaskbarMixin
   def draw_taskbar
     return if @taskbar_apps.empty?
 
-    max_x = @window_width - TASKBAR_RIGHT_RESERVE - self.class::POWER_PAD - rshell_pad
+    max_x = @window_width - TASKBAR_RIGHT_RESERVE - self.class::POWER_PAD - rshell_pad - camera_pad
     x = TASKBAR_X_START
 
     @taskbar_apps.each do |app|
@@ -112,7 +115,7 @@ module TaskbarMixin
 
     # Must match draw_taskbar: clicks past the drawn icons would otherwise
     # focus an app whose icon was cut off by the status cells.
-    max_x = @window_width - TASKBAR_RIGHT_RESERVE - self.class::POWER_PAD - rshell_pad
+    max_x = @window_width - TASKBAR_RIGHT_RESERVE - self.class::POWER_PAD - rshell_pad - camera_pad
     x = TASKBAR_X_START
 
     @taskbar_apps.each do |app|

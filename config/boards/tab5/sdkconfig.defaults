@@ -184,3 +184,9 @@ CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_NONE=y
 CONFIG_MBEDTLS_CUSTOM_CERTIFICATE_BUNDLE=y
 CONFIG_MBEDTLS_CUSTOM_CERTIFICATE_BUNDLE_PATH="config/cacrt_fmrb.pem"
+
+# The camera (doc/camera): the SC202CS sensor's driver. Its 1280x720 RAW8 mode
+# is the driver's default; the camera component calls the driver itself, so
+# the detection table is off.
+CONFIG_CAMERA_SC202CS=y
+CONFIG_CAMERA_SC202CS_AUTO_DETECT_MIPI_INTERFACE_SENSOR=n

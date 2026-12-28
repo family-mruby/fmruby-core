@@ -169,6 +169,7 @@ int fmrb_spx_app_reboot(void);                   /**< does not return */
 int fmrb_spx_app_power_actions(void);            /**< FmrbSystem.power_actions as fmrb_sys_power_t bits */
 int fmrb_spx_app_power(int action);              /**< FmrbSystem.power: one bit; 1 done, 0 not offered/failed */
 int fmrb_spx_app_ble_start(void);                /**< manual BLE start; 1 on success */
+int fmrb_spx_app_camera_in_use(void);            /**< FmrbSystem.camera_in_use?: 1 while an app has the camera */
 int fmrb_spx_app_ble_state(void);                /**< FmrbSystem.ble_state (0 = off) */
 int fmrb_spx_app_ble_settings_window(int seconds); /**< open/close the BLE settings window; seconds left */
 int fmrb_spx_app_ble_settings_left(void);        /**< seconds left in the settings window (0 = closed) */

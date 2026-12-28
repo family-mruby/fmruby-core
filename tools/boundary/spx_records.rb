@@ -106,6 +106,8 @@ SPX_PASS = [
   { method: 'FmrbSystem.revoke_remote_access', ret: :nonzero },
   # Remote desktop video going out: 0 = none, 1 = MJPEG, 2 = H.264.
   { method: 'FmrbSystem.rd_stream_state' },
+  # Whether an app has the camera (the desktop's mark).
+  { method: 'FmrbSystem.camera_in_use?', call: 'fmrb_spx_app_camera_in_use', ret: :one },
   { method: 'FmrbSystem.reboot', ret: :nil },
   # The Wi-Fi page's text (doc/wifi_settings), "" where the network is not
   # chosen here; joining, leaving and forgetting, Bluetooth's power and a

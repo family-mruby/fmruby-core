@@ -75,6 +75,7 @@ module FmrbSpxApp
   ffi_func :fmrb_spx_file_length, [:int, :str, :int], :int
   ffi_func :fmrb_spx_file_chunk, [:int, :str, :int, :int], :binstr
   ffi_func :fmrb_spx_app_rd_stream_state, [], :int
+  ffi_func :fmrb_spx_app_camera_in_use, [], :int
   ffi_func :fmrb_spx_app_set_wallclock, [:int, :int, :int, :int, :int, :int], :binstr
 
   # --- class: cursor / power ---

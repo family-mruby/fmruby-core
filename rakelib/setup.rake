@@ -144,7 +144,7 @@ task :setup do
   setup_mirror "#{mrbgem_path}/picoruby-ti", ti_map, keep: ["src/generated"]
   # The type database is generated from OUR sig/*.rbs (the FMRB API), on the
   # host, into the copy only -- the docker build has no ruby for this.
-  picoruby_ti_gen_db(ti_dir, "#{PICORUBY_TI_GEM_DIR}/src/generated")
+  picoruby_ti_gen_db(ti_dir, "#{PICORUBY_TI_GEM_DIR}/src/generated", sig_dir: picoruby_ti_board_sig_dir!)
   # The other half of those comments becomes the editor's F1 help, under
   # flash/, so it is in place before the storage image is staged.
   picoruby_ti_gen_help
@@ -181,6 +181,11 @@ task :setup do
   # area512 (AREA512's widgets and dot images in C for the App Store's AREA512
   # layer: doc/area512_compat). ports/esp32 is compiled with the other ports.
   setup_mirror "#{mrbgem_path}/picoruby-fmrb-area512", "lib/gems/picoruby-fmrb-area512"
+  # native-lib (NativeLib: C libraries added later as gems, doc/native_lib)
+  setup_mirror "#{mrbgem_path}/picoruby-fmrb-native-lib", "lib/gems/picoruby-fmrb-native-lib"
+  # camera (Camera, the Tab5's camera, doc/camera): only that board's build
+  # takes it
+  setup_mirror "#{mrbgem_path}/picoruby-fmrb-camera", "lib/gems/picoruby-fmrb-camera"
   # core-ext (the core methods the editor's type list has and the app VM did
   # not: doc/ai_app_dev D2c)
   setup_mirror "#{mrbgem_path}/picoruby-fmrb-core-ext", "lib/gems/picoruby-fmrb-core-ext"

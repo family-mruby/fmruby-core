@@ -157,6 +157,15 @@ MRuby::CrossBuild.new("esp32p4") do |conf|
   # Retro has no IMU, so this is not in the esp32s3 build config.
   conf.gem core: "picoruby-bmi270"
 
+  # Camera (doc/camera): the class is in the firmware of a board that has one,
+  # the same boards as fmrb_hw_camera_driver() in components/fmrb_common/
+  # fmrb_hw_defines.cmake. FMRB_HAS_CAMERA here is for lazy_mrblib.c
+  # (picoruby-fmrb-app), which sets the gem up when an app names Camera.
+  if ENV['FMRB_HW_TARGET'] == 'TAB5'
+    conf.gem core: "picoruby-fmrb-camera"
+    conf.cc.defines << "FMRB_HAS_CAMERA"
+  end
+
   # Ruby networking client API (Modern/P4 only, see doc/reference/ruby_network_api_design.md).
   # picoruby-socket pulls picoruby-mbedtls; ESP-IDF port sources are compiled by
   # components/picoruby-esp32/CMakeLists.txt (PICORUBY_SRCS), lib/upstream/patch applies

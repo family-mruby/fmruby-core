@@ -179,7 +179,7 @@ module ShellGemMixin
       @gem_op = nil
       return
     end
-    why = FmrbGems.room_problem(plan, root)
+    why = FmrbGems.install_problem(plan, root)
     if why
       append_output("gem: not installed: #{why}")
       @gem_op = nil

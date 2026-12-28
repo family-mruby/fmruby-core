@@ -439,6 +439,7 @@ ESP-IDF (FreeRTOS esp_additions) entries below.
 The following are ESP-IDF managed components, downloaded at build time:
 
 - **espressif/usb_host_hid** (Apache License 2.0) - https://components.espressif.com/components/espressif/usb_host_hid
+- **espressif/esp_cam_sensor**, **espressif/esp_sccb_intf**, **espressif/cmake_utilities** (Apache License 2.0; the Tab5 firmware only, for its camera) - https://components.espressif.com/components/espressif/esp_cam_sensor
 - **m5stack/m5gfx** (MIT License) - https://github.com/m5stack/M5GFX
 - **m5stack/m5unified** (MIT License) - https://github.com/m5stack/M5Unified
 

@@ -2168,6 +2168,14 @@ static mrb_value mrb_fmrb_app_s_rd_stream_state(mrb_state *mrb, mrb_value klass)
 #endif
 }
 
+// FmrbSystem.camera_in_use? -> whether an app has the camera (false on a
+// machine without one). For the desktop's mark, polled at 1Hz.
+static mrb_value mrb_fmrb_app_s_camera_in_use_p(mrb_state *mrb, mrb_value klass)
+{
+    (void)mrb; (void)klass;
+    return mrb_bool_value(fmrb_platform_sys_camera_in_use());
+}
+
 // FmrbApp.wifi_info() -> Hash {connected:, ip:, ssid:, hostname:[, signal:]}
 // or nil, from the OS services (fmrb_platform_sys.h): the WiFi STA on the
 // boards that have one, the host network on the Linux builds, the OS's link
@@ -2540,6 +2548,7 @@ void mrb_picoruby_fmrb_app_init_impl(mrb_state *mrb)
     mrb_define_class_method(mrb, sys_module, "remote_access_paired", mrb_fmrb_app_s_remote_access_paired, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, sys_module, "revoke_remote_access", mrb_fmrb_app_s_revoke_remote_access, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, sys_module, "rd_stream_state", mrb_fmrb_app_s_rd_stream_state, MRB_ARGS_NONE());
+    mrb_define_class_method(mrb, sys_module, "camera_in_use?", mrb_fmrb_app_s_camera_in_use_p, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, app_class, "wifi_info", mrb_fmrb_app_s_wifi_info, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, app_class, "_clear_cache", mrb_fmrb_app_s_clear_cache, MRB_ARGS_REQ(1));
     mrb_define_class_method(mrb, app_class, "usb_devices", mrb_fmrb_app_s_usb_devices, MRB_ARGS_NONE());

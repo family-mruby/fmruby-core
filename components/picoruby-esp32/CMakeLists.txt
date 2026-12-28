@@ -1,4 +1,5 @@
 set(PICORUBY_DIR ${COMPONENT_DIR}/picoruby)
+include(${CMAKE_CURRENT_LIST_DIR}/../fmrb_common/fmrb_hw_defines.cmake)
 
 # Set platform-specific build configuration and dependencies
 if(IDF_TARGET STREQUAL "linux")
@@ -11,6 +12,7 @@ if(IDF_TARGET STREQUAL "linux")
         fmrb_hal
         fmrb_gfx
         fmrb_log
+        fmrb_nlib
     )
 
     if(ENABLE_ASAN)
@@ -52,9 +54,11 @@ else()
         # S3 build stops at const.c while the P4 one goes through.
         esp_app_format
         lwip
+        fmrb_camera
         fmrb_hal
         fmrb_gfx
         fmrb_log
+        fmrb_nlib
     )
 endif()
 
@@ -72,6 +76,7 @@ if(IDF_TARGET STREQUAL "linux")
     file(GLOB FMRB_SPINEL_HELLO_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-spinel-hello/ports/esp32/*.c")
     file(GLOB FMRB_RAYCAST_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-raycast/ports/esp32/*.c")
     file(GLOB FMRB_AREA512_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-area512/ports/esp32/*.c")
+    file(GLOB FMRB_NATIVE_LIB_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-native-lib/ports/esp32/*.c")
     file(GLOB FMRB_DEBUG_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-debug/ports/esp32/*.c")
     file(GLOB FMRB_EDITOR_CORE_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-editor-core/ports/esp32/*.c")
     file(GLOB FMRB_MIDI_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-midi/ports/esp32/*.c")
@@ -88,6 +93,7 @@ if(IDF_TARGET STREQUAL "linux")
         ${FMRB_SPINEL_HELLO_PORTS_SRCS}
         ${FMRB_RAYCAST_PORTS_SRCS}
         ${FMRB_AREA512_PORTS_SRCS}
+        ${FMRB_NATIVE_LIB_PORTS_SRCS}
         ${FMRB_DEBUG_PORTS_SRCS}
         ${FMRB_EDITOR_CORE_PORTS_SRCS}
         ${FMRB_MIDI_PORTS_SRCS}
@@ -118,6 +124,7 @@ else()
     file(GLOB FMRB_SPINEL_HELLO_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-spinel-hello/ports/esp32/*.c")
     file(GLOB FMRB_RAYCAST_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-raycast/ports/esp32/*.c")
     file(GLOB FMRB_AREA512_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-area512/ports/esp32/*.c")
+    file(GLOB FMRB_NATIVE_LIB_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-native-lib/ports/esp32/*.c")
     file(GLOB FMRB_DEBUG_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-debug/ports/esp32/*.c")
     file(GLOB FMRB_EDITOR_CORE_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-editor-core/ports/esp32/*.c")
     file(GLOB FMRB_MIDI_PORTS_SRCS "${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-midi/ports/esp32/*.c")
@@ -135,6 +142,7 @@ else()
         ${FMRB_SPINEL_HELLO_PORTS_SRCS}
         ${FMRB_RAYCAST_PORTS_SRCS}
         ${FMRB_AREA512_PORTS_SRCS}
+        ${FMRB_NATIVE_LIB_PORTS_SRCS}
         ${FMRB_DEBUG_PORTS_SRCS}
         ${FMRB_EDITOR_CORE_PORTS_SRCS}
         ${FMRB_MIDI_PORTS_SRCS}
@@ -171,6 +179,14 @@ else()
         ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-require/ports/esp32/platform.c
         ${CMAKE_CURRENT_SOURCE_DIR}/../../lib/upstream/hal-esp32-dir/dir_hal.c
     )
+
+    # Camera, on a board that has one (lib/upstream/family_mruby_esp32p4.rb
+    # has the gem then)
+    fmrb_hw_camera_driver(CAMERA_DRIVER)
+    if(CAMERA_DRIVER)
+        list(APPEND PICORUBY_SRCS
+            ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-camera/ports/esp32/camera.c)
+    endif()
 
     # mrb_ro_data_p for libmruby (MRB_USE_CUSTOM_RO_DATA_P, S3 and P4:
     # lib/upstream/family_mruby_esp32.rb, family_mruby_esp32p4.rb). It reads
@@ -351,7 +367,6 @@ endif()
 # FmrbHw::PIN_* to Ruby). The macros are PRIVATE per component, so the shared
 # helper must be called here too or the constants silently fall back to Retro
 # pins.
-include(${CMAKE_CURRENT_LIST_DIR}/../fmrb_common/fmrb_hw_defines.cmake)
 fmrb_add_hw_defines()
 
 

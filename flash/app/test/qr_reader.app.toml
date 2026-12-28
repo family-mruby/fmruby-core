@@ -1,0 +1,9 @@
+app_handle_name = "qr_reader"
+app_screen_name = "QR Reader"
+app_screen_name_ja = "QRコード読み取り"
+default_window_mode = "window"
+default_window_width = 300
+default_window_height = 200
+default_window_pos_x = 10
+default_window_pos_y = 20
+launcher_visible = true

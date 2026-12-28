@@ -326,7 +326,7 @@ endif()
 
 # Set up component dependencies based on target
 set(COMPONENT_REQUIRES fmrb_hal fmrb_log fmrb_msg fmrb_transport fmrb_toml fmrb_mem
-    fmrb_gfx fmrb_audio fmrb_kanji lua basic micropython
+    fmrb_gfx fmrb_audio fmrb_camera fmrb_kanji fmrb_nlib lua basic micropython
     picoruby-esp32 mem_allocator log tar_lib
     # Remote debugger wire protocol (all targets since Phase 3a).
     msgpack-esp32)
@@ -545,7 +545,7 @@ if(IDF_TARGET MATCHES "^esp32(p4|s3)$" AND "$ENV{FMRB_PICO_AOT}" MATCHES "^[12]$
     else()
         set(PAOT_CPU xtensa)
     endif()
-    set(PAOT_PORT esp32)
+    set(PAOT_PORT esp32)     # its source is in components/fmrb_nlib
     include(${PAOT_DIR}/paot_sources.cmake)
     set(PAOT_SMALL_SRCS ${PAOT_CONST_SRCS} ${PAOT_MAKE_SRCS})
     if(IDF_TARGET STREQUAL "esp32s3" AND FMRB_PICO_AOT EQUAL 2 AND EXISTS ${CMAKE_CURRENT_LIST_DIR}/../tmp/pico_aot/flash_unit.c)
@@ -556,12 +556,10 @@ if(IDF_TARGET MATCHES "^esp32(p4|s3)$" AND "$ENV{FMRB_PICO_AOT}" MATCHES "^[12]$
     list(APPEND COMPONENT_SRCS
         "app/fmrb_app_native.c"
         ${PAOT_BIND_SRCS}
-        ${PAOT_PORT_SRCS}
         ${PAOT_SMALL_SRCS})
     if(FMRB_PICO_AOT EQUAL 2)
         list(APPEND COMPONENT_SRCS ${PAOT_BLOB_SRCS})
     endif()
-    list(APPEND COMPONENT_REQUIRES esp_mm)
     message(STATUS "FMRB_PICO_AOT=${FMRB_PICO_AOT}: marked methods of apps become machine code")
 endif()
 

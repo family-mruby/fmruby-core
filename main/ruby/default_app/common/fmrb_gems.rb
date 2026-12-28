@@ -32,6 +32,10 @@
 # only when the gem goes to that root. Without a set for both, the gem goes
 # in with its .rb only. A .mrb of a list from before the sets (beside its
 # .rb, of no stated version) is never taken.
+#
+# A gem with a C library has one native/CPU.fnl for each CPU it was built
+# for (doc/native_lib). An install takes the one of this machine's CPU, and
+# a gem that has some but not that one is refused.
 module FmrbGems
   SD_TOP = "/mnt/sd"
   SD_ROOT = "/mnt/sd/lib/ruby/gems"
@@ -580,18 +584,50 @@ module FmrbGems
     "mrb/#{r}/"
   end
 
+  # The CPU whose machine code this machine runs ("esp32p4"), or nil where
+  # there is none (the browser)
+  def self.cpu
+    Object.const_defined?(:NativeLib) ? ::NativeLib.cpu : nil
+  end
+
+  # The CPU a file of a gem is the machine code of, or nil for any other file
+  def self.native_cpu(path)
+    return nil unless path.start_with?("native/") && path.end_with?(".fnl")
+    path[7, path.length - 11]
+  end
+
+  # Whether g has machine code, but none for this machine
+  def self.no_native?(g)
+    all = files_of(g)
+    mine = cpu
+    found = false
+    i = 0
+    while i < all.size
+      c = native_cpu(all[i]["path"])
+      i += 1
+      next unless c
+      return false if c == mine
+      found = true
+    end
+    found
+  end
+
   # The files of g to fetch for root ({"path", "size", "sha256"}, and "to"
   # where it goes in the gem when that is not its path): the .rb and the
-  # rest, and the set of .mrb of mrb_set into lib/
+  # rest, the machine code of this CPU only, and the set of .mrb of mrb_set
+  # into lib/
   def self.files_for(g, root)
     all = files_of(g)
     set = mrb_set(g, root)
+    mine = cpu
     out = []
     i = 0
     while i < all.size
       f = all[i]
       i += 1
       p = f["path"]
+      c = native_cpu(p)
+      next if c && c != mine
       if p.start_with?("mrb/")
         next unless set && p.start_with?(set) && p.length > set.length
         out << { "path" => p, "size" => f["size"], "sha256" => f["sha256"], "to" => p[set.length, p.length - set.length] }
@@ -651,10 +687,19 @@ module FmrbGems
     total
   end
 
-  # nil when the entries fit in root, else why not. The board's own storage
+  # nil when the entries can go in root, else why not: machine code of other
+  # CPUs only, or no room. The board's own storage
   # must keep KEEP_FREE and must say how much it has; a card that cannot
   # say is tried (a full card fails the write and the install is undone).
-  def self.room_problem(entries, root)
+  def self.install_problem(entries, root)
+    i = 0
+    while i < entries.size
+      if no_native?(entries[i])
+        n = entries[i]["name"]
+        return tr("#{n} has no machine code for this machine", "#{n} にはこの端末用の機械語がありません")
+      end
+      i += 1
+    end
     need = estimate(entries, root)
     free = ::FmrbApp.free_bytes(top_of(root))
     if root == ::FmrbGems::HOME_ROOT

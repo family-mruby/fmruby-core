@@ -3,6 +3,8 @@
 
 #include "fmrb_app_internal.h"
 #include "fmrb_app_native.h"
+#include "fmrb_nlib_loader.h"
+#include "fmrb_camera.h"
 #include "fmrb_compile_stack.h"
 
 static const char *TAG = "fmrb_app";
@@ -1001,6 +1003,11 @@ bool fmrb_app_kill(int32_t id) {
         // either outside every file operation or waiting for this lock, and
         // both are safe to delete. No bound: the operation always ends unless
         // the filesystem itself is dead, and deleting would not help then.
+        // A camera call the app is in ends first (it may be inside a driver or
+        // have a bus's mutex), and it starts no other. Before the locks below:
+        // such a call takes time, and none of them. Not a lock: it is this
+        // task alone that is held back.
+        fmrb_camera_hold(task);
         uint32_t file_wait_ms = 0;
         while (!fmrb_hal_file_lock(KILL_FILE_WAIT_LOG_MS)) {
             file_wait_ms += KILL_FILE_WAIT_LOG_MS;
@@ -1034,7 +1041,11 @@ bool fmrb_app_kill(int32_t id) {
         // Not a lock: a flag that the compile of machine code looks at
         fmrb_app_native_hold(ctx);
 #endif
+        // The table of loaded C libraries, for the few instructions a task
+        // has it; what the app had open goes back in destroy_vm.
+        fmrb_nlib_hold();
         fmrb_task_delete(task);
+        fmrb_nlib_release();
 #ifndef FMRB_NO_OTHER_LANGS
         fmrb_mp_unlock(mp_taken);
 #endif
@@ -1044,6 +1055,11 @@ bool fmrb_app_kill(int32_t id) {
         // under this (now freed) handle yet.
         const size_t closed = fmrb_hal_file_close_owned_locked(task);
         fmrb_hal_file_unlock();
+        // Its camera, with none of the locks held (the close waits for a bus).
+        // Before unhold: a new task may be given the deleted one's handle, and
+        // must not open the camera until this is over.
+        fmrb_camera_release_owner(task);
+        fmrb_camera_unhold();
         if (closed) {
             FMRB_LOGW(TAG, "[%s gen=%u] Closed %u file(s) left open; a file being "
                       "written keeps what was written before the kill",

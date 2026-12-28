@@ -3,6 +3,8 @@
 
 #include "fmrb_app_internal.h"
 #include "fmrb_app_native.h"
+#include "fmrb_nlib_loader.h"
+#include "fmrb_camera.h"
 
 static const char *TAG = "fmrb_app";
 
@@ -1053,6 +1055,10 @@ void destroy_vm(fmrb_app_task_context_t* ctx, bool forced) {
             FMRB_LOGW(TAG, "[%s] Unknown VM type: %d", ctx->app_name, ctx->vm_type);
             break;
     }
+    // The code of C libraries (NativeLib) the app had open. After the VM: what
+    // mrb_close frees has given its use back already, and this is the rest
+    // (all of them after a forced kill, whose task is deleted by now).
+    fmrb_nlib_app_ended(ctx->app_id);
     // The est handle points INTO this app's mempool and dies with the VM. It
     // was never cleared here, so after a slot was reused by a non-estalloc VM
     // (BASIC/Lua/MicroPython re-initialize the same pool region as TLSF), the
@@ -1365,6 +1371,11 @@ cleanup:
     // app's notes on its way out).
     fmrb_midi_serial_release_owner((void *)fmrb_task_get_current(), (uint8_t)ctx->app_id);
 #endif
+    // The camera, when the VM's end above has not closed it. Its close waits
+    // for a bus under g_ctx_lock: not before that lock, because a kill whose
+    // grace ends just then would delete this task on its way into the cleanup.
+    // Whoever has the bus takes no g_ctx_lock.
+    fmrb_camera_release_owner(fmrb_task_get_current());
 #ifndef CONFIG_IDF_TARGET_LINUX
     // Release HW resources (I2C, RMT, GPIO pins)
     hw_proxy_release_resources((hw_proxy_task_handle_t)fmrb_task_get_current());

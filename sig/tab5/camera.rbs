@@ -1,0 +1,156 @@
+# Tab5 のカメラ (Camera)。Tab5 のファームだけにある。
+# 実装は lib/gems/picoruby-fmrb-camera と components/fmrb_camera (共通)、components_tab5/fmrb_camera_tab5 (Tab5 のカメラ)。
+# 計画は doc/camera/plan.md。
+
+# Tab5 のカメラで写真を撮る <<en>> Take pictures with the Tab5's camera
+#
+# 開いて、`capture` で 1 枚ずつ受け取り、`close` で返す。絵は幅 x 高さ
+# バイトの文字列で、上の行から並ぶ。使えるアプリは一度に 1 つ。アプリが
+# 終われば、閉じ忘れても返る。
+#
+# カメラがあるのは Tab5 だけ。ほかの機種には `Camera` が無い。
+# ```ruby
+# cam = Camera.open(320, 180)
+# px = cam.capture(:rgb332)
+# @gfx.put_picture("cam", 320, 180, px)
+# @gfx.draw_picture("cam", 0, 0)
+# cam.save("/home/photo.bmp")
+# cam.close
+# ```
+# <<en>>
+# Open it, take pictures one at a time with `capture`, give it back with
+# `close`. A picture is a String of width x height bytes, top row first. One
+# app has the camera at a time. It goes back when the app ends, closed or
+# not.
+#
+# Only the Tab5 has a camera; no other machine has `Camera`.
+# ```ruby
+# cam = Camera.open(320, 180)
+# px = cam.capture(:rgb332)
+# @gfx.put_picture("cam", 320, 180, px)
+# @gfx.draw_picture("cam", 0, 0)
+# cam.save("/home/photo.bmp")
+# cam.close
+# ```
+class Camera
+  # カメラが使えない <<en>> The camera cannot be used
+  #
+  # 理由は `message` にある: ほかのアプリが使っている・閉じた後・まだ
+  # 1 枚も撮っていない・メモリが足りない・映像が来ない・movable のアプリ。
+  # ```ruby
+  # begin
+  #   cam = Camera.open
+  # rescue Camera::Error => e
+  #   puts e.message
+  # end
+  # ```
+  # <<en>>
+  # `message` has the reason: another app has it, it is closed, no picture
+  # has been taken yet, not enough memory, no picture comes, or a movable
+  # app.
+  # ```ruby
+  # begin
+  #   cam = Camera.open
+  # rescue Camera::Error => e
+  #   puts e.message
+  # end
+  # ```
+  class Error < StandardError
+  end
+
+  # カメラを開く (絵の大きさを決める) <<en>> Open the camera, for this size
+  #
+  # 16x16 から 1280x720 まで (省くと 320x180)。カメラの絵は 16:9 で、
+  # ちがう形なら真ん中を切り取る。明るさが落ち着くまで 1 秒ほど待つ。
+  # 使えなければ `Camera::Error`。
+  # ```ruby
+  # cam = Camera.open(240, 240)
+  # ```
+  # <<en>>
+  # 16x16 to 1280x720 (320x180 when left out). The camera sees 16:9; for
+  # another shape the middle is cut out. It waits about a second for the
+  # brightness to settle. `Camera::Error` when it cannot be used.
+  # ```ruby
+  # cam = Camera.open(240, 240)
+  # ```
+  def self.open: (?Integer width, ?Integer height) -> Camera
+
+  # 1 枚撮って、その絵を返す <<en>> Take a picture and return it
+  #
+  # 形は `:rgb332` (画面の色。`put_picture` にそのまま渡せる) か `:gray`
+  # (0 が黒、255 が白。QR コードなどの解析用)。どちらも 1 点 1 バイト。
+  # ```ruby
+  # gray = cam.capture(:gray)
+  # codes = Quirc.decode(gray, 320, 180)
+  # ```
+  # <<en>>
+  # The form is `:rgb332` (the screen's colors, ready for `put_picture`) or
+  # `:gray` (0 black, 255 white: to read a QR code, say). Both have one byte
+  # a pixel.
+  # ```ruby
+  # gray = cam.capture(:gray)
+  # codes = Quirc.decode(gray, 320, 180)
+  # ```
+  def capture: (?Symbol form) -> String
+
+  # 今の 1 枚を別の形で返す <<en>> The current picture in another form
+  #
+  # 新しくは撮らない。同じ 1 枚を表示と解析の両方に使うとき用。
+  # ```ruby
+  # gray = cam.capture(:gray)
+  # px = cam.pixels(:rgb332)
+  # ```
+  # <<en>>
+  # Takes no new picture: for showing and analyzing the same one.
+  # ```ruby
+  # gray = cam.capture(:gray)
+  # px = cam.pixels(:rgb332)
+  # ```
+  def pixels: (?Symbol form) -> String
+
+  # 今の 1 枚を BMP に保存する <<en>> Save the current picture as a BMP file
+  #
+  # 24 ビットの BMP。320x180 で約 170 KB。先に `capture` が要る。
+  # ```ruby
+  # cam.capture
+  # cam.save("/home/photo.bmp")
+  # ```
+  # <<en>>
+  # A 24-bit BMP, about 170 KB at 320x180. `capture` first.
+  # ```ruby
+  # cam.capture
+  # cam.save("/home/photo.bmp")
+  # ```
+  def save: (String path) -> String
+
+  # 絵の幅 <<en>> The width of a picture
+  # ```ruby
+  # cam.width  # => 320
+  # ```
+  def width: () -> Integer
+
+  # 絵の高さ <<en>> The height of a picture
+  # ```ruby
+  # cam.height  # => 180
+  # ```
+  def height: () -> Integer
+
+  # カメラを返す <<en>> Give the camera back
+  #
+  # カメラを止め、使っていたメモリ (約 6 MB) を返す。2 回呼んでもよい。
+  # ```ruby
+  # cam.close
+  # ```
+  # <<en>>
+  # Stops it and frees its memory (about 6 MB). Calling it twice is fine.
+  # ```ruby
+  # cam.close
+  # ```
+  def close: () -> nil
+
+  # 閉じたか <<en>> Whether it is closed
+  # ```ruby
+  # cam.close unless cam.closed?
+  # ```
+  def closed?: () -> bool
+end

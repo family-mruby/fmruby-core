@@ -1,0 +1,9 @@
+app_handle_name = "camera"
+app_screen_name = "Camera"
+app_screen_name_ja = "カメラ"
+default_window_mode = "window"
+default_window_width = 326
+default_window_height = 216
+default_window_pos_x = 10
+default_window_pos_y = 18
+launcher_visible = true
