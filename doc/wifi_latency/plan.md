@@ -1,6 +1,6 @@
 # P4 の端末の WiFi の受け取りが遅い件
 
-> 状態: 進行中 | 更新: 2026-12-29 | P4 の端末への ping が中央値 60 ms 前後になる。WiFi の省電力と、C6 で動く Bluetooth の 2 つが原因と CoreP4X の測定で分かった。両方を止めると 2 ms 台。省電力の入・切を設定に足した (P4-Nano・CoreP4X は既定で切)。P4-Nano 1 台の C6 を 2.12.1 に更新し、Bluetooth なしで中央値 3 ms になった (2026-12-29)。Bluetooth の入・切の設定と、ほかの端末の更新は未定
+> 状態: 進行中 | 更新: 2026-12-29 | P4 の端末への ping が中央値 60 ms 前後になる。WiFi の省電力と、C6 で動く Bluetooth の 2 つが原因と CoreP4X の測定で分かった。両方を止めると 2 ms 台。省電力の入・切を設定に足した (P4-Nano・CoreP4X は既定で切)。P4-Nano 1 台の C6 を 2.12.1 に更新し、Bluetooth なしで中央値 3 ms になった (2026-12-29)。esp-hosted 2.x の端末では Bluetooth を設定から再起動なしで入・切できる。出荷時の既定と、ほかの端末の更新は未定
 
 ## 目的
 
@@ -70,7 +70,8 @@ CoreP4X は Bluetooth を本体が頼んだときだけ動かす (`ble_auto_star
 - CoreP4X は C6 が 2.12.1 なので、C6 を書き換えずに直せる (省電力を切り、Bluetooth を使うときだけ動かす)。
 - P4-Nano は、C6 を 2.12.1 に更新して試した (2026-12-29、[report/c6_trial.md](report/c6_trial.md))。500 ms 間隔の中央値は
   Bluetooth なしで 3.1 ms、ありで 21.1 ms。C6 と P4 の esp-hosted の線が違うと無線が使えないので、両方を同時に更新する必要がある。Tab5 は未定。
-- Bluetooth を設定で入・切できるようにする (2026-12-29 ユーザ)。既定をどうするかは、試した後に決める。
+- Bluetooth を設定で入・切できるようにした (2026-12-29、[report/ble_switch.md](report/ble_switch.md))。esp-hosted 2.x の端末だけ、再起動なしで効く。
+  切った後の 500 ms 間隔の中央値は 3.1 ms。BLE の相手がつながったままの切は確認していない。
 
 ## 踏んだ罠
 
@@ -84,6 +85,7 @@ CoreP4X は Bluetooth を本体が頼んだときだけ動かす (`ble_auto_star
 
 ## 未確定事項
 
+- Bluetooth の出荷時の既定 (`ble_auto_start`) と、「BLE設定受付」が終わった後に自動で止めるか (ユーザ)。
 - P4-Nano の試しがうまくいった後、Tab5 と利用者の端末をどう更新するか (ユーザ)。
 
 ## 参考
