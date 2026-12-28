@@ -1,0 +1,221 @@
+# How long a frame of arm_pilot's 3D picture takes (../p4.md): p3_probe's
+# measurement for the picture of round tubes. No arm and no network: a fixed
+# motion of 100 frames, as lines and as faces, in a window of arm_pilot's size
+# and in the full screen, drawn by arm_pilot's own files, which push.rb puts
+# beside this one:
+#
+#   arm4_m  the faces by one fill_mesh a part, the farthest part first
+#           (Camera3D#depth of the middle of each part)
+#   arm4_n  the faces by one fill_meshes, as arm_pilot does it
+#
+# Then the same drawn in pieces beside a jog every 20 ms, as arm_pilot does
+# while the hand is steered: how far apart the jogs come (nothing is sent).
+#
+# Results: /tmp/<name>.txt. The app stays open until it is ended (its memory
+# can be read then).
+T0 = Machine.uptime_us
+DIR = FmrbApp.app_dir
+KIND = DIR[-1, 1]
+require "#{DIR}/solids"
+T1 = Machine.uptime_us
+require "#{DIR}/shapes"
+require "#{DIR}/picture"
+T2 = Machine.uptime_us
+
+class ProbePicture < ArmPicture
+  attr_reader :calc, :drawn
+
+  # The clock round what comes before the first drawing command.
+  def start(fill, marks, live)
+    @t = Machine.uptime_us
+    super
+  end
+
+  def backdrop
+    @calc = Machine.uptime_us - @t
+    super
+  end
+
+  def faces
+    if KIND == "m"
+      far = @parts.sort_by { |p| middle(p) }
+      @drawn = 0
+      far.each { |m, x, y, z, yaw, pitch, roll| @drawn += @gfx.fill_mesh(m, @cam, x, y, z, yaw: yaw, pitch: pitch, roll: roll, light: @light) }
+    else
+      @drawn = @gfx.fill_meshes(@parts, @cam, light: @light)
+    end
+  end
+
+  # The links of the arm go from their frame to the next one's.
+  def middle(part)
+    i = @parts.index(part)
+    n = i > 0 && i < 7 ? @parts[i + 1] : part
+    -@cam.depth((part[1] + n[1]) / 2, (part[2] + n[2]) / 2, (part[3] + n[3]) / 2)
+  end
+end
+
+class Arm4Probe < FmrbApp
+  FRAMES = 102
+  SKIP = 2 # the first ones after a change of size
+  KEYS = [[17.97, -15.19, -82.25, 7.44, 0.0, 17.97], [60.0, -40.0, -60.0, 10.0, 0.0, 60.0],
+          [-50.0, -70.0, -20.0, 0.0, 10.0, -50.0], [-10.0, 10.0, -110.0, 10.0, 0.0, 0.0], [17.97, -15.19, -82.25, 7.44, 0.0, 17.97]]
+  THINGS = [{ "shape" => "box", "size" => [0.025, 0.025, 0.025], "pos" => [0.2, 0.0, 0.0125], "quat" => [1.0, 0.0, 0.0, 0.0] },
+            { "shape" => "cylinder", "size" => [0.06, 0.06, 0.09], "pos" => [0.1, 0.2, 0.045], "quat" => [1.0, 0.0, 0.0, 0.0] }]
+  MARKS = { "A" => [0.2, 0.1, 0.08], "B" => [0.15, -0.15, 0.1] }
+
+  def on_create
+    @out = ["#{KIND}: solids.rb #{T1 - T0} us, shapes.rb and picture.rb #{T2 - T1} us"]
+    t = Machine.uptime_us
+    @picture = ProbePicture.new(@gfx)
+    @out << "ArmPicture.new #{Machine.uptime_us - t} us"
+    @stage = 0
+    begin_stage
+  end
+
+  def begin_stage
+    @frame = 0
+    @pose = []
+    @paint = []
+    @issue = []
+    @all = []
+    @period = []
+    @last = nil
+    clear_user_area
+    if @user_area_width > 300
+      @picture.place(3, 27, 393, 289)
+    else
+      @picture.place(3, 15, 97, 100)
+    end
+    @picture.things = THINGS
+  end
+
+  def on_resize(w, h)
+    return unless @stage == 2 || @stage == 8
+    begin_stage
+    begin_steer
+    @ready = true
+  end
+
+  def angles(i)
+    k = i * (KEYS.size - 1) / FRAMES.to_f
+    a = KEYS[k.to_i]
+    b = KEYS[k.to_i + 1]
+    k -= k.to_i
+    v = []
+    j = 0
+    while j < 6
+      v << a[j] + (b[j] - a[j]) * k
+      j += 1
+    end
+    v
+  end
+
+  def on_update
+    return 500 if @stage == 10
+    return 50 if (@stage == 2 || @stage == 8) && !@ready
+    return steer if @stage > 5
+    t0 = Machine.uptime_us
+    fill = @stage % 2 == 1
+    a = angles(@frame)
+    t1 = Machine.uptime_us
+    @picture.pose(a, @frame % 100)
+    t2 = Machine.uptime_us
+    @picture.draw(fill, MARKS, true)
+    @gfx.present
+    t3 = Machine.uptime_us
+    if @frame >= SKIP
+      @pose << t2 - t1
+      @paint << @picture.calc
+      @issue << t3 - t2 - @picture.calc
+      @all << t3 - t1
+      @period << t0 - @last
+    end
+    @last = t0
+    @frame += 1
+    end_stage(fill) if @frame == FRAMES
+    1
+  end
+
+  # ArmPilotApp#on_update with STEER_MS, PIECE_MS and FRAME_MS, 5 s.
+  def steer
+    now = Machine.board_millis
+    t = Machine.uptime_us
+    @period << t - @last if @last
+    @last = t
+    if @half
+      @half = !@picture.step(now + 10)
+      shown unless @half
+    elsif now >= @frame_at
+      @frame_at = now + 40
+      @picture.pose(angles(@frame % FRAMES), 50.0)
+      @picture.start(@stage % 2 == 1, MARKS, true)
+      @half = true
+    end
+    end_steer if now >= @until
+    left = 20 - (Machine.board_millis - now)
+    left < 1 ? 1 : left
+  end
+
+  def shown
+    @gfx.present
+    @frame += 1
+  end
+
+  def begin_steer
+    @period = []
+    @last = nil
+    @half = false
+    @frame = 0
+    @frame_at = 0
+    @until = Machine.board_millis + 5000
+  end
+
+  def end_steer
+    name = "#{@stage < 8 ? 'full' : 'window'} #{@stage % 2 == 1 ? 'faces' : 'lines'}"
+    tell(name, "from jog to jog", @period)
+    @out << format("%s: %.1f pictures a second beside the jogs", name, @frame / 5.0)
+    @stage += 1
+    if @stage == 8
+      @ready = false
+      toggle_fullscreen
+    elsif @stage == 10
+      finish
+    end
+    begin_steer
+  end
+
+  def finish
+    File.open("/tmp/arm4_#{KIND}.txt", "w") { |f| f.write(@out.join("\n") + "\n") }
+    Log.info("arm4: done")
+  end
+
+  def end_stage(fill)
+    name = "#{@stage < 2 ? 'window' : 'full'} #{fill ? 'faces' : 'lines'}"
+    calc = []
+    i = 0
+    while i < @pose.size
+      calc << @pose[i] + @paint[i]
+      i += 1
+    end
+    [["calc", calc], ["draw", @issue], ["frame", @all], ["period", @period]].each { |n, v| tell(name, n, v) }
+    @out << "#{name}: #{@picture.drawn} triangles in the last frame" if fill
+    @stage += 1
+    if @stage == 2
+      toggle_fullscreen
+    elsif @stage == 4
+      @stage = 6
+      begin_steer
+    else
+      begin_stage
+    end
+  end
+
+  # mean, median, worst; ms
+  def tell(name, what, v)
+    sum = 0
+    v.each { |x| sum += x }
+    s = v.sort
+    @out << format("%s %s: %.2f %.2f %.2f  over 50 ms: %d", name, what, sum / 1000.0 / v.size, s[s.size / 2] / 1000.0, s[-1] / 1000.0,
+                   v.select { |x| x > 50_000 }.size)
+  end
+end
