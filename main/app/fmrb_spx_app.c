@@ -1127,6 +1127,16 @@ int fmrb_spx_app_wifi_forget(const char *ssid, int len)
     return fmrb_platform_sys_wifi_forget(s) == FMRB_OK ? 1 : 0;
 }
 
+int fmrb_spx_app_wifi_power_save(void)
+{
+    return fmrb_kernel_get_config()->wifi_power_save ? 1 : 0;
+}
+
+int fmrb_spx_app_set_wifi_power_save(int on)
+{
+    return fmrb_kernel_set_wifi_power_save(on != 0) == FMRB_OK ? 1 : 0;
+}
+
 int fmrb_spx_app_bt_power(int on)
 {
     return fmrb_platform_sys_bt_power(on != 0) == FMRB_OK ? 1 : 0;

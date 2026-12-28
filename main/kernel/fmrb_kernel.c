@@ -62,6 +62,12 @@ static fmrb_system_config_t g_system_config = {
     .partial_present = true,
     .ble_auto_start = true,
     .wifi_auto_start = false,
+#if defined(FMRB_HW_NARYAV4) || defined(FMRB_HW_COREP4X)
+    /* Boards that run on a cable: answer at once (doc/wifi_latency). */
+    .wifi_power_save = false,
+#else
+    .wifi_power_save = true,
+#endif
     .mouse_scale_x = 1.0,
     .mouse_scale_y = 1.0,
     /* One notch of the wheel moves three rows, the usual desktop default.
@@ -565,6 +571,11 @@ static bool read_system_config(void)
     // credentials in /etc/wifi.toml. On retro (S3) WiFi and BLE are mutually
     // exclusive; boot resolves a both-on misconfiguration in favor of BLE.
     g_system_config.wifi_auto_start = fmrb_toml_get_bool(conf, "wifi_auto_start", g_system_config.wifi_auto_start);
+
+    // WiFi power save (doc/wifi_latency): on, the radio sleeps between the
+    // access point's beacons and what is sent to the board waits up to about
+    // 100 ms. Changed live by Config.
+    g_system_config.wifi_power_save = fmrb_toml_get_bool(conf, "wifi_power_save", g_system_config.wifi_power_save);
 
     // Single-app boot (doc/headless_s3/plan.md): boot_mode = "app" runs
     // startup_app alone instead of the desktop, and starts it again up to
@@ -1368,6 +1379,12 @@ int fmrb_kernel_setup_reason(void)
 const fmrb_system_config_t* fmrb_kernel_get_config(void)
 {
     return &g_system_config;
+}
+
+fmrb_err_t fmrb_kernel_set_wifi_power_save(bool on)
+{
+    g_system_config.wifi_power_save = on;
+    return fmrb_platform_sys_wifi_power_save();
 }
 
 bool fmrb_kernel_modern_resolution(uint16_t width, uint16_t height)

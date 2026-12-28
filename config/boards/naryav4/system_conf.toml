@@ -31,6 +31,10 @@ partial_present = true # draw only what changed on the screen; false = the whole
 # Either way the change needs a reboot.
 ble_auto_start = true
 wifi_auto_start = true  # P4: C6 runs BLE + WiFi together; needs ssid/password in wifi.toml
+# WiFi power save: true sleeps between the access point's beacons (what is sent
+# to the board waits up to about 100 ms), false answers sooner for more power.
+# Config > System changes it without a restart (doc/wifi_latency).
+wifi_power_save = false
 mouse_scale_x = 0.5
 mouse_scale_y = 0.5
 # Rows one notch of the mouse wheel scrolls (1-20).

@@ -402,6 +402,28 @@ module FmrbSystem
   # ```
   def self.wifi_forget: (String ssid) -> bool
 
+  # Wi-Fi の省電力が入か <<en>> Whether Wi-Fi power save is on
+  #
+  # ```ruby
+  # FmrbSystem.wifi_power_save?
+  # ```
+  def self.wifi_power_save?: () -> bool
+
+  # Wi-Fi の省電力の入・切 <<en>> Turn Wi-Fi power save on or off
+  #
+  # 切ると端末への通信がすぐ届き、電力は増える。設定ファイルには
+  # 書かない (再起動で元に戻る)。
+  # ```ruby
+  # FmrbSystem.set_wifi_power_save(false)
+  # ```
+  # <<en>>
+  # Off: what is sent to the board arrives at once, for more power.
+  # Not written to the settings file (a restart brings the old one back).
+  # ```ruby
+  # FmrbSystem.set_wifi_power_save(false)
+  # ```
+  def self.set_wifi_power_save: (bool on) -> bool
+
   # Bluetooth の機器の一覧 <<en>> The Bluetooth devices
   #
   # PC だけ。ほかは "" 。

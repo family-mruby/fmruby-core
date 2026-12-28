@@ -9,7 +9,7 @@
 #                display_margin_x/y
 #   Input        keyboard_layout, mouse_scale_x/y
 #   Sound & Time audio_volume, timezone
-#   System       language, uart_stats, ble/wifi_auto_start, the store's
+#   System       language, uart_stats, ble/wifi_auto_start, wifi_power_save, the store's
 #                "show apps in development" (kept in /home, not in the file)
 # and, on System in a release build with WiFi up, one that is not in the
 # file: the remote control (doc/remote_guard G2). Its arrows step OFF -> ON
@@ -89,7 +89,7 @@ module ConfigDialogMixin
   # nothing the slider does can reach them. The radios do not exist -- the web
   # config file says so in a comment, while Save was writing both keys back.
   CFG_WEB_HIDDEN = ["mouse_scale_x", "mouse_scale_y",
-                    "ble_auto_start", "wifi_auto_start"]
+                    "ble_auto_start", "wifi_auto_start", "wifi_power_save"]
 
   # Retro has one radio. The S3 runs WiFi or BLE, never both: software
   # coexistence is off in sdkconfig because it makes NimBLE lose sync about
@@ -169,6 +169,8 @@ module ConfigDialogMixin
     { key: :uart_stats,       field: "uart_stats",       type: :bool,  page: CFG_PAGE_SYSTEM },
     { key: :ble_auto_start,   field: "ble_auto_start",   type: :bool,  page: CFG_PAGE_SYSTEM },
     { key: :wifi_auto_start,  field: "wifi_auto_start",  type: :bool,  page: CFG_PAGE_SYSTEM },
+    # Applied by Save without a restart (cfg_write; doc/wifi_latency).
+    { key: :wifi_power_save,  field: "wifi_power_save",  type: :bool,  page: CFG_PAGE_SYSTEM },
     # The store's, not the kernel's: kept in cfg_store_dev_path (cfg_load,
     # cfg_write), which the store reads when it opens.
     { key: :appstore_show_dev, field: "appstore_show_dev", type: :bool, page: CFG_PAGE_SYSTEM },
@@ -195,14 +197,14 @@ module ConfigDialogMixin
     "/home/appstore_show_dev.txt"
   end
 
-  # Rows a page has room for. The fullest page has six (System with the
+  # Rows a page has room for. The fullest page has seven (System with the
   # remote control and the store's row); a page that would outgrow this
   # wants a new tab rather than a taller dialog.
-  CFG_PAGE_ROWS = 6
+  CFG_PAGE_ROWS = 7
 
   # The same height on every page, so the dialog does not jump when the tabs
   # are switched. The 2 is the gap under the tabs, the 4 the gap between the
-  # last row and the footer's separator line. 140 lines: on a 240-line screen
+  # last row and the footer's separator line. 154 lines: on a 240-line screen
   # it sits below the 13-line menu bar with room to spare.
   CFG_H = CFG_TITLE_H + CFG_TAB_H + 2 + CFG_PAGE_ROWS * CFG_ROW_H + 4 + CFG_FOOTER_H
 
@@ -623,6 +625,11 @@ module ConfigDialogMixin
       return
     end
     return if @cfg_values.key?(s[:field])
+    # A file without the line follows the board's own default.
+    if s[:field] == "wifi_power_save"
+      @cfg_values["wifi_power_save"] = FmrbSystem.wifi_power_save?
+      return
+    end
     case s[:type]
     when :enum  then @cfg_values[s[:field]] = cfg_options_for(s)[0]
     when :bool  then @cfg_values[s[:field]] = false
@@ -967,6 +974,8 @@ module ConfigDialogMixin
       # The file now holds the live mute and volume: no other save is due,
       # and this volume is the one closing the dialog keeps.
       FmrbSystem.audio_conf_saved
+      ps = @cfg_values["wifi_power_save"] ? true : false
+      FmrbSystem.set_wifi_power_save(ps) if ps != FmrbSystem.wifi_power_save?
       @cfg_volume_saved = FmrbApp.audio_volume
       @cfg_status = FmrbI18n.t(forgot ? :remote_revoked : :save_done)
       @cfg_status_until = 4

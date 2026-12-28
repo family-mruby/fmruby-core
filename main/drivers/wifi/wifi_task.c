@@ -55,6 +55,7 @@
 #include "esp_wifi.h"
 #include "esp_netif.h"
 #include "esp_event.h"
+#include "fmrb_kernel.h"   /* wifi_power_save */
 #ifdef CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED
 #include "esp_hosted.h"
 #else
@@ -107,9 +108,11 @@ static const char *TAG = "wifi";
 #define N_USER_FORGET  (1u << 8)   /* s_forget_ssid */
 #define N_USER_MERGE   (1u << 9)   /* s_merge_in: the BLE console's networks */
 #define N_ALL          (N_START | N_SCAN_DONE | N_GOT_IP | N_DISC | N_USER_SCAN | \
-                        N_USER_CONNECT | N_USER_OFF | N_USER_FORGET | N_USER_MERGE)
+                        N_USER_CONNECT | N_USER_OFF | N_USER_FORGET | N_USER_MERGE | \
+                        N_USER_PS)
 // Not in N_ALL: wifi_save_networks waits for it, the manager never does.
 #define N_MERGE_DONE   (1u << 10)
+#define N_USER_PS      (1u << 11)  /* wifi_power_save changed */
 #define WIFI_MERGE_WAIT_MS 10000
 
 typedef enum {
@@ -743,6 +746,23 @@ static void attempt_failed(int reason)
     try_next();
 }
 
+// Power save as system_conf has it (doc/wifi_latency). Applied with the
+// station connected, from this task only: on esp-hosted a call beside the
+// bring-up's own took another call's answer and the board never joined.
+static void apply_power_save(void)
+{
+    static int8_t s_applied = 1;   /* the driver starts with it on */
+    int8_t want = fmrb_kernel_get_config()->wifi_power_save ? 1 : 0;
+    if (want == s_applied || !s_connected) return;
+    esp_err_t err = esp_wifi_set_ps(want ? WIFI_PS_MIN_MODEM : WIFI_PS_NONE);
+    if (err != ESP_OK) {
+        FMRB_LOGW(TAG, "power save %s failed: %d", want ? "on" : "off", err);
+        return;
+    }
+    s_applied = want;
+    FMRB_LOGI(TAG, "power save %s", want ? "on" : "off");
+}
+
 static void on_got_ip(void)
 {
     char ssid[WIFI_CONF_SSID_MAX + 1];
@@ -897,6 +917,7 @@ static void wifi_mgr_task(void *arg)
         if (bits & N_GOT_IP) on_got_ip();
         if (bits & N_DISC) on_disconnected();
         if (bits & N_SCAN_DONE) on_scan_done(true);
+        if (bits & (N_GOT_IP | N_USER_PS)) apply_power_save();
         if (bits & N_USER_OFF) on_user_off();
         if (bits & N_USER_FORGET) on_user_forget();
         if (bits & N_USER_MERGE) on_user_merge();
@@ -1279,6 +1300,13 @@ fmrb_err_t wifi_request_forget(const char *ssid)
     strlcpy(s_forget_ssid, ssid, sizeof(s_forget_ssid));
     unlock();
     mgr_notify(N_USER_FORGET);
+    return FMRB_OK;
+}
+
+fmrb_err_t wifi_request_power_save(void)
+{
+    if (!s_started) return FMRB_ERR_NOT_SUPPORTED;
+    mgr_notify(N_USER_PS);
     return FMRB_OK;
 }
 

@@ -1725,6 +1725,9 @@ static mrb_value mrb_fmrb_app_s_linux_open(mrb_state *mrb, mrb_value klass)
 // FmrbSystem.wifi_forget(ssid) -> bool (queued). Drops a saved network from the
 //   device's wifi.toml (doc/wifi_settings); false on the PC, whose networks
 //   NetworkManager keeps.
+// FmrbSystem.wifi_power_save? -> bool, system_conf's wifi_power_save as it is
+//   now. FmrbSystem.set_wifi_power_save(on) -> bool: changes it at once and
+//   does not save it (doc/wifi_latency); false where no station runs.
 // FmrbSystem.bt_devices -> String. "bt\t<status>\t<powered>\t<busy>\t<code>\t<arg>"
 //   then "dev\t<address>\t<name>\t<connected>\t<icon>" per known device.
 // FmrbSystem.bt_power(on) -> bool. FmrbSystem.bt_connect(address, on) -> bool.
@@ -1804,6 +1807,20 @@ static mrb_value mrb_fmrb_app_s_wifi_forget(mrb_state *mrb, mrb_value klass)
     const char *ssid;
     mrb_get_args(mrb, "z", &ssid);
     return mrb_bool_value(fmrb_platform_sys_wifi_forget(ssid) == FMRB_OK);
+}
+
+static mrb_value mrb_fmrb_app_s_wifi_power_save_p(mrb_state *mrb, mrb_value klass)
+{
+    (void)mrb; (void)klass;
+    return mrb_bool_value(fmrb_kernel_get_config()->wifi_power_save);
+}
+
+static mrb_value mrb_fmrb_app_s_set_wifi_power_save(mrb_state *mrb, mrb_value klass)
+{
+    (void)klass;
+    mrb_bool on;
+    mrb_get_args(mrb, "b", &on);
+    return mrb_bool_value(fmrb_kernel_set_wifi_power_save(on) == FMRB_OK);
 }
 
 static mrb_value mrb_fmrb_app_s_bt_devices(mrb_state *mrb, mrb_value klass)
@@ -2516,6 +2533,8 @@ void mrb_picoruby_fmrb_app_init_impl(mrb_state *mrb)
     mrb_define_class_method(mrb, sys_module, "wifi_connect", mrb_fmrb_app_s_wifi_connect, MRB_ARGS_ARG(1, 1));
     mrb_define_class_method(mrb, sys_module, "wifi_disconnect", mrb_fmrb_app_s_wifi_disconnect, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, sys_module, "wifi_forget", mrb_fmrb_app_s_wifi_forget, MRB_ARGS_REQ(1));
+    mrb_define_class_method(mrb, sys_module, "wifi_power_save?", mrb_fmrb_app_s_wifi_power_save_p, MRB_ARGS_NONE());
+    mrb_define_class_method(mrb, sys_module, "set_wifi_power_save", mrb_fmrb_app_s_set_wifi_power_save, MRB_ARGS_REQ(1));
     mrb_define_class_method(mrb, sys_module, "bt_devices", mrb_fmrb_app_s_bt_devices, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, sys_module, "bt_power", mrb_fmrb_app_s_bt_power, MRB_ARGS_REQ(1));
     mrb_define_class_method(mrb, sys_module, "bt_connect", mrb_fmrb_app_s_bt_connect, MRB_ARGS_REQ(2));

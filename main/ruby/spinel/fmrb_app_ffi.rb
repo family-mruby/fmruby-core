@@ -114,6 +114,8 @@ module FmrbSpxApp
   ffi_func :fmrb_spx_app_wifi_connect, [:str, :int, :str, :int], :int
   ffi_func :fmrb_spx_app_wifi_disconnect, [], :int
   ffi_func :fmrb_spx_app_wifi_forget, [:str, :int], :int
+  ffi_func :fmrb_spx_app_wifi_power_save, [], :int
+  ffi_func :fmrb_spx_app_set_wifi_power_save, [:int], :int
   ffi_func :fmrb_spx_app_bt_power, [:int], :int
   ffi_func :fmrb_spx_app_bt_connect, [:str, :int, :int], :int
 

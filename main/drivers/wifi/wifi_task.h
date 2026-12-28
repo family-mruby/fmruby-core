@@ -92,6 +92,9 @@ fmrb_err_t wifi_request_disconnect(void);
 /** @brief Queue forgetting a saved network (removed from /home/wifi.toml). */
 fmrb_err_t wifi_request_forget(const char *ssid);
 
+/** @brief Queue applying the kernel config's wifi_power_save. */
+fmrb_err_t wifi_request_power_save(void);
+
 /**
  * @brief Save the networks in a wifi.toml text in /home/wifi.toml, beside
  *        the ones saved there (wifi_conf_merge: the first sent is the newest,

@@ -141,6 +141,7 @@ static const fmrb_platform_sys_t s_default_sys = {
     .wifi_connect = wifi_request_connect,
     .wifi_disconnect = wifi_request_disconnect,
     .wifi_forget = wifi_request_forget,
+    .wifi_power_save = wifi_request_power_save,
 #endif
 #if defined(FMRB_HAS_CAMERA)
     .camera_in_use = fmrb_camera_in_use,
@@ -330,6 +331,12 @@ fmrb_err_t fmrb_platform_sys_wifi_forget(const char *ssid)
 {
     const fmrb_platform_sys_t *s = fmrb_platform_sys();
     return s->wifi_forget ? s->wifi_forget(ssid) : FMRB_ERR_NOT_SUPPORTED;
+}
+
+fmrb_err_t fmrb_platform_sys_wifi_power_save(void)
+{
+    const fmrb_platform_sys_t *s = fmrb_platform_sys();
+    return s->wifi_power_save ? s->wifi_power_save() : FMRB_ERR_NOT_SUPPORTED;
 }
 
 int32_t fmrb_platform_sys_bt_list(char *buf, size_t cap)

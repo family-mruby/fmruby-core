@@ -248,6 +248,8 @@ int fmrb_spx_app_linux_close(int id);            /**< returns 0 */
 int fmrb_spx_app_wifi_connect(const char *ssid, int slen, const char *pw, int plen); /**< 1 done */
 int fmrb_spx_app_wifi_disconnect(void);          /**< 1 done */
 int fmrb_spx_app_wifi_forget(const char *ssid, int len); /**< 1 done */
+int fmrb_spx_app_wifi_power_save(void);          /**< 1 on, 0 off (system_conf) */
+int fmrb_spx_app_set_wifi_power_save(int on);    /**< 1 queued, 0 no station */
 int fmrb_spx_app_bt_power(int on);               /**< 1 done */
 int fmrb_spx_app_bt_connect(const char *addr, int len, int on); /**< 1 done */
 

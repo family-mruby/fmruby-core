@@ -22,6 +22,10 @@ uart_log = "auto"
 # (2026-12-21 owner): an ordinary boot starts no radio at all.
 ble_auto_start = false
 wifi_auto_start = false
+# WiFi power save: true sleeps between the access point's beacons (what is sent
+# to the board waits up to about 100 ms), false answers sooner for more power.
+# Config > System changes it without a restart (doc/wifi_latency).
+wifi_power_save = true
 # Setup mode (doc/ruby_asterism/report/cf3.md): with the yellow button held
 # at power-on, the board starts BLE alone and the Family mruby Console reads
 # and writes its files (the timer's /home/stopwatch.toml among them) until it
