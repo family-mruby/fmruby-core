@@ -1,8 +1,7 @@
 # How long a frame of arm_pilot's 3D picture takes (../p3.md). No arm and no
 # network: a fixed motion of 100 frames, as lines and as faces, in a window of
-# arm_pilot's size and in the full screen. The picture is drawn by arm_pilot's
-# own picture.rb and solids.rb, put beside this file by push.rb, which makes
-# three apps of it:
+# arm_pilot's size and in the full screen. The picture is drawn by picture.rb
+# and solids.rb, arm_pilot's of that time; push.rb makes three apps of it:
 #
 #   arm3d_a  solids_plain.rb, ordinary Ruby
 #   arm3d_b  solids.rb, native = "off" in the .app.toml (of arm3d_a too)
