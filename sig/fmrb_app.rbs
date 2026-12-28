@@ -465,6 +465,70 @@ class FmrbApp
   %a{fmrb.hook}
   def on_resume: () -> void
 
+  # キーの届く先になったとき <<en>> Called when keys begin to come to this app
+  #
+  # キーボードとコントローラの届く先が、このアプリに移ったときに
+  # 呼ばれます。Window のクリック、Ctrl+Tab、起動などで移ります。
+  # 起動したときの 1 回目は、`on_create` の後に来ます。
+  # 起動してすぐのキーは、これより先に `on_event` に届くことがあります。
+  # 画面のないアプリと、Ruby 以外の言語のアプリには来ません。
+  # ```ruby
+  # def on_focus
+  #   @active = true
+  # end
+  # ```
+  # <<en>>
+  # Called when the keyboard and the controllers come to this app: a click
+  # on its window, Ctrl+Tab, its launch. The first one, at the launch, comes
+  # after `on_create`. A key pressed during the launch may reach
+  # `on_event` before it. An app without a screen, or in another language
+  # than Ruby, does not get it.
+  # ```ruby
+  # def on_focus
+  #   @active = true
+  # end
+  # ```
+  %a{fmrb.internal}
+  def on_focus: () -> void
+
+  # キーが届かなくなったとき <<en>> Called when keys go to another app
+  #
+  # キーボードとコントローラの届く先が、ほかのアプリやデスクトップに
+  # 移ったときに呼ばれます。Window は見えたままで、アプリも動き続けます。
+  #
+  # **押されていたキー・ボタン・スティックは、離された物として扱って
+  # ください。** この後に離しても、`:key_up` などは届きません。
+  # 押している間だけ何かを動かすアプリは、ここで止めます。
+  # スティックは、戻ったときに倒れたままのことがあります。
+  #
+  # 全画面から裏に回されて止まっているアプリには、動き出したときに来ます。
+  # 終わるアプリには来ません (`on_destroy` で片付けます)。
+  # ```ruby
+  # def on_blur
+  #   @held = {}
+  #   stop_moving
+  # end
+  # ```
+  # <<en>>
+  # Called when the keyboard and the controllers go to another app or to the
+  # desktop. The window stays on the screen and the app keeps running.
+  #
+  # **Take every key, button and stick that was held as let go.** When it is
+  # let go later, no `:key_up` comes here. An app that moves something while
+  # a key is held stops it here. A stick may still be tilted when the focus
+  # comes back.
+  #
+  # An app that was put behind from the full screen stands still, and gets
+  # it when it goes on. An app that ends does not get it (`on_destroy`).
+  # ```ruby
+  # def on_blur
+  #   @held = {}
+  #   stop_moving
+  # end
+  # ```
+  %a{fmrb.internal}
+  def on_blur: () -> void
+
   # イメージに書かれた直後 <<en>> Called once the app is written to an image
   #
   # アプリがイメージに書かれ、閉じる直前に呼ばれます。アプリは

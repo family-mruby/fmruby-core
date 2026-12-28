@@ -99,6 +99,8 @@ class FmrbKernelImpl < FmrbKernel
     # HID (input) target tracking
     @hid_target_pid = nil  # Current HID target (focused window)
     @notified_focus_pid = -1  # Last focus reported to the desktop (-1 = none yet)
+    @focus_app_pid = -1    # Who has it as far as the apps are told (-1 = nobody)
+    @focus_notes = []      # on_blur / on_focus not sent yet (note_focus)
     # pid => HID target before that app was launched, kept until the app shows
     # its window (after_spawn / on_app_started / cleanup_terminated_app).
     @launch_prev_hid = {}
@@ -1433,6 +1435,7 @@ class FmrbKernelImpl < FmrbKernel
   def dispatch_message(msg)
     begin
       msg_handler(msg)
+      tell_app_focus
     rescue => e
       Log.error("Error in msg_handler: #{e.class}: #{e.message}")
     end

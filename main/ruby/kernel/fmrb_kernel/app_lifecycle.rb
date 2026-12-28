@@ -225,6 +225,9 @@ module AppLifecycleMixin
   def on_app_started(pid)
     return unless pid
     Log.info("App started: pid=#{pid}")
+    # The list may have been read since the spawn, while the app was not
+    # running yet; it would stay without the app until something else moved.
+    mark_window_list_dirty
     clear_halt_for(pid)
     # Its window is up: from here on, closing it follows the normal rule
     # (cleanup_terminated_app), not the launch-time one.
@@ -871,6 +874,92 @@ module AppLifecycleMixin
     @notified_focus_pid = @hid_target_pid if sent
   end
 
+  # Tell the app that lost the keyboard and the controllers (on_blur) and the
+  # one that got them (on_focus). A release that comes after the move goes to
+  # the new app, so without this the old one takes the key for held.
+  #
+  # One comparison for the reason above, but after every message too: a burst
+  # of input may move the keyboard away and back between two ticks, with a
+  # release in the middle. What is told waits in @focus_notes until the app's
+  # queue takes it, each app for itself: a full queue neither blocks the
+  # kernel nor holds up another app or the desktop. The desktop has its own
+  # message.
+  def tell_app_focus
+    now = @hid_target_pid.nil? ? -1 : @hid_target_pid.to_i
+    if now != @focus_app_pid
+      note_focus(@focus_app_pid, false)
+      @focus_app_pid = now
+      note_focus(now, true)
+    end
+    flush_focus_notes if @focus_notes.size > 0
+  end
+
+  # One Integer per note: pid * 2, + 1 when the app got the focus.
+  def note_focus(pid, gained)
+    return if pid < 0 || pid == @desktop_pid
+    # Only the Ruby bases know the message (as "long_press").
+    ruby_base = long_press_runtime?(pid)
+    return unless ruby_base
+    unless gained
+      # Lost, got and lost again before any of it was read: the first tells
+      # it all. It keeps a stuck app's notes at three.
+      count = 0
+      last = -1
+      i = 0
+      while i < @focus_notes.size
+        if @focus_notes[i] / 2 == pid
+          count += 1
+          last = i
+        end
+        i += 1
+      end
+      if count >= 2
+        @focus_notes.delete_at(last)
+        return
+      end
+    end
+    @focus_notes << pid * 2 + (gained ? 1 : 0)
+  end
+
+  def flush_focus_notes
+    update_window_list(false)
+    kept = []
+    i = 0
+    while i < @focus_notes.size
+      note = @focus_notes[i]
+      i += 1
+      pid = note / 2
+      waits = false
+      j = 0
+      while j < kept.size
+        waits = true if kept[j] / 2 == pid
+        j += 1
+      end
+      # In the window list: the app runs, so its queue is there. One still
+      # being compiled gets the note when it comes up.
+      waits = true unless window_has_pid?(pid)
+      unless waits
+        data = MessagePack.pack({ "cmd" => (note % 2 == 1 ? "focus" : "blur") })
+        sent = _try_send_raw_message(pid, FmrbConst::MSG_TYPE_APP_CONTROL, data)
+        waits = true unless sent
+      end
+      kept << note if waits
+    end
+    @focus_notes = kept
+  end
+
+  # The app is gone: nothing of it may reach the next one under this pid.
+  def forget_focus(pid)
+    @focus_app_pid = -1 if @focus_app_pid == pid
+    kept = []
+    i = 0
+    while i < @focus_notes.size
+      kept << @focus_notes[i] unless @focus_notes[i] / 2 == pid
+      i += 1
+    end
+    @focus_notes = kept
+  end
+
   # Array#index, not include?: include? is Enumerable's Ruby one (a block call
   # per element, ~1.7 ms), and this is asked for every window on every mouse
   # event from find_window_at.
@@ -913,6 +1002,7 @@ module AppLifecycleMixin
   # not something to restart on a guess.
   def cleanup_terminated_app(pid, expected = true)
     Log.info("Cleaning up terminated app: pid=#{pid}")
+    forget_focus(pid)
     @editor_pid = -1 if pid == @editor_pid
 
     # The name is only for the app/died payload, so an already-freed slot just
@@ -1329,6 +1419,7 @@ module AppLifecycleMixin
 
     # Keep the taskbar's focus marker honest.
     tick_focus_notify
+    tell_app_focus
 
     # Bring the service host back after an unasked-for death.
     tick_service_respawn

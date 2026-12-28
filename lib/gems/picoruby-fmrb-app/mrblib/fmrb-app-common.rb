@@ -264,6 +264,14 @@ class FmrbApp
     Log.debug("on_resume")
   end
 
+  def on_focus
+    # Called when the keyboard and the controllers begin to come here
+  end
+
+  def on_blur
+    # Called when they go elsewhere: what was held counts as let go
+  end
+
   # Called from C for every event: the frame first, then the app's hook.
   def _dispatch_event(ev)
     _frame_event(ev)
@@ -362,6 +370,10 @@ class FmrbApp
       @_suspended = false
       on_resume
       Log.info("App #{@_name} resumed")
+    when "focus"
+      on_focus
+    when "blur"
+      on_blur
     when "stop"
       Log.info("App #{@_name} received stop command")
       stop
