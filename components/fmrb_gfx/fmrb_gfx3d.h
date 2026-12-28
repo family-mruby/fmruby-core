@@ -251,6 +251,46 @@ typedef void (*fmrb_g3d_tri_fn)(void *ctx, const int16_t t[6]);
 void fmrb_g3d_face_triangles(const fmrb_g3d_xf_t *xf, const uint8_t *points, const uint8_t *idx, int32_t n,
                              int32_t w, int32_t h, fmrb_g3d_tri_fn fn, void *ctx);
 
+/* ---- many shapes filled together (fill_meshes) ---- */
+
+/** One shape to fill: what fill_mesh_raw takes of it. xf is worked out in
+ *  the call. */
+typedef struct {
+    const uint8_t *points, *faces, *fcolors, *cull;
+    int32_t points_len, faces_len, fcolors_len, cull_len;
+    int32_t pose[FMRB_G3D_POSE_INTS];
+    fmrb_g3d_xf_t xf;
+} fmrb_g3d_shape_t;
+
+/** A face waiting for its turn. */
+typedef struct {
+    int32_t z;       /**< its depth (Q4) */
+    int32_t at;      /**< where it is in its shape's faces */
+    uint16_t shape;
+    uint8_t color;
+} fmrb_g3d_face_ref_t;
+
+/** The most shapes one call takes. */
+#define FMRB_G3D_SHAPES_MAX 1024
+
+/** The faces a shape has, as its cull data tells (-1: no cull data). */
+int32_t fmrb_g3d_cull_faces(const uint8_t *cull, int32_t cull_len);
+
+/**
+ * @brief Fill the faces of n shapes, the farthest face of all first
+ * (main/app/fmrb_boundary_gfx3d.c, which sends the triangles).
+ *
+ * As fill_mesh_raw for each shape, but the faces of all are put in one order
+ * by their depths, so shapes that go into each other or lie round each other
+ * come out right as far as single faces can. As deep: in the order given.
+ * The engines call it with memory of the app's own (nothing is allocated).
+ * @param refs     room for the faces to be put in order
+ * @param refs_max at least the faces of all shapes (fmrb_g3d_cull_faces)
+ * @return the triangles sent, or FMRB_BOUNDARY_ERR_ARG / _FAILED
+ */
+int32_t fmrb_gfx3d_fill_shapes(int32_t gfx, const uint8_t *cam, int32_t cam_len, fmrb_g3d_shape_t *shapes, int32_t n,
+                               const uint8_t *light, int32_t light_len, fmrb_g3d_face_ref_t *refs, int32_t refs_max);
+
 #ifdef __cplusplus
 }
 #endif

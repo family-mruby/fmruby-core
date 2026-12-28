@@ -31,6 +31,7 @@
 #include "fmrb_attr.h"
 #include "fmrb_gfx_drawer.h"
 #include "fmrb_gfx3d.h"
+#include "fmrb_gen/fmrb_boundary.h"
 #ifndef CONFIG_IDF_TARGET_LINUX
 #include "esp_heap_caps.h"
 #endif
@@ -93,6 +94,52 @@ int fmrb_spx_g3d_depth(const char *cam, int len, int x, int y, int z)
         c[i] = (int32_t)((uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24));
     }
     return (int)fmrb_g3d_depth(c, x, y, z);
+}
+
+/* FmrbGfx#fill_meshes: list is the shapes one after the other, each its pose
+   (8 int32), the lengths of its points, faces, colors and cull data (4 int32),
+   then those bytes. room is what they are worked out in; with too little the
+   answer is -(the bytes needed) - 16, and nothing is drawn. */
+int fmrb_spx_g3d_fill_shapes(int gfx, const char *cam, int cam_len, const char *list, int list_len, int n,
+                             const char *light, int light_len, const char *room, int room_len)
+{
+    enum { HEAD = 4 * (FMRB_G3D_POSE_INTS + 4), ALIGN = _Alignof(fmrb_g3d_shape_t) };
+    if (n < 0 || n > FMRB_G3D_SHAPES_MAX) return FMRB_BOUNDARY_ERR_ARG;
+    fmrb_g3d_shape_t *shapes = (fmrb_g3d_shape_t *)(((uintptr_t)room + ALIGN - 1) / ALIGN * ALIGN);
+    int32_t need = ALIGN + n * (int32_t)sizeof(fmrb_g3d_shape_t);
+    const bool fits = room_len >= need;
+    const uint8_t *p = (const uint8_t *)list;
+    int32_t left = list_len, faces = 0;
+    for (int i = 0; i < n; i++) {
+        int32_t v[FMRB_G3D_POSE_INTS + 4];
+        if (left < HEAD) return FMRB_BOUNDARY_ERR_ARG;
+        for (int j = 0; j < FMRB_G3D_POSE_INTS + 4; j++, p += 4) {
+            v[j] = (int32_t)((uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24));
+        }
+        left -= HEAD;
+        const uint8_t *at[4];
+        for (int j = 0; j < 4; j++) {
+            const int32_t len = v[FMRB_G3D_POSE_INTS + j];
+            if (len < 0 || len > left) return FMRB_BOUNDARY_ERR_ARG;
+            at[j] = p;
+            p += len;
+            left -= len;
+        }
+        const int32_t *len = v + FMRB_G3D_POSE_INTS;
+        const int32_t nf = fmrb_g3d_cull_faces(at[3], len[3]);
+        if (nf < 0 || nf > INT16_MAX) return FMRB_BOUNDARY_ERR_ARG;
+        faces += nf;
+        if (!fits) continue;
+        shapes[i] = (fmrb_g3d_shape_t){
+            .points = at[0], .faces = at[1], .fcolors = at[2], .cull = at[3],
+            .points_len = len[0], .faces_len = len[1], .fcolors_len = len[2], .cull_len = len[3],
+        };
+        memcpy(shapes[i].pose, v, sizeof(shapes[i].pose));
+    }
+    need += faces * (int32_t)sizeof(fmrb_g3d_face_ref_t);
+    if (room_len < need) return -need - 16;
+    return (int)fmrb_gfx3d_fill_shapes(gfx, (const uint8_t *)cam, cam_len, shapes, n, (const uint8_t *)light, light_len,
+                                       (fmrb_g3d_face_ref_t *)(shapes + n), faces);
 }
 
 /* The adaptors of the boundary functions that give back a record or bytes

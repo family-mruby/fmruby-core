@@ -11,7 +11,9 @@
  * whose bounding sphere is off the view is not worked out at all, and a
  * line whose faces all turn their backs is left out. fill_mesh_raw sends
  * filled 2D triangles the same way (fill_triangles_raw), the faces that show
- * their fronts from the farthest to the nearest.
+ * their fronts from the farthest to the nearest; fmrb_gfx3d_fill_shapes does it
+ * for many shapes with one order for the faces of all (FmrbGfx#fill_meshes;
+ * no boundary function, since it takes pointers: fmrb_gfx3d.h).
  *
  * The packed forms (what FmrbGfx::Mesh and FmrbGfx::Camera3D keep, little
  * endian):
@@ -280,6 +282,62 @@ typedef struct {
     int32_t f;
 } fill_face_t;
 
+/* Whether a shape's data hold together, so that nothing is read past them; the
+   number of its faces, or ERR_ARG. */
+static int32_t shape_faces(const fmrb_g3d_shape_t *s)
+{
+    const int32_t max = fmrb_bnd_gfx_draw_lines_max();
+    const int32_t nf = fmrb_g3d_cull_faces(s->cull, s->cull_len);
+    const int32_t np = s->points_len / 12;
+    if (s->points_len < 0 || s->points_len % 12 != 0 || s->faces_len < 0 || nf < 0 || nf > max || np > max ||
+        s->cull_len < fmrb_g3d_cull_size(nf, 0) || !s->fcolors || (s->fcolors_len != 1 && s->fcolors_len != nf)) {
+        return ERR_ARG;
+    }
+    // the Mesh checked its faces; nothing is read past them
+    int32_t at = 0;
+    for (int32_t f = 0; f < nf; f++) {
+        if (at + 2 > s->faces_len) return ERR_ARG;
+        const int32_t n = s->faces[at] | (s->faces[at + 1] << 8);
+        if (n < 3 || at + 2 + 2 * n > s->faces_len) return ERR_ARG;
+        for (int32_t i = 0; i < n; i++) {
+            const uint8_t *q = s->faces + at + 2 + 2 * i;
+            if ((q[0] | (q[1] << 8)) >= np) return ERR_ARG;
+        }
+        at += 2 + 2 * n;
+    }
+    return nf;
+}
+
+/* The plane of a shape's face f. */
+static void shape_plane(const fmrb_g3d_shape_t *s, int32_t f, int32_t plane[FMRB_G3D_FACE_INTS])
+{
+    rd32s(s->cull + FMRB_G3D_CULL_HEAD + 4 * FMRB_G3D_FACE_INTS * f, plane, FMRB_G3D_FACE_INTS);
+}
+
+/* The color it is filled with, z deep. */
+static uint8_t shape_color(const fmrb_g3d_shape_t *s, const fmrb_g3d_light_t *lt, int32_t f, int32_t z)
+{
+    int32_t plane[FMRB_G3D_FACE_INTS];
+    shape_plane(s, f, plane);
+    const int32_t over = s->pose[FMRB_G3D_POSE_COLOR];
+    const uint8_t col = over >= 0 ? (uint8_t)over : s->fcolors[s->fcolors_len == 1 ? 0 : f];
+    return not_see_through(fmrb_g3d_fog(&s->xf, z, fmrb_g3d_shade(lt, plane, col)), col, s->xf.fog_color);
+}
+
+/* Sets a shape up before the camera c in the light li; false when nothing of
+   it is on the view. */
+static bool shape_setup(fmrb_g3d_shape_t *s, const int32_t *c, const int32_t *li, int32_t w, int32_t h, int64_t eye[3],
+                        fmrb_g3d_light_t *lt)
+{
+    int32_t sphere[4];
+    fmrb_g3d_setup(&s->xf, c, s->pose);
+    rd32s(s->cull, sphere, 4);
+    if (fmrb_g3d_sphere_off(&s->xf, sphere, s->pose[FMRB_G3D_POSE_SCALE], w, h)) return false;
+    if (!fmrb_g3d_eye(c, s->pose, eye)) return false;  // scale 0: nothing to fill
+    fmrb_g3d_light_setup(lt, li, s->pose);
+    return true;
+}
+
 int32_t fmrb_bnd_gfx_fill_mesh_raw(int32_t gfx, const uint8_t *cam, int32_t cam_len,
                                    const uint8_t *points, int32_t points_len,
                                    const uint8_t *faces, int32_t faces_len,
@@ -288,66 +346,45 @@ int32_t fmrb_bnd_gfx_fill_mesh_raw(int32_t gfx, const uint8_t *cam, int32_t cam_
                                    const uint8_t *pose, int32_t pose_len,
                                    const uint8_t *light, int32_t light_len)
 {
-    const int32_t max = fmrb_bnd_gfx_draw_lines_max();
     if (cam_len != 4 * FMRB_G3D_CAM_INTS || pose_len != 4 * FMRB_G3D_POSE_INTS ||
-        points_len < 0 || points_len % 12 != 0 || faces_len < 0 || !cull || cull_len < FMRB_G3D_CULL_HEAD ||
         (light_len != 0 && light_len != 4 * FMRB_G3D_LIGHT_INTS)) {
         return ERR_ARG;
     }
-    const int32_t np = points_len / 12;
-    const int32_t nf = rd32(cull + 16);
-    if (nf < 0 || nf > max || np > max || cull_len < fmrb_g3d_cull_size(nf, 0) ||
-        !fcolors || (fcolors_len != 1 && fcolors_len != nf)) {
-        return ERR_ARG;
-    }
-    // the Mesh checked its faces; nothing is read past them
-    int32_t at = 0;
-    for (int32_t f = 0; f < nf; f++) {
-        if (at + 2 > faces_len) return ERR_ARG;
-        const int32_t n = faces[at] | (faces[at + 1] << 8);
-        if (n < 3 || at + 2 + 2 * n > faces_len) return ERR_ARG;
-        for (int32_t i = 0; i < n; i++) {
-            const uint8_t *q = faces + at + 2 + 2 * i;
-            if ((q[0] | (q[1] << 8)) >= np) return ERR_ARG;
-        }
-        at += 2 + 2 * n;
-    }
+    fmrb_g3d_shape_t s = {
+        .points = points, .points_len = points_len, .faces = faces, .faces_len = faces_len,
+        .fcolors = fcolors, .fcolors_len = fcolors_len, .cull = cull, .cull_len = cull_len,
+    };
+    const int32_t nf = shape_faces(&s);
+    if (nf < 0) return nf;
     const int32_t w = fmrb_bnd_gfx_area_width(gfx);
     const int32_t h = fmrb_bnd_gfx_area_height(gfx);
     if (w < 0 || h < 0) return ERR_FAILED;
-    int32_t c[FMRB_G3D_CAM_INTS], ps[FMRB_G3D_POSE_INTS];
+    int32_t c[FMRB_G3D_CAM_INTS];
     int32_t li[FMRB_G3D_LIGHT_INTS] = FMRB_G3D_LIGHT_DEFAULT;
     rd32s(cam, c, FMRB_G3D_CAM_INTS);
-    rd32s(pose, ps, FMRB_G3D_POSE_INTS);
+    rd32s(pose, s.pose, FMRB_G3D_POSE_INTS);
     if (light_len != 0) rd32s(light, li, FMRB_G3D_LIGHT_INTS);
-    fmrb_g3d_xf_t xf;
-    fmrb_g3d_setup(&xf, c, ps);
-    int32_t sphere[4];
-    rd32s(cull, sphere, 4);
-    if (fmrb_g3d_sphere_off(&xf, sphere, ps[FMRB_G3D_POSE_SCALE], w, h)) return 0;
     int64_t eye[3];
-    if (!fmrb_g3d_eye(c, ps, eye)) return 0;  // scale 0: nothing to fill
     fmrb_g3d_light_t lt;
-    fmrb_g3d_light_setup(&lt, li, ps);
+    if (!shape_setup(&s, c, li, w, h, eye, &lt)) return 0;
 
-    const int32_t over = ps[FMRB_G3D_POSE_COLOR];
     tris_t o = { .gfx = gfx };
-    o.per_tri = lt.on || fmrb_g3d_fog_on(&xf) || (over < 0 && fcolors_len != 1);
+    o.per_tri = lt.on || fmrb_g3d_fog_on(&s.xf) || (s.pose[FMRB_G3D_POSE_COLOR] < 0 && fcolors_len != 1);
     fill_face_t e[FILL_SORT];
     fill_face_t last = { .z = INT32_MAX, .at = -1 };
     int32_t k;
     do {
         // the farthest of the faces after last (as deep: in the Mesh's order)
         k = 0;
-        at = 0;
+        int32_t at = 0;
         for (int32_t f = 0; f < nf; f++) {
             const int32_t here = at;
             const int32_t n = faces[at] | (faces[at + 1] << 8);
             at += 2 + 2 * n;
             int32_t plane[FMRB_G3D_FACE_INTS];
-            rd32s(cull + FMRB_G3D_CULL_HEAD + 4 * FMRB_G3D_FACE_INTS * f, plane, FMRB_G3D_FACE_INTS);
+            shape_plane(&s, f, plane);
             if (!fmrb_g3d_face_front(plane, eye)) continue;
-            const int32_t z = fmrb_g3d_face_depth(&xf, points, faces + here + 2, n);
+            const int32_t z = fmrb_g3d_face_depth(&s.xf, points, faces + here + 2, n);
             if (z > last.z || (z == last.z && here <= last.at)) continue;
             int32_t i = k;
             while (i > 0 && e[i - 1].z < z) i--;
@@ -357,15 +394,90 @@ int32_t fmrb_bnd_gfx_fill_mesh_raw(int32_t gfx, const uint8_t *cam, int32_t cam_
             e[i] = (fill_face_t){ .z = z, .at = here, .f = f };
         }
         for (int32_t i = 0; i < k; i++) {
-            int32_t plane[FMRB_G3D_FACE_INTS];
-            rd32s(cull + FMRB_G3D_CULL_HEAD + 4 * FMRB_G3D_FACE_INTS * e[i].f, plane, FMRB_G3D_FACE_INTS);
-            const uint8_t col = over >= 0 ? (uint8_t)over : fcolors[fcolors_len == 1 ? 0 : e[i].f];
-            o.color = not_see_through(fmrb_g3d_fog(&xf, e[i].z, fmrb_g3d_shade(&lt, plane, col)), col, xf.fog_color);
+            o.color = shape_color(&s, &lt, e[i].f, e[i].z);
             const uint8_t *q = faces + e[i].at;
-            fmrb_g3d_face_triangles(&xf, points, q + 2, q[0] | (q[1] << 8), w, h, tris_add, &o);
+            fmrb_g3d_face_triangles(&s.xf, points, q + 2, q[0] | (q[1] << 8), w, h, tris_add, &o);
         }
         if (k > 0) last = e[k - 1];
     } while (k == FILL_SORT);
+    tris_flush(&o);
+    return o.failed ? ERR_FAILED : o.sent;
+}
+
+/* Whether a is filled before b: the farther one; as deep, the one given first. */
+static bool ref_before(const fmrb_g3d_face_ref_t *a, const fmrb_g3d_face_ref_t *b)
+{
+    if (a->z != b->z) return a->z > b->z;
+    if (a->shape != b->shape) return a->shape < b->shape;
+    return a->at < b->at;
+}
+
+/* Shell's sort: in place, and quick for some hundred faces. */
+static void sort_refs(fmrb_g3d_face_ref_t *r, int32_t n)
+{
+    int32_t gap = 1;
+    while (gap < n / 3) gap = 3 * gap + 1;
+    for (; gap > 0; gap /= 3) {
+        for (int32_t i = gap; i < n; i++) {
+            const fmrb_g3d_face_ref_t x = r[i];
+            int32_t j = i;
+            for (; j >= gap && ref_before(&x, &r[j - gap]); j -= gap) r[j] = r[j - gap];
+            r[j] = x;
+        }
+    }
+}
+
+int32_t fmrb_gfx3d_fill_shapes(int32_t gfx, const uint8_t *cam, int32_t cam_len, fmrb_g3d_shape_t *shapes, int32_t n,
+                               const uint8_t *light, int32_t light_len, fmrb_g3d_face_ref_t *refs, int32_t refs_max)
+{
+    if (cam_len != 4 * FMRB_G3D_CAM_INTS || n < 0 || n > FMRB_G3D_SHAPES_MAX ||
+        (light_len != 0 && light_len != 4 * FMRB_G3D_LIGHT_INTS)) {
+        return ERR_ARG;
+    }
+    int32_t all = 0;
+    for (int32_t i = 0; i < n; i++) {
+        const int32_t nf = shape_faces(&shapes[i]);
+        if (nf < 0) return nf;
+        if (nf > refs_max - all) return ERR_ARG;
+        all += nf;
+    }
+    const int32_t w = fmrb_bnd_gfx_area_width(gfx);
+    const int32_t h = fmrb_bnd_gfx_area_height(gfx);
+    if (w < 0 || h < 0) return ERR_FAILED;
+    int32_t c[FMRB_G3D_CAM_INTS];
+    int32_t li[FMRB_G3D_LIGHT_INTS] = FMRB_G3D_LIGHT_DEFAULT;
+    rd32s(cam, c, FMRB_G3D_CAM_INTS);
+    if (light_len != 0) rd32s(light, li, FMRB_G3D_LIGHT_INTS);
+    int32_t k = 0;
+    for (int32_t i = 0; i < n; i++) {
+        fmrb_g3d_shape_t *s = &shapes[i];
+        int64_t eye[3];
+        fmrb_g3d_light_t lt;
+        if (!shape_setup(s, c, li, w, h, eye, &lt)) continue;
+        const int32_t nf = fmrb_g3d_cull_faces(s->cull, s->cull_len);
+        int32_t at = 0;
+        for (int32_t f = 0; f < nf; f++) {
+            const int32_t here = at;
+            const int32_t corners = s->faces[at] | (s->faces[at + 1] << 8);
+            at += 2 + 2 * corners;
+            int32_t plane[FMRB_G3D_FACE_INTS];
+            shape_plane(s, f, plane);
+            if (!fmrb_g3d_face_front(plane, eye)) continue;
+            const int32_t z = fmrb_g3d_face_depth(&s->xf, s->points, s->faces + here + 2, corners);
+            refs[k++] = (fmrb_g3d_face_ref_t){
+                .z = z, .at = here, .shape = (uint16_t)i, .color = shape_color(s, &lt, f, z),
+            };
+        }
+    }
+    sort_refs(refs, k);
+    tris_t o = { .gfx = gfx };
+    for (int32_t i = 1; i < k && !o.per_tri; i++) o.per_tri = refs[i].color != refs[0].color;
+    for (int32_t i = 0; i < k; i++) {
+        const fmrb_g3d_shape_t *s = &shapes[refs[i].shape];
+        const uint8_t *q = s->faces + refs[i].at;
+        o.color = refs[i].color;
+        fmrb_g3d_face_triangles(&s->xf, s->points, q + 2, q[0] | (q[1] << 8), w, h, tris_add, &o);
+    }
     tris_flush(&o);
     return o.failed ? ERR_FAILED : o.sent;
 }

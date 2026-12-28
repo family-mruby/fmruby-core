@@ -377,6 +377,11 @@ int32_t fmrb_g3d_cull_size(int32_t nf, int32_t ne)
     return FMRB_G3D_CULL_HEAD + 4 * FMRB_G3D_FACE_INTS * nf + (nf > 0 ? 4 * ne : 0);
 }
 
+int32_t fmrb_g3d_cull_faces(const uint8_t *cull, int32_t cull_len)
+{
+    return cull && cull_len >= FMRB_G3D_CULL_HEAD ? rd32(cull + 16) : -1;
+}
+
 void fmrb_g3d_bound(const uint8_t *points, int32_t np, int32_t out[4])
 {
     out[0] = out[1] = out[2] = out[3] = 0;

@@ -616,6 +616,49 @@ class FmrbGfx
   %a{fmrb.internal}
   def fill_mesh: (FmrbGfx::Mesh mesh, FmrbGfx::Camera3D cam, Integer x, Integer y, Integer z, ?yaw: Integer, ?pitch: Integer, ?roll: Integer, ?scale: Integer, ?color: Integer?, ?light: (Array[Integer] | bool)?) -> Integer
 
+  # 3D の形をまとめて塗る <<en>> Fill many 3D shapes in one order
+  #
+  # shapes は形ごとの配列 `[mesh, x, y, z, yaw, pitch, roll, scale, color]` の
+  # 配列。yaw からは省ける (意味は fill_mesh と同じ)。塗る面・切り方・色・
+  # light・霧も fill_mesh と同じで、違うのは順だけ: **全部の形の面を 1 つに
+  # 並べ、いちばん奥の面から塗る**。曲がった筒や、つながった部品のように、
+  # 形ごとの順では前後が決まらない物に使う。返り値は送った三角形の数。
+  #
+  # - 面 1 枚の奥行きは、点の平均。大きな面と小さな面が近いと前後が狂う
+  #   ことがあるので、長い面は分けておく。地面のような広い面は先に別に塗る
+  # - 同じ奥行きの面は、渡した順
+  # - 形は 1024 個まで。faces: の無い Mesh や、短すぎる配列は ArgumentError
+  # - 配列を使い回して中の数だけ書き換えれば、毎こま新しい物を作らずに済む
+  # ```ruby
+  # @arm = [[@base, 0, 0, 0],
+  #         [@link, 0, 50, 0, 0, @up, 0]]
+  # @gfx.fill_meshes(@arm, @cam)
+  # ```
+  # <<en>>
+  # shapes is an Array of `[mesh, x, y, z, yaw, pitch, roll, scale, color]`, one
+  # a shape; from yaw on they can be left out (they mean what they do in
+  # fill_mesh). Which faces are filled, how they are cut, their colors, light
+  # and the fog are fill_mesh's too. Only the order differs: **the faces of all
+  # the shapes are put in one order, the farthest face first**. For bent tubes,
+  # joined parts and other shapes that no order of whole shapes gets right.
+  # Returns how many triangles it sent.
+  #
+  # - How deep a face is, is the middle of its points. A large face close to a
+  #   small one can come out wrong: cut long faces in pieces, and fill a wide
+  #   one like the ground before, on its own
+  # - Faces as deep as each other: in the order given
+  # - 1024 shapes at most. A Mesh without faces, or an Array too short: raises
+  #   ArgumentError
+  # - Keep the Arrays and change the numbers in them, and a frame makes nothing
+  #   new
+  # ```ruby
+  # @arm = [[@base, 0, 0, 0],
+  #         [@link, 0, 50, 0, 0, @up, 0]]
+  # @gfx.fill_meshes(@arm, @cam)
+  # ```
+  %a{fmrb.internal}
+  def fill_meshes: (Array[Array[untyped]] shapes, FmrbGfx::Camera3D cam, ?light: (Array[Integer] | bool)?) -> Integer
+
   # 3D の線をまとめて描く <<en>> Draw many 3D lines in one call
   #
   # coords は `[x0, y0, z0, x1, y1, z1, ...]` (線 1 本に 6 つ)。地面の

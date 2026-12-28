@@ -41,6 +41,7 @@ module FmrbSpxGfx
   ffi_func :fmrb_spx_g3d_bound, [:str, :int], :binstr
   ffi_func :fmrb_spx_g3d_face, [:str, :int, :str, :int], :binstr
   ffi_func :fmrb_spx_g3d_depth, [:str, :int, :int, :int, :int], :int
+  ffi_func :fmrb_spx_g3d_fill_shapes, [:int, :str, :int, :str, :int, :int, :str, :int, :str, :int], :int
 end
 
 module FmrbSpxApp

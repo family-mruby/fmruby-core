@@ -56,6 +56,10 @@ const char *fmrb_spx_g3d_bound(const char *points, int len);
 const char *fmrb_spx_g3d_face(const char *points, int len, const char *idx, int idx_len);
 /** How deep a point is before a packed camera (Camera3D#depth). */
 int fmrb_spx_g3d_depth(const char *cam, int len, int x, int y, int z);
+/** FmrbGfx#fill_meshes: n shapes packed in list, worked out in room. Below
+ *  -16: the room is too small, -(the bytes needed) - 16. */
+int fmrb_spx_g3d_fill_shapes(int gfx, const char *cam, int cam_len, const char *list, int list_len, int n,
+                             const char *light, int light_len, const char *room, int room_len);
 
 #ifdef __cplusplus
 }

@@ -665,8 +665,21 @@ class FmrbGfx
     f = mesh._faces
     raise ArgumentError, "fill_mesh: the Mesh has no faces" if f.bytesize == 0
     pose = FmrbGfx._g3d_pose(x, y, z, yaw, pitch, roll, scale, color)
+    l = FmrbGfx._g3d_light(light)
+    c = cam._packed
+    p = mesh._points
+    k = mesh._face_colors
+    u = mesh._cull
+    r = FmrbBoundary.fmrb_bnd_gfx_fill_mesh_raw(@d, c, c.bytesize, p, p.bytesize, f, f.bytesize,
+                                                k, k.bytesize, u, u.bytesize, pose, 32, l, l.bytesize)
+    raise RuntimeError, "fill_mesh failed" if r < 0
+    r
+  end
+
+  # 5 int32, or empty for the default.
+  def self._g3d_light(light)
+    return "" unless light.is_a?(Array) || light == false
     l = "\x00" * 20
-    llen = 0
     if light.is_a?(Array)
       n = light.length
       raise ArgumentError, "fill_mesh: light has #{n} numbers, not 3 to 5" if n < 3 || n > 5
@@ -677,17 +690,56 @@ class FmrbGfx
         SpxBytes.set_i32(l, i * 4, FmrbGfx._g3d_num(light[i]))
         i += 1
       end
-      llen = 20
-    elsif light == false
-      llen = 20
+    end
+    l
+  end
+
+  # shapes: [[mesh, x, y, z, yaw, pitch, roll, scale, color], ...], packed one
+  # after the other for the C (fmrb_spx_g3d_fill_shapes).
+  def fill_meshes(shapes, cam, light: nil)
+    n = shapes.length
+    raise ArgumentError, "fill_meshes: too many shapes (#{n}, max 1024)" if n > 1024
+    list = ""
+    i = 0
+    while i < n
+      e = shapes[i]
+      len = e.length
+      if len < 4 || len > 9
+        raise ArgumentError, "fill_meshes: shape #{i} is not [mesh, x, y, z, ...]"
+      end
+      mesh = e[0]
+      p = mesh._points
+      f = mesh._faces
+      k = mesh._face_colors
+      u = mesh._cull
+      raise ArgumentError, "fill_meshes: the Mesh of shape #{i} has no faces" if f.bytesize == 0
+      yaw = len > 4 ? e[4] : 0
+      pitch = len > 5 ? e[5] : 0
+      roll = len > 6 ? e[6] : 0
+      scale = len > 7 ? e[7] : 256
+      color = len > 8 ? e[8] : nil
+      list << FmrbGfx._g3d_pose(e[1], e[2], e[3], yaw, pitch, roll, scale, color)
+      sizes = "\x00" * 16
+      SpxBytes.set_i32(sizes, 0, p.bytesize)
+      SpxBytes.set_i32(sizes, 4, f.bytesize)
+      SpxBytes.set_i32(sizes, 8, k.bytesize)
+      SpxBytes.set_i32(sizes, 12, u.bytesize)
+      list << sizes
+      list << p
+      list << f
+      list << k
+      list << u
+      i += 1
     end
     c = cam._packed
-    p = mesh._points
-    k = mesh._face_colors
-    u = mesh._cull
-    r = FmrbBoundary.fmrb_bnd_gfx_fill_mesh_raw(@d, c, c.bytesize, p, p.bytesize, f, f.bytesize,
-                                                k, k.bytesize, u, u.bytesize, pose, 32, l, llen)
-    raise RuntimeError, "fill_mesh failed" if r < 0
+    l = FmrbGfx._g3d_light(light)
+    room = "\x00" * (32 + 256 * n)
+    r = FmrbSpxGfx.fmrb_spx_g3d_fill_shapes(@d, c, c.bytesize, list, list.bytesize, n, l, l.bytesize, room, room.bytesize)
+    if r < -16
+      room = "\x00" * (-16 - r)
+      r = FmrbSpxGfx.fmrb_spx_g3d_fill_shapes(@d, c, c.bytesize, list, list.bytesize, n, l, l.bytesize, room, room.bytesize)
+    end
+    raise RuntimeError, "fill_meshes failed" if r < 0
     r
   end
 
