@@ -75,6 +75,16 @@ module Regress
       end
     end
 
+    # shapes: [pose, points, faces, colors, cull, face count] each.
+    def fill_shapes(w, h, max, cam, shapes, light)
+      heads = shapes.map { |s| s[0] + s[1, 4].map(&:bytesize).pack("l<4") }.join
+      data = shapes.flat_map { |s| s[1, 4].map(&:b) }.join
+      f = fn("g3d_host_fill_shapes", [PTR, I32, PTR, PTR, I32, PTR, I32, I32], I32)
+      run(w, h, max, 6) do
+        f.call(cam, cam.bytesize, heads, data, shapes.length, light, light.bytesize, shapes.sum { |s| s[5] })
+      end
+    end
+
     def depth(cam, x, y, z) = fn("fmrb_g3d_depth", [PTR, I32, I32, I32], I32).call(cam, x, y, z)
 
     # A shape's cull data (fmrb_g3d_cull_build): faces is the packed form

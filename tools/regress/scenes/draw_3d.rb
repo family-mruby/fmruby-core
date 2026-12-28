@@ -206,6 +206,26 @@ Regress.app "draw_3d", nil do
     g.present
   end
 
+  scene "filled_together" do |s|
+    s.start
+    g = s.ivar(:@gfx)
+    cube = Draw3dSheet.faced_cube
+    cam = Draw3dSheet.camera
+    # one through the other, turning; the left out numbers
+    [0, 64, 300].each do |yaw|
+      Draw3dSheet.try(s) { g.fill_meshes([[cube, 0, 0, 200, yaw], [cube, 15, 5, 210, 0, yaw, 0, 1.5, FmrbGfx::RED]], cam) }
+      g.present
+    end
+    Draw3dSheet.try(s) { g.fill_meshes([[cube, 0, 0, 200]], cam, light: false) }
+    Draw3dSheet.try(s) { g.fill_meshes([[cube, 0, 0, 200, 100, 50, 0, 256, nil], [cube, 3000, 0, 200]], cam, light: [1, 0, 0, 0, 4]) }
+    Draw3dSheet.try(s) { g.fill_meshes([], cam) }
+    # what is refused
+    Draw3dSheet.try(s) { g.fill_meshes([[cube, 0, 0]], cam) }
+    Draw3dSheet.try(s) { g.fill_meshes([[Draw3dSheet.cube, 0, 0, 100]], cam) }
+    Draw3dSheet.try(s) { g.fill_meshes([[cam, 0, 0, 100]], cam) }
+    g.present
+  end
+
   scene "checks" do |s|
     s.start
     g = s.ivar(:@gfx)

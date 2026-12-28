@@ -1,0 +1,44 @@
+# scene draw_3d/filled_together
+# profile mini-466x466
+# window 200x120 lang en
+== start
+sprite_clip 1 11 198 108
+composite_regions [0,0,0,0,4,4,1,196,0,196,0,4,4,1,0,116,0,116,4,4,1,196,116,196,116,4,4,1,4,0,4,0,192,4,0,4,116,4,116,192,4,0,0,4,0,4,200,112,0]
+fill_rect 1 11 198 108 #FF
+gfxblock 1 {w:200,h:120}
+fill_round_rect 0 0 200 11 4 #C5
+fill_rect 0 4 200 7 #C5
+fill_rect 3 3 9 1 #FF
+fill_rect 3 5 9 1 #FF
+fill_rect 3 7 9 1 #FF
+text 15 2 "Wire" #FF defaultx1
+fill_circle 194 5 3 #FF
+draw_round_rect 0 0 200 120 4 #60
+gfxblock 2 {w:200,h:120}
+draw_line 0 0 2 0 #01
+draw_line 0 1 0 2 #01
+draw_line 197 0 199 0 #01
+draw_line 199 1 199 2 #01
+draw_line 0 117 0 119 #01
+draw_line 1 119 2 119 #01
+draw_line 199 117 199 119 #01
+draw_line 197 119 198 119 #01
+fill_meshes 4 [88,58,114,58,88,84,88,84,114,58,114,84,91,48,131,48,91,87,91,87,131,48,131,87] [#1A,#1A,#C0,#C0]
+== drew 4
+present
+fill_meshes 8 [94,48,124,48,91,57,91,57,124,48,132,57,108,58,115,60,115,82,108,58,115,82,108,84,91,57,132,57,92,92,92,92,132,57,128,92,85,59,108,58,85,83,85,83,108,58,108,84] [#E0,#E0,#12,#12,#80,#80,#1A,#1A]
+== drew 8
+present
+fill_meshes 8 [94,50,124,50,91,54,91,54,124,50,132,54,110,58,114,60,114,82,110,58,114,82,110,84,91,54,132,54,92,91,92,91,132,54,129,91,86,59,110,58,86,83,86,83,110,58,110,84] [#E0,#E0,#12,#12,#A0,#A0,#1A,#1A]
+== drew 8
+present
+fill_meshes 2 [88,58,114,58,88,84,88,84,114,58,114,84] #1F
+== drew 2
+fill_meshes 6 [97,58,115,56,102,62,97,58,102,62,82,63,102,62,115,56,118,78,102,62,118,78,106,87,82,63,102,62,87,86,87,86,102,62,106,87] [#12,#12,#1F,#1F,#09,#09]
+== drew 6
+fill_meshes 0 []
+== drew 0
+== ArgumentError: fill_meshes: shape 0 is not [mesh, x, y, z, ...]
+== ArgumentError: fill_meshes: the Mesh of shape 0 has no faces
+== TypeError: fill_meshes: not a FmrbGfx::Mesh
+present

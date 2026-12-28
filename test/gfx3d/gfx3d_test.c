@@ -780,6 +780,91 @@ static void test_fill_round(void)
     for (int i = 0; i < n; i++) CHECK(tri_col[i] == M - 1 - i / 2, "many: %d is %d", i, tri_col[i]);
 }
 
+static void test_fill_shapes(void)
+{
+    /* two cubes, one through the other: the faces of both in one order */
+    uint8_t pts[96], edges[48], faces[60], cull[20 + 6 * 20 + 12 * 4];
+    uint8_t near_c[6], far_c[6];
+    fmrb_g3d_face_ref_t refs[12];
+    fmrb_g3d_shape_t s[2];
+    cube(pts, edges, 20);
+    const int32_t fl = pack_faces(faces, &CUBE_FACES[0][0], 6, 4);
+    const int32_t cl = fmrb_g3d_cull_build(pts, 8, edges, 12, faces, fl, cull, (int32_t)sizeof(cull));
+    pack_cam(f_cam, CAM0);
+    set_light(0, 0, 0, 64, 8);
+    for (int i = 0; i < 6; i++) {
+        near_c[i] = (uint8_t)(0x10 + i);
+        far_c[i] = (uint8_t)(0x20 + i);
+    }
+    memset(s, 0, sizeof(s));
+    for (int i = 0; i < 2; i++) {
+        s[i].points = pts;
+        s[i].points_len = 96;
+        s[i].faces = faces;
+        s[i].faces_len = fl;
+        s[i].fcolors = i ? far_c : near_c;
+        s[i].fcolors_len = 6;
+        s[i].cull = cull;
+        s[i].cull_len = cl;
+        const int32_t pose[8] = { 100 + 10 * i, -100, 300 + 6 * i, 128, 0, 0, 256, -1 };
+        memcpy(s[i].pose, pose, sizeof(pose));
+    }
+    reset();
+    int32_t n = fmrb_gfx3d_fill_shapes(0, f_cam, CAM_BYTES, s, 2, f_light, 20, refs, 12);
+    CHECK(n == 12 && tris_out == 12 && calls == 2, "two cubes: %d in %d", n, calls);
+    int32_t before = INT32_MAX;
+    int turns = 0;
+    for (int i = 0; i < n; i += 2) {
+        const int which = tri_col[i] >= 0x20;
+        const int32_t z = fmrb_g3d_face_depth(&s[which].xf, pts, faces + 10 * (tri_col[i] & 15) + 2, 4);
+        CHECK(z <= before, "order: %02x", tri_col[i]);
+        before = z;
+        if (i > 0 && which != (tri_col[i - 2] >= 0x20)) turns++;
+    }
+    CHECK(turns >= 2, "the faces of the two take turns: %d", turns);
+    /* one shape alone: what fill_mesh_raw sends */
+    int16_t kept[6][6];
+    uint8_t kept_col[6];
+    set_light(-1, 3, -2, 32, 16);
+    pose_at(f_pose, 100, -100, 300, 128, 256, -1);
+    n = fill(pts, 8, faces, fl, near_c, 6, cull, cl, 20);
+    CHECK(n == 6, "alone");
+    memcpy(kept, tri, sizeof(kept));
+    memcpy(kept_col, tri_col, sizeof(kept_col));
+    reset();
+    n = fmrb_gfx3d_fill_shapes(0, f_cam, CAM_BYTES, s, 1, f_light, 0, refs, 6);
+    CHECK(n == 6 && !memcmp(kept, tri, sizeof(kept)) && !memcmp(kept_col, tri_col, sizeof(kept_col)), "as fill_mesh");
+    /* as deep: in the order given; one color: one a command */
+    s[0].pose[FMRB_G3D_POSE_YAW] = 100;
+    memcpy(s[1].pose, s[0].pose, sizeof(s[0].pose));
+    s[0].pose[FMRB_G3D_POSE_COLOR] = 0x1C;
+    s[1].pose[FMRB_G3D_POSE_COLOR] = 0xE0;
+    set_light(0, 0, 0, 64, 8);
+    reset();
+    n = fmrb_gfx3d_fill_shapes(0, f_cam, CAM_BYTES, s, 2, f_light, 20, refs, 12);
+    for (int i = 0; i < n; i++) CHECK(tri_col[i] == (i % 4 < 2 ? 0x1C : 0xE0), "as deep: %d %02x", i, tri_col[i]);
+    s[1].pose[FMRB_G3D_POSE_COLOR] = 0x1C;
+    reset();
+    fmrb_gfx3d_fill_shapes(0, f_cam, CAM_BYTES, s, 2, f_light, 20, refs, 12);
+    CHECK(tris_out == 12 && last_colors_len == 1, "one color");
+    /* one off the view is left out; none at all */
+    s[0].pose[FMRB_G3D_POSE_X] = 5000;
+    reset();
+    CHECK(fmrb_gfx3d_fill_shapes(0, f_cam, CAM_BYTES, s, 2, f_light, 20, refs, 12) == 6, "one off");
+    CHECK(fmrb_gfx3d_fill_shapes(0, f_cam, CAM_BYTES, s, 0, f_light, 20, refs, 0) == 0, "none");
+    /* bad data: nothing is drawn */
+    reset();
+    CHECK(fmrb_gfx3d_fill_shapes(0, f_cam, CAM_BYTES, s, 2, f_light, 20, refs, 11) == FMRB_BOUNDARY_ERR_ARG, "short room");
+    s[1].points_len = 84;
+    CHECK(fmrb_gfx3d_fill_shapes(0, f_cam, CAM_BYTES, s, 2, f_light, 20, refs, 12) == FMRB_BOUNDARY_ERR_ARG, "a point past");
+    s[1].points_len = 96;
+    s[1].cull_len = 10;
+    CHECK(fmrb_gfx3d_fill_shapes(0, f_cam, CAM_BYTES, s, 2, f_light, 20, refs, 12) == FMRB_BOUNDARY_ERR_ARG, "short cull");
+    CHECK(fmrb_gfx3d_fill_shapes(0, f_cam, CAM_BYTES, s, FMRB_G3D_SHAPES_MAX + 1, f_light, 20, refs, 12) == FMRB_BOUNDARY_ERR_ARG,
+          "too many");
+    CHECK(calls == 0, "nothing drawn");
+}
+
 int main(void)
 {
     test_sin();
@@ -794,6 +879,7 @@ int main(void)
     test_light();
     test_fill_cut();
     test_fill_round();
+    test_fill_shapes();
     if (fails) {
         printf("gfx3d: %d FAILED\n", fails);
         return 1;

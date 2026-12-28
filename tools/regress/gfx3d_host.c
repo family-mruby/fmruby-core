@@ -6,7 +6,10 @@
  * lines and triangles they send are kept for the record to read.
  */
 #include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 #include "fmrb_gen/fmrb_boundary.h"
+#include "fmrb_gfx3d.h"
 
 #define KEEP_MAX 8192
 
@@ -57,4 +60,27 @@ int32_t fmrb_bnd_gfx_fill_triangles_raw(int32_t gfx, const uint8_t *coords, int3
         kept_color[kept] = colors_len == 1 ? colors[0] : colors[i];
     }
     return n;
+}
+
+/* fmrb_gfx3d_fill_shapes, the shapes' poses and lengths in heads (12 int32
+   each) and their bytes one after the other in data. */
+int32_t g3d_host_fill_shapes(const uint8_t *cam, int32_t cam_len, const int32_t *heads, const uint8_t *data, int32_t n,
+                             const uint8_t *light, int32_t light_len, int32_t faces)
+{
+    fmrb_g3d_shape_t *s = calloc((size_t)n + 1, sizeof(*s));
+    fmrb_g3d_face_ref_t *refs = calloc((size_t)faces + 1, sizeof(*refs));
+    for (int32_t i = 0; i < n; i++, heads += 12) {
+        const uint8_t **at[4] = { &s[i].points, &s[i].faces, &s[i].fcolors, &s[i].cull };
+        int32_t *len[4] = { &s[i].points_len, &s[i].faces_len, &s[i].fcolors_len, &s[i].cull_len };
+        memcpy(s[i].pose, heads, sizeof(s[i].pose));
+        for (int j = 0; j < 4; j++) {
+            *at[j] = data;
+            *len[j] = heads[8 + j];
+            data += heads[8 + j];
+        }
+    }
+    const int32_t r = fmrb_gfx3d_fill_shapes(0, cam, cam_len, s, n, light, light_len, refs, faces);
+    free(refs);
+    free(s);
+    return r;
 }

@@ -227,19 +227,39 @@ class FmrbGfx
     raise TypeError, "fill_mesh: not a FmrbGfx::Mesh" unless mesh.is_a?(FmrbGfx::Mesh)
     raise ArgumentError, "fill_mesh: the Mesh has no faces" if mesh.face_count == 0
     pose = __pose(x, y, z, yaw, pitch, roll, scale, color)
-    l = "".b
-    unless light.nil?
-      light = [0, 0, 0] if light == false
-      raise TypeError, "fill_mesh: light is not an Array" unless light.is_a?(Array)
-      unless light.length.between?(3, 5)
-        raise ArgumentError, "fill_mesh: light has #{light.length} numbers, not 3 to 5"
-      end
-      l = (light.map { |v| FmrbGfx::Camera3D.num(v) } + [32, 16][(light.length - 3)..]).pack("l<5")
-    end
+    l = __light(light)
     raise TypeError, "not a FmrbGfx::Camera3D" unless cam.is_a?(FmrbGfx::Camera3D)
     tris, n = Regress::Gfx3dHost.fill_mesh(@__aw, @__ah, FmrbGfx.draw_lines_max, cam._packed, mesh._points,
                                            mesh._faces, mesh._face_colors, mesh._cull, pose, l)
     __rec_3d(:fill_mesh, tris)
+    n
+  end
+
+  def __light(light)
+    return "".b if light.nil?
+    light = [0, 0, 0] if light == false
+    raise TypeError, "fill_mesh: light is not an Array" unless light.is_a?(Array)
+    unless light.length.between?(3, 5)
+      raise ArgumentError, "fill_mesh: light has #{light.length} numbers, not 3 to 5"
+    end
+    (light.map { |v| FmrbGfx::Camera3D.num(v) } + [32, 16][(light.length - 3)..]).pack("l<5")
+  end
+
+  def fill_meshes(shapes, cam, light: nil)
+    raise TypeError, "not a FmrbGfx::Camera3D" unless cam.is_a?(FmrbGfx::Camera3D)
+    raise ArgumentError, "fill_meshes: too many shapes (#{shapes.length}, max 1024)" if shapes.length > 1024
+    packed = shapes.each_with_index.map do |e, i|
+      unless e.is_a?(Array) && e.length.between?(4, 9)
+        raise ArgumentError, "fill_meshes: shape #{i} is not [mesh, x, y, z, ...]"
+      end
+      mesh = e[0]
+      raise TypeError, "fill_meshes: not a FmrbGfx::Mesh" unless mesh.is_a?(FmrbGfx::Mesh)
+      raise ArgumentError, "fill_meshes: the Mesh of shape #{i} has no faces" if mesh.face_count == 0
+      pose = __pose(*e[1, 3], e[4] || 0, e[5] || 0, e[6] || 0, e.length > 7 ? e[7] : 256, e[8])
+      [pose, mesh._points, mesh._faces, mesh._face_colors, mesh._cull, mesh.face_count]
+    end
+    tris, n = Regress::Gfx3dHost.fill_shapes(@__aw, @__ah, FmrbGfx.draw_lines_max, cam._packed, packed, __light(light))
+    __rec_3d(:fill_meshes, tris)
     n
   end
 
