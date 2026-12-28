@@ -154,6 +154,8 @@ size_t serial_fs_port_ident(char *out, size_t cap)
     const char *board = "sticks3";
 #elif defined(FMRB_HW_STOPWATCH)
     const char *board = "stopwatch";
+#elif defined(FMRB_HW_STACKCHAN)
+    const char *board = "stackchan";
 #else
     const char *board = "narya_v3";
 #endif

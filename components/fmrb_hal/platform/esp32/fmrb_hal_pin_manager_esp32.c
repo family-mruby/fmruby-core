@@ -142,13 +142,40 @@ static const char *TAG = "pin_manager";
 #define RESERVED_HDMI 0ULL
 #endif
 
+// The StackChan's servo bus, its card slot's chip select and its camera.
+#ifdef FMRB_PIN_SERVO_TX
+#define RESERVED_SERVO (PIN_BIT(FMRB_PIN_SERVO_TX) | PIN_BIT(FMRB_PIN_SERVO_RX))
+#else
+#define RESERVED_SERVO 0ULL
+#endif
+
+#ifdef FMRB_PIN_TF_CS
+#define RESERVED_TF_CS PIN_BIT(FMRB_PIN_TF_CS)
+#else
+#define RESERVED_TF_CS 0ULL
+#endif
+
+#ifdef FMRB_PIN_CAM_D0
+#define RESERVED_CAMERA \
+    (PIN_BIT(FMRB_PIN_CAM_D0) | PIN_BIT(FMRB_PIN_CAM_D1) | PIN_BIT(FMRB_PIN_CAM_D2) | \
+     PIN_BIT(FMRB_PIN_CAM_D3) | PIN_BIT(FMRB_PIN_CAM_D4) | PIN_BIT(FMRB_PIN_CAM_D5) | \
+     PIN_BIT(FMRB_PIN_CAM_D6) | PIN_BIT(FMRB_PIN_CAM_D7) | PIN_BIT(FMRB_PIN_CAM_VSYNC) | \
+     PIN_BIT(FMRB_PIN_CAM_HREF) | PIN_BIT(FMRB_PIN_CAM_PCLK))
+#else
+#define RESERVED_CAMERA 0ULL
+#endif
+
 // The ESP32-S3's memory bus: GPIO 26-32 carry the SPI flash (and a quad
 // PSRAM's chip select), 33-34 two of the octal data lines; 35-37 are the
 // FMRB_PIN_RESTRICTED_PSRAM* above (soc/esp32s3 spi_pins.h, MSPI_IOMUX_PIN_NUM_*:
 // CS1 26, HD 27, WP 28, CS0 29, CLK 30, MISO 31, MOSI 32, D4 33, D5 34). No
 // module brings 26-32 out, and reconfiguring one stops the flash. The
-// ESP32-P4's flash and PSRAM have pins of their own, not GPIOs.
-#if !defined(CONFIG_IDF_TARGET_ESP32P4)
+// ESP32-P4's flash and PSRAM have pins of their own, not GPIOs. With a quad
+// PSRAM (FMRB_PSRAM_QUAD, the StackChan) 33-37 are ordinary pins and the board
+// names what is on them.
+#if defined(FMRB_PSRAM_QUAD)
+#define RESERVED_MSPI (0x7FULL << 26)
+#elif !defined(CONFIG_IDF_TARGET_ESP32P4)
 #define RESERVED_MSPI (0x1FFULL << 26)
 #else
 #define RESERVED_MSPI 0ULL
@@ -182,7 +209,8 @@ static const char *TAG = "pin_manager";
     ((RESERVED_CHIP | RESERVED_MSPI | RESERVED_CONSOLE | RESERVED_BOARD | RESERVED_LINK_UART | RESERVED_SDMMC | \
       RESERVED_LCD_SPI | RESERVED_BACKLIGHT | RESERVED_INPUT_DEVICES | RESERVED_I2S | \
       RESERVED_AMP | RESERVED_SDIO | RESERVED_RADIO_EN | RESERVED_ETH | \
-      RESERVED_IR_TX | RESERVED_IR_RX | RESERVED_HDMI) & ~BUTTONS)
+      RESERVED_IR_TX | RESERVED_IR_RX | RESERVED_HDMI | RESERVED_SERVO | \
+      RESERVED_TF_CS | RESERVED_CAMERA) & ~BUTTONS)
 
 _Static_assert(FMRB_PIN_MAX <= 64, "the GPIO reserved mask is 64 bits");
 
@@ -277,6 +305,11 @@ void fmrb_pin_manager_init(void)
     register_system_pin(FMRB_PIN_LCD_QSPI_D2);
     register_system_pin(FMRB_PIN_LCD_QSPI_D3);
     register_system_pin(FMRB_PIN_LCD_TE);
+#endif
+
+#ifdef FMRB_PIN_SERVO_TX
+    register_system_pin(FMRB_PIN_SERVO_TX);
+    register_system_pin(FMRB_PIN_SERVO_RX);
 #endif
 
     // I2C pins: not system-reserved. Acquired dynamically via hw_proxy I2C init.
@@ -409,7 +442,8 @@ fmrb_pin_status_t fmrb_pin_manager_get_app_status(int pin)
 //
 // UART0 is the console on every board, and NARYA v3 links to its drawing side
 // on UART1 (fmrb_hal_link_uart_esp32.c). The ESP32-P4's units 1-4 and the
-// small S3 boards' 1-2 are left to apps; the P4's LP UART is not offered. The
+// small S3 boards' 1-2 are left to apps, but for the StackChan's UART1 (its
+// servo bus); the P4's LP UART is not offered. The
 // chip's count is SOC_UART_HP_NUM (P4: 5, S3: 3).
 #if defined(CONFIG_IDF_TARGET_ESP32P4)
 #define UART_UNIT_COUNT   5
@@ -417,6 +451,9 @@ fmrb_pin_status_t fmrb_pin_manager_get_app_status(int pin)
 #elif defined(FMRB_HW_ATOMS3R) || defined(FMRB_HW_STICKS3) || defined(FMRB_HW_STOPWATCH)
 #define UART_UNIT_COUNT   3
 #define UART_APP_UNITS    0x06u  // 1, 2
+#elif defined(FMRB_HW_STACKCHAN)
+#define UART_UNIT_COUNT   3
+#define UART_APP_UNITS    0x04u  // 2 (UART1 is the servos')
 #else
 #define UART_UNIT_COUNT   3
 #define UART_APP_UNITS    0x04u  // 2 (UART1 is the link to the drawing side)

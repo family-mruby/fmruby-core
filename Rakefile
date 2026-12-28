@@ -46,7 +46,9 @@ DOTENV_KEYS = FmrbBuildEnv.load!(__dir__)
 #   defaults, plus its six-axis sensor (the BMI270 driver, FMRB_IMU).
 #   STOPWATCH: the StickS3's defaults (it has a BMI270 too); its 16 MB flash
 #   has room, but the board runs one app and needs nothing more.
-#   The three (the Mini boards) run Ruby apps only: Lua, BASIC, MicroPython
+#   STACKCHAN: a CoreS3 in a robot (doc/stackchan). It shows Japanese text, so
+#   the Japanese fonts are in; its 8 MB app partition has room for them.
+#   The four (the Mini boards) run Ruby apps only: Lua, BASIC, MicroPython
 #   and the wasm apps are left out (FMRB_OTHER_LANGS=0, 2026-12-21,
 #   doc/headless_s3/report/ms2.md). Nor do they carry the desktop or the
 #   App Store (FMRB_DESKTOP=0, FMRB_APPSTORE=0, 2026-12-22,
@@ -85,6 +87,7 @@ BOARD_BUILD_DEFAULTS = {
   "ATOMS3R" => MINI_BUILD_DEFAULTS,
   "STICKS3" => MINI_BUILD_DEFAULTS.merge("FMRB_IMU" => "1").freeze,
   "STOPWATCH" => MINI_BUILD_DEFAULTS.merge("FMRB_IMU" => "1").freeze,
+  "STACKCHAN" => MINI_BUILD_DEFAULTS.merge("FMRB_FONT_JA" => "1").freeze,
   "NARYAv3" => { "FMRB_ASTERISM" => "1", "FMRB_APP_ENGINE_DESKTOP" => "spinel" }.freeze,
   "TAB5" => MODERN_BUILD_DEFAULTS,
   "NARYAv4" => MODERN_BUILD_DEFAULTS,

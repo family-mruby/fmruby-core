@@ -5045,8 +5045,9 @@ extern "C" void display_local_poll_headphone(void) {
 // cached CPU writes, see g_first_render).
 
 // A panel narrower than this gets the compact boot screen: the plain 6x8
-// font, a few short lines. Decided by the panel's size, not by the board.
-#define BOOT_COMPACT_BELOW_W 320
+// font, a few short lines. Decided by the panel's size, not by the board: the
+// full screen's 18x24 text needs a Modern panel (480 and up).
+#define BOOT_COMPACT_BELOW_W 400
 
 // External RAM: read only by the display task.
 [[maybe_unused]] FMRB_EXT_RAM_BSS_ATTR static bool g_boot_compact;

@@ -97,7 +97,7 @@ module Regress
   # The Modern boards (Rakefile MODERN_BUILD_DEFAULTS).
   MODERN_BUILD = { "FMRB_APP_ENGINE_DESKTOP" => "spinel", "FMRB_PICO_AOT" => "1" }.freeze
 
-  # The AtomS3R, StickS3 and StopWatch (Rakefile MINI_BUILD_DEFAULTS).
+  # The AtomS3R, StickS3, StopWatch and StackChan (Rakefile MINI_BUILD_DEFAULTS).
   MINI_BUILD = {
     "FMRB_APP_ENGINE_EDITOR" => "mruby",
     "FMRB_FFT_SPINEL" => "0",
@@ -220,6 +220,12 @@ module Regress
     Target.new(name: "stopwatch", family: "mini", screen: [466, 466], hires: nil, margin: [0, 0], app: [466, 466],
                font_ja: false, conf: "boards/stopwatch/system_conf.toml", include: "boards/stopwatch/storage_include.txt",
                firmware: "STOPWATCH", build: MINI_BUILD.merge("FMRB_IMU" => "1"),
+               serial: { usb: "303a:1001", chip: "esp32s3", reset: "open", baud: 115_200, flash_baud: 460_800 }),
+    # M5Stack StackChan (K151): a CoreS3's 320x240 LCD (doc/stackchan/). The
+    # one Mini board with the Japanese fonts.
+    Target.new(name: "stackchan", family: "mini", screen: [320, 240], hires: nil, margin: [0, 0], app: [320, 240],
+               font_ja: true, conf: "boards/stackchan/system_conf.toml", include: "boards/stackchan/storage_include.txt",
+               firmware: "STACKCHAN", build: MINI_BUILD.merge("FMRB_FONT_JA" => "1"),
                serial: { usb: "303a:1001", chip: "esp32s3", reset: "open", baud: 115_200, flash_baud: 460_800 })
   ].freeze
 end

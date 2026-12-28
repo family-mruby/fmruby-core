@@ -1,0 +1,78 @@
+# scene stackchan_hello/connecting
+# profile mini-320x240
+# window 320x240 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 320 240 #00
+fill_rect 0 0 320 28 #25
+text 8 6 "スタックチャン" #FF ja16x1
+text 130 10 "Family mruby 9.9.9" #FF defaultx1
+fill_rect 0 28 80 148 #E0
+text 6 36 "赤 RED" #FF ja16x1
+fill_rect 80 28 80 148 #1C
+text 86 36 "緑 GREEN" #00 ja16x1
+fill_rect 160 28 80 148 #03
+text 166 36 "青 BLUE" #FF ja16x1
+fill_rect 240 28 80 148 #FF
+text 246 36 "白 WHITE" #00 ja16x1
+fill_rect 1 176 318 63 #00
+text 8 184 "WiFi" #92 ja16x1
+text 56 184 "接続中" #F4 ja16x1
+text 56 210 "fmrb-net" #FF defaultx1
+draw_rect 0 0 320 240 #FF
+fill_rect 294 5 8 8 #FF
+fill_rect 303 5 8 8 #00
+fill_rect 303 14 8 8 #00
+fill_rect 294 14 8 8 #00
+present
+== run 1000 ms
+fill_rect 294 5 8 8 #00
+fill_rect 303 5 8 8 #FF
+fill_rect 303 14 8 8 #00
+fill_rect 294 14 8 8 #00
+present
+fill_rect 294 5 8 8 #00
+fill_rect 303 5 8 8 #00
+fill_rect 303 14 8 8 #FF
+fill_rect 294 14 8 8 #00
+present
+fill_rect 294 5 8 8 #00
+fill_rect 303 5 8 8 #00
+fill_rect 303 14 8 8 #00
+fill_rect 294 14 8 8 #FF
+present
+fill_rect 294 5 8 8 #FF
+fill_rect 303 5 8 8 #00
+fill_rect 303 14 8 8 #00
+fill_rect 294 14 8 8 #00
+present
+== run 1200 ms
+fill_rect 1 176 318 63 #00
+text 8 184 "WiFi" #92 ja16x1
+text 56 184 "192.0.2.10" #1C ja16x1
+text 56 210 "fmruby-a1b2c3.local" #FF defaultx1
+fill_rect 294 5 8 8 #00
+fill_rect 303 5 8 8 #FF
+fill_rect 303 14 8 8 #00
+fill_rect 294 14 8 8 #00
+present
+fill_rect 294 5 8 8 #00
+fill_rect 303 5 8 8 #00
+fill_rect 303 14 8 8 #FF
+fill_rect 294 14 8 8 #00
+present
+fill_rect 294 5 8 8 #00
+fill_rect 303 5 8 8 #00
+fill_rect 303 14 8 8 #00
+fill_rect 294 14 8 8 #FF
+present
+fill_rect 294 5 8 8 #FF
+fill_rect 303 5 8 8 #00
+fill_rect 303 14 8 8 #00
+fill_rect 294 14 8 8 #00
+present
+fill_rect 294 5 8 8 #00
+fill_rect 303 5 8 8 #FF
+fill_rect 303 14 8 8 #00
+fill_rect 294 14 8 8 #00
+present

@@ -1,0 +1,14 @@
+# M5Stack StackChan (K151, CoreS3) - 16MB flash (doc/stackchan/)
+#
+# The StopWatch's layout: the 16 MB split in two halves, factory 8M (0x10000
+# to 0x800000) and a littlefs storage of 8M (0x800000 to the end of the
+# flash). No font partition: the Japanese fonts are linked into the app, as on
+# every S3 board that has them.
+#
+# A partition-table change cannot ship as an app-only update: it needs a full
+# flash (bootloader + table + app + storage), which erases /home.
+# Name,   Type, SubType,  Offset,  Size, Flags
+nvs,      data, nvs,      0x9000,  24K,
+phy_init, data, phy,             ,  4K,
+factory,  app,  factory,  0x10000, 0x7F0000,
+storage,  data, littlefs, 0x800000, 0x800000,

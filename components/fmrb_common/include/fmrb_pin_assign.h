@@ -612,6 +612,114 @@
 #define FMRB_PIN_TOUCH_INT     GPIO_NUM_13   // CST820 INT
 
 // ============================================================
+// Pin assignments for M5Stack StackChan (SKU K151: CoreS3, ESP32-S3 with 16MB
+// flash and QUAD PSRAM, on a body with two servos). From the board's
+// documentation, M5GFX (board_M5StackChan) and StackChan-BSP
+// (doc/stackchan/plan.md). The same headless shape as the StickS3: no WROVER,
+// no USB host; the USB-C port is the S3's own USB-Serial-JTAG. The PSRAM is
+// quad, so G33-G37 are ordinary pins here: the codecs' and the panel's. The
+// AXP2101 (0x34) switches the rails; the AW9523B expander (0x58) holds the
+// panel's reset; the body's PY32 expander (0x6F) switches the servos' power.
+// ============================================================
+#elif defined(FMRB_HW_STACKCHAN)
+
+// Restricted pins
+#define FMRB_PIN_RESTRICTED_BOOT    GPIO_NUM_0   // BOOT; also the ES7210's MCLK
+#define FMRB_PIN_RESTRICTED_JTAG    GPIO_NUM_NC  // GPIO3 is the panel's CS (below)
+#define FMRB_PIN_RESTRICTED_USB_DN  GPIO_NUM_19  // USB-Serial-JTAG console
+#define FMRB_PIN_RESTRICTED_USB_DP  GPIO_NUM_20
+#define FMRB_PIN_RESTRICTED_PSRAM0  GPIO_NUM_NC  // quad PSRAM: on the flash's own pins (26-32)
+#define FMRB_PIN_RESTRICTED_PSRAM1  GPIO_NUM_NC
+#define FMRB_PIN_RESTRICTED_PSRAM2  GPIO_NUM_NC
+#define FMRB_PIN_RESTRICTED_STRAP1  GPIO_NUM_NC  // GPIO45 is the camera's PCLK (below)
+#define FMRB_PIN_RESTRICTED_STRAP2  GPIO_NUM_NC  // GPIO46 is the camera's VSYNC (below)
+#define FMRB_PSRAM_QUAD             1            // no octal data lines on G33-G37
+
+// System I2C: AXP2101 (0x34), AW9523B (0x58), FT6336U touch (0x38), BM8563
+// RTC (0x51), BMI270 (0x69), AW88298 (0x36) and ES7210 (0x40) audio, GC0308
+// camera (0x21); on the body PY32 (0x6F), Si12T head touch (0x68), INA226
+// (0x41), NFC (0x50).
+#define FMRB_PIN_I2C1_SDA      GPIO_NUM_12
+#define FMRB_PIN_I2C1_SCL      GPIO_NUM_11
+// Grove PORT.A (HY2.0-4P): yellow = G2, white = G1. PORT.B (G9, G8) and
+// PORT.C (G17, G18) are left to apps too.
+#define FMRB_PIN_I2C2_SDA      GPIO_NUM_2
+#define FMRB_PIN_I2C2_SCL      GPIO_NUM_1
+
+// The servos' serial bus (SCS0009 x2, 1 Mbps). The head moves on what is sent
+// here, so no app may open these two pins by any road (GPIO, UART, I2C, RMT),
+// and UART1 is the system's. Nothing drives them yet (doc/stackchan S3).
+#define FMRB_PIN_SERVO_TX      GPIO_NUM_6
+#define FMRB_PIN_SERVO_RX      GPIO_NUM_7
+#define FMRB_PIN_IS_SERVO(p)   ((p) == FMRB_PIN_SERVO_TX || (p) == FMRB_PIN_SERVO_RX)
+
+// LCD: ILI9342C or ILI9342E, 320x240. D/C shares its pin with MISO. The reset
+// is the AW9523B's P1_1 and the backlight the AXP2101's DLDO1: no GPIOs.
+#define FMRB_PIN_LCD_SPI_MOSI  GPIO_NUM_37
+#define FMRB_PIN_LCD_SPI_SCLK  GPIO_NUM_36
+#define FMRB_PIN_LCD_SPI_CS    GPIO_NUM_3
+#define FMRB_PIN_LCD_SPI_DC    GPIO_NUM_35
+#define FMRB_PIN_LCD_SPI_RST   GPIO_NUM_NC
+#define FMRB_PIN_LCD_BACKLIGHT GPIO_NUM_NC
+// The microSD slot shares the panel's SPI lines. It is not used (no FMRB_PIN_SD_*
+// below), only kept deselected.
+#define FMRB_PIN_TF_CS         GPIO_NUM_4
+
+// AW88298 (speaker) and ES7210 (microphones), one clock pair (not driven yet;
+// the board builds without sound output).
+#define FMRB_PIN_I2S_MCLK      GPIO_NUM_0
+#define FMRB_PIN_I2S_SCLK      GPIO_NUM_34
+#define FMRB_PIN_I2S_LRCK      GPIO_NUM_33
+#define FMRB_PIN_I2S_DOUT      GPIO_NUM_13
+#define FMRB_PIN_I2S_DIN       GPIO_NUM_14
+
+// GC0308 camera (not driven yet). Its clock is an oscillator on the board.
+#define FMRB_PIN_CAM_D0        GPIO_NUM_39
+#define FMRB_PIN_CAM_D1        GPIO_NUM_40
+#define FMRB_PIN_CAM_D2        GPIO_NUM_41
+#define FMRB_PIN_CAM_D3        GPIO_NUM_42
+#define FMRB_PIN_CAM_D4        GPIO_NUM_15
+#define FMRB_PIN_CAM_D5        GPIO_NUM_16
+#define FMRB_PIN_CAM_D6        GPIO_NUM_48
+#define FMRB_PIN_CAM_D7        GPIO_NUM_47
+#define FMRB_PIN_CAM_VSYNC     GPIO_NUM_46
+#define FMRB_PIN_CAM_HREF      GPIO_NUM_38
+#define FMRB_PIN_CAM_PCLK      GPIO_NUM_45
+
+#define FMRB_PIN_IR_TX         GPIO_NUM_5    // on the body
+#define FMRB_PIN_IR_RX         GPIO_NUM_10
+// No button is a GPIO: the power button is the AXP2101's, the reset the S3's.
+#define FMRB_PIN_BUTTON_ENTER  GPIO_NUM_NC
+#define FMRB_PIN_BUTTON_DOWN   GPIO_NUM_NC
+#define FMRB_PIN_BUTTON_UP     GPIO_NUM_NC
+
+// Not on this board (or not used: the card slot, above)
+#define FMRB_PIN_SD_CS         GPIO_NUM_NC
+#define FMRB_PIN_SD_MOSI       GPIO_NUM_NC
+#define FMRB_PIN_SD_SCLK       GPIO_NUM_NC
+#define FMRB_PIN_SD_MISO       GPIO_NUM_NC
+#define FMRB_PIN_SD_DETECT     GPIO_NUM_NC
+#define FMRB_PIN_GFX_SPI_MOSI  GPIO_NUM_NC
+#define FMRB_PIN_GFX_SPI_MISO  GPIO_NUM_NC
+#define FMRB_PIN_GFX_SPI_SCLK  GPIO_NUM_NC
+#define FMRB_PIN_GFX_SPI_CS    GPIO_NUM_NC
+#define FMRB_PIN_GFX_SPI_INTR  GPIO_NUM_NC
+#define FMRB_PIN_GFX_UART_TX   GPIO_NUM_NC
+#define FMRB_PIN_GFX_UART_RX   GPIO_NUM_NC
+#define FMRB_PIN_GFX_UART_RTS  GPIO_NUM_NC
+#define FMRB_PIN_GFX_UART_CTS  GPIO_NUM_NC
+#define FMRB_PIN_USB_POWER     GPIO_NUM_NC
+#define FMRB_PIN_STATUS_LED    GPIO_NUM_NC   // the power LED is the AXP2101's
+#define FMRB_PIN_ERROR_LED     GPIO_NUM_NC
+#define FMRB_PIN_WROVER_RESET  GPIO_NUM_NC
+#define FMRB_PIN_KBD_I2C_SDA   GPIO_NUM_NC
+#define FMRB_PIN_KBD_I2C_SCL   GPIO_NUM_NC
+#define FMRB_PIN_KBD_INT       GPIO_NUM_NC
+#define FMRB_PIN_TOUCH_I2C_SDA GPIO_NUM_NC   // the touch is on the system I2C (not read yet)
+#define FMRB_PIN_TOUCH_I2C_SCL GPIO_NUM_NC
+#define FMRB_PIN_TOUCH_INT     GPIO_NUM_21   // FT6336U INT, shared with the AW9523B
+
+// ============================================================
 // Pin assignments for Narya board v3 (N16R8, default)
 // ============================================================
 #elif !defined(FMRB_HW_ATOM_DISPLAY)

@@ -295,6 +295,10 @@ namespace :build do
       # 466x466 AMOLED (doc/stopwatch_timer/). Its own partitions.
       'STOPWATCH'    => { chip: 'esp32s3', sdkconfig: 'config/boards/stopwatch/sdkconfig.defaults',
                           system_conf: 'config/boards/stopwatch/system_conf.toml' },
+      # M5Stack StackChan (K151, a CoreS3: ESP32-S3, 16MB flash, quad PSRAM):
+      # the same shape with a 320x240 LCD (doc/stackchan/).
+      'STACKCHAN'    => { chip: 'esp32s3', sdkconfig: 'config/boards/stackchan/sdkconfig.defaults',
+                          system_conf: 'config/boards/stackchan/system_conf.toml' },
     }
     default_sdkconfig = 'config/boards/naryav3/sdkconfig.defaults'
     default_system_conf = 'config/boards/naryav3/system_conf.toml'

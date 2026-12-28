@@ -1,5 +1,6 @@
 #include "hw_proxy_internal.h"
 #include "fmrb_hal_pin_manager.h"
+#include "fmrb_pin_assign.h"
 #include "fmrb_log.h"
 #include "driver/i2c_master.h"
 
@@ -13,7 +14,6 @@
 // serialized I2C service instead. The pins come from fmrb_pin_assign.h so this
 // follows the board (Tab5 GPIO31/32, NARYA v4 GPIO7/8, AtomS3R GPIO45/0).
 #include "display_local_task.h"
-#include "fmrb_pin_assign.h"
 #define HW_PROXY_I2C_MEDIATED_UNIT  1
 #define HW_PROXY_I2C_MEDIATED_SDA   FMRB_PIN_I2C1_SDA
 #define HW_PROXY_I2C_MEDIATED_SCL   FMRB_PIN_I2C1_SCL
@@ -41,6 +41,15 @@ static void handle_init(hw_proxy_request_t *req)
         req->result = FMRB_ERR_INVALID_PARAM;
         return;
     }
+
+#ifdef FMRB_PIN_SERVO_TX
+    // Before any pin is touched: clocking the servo bus could move the head.
+    if (FMRB_PIN_IS_SERVO(p->sda) || FMRB_PIN_IS_SERVO(p->scl)) {
+        FMRB_LOGE(TAG, "SDA=%d SCL=%d: the servo pins are the system's", p->sda, p->scl);
+        req->result = FMRB_ERR_BUSY;
+        return;
+    }
+#endif
 
     if (s_i2c[p->unit].initialized) {
         // Bus stays alive across release/init cycles to avoid an ESP-IDF

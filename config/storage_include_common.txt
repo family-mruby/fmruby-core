@@ -1,6 +1,6 @@
 # What every board with an allowlist keeps of the storage tree: the system's
 # part. A board has an allowlist when it has config/boards/<board>/
-# storage_include.txt (the Mini boards: AtomS3R, StickS3, StopWatch); its
+# storage_include.txt (the Mini boards: AtomS3R, StickS3, StopWatch, StackChan); its
 # image then carries only the paths in this file and in the board's, and the
 # rest of flash/ (and flash_local/) stays out -- a file added to flash/ later
 # reaches these boards only once it is listed. The top-level CMakeLists.txt

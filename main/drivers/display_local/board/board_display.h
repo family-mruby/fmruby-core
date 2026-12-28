@@ -21,6 +21,9 @@
 //   board/stopwatch/ M5Stack StopWatch: 466x466 round AMOLED (CO5300) on quad
 //                   SPI through a PSRAM frame buffer, powered and reset
 //                   through the M5IOE1 expander, the M5PM1 power manager
+//   board/stackchan/ M5Stack StackChan (K151, CoreS3): 320x240 SPI panel
+//                   (ILI9342C/E), AXP2101 and AW9523B power-up and backlight;
+//                   turns the body's servo power off at boot
 //   board/none/     no panel at all (the browser build): the canvases and the
 //                   compositor run, nothing is put on glass
 //

@@ -1,5 +1,6 @@
 #include "hw_proxy_internal.h"
 #include "fmrb_hal_pin_manager.h"
+#include "fmrb_pin_assign.h"
 #include "fmrb_log.h"
 #include "driver/rmt_tx.h"
 #include "freertos/FreeRTOS.h"
@@ -94,6 +95,15 @@ static void release_rmt_resources(void)
 static void handle_init(hw_proxy_request_t *req)
 {
     hw_proxy_rmt_init_params_t *p = (hw_proxy_rmt_init_params_t *)req->params;
+
+#ifdef FMRB_PIN_SERVO_TX
+    // Before the pin is touched: a waveform on the servo bus could move the head.
+    if (FMRB_PIN_IS_SERVO((int)p->gpio)) {
+        FMRB_LOGE(TAG, "GPIO %d: the servo pins are the system's", (int)p->gpio);
+        req->result = FMRB_ERR_BUSY;
+        return;
+    }
+#endif
 
     if (s_rmt_channel != NULL) {
         if (s_rmt_owner != req->caller) {

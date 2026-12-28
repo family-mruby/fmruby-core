@@ -920,6 +920,8 @@ const char *devctl_board_name(void)
     return "sticks3";
 #elif defined(FMRB_HW_STOPWATCH)
     return "stopwatch";
+#elif defined(FMRB_HW_STACKCHAN)
+    return "stackchan";
 #else
     return "narya_v3";
 #endif
