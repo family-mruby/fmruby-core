@@ -79,6 +79,10 @@ const fmrb_system_config_t* fmrb_kernel_get_config(void);
  * station apply it. Not saved here: Config writes the file. */
 fmrb_err_t fmrb_kernel_set_wifi_power_save(bool on);
 
+/* The same for ble_auto_start: BLE starts or stops at once where the board can
+ * (FMRB_ERR_NOT_SUPPORTED elsewhere: the next boot reads the file). */
+fmrb_err_t fmrb_kernel_set_ble_auto_start(bool on);
+
 /*
  * Modern's two screen resolutions (doc/modern_resolution). The standard one is
  * every Modern machine's default; the high one (2x on a 1280x720 output) is

@@ -32,6 +32,7 @@
 #include <netinet/in.h>
 #else
 #include "esp_system.h"
+#include "ble_task.h"
 #endif
 
 static const char TAG[] = "platform_sys";
@@ -142,6 +143,9 @@ static const fmrb_platform_sys_t s_default_sys = {
     .wifi_disconnect = wifi_request_disconnect,
     .wifi_forget = wifi_request_forget,
     .wifi_power_save = wifi_request_power_save,
+#endif
+#if !defined(CONFIG_IDF_TARGET_LINUX)
+    .ble_auto_start = ble_service_apply,
 #endif
 #if defined(FMRB_HAS_CAMERA)
     .camera_in_use = fmrb_camera_in_use,
@@ -337,6 +341,12 @@ fmrb_err_t fmrb_platform_sys_wifi_power_save(void)
 {
     const fmrb_platform_sys_t *s = fmrb_platform_sys();
     return s->wifi_power_save ? s->wifi_power_save() : FMRB_ERR_NOT_SUPPORTED;
+}
+
+fmrb_err_t fmrb_platform_sys_ble_auto_start(void)
+{
+    const fmrb_platform_sys_t *s = fmrb_platform_sys();
+    return s->ble_auto_start ? s->ble_auto_start() : FMRB_ERR_NOT_SUPPORTED;
 }
 
 int32_t fmrb_platform_sys_bt_list(char *buf, size_t cap)

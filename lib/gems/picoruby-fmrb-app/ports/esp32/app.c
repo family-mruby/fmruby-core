@@ -1728,6 +1728,8 @@ static mrb_value mrb_fmrb_app_s_linux_open(mrb_state *mrb, mrb_value klass)
 // FmrbSystem.wifi_power_save? -> bool, system_conf's wifi_power_save as it is
 //   now. FmrbSystem.set_wifi_power_save(on) -> bool: changes it at once and
 //   does not save it (doc/wifi_latency); false where no station runs.
+// FmrbSystem.ble_auto_start? -> bool and FmrbSystem.set_ble_auto_start(on) ->
+//   bool: the same for ble_auto_start; false where it takes a restart.
 // FmrbSystem.bt_devices -> String. "bt\t<status>\t<powered>\t<busy>\t<code>\t<arg>"
 //   then "dev\t<address>\t<name>\t<connected>\t<icon>" per known device.
 // FmrbSystem.bt_power(on) -> bool. FmrbSystem.bt_connect(address, on) -> bool.
@@ -1821,6 +1823,20 @@ static mrb_value mrb_fmrb_app_s_set_wifi_power_save(mrb_state *mrb, mrb_value kl
     mrb_bool on;
     mrb_get_args(mrb, "b", &on);
     return mrb_bool_value(fmrb_kernel_set_wifi_power_save(on) == FMRB_OK);
+}
+
+static mrb_value mrb_fmrb_app_s_ble_auto_start_p(mrb_state *mrb, mrb_value klass)
+{
+    (void)mrb; (void)klass;
+    return mrb_bool_value(fmrb_kernel_get_config()->ble_auto_start);
+}
+
+static mrb_value mrb_fmrb_app_s_set_ble_auto_start(mrb_state *mrb, mrb_value klass)
+{
+    (void)klass;
+    mrb_bool on;
+    mrb_get_args(mrb, "b", &on);
+    return mrb_bool_value(fmrb_kernel_set_ble_auto_start(on) == FMRB_OK);
 }
 
 static mrb_value mrb_fmrb_app_s_bt_devices(mrb_state *mrb, mrb_value klass)
@@ -1964,10 +1980,10 @@ static mrb_value mrb_fmrb_app_s_wl_key(mrb_state *mrb, mrb_value klass)
 
 // FmrbSystem.ble_start -> true/false
 // Manual BLE start for the ble_auto_start=false configuration (desktop menu).
-// Retro (built-in radio) only: Modern's C6 radio path manages itself, and
-// Linux has no BLE -- both return false. Idempotent: ble_service_start is a
-// logged no-op when BLE is already up or starting.
-#if !defined(CONFIG_IDF_TARGET_LINUX) && !defined(CONFIG_IDF_TARGET_ESP32P4)
+// Retro, and Modern boards on esp_hosted 2.x; the others (1.4.0, Linux) return
+// false. Idempotent: ble_service_start is a no-op when BLE is already up or
+// starting.
+#if !defined(CONFIG_IDF_TARGET_LINUX)
 extern int ble_service_start(void);   // main/drivers/ble/ble_task.h (fmrb_err_t; 0 == OK)
 #endif
 
@@ -2161,7 +2177,7 @@ static mrb_value mrb_fmrb_app_s_revoke_remote_access(mrb_state *mrb, mrb_value k
 static mrb_value mrb_fmrb_app_s_ble_start(mrb_state *mrb, mrb_value klass)
 {
     (void)mrb; (void)klass;
-#if !defined(CONFIG_IDF_TARGET_LINUX) && !defined(CONFIG_IDF_TARGET_ESP32P4)
+#if !defined(CONFIG_IDF_TARGET_LINUX)
     return mrb_bool_value(ble_service_start() == 0);
 #else
     FMRB_LOGI(TAG, "FmrbSystem.ble_start: not supported on this target");
@@ -2535,6 +2551,8 @@ void mrb_picoruby_fmrb_app_init_impl(mrb_state *mrb)
     mrb_define_class_method(mrb, sys_module, "wifi_forget", mrb_fmrb_app_s_wifi_forget, MRB_ARGS_REQ(1));
     mrb_define_class_method(mrb, sys_module, "wifi_power_save?", mrb_fmrb_app_s_wifi_power_save_p, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, sys_module, "set_wifi_power_save", mrb_fmrb_app_s_set_wifi_power_save, MRB_ARGS_REQ(1));
+    mrb_define_class_method(mrb, sys_module, "ble_auto_start?", mrb_fmrb_app_s_ble_auto_start_p, MRB_ARGS_NONE());
+    mrb_define_class_method(mrb, sys_module, "set_ble_auto_start", mrb_fmrb_app_s_set_ble_auto_start, MRB_ARGS_REQ(1));
     mrb_define_class_method(mrb, sys_module, "bt_devices", mrb_fmrb_app_s_bt_devices, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, sys_module, "bt_power", mrb_fmrb_app_s_bt_power, MRB_ARGS_REQ(1));
     mrb_define_class_method(mrb, sys_module, "bt_connect", mrb_fmrb_app_s_bt_connect, MRB_ARGS_REQ(2));

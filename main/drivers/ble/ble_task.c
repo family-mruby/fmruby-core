@@ -17,6 +17,7 @@
 #include "ble_task.h"
 #include "ble_framing.h"
 #include "ble_debug_link.h"
+#include "fmrb_kernel.h"
 #include "fmrb_secret_path.h"
 #ifdef FMRB_HAS_WIFI
 #include "wifi_task.h"
@@ -46,6 +47,13 @@ extern uint8_t is_transport_tx_ready(void);
 void ble_transport_ll_deinit(void) {}
 #endif
 #endif
+// BLE can be stopped and started again while the board runs (ble_service_apply)
+// only where the C6's BT controller answers to the host: esp_hosted 2.x.
+#if defined(FMRB_ESP_HOSTED_2) && FMRB_ESP_HOSTED_2
+#define FMRB_BLE_SWITCH 1
+#else
+#define FMRB_BLE_SWITCH 0
+#endif
 #include "host/ble_hs.h"
 #include "host/ble_store.h"
 #include "host/util/util.h"
@@ -69,6 +77,16 @@ static bool g_ble_link_only = false;
 #endif
 static volatile bool g_ble_start_pending = false;  // admission gate for ble_service_start
 static bool g_ble_advertising = false;
+#if FMRB_BLE_SWITCH
+// The live switch (ble_service_apply). Only the switch task starts and stops.
+EXT_RAM_BSS_ATTR static volatile bool g_ble_want;         // what was asked for last
+EXT_RAM_BSS_ATTR static volatile bool g_ble_boot_done;    // boot's radio bring-up is over
+EXT_RAM_BSS_ATTR static volatile bool g_ble_stopping;     // no new advertising, no new sends
+EXT_RAM_BSS_ATTR static volatile bool g_ble_host_running; // nimble_host is in its loop
+static volatile int g_ble_senders;   // tasks inside ble_send_notify (atomic: internal RAM)
+#else
+#define g_ble_stopping false
+#endif
 static uint8_t g_own_addr_type;
 static uint16_t g_conn_handle;
 static bool g_connected = false;
@@ -688,6 +706,7 @@ static void ble_advertise_if_needed(void)
         FMRB_LOGI(TAG, "BLE advertising already active");
         return;
     }
+    if (g_ble_stopping) return;
     ble_advertise();
 }
 
@@ -790,7 +809,7 @@ static int ble_gap_event_handler(struct ble_gap_event *event, void *arg)
     case BLE_GAP_EVENT_ADV_COMPLETE:
         FMRB_LOGI(TAG, "BLE advertising complete");
         g_ble_advertising = false;
-        ble_advertise();
+        ble_advertise_if_needed();
         break;
 
     case BLE_GAP_EVENT_CONN_UPDATE:
@@ -851,8 +870,8 @@ static int ble_gap_event_handler(struct ble_gap_event *event, void *arg)
 // Shared by the file service and the debug service. Callers run on different
 // tasks (ble_fs / debugd), which is safe: the NimBLE API is thread safe and
 // each call builds its own mbuf.
-static fmrb_err_t ble_send_notify(uint16_t val_handle, bool subscribed,
-                                  const uint8_t *data, size_t len)
+static fmrb_err_t ble_send_notify_run(uint16_t val_handle, bool subscribed,
+                                      const uint8_t *data, size_t len)
 {
     if (!g_connected || !subscribed) {
         FMRB_LOGW(TAG, "Cannot send: connected=%d, subscribed=%d",
@@ -896,6 +915,23 @@ static fmrb_err_t ble_send_notify(uint16_t val_handle, bool subscribed,
     }
 
     return FMRB_OK;
+}
+
+static fmrb_err_t ble_send_notify(uint16_t val_handle, bool subscribed,
+                                  const uint8_t *data, size_t len)
+{
+#if FMRB_BLE_SWITCH
+    // Counted, so that the stop frees NimBLE only once nobody is in here.
+    fmrb_err_t ret = FMRB_ERR_INVALID_STATE;
+    __atomic_add_fetch(&g_ble_senders, 1, __ATOMIC_SEQ_CST);
+    if (!g_ble_stopping) {
+        ret = ble_send_notify_run(val_handle, subscribed, data, len);
+    }
+    __atomic_sub_fetch(&g_ble_senders, 1, __ATOMIC_SEQ_CST);
+    return ret;
+#else
+    return ble_send_notify_run(val_handle, subscribed, data, len);
+#endif
 }
 
 // ============================================================
@@ -1656,7 +1692,7 @@ static void ble_fs_task_func(void *arg)
     int last_enabled = -1;
     bool last_advertising = false;
     bool last_connected = false;
-    while (1) {
+    while (!g_ble_stopping) {
         // Periodic diagnostic: log NimBLE state transitions
         diag_counter++;
         if (diag_counter >= 1) {
@@ -1710,6 +1746,11 @@ static void ble_fs_task_func(void *arg)
             esp_restart();
         }
     }
+#if FMRB_BLE_SWITCH
+    // Between two commands: no lock held and no file half written.
+    g_fs_task_handle = NULL;
+    fmrb_task_delete_ex(NULL);
+#endif
 }
 
 // ============================================================
@@ -1771,6 +1812,9 @@ static void ble_host_task(void *param)
 {
     FMRB_LOGI(TAG, "NimBLE host task started");
     nimble_port_run();
+#if FMRB_BLE_SWITCH
+    g_ble_host_running = false;
+#endif
     nimble_port_freertos_deinit();
 }
 
@@ -1809,7 +1853,72 @@ static fmrb_err_t esp_hosted_c6_link_up(void)
     log_c6_fw_version();
     return FMRB_OK;
 }
+
+// The C6's BT controller on or off. Both are RPCs, and esp_hosted hands
+// answers out by order of arrival, not by request (rpc_core.c get_response),
+// so while the station runs they go through its manager task, the one task
+// that talks to the C6 after boot.
+static void c6_bt_off(void *arg)
+{
+    (void)arg;
+    esp_err_t err = esp_hosted_bt_controller_disable();
+    if (err != ESP_OK) FMRB_LOGW(TAG, "C6 BT controller disable failed: %d", (int)err);
+    // The C6 keeps the memory for itself: with it released the controller
+    // could not start again until the C6 restarts.
+    err = esp_hosted_bt_controller_deinit(false);
+    if (err != ESP_OK) FMRB_LOGW(TAG, "C6 BT controller deinit failed: %d", (int)err);
+}
+
+static void c6_bt_on(void *arg)
+{
+    fmrb_err_t *ret = (fmrb_err_t *)arg;
+    *ret = FMRB_ERR_FAILED;
+    // Connect first, on purpose. ble_transport_ll_init() inside
+    // nimble_port_init() would also connect, but it aborts when the C6 does
+    // not answer, and the C6 is an add-on this board may be without.
+    if (!is_transport_tx_ready() && esp_hosted_c6_link_up() != FMRB_OK) return;
+    // A 2.x C6 keeps its BT controller off until the host asks for it; with
+    // the controller off, every HCI command NimBLE sends times out.
+    esp_err_t err = esp_hosted_bt_controller_init();
+    if (err != ESP_OK) {
+        FMRB_LOGE(TAG, "C6 BT controller init failed: %d", (int)err);
+        return;
+    }
+    err = esp_hosted_bt_controller_enable();
+    if (err != ESP_OK) {
+        FMRB_LOGE(TAG, "C6 BT controller enable failed: %d", (int)err);
+        esp_hosted_bt_controller_deinit(false);
+        return;
+    }
+    *ret = FMRB_OK;
+}
+
+static void c6_bt_run(void (*fn)(void *), void *arg)
+{
+#ifdef FMRB_HAS_WIFI
+    wifi_run_on_manager(fn, arg);
+#else
+    fn(arg);
 #endif
+}
+#endif
+
+// Undo ble_port_bringup(). On esp_hosted 2.x the C6's controller goes first:
+// an event of its would otherwise arrive in memory NimBLE has given back.
+static void ble_port_teardown(void)
+{
+#if FMRB_BLE_SWITCH
+    c6_bt_run(c6_bt_off, NULL);
+    fmrb_task_delay_ms(50);   // what the C6 had already sent
+    // nimble_port_deinit() leaves this queue behind when the controller is on
+    // another chip (its call is under CONFIG_BT_CONTROLLER_ENABLED).
+    ble_npl_eventq_deinit(nimble_port_get_dflt_eventq());
+#endif
+    nimble_port_deinit();
+#if FMRB_BLE_SWITCH
+    ble_svc_gap_deinit();     // the device name, which the port does not free
+#endif
+}
 
 // Controller + host port bring-up, shared by ble_task_init() and (on Modern)
 // ble_link_only_init(). Everything here is about getting the radio link up;
@@ -1829,23 +1938,10 @@ static fmrb_err_t ble_port_bringup(void)
     }
 
 #if defined(CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE) && FMRB_ESP_HOSTED_2
-    // esp_hosted 2.x: connect first, on purpose. ble_transport_ll_init()
-    // inside nimble_port_init() would also connect, but it aborts when the
-    // C6 does not answer, and the C6 is an add-on this board may be without.
-    if (esp_hosted_c6_link_up() != FMRB_OK) {
-        return FMRB_ERR_FAILED;
-    }
-    // A 2.x C6 keeps its BT controller off until the host asks for it; with
-    // the controller off, every HCI command NimBLE sends times out.
-    esp_err_t berr = esp_hosted_bt_controller_init();
-    if (berr != ESP_OK) {
-        FMRB_LOGE(TAG, "C6 BT controller init failed: %d", (int)berr);
-        return FMRB_ERR_FAILED;
-    }
-    berr = esp_hosted_bt_controller_enable();
-    if (berr != ESP_OK) {
-        FMRB_LOGE(TAG, "C6 BT controller enable failed: %d", (int)berr);
-        return FMRB_ERR_FAILED;
+    fmrb_err_t on = FMRB_ERR_FAILED;
+    c6_bt_run(c6_bt_on, &on);
+    if (on != FMRB_OK) {
+        return on;
     }
 #elif defined(CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE)
     // esp_hosted self-initializes from a constructor at startup. The SDIO
@@ -1861,6 +1957,9 @@ static fmrb_err_t ble_port_bringup(void)
     int rc = nimble_port_init();
     if (rc != 0) {
         FMRB_LOGE(TAG, "nimble_port_init failed: %d", rc);
+#if FMRB_BLE_SWITCH
+        c6_bt_run(c6_bt_off, NULL);
+#endif
         return FMRB_ERR_FAILED;
     }
     // M-1 breakdown: nimble_port_init covers the BT controller + NimBLE host
@@ -1915,7 +2014,7 @@ fmrb_err_t ble_task_init(void)
         FMRB_LOGW(TAG, "BLE already initialized");
         return FMRB_OK;
     }
-#ifdef CONFIG_IDF_TARGET_ESP32P4
+#if defined(CONFIG_IDF_TARGET_ESP32P4) && !FMRB_BLE_SWITCH
     if (g_ble_link_only) {
         // nimble_port_init already ran for the link; it is not re-entrant, so
         // offering the services now would need a deinit path esp_hosted 1.4.0
@@ -1953,14 +2052,14 @@ fmrb_err_t ble_task_init(void)
     int rc = ble_gatts_count_cfg(gatt_svr_svcs);
     if (rc != 0) {
         FMRB_LOGE(TAG, "ble_gatts_count_cfg failed: %d", rc);
-        nimble_port_deinit();
+        ble_port_teardown();
         return FMRB_ERR_FAILED;
     }
 
     rc = ble_gatts_add_svcs(gatt_svr_svcs);
     if (rc != 0) {
         FMRB_LOGE(TAG, "ble_gatts_add_svcs failed: %d", rc);
-        nimble_port_deinit();
+        ble_port_teardown();
         return FMRB_ERR_FAILED;
     }
 
@@ -1973,7 +2072,7 @@ fmrb_err_t ble_task_init(void)
 
     if (!g_fs_ctx.rx_sem || !g_fs_ctx.mutex) {
         FMRB_LOGE(TAG, "Failed to create FS semaphores");
-        nimble_port_deinit();
+        ble_port_teardown();
         return FMRB_ERR_NO_MEMORY;
     }
 
@@ -1992,10 +2091,13 @@ fmrb_err_t ble_task_init(void)
         FMRB_LOGE(TAG, "Failed to create BLE FS task");
         fmrb_semaphore_delete(g_fs_ctx.rx_sem);
         fmrb_semaphore_delete(g_fs_ctx.mutex);
-        nimble_port_deinit();
+        ble_port_teardown();
         return FMRB_ERR_FAILED;
     }
 
+#if FMRB_BLE_SWITCH
+    g_ble_host_running = true;
+#endif
     nimble_port_freertos_init(ble_host_task);
 
     // Boost NimBLE host task priority above fmrb_host (priority 10) so that
@@ -2025,6 +2127,57 @@ fmrb_err_t ble_task_init(void)
     return FMRB_OK;
 }
 
+#if FMRB_BLE_SWITCH
+// Starts and stops BLE until it is as asked for last, then ends. One at a time
+// (g_ble_start_pending). A request made meanwhile is seen by the loop, or, if
+// it comes after the gate is let go, starts a task of its own.
+static void ble_switch_task_func(void *arg)
+{
+    (void)arg;
+    // Boot brings the radios up on a task of its own, with RPCs of its own.
+    while (!g_ble_boot_done) fmrb_task_delay_ms(100);
+    for (;;) {
+        bool want = g_ble_want;
+        if (want != g_ble_initialized) {
+            size_t before = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+            int64_t t0 = esp_timer_get_time();
+            fmrb_err_t ret = want ? ble_task_init() : ble_task_deinit();
+            if (ret == FMRB_OK) {
+                FMRB_LOGI(TAG, "BLE %s in %d ms (internal %u -> %u)", want ? "on" : "off",
+                          (int)((esp_timer_get_time() - t0) / 1000), (unsigned)before,
+                          (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+            } else {
+                FMRB_LOGW(TAG, "BLE could not be turned %s", want ? "on" : "off");
+                if (g_ble_want == want) g_ble_want = g_ble_initialized;
+            }
+        }
+        if (g_ble_want != g_ble_initialized) continue;
+        // The window needs BLE: closed with it, or when it did not start.
+        if (!g_ble_initialized) ble_settings_window_set(0);
+        __atomic_clear(&g_ble_start_pending, __ATOMIC_SEQ_CST);
+        if (g_ble_want == g_ble_initialized ||
+            __atomic_test_and_set(&g_ble_start_pending, __ATOMIC_SEQ_CST)) break;
+    }
+    fmrb_task_delete_ex(NULL);
+}
+
+static fmrb_err_t ble_switch_request(bool on)
+{
+    g_ble_want = on;
+    if (__atomic_test_and_set(&g_ble_start_pending, __ATOMIC_SEQ_CST)) {
+        return FMRB_OK;   // the running switch task takes it
+    }
+    if (fmrb_task_create(ble_switch_task_func, "ble_start",
+                         FMRB_BLE_START_TASK_STACK_SIZE, NULL,
+                         FMRB_BLE_START_TASK_PRIORITY, NULL) != FMRB_PASS) {
+        g_ble_want = g_ble_initialized;
+        __atomic_clear(&g_ble_start_pending, __ATOMIC_SEQ_CST);
+        FMRB_LOGE(TAG, "Failed to spawn BLE switch task");
+        return FMRB_ERR_FAILED;
+    }
+    return FMRB_OK;
+}
+#else
 // One-shot init runner for ble_service_start: neither the boot task nor the
 // desktop task should carry the NimBLE init frames on its own stack.
 static void ble_start_task_func(void *arg)
@@ -2036,10 +2189,35 @@ static void ble_start_task_func(void *arg)
     g_ble_start_pending = false;
     fmrb_task_delete_ex(NULL);
 }
+#endif
 
 bool ble_service_is_started(void)
 {
+#if FMRB_BLE_SWITCH
+    if (g_ble_start_pending) return g_ble_want;
+#endif
     return g_ble_initialized || g_ble_start_pending;
+}
+
+bool ble_service_is_switching(void)
+{
+    return g_ble_start_pending;
+}
+
+void ble_service_boot_done(void)
+{
+#if FMRB_BLE_SWITCH
+    g_ble_boot_done = true;
+#endif
+}
+
+fmrb_err_t ble_service_apply(void)
+{
+#if FMRB_BLE_SWITCH
+    return ble_switch_request(fmrb_kernel_get_config()->ble_auto_start);
+#else
+    return FMRB_ERR_NOT_SUPPORTED;   // read at the next boot
+#endif
 }
 
 int ble_ui_state(void)
@@ -2059,8 +2237,19 @@ bool __attribute__((weak)) wifi_task_is_started(void)
 }
 #endif
 
+#if FMRB_BLE_SWITCH
 fmrb_err_t ble_service_start(void)
 {
+    return ble_switch_request(true);
+}
+#else
+fmrb_err_t ble_service_start(void)
+{
+#ifdef CONFIG_IDF_TARGET_ESP32P4
+    // esp_hosted 1.4.0: BLE starts at boot or not at all.
+    FMRB_LOGI(TAG, "ble_service_start: not supported on this target");
+    return FMRB_ERR_NOT_SUPPORTED;
+#endif
     if (g_ble_initialized) {
         FMRB_LOGI(TAG, "BLE already running");
         return FMRB_OK;
@@ -2093,6 +2282,7 @@ fmrb_err_t ble_service_start(void)
     }
     return FMRB_OK;
 }
+#endif
 
 fmrb_err_t ble_setup_mode_start(int button_gpio)
 {
@@ -2140,36 +2330,60 @@ fmrb_err_t ble_release_memory(void)
 
 fmrb_err_t ble_task_deinit(void)
 {
+#if !FMRB_BLE_SWITCH
+    return FMRB_ERR_NOT_SUPPORTED;
+#else
     if (!g_ble_initialized) {
         return FMRB_OK;
     }
 
-    FMRB_LOGI(TAG, "Deinitializing BLE...");
-
-    // Stop file service task
-    if (g_fs_task_handle) {
-        fmrb_task_delete(g_fs_task_handle);
-        g_fs_task_handle = NULL;
+    FMRB_LOGI(TAG, "Stopping BLE...");
+    ble_settings_window_set(0);
+    if (g_connected) {
+        // The one who asked may be talking to us over this very connection.
+        fmrb_task_delay_ms(BLE_RESTART_DELAY_MS);
     }
+    g_ble_stopping = true;
 
-    if (g_fs_ctx.rx_sem) {
-        fmrb_semaphore_delete(g_fs_ctx.rx_sem);
-        g_fs_ctx.rx_sem = NULL;
-    }
-
-    if (g_fs_ctx.mutex) {
-        fmrb_semaphore_delete(g_fs_ctx.mutex);
-        g_fs_ctx.mutex = NULL;
-    }
-
+    // The host first: it ends the connection and the advertising, and only it
+    // can refuse. BLE_HS_EALREADY is a host whose start is still queued.
     int rc = nimble_port_stop();
+    for (int i = 0; rc == BLE_HS_EALREADY && i < 20; i++) {
+        fmrb_task_delay_ms(100);
+        rc = nimble_port_stop();
+    }
     if (rc != 0) {
         FMRB_LOGE(TAG, "nimble_port_stop failed: %d", rc);
+        g_ble_stopping = false;
         return FMRB_ERR_FAILED;
     }
+    while (g_ble_host_running) fmrb_task_delay_ms(10);
 
-    nimble_port_deinit();
+    // The disconnect event normally cleared these; a peer that vanished sends
+    // none within the stop's time limit.
+    g_ble_advertising = false;
+    g_connected = false;
+    g_conn_handle = 0;
+    g_tx_subscribed = false;
+    g_dbg_tx_subscribed = false;
+    g_fs_ctx.log_subscribed = false;
+
+    // The file service ends by itself, after the command it is on.
+    fmrb_semaphore_give(g_fs_ctx.rx_sem);
+    while (g_fs_task_handle) fmrb_task_delay_ms(10);
+    ble_fs_put_cache_close();
+    while (__atomic_load_n(&g_ble_senders, __ATOMIC_SEQ_CST) > 0) fmrb_task_delay_ms(10);
+
+    fmrb_semaphore_delete(g_fs_ctx.rx_sem);
+    g_fs_ctx.rx_sem = NULL;
+    fmrb_semaphore_delete(g_fs_ctx.mutex);
+    g_fs_ctx.mutex = NULL;
+
+    ble_port_teardown();
     g_ble_initialized = false;
-    FMRB_LOGI(TAG, "BLE deinitialized");
+    g_ble_stopping = false;
+    // The idle task frees the stacks of the two tasks that ended.
+    fmrb_task_delay_ms(50);
     return FMRB_OK;
+#endif
 }

@@ -15,6 +15,7 @@
 
 #include "devctl_info.h"
 #include "devctl_http.h"
+#include "ble_task.h"
 
 #include "fmrb.h"
 #include "fmrb_app.h"
@@ -207,7 +208,9 @@ size_t devctl_info_sys_json(char *buf, size_t cap, bool with_fs)
     out_add(&o, "]");
 
     // The signal only; the record also names the network, which stays here.
-    if (wifi_is_connected()) {
+    // Left out while BLE is being switched: this is an RPC to the C6, and one
+    // beside the switch's takes the other's answer (ble_task.c c6_bt_off).
+    if (wifi_is_connected() && !ble_service_is_switching()) {
         wifi_ap_record_t ap;
         if (esp_wifi_sta_get_ap_info(&ap) == ESP_OK) {
             out_add(&o, ",\"wifi\":{\"rssi\":%d}", (int)ap.rssi);

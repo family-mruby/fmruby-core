@@ -118,6 +118,8 @@ SPX_PASS = [
   { method: 'FmrbSystem.wifi_forget(ssid)', str: { ssid: 's' }, ret: :one },
   { method: 'FmrbSystem.wifi_power_save?', call: 'fmrb_spx_app_wifi_power_save', ret: :one },
   { method: 'FmrbSystem.set_wifi_power_save(on)', bool: %i[on], ret: :one },
+  { method: 'FmrbSystem.ble_auto_start?', call: 'fmrb_spx_app_ble_auto_start', ret: :one },
+  { method: 'FmrbSystem.set_ble_auto_start(on)', bool: %i[on], ret: :one },
   { method: 'FmrbSystem.bt_power(on)', bool: %i[on], ret: :one },
   { method: 'FmrbSystem.bt_connect(addr, on)', str: { addr: 's' }, bool: %i[on], ret: :one },
   # BLE host UI state (0 = off); the BLE settings window (doc/ruby_asterism

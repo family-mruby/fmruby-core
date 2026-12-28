@@ -333,6 +333,8 @@ module FmrbSystem
   def self.wifi_forget(_ssid) = false
   def self.wifi_power_save? = true
   def self.set_wifi_power_save(_on) = false
+  def self.ble_auto_start? = true
+  def self.set_ble_auto_start(_on) = false
   def self.bt_devices = ""
   def self.notices_gen = -1
   def self.notices = ""

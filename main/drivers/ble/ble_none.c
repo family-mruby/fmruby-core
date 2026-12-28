@@ -20,6 +20,20 @@ fmrb_err_t ble_service_start(void)
     return FMRB_ERR_NOT_SUPPORTED;
 }
 
+fmrb_err_t ble_service_apply(void)
+{
+    return FMRB_ERR_NOT_SUPPORTED;
+}
+
+void ble_service_boot_done(void)
+{
+}
+
+bool ble_service_is_switching(void)
+{
+    return false;
+}
+
 bool ble_service_is_started(void)
 {
     return false;

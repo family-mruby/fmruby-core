@@ -95,6 +95,14 @@ fmrb_err_t wifi_request_forget(const char *ssid);
 /** @brief Queue applying the kernel config's wifi_power_save. */
 fmrb_err_t wifi_request_power_save(void);
 
+/**
+ * @brief Run fn(arg) on the station's manager task and wait for it, so that an
+ *        esp_hosted RPC of another driver does not meet one of the station's
+ *        (esp_hosted 2.x only). Called right here when no station runs. One
+ *        caller at a time (ble_task.c's switch).
+ */
+void wifi_run_on_manager(void (*fn)(void *), void *arg);
+
 #ifdef FMRB_C6_UPDATE
 /** @brief Queue the C6 firmware update c6_update_request() accepted. */
 fmrb_err_t wifi_request_c6_update(void);

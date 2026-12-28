@@ -163,6 +163,8 @@ typedef struct {
     fmrb_err_t (*wifi_forget)(const char *ssid);
     /* The devices only: apply system_conf's wifi_power_save (queued). */
     fmrb_err_t (*wifi_power_save)(void);
+    /* The devices only: make BLE as system_conf's ble_auto_start is (queued). */
+    fmrb_err_t (*ble_auto_start)(void);
 
     /* Bluetooth (L14, native/sys/linux_bt.h): the adapter and the devices
      * paired before, as text ("bt\t..." then "dev\t..." per device); -1
@@ -226,6 +228,7 @@ fmrb_err_t fmrb_platform_sys_wifi_connect(const char *ssid, const char *password
 fmrb_err_t fmrb_platform_sys_wifi_disconnect(void);
 fmrb_err_t fmrb_platform_sys_wifi_forget(const char *ssid);
 fmrb_err_t fmrb_platform_sys_wifi_power_save(void);
+fmrb_err_t fmrb_platform_sys_ble_auto_start(void);
 int32_t fmrb_platform_sys_bt_list(char *buf, size_t cap);
 fmrb_err_t fmrb_platform_sys_bt_power(bool on);
 fmrb_err_t fmrb_platform_sys_bt_connect(const char *address, bool on);

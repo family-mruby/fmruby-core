@@ -209,12 +209,12 @@ module FmrbSystem
 
   # Bluetooth をはじめる <<en>> Start Bluetooth
   #
-  # BLE を手で起動する。Retro 用。
+  # BLE を手で起動する。起動したあとに始められない機種では false。
   # ```ruby
   # ok = FmrbSystem.ble_start
   # ```
   # <<en>>
-  # Starts BLE by hand. For Retro.
+  # Starts BLE by hand. false on a board that only starts it at boot.
   # ```ruby
   # ok = FmrbSystem.ble_start
   # ```
@@ -423,6 +423,29 @@ module FmrbSystem
   # FmrbSystem.set_wifi_power_save(false)
   # ```
   def self.set_wifi_power_save: (bool on) -> bool
+
+  # 起動時に Bluetooth をはじめる設定か <<en>> Whether Bluetooth starts at boot
+  #
+  # ```ruby
+  # FmrbSystem.ble_auto_start?
+  # ```
+  def self.ble_auto_start?: () -> bool
+
+  # Bluetooth の入・切 <<en>> Turn Bluetooth on or off
+  #
+  # すぐに効く機種では true。false の機種では何も変わらず、設定
+  # ファイルの値が次の起動から効く。設定ファイルには書かない。
+  # ```ruby
+  # FmrbSystem.set_ble_auto_start(false)
+  # ```
+  # <<en>>
+  # true where it takes effect at once. Where it answers false nothing
+  # changes: the settings file counts from the next boot. Not written to
+  # the file.
+  # ```ruby
+  # FmrbSystem.set_ble_auto_start(false)
+  # ```
+  def self.set_ble_auto_start: (bool on) -> bool
 
   # Bluetooth の機器の一覧 <<en>> The Bluetooth devices
   #

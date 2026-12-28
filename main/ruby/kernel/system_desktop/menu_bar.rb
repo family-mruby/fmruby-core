@@ -321,13 +321,14 @@ class SystemDesktopApp < FmrbApp
   end
 
   # The menu's BLE Setup: open the settings window, or close it when it is
-  # open. Retro starts BLE first when it is off (Modern's runs from boot).
+  # open. BLE is started first when it is off (ble_start does nothing on the
+  # boards that only start it at boot, and the window then does not open).
   def toggle_ble_setup
     if FmrbSystem.ble_settings_left > 0
       FmrbSystem.ble_settings_window(0)
       Log.info("Desktop: BLE settings window closed")
     else
-      FmrbSystem.ble_start if FmrbSystem.ble_state == 0 && FmrbConst::CHIP_MODEL != "ESP32-P4"
+      FmrbSystem.ble_start if FmrbSystem.ble_state == 0
       left = FmrbSystem.ble_settings_window(BLE_SETUP_SECONDS)
       if left > 0
         Log.info("Desktop: BLE settings window open (#{left} s)")

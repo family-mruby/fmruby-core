@@ -806,11 +806,11 @@ int fmrb_spx_app_power(int action)
 
 int fmrb_spx_app_ble_start(void)
 {
-    /* Manual BLE start (ble_auto_start=false). Retro built-in radio only:
-       Modern's C6 path manages itself, Linux has no BLE. ble_task.h is
+    /* Manual BLE start (ble_auto_start=false). Retro, and Modern boards on
+       esp_hosted 2.x (the driver refuses on 1.4.0). ble_task.h is
        included above, so no stand-in extern here: an int one clashed with the
        header's fmrb_err_t under -Werror=enum-int-mismatch on the S3 build. */
-#if !defined(CONFIG_IDF_TARGET_LINUX) && !defined(CONFIG_IDF_TARGET_ESP32P4)
+#if !defined(CONFIG_IDF_TARGET_LINUX)
     return ble_service_start() == FMRB_OK ? 1 : 0;
 #else
     FMRB_LOGI(TAG, "ble_start: not supported on this target");
@@ -1135,6 +1135,16 @@ int fmrb_spx_app_wifi_power_save(void)
 int fmrb_spx_app_set_wifi_power_save(int on)
 {
     return fmrb_kernel_set_wifi_power_save(on != 0) == FMRB_OK ? 1 : 0;
+}
+
+int fmrb_spx_app_ble_auto_start(void)
+{
+    return fmrb_kernel_get_config()->ble_auto_start ? 1 : 0;
+}
+
+int fmrb_spx_app_set_ble_auto_start(int on)
+{
+    return fmrb_kernel_set_ble_auto_start(on != 0) == FMRB_OK ? 1 : 0;
 }
 
 int fmrb_spx_app_bt_power(int on)

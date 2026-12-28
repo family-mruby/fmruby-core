@@ -167,6 +167,7 @@ module ConfigDialogMixin
     { key: :language,         field: "language",         type: :enum,  page: CFG_PAGE_SYSTEM,
       options: ["en", "ja"] },
     { key: :uart_stats,       field: "uart_stats",       type: :bool,  page: CFG_PAGE_SYSTEM },
+    # Applied by Save without a restart where the board can (cfg_do_save).
     { key: :ble_auto_start,   field: "ble_auto_start",   type: :bool,  page: CFG_PAGE_SYSTEM },
     { key: :wifi_auto_start,  field: "wifi_auto_start",  type: :bool,  page: CFG_PAGE_SYSTEM },
     # Applied by Save without a restart (cfg_write; doc/wifi_latency).
@@ -630,6 +631,10 @@ module ConfigDialogMixin
       @cfg_values["wifi_power_save"] = FmrbSystem.wifi_power_save?
       return
     end
+    if s[:field] == "ble_auto_start"
+      @cfg_values["ble_auto_start"] = FmrbSystem.ble_auto_start?
+      return
+    end
     case s[:type]
     when :enum  then @cfg_values[s[:field]] = cfg_options_for(s)[0]
     when :bool  then @cfg_values[s[:field]] = false
@@ -976,6 +981,8 @@ module ConfigDialogMixin
       FmrbSystem.audio_conf_saved
       ps = @cfg_values["wifi_power_save"] ? true : false
       FmrbSystem.set_wifi_power_save(ps) if ps != FmrbSystem.wifi_power_save?
+      ble = @cfg_values["ble_auto_start"] ? true : false
+      FmrbSystem.set_ble_auto_start(ble) if ble != FmrbSystem.ble_auto_start? && !reboot
       @cfg_volume_saved = FmrbApp.audio_volume
       @cfg_status = FmrbI18n.t(forgot ? :remote_revoked : :save_done)
       @cfg_status_until = 4

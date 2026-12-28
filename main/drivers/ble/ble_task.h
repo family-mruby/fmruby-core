@@ -25,10 +25,12 @@ fmrb_err_t ble_task_init(void);
  * init inside nimble_port_init(), and nothing else brings it up -- so WiFi
  * cannot start unless that ran. This does exactly that much and stops: no GATT
  * services, no host task, no advertising, so the device is not connectable and
- * ble_ui_state() keeps reporting "off".
+ * ble_ui_state() keeps reporting "off". (On esp_hosted 2.x the link comes up
+ * by itself and NimBLE is not touched.)
  *
- * Used when ble_auto_start is false but WiFi is wanted. Terminal until reboot:
- * ble_task_init() must not run afterwards (nimble_port_init is not re-entrant).
+ * Used when ble_auto_start is false but WiFi is wanted. On 1.4.0 it is terminal
+ * until reboot: ble_task_init() must not run afterwards (nimble_port_init is
+ * not re-entrant). On 2.x BLE can start later (ble_service_start).
  *
  * @return FMRB_OK when the link is up, FMRB_ERR_FAILED otherwise
  */
@@ -43,9 +45,33 @@ fmrb_err_t ble_link_only_init(void);
  * the init frames. Safe to call repeatedly; a second call while BLE is up or
  * starting is a logged no-op.
  *
- * @return FMRB_OK when BLE is running/starting, FMRB_ERR_FAILED otherwise
+ * @return FMRB_OK when BLE is running/starting, FMRB_ERR_NOT_SUPPORTED on a
+ *         Modern board with esp_hosted 1.4.0, FMRB_ERR_* otherwise
  */
 fmrb_err_t ble_service_start(void);
+
+/**
+ * @brief Make BLE as system_conf's ble_auto_start is now, without a restart.
+ *
+ * Boards on esp_hosted 2.x only. Returns at once; a one-shot task stops BLE
+ * (connection, advertising, NimBLE, the C6's BT controller; the SDIO link and
+ * WiFi stay) or starts it. The last call wins.
+ *
+ * @return FMRB_OK when the change is under way, FMRB_ERR_NOT_SUPPORTED where
+ *         ble_auto_start is read at the next boot only
+ */
+fmrb_err_t ble_service_apply(void);
+
+/**
+ * @brief Boot's own radio bring-up is over: ble_service_apply/start may act.
+ */
+void ble_service_boot_done(void);
+
+/**
+ * @brief True while a task is starting or stopping BLE. On esp_hosted 2.x
+ *        that is when RPCs to the C6 from other tasks must hold back.
+ */
+bool ble_service_is_switching(void);
 
 /**
  * @brief True while BLE is running or its start task is in flight.
@@ -110,9 +136,12 @@ fmrb_err_t ble_release_memory(void);
 uint32_t ble_settings_window_left(void);
 
 /**
- * @brief Deinitialize BLE stack and stop advertising
+ * @brief Stop BLE and give its memory back (esp_hosted 2.x only).
  *
- * @return FMRB_OK on success
+ * Blocks (up to a few seconds with a peer connected). For the switch task of
+ * ble_service_apply(); others ask through that.
+ *
+ * @return FMRB_OK on success, FMRB_ERR_NOT_SUPPORTED on the other boards
  */
 fmrb_err_t ble_task_deinit(void);
 

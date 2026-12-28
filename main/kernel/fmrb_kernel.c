@@ -1387,6 +1387,12 @@ fmrb_err_t fmrb_kernel_set_wifi_power_save(bool on)
     return fmrb_platform_sys_wifi_power_save();
 }
 
+fmrb_err_t fmrb_kernel_set_ble_auto_start(bool on)
+{
+    g_system_config.ble_auto_start = on;
+    return fmrb_platform_sys_ble_auto_start();
+}
+
 bool fmrb_kernel_modern_resolution(uint16_t width, uint16_t height)
 {
     const bool square = width == FMRB_MODERN_SQUARE_W && height == FMRB_MODERN_SQUARE_H;

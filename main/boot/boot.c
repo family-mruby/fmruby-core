@@ -338,6 +338,7 @@ static void modern_radio_init_task(void *arg)
     }
     if (!display_local_is_ready()) {
         FMRB_LOGW(TAG, "Display not ready, skipping BLE/WiFi init");
+        ble_service_boot_done();
         fmrb_task_delete_ex(NULL);
         return;
     }
@@ -380,6 +381,7 @@ static void modern_radio_init_task(void *arg)
         FMRB_LOGW(TAG, "Failed to init remote desktop, continuing without it");
     }
     fmrb_mem_log_boot_snapshot("wifi_rd");
+    ble_service_boot_done();
     fmrb_task_delete_ex(NULL);
 }
 #endif
