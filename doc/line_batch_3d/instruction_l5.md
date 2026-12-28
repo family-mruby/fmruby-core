@@ -64,7 +64,7 @@ A・B の後で、1 こまの時間がどこに残っているかを P4 で分�
 ## 作業の決まり
 
 - 本体 checkout の fmruby-core と fmruby-graphics-audio。どちらもブランチ `feature/gfx-triangles`。push しない
-- lib/ と sig を直したら `rake clean`。ESP32 のビルドは NARYAV4 (`FMRB_HW_TARGET` を環境変数で)
+- lib/ と sig を直したら `rake clean`。ESP32 のビルドは NARYAv4 (この綴りのまま。違う綴りだと黙って S3 向けになる。`FMRB_HW_TARGET` を環境変数で)
 - 実機は P4-Nano だけ (WiFi は `board: "naryav4"`、焼くのは app_sync、/home は残す、先にミュート)。終わったら
   board_power で電源を切る。ほかのポートの端末に触らない
 - 未コミットのまま残す物: `config/boards/stopwatch/...` の変更、submodule の ` m`、`dependencies.tab5.lock`
