@@ -1,10 +1,11 @@
 /*
  * Host test of the integer 3D (components/fmrb_gfx/fmrb_gfx3d.c) and the
- * boundary's draw_mesh_raw / draw_lines3d_raw / project3d_raw
+ * boundary's draw_mesh_raw / draw_lines3d_raw / fill_mesh_raw / project3d_raw
  * (main/app/fmrb_boundary_gfx3d.c), with draw_lines_raw and the drawer's
  * area stood in here: the projection, the cuts at the near and far planes
  * and at the area, the counts and the commands the lines go out in; the
- * fog's colors, the faces' fronts and the bounding sphere (L4).
+ * fog's colors, the faces' fronts and the bounding sphere (L4); the filled
+ * faces, their order, cuts and light (L5).
  * Built with -fsanitize=undefined, which also catches an overflow.
  */
 #include <stdio.h>
@@ -53,7 +54,27 @@ int32_t fmrb_bnd_gfx_draw_lines_raw(int32_t gfx, const uint8_t *coords, int32_t 
     return n;
 }
 
-static void reset(void) { calls = 0; lines_out = 0; }
+static int tris_out;
+static int16_t tri[8192][6];
+static uint8_t tri_col[8192];
+
+int32_t fmrb_bnd_gfx_fill_triangles_raw(int32_t gfx, const uint8_t *coords, int32_t coords_len,
+                                        const uint8_t *colors, int32_t colors_len)
+{
+    (void)gfx;
+    const int n = coords_len / 12;
+    calls++;
+    last_colors_len = colors_len;
+    for (int i = 0; i < n; i++, tris_out++) {
+        for (int j = 0; j < 6; j++) {
+            tri[tris_out][j] = (int16_t)(coords[12 * i + 2 * j] | (coords[12 * i + 2 * j + 1] << 8));
+        }
+        tri_col[tris_out] = colors_len == 1 ? colors[0] : colors[i];
+    }
+    return n;
+}
+
+static void reset(void) { calls = 0; lines_out = 0; tris_out = 0; }
 
 static void put32(uint8_t *p, int32_t v)
 {
@@ -494,6 +515,271 @@ static void test_sphere(void)
     CHECK(s[3] == INT32_MAX, "big radius %d", s[3]);
 }
 
+/* ---- L5: filled faces ----------------------------------------------------- */
+
+/* the area of the triangles from first to last, twice, and the box round them */
+static int64_t area2(int first, int last, int32_t box[4])
+{
+    int64_t sum = 0;
+    box[0] = box[1] = 1 << 30;
+    box[2] = box[3] = -(1 << 30);
+    for (int i = first; i < last; i++) {
+        const int16_t *t = tri[i];
+        const int64_t a = (int64_t)(t[2] - t[0]) * (t[5] - t[1]) - (int64_t)(t[4] - t[0]) * (t[3] - t[1]);
+        sum += a < 0 ? -a : a;
+        for (int j = 0; j < 6; j += 2) {
+            if (t[j] < box[0]) box[0] = t[j];
+            if (t[j] > box[2]) box[2] = t[j];
+            if (t[j + 1] < box[1]) box[1] = t[j + 1];
+            if (t[j + 1] > box[3]) box[3] = t[j + 1];
+        }
+    }
+    return sum;
+}
+
+static int32_t pack_faces(uint8_t *out, const uint16_t *f, int count, int corners)
+{
+    int32_t at = 0;
+    for (int i = 0; i < count; i++) {
+        out[at++] = (uint8_t)corners;
+        out[at++] = (uint8_t)(corners >> 8);
+        for (int j = 0; j < corners; j++, f++) {
+            out[at++] = (uint8_t)*f;
+            out[at++] = (uint8_t)(*f >> 8);
+        }
+    }
+    return at;
+}
+
+static uint8_t f_cam[CAM_BYTES], f_pose[32], f_light[20];
+
+static int32_t fill(const uint8_t *pts, int np, const uint8_t *faces, int32_t faces_len, const uint8_t *cols,
+                    int32_t ncols, const uint8_t *cull, int32_t cull_len, int32_t light_len)
+{
+    reset();
+    return fmrb_bnd_gfx_fill_mesh_raw(0, f_cam, CAM_BYTES, pts, 12 * np, faces, faces_len, cols, ncols, cull, cull_len,
+                                      f_pose, 32, f_light, light_len);
+}
+
+static void set_light(int32_t x, int32_t y, int32_t z, int32_t dark, int32_t steps)
+{
+    const int32_t v[5] = { x, y, z, dark, steps };
+    for (int i = 0; i < 5; i++) put32(f_light + 4 * i, v[i]);
+}
+
+static void test_fill_cube(void)
+{
+    uint8_t pts[96], edges[48], faces[60], cull[20 + 6 * 20 + 12 * 4];
+    const uint8_t white = 0xFF;
+    int32_t box[4];
+    cube(pts, edges, 20);
+    const int32_t fl = pack_faces(faces, &CUBE_FACES[0][0], 6, 4);
+    const int32_t cl = fmrb_g3d_cull_build(pts, 8, edges, 12, faces, fl, cull, (int32_t)sizeof(cull));
+    CHECK(cl == (int32_t)sizeof(cull), "cull");
+    pack_cam(f_cam, CAM0);
+
+    /* straight ahead: the near face, a square of 2 triangles */
+    pose_at(f_pose, 0, 0, 300, 0, 256, -1);
+    int32_t n = fill(pts, 8, faces, fl, &white, 1, cull, cl, 0);
+    const int32_t side = 2 * (20 * 220 / 280);
+    CHECK(n == 2 && tris_out == 2 && calls == 1, "near face: %d", n);
+    CHECK(area2(0, 2, box) == 2 * side * side && box[2] - box[0] == side, "its area");
+    /* three faces: 6 triangles, in one command, each face its own color */
+    pose_at(f_pose, 100, -100, 300, 128, 256, -1);
+    n = fill(pts, 8, faces, fl, &white, 1, cull, cl, 0);
+    CHECK(n == 6 && calls == 1 && last_colors_len == 6, "three faces: %d", n);
+    CHECK(tri_col[0] == tri_col[1] && tri_col[2] == tri_col[3] && tri_col[4] == tri_col[5] &&
+              tri_col[0] != tri_col[2] && tri_col[2] != tri_col[4] && tri_col[0] != tri_col[4],
+          "a color a face: %02x %02x %02x", tri_col[0], tri_col[2], tri_col[4]);
+    /* the farthest first: this one's faces by the depth of their middles */
+    fmrb_g3d_xf_t xf;
+    int32_t ps[8];
+    for (int i = 0; i < 8; i++) {
+        const uint8_t *p = f_pose + 4 * i;
+        ps[i] = (int32_t)((uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24));
+    }
+    fmrb_g3d_setup(&xf, CAM0, ps);
+    uint8_t each[6];
+    for (int i = 0; i < 6; i++) each[i] = (uint8_t)(i + 1);
+    set_light(0, 0, 0, 64, 8);
+    n = fill(pts, 8, faces, fl, each, 6, cull, cl, 20);
+    int32_t before = INT32_MAX;
+    for (int i = 0; i < n; i += 2) {
+        const int32_t z = fmrb_g3d_face_depth(&xf, pts, faces + 10 * (tri_col[i] - 1) + 2, 4);
+        CHECK(z <= before, "order: face %d", tri_col[i]);
+        before = z;
+    }
+    /* no light and one color: one color a command; the call's color */
+    n = fill(pts, 8, faces, fl, &white, 1, cull, cl, 20);
+    CHECK(n == 6 && last_colors_len == 1 && tri_col[0] == 0xFF, "no light");
+    pose_at(f_pose, 0, 0, 300, 0, 256, 0x1C);
+    fill(pts, 8, faces, fl, each, 6, cull, cl, 20);
+    CHECK(last_colors_len == 1 && tri_col[0] == 0x1C, "the call's color");
+    /* behind, off the side, scale 0, the camera inside */
+    pose_at(f_pose, 0, 0, -300, 0, 256, -1);
+    CHECK(fill(pts, 8, faces, fl, &white, 1, cull, cl, 0) == 0 && calls == 0, "behind");
+    pose_at(f_pose, 5000, 0, 300, 0, 256, -1);
+    CHECK(fill(pts, 8, faces, fl, &white, 1, cull, cl, 0) == 0 && calls == 0, "off");
+    pose_at(f_pose, 0, 0, 300, 0, 0, -1);
+    CHECK(fill(pts, 8, faces, fl, &white, 1, cull, cl, 0) == 0, "scale 0");
+    pose_at(f_pose, 0, 0, 5, 0, 256, -1);
+    CHECK(fill(pts, 8, faces, fl, &white, 1, cull, cl, 0) == 0, "inside");
+
+    /* bad data */
+    pose_at(f_pose, 0, 0, 300, 0, 256, -1);
+    CHECK(fill(pts, 7, faces, fl, &white, 1, cull, cl, 0) == FMRB_BOUNDARY_ERR_ARG, "a point past");
+    CHECK(fill(pts, 8, faces, fl - 2, &white, 1, cull, cl, 0) == FMRB_BOUNDARY_ERR_ARG, "short faces");
+    CHECK(fill(pts, 8, faces, fl, each, 5, cull, cl, 0) == FMRB_BOUNDARY_ERR_ARG, "colors");
+    CHECK(fill(pts, 8, faces, fl, &white, 1, cull, 100, 0) == FMRB_BOUNDARY_ERR_ARG, "short cull");
+    CHECK(fill(pts, 8, faces, fl, &white, 1, cull, cl, 12) == FMRB_BOUNDARY_ERR_ARG, "short light");
+}
+
+static void test_light(void)
+{
+    const int32_t pose[8] = { 0, 0, 0, 0, 0, 0, 256, -1 };
+    const int32_t to[5] = { 16384, 0, 0, 0, 0 }, side[5] = { 0, 16384, 0, 0, 0 }, away[5] = { -16384, 0, 0, 0, 0 };
+    fmrb_g3d_light_t l;
+    const int32_t light[5] = { 5, 0, 0, 64, 8 };
+    fmrb_g3d_light_setup(&l, light, pose);
+    CHECK(l.n[0] >= 16380 && l.n[0] <= 16388, "one long: %d", l.n[0]);
+    CHECK(fmrb_g3d_shade(&l, to, 0xFF) == 0xFF, "turned to the light");
+    CHECK(fmrb_g3d_shade(&l, side, 0xFF) == fmrb_g3d_mix332(0xFF, 0, 3, 8), "across it");
+    CHECK(fmrb_g3d_shade(&l, away, 0xFF) == fmrb_g3d_mix332(0xFF, 0, 6, 8), "turned away: a quarter left");
+    /* the shape turned a quarter: its +x now looks down -z */
+    int32_t turned[8];
+    memcpy(turned, pose, sizeof(turned));
+    turned[FMRB_G3D_POSE_YAW] = 256;
+    const int32_t near_side[5] = { 0, 0, -2000000000, 0, 8 };
+    fmrb_g3d_light_setup(&l, near_side, turned);
+    CHECK(fmrb_g3d_shade(&l, to, 0xFF) == 0xFF && fmrb_g3d_shade(&l, away, 0xFF) == 0, "turned with the shape");
+    const int32_t huge[5] = { INT32_MIN, INT32_MIN, INT32_MAX, 1000, 1000 };
+    fmrb_g3d_light_setup(&l, huge, turned);
+    CHECK(fmrb_g3d_shade(&l, away, 0xE0) == 0xE0, "dark 256: no shading");
+    /* a dark blue does not become the see-through 0x01 */
+    uint8_t pts[96], edges[48], faces[60], cull[20 + 6 * 20 + 12 * 4];
+    const uint8_t blue = 0x03;
+    cube(pts, edges, 20);
+    const int32_t fl = pack_faces(faces, &CUBE_FACES[0][0], 6, 4);
+    const int32_t cl = fmrb_g3d_cull_build(pts, 8, edges, 12, faces, fl, cull, (int32_t)sizeof(cull));
+    pack_cam(f_cam, CAM0);
+    pose_at(f_pose, 0, 0, 300, 0, 256, -1);
+    set_light(0, 0, 1, 80, 8);  /* from behind it */
+    CHECK(fill(pts, 8, faces, fl, &blue, 1, cull, cl, 20) == 2 && tri_col[0] == 0x02, "blue: %02x", tri_col[0]);
+    /* the camera's fog, after the light */
+    int32_t c[FMRB_G3D_CAM_INTS];
+    memcpy(c, CAM0, sizeof(c));
+    c[FMRB_G3D_CAM_FOG_NEAR] = 100;
+    c[FMRB_G3D_CAM_FOG_FAR] = 200;
+    c[FMRB_G3D_CAM_FOG_COLOR] = 0x92;
+    pack_cam(f_cam, c);
+    fill(pts, 8, faces, fl, &blue, 1, cull, cl, 20);
+    CHECK(tri_col[0] == 0x92, "all fog: %02x", tri_col[0]);
+
+    CHECK(fmrb_g3d_depth(CAM0, 500, -70, 300) == 300 && fmrb_g3d_depth(CAM0, 0, 0, -40) == -40, "depth");
+    memcpy(c, CAM0, sizeof(c));
+    c[FMRB_G3D_CAM_X] = 100;
+    c[FMRB_G3D_CAM_YAW] = 256;
+    CHECK(fmrb_g3d_depth(c, 350, 9, 9) == 250, "depth, the camera turned: %d", fmrb_g3d_depth(c, 350, 9, 9));
+}
+
+static void test_fill_cut(void)
+{
+    /* a square on the ground reaching from behind the camera to z 1000 */
+    uint8_t pts[4 * 12], faces[10], cull[40];
+    const int32_t v[12] = { -100, -60, -200, -100, -60, 1000, 100, -60, 1000, 100, -60, -200 };
+    const uint16_t f[4] = { 3, 2, 1, 0 };
+    const uint8_t white = 0xFF;
+    int32_t box[4];
+    for (int i = 0; i < 12; i++) put32(pts + 4 * i, v[i]);
+    int32_t fl = pack_faces(faces, f, 1, 4);
+    int32_t cl = fmrb_g3d_cull_build(pts, 4, NULL, 0, faces, fl, cull, 40);
+    CHECK(cl == 40, "cull of a face without lines");
+    pack_cam(f_cam, CAM0);
+    pose_at(f_pose, 0, 0, 0, 0, 256, -1);
+    int32_t n = fill(pts, 4, faces, fl, &white, 1, cull, cl, 0);
+    /* cut at z 12, y goes to 96 + 60 * 220 / 12 = 1196: cut again to the band */
+    area2(0, n, box);
+    CHECK(n >= 2 && box[1] == 96 + 60 * 220 / 1000 && box[3] == 239 + 512 && box[0] >= -512 && box[2] <= 425 + 512,
+          "ground: %d, %d %d %d %d", n, box[0], box[1], box[2], box[3]);
+    /* the far plane */
+    int32_t c[FMRB_G3D_CAM_INTS];
+    memcpy(c, CAM0, sizeof(c));
+    c[FMRB_G3D_CAM_FAR] = 500;
+    pack_cam(f_cam, c);
+    n = fill(pts, 4, faces, fl, &white, 1, cull, cl, 0);
+    area2(0, n, box);
+    CHECK(box[1] == 96 + 60 * 220 / 500, "far: %d", box[1]);
+    /* anywhere and any way round: nothing past the band, nothing overflows */
+    for (int32_t i = 0; i < 4000; i++) {
+        const int32_t p[8] = { (i * 37) % 2000 - 1000, (i * 91) % 600 - 300, (i * 53) % 900 - 300, i * 7, i * 13, i * 29,
+                               64 + (i * 977) % 60000, -1 };
+        for (int j = 0; j < 8; j++) put32(f_pose + 4 * j, p[j]);
+        n = fill(pts, 4, faces, fl, &white, 1, cull, cl, 0);
+        CHECK(n == tris_out && n <= 8, "count %d", n);
+        area2(0, n, box);
+        if (n > 0) {
+            CHECK(box[0] >= -512 && box[1] >= -512 && box[2] <= 425 + 512 && box[3] <= 239 + 512, "band at %d", i);
+        }
+    }
+}
+
+static void test_fill_round(void)
+{
+    /* a flat face of 50 corners (gone through in pieces) fills what a fan of
+       its corners does */
+    enum { N = 50 };
+    static uint8_t pts[2 * N * 12];
+    uint8_t faces[2 + 2 * N], cull[40];
+    uint16_t f[N];
+    const uint8_t white = 0xFF;
+    int32_t box[4], xy[N][2];
+    pack_cam(f_cam, CAM0);
+    pose_at(f_pose, 0, 0, 220, 0, 256, -1);
+    for (int i = 0; i < N; i++) {
+        /* z 0 keeps 1 unit to 1 dot */
+        const int32_t x = fmrb_g3d_cos(i * 1024 / N) * 80 / 16384, y = fmrb_g3d_sin(i * 1024 / N) * 80 / 16384;
+        put32(pts + 12 * i, x);
+        put32(pts + 12 * i + 4, y);
+        put32(pts + 12 * i + 8, 0);
+        xy[i][0] = x;
+        xy[i][1] = y;
+        f[i] = (uint16_t)i;
+    }
+    int32_t fl = pack_faces(faces, f, 1, N);
+    int32_t cl = fmrb_g3d_cull_build(pts, N, NULL, 0, faces, fl, cull, 40);
+    int32_t n = fill(pts, N, faces, fl, &white, 1, cull, cl, 0);
+    int64_t want = 0;
+    for (int i = 0; i < N; i++) {
+        const int j = (i + 1) % N;
+        want += (int64_t)xy[i][0] * xy[j][1] - (int64_t)xy[j][0] * xy[i][1];
+    }
+    CHECK(n > 40 && n <= N - 2 && area2(0, n, box) == want, "round: %d triangles, area %lld of %lld", n,
+          (long long)area2(0, n, box), (long long)want);
+    /* so far away that it has no size: still a dot */
+    pose_at(f_pose, 0, 0, 1900, 0, 2, -1);
+    CHECK(fill(pts, N, faces, fl, &white, 1, cull, cl, 0) >= 1, "a dot");
+
+    /* 100 squares one behind the other, given in a mixed order: more than are
+       sorted at a time, and all come, the farthest first */
+    enum { M = 100 };
+    static uint8_t many[M * 48], mf[M * 10], mc[20 + M * 20], cols[M];
+    uint16_t idx[4 * M];
+    for (int i = 0; i < M; i++) {
+        const int32_t z = ((i * 37) % M) * 8;
+        const int32_t q[12] = { -20, -20, z, 20, -20, z, 20, 20, z, -20, 20, z };
+        for (int j = 0; j < 12; j++) put32(many + 48 * i + 4 * j, q[j]);
+        for (int j = 0; j < 4; j++) idx[4 * i + j] = (uint16_t)(4 * i + j);
+        cols[i] = (uint8_t)((i * 37) % M);
+    }
+    fl = pack_faces(mf, idx, M, 4);
+    cl = fmrb_g3d_cull_build(many, 4 * M, NULL, 0, mf, fl, mc, (int32_t)sizeof(mc));
+    pose_at(f_pose, 0, 0, 200, 0, 256, -1);
+    set_light(0, 0, 0, 0, 1);
+    n = fill(many, 4 * M, mf, fl, cols, M, mc, cl, 20);
+    CHECK(n == 2 * M && calls == 20, "many: %d in %d", n, calls);
+    for (int i = 0; i < n; i++) CHECK(tri_col[i] == M - 1 - i / 2, "many: %d is %d", i, tri_col[i]);
+}
+
 int main(void)
 {
     test_sin();
@@ -504,6 +790,10 @@ int main(void)
     test_fog();
     test_faces();
     test_sphere();
+    test_fill_cube();
+    test_light();
+    test_fill_cut();
+    test_fill_round();
     if (fails) {
         printf("gfx3d: %d FAILED\n", fails);
         return 1;

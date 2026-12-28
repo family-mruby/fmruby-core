@@ -174,6 +174,38 @@ Regress.app "draw_3d", nil do
     g.present
   end
 
+  scene "filled" do |s|
+    s.start
+    g = s.ivar(:@gfx)
+    cube = Draw3dSheet.faced_cube
+    cam = Draw3dSheet.camera
+    # turning, in the default light; the farther one first
+    [0, 64, 128, 300].each do |yaw|
+      s.mark("depth #{cam.depth(-10, 0, 260)} #{cam.depth(20, 0, 180)}")
+      Draw3dSheet.try(s) { g.fill_mesh(cube, cam, -10, 0, 260, yaw: yaw, pitch: yaw / 3) }
+      Draw3dSheet.try(s) { g.fill_mesh(cube, cam, 20, 0, 180, yaw: yaw, pitch: yaw / 3, scale: 1.5) }
+      g.present
+    end
+    # lights: from the right, with its dark and steps, and none; the call's color
+    Draw3dSheet.try(s) { g.fill_mesh(cube, cam, 0, 0, 150, yaw: 100, pitch: 50, light: [1, 0, 0]) }
+    Draw3dSheet.try(s) { g.fill_mesh(cube, cam, 0, 0, 150, yaw: 100, pitch: 50, light: [1, 0, 0, 0, 4]) }
+    Draw3dSheet.try(s) { g.fill_mesh(cube, cam, 0, 0, 150, yaw: 100, pitch: 50, light: false) }
+    Draw3dSheet.try(s) { g.fill_mesh(cube, cam, 0, 0, 150, yaw: 100, pitch: 50, color: FmrbGfx::RED) }
+    # across the near plane, off the area, a color a face, in the fog
+    Draw3dSheet.try(s) { g.fill_mesh(cube, cam, 45, -40, 30, yaw: 100) }
+    Draw3dSheet.try(s) { g.fill_mesh(cube, cam, 3000, 0, 200) }
+    many = FmrbGfx::Mesh.new([-20, -20, 0, 20, -20, 0, 20, 20, 0, -20, 20, 0, 0, 0, 30], [],
+                             faces: [[0, 1, 2, 3], [0, 1, 4]], face_colors: [0xE0, 0x1C])
+    Draw3dSheet.try(s) { g.fill_mesh(many, cam, 0, 0, 100, pitch: 40, light: false) }
+    foggy = FmrbGfx::Camera3D.new(focal: 120, cx: 100, cy: 60, near: 12, fog_near: 100, fog_far: 600, fog_color: 0x92)
+    [120, 300, 700].each { |z| Draw3dSheet.try(s) { g.fill_mesh(cube, foggy, 0, 0, z, yaw: 40, pitch: 20) } }
+    # what is refused
+    Draw3dSheet.try(s) { g.fill_mesh(Draw3dSheet.cube, cam, 0, 0, 100) }
+    Draw3dSheet.try(s) { g.fill_mesh(cube, cam, 0, 0, 100, light: [1, 2]) }
+    Draw3dSheet.try(s) { FmrbGfx::Mesh.new([0, 0, 0, 1, 0, 0, 0, 1, 0], [], faces: [[0, 1, 2]], face_colors: [1, 2]) }
+    g.present
+  end
+
   scene "checks" do |s|
     s.start
     g = s.ivar(:@gfx)

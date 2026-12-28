@@ -1,0 +1,37 @@
+# scene draw_lines/triangles
+# profile mini-466x466
+# window 200x120 lang en
+== start
+sprite_clip 1 11 198 108
+composite_regions [0,0,0,0,4,4,1,196,0,196,0,4,4,1,0,116,0,116,4,4,1,196,116,196,116,4,4,1,4,0,4,0,192,4,0,4,116,4,116,192,4,0,0,4,0,4,200,112,0]
+fill_rect 1 11 198 108 #FF
+gfxblock 1 {w:200,h:120}
+fill_round_rect 0 0 200 11 4 #C5
+fill_rect 0 4 200 7 #C5
+fill_rect 3 3 9 1 #FF
+fill_rect 3 5 9 1 #FF
+fill_rect 3 7 9 1 #FF
+text 15 2 "Lines" #FF defaultx1
+fill_circle 194 5 3 #FF
+draw_round_rect 0 0 200 120 4 #60
+gfxblock 2 {w:200,h:120}
+draw_line 0 0 2 0 #01
+draw_line 0 1 0 2 #01
+draw_line 197 0 199 0 #01
+draw_line 199 1 199 2 #01
+draw_line 0 117 0 119 #01
+draw_line 1 119 2 119 #01
+draw_line 199 117 199 119 #01
+draw_line 197 119 198 119 #01
+fill_triangles [1,11,61,11,1,71,61,11,61,71,1,71] #E0
+== drew 2
+fill_triangles [1,81,11,81,1,111,8,81,18,81,8,111,15,81,25,81,15,111,22,81,32,81,22,111,29,81,39,81,29,111,36,81,46,81,36,111,43,81,53,81,43,111,50,81,60,81,50,111,57,81,67,81,57,111,64,81,74,81,64,111,71,81,81,81,71,111,78,81,88,81,78,111,85,81,95,81,85,111,92,81,102,81,92,111,99,81,109,81,99,111,106,81,116,81,106,111,113,81,123,81,113,111,120,81,130,81,120,111,127,81,137,81,127,111,134,81,144,81,134,111,141,81,151,81,141,111,148,81,158,81,148,111,155,81,165,81,155,111,162,81,172,81,162,111,169,81,179,81,169,111] [#00,#25,#4A,#6F,#94,#B9,#DE,#03,#28,#4D,#72,#97,#BC,#E1,#06,#2B,#50,#75,#9A,#BF,#E4,#09,#2E,#53,#78]
+== drew 25
+fill_triangles [-29,-9,51,21,-9,101,301,21,401,21,301,101] #1F
+== drew 2
+fill_triangles [] #E0
+== drew 0
+== ArgumentError: fill_triangles: coords has 4 numbers, not 6 a triangle
+== ArgumentError: fill_triangles: 2 colors for 1 triangles
+== ArgumentError: fill_triangles: too many triangles (1025, max 1024)
+present

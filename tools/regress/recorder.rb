@@ -185,20 +185,61 @@ class FmrbGfx
     n
   end
 
-  # draw_mesh and draw_lines3d (gfx3d.c in the firmware): the same checks and
+  # fill_triangles, as draw_lines.
+  def fill_triangles(coords, colors)
+    if coords.length % 6 != 0
+      raise ArgumentError, "fill_triangles: coords has #{coords.length} numbers, not 6 a triangle"
+    end
+    n = coords.length / 6
+    max = FmrbGfx.draw_lines_max
+    raise ArgumentError, "fill_triangles: too many triangles (#{n}, max #{max})" if n > max
+    if colors.is_a?(Array) && colors.length != n
+      raise ArgumentError, "fill_triangles: #{colors.length} colors for #{n} triangles"
+    end
+    at = coords.each_with_index.map { |v, i| v + (i.even? ? __dx : __dy) }
+    c = colors.is_a?(Array) ? "[#{colors.map { |e| Regress::Fmt.c(e) }.join(',')}]" : Regress::Fmt.c(colors)
+    Regress::Rec.add("#{@__prefix}fill_triangles #{Regress::Fmt.v(at)} #{c}")
+    n
+  end
+
+  # draw_mesh, draw_lines3d and fill_mesh (gfx3d.c in the firmware): the same checks and
   # messages, and the firmware's own calculation (Regress::Gfx3dHost, the
-  # boundary's C built for the host): the record holds the 2D lines it
+  # boundary's C built for the host): the record holds the 2D lines (triangles) it
   # sends, in the canvas's coordinates, with their colors.
   def draw_mesh(mesh, cam, x, y, z, yaw: 0, pitch: 0, roll: 0, scale: 256, color: nil)
     raise TypeError, "draw_mesh: not a FmrbGfx::Mesh" unless mesh.is_a?(FmrbGfx::Mesh)
     raise TypeError, "not a FmrbGfx::Camera3D" unless cam.is_a?(FmrbGfx::Camera3D)
-    num = FmrbGfx::Camera3D.method(:num)
-    sc = scale.is_a?(Float) ? num.call(scale * 256) : num.call(scale)
-    pose = [num.call(x), num.call(y), num.call(z), num.call(yaw), num.call(pitch), num.call(roll), sc,
-            color.nil? ? -1 : (num.call(color) & 0xFF)].pack("l<8")
+    pose = __pose(x, y, z, yaw, pitch, roll, scale, color)
     lines, n = Regress::Gfx3dHost.draw_mesh(@__aw, @__ah, FmrbGfx.draw_lines_max, cam._packed,
                                             mesh._points, mesh._edges, mesh._colors, mesh._cull, pose)
     __rec_3d(:draw_mesh, lines)
+    n
+  end
+
+  def __pose(x, y, z, yaw, pitch, roll, scale, color)
+    num = FmrbGfx::Camera3D.method(:num)
+    sc = scale.is_a?(Float) ? num.call(scale * 256) : num.call(scale)
+    [num.call(x), num.call(y), num.call(z), num.call(yaw), num.call(pitch), num.call(roll), sc,
+     color.nil? ? -1 : (num.call(color) & 0xFF)].pack("l<8")
+  end
+
+  def fill_mesh(mesh, cam, x, y, z, yaw: 0, pitch: 0, roll: 0, scale: 256, color: nil, light: nil)
+    raise TypeError, "fill_mesh: not a FmrbGfx::Mesh" unless mesh.is_a?(FmrbGfx::Mesh)
+    raise ArgumentError, "fill_mesh: the Mesh has no faces" if mesh.face_count == 0
+    pose = __pose(x, y, z, yaw, pitch, roll, scale, color)
+    l = "".b
+    unless light.nil?
+      light = [0, 0, 0] if light == false
+      raise TypeError, "fill_mesh: light is not an Array" unless light.is_a?(Array)
+      unless light.length.between?(3, 5)
+        raise ArgumentError, "fill_mesh: light has #{light.length} numbers, not 3 to 5"
+      end
+      l = (light.map { |v| FmrbGfx::Camera3D.num(v) } + [32, 16][(light.length - 3)..]).pack("l<5")
+    end
+    raise TypeError, "not a FmrbGfx::Camera3D" unless cam.is_a?(FmrbGfx::Camera3D)
+    tris, n = Regress::Gfx3dHost.fill_mesh(@__aw, @__ah, FmrbGfx.draw_lines_max, cam._packed, mesh._points,
+                                           mesh._faces, mesh._face_colors, mesh._cull, pose, l)
+    __rec_3d(:fill_mesh, tris)
     n
   end
 
@@ -219,12 +260,12 @@ class FmrbGfx
   end
 
   def __rec_3d(name, lines)
-    at = lines.flat_map { |l| [l[0] + __dx, l[1] + __dy, l[2] + __dx, l[3] + __dy] }
-    cs = lines.map { |l| l[4] }.uniq
+    at = lines.flat_map { |l| l[0..-2].each_with_index.map { |v, i| v + (i.even? ? __dx : __dy) } }
+    cs = lines.map(&:last).uniq
     c = case cs.size
         when 0 then ""
         when 1 then " #{Regress::Fmt.c(cs[0])}"
-        else " [#{lines.map { |l| Regress::Fmt.c(l[4]) }.join(',')}]"
+        else " [#{lines.map { |l| Regress::Fmt.c(l.last) }.join(',')}]"
         end
     Regress::Rec.add("#{@__prefix}#{name} #{lines.size} #{Regress::Fmt.v(at)}#{c}")
   end
@@ -320,7 +361,7 @@ end
 # FmrbGfx::Mesh and FmrbGfx::Camera3D (gfx3d.c in the firmware): the same
 # checks, messages and packed forms.
 class FmrbGfx::Mesh
-  def initialize(points, edges, color = nil, faces: nil)
+  def initialize(points, edges, color = nil, faces: nil, face_colors: nil)
     max = FmrbGfx.draw_lines_max
     raise ArgumentError, "Mesh: points has #{points.length} numbers, not 3 a point" if points.length % 3 != 0
     raise ArgumentError, "Mesh: edges has #{edges.length} numbers, not 2 a line" if edges.length % 2 != 0
@@ -338,7 +379,14 @@ class FmrbGfx::Mesh
     @_p = points.map { |v| FmrbGfx::Camera3D.num(v) }.pack("l<*")
     @_e = edges.pack("S<*")
     @_c = color.is_a?(Array) ? color.map { |c| c & 0xFF }.pack("C*") : [color.nil? ? 0xFF : color & 0xFF].pack("C")
-    @_u = Regress::Gfx3dHost.cull(@_p, @_e, __faces(faces, np, max))
+    @_f = __faces(faces, np, max)
+    nf = faces.nil? ? 0 : faces.length
+    if face_colors.is_a?(Array) && face_colors.length != nf
+      raise ArgumentError, "Mesh: #{face_colors.length} colors for #{nf} faces"
+    end
+    face_colors ||= color.is_a?(Array) || color.nil? ? 0xFF : color
+    @_k = [*face_colors].map { |c| c & 0xFF }.pack("C*")
+    @_u = Regress::Gfx3dHost.cull(@_p, @_e, @_f)
   end
 
   def __faces(faces, np, max)
@@ -361,6 +409,8 @@ class FmrbGfx::Mesh
   def face_count = @_u.byteslice(16, 4).unpack1("l<")
   def _points = @_p
   def _edges = @_e
+  def _faces = @_f
+  def _face_colors = @_k
   def _colors = @_c
   def _cull = @_u
 end
@@ -388,6 +438,7 @@ class FmrbGfx::Camera3D
   def move_to(x, y, z) = (@v[0, 3] = [x, y, z].map { |e| self.class.num(e) }; self)
   def turn_to(yaw, pitch, roll) = (@v[3, 3] = [yaw, pitch, roll].map { |e| self.class.num(e) }; self)
   def project(x, y, z) = Regress::Gfx3dHost.project(_packed, self.class.num(x), self.class.num(y), self.class.num(z))
+  def depth(x, y, z) = Regress::Gfx3dHost.depth(_packed, self.class.num(x), self.class.num(y), self.class.num(z))
   def _packed = @v.pack("l<15")
 end
 

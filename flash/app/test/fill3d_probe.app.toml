@@ -1,0 +1,9 @@
+app_handle_name = "fill3d_probe"
+app_screen_name = "Fill 3D Probe"
+app_screen_name_ja = "塗りの重さの測り"
+default_window_width = 410
+default_window_height = 325
+single_instance = true
+launcher_visible = false
+# doc/line_batch_3d L5: triangles one by one and all at once, and filled 3D
+# shapes. Writes its numbers to the log and ends (see the .app.rb).

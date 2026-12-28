@@ -58,6 +58,24 @@ Regress.app "draw_lines", nil do
     g.present
   end
 
+  # fill_triangles (L5): the same checks and forms
+  scene "triangles" do |s|
+    s.start
+    g = s.ivar(:@gfx)
+    DrawLinesSheet.try(s) { g.fill_triangles([0, 0, 60, 0, 0, 60, 60, 0, 60, 60, 0, 60], FmrbGfx::RED) }
+    # a color each, more than one command holds
+    coords = []
+    25.times { |i| coords.push(i * 7, 70, i * 7 + 10, 70, i * 7, 100) }
+    DrawLinesSheet.try(s) { g.fill_triangles(coords, Array.new(25) { |i| (i * 37) % 256 }) }
+    # off the canvas, and nothing
+    DrawLinesSheet.try(s) { g.fill_triangles([-30, -20, 50, 10, -10, 90, 300, 10, 400, 10, 300, 90], FmrbGfx::CYAN) }
+    DrawLinesSheet.try(s) { g.fill_triangles([], FmrbGfx::RED) }
+    DrawLinesSheet.try(s) { g.fill_triangles([0, 0, 10, 10], FmrbGfx::WHITE) }
+    DrawLinesSheet.try(s) { g.fill_triangles([0, 0, 10, 10, 5, 5], [1, 2]) }
+    DrawLinesSheet.try(s) { g.fill_triangles([0, 0, 1, 1, 2, 0] * (FmrbGfx.draw_lines_max + 1), FmrbGfx::WHITE) }
+    g.present
+  end
+
   scene "checks" do |s|
     s.start
     g = s.ivar(:@gfx)

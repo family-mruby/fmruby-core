@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 #
-# The firmware's 3D (draw_mesh, draw_lines3d, Camera3D#project; doc/line_batch_3d)
+# The firmware's 3D (draw_mesh, draw_lines3d, fill_mesh, Camera3D#project and #depth; doc/line_batch_3d)
 # for the draw records: main/app/fmrb_boundary_gfx3d.c and
 # components/fmrb_gfx/fmrb_gfx3d.c built into a host library (with
-# gfx3d_host.c standing in for draw_lines_raw and the area) and called with
-# Fiddle, so a record holds the 2D lines the boards would send. Built once
+# gfx3d_host.c standing in for draw_lines_raw, fill_triangles_raw and the area) and called with
+# Fiddle, so a record holds the 2D lines and triangles the boards would send. Built once
 # per source change into the system's temporary directory.
 require "fiddle"
 require "digest"
@@ -48,14 +48,15 @@ module Regress
     end
 
     # Runs a raw function after setting the area and the limit; the lines
-    # it sent as [[x0, y0, x1, y1, color], ...] and its result.
-    def run(w, h, max)
+    # it sent as [[x0, y0, x1, y1, color], ...] (triangles: numbers 6, of
+    # x2, y2 too) and its result.
+    def run(w, h, max, numbers = 4)
       fn("g3d_host_set", [I32, I32, I32], Fiddle::TYPE_VOID).call(w, h, max)
       r = yield
       n = fn("g3d_host_kept", [], I32).call
       xy = fn("g3d_host_xy", [I32], I32)
       col = fn("g3d_host_color", [I32], I32)
-      [Array.new(n) { |i| [*Array.new(4) { |j| xy.call(4 * i + j) }, col.call(i)] }, r]
+      [Array.new(n) { |i| [*Array.new(numbers) { |j| xy.call(numbers * i + j) }, col.call(i)] }, r]
     end
 
     def draw_mesh(w, h, max, cam, points, edges, colors, cull, pose)
@@ -65,6 +66,16 @@ module Regress
                colors, colors.bytesize, cull, cull.bytesize, pose, pose.bytesize)
       end
     end
+
+    def fill_mesh(w, h, max, cam, points, faces, colors, cull, pose, light)
+      f = fn("fmrb_bnd_gfx_fill_mesh_raw", [I32] + [PTR, I32] * 7, I32)
+      run(w, h, max, 6) do
+        f.call(0, cam, cam.bytesize, points, points.bytesize, faces, faces.bytesize,
+               colors, colors.bytesize, cull, cull.bytesize, pose, pose.bytesize, light, light.bytesize)
+      end
+    end
+
+    def depth(cam, x, y, z) = fn("fmrb_g3d_depth", [PTR, I32, I32, I32], I32).call(cam, x, y, z)
 
     # A shape's cull data (fmrb_g3d_cull_build): faces is the packed form
     # (each face its count, then its point numbers, all uint16).

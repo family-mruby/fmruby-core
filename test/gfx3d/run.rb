@@ -13,7 +13,7 @@ ROOT = File.expand_path("../..", __dir__)
 # The stand-in header's numbers are the real ones.
 real = File.read(File.join(ROOT, "components/fmrb_msg/fmrb_gfx_msg.h"))
 stub = File.read(File.join(__dir__, "stub/fmrb_gfx_msg.h"))
-%w[FMRB_GFX_LINES_MAX FMRB_GFX_LINES_EACH_MAX].each do |name|
+%w[FMRB_GFX_LINES_MAX FMRB_GFX_LINES_EACH_MAX FMRB_GFX_TRIANGLES_MAX FMRB_GFX_TRIANGLES_EACH_MAX].each do |name|
   want = real[/#define #{name}\s+(\d+)/, 1]
   have = stub[/#define #{name}\s+(\d+)/, 1]
   abort "gfx3d: stub/fmrb_gfx_msg.h has #{name} #{have}, the real header #{want}" unless want && want == have
