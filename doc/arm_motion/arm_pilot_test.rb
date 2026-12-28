@@ -1,11 +1,9 @@
-# Host test of flash/app/test/arm_pilot.app.rb's input: what is held on the
-# keyboard and on a USB controller -> the hand's velocity. The shipped file
-# is loaded against stand-ins for the firmware; no network, no screen.
+# Host test of the arm pilot's input (flash/app/test/arm_pilot/stick.rb): what
+# is held on the keyboard and on a USB controller -> the hand's velocity. The
+# shipped file is loaded with the firmware's constants; no network, no screen.
 #
 #   ruby doc/arm_motion/arm_pilot_test.rb
 require "minitest/autorun"
-
-class FmrbApp; end
 
 # The numbers are those of lib/gems/picoruby-fmrb-const (HID usage IDs).
 module FmrbConst
@@ -21,7 +19,7 @@ module FmrbConst
   GP_AXIS_RY = 3
 end
 
-load File.expand_path("../../flash/app/test/arm_pilot.app.rb", __dir__)
+load File.expand_path("../../flash/app/test/arm_pilot/stick.rb", __dir__)
 
 class TestArmPilotStick < Minitest::Test
   ZERO = [0.0, 0.0, 0.0].freeze
@@ -103,6 +101,28 @@ class TestArmPilotStick < Minitest::Test
     key(FmrbConst::KEY_LEFT, false)
     assert_equal ZERO, @s.velocity
     key(FmrbConst::KEY_UP)
+    near [V, 0, 0]
+  end
+
+  # The keyboard went to another window and came back.
+  def test_lost_keys_have_to_be_pressed_again
+    key(FmrbConst::KEY_UP)
+    @s.lose
+    assert_equal ZERO, @s.velocity
+    key(FmrbConst::KEY_UP)
+    near [V, 0, 0]
+  end
+
+  # A stick that is still tilted then does nothing until it was at rest.
+  def test_a_lost_stick_has_to_come_to_rest_once
+    axis(FmrbConst::GP_AXIS_LY, -100)
+    @s.lose
+    [-127, -90, -30].each { |v| axis(FmrbConst::GP_AXIS_LY, v); assert_equal ZERO, @s.velocity }
+    axis(FmrbConst::GP_AXIS_LY, -5)
+    assert_equal ZERO, @s.velocity
+    axis(FmrbConst::GP_AXIS_LY, -127)
+    near [V, 0, 0]
+    axis(FmrbConst::GP_AXIS_LX, -127) # each axis for itself
     near [V, 0, 0]
   end
 

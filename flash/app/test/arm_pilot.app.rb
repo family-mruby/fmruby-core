@@ -1,141 +1,51 @@
-# Arm pilot (doc/arm_twin, doc/arm_motion): moves a robot arm that another machine exposes as
-# the Asterism object <node>/arm/body (asterism examples/arm: a myCobot 280 or
-# its MuJoCo twin; the calls are the same, so this app does not care which).
+# Arm pilot (doc/arm_twin, doc/arm_motion, doc/arm_pilot_window): moves a robot
+# arm that another machine exposes as the Asterism object <node>/arm/body
+# (asterism examples/arm: a myCobot 280 or its MuJoCo twin; the calls are the
+# same, so this app does not care which). It is a window beside the others;
+# what the keys do is on the screen of its "?" button.
 #
 # - The router and the ID are the machine's settings (FmrbAsterism::Link).
 # - The arms are the objects alive that match */arm/body, looked at again
 #   when a node joins or leaves; Tab goes to the next one.
-# - Keys: Up / Down pick a joint, Left / Right move it 5 degrees (1 with
-#   Shift), O / C open / close the gripper, Space or S stops.
-# - Every press is one call: move(angles) with the joint changed. The next
-#   press goes on from the target asked last while that job is the arm's
-#   newest one, else from the angles read, so quick presses add up.
 # - The arm checks ranges and the desk's height; what it refuses is shown.
 # - Calls are async (Future): on_update never waits on the network.
 #
-# M switches to the hand screen: the hand moves while a key or a USB
-# controller's stick is held (<node>_motion/arm/motion, asterism
-# examples/arm/motion.rb).
-# - Arrows: forward, back, left, right; R / F: up, down; 1 2 3: the speed;
-#   O / C, Space / S as above; H: the posture to begin from.
-# - A / B: keeps where the arm is now as the place A / B; Shift+A / Shift+B
-#   goes there: motion.rb plans the way, tries it and moves (go), and tells how
-#   far it is in its state. Holding a direction meanwhile takes over.
-# - The controller: left stick forward, back, left, right; right stick up,
-#   down; L1 / R1 open / close; cross stops; triangle as H.
+# The hand (<node>_motion/arm/motion, asterism examples/arm/motion.rb) moves
+# while a key or a USB controller's stick is held:
 # - jog goes out every update while something is held, one zero when it is let
 #   go. The arm stops 0.3 s after the last one, whatever happens to this app.
-# - The hand screen is full screen, and only then steers: a key let go while
-#   another window has the keyboard is never told to this app, and the hand
-#   would go on. Leaving the full screen stops the arm.
-# - Sent to the back (Ctrl+Tab) this app stands still, without a call to
-#   on_suspend: no jog goes out and the arm stops. It finds out by the time
-#   that is missing (AWAY_MS) and forgets what was held.
-# - Stop goes to the arm's body itself, not through motion.rb, and what is
-#   held then does nothing until it was let go once.
-
-# What is held -> the hand's velocity. No network and no screen in here
-# (doc/arm_motion/arm_pilot_test.rb runs it on the PC).
-class ArmPilotStick
-  DEAD = 20        # of 127: a stick at rest is not at 0, and the driver tells no change below 6
-  FULL = 115       # not every stick reaches 127
-  SPEEDS = [0.03, 0.08, 0.15] # m/s
-
-  attr_reader :gear
-
-  def initialize
-    @gear = 1
-    let_go
-  end
-
-  # Nothing is held (as far as this app can know).
-  def let_go
-    @forward = @back = @left = @right = @up = @down = false
-    @lx = @ly = @ry = 0
-    @locked = false
-  end
-
-  # What is held now does nothing until all of it was let go.
-  def lock
-    @locked = true
-  end
-
-  def gear=(n)
-    @gear = n if n >= 0 && n < SPEEDS.size
-  end
-
-  def speed
-    SPEEDS[@gear]
-  end
-
-  def take(ev)
-    case ev[:type]
-    when :key_down then key(ev[:scancode], true)
-    when :key_up then key(ev[:scancode], false)
-    when :gamepad_axis
-      case ev[:axis]
-      when FmrbConst::GP_AXIS_LX then @lx = ev[:value]
-      when FmrbConst::GP_AXIS_LY then @ly = ev[:value]
-      when FmrbConst::GP_AXIS_RY then @ry = ev[:value]
-      end
-    end
-  end
-
-  def key(code, on)
-    case code
-    when FmrbConst::KEY_UP then @forward = on
-    when FmrbConst::KEY_DOWN then @back = on
-    when FmrbConst::KEY_LEFT then @left = on
-    when FmrbConst::KEY_RIGHT then @right = on
-    when FmrbConst::KEY_R then @up = on
-    when FmrbConst::KEY_F then @down = on
-    end
-  end
-
-  # [forward, left, up] in m/s. A stick pushed away or to the left is
-  # negative.
-  def velocity
-    x = both(@forward, @back) - tilt(@ly)
-    y = both(@left, @right) - tilt(@lx)
-    z = both(@up, @down) - tilt(@ry)
-    n = Math.sqrt(x * x + y * y + z * z)
-    if n == 0.0
-      @locked = false
-      return [0.0, 0.0, 0.0]
-    end
-    return [0.0, 0.0, 0.0] if @locked
-    k = n > 1.0 ? speed / n : speed
-    [x * k, y * k, z * k]
-  end
-
-  def both(plus, minus)
-    (plus ? 1.0 : 0.0) - (minus ? 1.0 : 0.0)
-  end
-
-  # -1.0 to 1.0: 0 in the middle, from its edge on evenly.
-  def tilt(v)
-    a = v < 0 ? -v : v
-    return 0.0 if a <= DEAD
-    a = FULL if a > FULL
-    t = (a - DEAD) / (FULL - DEAD).to_f
-    v < 0 ? -t : t
-  end
-end
+# - Only while this app has the keyboard. When that goes to another window
+#   (on_blur) a key let go is never told here: what was held is forgotten and
+#   a hand that was steered is stopped. A motion that was asked for (to A or B,
+#   to the ready posture) goes on.
+# - Put behind from the full screen this app stands still: no jog goes out and
+#   the arm stops. It finds out by the time that is missing (AWAY_MS).
+# - Stop goes to the arm's body itself, not through motion.rb, and at once. What
+#   is held then does nothing until it was let go once.
+#
+# A joint alone: every press is one call, move(angles) with the joint changed.
+# The next press goes on from the target asked last while that job is the arm's
+# newest one, else from the angles read, so quick presses add up.
+#
+# arm_pilot/stick.rb: what is held; arm_pilot/screen.rb: the screen;
+# arm_pilot/words.rb: its words in English and Japanese.
+require "/app/test/arm_pilot/stick"
 
 class ArmPilotApp < FmrbApp
   ARMS = "*/arm/body"
   MOTIONS = "*/arm/motion"
   JOGS_ON_THE_WAY = 4  # not answered yet: no more are sent
-  HAND_DRAW_MS = 100
+  DRAW_MS = 100
   AWAY_MS = 150        # between two updates: this app stood still
   CALL_TIMEOUT = 1.0
   STATE_EVERY_MS = 200
+  SCENE_EVERY_MS = 2000
   STEP = 5.0
   FINE_STEP = 1.0
   SPEED = 20
-  LINE_H = 13
 
   def on_create
+    add_words
     @link = ::FmrbAsterism::Link.new(self, "arm_pilot", tag: "arm_pilot")
     @arms = []
     @arm = nil         # the chosen arm's node
@@ -145,18 +55,16 @@ class ArmPilotApp < FmrbApp
     @keys = []
     @flight = []       # [label, Future]
     @note = ""
-    @shown = []        # the lines on the screen
     @drawn_at = 0
     @updated_at = Machine.board_millis
-    @hand = false      # the hand screen is wanted (see steering?)
-    @widened = false   # this app asked for the full screen
+    @focused = false
+    @hand = true       # the hand's picture, else the joints
+    @help = false
     @stick = ArmPilotStick.new
     @motions = {}      # arm's node => its motion's node
     @asked = []        # [motion's node, Future of info]
     forget_arm
-    clear_user_area
-    draw_lines
-    present_window
+    lay_out
   end
 
   def link_up(link)
@@ -188,8 +96,15 @@ class ArmPilotApp < FmrbApp
     @hand_st = nil     # what motion told last
     @hand_f = nil
     @jogs = []         # Futures
+    @scene_f = nil
+    @scene_at = 0
+    @things = []       # on the desk
     @places = {}       # "A", "B" => the angles kept
+    @marks = {}        # and where the hand was
     @jogging = false
+    @job_told = nil    # what was said last of the arm's job,
+    @plan_told = nil   # the plan
+    @why_told = nil    # and the hand
   end
 
   def find_arms
@@ -224,7 +139,7 @@ class ArmPilotApp < FmrbApp
   def collect_motions
     while @asked.size > 0 && @asked[0][1].done?
       node, f = @asked.shift
-      info = value_of("motion", f)
+      info = value_of(:motion, f)
       @motions[info["arm"]] = [node, info] if info
     end
     return if @motion || @arm.nil? || @motions[@arm].nil?
@@ -239,7 +154,7 @@ class ArmPilotApp < FmrbApp
     forget_arm
     @flight = []
     @body = node ? @link.conn["#{node}/arm/body", timeout: CALL_TIMEOUT].async : nil
-    @note = node ? "arm: #{node}" : ""
+    @note = ""
     Log.info("arm_pilot: arm #{node ? node : 'none'}")
   end
 
@@ -255,16 +170,20 @@ class ArmPilotApp < FmrbApp
     @state_at = now
     @info_f = @body.info if @info.nil? && @info_f.nil?
     @state_f = @body.state if @state_f.nil?
-    @hand_f = @motion.state if @hand && @motion && @hand_f.nil? && !@jogging
+    return if @motion.nil? || @jogging
+    @hand_f = @motion.state if @hand_f.nil?
+    if @scene_f.nil? && now - @scene_at >= SCENE_EVERY_MS
+      @scene_at = now
+      @scene_f = @motion.scene
+    end
   rescue ::Asterism::Error => e
     @note = e.message
   end
 
   # ------------------------------------------------------------ the hand
 
-  # Only full screen (see the top of this file).
   def steering?
-    @hand && fullscreen?
+    @focused && @hand && !@help
   end
 
   def steer
@@ -272,7 +191,7 @@ class ArmPilotApp < FmrbApp
     moving = v[0] != 0.0 || v[1] != 0.0 || v[2] != 0.0
     return unless moving || @jogging
     if @motion.nil?
-      @note = "no motion.rb for #{@arm}" if moving
+      @note = tr(:no_motion) if moving
       @jogging = false
       return
     end
@@ -286,56 +205,85 @@ class ArmPilotApp < FmrbApp
 
   def collect_hand
     while @jogs.size > 0 && @jogs[0].done?
-      st = value_of("jog", @jogs.shift)
+      st = value_of(:steer, @jogs.shift)
       @hand_st = st if st
     end
     f = @hand_f
     if f && f.done?
       @hand_f = nil
-      st = value_of("motion", f)
+      st = value_of(:hand, f)
       @hand_st = st if st
+    end
+    f = @scene_f
+    if f && f.done?
+      @scene_f = nil
+      list = value_of(:desk, f)
+      @things = list if list
+    end
+    tell_hand if @hand_st
+  end
+
+  # What became of the plan, and why the hand does not go on, said once.
+  def tell_hand
+    p = @hand_st["plan"]
+    now = p ? "#{p['id']} #{p['status']}" : ""
+    if now != @plan_told
+      # A plan made before this app came is nobody's news.
+      tell_plan(p) if p && @plan_told
+      @plan_told = now
+    end
+    why = @hand_st["why"]
+    if why != @why_told
+      if why
+        @note = why
+      elsif @note == @why_told
+        @note = ""
+      end
+      @why_told = why
     end
   end
 
-  def show_hand(on)
-    @hand = on
-    @stick.let_go
-    if on
-      @stick.lock
-      @widened = !fullscreen?
-      request_fullscreen(true) if @widened
-    elsif @widened
-      @widened = false
-      request_fullscreen(false)
+  def tell_plan(p)
+    case p["status"]
+    when "done" then @note = tr(:arrived)
+    when "failed", "refused", "stopped" then @note = "#{tr(:plan)}: #{p['why'] || p['status']}"
     end
-    clear_user_area
-    @shown = []
-    present_window
+  end
+
+  # What is held has to be let go first when the screen changes.
+  def show(hand, help)
+    @stick.lock
+    @hand = hand
+    @help = help
+    lay_out
   end
 
   # The arm halts now; what is held has to be let go first.
   def stop_arm
     @stick.lock
+    return if @body.nil?
     @target = @accepted = nil
-    @flight << ["stop", @body.stop]
-  end
-
-  # Nobody sees or steers this app any more.
-  def leave_hand
-    was = @jogging
-    @stick.let_go
-    @jogging = false
-    @keys = []
-    stop_arm if was && @body
+    @flight << [:stop, @body.stop]
   rescue ::Asterism::Error => e
     @note = e.message
   end
 
+  # Nobody steers here any more.
+  def leave_hand
+    was = @jogging
+    @stick.lose
+    @jogging = false
+    stop_arm if was
+  end
+
   def go_ready
     to = @motion_info ? @motion_info["ready"] : nil
-    return if to.nil?
+    if to.nil?
+      @note = tr(:no_motion)
+      return
+    end
     @stick.lock
-    @flight << ["move", @body.move(to, speed: SPEED), to]
+    @flight << [:move, @body.move(to, speed: SPEED), to]
   end
 
   # The angles, not only the place of the hand: it comes back turned as it was.
@@ -343,18 +291,20 @@ class ArmPilotApp < FmrbApp
     a = @st ? @st["angles"] : nil
     return if a.nil?
     @places[name] = a
-    @note = "#{name}: kept"
+    @marks[name] = @hand_st ? @hand_st["tool"] : nil
+    @ui.set_enabled(name == "A" ? :go_a : :go_b, true)
+    @note = "#{name}: #{tr(:kept)}"
   end
 
   def go_to(name)
     to = @places[name]
     if to.nil?
-      @note = "#{name}: nothing kept yet"
+      @note = "#{name}: #{tr(:not_kept)}"
     elsif @motion.nil?
-      @note = "no motion.rb for #{@arm}"
+      @note = tr(:no_motion)
     else
       @stick.lock
-      @flight << ["go #{name}", @motion.go([{ "angles" => to }], speed: SPEED)]
+      @flight << [name, @motion.go([{ "angles" => to }], speed: SPEED)]
     end
   end
 
@@ -362,25 +312,57 @@ class ArmPilotApp < FmrbApp
     ev_shift?(ev) ? go_to(name) : keep(name)
   end
 
+  def grip(value)
+    @flight << [:grip, @body.grip(value)]
+  end
+
+  def gear(n)
+    @stick.gear = n
+    @ui.set_on([:slow, :middle, :fast][n], true)
+  end
+
   def run_hand_key(ev)
     if ev[:type] == :gamepad_down
       case ev[:button]
-      when FmrbConst::GP_L1 then @flight << ["grip", @body.grip(100)]
-      when FmrbConst::GP_R1 then @flight << ["grip", @body.grip(0)]
+      when FmrbConst::GP_L1 then grip(100)
+      when FmrbConst::GP_R1 then grip(0)
       when FmrbConst::GP_TRIANGLE then go_ready
       end
       return
     end
     case ev[:scancode]
-    when FmrbConst::KEY_1 then @stick.gear = 0
-    when FmrbConst::KEY_2 then @stick.gear = 1
-    when FmrbConst::KEY_3 then @stick.gear = 2
+    when FmrbConst::KEY_1 then gear(0)
+    when FmrbConst::KEY_2 then gear(1)
+    when FmrbConst::KEY_3 then gear(2)
     when FmrbConst::KEY_H then go_ready
     when FmrbConst::KEY_A then place_key(ev, "A")
     when FmrbConst::KEY_B then place_key(ev, "B")
-    when FmrbConst::KEY_O then @flight << ["grip", @body.grip(100)]
-    when FmrbConst::KEY_C then @flight << ["grip", @body.grip(0)]
+    when FmrbConst::KEY_O then grip(100)
+    when FmrbConst::KEY_C then grip(0)
     end
+  end
+
+  def run_button(id)
+    case id
+    when :help then return show(@hand, !@help)
+    when :joints then return show(!@hand, false)
+    when :full then return toggle_fullscreen
+    when :slow then return gear(0)
+    when :middle then return gear(1)
+    when :fast then return gear(2)
+    end
+    return if @body.nil?
+    case id
+    when :ready then go_ready
+    when :keep_a then keep("A")
+    when :keep_b then keep("B")
+    when :go_a then go_to("A")
+    when :go_b then go_to("B")
+    when :open then grip(100)
+    when :close then grip(0)
+    end
+  rescue ::Asterism::Error => e
+    @note = e.message
   end
 
   # ------------------------------------------------------------ the calls
@@ -390,46 +372,58 @@ class ArmPilotApp < FmrbApp
     f = @info_f
     if f && f.done?
       @info_f = nil
-      @info = value_of("info", f)
+      @info = value_of(:arm, f)
     end
     f = @state_f
     if f && f.done?
       @state_f = nil
-      @st = value_of("state", f)
+      @st = value_of(:arm, f)
+      tell_job if @st
     end
     while @flight.size > 0 && @flight[0][1].done?
       label, f, to = @flight.shift
       v = value_of(label, f)
       if v.nil?
-        @target = @accepted if label == "move"
+        @target = @accepted if label == :move
         next
       end
-      if label == "move"
+      if label == :move
         @job_id = v
         @accepted = to
       end
-      if label.start_with?("go ")
-        @note = "#{label}: plan #{v}"
-        next
-      end
-      @note = "#{label}: #{v == true ? 'ok' : "job #{v}"}"
+      @note = tr(:stopped) if label == :stop
     end
+  end
+
+  # How the arm's motion ended, said once.
+  def tell_job
+    j = @st["job"]
+    now = j && j["kind"] == "move" ? "#{j['id']} #{j['status']}" : ""
+    return if now == @job_told
+    if now != "" && @job_told
+      case j["status"]
+      when "running" then @note = tr(:moving)
+      when "done" then @note = tr(:arrived)
+      when "failed" then @note = j["why"].to_s
+      end
+    end
+    @job_told = now
   end
 
   def value_of(label, future)
     future.value
   rescue ::Asterism::RemoteError => e
-    @note = "#{label}: #{e.remote_message}"
+    @note = "#{tr(label)}: #{e.remote_message}"
     nil
   rescue ::Asterism::Error => e
-    @note = "#{label}: #{e.message}"
+    @note = "#{tr(label)}: #{e.message}"
     nil
   end
 
   def moving_calls?
     i = 0
     while i < @flight.size
-      return true if @flight[i][0] == "move"
+      return true if @flight[i][0] == :move
       i += 1
     end
     false
@@ -456,17 +450,12 @@ class ArmPilotApp < FmrbApp
     to = from.dup
     to[@joint] = x
     @target = to
-    @flight << ["move", @body.move(to, speed: SPEED), to]
+    @flight << [:move, @body.move(to, speed: SPEED), to]
   end
 
   def run_key(ev)
-    if ev[:type] == :gamepad_down && ev[:button] == FmrbConst::GP_CROSS ||
-       ev[:type] == :key_down && (ev[:scancode] == FmrbConst::KEY_SPACE || ev[:scancode] == FmrbConst::KEY_S)
-      stop_arm if @body
-      return
-    end
     if ev[:type] == :key_down && ev[:scancode] == FmrbConst::KEY_M
-      return show_hand(!@hand)
+      return show(!@hand, false)
     end
     if @hand
       return next_arm if ev[:type] == :key_down && ev[:scancode] == FmrbConst::KEY_TAB
@@ -484,154 +473,57 @@ class ArmPilotApp < FmrbApp
     case ev[:scancode]
     when FmrbConst::KEY_LEFT then turn(-step)
     when FmrbConst::KEY_RIGHT then turn(step)
-    when FmrbConst::KEY_O then @flight << ["grip", @body.grip(100)]
-    when FmrbConst::KEY_C then @flight << ["grip", @body.grip(0)]
+    when FmrbConst::KEY_O then grip(100)
+    when FmrbConst::KEY_C then grip(0)
     end
   rescue ::Asterism::Error => e
     @note = e.message
   end
 
-  # ------------------------------------------------------------ the screen
+  # ------------------------------------------------------------ the app
 
-  def head
-    return "#{@link.node}: #{@link.state} #{@link.reason}" unless @link.connected?
-    return "#{@link.node}: looking for #{ARMS}" if @arm.nil?
-    kind = @info ? " (#{@info['kind']}, speed <= #{@info['max_speed'].to_i})" : ""
-    more = @arms.size > 1 ? "  Tab: next of #{@arms.size}" : ""
-    "#{@arm}#{kind}#{more}"
-  end
-
-  def joint_line(i)
-    a = @st ? @st["angles"] : nil
-    s = "#{i == @joint ? '>' : ' '} J#{i + 1} "
-    s += a ? format("%7.1f", a[i]) : "      -"
-    s += format("  -> %6.1f", @target[i]) if @target
-    s += format("   %d..%d", @info["joints"][i]["min"].to_i, @info["joints"][i]["max"].to_i) if @info
-    s
-  end
-
-  def job_line
-    j = @st ? @st["job"] : nil
-    return "job -" if j.nil? || j["id"].to_i == 0
-    "job #{j['id']} #{j['kind']} #{j['status']} #{j['why']}"
-  end
-
-  def servo_line
-    return "-" if @st.nil?
-    g = @st["gripper"]
-    p = @st["power"]
-    "gripper #{g ? g.round : '-'}  power #{p.nil? ? '?' : (p ? 'on' : 'OFF')}  #{@st['error']}"
-  end
-
-  def place_line
-    t = @hand_st ? @hand_st["tool"] : nil
-    return "forward    -   left    -   up    - mm" if t.nil?
-    format("forward %4d   left %4d   up %4d mm", (t[0] * 1000).round, (t[1] * 1000).round, (t[2] * 1000).round)
-  end
-
-  def hand_line
-    return "the hand steers only in full screen" unless fullscreen?
-    return "no motion.rb for this arm" if @motion.nil?
-    return "-" if @hand_st.nil?
-    "#{@hand_st['status']}  #{@hand_st['why']}"
-  end
-
-  # The plan made last and what became of it; plan_why: why not.
-  def plan_line
-    kept = "A #{@places['A'] ? 'kept' : '-'}  B #{@places['B'] ? 'kept' : '-'}"
-    p = @hand_st ? @hand_st["plan"] : nil
-    return kept if p.nil?
-    s = "#{kept}  plan #{p['id']} #{p['status']}"
-    s += format(" %.1f of %.1f s", p["at"], p["seconds"]) if p["at"] && p["seconds"]
-    s
-  end
-
-  def plan_why
-    p = @hand_st ? @hand_st["plan"] : nil
-    p && p["why"] ? "  #{p['why']}" : ""
-  end
-
-  def by_line
-    by = @hand_st ? @hand_st["by"] : nil
-    s = "speed #{(@stick.speed * 1000).round} mm/s"
-    s += "   steered by #{by}" if by
-    s
-  end
-
-  def hand_lines
-    [head, place_line, hand_line, by_line, plan_line, plan_why, servo_line, job_line, @note,
-     "arrows: forward back left right", "R / F: up / down   1 2 3: speed",
-     "A / B: keep this place   Shift+A / B: go there",
-     "O / C: gripper   H: go to the ready posture", "Space: STOP   M: joints",
-     "controller: left stick, right stick up/down",
-     "L1 / R1: gripper   triangle: ready   cross: STOP"]
-  end
-
-  # Only the lines that changed are drawn. true when something was.
-  def draw_lines
-    return draw_text_rows(hand_lines, 2, 9) if @hand
-    draw_text_rows(joint_lines, @joint + 1, 9)
-  end
-
-  def joint_lines
-    lines = [head]
-    i = 0
-    while i < 6
-      lines << joint_line(i)
-      i += 1
+  # Stop does not wait for the next update, nor for the button to be let go.
+  def stop_event?(ev)
+    case ev[:type]
+    when :key_down then ev[:scancode] == FmrbConst::KEY_SPACE || ev[:scancode] == FmrbConst::KEY_S
+    when :gamepad_down then ev[:button] == FmrbConst::GP_CROSS
+    when :mouse_down then ev[:button] == 1 && @ui.find(:stop).hit?(ev[:x].to_i, ev[:y].to_i)
+    else false
     end
-    lines << servo_line
-    lines << job_line
-    lines << @note
-    lines << "arrows:joint O/C:gripper Space:stop M:hand"
-    lines
-  end
-
-  # strong: the row in the accent colour; from faint on they are help.
-  def draw_text_rows(lines, strong, faint)
-    changed = false
-    i = 0
-    while i < lines.size
-      if lines[i] != @shown[i]
-        changed = true
-        y = 3 + i * LINE_H
-        @gfx.fill_rect(4, y, @user_area_width - 8, LINE_H, theme_bg)
-        color = theme_fg
-        color = theme_accent if i == strong
-        color = theme_border if i >= faint
-        @gfx.draw_text(4, y, @gfx.fit_text(lines[i], @user_area_width - 8, ".."), color)
-      end
-      i += 1
-    end
-    @shown = lines
-    changed
   end
 
   def on_event(ev)
     @stick.take(ev)
-    @keys << ev if ev[:type] == :key_down || ev[:type] == :gamepad_down
+    id = @ui.handle(ev)
+    if stop_event?(ev)
+      stop_arm
+    elsif ev[:type] == :key_down || ev[:type] == :gamepad_down
+      @keys << ev
+    elsif id
+      run_button(id)
+    end
+    @drawn_at = 0 if ev[:type] == :mouse_down || ev[:type] == :mouse_up
   end
 
-  def on_suspend
+  def on_focus
+    @focused = true
+  end
+
+  def on_blur
+    @focused = false
     leave_hand
   end
 
-  def on_resume
-    @stick.let_go
-    on_resize(0, 0)
-  end
-
   def on_resize(w, h)
-    leave_hand if @hand && !fullscreen?
-    clear_user_area
-    @shown = []
-    draw_lines
-    present_window
+    lay_out
   end
 
   def on_update
     now = Machine.board_millis
-    leave_hand if now - @updated_at > AWAY_MS
+    if now - @updated_at > AWAY_MS
+      leave_hand
+      @keys = []
+    end
     @updated_at = now
     if @link.update
       find_arms
@@ -646,11 +538,11 @@ class ArmPilotApp < FmrbApp
       @stick.lock
     end
     now = Machine.board_millis
-    if !@hand || now - @drawn_at >= HAND_DRAW_MS
+    if now - @drawn_at >= DRAW_MS
       @drawn_at = now
-      @gfx.present if draw_lines
+      draw_changes
     end
-    @hand ? 20 : 30
+    steering? ? 20 : 30
   end
 
   def on_destroy
@@ -658,3 +550,6 @@ class ArmPilotApp < FmrbApp
     @link.close
   end
 end
+
+require "/app/test/arm_pilot/words"
+require "/app/test/arm_pilot/screen"
