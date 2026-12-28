@@ -43,7 +43,10 @@ endif()
 # environment of this configure), and each line keeps a lock of its own, so
 # building one board never re-solves or rewrites the other's: the 1.4 boards
 # keep dependencies.lock as it was.
-if(FMRB_HW_TARGET STREQUAL "COREP4X")
+# FMRB_HOSTED2=1 in the environment builds the NARYA v4 for a C6 that has been
+# updated to 2.12 (doc/wifi_latency); without it that board stays on 1.4.
+if(FMRB_HW_TARGET STREQUAL "COREP4X" OR
+   (FMRB_HW_TARGET STREQUAL "NARYAv4" AND "$ENV{FMRB_HOSTED2}" STREQUAL "1"))
     set(ENV{FMRB_ESP_HOSTED_LINE} 2)
     idf_build_set_property(DEPENDENCIES_LOCK dependencies.hosted2.lock)
 elseif(FMRB_HW_TARGET STREQUAL "TAB5")

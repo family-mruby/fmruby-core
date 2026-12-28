@@ -62,6 +62,9 @@
 #include "nvs_flash.h"
 #include "ble_task.h"   /* ble_service_is_started: radio exclusivity */
 #endif
+#ifdef FMRB_C6_UPDATE
+#include "c6_update.h"
+#endif
 #include "mdns.h"
 #include "nvs.h"
 
@@ -109,10 +112,11 @@ static const char *TAG = "wifi";
 #define N_USER_MERGE   (1u << 9)   /* s_merge_in: the BLE console's networks */
 #define N_ALL          (N_START | N_SCAN_DONE | N_GOT_IP | N_DISC | N_USER_SCAN | \
                         N_USER_CONNECT | N_USER_OFF | N_USER_FORGET | N_USER_MERGE | \
-                        N_USER_PS)
+                        N_USER_PS | N_USER_C6)
 // Not in N_ALL: wifi_save_networks waits for it, the manager never does.
 #define N_MERGE_DONE   (1u << 10)
 #define N_USER_PS      (1u << 11)  /* wifi_power_save changed */
+#define N_USER_C6      (1u << 12)  /* a C6 firmware update waits (c6_update.c) */
 #define WIFI_MERGE_WAIT_MS 10000
 
 typedef enum {
@@ -918,6 +922,11 @@ static void wifi_mgr_task(void *arg)
         if (bits & N_DISC) on_disconnected();
         if (bits & N_SCAN_DONE) on_scan_done(true);
         if (bits & (N_GOT_IP | N_USER_PS)) apply_power_save();
+#ifdef FMRB_C6_UPDATE
+        // From this task only, like the power save: an RPC beside another
+        // task's takes the other's answer.
+        if ((bits & N_USER_C6) && s_connected) c6_update_run();
+#endif
         if (bits & N_USER_OFF) on_user_off();
         if (bits & N_USER_FORGET) on_user_forget();
         if (bits & N_USER_MERGE) on_user_merge();
@@ -1309,6 +1318,15 @@ fmrb_err_t wifi_request_power_save(void)
     mgr_notify(N_USER_PS);
     return FMRB_OK;
 }
+
+#ifdef FMRB_C6_UPDATE
+fmrb_err_t wifi_request_c6_update(void)
+{
+    if (!s_started || !s_connected) return FMRB_ERR_NOT_SUPPORTED;
+    mgr_notify(N_USER_C6);
+    return FMRB_OK;
+}
+#endif
 
 fmrb_err_t wifi_save_networks(const char *text, size_t len, int *saved)
 {

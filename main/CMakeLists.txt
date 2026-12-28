@@ -807,6 +807,15 @@ else()
     message(STATUS "FMRB_DEV_REMOTE_CTL=OFF: release build, the remote control is behind the guard (doc/remote_guard)")
 endif()
 
+# FMRB_C6_UPDATE=1 in the environment: the update of the C6's firmware, started
+# by hand over HTTP (drivers/wifi/c6_update.c, doc/wifi_latency). P4 only, off
+# by default. Read when CMake configures.
+if(IDF_TARGET STREQUAL "esp32p4" AND "$ENV{FMRB_C6_UPDATE}" STREQUAL "1")
+    target_sources(${COMPONENT_LIB} PRIVATE "drivers/wifi/c6_update.c")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_C6_UPDATE)
+    message(STATUS "FMRB_C6_UPDATE=1: POST /c6/update rewrites the C6's firmware")
+endif()
+
 # FMRB_HW_* board / chip-generation macros (FMRB_HW_MODERN + FMRB_HW_TAB5 /
 # FMRB_HW_NARYAV4 / FMRB_HW_COREP4X / FMRB_HW_ATOM_DISPLAY). Defined via the shared helper so
 # every fmrb_pin_assign.h consumer (main, fmrb_hal, picoruby-esp32) selects

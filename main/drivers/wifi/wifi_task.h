@@ -95,6 +95,11 @@ fmrb_err_t wifi_request_forget(const char *ssid);
 /** @brief Queue applying the kernel config's wifi_power_save. */
 fmrb_err_t wifi_request_power_save(void);
 
+#ifdef FMRB_C6_UPDATE
+/** @brief Queue the C6 firmware update c6_update_request() accepted. */
+fmrb_err_t wifi_request_c6_update(void);
+#endif
+
 /**
  * @brief Save the networks in a wifi.toml text in /home/wifi.toml, beside
  *        the ones saved there (wifi_conf_merge: the first sent is the newest,

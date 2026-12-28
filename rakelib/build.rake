@@ -309,6 +309,11 @@ namespace :build do
       cfg = hw_config[hw_target]
       sdkconfig_path = cfg[:sdkconfig]
       system_conf_path = cfg[:system_conf]
+      # A P4-Nano whose C6 runs esp-hosted 2.12 (doc/wifi_latency): the
+      # component line changes with it (the top-level CMakeLists.txt).
+      if hw_target == 'NARYAv4' && ENV['FMRB_HOSTED2'] == '1'
+        sdkconfig_path = 'config/boards/naryav4/sdkconfig.hosted2.defaults'
+      end
       puts "HW target: #{hw_target} (#{cfg[:chip]})"
     end
 

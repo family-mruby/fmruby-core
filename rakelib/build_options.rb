@@ -37,7 +37,7 @@ module FmrbBuildOptions
   NAMES = %w[FMRB_HW_TARGET FMRB_KERNEL_ENGINE FMRB_APP_ENGINE_DESKTOP FMRB_APP_ENGINE_EDITOR
              FMRB_FFT_SPINEL FMRB_FONT_JA FMRB_ASTERISM FMRB_IMU FMRB_EDITOR
              FMRB_OTHER_LANGS FMRB_DESKTOP FMRB_APPSTORE FMRB_GC_PROFILE FMRB_TASK_SELF_TICK FMRB_DISPLAY_BACKEND
-             FMRB_PICO_AOT FMRB_PARTIAL_PRESENT DOCKER_IMAGE].freeze
+             FMRB_PICO_AOT FMRB_PARTIAL_PRESENT FMRB_HOSTED2 FMRB_C6_UPDATE DOCKER_IMAGE].freeze
 
   module_function
 
@@ -78,6 +78,10 @@ module FmrbBuildOptions
       "FMRB_PICO_AOT" => %w[1 2].include?(env["FMRB_PICO_AOT"]) ? env["FMRB_PICO_AOT"] : "0",
       # Only "2" (the check, on the P4) changes anything (main/CMakeLists.txt).
       "FMRB_PARTIAL_PRESENT" => p4 && env["FMRB_PARTIAL_PRESENT"] == "2" ? "2" : "1",
+      # The esp-hosted 2.12 line on the NARYAv4 (the top-level CMakeLists.txt).
+      "FMRB_HOSTED2" => hw == "NARYAv4" ? one.("FMRB_HOSTED2") : "0",
+      # The C6 firmware update over HTTP, P4 only (main/CMakeLists.txt).
+      "FMRB_C6_UPDATE" => p4 ? one.("FMRB_C6_UPDATE") : "0",
       "DOCKER_IMAGE" => image.to_s,
     }
   end

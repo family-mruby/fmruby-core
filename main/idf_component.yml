@@ -32,7 +32,8 @@ dependencies:
   #      M5Tab5-UserDemo reference configuration.
   #   2  CoreP4X: its C6 add-on runs esp-hosted 2.12.1; the same version
   #      here, and the esp_wifi_remote of M5Stack's CoreP4X demo (1.4.0,
-  #      the line that requires esp_hosted >= 2.11).
+  #      the line that requires esp_hosted >= 2.11). Also a NARYA v4 built
+  #      with FMRB_HOSTED2=1, for a C6 updated to 2.12.1 (doc/wifi_latency).
   espressif/esp_hosted:
     matches:
       - if: "$FMRB_ESP_HOSTED_LINE == 2"

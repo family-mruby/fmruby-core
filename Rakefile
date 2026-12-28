@@ -493,6 +493,12 @@ ENGINE_ENV_OPTS = [
   "-e FMRB_DESKTOP=#{FMRB_DESKTOP ? 1 : 0}",
   "-e FMRB_APPSTORE=#{FMRB_APPSTORE ? 1 : 0}",
   "-e FMRB_PICO_AOT=#{FMRB_PICO_AOT}",
+  # NARYAv4 only: 1 builds for a C6 that runs esp-hosted 2.12 (the top-level
+  # CMakeLists.txt, rakelib/build.rake; doc/wifi_latency).
+  "-e FMRB_HOSTED2=#{ENV['FMRB_HOSTED2']}",
+  # P4 only: 1 puts in the C6 firmware update started over HTTP
+  # (main/drivers/wifi/c6_update.c; doc/wifi_latency).
+  "-e FMRB_C6_UPDATE=#{ENV['FMRB_C6_UPDATE']}",
   # 2: the check of the partial present (doc/reference/partial_present.md)
   # goes in; anything else is the normal build (main/CMakeLists.txt).
   "-e FMRB_PARTIAL_PRESENT=#{ENV['FMRB_PARTIAL_PRESENT']}",

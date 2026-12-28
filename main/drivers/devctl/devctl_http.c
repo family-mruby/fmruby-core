@@ -67,6 +67,9 @@
 #include "esp_random.h"
 #include "esp_heap_caps.h"
 #include "mbedtls/sha256.h"
+#ifdef FMRB_C6_UPDATE
+#include "c6_update.h"
+#endif
 #include "nvs.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -1089,6 +1092,26 @@ static esp_err_t checkpoint_get_handler(httpd_req_t *req)
 }
 #endif /* FMRB_HAVE_CHECKPOINT */
 
+#ifdef FMRB_C6_UPDATE
+// POST /c6/update?path=&size=&sha256= : rewrite the C6's firmware with a file
+// already on the board. Answers at once; the serial log tells the rest.
+static esp_err_t c6_update_handler(httpd_req_t *req)
+{
+    char path[RD_CTL_PATH_MAX], size[16], sha[65];
+    if (!ctl_query_value(req, "path", path, sizeof(path)) ||
+        !ctl_query_value(req, "size", size, sizeof(size)) ||
+        !ctl_query_value(req, "sha256", sha, sizeof(sha))) {
+        return ctl_json(req, "400 Bad Request",
+                        "{\"ok\":false,\"err\":\"path, size and sha256 are needed\"}");
+    }
+    fmrb_err_t err = c6_update_request(path, (uint32_t)strtoul(size, NULL, 10), sha);
+    if (err != FMRB_OK) {
+        return ctl_json(req, "409 Conflict", "{\"ok\":false,\"err\":\"refused (see the log)\"}");
+    }
+    return ctl_json(req, "200 OK", "{\"ok\":true}");
+}
+#endif
+
 // Register and say so when it does not take. httpd_register_uri_handler
 // returns ESP_ERR_HTTPD_HANDLERS_FULL rather than asserting, so ignoring it
 // leaves a server that starts cleanly and 404s the route just added.
@@ -1194,6 +1217,11 @@ fmrb_err_t devctl_http_register(httpd_handle_t server)
     devctl_register_uri(server, &uri_ckpt_post);
     devctl_register_uri(server, &uri_ckpt_get);
     devctl_register_uri(server, &uri_move);
+#endif
+#ifdef FMRB_C6_UPDATE
+    static const httpd_uri_t uri_c6_update = {
+        .uri = "/c6/update", .method = HTTP_POST, .handler = c6_update_handler };
+    devctl_register_uri(server, &uri_c6_update);
 #endif
     if (devctl_fs_unrestricted()) {
         FMRB_LOGW(TAG, "development remote control is enabled (/app/launch, /app/kill, /app/list, /app/rescan, /fs/*, /audio/*, /sys/reboot, /sys/gc, /sys/info); "

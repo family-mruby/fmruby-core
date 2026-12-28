@@ -1,0 +1,216 @@
+# Family mruby Modern - NARYA v4 (ESP32-P4: 16MB flash, 32MB PSRAM)
+#
+# The NARYA v4 board is still being designed; its bring-up target is the
+# Waveshare ESP32-P4-Nano + Olimex MIPI-HDMI (LT8912B) combination, which the
+# final board uses as its reference design. This file is a copy of
+# sdkconfig.defaults.tab5 (Tab5) that differs only where the two boards do:
+# the chip revision and the SDIO wiring to the ESP32-C6.
+#
+# ESP32-P4 has NO built-in radio. Wireless is provided by an ESP32-C6
+# coprocessor over SDIO (like Tab5). BLE runs as host-only NimBLE on the P4
+# with the controller on the C6 via esp_hosted vHCI (see the Bluetooth /
+# esp_hosted sections below and doc/reference/ble_c6_web_console.md).
+
+# Performance
+CONFIG_FREERTOS_HZ=1000
+
+# Log timestamp: system time (HH:MM:SS.mmm) instead of boot milliseconds
+CONFIG_LOG_TIMESTAMP_SOURCE_SYSTEM=y
+CONFIG_OPTIMIZATION_LEVEL_RELEASE=y
+
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+CONFIG_LOG_MAXIMUM_LEVEL_DEBUG=y
+
+# Chip revision. ESP32-P4 silicon below v3.0 and from v3.0 up differ enough that
+# IDF makes supporting them mutually exclusive. The P4-Nano measures as
+# revision v3.1 (esptool, doc/naryav4/report/p0.md), the other side of that
+# split from the Tab5's v1.0 -- so this is the one setting that makes a Tab5
+# binary unflashable here and vice versa. Take IDF's >=v3.0 default with
+# minimum v3.1 (the ceiling that choice implies is v3.99).
+CONFIG_ESP32P4_REV_MIN_301=y
+
+# ESP32-P4 HP core frequency: 400 MHz. IDF v5.5.4 offers 360 MHz only below
+# v3.0 (ESP32P4_SELECTS_REV_LESS_V3); the P4-Nano is v3.1, so the 360 this file
+# used to ask for was dropped and the board always ran at 400 MHz
+# (boot log: "cpu freq: 400000000 Hz", 2026-12-09). Written as it runs.
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_400=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=400
+
+# Partition
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="config/boards/partitions_p4_common.csv"
+CONFIG_PARTITION_TABLE_FILENAME="config/boards/partitions_p4_common.csv"
+
+# for task info
+CONFIG_FREERTOS_THREAD_LOCAL_STORAGE_POINTERS=2
+
+# --- Bluetooth: host-only NimBLE, controller on ESP32-C6 via esp_hosted vHCI ---
+CONFIG_BT_ENABLED=y
+CONFIG_BT_CONTROLLER_DISABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+# UART HCI transport must be off: esp_hosted's vHCI option
+# (ESP_HOSTED_ENABLE_BT_NIMBLE) depends on !BT_NIMBLE_TRANSPORT_UART
+CONFIG_BT_NIMBLE_TRANSPORT_UART=n
+CONFIG_BT_NIMBLE_SVC_GAP_DEVICE_NAME="FamilyMruby"
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=n
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=n
+CONFIG_BT_NIMBLE_NVS_PERSIST=y
+CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=512
+
+# --- esp_hosted 2.x: SDIO transport to ESP32-C6 (P4-Nano wiring, as in
+# sdkconfig.defaults; the option names are 2.x's, the pins per SDIO slot).
+# This file is that one for a P4-Nano whose C6 has been updated to esp-hosted
+# 2.12.1 (FMRB_HOSTED2=1 rake build:esp32, doc/wifi_latency); only the
+# esp_hosted lines differ. ---
+CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=y
+CONFIG_ESP_HOSTED_SDIO_SLOT_1=y
+CONFIG_ESP_HOSTED_SDIO_4_BIT_BUS=y
+CONFIG_ESP_HOSTED_SDIO_CLOCK_FREQ_KHZ=40000
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CMD_SLOT_1=19
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CLK_SLOT_1=18
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D0_SLOT_1=14
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D1_4BIT_BUS_SLOT_1=15
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D2_4BIT_BUS_SLOT_1=16
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D3_4BIT_BUS_SLOT_1=17
+CONFIG_ESP_HOSTED_SDIO_OPTIMIZATION_RX_STREAMING_MODE=y
+# The C6's EN line (GPIO54): it must rest high. ACTIVE_HIGH here, although the
+# 1.4 file says ACTIVE_LOW: 1.4.0 tests the choice with #ifdef on a macro that
+# is always defined, so it rests high whatever is chosen, while 2.x obeys the
+# choice and ACTIVE_LOW would hold the C6 in reset.
+CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE=54
+CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_HIGH=y
+# A link that fails must not restart the P4 (2.x's default does); the board
+# goes on without the radios, as it does on 1.4.
+CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE=n
+
+# --- esp_hosted: Bluetooth over hosted transport (vHCI). On 2.x the host also
+# starts the C6's BT controller (main/drivers/ble/ble_task.c). ---
+CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE=y
+CONFIG_ESP_HOSTED_NIMBLE_HCI_VHCI=y
+
+# --- esp_hosted: return transfer buffers to the heap after use ---
+# With the mempool on, freed 1664-byte DMA buffers pile up on an unbounded
+# free list and internal RAM never comes back after a burst of traffic.
+CONFIG_ESP_HOSTED_USE_MEMPOOL=n
+
+# --- esp_wifi_remote: slave target and the hosted library ---
+CONFIG_SLAVE_IDF_TARGET_ESP32C6=y
+CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED=y
+
+# SPI-RAM (32MB PSRAM on ESP32-P4, in package)
+# 16-line (HEX) PSRAM at 200MHz; M5GFX/the DSI framebuffer require
+# 200MHz. SPIRAM_SPEED_200M depends on IDF_EXPERIMENTAL_FEATURES.
+CONFIG_IDF_EXPERIMENTAL_FEATURES=y
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_HEX=y
+CONFIG_SPIRAM_SPEED_200M=y
+CONFIG_SPIRAM_USE_CAPS_ALLOC=y
+# CONFIG_SPIRAM_USE_MALLOC is not set
+# for large static global mem
+CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
+
+# Flash (16MB)
+CONFIG_ESPTOOLPY_FLASHMODE="qio"
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESPTOOLPY_FLASHSIZE="16MB"
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+
+CONFIG_PM_ENABLE=n
+
+# Performance optimizations
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_DISABLE=y
+
+# Logging configuration
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+CONFIG_LOG_DEFAULT_LEVEL=3
+
+# FreeRTOS
+CONFIG_FREERTOS_IDLE_TASK_STACKSIZE=1024
+CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK=y
+CONFIG_FREERTOS_USE_TICKLESS_IDLE=n
+
+# Task Watchdog: stop monitoring IDLE tasks (see Retro config rationale).
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=n
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=n
+
+# SPI driver optimizations for real-time performance
+CONFIG_SPI_MASTER_ISR_IN_IRAM=y
+CONFIG_SPI_SLAVE_ISR_IN_IRAM=y
+
+# USB Hub Support
+CONFIG_USB_HOST_HUBS_SUPPORTED=y
+
+# Avoid LittleFS Crash in app task
+CONFIG_LITTLEFS_MALLOC_STRATEGY_DEFAULT=n
+CONFIG_LITTLEFS_MALLOC_STRATEGY_INTERNAL=y
+CONFIG_LITTLEFS_MMAP_PARTITION=y
+
+# --- Remote desktop: WiFi STA via esp_wifi_remote (radio on ESP32-C6 over
+# esp_hosted SDIO; esp_netif + lwIP run locally on the P4). The BLE/hosted
+# configuration above is left untouched. See doc/remote_desktop_design.md.
+
+# HTTP server: WebSocket support for the remote-desktop input channel
+CONFIG_HTTPD_WS_SUPPORT=y
+
+# Keep lwIP out of IRAM (P4 IRAM headroom is tight; the ~2Mbps streaming
+# target does not need IRAM-optimized lwIP)
+CONFIG_LWIP_IRAM_OPTIMIZATION=n
+
+# A few extra sockets for httpd (viewer page + MJPEG stream + WS + mDNS)
+CONFIG_LWIP_MAX_SOCKETS=16
+
+# FATFS: long file names on the SD card.
+# The IDF default (LFN_NONE) only sees 8.3 names, so a file copied from a PC
+# as "demo.mjpg" is reachable only as "DEMO~1.MJP" -- the SD card is where the
+# user puts their own files, so that surprise is not acceptable here.
+# HEAP keeps the 255-char work buffer off the stack; it is allocated per call
+# and freed again, which suits tasks with small stacks.
+# Names stay in the OEM codepage (437): long ASCII names work, Japanese ones
+# still do not. Those need UTF-8 API encoding and a dynamic codepage, which is
+# a separate decision.
+# The Retro boards carry the same setting (their defaults files).
+CONFIG_FATFS_LFN_HEAP=y
+CONFIG_FATFS_MAX_LFN=255
+
+# RMT: keep the driver's ISR handlers and encoder functions in flash, not IRAM
+# (about 2.5-2.7 KB of internal RAM back). The only RMT user is the RMT gem
+# (hw_proxy_rmt.c, WS2812 LED matrix demo); the status LED is plain GPIO. Its
+# channels are created without a cache-safe interrupt, so RMT already stops
+# while flash is being written; this only moves the ISR entry to flash.
+# Measured in doc/iram_reduction/report/r3.md section 3.
+CONFIG_RMT_TX_ISR_HANDLER_IN_IRAM=n
+CONFIG_RMT_RX_ISR_HANDLER_IN_IRAM=n
+CONFIG_RMT_ENCODER_FUNC_IN_IRAM=n
+
+# Let SPI flash erase/program suspend for cache misses instead of stopping
+# the cache and every non-IRAM interrupt. Without it each 4 KB erase (33-49 ms)
+# blocks the DPI scan-out DMA re-arm ISR and the HDMI picture blinks blue
+# (doc/flash_write_flicker/report/f1.md). The flash must be in IDF's suspend
+# list (P4-Nano: GD25Q128, 0xC84018) or the app asserts at boot.
+CONFIG_SPI_FLASH_AUTO_SUSPEND=y
+# Detect the end of a suspend by polling the flash status (WIP/SUS) instead
+# of a fixed tSUS wait. With the fixed wait, cache refills during an erase or
+# program sometimes get a bus error on the P4 and any core faults (Instruction/
+# Load/Store access fault on flash, PSRAM or internal RAM). IDF v5.5 does not
+# list the P4 for auto-suspend; same symptom in espressif/esp-idf#18846.
+# GD25Q128E clears WIP within tSUS and sets SUS1/SUS2 right after a suspend,
+# as this mode requires (doc/p4_transfer_crash/report/t1.md).
+CONFIG_SPI_FLASH_AUTO_CHECK_SUSPEND_STATUS=y
+
+# mbedTLS for Asterism's TLS link to a cloud router (doc/ruby_asterism/report/g2a.md,
+# approved 2026-10-13). zenohd 1.10.1 accepts only TLS 1.3 when it asks for
+# client certificates (mutual TLS), so TLS 1.3 is on (1.2 stays). Everything
+# mbedTLS allocates (record buffers of about 21 KB per connection, the
+# handshake's temporaries) comes from PSRAM, not internal RAM; this applies to
+# every mbedTLS user (the SSLSocket HTTPS too).
+CONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y
+# CONFIG_MBEDTLS_INTERNAL_MEM_ALLOC is not set
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_NONE=y
+CONFIG_MBEDTLS_CUSTOM_CERTIFICATE_BUNDLE=y
+CONFIG_MBEDTLS_CUSTOM_CERTIFICATE_BUNDLE_PATH="config/cacrt_fmrb.pem"
