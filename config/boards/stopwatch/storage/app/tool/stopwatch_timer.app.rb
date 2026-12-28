@@ -60,7 +60,7 @@ class StopwatchTimerApp < FmrbApp
     # gray, or "#RRGGBB".
 
     # Durations the blue button steps through (minutes, 1-99, in this order)
-    presets_min = [5, 10, 15, 20, 30]
+    presets_min = [3, 5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90]
     # Duration selected at power-on (minutes; one of presets_min, else the first)
     start_min = 5
     # Warnings, up to 5: when `min` minutes are left (0.1-99, decimals allowed)
@@ -215,7 +215,7 @@ class StopwatchTimerApp < FmrbApp
   # ---- settings ---------------------------------------------------------
 
   def load_settings
-    @presets = [5, 10, 15, 20, 30]
+    @presets = [3, 5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90]
     @start_min = 5
     @warns = [warn_point(2 * 60000, COLORS["orange"], 2, 150)]
     @zero_count = 1
