@@ -163,6 +163,10 @@ _Static_assert(sizeof(((gfx_cmd_t *)0)->params.lines) <=
                    sizeof(((gfx_cmd_t *)0)->params.text),
                "a LINES command must not grow gfx_cmd_t "
                "(lower FMRB_GFX_LINES_MAX or FMRB_GFX_LINES_EACH_MAX)");
+_Static_assert(sizeof(((gfx_cmd_t *)0)->params.triangles) <=
+                   sizeof(((gfx_cmd_t *)0)->params.text),
+               "a TRIANGLES command must not grow gfx_cmd_t "
+               "(lower FMRB_GFX_TRIANGLES_MAX or FMRB_GFX_TRIANGLES_EACH_MAX)");
 /* The pixel chunk is sized to sit inside the union the text command already
    sets, so carrying pixels costs no queue memory. */
 _Static_assert(sizeof(((gfx_cmd_t *)0)->params.sprite_image_data) <=
@@ -262,6 +266,35 @@ bool fmrb_gfx_cmd_lines_add(gfx_cmd_t *cmd, int16_t x0, int16_t y0,
     xy[2] = x1;
     xy[3] = y1;
     cmd->params.lines.count = (uint8_t)(n + 1);
+    return true;
+}
+
+void fmrb_gfx_cmd_triangles(gfx_cmd_t *cmd, fmrb_canvas_handle_t canvas_id,
+                            fmrb_color_t color, bool per_tri)
+{
+    cmd_begin(cmd, GFX_CMD_TRIANGLES, canvas_id);
+    cmd->params.triangles.per_tri = per_tri ? 1 : 0;
+    cmd->params.triangles.color = color;
+}
+
+bool fmrb_gfx_cmd_triangles_add(gfx_cmd_t *cmd, const int16_t t[6], fmrb_color_t color)
+{
+    const uint8_t n = cmd->params.triangles.count;
+    int16_t *xy;
+    if (cmd->params.triangles.per_tri) {
+        if (n >= FMRB_GFX_TRIANGLES_EACH_MAX) {
+            return false;
+        }
+        xy = &cmd->params.triangles.u.each.xy[6 * n];
+        cmd->params.triangles.u.each.colors[n] = color;
+    } else {
+        if (n >= FMRB_GFX_TRIANGLES_MAX) {
+            return false;
+        }
+        xy = &cmd->params.triangles.u.xy[6 * n];
+    }
+    memcpy(xy, t, 6 * sizeof(int16_t));
+    cmd->params.triangles.count = (uint8_t)(n + 1);
     return true;
 }
 

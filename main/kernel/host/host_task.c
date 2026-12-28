@@ -634,6 +634,33 @@ static int gfx_cmd_to_batch_entry(const gfx_cmd_t *cmd,
             *sub_cmd_out = FMRB_LINK_GFX_DRAW_LINES;
             return (int)(p - payload_buf);
         }
+        case GFX_CMD_TRIANGLES: {
+            const uint8_t n = cmd->params.triangles.count;
+            const bool per_tri = cmd->params.triangles.per_tri != 0;
+            if (n > (per_tri ? FMRB_GFX_TRIANGLES_EACH_MAX : FMRB_GFX_TRIANGLES_MAX)) {
+                return -1;
+            }
+            fmrb_link_graphics_triangles_t h = {
+                .canvas_id = cmd->canvas_id,
+                .count = n,
+                .color = cmd->params.triangles.color,
+                .per_tri = per_tri ? 1 : 0
+            };
+            memcpy(payload_buf, &h, sizeof(h));
+            uint8_t *p = payload_buf + sizeof(h);
+            const int16_t *xy = per_tri ? cmd->params.triangles.u.each.xy : cmd->params.triangles.u.xy;
+            for (int i = 0; i < 6 * n; i++) {
+                const uint16_t v = (uint16_t)xy[i];
+                *p++ = (uint8_t)(v & 0xFF);
+                *p++ = (uint8_t)(v >> 8);
+            }
+            if (per_tri) {
+                memcpy(p, cmd->params.triangles.u.each.colors, n);
+                p += n;
+            }
+            *sub_cmd_out = FMRB_LINK_GFX_FILL_TRIANGLES;
+            return (int)(p - payload_buf);
+        }
         case GFX_CMD_TEXT: {
             size_t text_len = strlen(cmd->params.text.text);
             if (text_len > 255) text_len = 255;

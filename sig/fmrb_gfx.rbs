@@ -467,6 +467,54 @@ class FmrbGfx
   %a{fmrb.ruby}
   def draw_lines_raw: (bin coords, bin colors) -> Integer
 
+  # 三角形をまとめて塗る <<en>> Fill many triangles in one call
+  #
+  # coords は `[x0, y0, x1, y1, x2, y2, ...]` の整数の配列 (1 枚に 6 つ)。
+  # colors は全部の色 1 つか、1 枚ごとの色の配列 (枚数と同じ長さ)。
+  # 返り値は塗った枚数。並びの順に塗り、fill_triangle を枚数だけ呼ぶのと
+  # 同じ画素になる。1 枚ごとの手間が無いぶん速い。
+  #
+  # 1 回の枚数の上限は FmrbGfx.draw_lines_max (Modern 4096、Retro と Mini
+  # 1024)。超えたとき、coords の数が 6 の倍数でないとき、色の数が枚数と
+  # 合わないときは ArgumentError。
+  # ```ruby
+  # n = @gfx.fill_triangles(
+  #   [0, 0, 60, 0, 0, 60,
+  #    60, 0, 60, 60, 0, 60],
+  #   [FmrbGfx::RED, FmrbGfx::BLUE])
+  # ```
+  # <<en>>
+  # coords is an Array of Integers, `[x0, y0, x1, y1, x2, y2, ...]` (six a
+  # triangle). colors is one color for all, or an Array with one a triangle
+  # (as long as the triangles). Returns how many it filled. They are filled
+  # in this order, with the pixels of one fill_triangle each; it is faster,
+  # without the cost of one call a triangle.
+  #
+  # The most in one call is FmrbGfx.draw_lines_max (4096 on Modern, 1024 on
+  # Retro and Mini). Past it, with a coords length that is not a multiple of
+  # 6, or with a color count that is not the triangle count, it raises
+  # ArgumentError.
+  # ```ruby
+  # n = @gfx.fill_triangles(
+  #   [0, 0, 60, 0, 0, 60,
+  #    60, 0, 60, 60, 0, 60],
+  #   [FmrbGfx::RED, FmrbGfx::BLUE])
+  # ```
+  %a{fmrb.internal}
+  def fill_triangles: (Array[Integer] coords, (Integer | Array[Integer]) colors) -> Integer
+
+  # fill_triangles の中身 (詰めた数のまま) <<en>> What fill_triangles sends, packed
+  #
+  # coords は 1 枚ごとに int16 を 6 つ (リトルエンディアン)、colors は
+  # 1 バイト (全部の色) か 1 枚ごとに 1 バイト。返り値は塗った枚数。ふつうは
+  # fill_triangles を使う。
+  # <<en>>
+  # coords holds six int16 a triangle (little-endian); colors is one byte
+  # (every triangle's color) or a byte a triangle. Returns how many it filled.
+  # Use fill_triangles.
+  %a{fmrb.ruby}
+  def fill_triangles_raw: (bin coords, bin colors) -> Integer
+
   # 3D の形を置いて線で描く <<en>> Draw a 3D shape's lines, placed and turned
   #
   # mesh (FmrbGfx::Mesh) を (x, y, z) に置き、yaw・pitch・roll で回し、scale
@@ -511,6 +559,63 @@ class FmrbGfx
   %a{fmrb.internal}
   def draw_mesh: (FmrbGfx::Mesh mesh, FmrbGfx::Camera3D cam, Integer x, Integer y, Integer z, ?yaw: Integer, ?pitch: Integer, ?roll: Integer, ?scale: Integer, ?color: Integer?) -> Integer
 
+  # 3D の形を置いて面を塗る <<en>> Fill a 3D shape's faces, placed and turned
+  #
+  # mesh の面 (Mesh.new の faces:) を塗る。置き方 (x・y・z・yaw・pitch・roll・
+  # scale) は draw_mesh と同じ。返り値は送った三角形の数。計算は本体の C の
+  # 整数で、どの機種でも同じ画素になる。
+  #
+  # - 面は平らな凸の多角形。裏を向いた面は塗らない。手前と奥の面で切り、
+  #   描く区画の外の面と、まるごと外の形は送らない
+  # - 1 つの形の面は、奥から手前の順に塗る。形どうしの順は決めないので、
+  #   カメラの depth で遠い形から順に呼ぶ
+  # - 色は、color を渡せばそれ、無ければ Mesh の face_colors:、それも無ければ
+  #   Mesh の 1 つの色 (線ごとの色のときは白)
+  # - light は光の来る向き `[x, y, z]` (世界の向き、長さは自由)。光の方を
+  #   向いた面は元の色で、背けるほど暗い。続けて、真後ろの面に残る明るさ
+  #   (0-256) と段の数 (1-64) を書ける: `[x, y, z, 32, 16]`。省略すると
+  #   `[-1, 3, -2, 32, 16]` (左上の手前から)。false なら明るさをつけない
+  # - カメラの霧は、面の奥行き (点の平均) で、明るさの後に効く
+  # - faces: の無い Mesh は ArgumentError
+  # ```ruby
+  # far = shapes.sort_by { |s|
+  #   -@cam.depth(s.x, s.y, s.z) }
+  # far.each { |s| @gfx.fill_mesh(
+  #   s.mesh, @cam, s.x, s.y, s.z) }
+  # ```
+  # <<en>>
+  # Fills mesh's faces (Mesh.new's faces:), put as draw_mesh puts it (x, y, z,
+  # yaw, pitch, roll, scale). Returns how many triangles it sent. The
+  # calculation is the firmware's integer C: the same pixels on every
+  # machine.
+  #
+  # - A face is a flat convex polygon. Those turned away are not filled. They
+  #   are cut at the near and far planes; faces off the area, and a shape
+  #   wholly off it, are not sent
+  # - The faces of one shape are filled from the farthest to the nearest. The
+  #   order of the shapes is yours: call it for the farthest first, as the
+  #   camera's depth tells
+  # - The color is color when given, else the Mesh's face_colors:, else the
+  #   Mesh's one color (white when it has one a line)
+  # - light is where the light comes from, `[x, y, z]` (a direction in the
+  #   world, of any length). A face turned to it has its own color, and the
+  #   farther it is turned away the darker it is. Two more numbers say how
+  #   much is left on one turned straight away (0-256) and how many steps
+  #   there are (1-64): `[x, y, z, 32, 16]`. Left out it is
+  #   `[-1, 3, -2, 32, 16]` (from the upper left, on your side). false: no
+  #   shading
+  # - The camera's fog comes after the light, by the face's depth (the middle
+  #   of its points')
+  # - A Mesh without faces: raises ArgumentError
+  # ```ruby
+  # far = shapes.sort_by { |s|
+  #   -@cam.depth(s.x, s.y, s.z) }
+  # far.each { |s| @gfx.fill_mesh(
+  #   s.mesh, @cam, s.x, s.y, s.z) }
+  # ```
+  %a{fmrb.internal}
+  def fill_mesh: (FmrbGfx::Mesh mesh, FmrbGfx::Camera3D cam, Integer x, Integer y, Integer z, ?yaw: Integer, ?pitch: Integer, ?roll: Integer, ?scale: Integer, ?color: Integer?, ?light: (Array[Integer] | bool)?) -> Integer
+
   # 3D の線をまとめて描く <<en>> Draw many 3D lines in one call
   #
   # coords は `[x0, y0, z0, x1, y1, z1, ...]` (線 1 本に 6 つ)。地面の
@@ -554,6 +659,20 @@ class FmrbGfx
   # little-endian. Use draw_mesh.
   %a{fmrb.ruby}
   def draw_mesh_raw: (bin cam, bin points, bin edges, bin colors, bin cull, bin pose) -> Integer
+
+  # fill_mesh の中身 (詰めた数のまま渡す) <<en>> What fill_mesh sends, its numbers packed
+  #
+  # cam・points・cull・pose は draw_mesh_raw と同じ (cull は空にできない)。
+  # faces は面ごとに点の数と点の番号 (uint16)、colors は 1 バイトか面ごとに
+  # 1 バイト、light は int32 を 5 (x y z dark steps。空なら既定、x y z が 0 なら
+  # 明るさなし)。ふつうは fill_mesh を使う。
+  # <<en>>
+  # cam, points, cull and pose as for draw_mesh_raw (cull not empty). faces
+  # is each face's point count, then its point numbers (uint16); colors one
+  # byte or one a face; light 5 int32 (x y z dark steps; empty for the
+  # default, x y z 0 for no shading). Use fill_mesh.
+  %a{fmrb.ruby}
+  def fill_mesh_raw: (bin cam, bin points, bin faces, bin colors, bin cull, bin pose, bin light) -> Integer
 
   # draw_lines3d の中身 (詰めた数のまま渡す) <<en>> What draw_lines3d sends, its numbers packed
   #
@@ -2334,12 +2453,13 @@ end
 #
 # 作るときに一度だけ数を確かめて、本体の C の配列の形 (アプリの VM の中)
 # に写す。外接球 (形を囲む球) と面の向きもこのときに 1 回だけ求める。
-# 毎こま作り直さない。描くのは FmrbGfx#draw_mesh。
+# 毎こま作り直さない。線で描くのは FmrbGfx#draw_mesh、塗るのは
+# FmrbGfx#fill_mesh。
 # <<en>>
 # Checked once when made and copied into the packed form the firmware's C
 # reads (in the app's VM); its bounding sphere and its faces' planes are
-# worked out then, once. Make it once, not every frame. Drawn with
-# FmrbGfx#draw_mesh.
+# worked out then, once. Make it once, not every frame. Drawn as
+# lines with FmrbGfx#draw_mesh, filled with FmrbGfx#fill_mesh.
 class FmrbGfx::Mesh
   # 点と線から形を作る <<en>> Make a shape from points and lines
   #
@@ -2353,7 +2473,9 @@ class FmrbGfx::Mesh
   # 見て画面の上で左回り (反時計回り) の順に並べる。渡すと、裏を向いた面
   # だけにある線を描かない (両側に面のある線は両方が裏のとき、片側だけの
   # 線はその面が裏のとき)。どの面の辺でもない線はいつも描く。面の数の
-  # 上限も FmrbGfx.draw_lines_max。
+  # 上限も FmrbGfx.draw_lines_max。FmrbGfx#fill_mesh はこの面を塗る。色は
+  # face_colors: (1 つか面ごとの配列)、省略すると color。塗るだけなら edges は
+  # `[]` でよい。
   # ```ruby
   # sq = FmrbGfx::Mesh.new(
   #   [0, 0, 0, 40, 0, 0, 40, 40, 0],
@@ -2372,14 +2494,16 @@ class FmrbGfx::Mesh
   # seen from its front. With them, a line only on faces turned away is not
   # drawn (a line between two faces when both are, a line on one face when
   # that one is). A line on no face is always drawn. The most faces is
-  # FmrbGfx.draw_lines_max too.
+  # FmrbGfx.draw_lines_max too. FmrbGfx#fill_mesh fills these faces, with
+  # face_colors: (one color, or an Array with one a face; color when left
+  # out). For a shape that is only filled, edges can be `[]`.
   # ```ruby
   # sq = FmrbGfx::Mesh.new(
   #   [0, 0, 0, 40, 0, 0, 40, 40, 0],
   #   [0, 1, 1, 2, 2, 0], FmrbGfx::RED,
   #   faces: [[0, 1, 2]])
   # ```
-  def self.new: (Array[Integer] points, Array[Integer] edges, ?(Integer | Array[Integer])? color, ?faces: Array[Array[Integer]]?) -> FmrbGfx::Mesh
+  def self.new: (Array[Integer] points, Array[Integer] edges, ?(Integer | Array[Integer])? color, ?faces: Array[Array[Integer]]?, ?face_colors: (Integer | Array[Integer])?) -> FmrbGfx::Mesh
 
   # 点の数 <<en>> How many points
   #
@@ -2408,13 +2532,14 @@ end
 # カメラは +z の向きを見る (x が右、y が上)。点 (x, y, z) は
 # `(cx + x * focal / z, cy - y * focal / z)` に映る (カメラから見た座標で)。
 # 角度は 1 周 1024 で、回す順は roll・pitch・yaw。値は全部整数 (Float は
-# 丸める)。FmrbGfx#draw_mesh・FmrbGfx#draw_lines3d に渡す。
+# 丸める)。FmrbGfx#draw_mesh・FmrbGfx#fill_mesh・
+# FmrbGfx#draw_lines3d に渡す。
 # <<en>>
 # The camera looks down +z, x to the right and y up; a point (x, y, z), as
 # the camera sees it, is at `(cx + x * focal / z, cy - y * focal / z)`.
 # Angles are 1024 a turn, turned roll, then pitch, then yaw. Every value is
-# an integer (a Float is rounded). Give it to FmrbGfx#draw_mesh and
-# FmrbGfx#draw_lines3d.
+# an integer (a Float is rounded). Give it to FmrbGfx#draw_mesh,
+# FmrbGfx#fill_mesh and FmrbGfx#draw_lines3d.
 class FmrbGfx::Camera3D
   # カメラを作る <<en>> Make a camera
   #
@@ -2482,6 +2607,22 @@ class FmrbGfx::Camera3D
   #   "A", FmrbGfx::WHITE) if pos
   # ```
   def project: (Integer x, Integer y, Integer z) -> [Integer, Integer]?
+
+  # 3D の点の奥行き <<en>> How deep a 3D point is
+  #
+  # カメラの見る向きに測った距離 (整数)。後ろの点は負。fill_mesh を遠い形
+  # から順に呼ぶときに使う。描かない。
+  # ```ruby
+  # @cam.depth(0, 0, 300)  #=> 300
+  # ```
+  # <<en>>
+  # The distance along the way the camera looks (an integer), negative
+  # behind it. For calling fill_mesh for the farthest shape first. Draws
+  # nothing.
+  # ```ruby
+  # @cam.depth(0, 0, 300)  #=> 300
+  # ```
+  def depth: (Integer x, Integer y, Integer z) -> Integer
 
   # カメラの位置 x <<en>> The camera's x
   #

@@ -54,6 +54,8 @@ int fmrb_spx_gfx_destroy(int drawer);
 const char *fmrb_spx_g3d_bound(const char *points, int len);
 /** A face's plane from its packed point numbers (20 bytes). */
 const char *fmrb_spx_g3d_face(const char *points, int len, const char *idx, int idx_len);
+/** How deep a point is before a packed camera (Camera3D#depth). */
+int fmrb_spx_g3d_depth(const char *cam, int len, int x, int y, int z);
 
 #ifdef __cplusplus
 }

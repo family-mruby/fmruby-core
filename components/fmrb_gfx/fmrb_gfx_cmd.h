@@ -155,6 +155,22 @@ void fmrb_gfx_cmd_lines(gfx_cmd_t *cmd, fmrb_canvas_handle_t canvas_id,
 bool fmrb_gfx_cmd_lines_add(gfx_cmd_t *cmd, int16_t x0, int16_t y0,
                             int16_t x1, int16_t y1, fmrb_color_t color);
 
+/**
+ * @brief Start a TRIANGLES command (no triangles yet).
+ *
+ * per_tri: 0 fills every triangle with color, 1 takes a color per triangle
+ * (fmrb_gfx_cmd_triangles_add's color). Up to FMRB_GFX_TRIANGLES_MAX
+ * triangles, or FMRB_GFX_TRIANGLES_EACH_MAX with a color each.
+ */
+void fmrb_gfx_cmd_triangles(gfx_cmd_t *cmd, fmrb_canvas_handle_t canvas_id,
+                            fmrb_color_t color, bool per_tri);
+
+/**
+ * @brief Add a triangle (x0, y0, x1, y1, x2, y2) to a TRIANGLES command.
+ * @return false (and nothing added) when the command is full.
+ */
+bool fmrb_gfx_cmd_triangles_add(gfx_cmd_t *cmd, const int16_t t[6], fmrb_color_t color);
+
 /** @brief Draw a rectangle, outlined or filled. */
 void fmrb_gfx_cmd_rect(gfx_cmd_t *cmd, fmrb_canvas_handle_t canvas_id,
                        int16_t x, int16_t y, uint16_t w, uint16_t h,

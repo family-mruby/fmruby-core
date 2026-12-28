@@ -423,6 +423,26 @@ static int process_gfx_command(uint8_t msg_type, uint8_t cmd_type, uint8_t seq, 
         return 0;
     }
 
+    case FMRB_LINK_GFX_FILL_TRIANGLES: {
+        // Every triangle as FILL_TRIANGLE fills it, in one write transaction.
+        if (size < sizeof(fmrb_link_graphics_triangles_t)) break;
+        const auto* cmd = (const fmrb_link_graphics_triangles_t*)data;
+        if (size < fmrb_link_graphics_triangles_size(cmd)) break;
+        const uint8_t* xy = data + sizeof(*cmd);
+        const uint8_t* cols = xy + (size_t)cmd->count * 12;
+        auto* t = get_target(cmd->canvas_id);
+        if (!t || cmd->count == 0) return 0;
+        t->startWrite();
+        for (int i = 0; i < cmd->count; i++) {
+            int16_t v[6];
+            for (int j = 0; j < 6; j++) v[j] = fmrb_link_graphics_lines_coord(xy, 6 * (size_t)i + j);
+            t->fillTriangle(v[0], v[1] + YO, v[2], v[3] + YO, v[4], v[5] + YO,
+                            (uint8_t)(cmd->per_tri ? cols[i] : cmd->color));  // RGB332, as FILL_TRIANGLE's
+        }
+        t->endWrite();
+        return 0;
+    }
+
     case FMRB_LINK_GFX_DRAW_STRING: {
         if (size < sizeof(fmrb_link_graphics_text_t)) break;
         const auto* cmd = (const fmrb_link_graphics_text_t*)data;

@@ -558,6 +558,73 @@ class FmrbGfx
     FmrbBoundary.fmrb_bnd_gfx_draw_lines_raw(@d, coords, coords.bytesize, colors, colors.bytesize)
   end
 
+  # ---- many triangles (fill_triangles): 11 of one color or 10 with a color
+  # each a command (FMRB_GFX_TRIANGLES_MAX / _EACH_MAX), as draw_lines ----
+  def fill_triangles(coords, colors)
+    len = coords.length
+    if len % 6 != 0
+      raise ArgumentError, "fill_triangles: coords has #{len} numbers, not 6 a triangle"
+    end
+    n = len / 6
+    max = FmrbBoundary.fmrb_bnd_gfx_draw_lines_max
+    if n > max
+      raise ArgumentError, "fill_triangles: too many triangles (#{n}, max #{max})"
+    end
+    if colors.is_a?(Array)
+      if colors.length != n
+        raise ArgumentError, "fill_triangles: #{colors.length} colors for #{n} triangles"
+      end
+      _fill_triangles_each(coords, colors, n)
+    else
+      _fill_triangles_one(coords, colors, n)
+    end
+    n
+  end
+
+  def _fill_triangles_one(coords, color, n)
+    col = "\x00" * 1
+    col.setbyte(0, color & 0xFF)
+    buf = "\x00" * (11 * 12)
+    i = 0
+    while i < n
+      k = 0
+      while k < 11 && i < n
+        _put_triangle(buf, k * 12, coords, i * 6)
+        k += 1
+        i += 1
+      end
+      FmrbBoundary.fmrb_bnd_gfx_fill_triangles_raw(@d, buf, k * 12, col, 1)
+    end
+  end
+
+  def _fill_triangles_each(coords, colors, n)
+    buf = "\x00" * (10 * 12)
+    col = "\x00" * 10
+    i = 0
+    while i < n
+      k = 0
+      while k < 10 && i < n
+        _put_triangle(buf, k * 12, coords, i * 6)
+        col.setbyte(k, colors[i] & 0xFF)
+        k += 1
+        i += 1
+      end
+      FmrbBoundary.fmrb_bnd_gfx_fill_triangles_raw(@d, buf, k * 12, col, k)
+    end
+  end
+
+  def _put_triangle(buf, o, coords, b)
+    j = 0
+    while j < 6
+      SpxBytes.set_i16(buf, o + j * 2, coords[b + j])
+      j += 1
+    end
+  end
+
+  def fill_triangles_raw(coords, colors)
+    FmrbBoundary.fmrb_bnd_gfx_fill_triangles_raw(@d, coords, coords.bytesize, colors, colors.bytesize)
+  end
+
   def self.draw_lines_max
     FmrbBoundary.fmrb_bnd_gfx_draw_lines_max
   end
@@ -567,7 +634,7 @@ class FmrbGfx
   # The calculation is the firmware's (main/app/fmrb_boundary_gfx3d.c), as
   # for the mruby C methods (gfx3d.c): the shape and the camera are packed
   # Strings, the lines of draw_lines3d go 64 at a time into a small one.
-  def draw_mesh(mesh, cam, x, y, z, yaw: 0, pitch: 0, roll: 0, scale: 256, color: nil)
+  def self._g3d_pose(x, y, z, yaw, pitch, roll, scale, color)
     pose = "\x00" * 32
     SpxBytes.set_i32(pose, 0, FmrbGfx._g3d_num(x))
     SpxBytes.set_i32(pose, 4, FmrbGfx._g3d_num(y))
@@ -577,6 +644,11 @@ class FmrbGfx
     SpxBytes.set_i32(pose, 20, FmrbGfx._g3d_num(roll))
     SpxBytes.set_i32(pose, 24, FmrbGfx._g3d_scale(scale))
     SpxBytes.set_i32(pose, 28, color.nil? ? -1 : (color & 0xFF))
+    pose
+  end
+
+  def draw_mesh(mesh, cam, x, y, z, yaw: 0, pitch: 0, roll: 0, scale: 256, color: nil)
+    pose = FmrbGfx._g3d_pose(x, y, z, yaw, pitch, roll, scale, color)
     c = cam._packed
     p = mesh._points
     e = mesh._edges
@@ -586,6 +658,37 @@ class FmrbGfx
                                                 k, k.bytesize, u, u.bytesize, pose, 32)
     raise RuntimeError, "draw_mesh failed" if n < 0
     n
+  end
+
+  # light: nil for the default, false for none, or [x, y, z(, dark(, steps))].
+  def fill_mesh(mesh, cam, x, y, z, yaw: 0, pitch: 0, roll: 0, scale: 256, color: nil, light: nil)
+    f = mesh._faces
+    raise ArgumentError, "fill_mesh: the Mesh has no faces" if f.bytesize == 0
+    pose = FmrbGfx._g3d_pose(x, y, z, yaw, pitch, roll, scale, color)
+    l = "\x00" * 20
+    llen = 0
+    if light.is_a?(Array)
+      n = light.length
+      raise ArgumentError, "fill_mesh: light has #{n} numbers, not 3 to 5" if n < 3 || n > 5
+      SpxBytes.set_i32(l, 12, 32)
+      SpxBytes.set_i32(l, 16, 16)
+      i = 0
+      while i < n
+        SpxBytes.set_i32(l, i * 4, FmrbGfx._g3d_num(light[i]))
+        i += 1
+      end
+      llen = 20
+    elsif light == false
+      llen = 20
+    end
+    c = cam._packed
+    p = mesh._points
+    k = mesh._face_colors
+    u = mesh._cull
+    r = FmrbBoundary.fmrb_bnd_gfx_fill_mesh_raw(@d, c, c.bytesize, p, p.bytesize, f, f.bytesize,
+                                                k, k.bytesize, u, u.bytesize, pose, 32, l, llen)
+    raise RuntimeError, "fill_mesh failed" if r < 0
+    r
   end
 
   def draw_lines3d(coords, cam, colors)
@@ -660,6 +763,12 @@ class FmrbGfx
     FmrbBoundary.fmrb_bnd_gfx_draw_mesh_raw(@d, cam, cam.bytesize, points, points.bytesize, edges,
                                             edges.bytesize, colors, colors.bytesize, cull, cull.bytesize,
                                             pose, pose.bytesize)
+  end
+
+  def fill_mesh_raw(cam, points, faces, colors, cull, pose, light)
+    FmrbBoundary.fmrb_bnd_gfx_fill_mesh_raw(@d, cam, cam.bytesize, points, points.bytesize, faces,
+                                            faces.bytesize, colors, colors.bytesize, cull, cull.bytesize,
+                                            pose, pose.bytesize, light, light.bytesize)
   end
 
   def draw_lines3d_raw(cam, coords, colors)
@@ -825,7 +934,7 @@ end
 # app boundary reads them (main/app/fmrb_boundary_gfx3d.c), checked once
 # here, as the mruby C class does (gfx3d.c).
 class FmrbGfx::Mesh
-  def initialize(points, edges, color = nil, faces: nil)
+  def initialize(points, edges, color = nil, faces: nil, face_colors: nil)
     max = FmrbBoundary.fmrb_bnd_gfx_draw_lines_max
     pl = points.length
     el = edges.length
@@ -870,6 +979,46 @@ class FmrbGfx::Mesh
       @_c.setbyte(0, color.nil? ? 0xFF : (color & 0xFF))
     end
     @_u = FmrbGfx._g3d_cull(@_p, @_e, ne, faces, np, max)
+    # for fill_mesh: each face its count, then its point numbers; its color
+    nf = faces.nil? ? 0 : faces.length
+    len = 0
+    i = 0
+    while i < nf
+      len += 2 + faces[i].length * 2
+      i += 1
+    end
+    @_f = "\x00" * len
+    o = 0
+    i = 0
+    while i < nf
+      face = faces[i]
+      n = face.length
+      SpxBytes.set_u16(@_f, o, n)
+      o += 2
+      j = 0
+      while j < n
+        SpxBytes.set_u16(@_f, o, face[j])
+        o += 2
+        j += 1
+      end
+      i += 1
+    end
+    if face_colors.is_a?(Array)
+      raise ArgumentError, "Mesh: #{face_colors.length} colors for #{nf} faces" if face_colors.length != nf
+      @_k = "\x00" * nf
+      i = 0
+      while i < nf
+        @_k.setbyte(i, face_colors[i] & 0xFF)
+        i += 1
+      end
+    else
+      @_k = "\x00" * 1
+      if face_colors.nil?
+        @_k.setbyte(0, color.is_a?(Array) ? 0xFF : @_c.getbyte(0))
+      else
+        @_k.setbyte(0, face_colors & 0xFF)
+      end
+    end
   end
 
   def point_count
@@ -898,6 +1047,14 @@ class FmrbGfx::Mesh
 
   def _cull
     @_u
+  end
+
+  def _faces
+    @_f
+  end
+
+  def _face_colors
+    @_k
   end
 end
 
@@ -956,6 +1113,10 @@ class FmrbGfx::Camera3D
     s = FmrbGfx.project3d_raw(@_c, FmrbGfx._g3d_num(x), FmrbGfx._g3d_num(y), FmrbGfx._g3d_num(z))
     return nil if s.nil?
     [SpxBytes.i32(s, 0), SpxBytes.i32(s, 4)]
+  end
+
+  def depth(x, y, z)
+    FmrbSpxGfx.fmrb_spx_g3d_depth(@_c, @_c.bytesize, FmrbGfx._g3d_num(x), FmrbGfx._g3d_num(y), FmrbGfx._g3d_num(z))
   end
 
   def x; _get(0); end

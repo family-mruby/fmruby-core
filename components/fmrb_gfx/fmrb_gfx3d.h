@@ -1,15 +1,15 @@
 /**
  * @file fmrb_gfx3d.h
  * @brief The integer 3D of FmrbGfx: rotate, cut at the near and far planes,
- * project to 2D lines (doc/line_batch_3d L2, L3, L4).
+ * project to 2D lines (doc/line_batch_3d L2, L3, L4) and filled triangles (L5).
  *
  * Plain C over stdint only, the same code on every build, so a call draws the
  * same lines everywhere (only the speed differs). The callers are the app
- * boundary's draw_mesh_raw / draw_lines3d_raw / project3d_raw
+ * boundary's draw_mesh_raw / draw_lines3d_raw / fill_mesh_raw / project3d_raw
  * (main/app/fmrb_boundary_gfx3d.c), which send what comes out as 2D lines
  * (draw_lines), the engines' FmrbGfx::Mesh (the cull data, made once) and
  * the host test (test/gfx3d). L4 added the depth fog, the faces turned away
- * and the whole shape off the view.
+ * and the whole shape off the view, L5 the filled faces and their light.
  *
  * Units (the same as the Ruby API, sig/fmrb_gfx.rbs FmrbGfx::Camera3D):
  * - coordinates are integers in world units; the camera looks down +z with
@@ -196,6 +196,60 @@ bool fmrb_g3d_face_front(const int32_t plane[FMRB_G3D_FACE_INTS], const int64_t 
  *         else sx, sy (not limited to the area)
  */
 bool fmrb_g3d_project(const int32_t *cam, int32_t x, int32_t y, int32_t z, int32_t *sx, int32_t *sy);
+
+/* ---- filled faces (L5) ---- */
+
+/** How deep a world point is before the camera (world units, rounded;
+ *  negative behind it): cam.depth. */
+int32_t fmrb_g3d_depth(const int32_t *cam, int32_t x, int32_t y, int32_t z);
+
+/**
+ * The light of fill_mesh as it is packed: 5 int32. X, Y, Z is the direction
+ * the light comes from, in the world (any length; 0, 0, 0 for no light: the
+ * colors as they are), DARK how much of its color a face turned straight away
+ * from it keeps (0 to 256), STEPS how many steps there are between.
+ */
+enum {
+    FMRB_G3D_LIGHT_X, FMRB_G3D_LIGHT_Y, FMRB_G3D_LIGHT_Z,
+    FMRB_G3D_LIGHT_DARK, FMRB_G3D_LIGHT_STEPS,
+    FMRB_G3D_LIGHT_INTS
+};
+
+/** The light when none is given: from above, a little left, on the viewer's
+ *  side of a camera that is not turned. */
+#define FMRB_G3D_LIGHT_DEFAULT { -1, 3, -2, 32, 16 }
+#define FMRB_G3D_LIGHT_STEPS_MAX 64
+
+/** The light turned into a shape's own directions. */
+typedef struct {
+    int32_t n[3];      /**< one long, Q14 */
+    int32_t dark, steps;
+    bool on;
+} fmrb_g3d_light_t;
+
+/** Turn the light into the directions of a shape put at pose. */
+void fmrb_g3d_light_setup(fmrb_g3d_light_t *l, const int32_t light[FMRB_G3D_LIGHT_INTS], const int32_t *pose);
+
+/** The color of a face (its plane) in the light. */
+uint8_t fmrb_g3d_shade(const fmrb_g3d_light_t *l, const int32_t plane[FMRB_G3D_FACE_INTS], uint8_t color);
+
+/** How deep a face is: the middle of its points' depths (Q4). The face is n
+ *  packed point numbers, all of them points of the shape. */
+int32_t fmrb_g3d_face_depth(const fmrb_g3d_xf_t *xf, const uint8_t *points, const uint8_t *idx, int32_t n);
+
+/** Takes one 2D triangle (x0, y0, x1, y1, x2, y2). */
+typedef void (*fmrb_g3d_tri_fn)(void *ctx, const int16_t t[6]);
+
+/**
+ * @brief The 2D triangles that fill a flat convex face.
+ *
+ * Cut at the near plane (and the far plane), so a corner may become two; none
+ * when it is all off the area. Far outside it is cut to the band round the
+ * area, as fmrb_g3d_line does. The triangles lie across the picture from its
+ * top down, so together they have few rows to fill.
+ */
+void fmrb_g3d_face_triangles(const fmrb_g3d_xf_t *xf, const uint8_t *points, const uint8_t *idx, int32_t n,
+                             int32_t w, int32_t h, fmrb_g3d_tri_fn fn, void *ctx);
 
 #ifdef __cplusplus
 }

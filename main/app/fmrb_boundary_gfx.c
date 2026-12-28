@@ -282,7 +282,7 @@ int32_t fmrb_bnd_gfx_draw_line(int32_t gfx, int32_t x0, int32_t y0, int32_t x1, 
     return submit(&t, &cmd);
 }
 
-/* The most lines one draw_lines takes: the app's own array is what grows
+/* The most lines one draw_lines takes (and triangles one fill_triangles): the app's own array is what grows
    with it (the commands below are a fixed size whatever the count). 4096
    lines are 16384 Integers, 64 KB of a 32-bit VM; the S3 machines (Retro
    and Mini, and the Retro sim with them) give an app a VM pool of about
@@ -328,6 +328,44 @@ int32_t fmrb_bnd_gfx_draw_lines_raw(int32_t gfx, const uint8_t *coords, int32_t 
             const int16_t y1 = (int16_t)(uint16_t)(p[6] | (p[7] << 8));
             fmrb_gfx_cmd_lines_add(&cmd, TX(t, x0), TY(t, y0), TX(t, x1), TY(t, y1),
                                    (fmrb_color_t)(per_line ? colors[i] : colors[0]));
+        }
+        if (submit(&t, &cmd) != 0) {
+            return ERR_FAILED;
+        }
+    }
+    return n;
+}
+
+// coords: six little-endian int16 a triangle; colors: one byte (every
+// triangle) or one a triangle. Sent as draw_lines_raw sends lines, as
+// TRIANGLES commands in the order given; the limit is the lines' too.
+int32_t fmrb_bnd_gfx_fill_triangles_raw(int32_t gfx, const uint8_t *coords, int32_t coords_len,
+                                        const uint8_t *colors, int32_t colors_len)
+{
+    TARGET(gfx, t);
+    if (coords_len < 0 || (coords_len % 12) != 0) {
+        return ERR_ARG;
+    }
+    const int32_t n = coords_len / 12;
+    if (n > DRAW_LINES_MAX || (colors_len != 1 && colors_len != n) || !colors) {
+        return ERR_ARG;
+    }
+    const bool per_tri = colors_len != 1;
+    const int per_cmd = per_tri ? FMRB_GFX_TRIANGLES_EACH_MAX : FMRB_GFX_TRIANGLES_MAX;
+    int32_t i = 0;
+    while (i < n) {
+        gfx_cmd_t cmd;
+        fmrb_gfx_cmd_triangles(&cmd, t.canvas, (fmrb_color_t)colors[0], per_tri);
+        for (int k = 0; k < per_cmd && i < n; k++, i++) {
+            const uint8_t *p = coords + 12 * i;
+            int16_t v[6];
+            for (int j = 0; j < 6; j += 2, p += 4) {
+                const int16_t x = (int16_t)(uint16_t)(p[0] | (p[1] << 8));
+                const int16_t y = (int16_t)(uint16_t)(p[2] | (p[3] << 8));
+                v[j] = TX(t, x);
+                v[j + 1] = TY(t, y);
+            }
+            fmrb_gfx_cmd_triangles_add(&cmd, v, (fmrb_color_t)(per_tri ? colors[i] : colors[0]));
         }
         if (submit(&t, &cmd) != 0) {
             return ERR_FAILED;

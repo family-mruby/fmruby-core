@@ -2,8 +2,9 @@
  * The integer 3D of FmrbGfx (fmrb_gfx3d.h, doc/line_batch_3d L2, L3, L4): a
  * shape's points to camera space, lines cut at the near and far planes,
  * projected and cut to the area; the depth fog, the faces' fronts and the
- * bounding sphere. Only integers, so every build draws the
- * same lines. The products are 32x32 -> 64 bits; a 64-bit division is used
+ * bounding sphere; faces filled with 2D triangles, and their light (L5). Only
+ * integers, so every build draws the same lines. The products are
+ * 32x32 -> 64 bits; a 64-bit division is used
  * only where the numbers do not fit 32 bits (a cut line, a point very near).
  */
 #include "fmrb_gfx3d.h"
@@ -598,4 +599,196 @@ bool fmrb_g3d_face_front(const int32_t plane[FMRB_G3D_FACE_INTS], const int64_t 
         s += plane[k] * e;
     }
     return s - d * 16 > 0;
+}
+
+/* ---- filled faces (L5) ---- */
+
+int32_t fmrb_g3d_depth(const int32_t *cam, int32_t x, int32_t y, int32_t z)
+{
+    fmrb_g3d_xf_t xf;
+    fmrb_g3d_setup(&xf, cam, NULL);
+    fmrb_g3d_vec_t p;
+    fmrb_g3d_point(&xf, x, y, z, &p);
+    return (p.z + 8) >> 4;
+}
+
+void fmrb_g3d_light_setup(fmrb_g3d_light_t *l, const int32_t light[FMRB_G3D_LIGHT_INTS], const int32_t *pose)
+{
+    int64_t v[3] = { light[FMRB_G3D_LIGHT_X], light[FMRB_G3D_LIGHT_Y], light[FMRB_G3D_LIGHT_Z] };
+    l->on = v[0] != 0 || v[1] != 0 || v[2] != 0;
+    l->dark = clamp_i32(light[FMRB_G3D_LIGHT_DARK], 0, 256);
+    l->steps = clamp_i32(light[FMRB_G3D_LIGHT_STEPS], 1, FMRB_G3D_LIGHT_STEPS_MAX);
+    if (!l->on) return;
+    /* some bits more, so that the root of a short one is fine enough */
+    uint64_t len2 = 0;
+    for (int i = 0; i < 3; i++) {
+        v[i] *= 1 << 8;
+        len2 += (uint64_t)((v[i] / 1024) * (v[i] / 1024));
+    }
+    int64_t len;
+    if (len2 < ((uint64_t)1 << 20)) {
+        len = (int64_t)isqrt64((uint64_t)(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
+    } else {
+        len = (int64_t)isqrt64(len2) * 1024;
+    }
+    int32_t ro[9];
+    rotation(pose[FMRB_G3D_POSE_YAW], pose[FMRB_G3D_POSE_PITCH], pose[FMRB_G3D_POSE_ROLL], ro);
+    for (int i = 0; i < 3; i++) {
+        l->n[i] = (int32_t)((v[0] * ro[i] + v[1] * ro[3 + i] + v[2] * ro[6 + i]) / len);
+    }
+}
+
+uint8_t fmrb_g3d_shade(const fmrb_g3d_light_t *l, const int32_t plane[FMRB_G3D_FACE_INTS], uint8_t color)
+{
+    if (!l->on) return color;
+    /* from 0 (turned to the light) to 2^29 (turned away) */
+    const int64_t s = (int64_t)plane[0] * l->n[0] + (int64_t)plane[1] * l->n[1] + (int64_t)plane[2] * l->n[2];
+    int64_t away = ((int64_t)1 << 28) - s;
+    if (away < 0) away = 0;
+    const int32_t level = (int32_t)((away * (256 - l->dark) * l->steps + ((int64_t)1 << 36)) >> 37);
+    return fmrb_g3d_mix332(color, 0, level, l->steps);
+}
+
+int32_t fmrb_g3d_face_depth(const fmrb_g3d_xf_t *xf, const uint8_t *points, const uint8_t *idx, int32_t n)
+{
+    int64_t sum = 0;
+    for (int32_t i = 0; i < n; i++) {
+        const uint8_t *p = points + 12 * rd16(idx + 2 * i);
+        fmrb_g3d_vec_t v;
+        fmrb_g3d_point(xf, rd32(p), rd32(p + 4), rd32(p + 8), &v);
+        sum += v.z;
+    }
+    return (int32_t)(sum / n);
+}
+
+/* A face goes POLY_IN corners at a time (a longer one in pieces that share its
+   first corner); each of the six cuts adds one at most. */
+#define POLY_IN 16
+#define POLY_MAX (POLY_IN + 6)
+
+/* Keeps what of the polygon in has sign * (v[axis] - limit) >= 0 (Sutherland
+   and Hodgman); v[0], v[1], v[2] are x, y, z, or x and y on the screen. */
+static int cut_poly(int32_t in[][3], int n, int32_t out[][3], int axis, int32_t limit, int sign)
+{
+    int k = 0;
+    for (int i = 0; i < n; i++) {
+        const int32_t *a = in[i];
+        const int32_t *b = in[i + 1 < n ? i + 1 : 0];
+        const int64_t da = ((int64_t)a[axis] - limit) * sign;
+        const int64_t db = ((int64_t)b[axis] - limit) * sign;
+        if (da >= 0 && k < POLY_MAX) {
+            for (int j = 0; j < 3; j++) out[k][j] = a[j];
+            k++;
+        }
+        if ((da >= 0) != (db >= 0) && k < POLY_MAX) {
+            for (int j = 0; j < 3; j++) {
+                out[k][j] = j == axis ? limit : (int32_t)(a[j] + div64(((int64_t)b[j] - a[j]) * da, da - db));
+            }
+            k++;
+        }
+    }
+    return k;
+}
+
+static void send_tri(const int32_t *a, const int32_t *b, const int32_t *c, fmrb_g3d_tri_fn fn, void *ctx)
+{
+    const int16_t t[6] = {
+        (int16_t)a[0], (int16_t)a[1], (int16_t)b[0], (int16_t)b[1], (int16_t)c[0], (int16_t)c[1],
+    };
+    fn(ctx, t);
+}
+
+/* The convex polygon p on the screen as triangles: from its topmost corner
+   down its two sides, always on to the higher of the two next corners. */
+static void send_poly(int32_t p[][3], int n, fmrb_g3d_tri_fn fn, void *ctx)
+{
+    int top = 0;
+    for (int i = 1; i < n; i++) {
+        if (p[i][1] < p[top][1]) top = i;
+    }
+    int l = top, r = top;
+    int sent = 0;
+    for (int k = 0; k < n - 1; k++) {
+        const int l2 = l + 1 < n ? l + 1 : 0;
+        const int r2 = r > 0 ? r - 1 : n - 1;
+        const bool left = p[l2][1] <= p[r2][1];
+        const int next = left ? l2 : r2;
+        if (l != r && next != l && next != r) {
+            /* one without any width shows nothing its neighbors do not */
+            const int64_t area = ((int64_t)p[r][0] - p[l][0]) * (p[next][1] - p[l][1]) -
+                                 ((int64_t)p[next][0] - p[l][0]) * (p[r][1] - p[l][1]);
+            if (area != 0) {
+                send_tri(p[l], p[r], p[next], fn, ctx);
+                sent++;
+            }
+        }
+        if (left) l = l2; else r = r2;
+    }
+    /* seen from its edge, or too small to have a width: the line it is */
+    if (sent == 0) send_tri(p[top], p[(top + n / 3) % n], p[(top + 2 * n / 3) % n], fn, ctx);
+}
+
+static void face_piece(const fmrb_g3d_xf_t *xf, int32_t a[][3], int n, int32_t w, int32_t h,
+                       fmrb_g3d_tri_fn fn, void *ctx)
+{
+    int32_t b[POLY_MAX][3];
+    int32_t (*p)[3] = a;
+    int32_t (*q)[3] = b;
+#define CUT(axis, limit, sign)                               \
+    do {                                                     \
+        n = cut_poly(p, n, q, (axis), (limit), (sign));      \
+        int32_t (*swap)[3] = p;                              \
+        p = q;                                               \
+        q = swap;                                            \
+        if (n < 3) return;                                   \
+    } while (0)
+    int32_t lo = p[0][2], hi = p[0][2];
+    for (int i = 1; i < n; i++) {
+        if (p[i][2] < lo) lo = p[i][2];
+        if (p[i][2] > hi) hi = p[i][2];
+    }
+    if (hi < xf->near_q || (xf->far_q && lo > xf->far_q)) return;
+    if (lo < xf->near_q) CUT(2, xf->near_q, 1);
+    if (xf->far_q && hi > xf->far_q) CUT(2, xf->far_q, -1);
+    const bool area = w > 0 && h > 0;
+    const int32_t bx0 = area ? -BAND_MARGIN : -BAND_FREE, by0 = bx0;
+    const int32_t bx1 = area ? w - 1 + BAND_MARGIN : BAND_FREE;
+    const int32_t by1 = area ? h - 1 + BAND_MARGIN : BAND_FREE;
+    int off = OUT_L | OUT_R | OUT_T | OUT_B, far_out = 0;
+    for (int i = 0; i < n; i++) {
+        const fmrb_g3d_vec_t v = { p[i][0], p[i][1], p[i][2] };
+        int64_t x, y;
+        project(xf, &v, &x, &y);
+        p[i][0] = (int32_t)x;
+        p[i][1] = (int32_t)y;
+        if (area) off &= outcode(x, y, 0, 0, w - 1, h - 1);
+        far_out |= outcode(x, y, bx0, by0, bx1, by1);
+    }
+    if (area && off) return;
+    if (far_out & OUT_L) CUT(0, bx0, 1);
+    if (far_out & OUT_R) CUT(0, bx1, -1);
+    if (far_out & OUT_T) CUT(1, by0, 1);
+    if (far_out & OUT_B) CUT(1, by1, -1);
+#undef CUT
+    send_poly(p, n, fn, ctx);
+}
+
+void fmrb_g3d_face_triangles(const fmrb_g3d_xf_t *xf, const uint8_t *points, const uint8_t *idx, int32_t n,
+                             int32_t w, int32_t h, fmrb_g3d_tri_fn fn, void *ctx)
+{
+    /* corner 0 and corners from to from + k - 2, then on from the last one */
+    for (int32_t from = 1; from + 1 < n; from += POLY_IN - 2) {
+        int32_t a[POLY_MAX][3];
+        int k = 0;
+        for (int32_t i = 0; k < POLY_IN && i < n; i = i == 0 ? from : i + 1) {
+            const uint8_t *p = points + 12 * rd16(idx + 2 * i);
+            fmrb_g3d_vec_t v;
+            fmrb_g3d_point(xf, rd32(p), rd32(p + 4), rd32(p + 8), &v);
+            a[k][0] = v.x;
+            a[k][1] = v.y;
+            a[k][2] = v.z;
+            k++;
+        }
+        face_piece(xf, a, k, w, h, fn, ctx);
+    }
 }

@@ -192,6 +192,9 @@ typedef enum {
     // Many lines in one message (fmrb_link_graphics_lines_t). Each message
     // stands on its own: a long list is several of them, nothing carried over
     FMRB_LINK_GFX_DRAW_LINES = 0x69,
+    // Many filled triangles in one message, the same way
+    // (fmrb_link_graphics_triangles_t)
+    FMRB_LINK_GFX_FILL_TRIANGLES = 0x6A,
 
     // Display output control (CVBS/NTSC)
     FMRB_LINK_GFX_SET_OUTPUT_LEVEL = 0x70,
@@ -342,7 +345,25 @@ static inline size_t fmrb_link_graphics_lines_size(const fmrb_link_graphics_line
     return sizeof(*h) + (size_t)h->count * 8u + (h->per_line ? (size_t)h->count : 0u);
 }
 
-// One coordinate of a DRAW_LINES message (k counts int16 values after the header).
+// FILL_TRIANGLES: the header, then count triangles of six int16 (x0, y0, x1,
+// y1, x2, y2, little-endian, signed), then count RGB332 colors when per_tri
+// is 1. Drawn in this order, each as one FILL_TRIANGLE with the same
+// coordinates would be.
+typedef struct __attribute__((packed)) {
+    uint16_t canvas_id;  // Target canvas ID (0=screen)
+    uint8_t count;       // Triangles in this message
+    uint8_t color;       // RGB332, every triangle's color when per_tri is 0
+    uint8_t per_tri;     // 1: a color per triangle follows the coordinates
+} fmrb_link_graphics_triangles_t;
+
+// The bytes a FILL_TRIANGLES message needs for the count its header gives.
+static inline size_t fmrb_link_graphics_triangles_size(const fmrb_link_graphics_triangles_t *h)
+{
+    return sizeof(*h) + (size_t)h->count * 12u + (h->per_tri ? (size_t)h->count : 0u);
+}
+
+// One coordinate of a DRAW_LINES or FILL_TRIANGLES message (k counts int16
+// values after the header).
 static inline int16_t fmrb_link_graphics_lines_coord(const uint8_t *coords, size_t k)
 {
     return (int16_t)(uint16_t)(coords[2 * k] | ((uint16_t)coords[2 * k + 1] << 8));

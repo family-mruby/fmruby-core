@@ -82,6 +82,19 @@ const char *fmrb_spx_g3d_face(const char *points, int len, const char *idx, int 
     return (const char *)buf;
 }
 
+/* Camera3D#depth: how deep a point is before the packed camera (negative
+   behind it, so not a boundary function). */
+int fmrb_spx_g3d_depth(const char *cam, int len, int x, int y, int z)
+{
+    int32_t c[FMRB_G3D_CAM_INTS];
+    if (len != (int)sizeof(c)) return 0;
+    const uint8_t *p = (const uint8_t *)cam;
+    for (int i = 0; i < FMRB_G3D_CAM_INTS; i++, p += 4) {
+        c[i] = (int32_t)((uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24));
+    }
+    return (int)fmrb_g3d_depth(c, x, y, z);
+}
+
 /* The adaptors of the boundary functions that give back a record or bytes
    (generated from sig/, doc/app_boundary): Spinel takes those as :binstr. */
 #include "fmrb_gen/fmrb_boundary_spx.inc"

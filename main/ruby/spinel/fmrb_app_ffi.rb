@@ -40,6 +40,7 @@ module FmrbSpxGfx
   # sphere (16 bytes) and a face's plane (20 bytes), from the firmware's C ---
   ffi_func :fmrb_spx_g3d_bound, [:str, :int], :binstr
   ffi_func :fmrb_spx_g3d_face, [:str, :int, :str, :int], :binstr
+  ffi_func :fmrb_spx_g3d_depth, [:str, :int, :int, :int, :int], :int
 end
 
 module FmrbSpxApp

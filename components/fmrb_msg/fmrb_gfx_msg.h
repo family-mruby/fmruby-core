@@ -31,6 +31,9 @@ extern "C" {
 // splits a longer list into several commands, each standing on its own.
 #define FMRB_GFX_LINES_MAX      17
 #define FMRB_GFX_LINES_EACH_MAX 15
+// The same for the triangles of a TRIANGLES command (fill_triangles_raw).
+#define FMRB_GFX_TRIANGLES_MAX      11
+#define FMRB_GFX_TRIANGLES_EACH_MAX 10
 
 // Graphics command types
 typedef enum {
@@ -112,7 +115,11 @@ typedef enum {
     GFX_CMD_SET_CANVAS_VISIBLE,           // Async
     // Many lines at once (draw_lines): FMRB_GFX_LINES_MAX of one color or
     // FMRB_GFX_LINES_EACH_MAX with a color each.
-    GFX_CMD_LINES                         // Async
+    GFX_CMD_LINES,                        // Async
+    // Many filled triangles at once (fill_triangles, fill_mesh):
+    // FMRB_GFX_TRIANGLES_MAX of one color or FMRB_GFX_TRIANGLES_EACH_MAX
+    // with a color each.
+    GFX_CMD_TRIANGLES                     // Async
 } gfx_cmd_type_t;
 
 // Graphics command structure
@@ -149,6 +156,20 @@ typedef struct {
                 } each;
             } u;
         } lines;
+        // count triangles of x0, y0, x1, y1, x2, y2: in xy when per_tri is 0
+        // (all of them color), in each.xy with each.colors when it is 1.
+        struct {
+            uint8_t count;
+            uint8_t per_tri;
+            fmrb_color_t color;
+            union {
+                int16_t xy[6 * FMRB_GFX_TRIANGLES_MAX];
+                struct {
+                    int16_t xy[6 * FMRB_GFX_TRIANGLES_EACH_MAX];
+                    uint8_t colors[FMRB_GFX_TRIANGLES_EACH_MAX];
+                } each;
+            } u;
+        } triangles;
         struct {
             fmrb_rect_t rect;
             fmrb_color_t color;

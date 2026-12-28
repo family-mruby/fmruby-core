@@ -2791,6 +2791,82 @@ static bool canvas_fill_hw(uint16_t canvas_id, LGFX_Sprite *s,
                            x0, y0, x1 - x0, y1 - y0, c565.raw);
 }
 
+// The triangle t as LGFXBase::fillTriangle fills it, the same steps down its
+// two sides and so the same pixels, but with each row written straight into the
+// canvas instead of through a virtual call and a pattern copy. False when it is
+// not for here (flat, a line, or not a plain RGB565 sprite): the caller's
+// fillTriangle does it. Keep it in step with M5GFX's.
+static bool fill_triangle_565(LGFX_Sprite *s, const int16_t t[6], uint8_t color)
+{
+    if (s->getColorDepth() != lgfx::rgb565_nonswapped || s->getRotation() != 0) return false;
+    auto *buf = (uint16_t *)s->getBuffer();
+    if (!buf) return false;
+    int32_t x0 = t[0], y0 = t[1], x1 = t[2], y1 = t[3], x2 = t[4], y2 = t[5];
+    if (y0 > y1) { std::swap(y0, y1); std::swap(x0, x1); }
+    if (y1 > y2) { std::swap(y2, y1); std::swap(x2, x1); }
+    if (y0 > y1) { std::swap(y0, y1); std::swap(x0, x1); }
+    if (y0 == y2 || (x1 - x0) * (y2 - y0) == (x2 - x0) * (y1 - y0)) return false;
+
+    int32_t cx, cy, cw, ch;
+    s->getClipRect(&cx, &cy, &cw, &ch);
+    const int32_t right = cx + cw, bottom = cy + ch, stride = s->width();
+    const uint16_t c = (uint16_t)s->getColorConverter()->convert(color);
+    auto row = [&](int32_t a, int32_t y, int32_t b) {
+        if (y < cy || y >= bottom) return;
+        if (a < cx) a = cx;
+        if (b >= right) b = right - 1;
+        uint16_t *d = buf + y * stride + a;
+        int32_t n = b - a + 1;
+        if (n > 0 && ((uintptr_t)d & 2)) { *d++ = c; n--; }
+        const uint32_t cc = ((uint32_t)c << 16) | c;
+        for (; n >= 2; n -= 2, d += 2) *(uint32_t *)(void *)d = cc;
+        if (n > 0) *d = c;
+    };
+
+    int32_t dy1 = y1 - y0, dy2 = y2 - y0;
+    const bool change = (x1 - x0) * dy2 > (x2 - x0) * dy1;
+    int32_t dx1 = abs(x1 - x0), dx2 = abs(x2 - x0);
+    int32_t xstep1 = x1 < x0 ? -1 : 1, xstep2 = x2 < x0 ? -1 : 1;
+    int32_t a = x0, b = x0;
+    if (change) {
+        std::swap(dx1, dx2);
+        std::swap(dy1, dy2);
+        std::swap(xstep1, xstep2);
+    }
+    int32_t err1 = (std::max(dx1, dy1) >> 1) + (xstep1 < 0 ? std::min(dx1, dy1) : dx1);
+    int32_t err2 = (std::max(dx2, dy2) >> 1) + (xstep2 > 0 ? std::min(dx2, dy2) : dx2);
+    if (y0 != y1) {
+        do {
+            err1 -= dx1;
+            while (err1 < 0) { err1 += dy1; a += xstep1; }
+            err2 -= dx2;
+            while (err2 < 0) { err2 += dy2; b += xstep2; }
+            row(a, y0, b);
+        } while (++y0 < y1);
+    }
+    if (change) {
+        b = x1;
+        xstep2 = x2 < x1 ? -1 : 1;
+        dx2 = abs(x2 - x1);
+        dy2 = y2 - y1;
+        err2 = (std::max(dx2, dy2) >> 1) + (xstep2 > 0 ? std::min(dx2, dy2) : dx2);
+    } else {
+        a = x1;
+        dx1 = abs(x2 - x1);
+        dy1 = y2 - y1;
+        xstep1 = x2 < x1 ? -1 : 1;
+        err1 = (std::max(dx1, dy1) >> 1) + (xstep1 < 0 ? std::min(dx1, dy1) : dx1);
+    }
+    do {
+        err1 -= dx1;
+        while (err1 < 0) { err1 += dy1; if ((a += xstep1) == x2) break; }
+        err2 -= dx2;
+        while (err2 < 0) { err2 += dy2; if ((b += xstep2) == x2) break; }
+        row(a, y0, b);
+    } while (++y0 <= y2);
+    return true;
+}
+
 static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
                                 const uint8_t *data, size_t size) {
     switch (sub_cmd) {
@@ -2986,6 +3062,35 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
         mark_sprite_rows(cmd->canvas_id, s, imin(cmd->y0, imin(cmd->y1, cmd->y2)),
                          imax(cmd->y0, imax(cmd->y1, cmd->y2)) + 1);
         if (s) s->fillTriangle(cmd->x0, cmd->y0, cmd->x1, cmd->y1, cmd->x2, cmd->y2, cmd->color);
+        return 0;
+    }
+
+    case FMRB_LINK_GFX_FILL_TRIANGLES: {
+        // Every triangle as FILL_TRIANGLE fills it, in order, in one write
+        // transaction, and the rows they touch marked once for the message.
+        if (size < sizeof(fmrb_link_graphics_triangles_t)) break;
+        const auto *cmd = (const fmrb_link_graphics_triangles_t *)data;
+        if (size < fmrb_link_graphics_triangles_size(cmd)) break;
+        const int n = cmd->count;
+        const uint8_t *xy = data + sizeof(*cmd);
+        const uint8_t *cols = xy + (size_t)n * 12;
+        auto *s = get_sprite(cmd->canvas_id);
+        if (!s || n == 0) return 0;
+        int ymin = INT_MAX, ymax = INT_MIN;
+        for (int i = 0; i < 3 * n; i++) {
+            const int y = fmrb_link_graphics_lines_coord(xy, 2 * i + 1);
+            ymin = imin(ymin, y);
+            ymax = imax(ymax, y);
+        }
+        mark_sprite_rows(cmd->canvas_id, s, ymin, ymax + 1);
+        s->startWrite();
+        for (int i = 0; i < n; i++) {
+            int16_t t[6];
+            for (int j = 0; j < 6; j++) t[j] = fmrb_link_graphics_lines_coord(xy, 6 * (size_t)i + j);
+            const uint8_t color = cmd->per_tri ? cols[i] : cmd->color;  // RGB332, as FILL_TRIANGLE's
+            if (!fill_triangle_565(s, t, color)) s->fillTriangle(t[0], t[1], t[2], t[3], t[4], t[5], color);
+        }
+        s->endWrite();
         return 0;
     }
 

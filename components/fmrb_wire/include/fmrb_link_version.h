@@ -10,6 +10,7 @@
 // number already raised (`git show <tag>:components/fmrb_wire/include/
 // fmrb_link_version.h` tells which).
 //
+//   11 FILL_TRIANGLES (0x6A): many filled triangles in one message
 //   10 DRAW_LINES (0x69): many lines in one message; x and y of DRAW_PIXEL,
 //      DRAW_LINE, the rects and BLEND_RECT are signed (they were read as
 //      unsigned, so a shape that started off the canvas was drawn wrong);
@@ -25,4 +26,4 @@
 //   6  mute and volume at the last output stage (SET_MAIN_VOLUME and the
 //      per-APU mute/volume)
 //   5  SET_SPRITE_CLIP (0x58)
-#define FMRB_LINK_VERSION 10
+#define FMRB_LINK_VERSION 11
