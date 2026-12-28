@@ -96,6 +96,20 @@
 - `on_update` が返した待ちに 10 ms ほど上乗せされる (P4-Nano)。FreeRTOS の刻み (10 ms) への切り上げの見込み。
   ESP32 の delay_ms の件 (memory の project_delay_ms_tick) と合わせて原因を確かめる
 
+## Retro に入る余裕 (2026-12-28)
+
+塗りの命令 (`fill_triangles`・`fill_mesh`・`fill_meshes`・`cam.depth`) は機種で分けず、Retro にも入っている。
+
+| | 空き | 内蔵 RAM の増え |
+|---|---|---|
+| NARYAv3 (S3) のアプリの区画 | 433,472 B (5%) | +0 |
+| TAB5 の区画 | 336,128 B (4%) | +0 |
+| Retro の描画側 (WROVER) の区画 | 0x2cdb0 B (9%) | 測っていない |
+
+- `rake regress:size` は `fill_meshes` まで入れて通過。sim の Retro 画面 (320x240) で、重なる 4 つの箱を `fill_meshes` で描けた。
+- **Retro の実機では動かしていない。** 三角形は UART (921600 bps) で送るので、1 枚約 16 バイトとして 100 枚で約 17 ms、300 枚で
+  約 50 ms が送るだけでかかる見込み (計算、未測定)。30 fps なら 100 枚前後までが目安になる。
+
 ## 関連
 
 - PC 版とブラウザ版で同じ 3D を GPU に描かせる案: [doc/gfx3d_gpu/plan.md](../gfx3d_gpu/plan.md) (構想)
