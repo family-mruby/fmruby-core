@@ -1,18 +1,22 @@
 # How long a frame of arm_pilot's 3D picture takes (../p3.md). No arm and no
 # network: a fixed motion of 100 frames, as lines and as faces, in a window of
 # arm_pilot's size and in the full screen. The picture is drawn by picture.rb
-# and solids.rb, arm_pilot's of that time; push.rb makes three apps of it:
+# and solids.rb, arm_pilot's of that time; push.rb makes five apps of it:
 #
 #   arm3d_a  solids_plain.rb, ordinary Ruby
 #   arm3d_b  solids.rb, native = "off" in the .app.toml (of arm3d_a too)
 #   arm3d_c  solids.rb, its marked methods as machine code
+#   arm3d_d  hand_checked.c in their place: C on the Ruby arrays, with checks
+#   arm3d_e  hand_packed.c in their place: C on packed arrays, without
+#
+# d and e need a firmware with that C in it (hand_apply.rb, ../p5.md).
 #
 # Then the same drawn in pieces beside a jog every 20 ms, as arm_pilot does
 # while the hand is steered: how far apart the jogs come (nothing is sent).
 #
 # Results: /tmp/<name>.txt. arm3d_c then compares its triangles with those of
-# arm3d_a's calculation. The app stays open until it is ended (its memory can
-# be read then).
+# arm3d_a's calculation, and of the C where that is. The app stays open until
+# it is ended (its memory can be read then).
 T0 = Machine.uptime_us
 DIR = FmrbApp.app_dir
 KIND = DIR[-1, 1]
@@ -20,6 +24,7 @@ require "#{DIR}/solids"
 T1 = Machine.uptime_us
 require "#{DIR}/picture"
 require "#{DIR}/solids_plain" if KIND == "a"
+require "#{DIR}/solids_hand" if KIND == "d" || KIND == "e"
 T2 = Machine.uptime_us
 
 class ProbePicture < ArmPicture
@@ -47,10 +52,19 @@ class Arm3dProbe < FmrbApp
   MARKS = { "A" => [0.2, 0.1, 0.08], "B" => [0.15, -0.15, 0.1] }
 
   def on_create
-    @out = ["#{KIND}: solids.rb #{T1 - T0} us, picture.rb#{KIND == 'a' ? ' and solids_plain.rb' : ''} #{T2 - T1} us"]
-    @picture = ProbePicture.new(@gfx, KIND == "a" ? ArmSolidsPlain : ArmSolids)
+    @out = ["#{KIND}: solids.rb #{T1 - T0} us, the others #{T2 - T1} us"]
+    @picture = ProbePicture.new(@gfx, solids_class)
     @stage = 0
     begin_stage
+  end
+
+  def solids_class
+    case KIND
+    when "a" then ArmSolidsPlain
+    when "d" then ArmSolidsChecked
+    when "e" then ArmSolidsPacked
+    else ArmSolids
+    end
   end
 
   def begin_stage
@@ -59,6 +73,7 @@ class Arm3dProbe < FmrbApp
     @paint = []
     @issue = []
     @all = []
+    @inside = nil
     @period = []
     @last = nil
     clear_user_area
@@ -110,11 +125,24 @@ class Arm3dProbe < FmrbApp
       @issue << t3 - t2 - @picture.calc
       @all << t3 - t1
       @period << t0 - @last
+      inside if fill && (KIND == "d" || KIND == "e")
     end
     @last = t0
     @frame += 1
     end_stage(fill) if @frame == FRAMES
     1
+  end
+
+  # What the C says of its own time: getting the arrays (d) or copying them in
+  # (e), the calculation, copying out (e).
+  def inside
+    v = @picture.solids.times
+    @inside ||= v.map { [] }
+    v.each_with_index { |x, i| @inside[i] << x }
+  end
+
+  def tell_inside(name)
+    @inside.each_with_index { |v, i| tell(name, "in the C, #{%w[in calculation out][i]}", v) }
   end
 
   # ArmPilotApp#on_update with STEER_MS, PIECE_MS and FRAME_MS, 5 s.
@@ -166,6 +194,7 @@ class Arm3dProbe < FmrbApp
   end
 
   def finish
+    bare
     stands
     compare if KIND == "c"
     File.open("/tmp/arm3d_#{KIND}.txt", "w") { |f| f.write(@out.join("\n") + "\n") }
@@ -181,6 +210,7 @@ class Arm3dProbe < FmrbApp
       i += 1
     end
     [["calc", calc], ["draw", @issue], ["frame", @all], ["period", @period]].each { |n, v| tell(name, n, v) }
+    tell_inside(name) if @inside
     @out << "#{name}: #{@picture.count} triangles in the last frame" if fill
     @stage += 1
     if @stage == 2
@@ -198,8 +228,40 @@ class Arm3dProbe < FmrbApp
     sum = 0
     v.each { |x| sum += x }
     s = v.sort
-    @out << format("%s %s: %.2f %.2f %.2f  over 50 ms: %d", name, what, sum / 1000.0 / v.size, s[s.size / 2] / 1000.0, s[-1] / 1000.0,
+    @out << format("%s %s: %.3f %.3f %.3f  over 50 ms: %d", name, what, sum / 1000.0 / v.size, s[s.size / 2] / 1000.0, s[-1] / 1000.0,
                    v.select { |x| x > 50_000 }.size)
+  end
+
+  # The marked methods alone, one call after the other with nothing drawn
+  # between: "calc" above has the sines of pose in it, the first commands and
+  # whatever else the board does meanwhile.
+  def bare
+    s = @picture.solids
+    arm = []
+    paint = []
+    @inside = nil
+    FRAMES.times do |i|
+      grip = i % 100
+      s.pose(angles(i), grip)
+      unless KIND == "a"
+        g = ArmSolids::CLOSED + ArmSolids::OPENING * grip / 100.0
+        l = g + ArmSolids::LINK_LEAN
+        gc = Math.cos(g)
+        gs = Math.sin(g)
+        lc = Math.cos(l)
+        ls = Math.sin(l)
+        t = Machine.uptime_us
+        s.put_arm(gc, gs, lc, ls)
+        arm << Machine.uptime_us - t
+      end
+      t = Machine.uptime_us
+      s.paint
+      paint << Machine.uptime_us - t
+      inside if KIND == "d" || KIND == "e"
+    end
+    tell("alone", "put_arm", arm) unless KIND == "a"
+    tell("alone", "paint", paint)
+    tell_inside("alone") if @inside
   end
 
   # The part of the lines that is calculated in Ruby inside "draw".
@@ -211,8 +273,19 @@ class Arm3dProbe < FmrbApp
 
   def compare
     require "#{DIR}/solids_plain"
+    compare_with("a", ArmSolidsPlain)
+    begin
+      require "#{DIR}/solids_hand"
+    rescue NameError
+      return @out << "no hand-written C in this firmware"
+    end
+    compare_with("d", ArmSolidsChecked)
+    compare_with("e", ArmSolidsPacked)
+  end
+
+  def compare_with(kind, other_class)
     shades = (0...48).to_a
-    a = ArmSolidsPlain.new(shades)
+    a = other_class.new(shades)
     b = ArmSolids.new(shades)
     [a, b].each do |s|
       s.view(393, 289)
@@ -228,7 +301,7 @@ class Arm3dProbe < FmrbApp
       [a, b].each { |s| s.pose(angles(i), i % 100) }
       a.tool.each_with_index { |v, j| d = (v - b.tool[j]).abs; hand = d if d > hand }
       n = a.paint
-      if n != b.paint || a.tint != b.tint[0, n]
+      if n != b.paint || a.tint[0, n] != b.tint[0, n]
         other += 1
         next
       end
@@ -241,7 +314,7 @@ class Arm3dProbe < FmrbApp
         j += 1
       end
     end
-    @out << "against a: #{other} of #{FRAMES} frames with other faces or another order; in the rest #{off} of #{dots} " \
+    @out << "against #{kind}: #{other} of #{FRAMES} frames with other faces or another order; in the rest #{off} of #{dots} " \
             "coordinates differ, by #{most} at most; the hand by #{format('%.5f', hand)} mm at most"
   end
 end
