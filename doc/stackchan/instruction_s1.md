@@ -1,6 +1,6 @@
 # S1 指示書: 画面と WiFi
 
-> 状態: 進行中 | 更新: 2026-12-29 | CoreS3 (K151) をボード `STACKCHAN` として足し、画面に見本のアプリを出し、WiFi でアプリを送れるようにする。サーボの電源は切ったまま
+> 状態: 完了 (検収待ち) | 更新: 2026-12-29 | CoreS3 (K151) をボード `STACKCHAN` として足し、画面に見本のアプリを出し、WiFi でアプリを送れるようにする。サーボの電源は切ったまま
 
 先に読む: [plan.md](plan.md) (特に 2・3・6・7 章)、`CLAUDE.md`、`doc/README.md`、`../doc/agent_workflow.md`、
 近い例の `doc/stopwatch_timer/` と `doc/headless_s3/report/`。
