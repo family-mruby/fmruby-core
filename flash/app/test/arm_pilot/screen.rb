@@ -29,7 +29,7 @@ class ArmPilotApp
     @ui.toggle(:help, x + column - q, 1, q, top, "?", on: @help)
     @body_y = top + 3
     if @help
-      @ui.button(:stop, 3, 1, x - 8, top, tr(:stop), accent: RED)
+      @ui.button(:stop, 3, 1, x - 8, top, tr(:stop))
     else
       @ui.label(:name, 3, 1, x - 6, top, "")
       @state_y = h - 2 * line - 1
@@ -47,14 +47,10 @@ class ArmPilotApp
     present_window
   end
 
-  # Stop is as high as two and a half of the others.
   def lay_out_buttons(x, w, h)
     gap = 2
-    unit = (h - 5 * gap) * 2 / 15
+    unit = (h - 5 * gap) / 6
     y = @body_y
-    tall = h - 5 * (unit + gap)
-    @ui.button(:stop, x, y, w, tall, tr(:stop), text_size: @ts * 2, accent: RED)
-    y += tall + gap
     @ui.button(:ready, x, y, w, unit, tr(:ready))
     y += unit + gap
     half = (w - gap) / 2
@@ -71,6 +67,8 @@ class ArmPilotApp
     @ui.toggle(:slow, x, y, third, unit, tr(:slow), group: :speed, on: @stick.gear == 0)
     @ui.toggle(:middle, x + third + gap, y, w - 2 * (third + gap), unit, tr(:middle), group: :speed, on: @stick.gear == 1)
     @ui.toggle(:fast, x + w - third, y, third, unit, tr(:fast), group: :speed, on: @stick.gear == 2)
+    y += unit + gap
+    @ui.button(:stop, x, y, w, @body_y + h - y, tr(:stop))
     @ui.set_enabled(:go_a, !@places["A"].nil?)
     @ui.set_enabled(:go_b, !@places["B"].nil?)
   end

@@ -3,7 +3,7 @@
 class ArmPilotApp
   WORDS = {
     "en" => {
-      stop: "STOP", ready: "Ready posture", keep_a: "Keep A", keep_b: "Keep B", go_a: "Go to A", go_b: "Go to B",
+      stop: "Stop", ready: "Ready posture", keep_a: "Keep A", keep_b: "Keep B", go_a: "Go to A", go_b: "Go to B",
       open: "Open", close: "Close", slow: "Slow", middle: "Mid", fast: "Fast", joints: "Joints", full: "Full",
       forward: "F", left: "L", height: "H", gripper: "open",
       steer: "steer", hand: "hand", desk: "desk", arm: "arm", motion: "motion", move: "move", grip: "gripper", plan: "plan",
