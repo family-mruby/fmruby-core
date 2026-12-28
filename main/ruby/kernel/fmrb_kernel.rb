@@ -7,6 +7,7 @@
 #   AppLifecycleMixin   - Fullscreen, suspend/resume, app termination
 #   AudioHandlerMixin   - Audio message forwarding to host task
 #   KeysDesktopMixin    - Apps full screen under the keyboard-only desktop's bar
+#   ParkWaitMixin       - The moment an app is given before it is suspended
 
 # Per-message trace logging on the kernel's hot paths (message receive,
 # audio forward). Off by default: even when the C log level discards the
@@ -23,6 +24,7 @@ class FmrbKernelImpl < FmrbKernel
   include AppLifecycleMixin
   include AudioHandlerMixin
   include KeysDesktopMixin
+  include ParkWaitMixin
 
   # Constants
   MIN_WINDOW_WIDTH = 50
@@ -173,6 +175,8 @@ class FmrbKernelImpl < FmrbKernel
     # The keyboard-only desktop's state (keys_desktop.rb); off until that
     # desktop announces itself.
     keys_init
+    # An app on its way to being suspended (park_wait.rb).
+    park_wait_init
 
     # Deferred "open this file in the app I just spawned" (spawn open_path).
     # A freshly spawned app registers its message queue only once its task
@@ -708,6 +712,8 @@ class FmrbKernelImpl < FmrbKernel
       else
         handle_cycle_focus
       end
+    when "park_ready"
+      note_park_ready(pid, (data["seq"] || -1).to_i)
     when "kill"
       # Asked for by the shell ("kill <pid>") and the monitor's task page.
       # Cooperative only -- see handle_kill_request.
@@ -1410,7 +1416,7 @@ class FmrbKernelImpl < FmrbKernel
     Log.info("main_loop started")
     while true
       tick_process
-      drain_messages(@tick)
+      drain_messages(message_wait_ms)
     end
   end
 
@@ -1436,6 +1442,7 @@ class FmrbKernelImpl < FmrbKernel
     begin
       msg_handler(msg)
       tell_app_focus
+      tick_park_wait
     rescue => e
       Log.error("Error in msg_handler: #{e.class}: #{e.message}")
     end

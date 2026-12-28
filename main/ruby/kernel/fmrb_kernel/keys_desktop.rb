@@ -68,6 +68,7 @@ module KeysDesktopMixin
   # keyboard (when the error dialog closes, if it is up), and tell the desktop.
   def keys_show(pid)
     return nil unless _get_app_info(pid)
+    settle_park
     old = @keys_front_pid
     keys_park(old) if old >= 0 && old != pid
     if app_suspended?(pid)
@@ -90,6 +91,7 @@ module KeysDesktopMixin
   # The desktop's menu in front: park the app there and give the desktop the
   # keyboard.
   def keys_menu
+    settle_park
     old = @keys_front_pid
     keys_park(old) if old >= 0
     @keys_front_pid = -1
@@ -101,6 +103,7 @@ module KeysDesktopMixin
   def keys_park(pid)
     return nil if app_suspended?(pid)
     return nil unless _get_app_info(pid)
+    begin_park_wait(pid)
     suspend_app(pid)
     @suspended_pids << pid
     nil

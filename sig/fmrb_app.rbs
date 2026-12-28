@@ -501,7 +501,8 @@ class FmrbApp
   # 押している間だけ何かを動かすアプリは、ここで止めます。
   # スティックは、戻ったときに倒れたままのことがあります。
   #
-  # 全画面から裏に回されて止まっているアプリには、動き出したときに来ます。
+  # 全画面から裏に回されるアプリには、止まる前に来ます。ただし待つのは
+  # 0.1 秒までで、終わらなければ途中で止まり、続きは動き出した後です。
   # 終わるアプリには来ません (`on_destroy` で片付けます)。
   # ```ruby
   # def on_blur
@@ -518,8 +519,9 @@ class FmrbApp
   # a key is held stops it here. A stick may still be tilted when the focus
   # comes back.
   #
-  # An app that was put behind from the full screen stands still, and gets
-  # it when it goes on. An app that ends does not get it (`on_destroy`).
+  # An app that is put behind from the full screen gets it before it is
+  # stopped. That waits for 0.1 s at most: what is not done by then goes on
+  # when the app does. An app that ends does not get it (`on_destroy`).
   # ```ruby
   # def on_blur
   #   @held = {}

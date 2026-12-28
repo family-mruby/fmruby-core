@@ -374,6 +374,8 @@ class FmrbApp
       on_focus
     when "blur"
       on_blur
+    when "before_park"
+      _before_park(msg["seq"])
     when "stop"
       Log.info("App #{@_name} received stop command")
       stop
@@ -402,6 +404,18 @@ class FmrbApp
                                    x: px, y: py, wx: px, wy: py })
       end
     end
+  end
+
+  # The kernel is about to suspend this app and has sent on_blur before this:
+  # it waits a moment for the answer. Reading a pixel waits until the display
+  # has done all that was drawn, so nothing of it is left to come out over
+  # what is shown next. An app that is ending says so itself ("exit").
+  def _before_park(seq)
+    return nil unless @_running
+    @gfx.get_pixel(0, 0) if @gfx
+    ready = MessagePack.pack({ "cmd" => "park_ready", "seq" => seq })
+    _send_message(0, FmrbConst::MSG_TYPE_APP_CONTROL, ready)
+    nil
   end
 
   # Ctrl+Q. Override to confirm before closing; the default is to close.

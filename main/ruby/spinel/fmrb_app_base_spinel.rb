@@ -1764,7 +1764,8 @@ class FmrbApp
       my = h["y"]
       @pos_x = mx if mx.is_a?(Integer)
       @pos_y = my if my.is_a?(Integer)
-    elsif cmd == "quit_request" || cmd == "long_press" || cmd == "focus" || cmd == "blur"
+    elsif cmd == "quit_request" || cmd == "long_press" || cmd == "focus" || cmd == "blur" ||
+          cmd == "before_park"
       _handle_system_control(h)
     elsif cmd == "suspend" || cmd == "resume" || cmd == "stop" || cmd == "clear_and_stop"
       _handle_system_control(h)

@@ -562,6 +562,7 @@ app_control_call(mrb_state *mrb, mrb_value self, fmrb_app_task_context_t *ctx,
         strcmp(cmd, "stop") == 0 || strcmp(cmd, "clear_and_stop") == 0 ||
         strcmp(cmd, "quit_request") == 0 ||
         strcmp(cmd, "focus") == 0 || strcmp(cmd, "blur") == 0 ||
+        strcmp(cmd, "before_park") == 0 ||
         strcmp(cmd, "long_press") == 0) {
         *mid = mrb_intern_lit(mrb, "_handle_system_control");
     } else {

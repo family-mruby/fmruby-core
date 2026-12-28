@@ -460,11 +460,14 @@ module AppLifecycleMixin
   end
 
   def enter_fullscreen(pid)
+    settle_park
     Log.info("Entering fullscreen mode: PID #{pid} (depth #{@fs_stack.length + 1})")
+    # The window in use hears that it lost the keyboard before it is suspended
+    # (park_wait.rb).
+    begin_park_wait_under(pid)
     # The screen switched for this app, if it is, is asked for before
     # anything is hidden (sync_screen_mode).
-    owner = screen_mode_for(pid)
-    sync_screen_mode(owner) if owner
+    take_screen_mode(pid)
     suspended = []
 
     # Suspend all other user apps (not kernel, not the fullscreen app itself).
@@ -507,7 +510,7 @@ module AppLifecycleMixin
     _bring_to_front(pid)
     # An app without the attribute gives back a screen the one underneath
     # held, now that that one is suspended.
-    sync_screen_mode(screen_mode_want)
+    give_screen_mode
   end
 
   # Pop the frame belonging to +pid+ (and any frame above it, which can only be
@@ -525,9 +528,7 @@ module AppLifecycleMixin
     # The app that owns the screen afterwards (the frame underneath). If the
     # screen is switched for it, ask for that before it is resumed, so its
     # canvas never shows on the base screen (sync_screen_mode).
-    under = idx > 0 ? @fs_stack[idx - 1][:pid] : nil
-    owner = screen_mode_for(under)
-    sync_screen_mode(owner) if owner
+    take_screen_mode(@fs_stack[idx - 1][:pid]) if idx > 0
 
     while @fs_stack.length > idx
       frame = @fs_stack.pop
@@ -539,7 +540,7 @@ module AppLifecycleMixin
     @fullscreen_pid = fs_top_pid
     mark_window_list_dirty
     # Giving the screen back comes last, after the resumes.
-    sync_screen_mode(screen_mode_want)
+    give_screen_mode
     @fullscreen_pid
   end
 
@@ -600,6 +601,21 @@ module AppLifecycleMixin
     screen_mode_for(fs_top_pid)
   end
 
+  # The two halves of the order above. Put aside with the suspends and the
+  # resumes they go between while an app is given its moment (park_wait.rb).
+  def take_screen_mode(pid)
+    return put_aside(pid, PARK_TAKE_SCREEN) if park_waiting?
+    owner = screen_mode_for(pid)
+    sync_screen_mode(owner) if owner
+    nil
+  end
+
+  def give_screen_mode
+    return put_aside(0, PARK_GIVE_SCREEN) if park_waiting?
+    sync_screen_mode(screen_mode_want)
+    nil
+  end
+
   def sync_screen_mode(want)
     cur = @screen_mode_pid
     return if want == cur
@@ -651,6 +667,7 @@ module AppLifecycleMixin
 
   def request_enter_fullscreen(pid)
     return if @fullscreen_pid == pid
+    settle_park
     win = find_window_by_pid(pid)
     unless win
       update_window_list
@@ -682,6 +699,7 @@ module AppLifecycleMixin
 
   def request_exit_fullscreen(pid)
     return unless @fullscreen_pid == pid
+    settle_park
     geom = @window_geometry ? @window_geometry[pid] : nil
     w = geom ? geom[:w] : 240
     h = geom ? geom[:h] : 200
@@ -755,11 +773,14 @@ module AppLifecycleMixin
   # Suspend the fullscreen app (its on_suspend hides the canvas) and bring back
   # whatever its frame had suspended -- the desktop, or an outer fullscreen app
   # when this one was nested. The app keeps its state; unpark_fullscreen is the
-  # way back.
+  # way back. When it has the keyboard the picture changes a moment later, once
+  # it has heard that it lost it (park_wait.rb).
   def park_fullscreen
     fs_pid = @fullscreen_pid
     return unless fs_pid
+    settle_park
     Log.info("Parking fullscreen app PID #{fs_pid}")
+    begin_park_wait(fs_pid)
     @parked_fullscreen_pid = fs_pid
 
     suspend_app(fs_pid)
@@ -942,6 +963,10 @@ module AppLifecycleMixin
         data = MessagePack.pack({ "cmd" => (note % 2 == 1 ? "focus" : "blur") })
         sent = _try_send_raw_message(pid, FmrbConst::MSG_TYPE_APP_CONTROL, data)
         waits = true unless sent
+        if sent && note % 2 == 0
+          @blurred_pid = pid
+          @blurred_at = Machine.board_millis
+        end
       end
       kept << note if waits
     end
@@ -951,6 +976,7 @@ module AppLifecycleMixin
   # The app is gone: nothing of it may reach the next one under this pid.
   def forget_focus(pid)
     @focus_app_pid = -1 if @focus_app_pid == pid
+    @blurred_pid = -1 if @blurred_pid == pid
     kept = []
     i = 0
     while i < @focus_notes.size
@@ -968,12 +994,15 @@ module AppLifecycleMixin
     @suspended_pids.index(pid) ? true : false
   end
 
+  # Both are put aside while an app is given its moment (park_wait.rb).
   def suspend_app(pid)
+    return put_aside(pid, PARK_SUSPEND) if park_waiting?
     _suspend_app(pid)
     Log.info("Suspended app PID #{pid}")
   end
 
   def resume_app(pid)
+    return put_aside(pid, PARK_RESUME) if park_waiting?
     _resume_app(pid)
     Log.info("Resumed app PID #{pid}")
   end
@@ -1002,6 +1031,7 @@ module AppLifecycleMixin
   # not something to restart on a guess.
   def cleanup_terminated_app(pid, expected = true)
     Log.info("Cleaning up terminated app: pid=#{pid}")
+    settle_park(pid)
     forget_focus(pid)
     @editor_pid = -1 if pid == @editor_pid
 
@@ -1420,6 +1450,7 @@ module AppLifecycleMixin
     # Keep the taskbar's focus marker honest.
     tick_focus_notify
     tell_app_focus
+    tick_park_wait
 
     # Bring the service host back after an unasked-for death.
     tick_service_respawn
