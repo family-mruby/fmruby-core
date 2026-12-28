@@ -1,6 +1,6 @@
 # P4 の端末の WiFi の受け取りが遅い件
 
-> 状態: 進行中 | 更新: 2026-12-28 | P4 の端末への ping が中央値 60 ms 前後になる。WiFi の省電力と、C6 で動く Bluetooth の 2 つが原因と CoreP4X の測定で分かった。両方を止めると 2 ms 台。省電力の入・切を設定に足した (P4-Nano・CoreP4X は既定で切)。C6 の更新は未決定
+> 状態: 進行中 | 更新: 2026-12-29 | P4 の端末への ping が中央値 60 ms 前後になる。WiFi の省電力と、C6 で動く Bluetooth の 2 つが原因と CoreP4X の測定で分かった。両方を止めると 2 ms 台。省電力の入・切を設定に足した (P4-Nano・CoreP4X は既定で切)。P4-Nano 1 台の C6 を 2.12.1 に更新し、Bluetooth なしで中央値 3 ms になった (2026-12-29)。Bluetooth の入・切の設定と、ほかの端末の更新は未定
 
 ## 目的
 
@@ -44,7 +44,8 @@ CoreP4X は Bluetooth を本体が頼んだときだけ動かす (`ble_auto_star
   Modem-sleep の節)。約 100 ms のうち約 60 ms 眠る形は、これと合う。
 - esp-hosted は 2.5.2 より前、C6 の Bluetooth が起動のときから有効 (esp-hosted-mcu の docs/design/bluetooth.md)。手元の 1.4.0 の
   slave/main/app_main.c も、起動のときに Bluetooth を始める。Tab5 の C6 は 1.4.1 (doc/reference/ble_c6_web_console.md)。
-- **確かめていないこと**: P4-Nano の C6 の版。P4-Nano・Tab5 でも、Bluetooth を止めると同じ値になるか (仕組みは同じなので、なる見込み)。
+- P4-Nano でも、Bluetooth を止めると同じ程度の値になった ([report/c6_trial.md](report/c6_trial.md))。更新前の C6 の版は、問い合わせに答えず分からなかった。
+- **確認していないこと**: Tab5 でも同じになるか (仕組みは同じなので、なる見込み)。
 - 200 ms を超える途切れは、この周期だけでは説明できない。CoreP4X で両方を止めた間 (45 回) には出なかったが、数が少ない。
 
 ## 直し方の候補
@@ -67,7 +68,8 @@ CoreP4X は Bluetooth を本体が頼んだときだけ動かす (`ble_auto_star
 ### 残り
 
 - CoreP4X は C6 が 2.12.1 なので、C6 を書き換えずに直せる (省電力を切り、Bluetooth を使うときだけ動かす)。
-- P4-Nano は、C6 を 2.12.1 に更新して試す (2026-12-29 ユーザが許可、[instruction_c6_trial.md](instruction_c6_trial.md))。Tab5 は未定。
+- P4-Nano は、C6 を 2.12.1 に更新して試した (2026-12-29、[report/c6_trial.md](report/c6_trial.md))。500 ms 間隔の中央値は
+  Bluetooth なしで 3.1 ms、ありで 21.1 ms。C6 と P4 の esp-hosted の線が違うと無線が使えないので、両方を同時に更新する必要がある。Tab5 は未定。
 - Bluetooth を設定で入・切できるようにする (2026-12-29 ユーザ)。既定をどうするかは、試した後に決める。
 
 ## 踏んだ罠
