@@ -95,3 +95,7 @@
 
 - `on_update` が返した待ちに 10 ms ほど上乗せされる (P4-Nano)。FreeRTOS の刻み (10 ms) への切り上げの見込み。
   ESP32 の delay_ms の件 (memory の project_delay_ms_tick) と合わせて原因を確かめる
+
+## 関連
+
+- PC 版とブラウザ版で同じ 3D を GPU に描かせる案: [doc/gfx3d_gpu/plan.md](../gfx3d_gpu/plan.md) (構想)
