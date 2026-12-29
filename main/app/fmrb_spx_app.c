@@ -63,6 +63,9 @@ extern int mrb_get_estalloc_stats(void *est_ptr, size_t *total, size_t *used,
 #include "fmrb_sysinfo.h"
 #if !defined(CONFIG_IDF_TARGET_LINUX)
 #include "ble_task.h"
+#if defined(CONFIG_IDF_TARGET_ESP32P4)
+#include "c6_link.h"
+#endif
 #endif
 
 static const char *TAG = "spxapp";
@@ -1146,6 +1149,52 @@ int fmrb_spx_app_set_ble_auto_start(int on)
 {
     return fmrb_kernel_set_ble_auto_start(on != 0) == FMRB_OK ? 1 : 0;
 }
+
+#if defined(CONFIG_IDF_TARGET_ESP32P4)
+int fmrb_spx_app_c6_state(void)
+{
+    return c6_link_state();
+}
+
+const char *fmrb_spx_app_c6_version(void)
+{
+    FMRB_SPX_BSS_ATTR static char buf[36];
+    c6_link_version(buf, sizeof(buf));
+    *sp_ctx_ffi_bin_len() = (int)strlen(buf);
+    return buf;
+}
+
+int fmrb_spx_app_c6_line(void)
+{
+    return c6_link_line();
+}
+
+int fmrb_spx_app_c6_notice(void)
+{
+    return c6_link_take_notice();
+}
+#elif defined(CONFIG_IDF_TARGET_LINUX)
+int fmrb_spx_app_c6_state(void)
+{
+    return -1;
+}
+
+const char *fmrb_spx_app_c6_version(void)
+{
+    *sp_ctx_ffi_bin_len() = 0;
+    return "";
+}
+
+int fmrb_spx_app_c6_line(void)
+{
+    return 0;
+}
+
+int fmrb_spx_app_c6_notice(void)
+{
+    return 0;
+}
+#endif
 
 int fmrb_spx_app_bt_power(int on)
 {

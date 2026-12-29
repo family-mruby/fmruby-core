@@ -447,6 +447,36 @@ module FmrbSystem
   # ```
   def self.set_ble_auto_start: (bool on) -> bool
 
+  # 無線の部品 (C6) の状態 <<en>> State of the wireless part (C6)
+  #
+  # Modern だけ。-1 C6 が無い、0 まだ分からない、1 使える、2 古い、3 新しい、
+  # 4 バージョンが分からない、5 分からず WiFi もつながらない、6 応答なし。
+  # <<en>>
+  # Modern only. -1 no C6, 0 not known yet, 1 usable, 2 too old, 3 too new,
+  # 4 version unknown, 5 unknown and WiFi fails, 6 no answer.
+  def self.c6_state: () -> Integer
+
+  # C6 のバージョン <<en>> The C6's version
+  #
+  # Modern だけ。分からないときは "" 。
+  # <<en>>
+  # Modern only. "" when it is not known.
+  def self.c6_version: () -> String
+
+  # 合う C6 の最初の数字 <<en>> The major version a C6 must have
+  #
+  # Modern だけ。1 か 2 。C6 が無ければ 0 。
+  # <<en>>
+  # Modern only. 1 or 2, 0 without a C6.
+  def self.c6_line: () -> Integer
+
+  # C6 について知らせる状態 <<en>> The C6 state to tell the user
+  #
+  # デスクトップが使う。起動ごとに 1 回だけ c6_state の値を返し、あとは 0 。
+  # <<en>>
+  # For the desktop: a c6_state value once per boot, 0 otherwise.
+  def self.c6_notice: () -> Integer
+
   # Bluetooth の機器の一覧 <<en>> The Bluetooth devices
   #
   # PC だけ。ほかは "" 。

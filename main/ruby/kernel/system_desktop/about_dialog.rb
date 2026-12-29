@@ -20,7 +20,7 @@ module AboutDialogMixin
     @about_usb_devices = (FmrbApp.respond_to?(:usb_devices) ? FmrbApp.usb_devices : []) rescue []
     # USB section = 1 header row + N device rows (at least 1 for "(none)").
     usb_rows = 1 + [@about_usb_devices.size, 1].max
-    @about_h = ABOUT_H_BASE + usb_rows * ABOUT_LINE_H
+    @about_h = ABOUT_H_BASE + (usb_rows + c6_about_rows) * ABOUT_LINE_H
     @about_x = (@window_width - ABOUT_W) / 2
     @about_y = (@window_height - @about_h) / 2
     @about_y = 12 if @about_y < 12
@@ -67,6 +67,10 @@ module AboutDialogMixin
     # USB section — header followed by one row per connected device, or
     # "(none)" if nothing is plugged in.
     row = 11
+    if c6_about_rows > 0
+      c6_draw_about_row(x, ty + line_h * row)
+      row += 1
+    end
     @gfx.draw_text(x + 10, ty + line_h * row, "USB", ABOUT_LABEL, ABOUT_BG)
     row += 1
     if @about_usb_devices.empty?

@@ -1839,6 +1839,53 @@ static mrb_value mrb_fmrb_app_s_set_ble_auto_start(mrb_state *mrb, mrb_value kla
     return mrb_bool_value(fmrb_kernel_set_ble_auto_start(on) == FMRB_OK);
 }
 
+// The ESP32-C6 beside a P4 (doc/wifi_latency, main/drivers/wifi/c6_link.h).
+// c6_state -> Integer (c6_state_t, -1 without a C6); c6_version -> String,
+// "" when it did not say; c6_line -> Integer, the major number this firmware
+// needs; c6_notice -> Integer, the state to tell the user, once per boot.
+// Not defined on the S3.
+#if defined(CONFIG_IDF_TARGET_ESP32P4)
+extern int c6_link_state(void);
+extern int c6_link_line(void);
+extern void c6_link_version(char *buf, size_t cap);
+extern int c6_link_take_notice(void);
+#define FMRB_C6_API 1
+#elif defined(CONFIG_IDF_TARGET_LINUX)
+static int c6_link_state(void) { return -1; }
+static int c6_link_line(void) { return 0; }
+static void c6_link_version(char *buf, size_t cap) { (void)cap; buf[0] = '\0'; }
+static int c6_link_take_notice(void) { return 0; }
+#define FMRB_C6_API 1
+#endif
+
+#ifdef FMRB_C6_API
+static mrb_value mrb_fmrb_app_s_c6_state(mrb_state *mrb, mrb_value klass)
+{
+    (void)mrb; (void)klass;
+    return mrb_fixnum_value(c6_link_state());
+}
+
+static mrb_value mrb_fmrb_app_s_c6_line(mrb_state *mrb, mrb_value klass)
+{
+    (void)mrb; (void)klass;
+    return mrb_fixnum_value(c6_link_line());
+}
+
+static mrb_value mrb_fmrb_app_s_c6_version(mrb_state *mrb, mrb_value klass)
+{
+    (void)klass;
+    char buf[36];
+    c6_link_version(buf, sizeof(buf));
+    return mrb_str_new_cstr(mrb, buf);
+}
+
+static mrb_value mrb_fmrb_app_s_c6_notice(mrb_state *mrb, mrb_value klass)
+{
+    (void)mrb; (void)klass;
+    return mrb_fixnum_value(c6_link_take_notice());
+}
+#endif
+
 static mrb_value mrb_fmrb_app_s_bt_devices(mrb_state *mrb, mrb_value klass)
 {
     (void)klass;
@@ -2553,6 +2600,12 @@ void mrb_picoruby_fmrb_app_init_impl(mrb_state *mrb)
     mrb_define_class_method(mrb, sys_module, "set_wifi_power_save", mrb_fmrb_app_s_set_wifi_power_save, MRB_ARGS_REQ(1));
     mrb_define_class_method(mrb, sys_module, "ble_auto_start?", mrb_fmrb_app_s_ble_auto_start_p, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, sys_module, "set_ble_auto_start", mrb_fmrb_app_s_set_ble_auto_start, MRB_ARGS_REQ(1));
+#ifdef FMRB_C6_API
+    mrb_define_class_method(mrb, sys_module, "c6_state", mrb_fmrb_app_s_c6_state, MRB_ARGS_NONE());
+    mrb_define_class_method(mrb, sys_module, "c6_version", mrb_fmrb_app_s_c6_version, MRB_ARGS_NONE());
+    mrb_define_class_method(mrb, sys_module, "c6_line", mrb_fmrb_app_s_c6_line, MRB_ARGS_NONE());
+    mrb_define_class_method(mrb, sys_module, "c6_notice", mrb_fmrb_app_s_c6_notice, MRB_ARGS_NONE());
+#endif
     mrb_define_class_method(mrb, sys_module, "bt_devices", mrb_fmrb_app_s_bt_devices, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, sys_module, "bt_power", mrb_fmrb_app_s_bt_power, MRB_ARGS_REQ(1));
     mrb_define_class_method(mrb, sys_module, "bt_connect", mrb_fmrb_app_s_bt_connect, MRB_ARGS_REQ(2));

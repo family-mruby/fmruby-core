@@ -985,6 +985,7 @@ module ConfigDialogMixin
       FmrbSystem.set_ble_auto_start(ble) if ble != FmrbSystem.ble_auto_start? && !reboot
       @cfg_volume_saved = FmrbApp.audio_volume
       @cfg_status = FmrbI18n.t(forgot ? :remote_revoked : :save_done)
+      @cfg_status += c6_config_note if ble
       @cfg_status_until = 4
       draw_foreground
       if reboot

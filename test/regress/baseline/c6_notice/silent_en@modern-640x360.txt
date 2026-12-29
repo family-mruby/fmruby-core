@@ -1,0 +1,77 @@
+# scene c6_notice/silent_en
+# profile modern-640x360
+# window 640x360 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 640 360 #FF
+present
+== run 2000 ms
+== a second later, and not again
+== run 2000 ms
+== Network
+fill_rect 0 0 640 360 #FF
+fill_rect 200 128 240 104 #FF
+fill_rect 200 128 240 14 #C5
+textm 204 131 "Network" #FF bg=#C5 x1
+fill_rect 208 147 64 12 #1C
+textm 213 149 "Connected" #00 bg=#1C x1
+textm 280 149 "C6: unknown" #00 bg=#FF x1
+textm 208 164 "AP:" #00 bg=#FF x1
+textm 262 164 "fmrb-net" #00 bg=#FF x1
+textm 208 178 "IP:" #00 bg=#FF x1
+textm 262 178 "192.0.2.10" #00 bg=#FF x1
+textm 208 192 "Host:" #00 bg=#FF x1
+textm 262 192 "fmruby-a1b2c3.local" #00 bg=#FF x1
+fill_rect 268 210 54 2 #FF
+fill_rect 268 224 54 2 #FF
+fill_round_rect 268 210 54 16 2 #60
+draw_round_rect 268 210 54 16 2 #60
+textm 274 214 "Refresh" #FF x1
+fill_rect 330 210 42 2 #FF
+fill_rect 330 224 42 2 #FF
+fill_round_rect 330 210 42 16 2 #60
+draw_round_rect 330 210 42 16 2 #60
+textm 336 214 "Close" #FF x1
+present
+fill_rect 268 210 54 16 #FF
+fill_rect 330 210 42 16 #FF
+present
+fill_rect 0 0 640 360 #FF
+present
+== About
+fill_rect 0 0 640 360 #FF
+fill_rect 210 87 220 186 #FF
+fill_rect 210 87 220 14 #C5
+text 216 90 "About Family mruby" #FF bg=#C5 defaultx1
+text 220 107 "Core" #6D bg=#FF defaultx1
+text 280 107 "9.9.9" #00 bg=#FF defaultx1
+text 220 117 "GfxAudio" #6D bg=#FF defaultx1
+text 280 117 "9.9.9" #00 bg=#FF defaultx1
+text 220 127 "Protocol" #6D bg=#FF defaultx1
+text 280 127 "1" #00 bg=#FF defaultx1
+text 220 137 "Platform" #6D bg=#FF defaultx1
+text 280 137 "esp32" #00 bg=#FF defaultx1
+text 220 147 "IDF Ver" #6D bg=#FF defaultx1
+text 280 147 "v5.5.4" #00 bg=#FF defaultx1
+text 220 157 "BT-MAC" #6D bg=#FF defaultx1
+text 280 157 "02:00:00:A1:B2:C4" #00 bg=#FF defaultx1
+text 220 167 "Chip" #6D bg=#FF defaultx1
+text 280 167 "ESP32-P4 v1.0 (2c)" #00 bg=#FF defaultx1
+text 220 177 "Flash" #6D bg=#FF defaultx1
+text 280 177 "16MB" #00 bg=#FF defaultx1
+text 220 187 "PSRAM" #6D bg=#FF defaultx1
+text 280 187 "8MB" #00 bg=#FF defaultx1
+text 220 197 "Reset" #6D bg=#FF defaultx1
+text 280 197 "POWERON" #00 bg=#FF defaultx1
+text 220 207 "Built" #6D bg=#FF defaultx1
+text 280 207 "Oct 25 2026 12:00:00" #00 bg=#FF defaultx1
+text 220 217 "C6 Ver" #6D bg=#FF defaultx1
+textm 280 217 "unknown" #00 bg=#FF x1
+text 220 227 "USB" #6D bg=#FF defaultx1
+text 280 237 "(none)" #00 bg=#FF defaultx1
+text 220 247 "Copyright (C) 2026 kishima" #00 bg=#FF defaultx1
+text 334 263 "(click to close)" #6D defaultx1
+present
+fill_rect 0 0 640 360 #FF
+present
+== a radio asked for: refused false, Config

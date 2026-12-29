@@ -206,6 +206,7 @@ class FmrbApp
   def self.linux_available? = false
   def self.set_text_cursor(*) = nil
   def self.wifi_info = Regress::Env.wifi
+  def self.usb_devices = []
 
   # The spawner's reader (fmrb_app_meta.c): the .app.toml beside path, its
   # top-level keys as Strings, an array's items joined by a space; nil
@@ -348,6 +349,12 @@ module FmrbSystem
   def self.set_wifi_power_save(_on) = false
   def self.ble_auto_start? = true
   def self.set_ble_auto_start(_on) = false
+  # The C6 beside a P4: none, or what a scene put in env.extra[:c6]
+  # ([state, version, line]); c6_notice once what is in [:c6_notice].
+  def self.c6_state = (Regress::Env.extra[:c6] || [-1])[0]
+  def self.c6_version = (Regress::Env.extra[:c6] || [-1, ""])[1]
+  def self.c6_line = (Regress::Env.extra[:c6] || [-1, "", 0])[2]
+  def self.c6_notice = Regress::Env.extra.delete(:c6_notice) || 0
   def self.bt_devices = ""
   def self.notices_gen = -1
   def self.notices = ""

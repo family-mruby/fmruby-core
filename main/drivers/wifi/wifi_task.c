@@ -6,8 +6,8 @@
 // locally on the P4, so sockets and the HTTP server behave as on native
 // WiFi. Ordering constraint: esp_hosted 1.4.0 corrupts the heap if an RPC
 // is issued before the SDIO transport is up (doc/reference/ble_c6_web_console.md).
-// ble_task_init normally brings the transport up first; when BLE is
-// disabled, the wait below polls the transport without issuing any RPC.
+// c6_link.c brings the link up and says whether the C6 speaks this
+// firmware's esp-hosted line; without that nothing here starts.
 //
 // Retro (Narya v3, ESP32-S3): native radio, same esp_wifi API without the
 // transport dance. WiFi and BLE are mutually exclusive here -- coexistence
@@ -58,6 +58,7 @@
 #include "fmrb_kernel.h"   /* wifi_power_save */
 #ifdef CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED
 #include "esp_hosted.h"
+#include "c6_link.h"
 #else
 #include "nvs_flash.h"
 #include "ble_task.h"   /* ble_service_is_started: radio exclusivity */
@@ -71,11 +72,12 @@
 #include <stdio.h>
 #include <string.h>
 
+// What the station's work says about the C6 (c6_judge.h); nothing on a board
+// with a radio of its own.
 #ifdef CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED
-// esp_hosted transport state probes, in 1.4.0 and 2.x alike (host/drivers/
-// transport/transport_drv.h; declared here to avoid the deep include path)
-extern uint8_t is_transport_rx_ready(void);
-extern uint8_t is_transport_tx_ready(void);
+#define C6_SAW(what) c6_link_##what()
+#else
+#define C6_SAW(what) ((void)0)
 #endif
 
 static const char *TAG = "wifi";
@@ -241,15 +243,18 @@ static void wifi_event_handler(void *arg, esp_event_base_t base,
     if (base == WIFI_EVENT) {
         switch (event_id) {
         case WIFI_EVENT_STA_START:
+            C6_SAW(wifi_started);
             mgr_notify(N_START);
             break;
         case WIFI_EVENT_STA_CONNECTED:
+            C6_SAW(wifi_alive);
             s_associated = true;
             FMRB_LOGI(TAG, "Associated with AP");
             break;
         case WIFI_EVENT_STA_DISCONNECTED: {
             wifi_event_sta_disconnected_t *ev = (wifi_event_sta_disconnected_t *)data;
             bool was_connected = s_connected;
+            C6_SAW(wifi_alive);
             s_connected = false;
             s_associated = false;
             xEventGroupClearBits(s_wifi_events, WIFI_EV_GOT_IP);
@@ -262,6 +267,7 @@ static void wifi_event_handler(void *arg, esp_event_base_t base,
             break;
         }
         case WIFI_EVENT_SCAN_DONE:
+            C6_SAW(wifi_alive);
             mgr_notify(N_SCAN_DONE);
             break;
         default:
@@ -521,6 +527,7 @@ static bool start_scan(bool for_auto)
     esp_err_t err = esp_wifi_scan_start(NULL, false);
     if (err != ESP_OK) {
         FMRB_LOGW(TAG, "scan not started: %d", (int)err);
+        C6_SAW(scan_failed);
         s_scanning = false;
         return false;
     }
@@ -553,6 +560,7 @@ static void connect_to(const char *ssid, const char *password, bool hidden, bool
     FMRB_LOGI(TAG, "joining %s (%s)%s", ssid, user ? "chosen on the page" : "saved",
               err == ESP_OK ? "" : " -- refused by the driver");
     if (err != ESP_OK) {
+        C6_SAW(connect_failed);
         s_last_reason = -1;
         s_pending |= N_DISC;   /* handled as a failed attempt */
     }
@@ -957,11 +965,12 @@ static void wifi_mgr_task(void *arg)
         if (s_phase == PH_CONNECTING && t >= s_deadline_ms) {
             s_pending &= ~N_DISC;
             esp_wifi_disconnect();
-            wait_for(N_DISC, WIFI_LEAVE_WAIT_MS);
+            if (!wait_for(N_DISC, WIFI_LEAVE_WAIT_MS)) C6_SAW(connect_failed);
             s_pending &= ~(N_DISC | N_GOT_IP);
             attempt_failed(-2);
         } else if (s_phase == PH_SCANNING && t >= s_deadline_ms) {
             FMRB_LOGW(TAG, "scan did not finish");
+            C6_SAW(scan_failed);
             esp_wifi_scan_stop();
             on_scan_done(false);
         } else if (s_phase == PH_WAITING && t >= s_deadline_ms) {
@@ -1017,34 +1026,19 @@ fmrb_err_t wifi_task_init(void)
 
 #ifdef CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED
     // --- Make sure the esp_hosted transport is up before any WiFi RPC
-    // (esp_hosted 1.4.0 corrupts the heap otherwise). BLE init normally
-    // brings the SDIO link up first; poll the transport state without
-    // issuing RPCs (esp_hosted_setup() is compiled out in 1.4.0). ---
+    // (esp_hosted 1.4.0 corrupts the heap otherwise) and that the C6 speaks
+    // this firmware's line. A no-op when BLE already brought the link up. ---
     esp_err_t err = esp_hosted_init();
     if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
         FMRB_LOGE(TAG, "esp_hosted_init failed: %d", err);
         s_off_reason = OFF_FAILED;
         return FMRB_ERR_FAILED;
     }
-#if defined(ESP_HOSTED_VERSION_MAJOR_1) && ESP_HOSTED_VERSION_MAJOR_1 >= 2
-    // esp_hosted 2.x (the CoreP4X's line, main/idf_component.yml) brings the
-    // link up when asked, safely, and returns once the C6 answers or its
-    // retries run out; the poll below then only confirms. A no-op when BLE
-    // already brought it up.
-    esp_hosted_connect_to_slave();
-#endif
-    bool transport_up = false;
-    for (int i = 0; i < 300; i++) {  // up to 15 s
-        if (is_transport_rx_ready() && is_transport_tx_ready()) {
-            transport_up = true;
-            break;
-        }
-        vTaskDelay(pdMS_TO_TICKS(50));
-    }
-    if (!transport_up) {
-        FMRB_LOGE(TAG, "esp_hosted transport not up, aborting WiFi init");
+    fmrb_err_t link = c6_link_up();
+    if (link != FMRB_OK) {
+        FMRB_LOGE(TAG, "C6 not usable, WiFi not started");
         s_off_reason = OFF_FAILED;
-        return FMRB_ERR_FAILED;
+        return link;
     }
 #else
     // --- Native radio (S3): esp_wifi keeps calibration data in NVS. Same
@@ -1109,6 +1103,7 @@ fmrb_err_t wifi_task_init(void)
     err = esp_wifi_init(&init_cfg);
     if (err != ESP_OK) {
         FMRB_LOGE(TAG, "esp_wifi_init failed: %d", err);
+        C6_SAW(wifi_refused);
         s_off_reason = OFF_FAILED;
         return FMRB_ERR_FAILED;
     }
@@ -1126,9 +1121,11 @@ fmrb_err_t wifi_task_init(void)
     err = esp_wifi_start();
     if (err != ESP_OK) {
         FMRB_LOGE(TAG, "esp_wifi_start failed: %d", err);
+        C6_SAW(wifi_refused);
         s_off_reason = OFF_FAILED;
         return FMRB_ERR_FAILED;
     }
+    C6_SAW(wifi_starting);
     FMRB_LOGI(TAG, "STA starting");
 
     mdns_start();

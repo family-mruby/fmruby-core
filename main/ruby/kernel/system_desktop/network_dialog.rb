@@ -134,6 +134,11 @@ module NetworkDialogMixin
       @gfx.fill_rect(x + 8, body_y - 1, sw, 12, status_bg)
       # Black on the green pill: white vanished into the light green.
       @gfx.draw_text(x + 13, body_y + 1, status, FmrbGfx::BLACK, status_bg, mixed: true)
+      c6 = c6_label
+      if c6 != ""
+        c6 = FmrbI18n.truncate_to(c6, NET_W - sw - 24)
+        @gfx.draw_text(x + 16 + sw, body_y + 1, c6, NET_TEXT, NET_BG, mixed: true)
+      end
 
       ssid = @net_info[:ssid]
       ssid = "-" if ssid.nil? || ssid.empty?
@@ -205,6 +210,7 @@ module NetworkDialogMixin
     when :net_close then close_network_dialog
     when :net_wifi
       close_network_dialog
+      return nil if c6_refuses?
       # FmrbSystem.linux_settings exists on the PC only (a device must not have
       # it: the checkpoint tests name it as missing there).
       if FmrbConst::PLATFORM == "esp32"

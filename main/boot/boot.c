@@ -318,11 +318,11 @@ static bool init_hardware(void)
 // One-shot helper for Modern. On Tab5 the C6 coprocessor power rail is
 // switched by the display task (tab5_power_on via PI4IO #2), so the display
 // has to come up first; NARYA v4 has no such coupling. BLE goes first
-// (its nimble_port_init brings the SDIO transport up, the proven path),
+// (its bring-up connects to the C6 over SDIO and checks its version:
+// drivers/wifi/c6_link.c),
 // WiFi strictly after: esp_hosted 1.4.0 corrupts the heap when an RPC is
 // issued before the transport is up (see doc/reference/ble_c6_web_console.md).
-// With ble_auto_start off nothing brings the transport up here, so
-// wifi_task_init() polls the transport state itself (see wifi_task.c).
+// A C6 whose version does not fit leaves both off.
 static void modern_radio_init_task(void *arg)
 {
     (void)arg;
@@ -361,9 +361,7 @@ static void modern_radio_init_task(void *arg)
             FMRB_LOGW(TAG, "Failed to init BLE via C6, continuing without it");
         }
     } else if (cfg->wifi_auto_start) {
-        // BLE off, WiFi on: the SDIO link to the C6 still has to come up, and
-        // on esp_hosted 1.4.0 only NimBLE's transport init does that (measured
-        // -- WiFi aborts with "transport not up" otherwise). Bring the link up
+        // BLE off, WiFi on: the SDIO link to the C6 still has to come up. Do it
         // and stop before any service, so nothing is connectable over BLE.
         FMRB_LOGI(TAG, "BLE auto-start disabled (ble_auto_start=false)");
         if (ble_link_only_init() != FMRB_OK) {

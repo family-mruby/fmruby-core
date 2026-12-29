@@ -30,15 +30,13 @@
 // Modern (Tab5): the BLE controller lives on the ESP32-C6 coprocessor,
 // reached over SDIO via esp_hosted (host-only NimBLE + vHCI transport).
 #include "esp_hosted.h"
+#include "c6_link.h"
 
 // The esp-hosted line follows the board's C6 firmware (main/idf_component.yml):
 // 1.4.0 on the Tab5 and the P4-Nano, 2.x on the CoreP4X. Only 2.x has the
 // version header that defines ESP_HOSTED_VERSION_MAJOR_1.
 #if defined(ESP_HOSTED_VERSION_MAJOR_1) && ESP_HOSTED_VERSION_MAJOR_1 >= 2
 #define FMRB_ESP_HOSTED_2 1
-// esp_hosted 2.x declares this in its transport driver (transport_drv.h),
-// which is not on the include path.
-extern uint8_t is_transport_tx_ready(void);
 #else
 #define FMRB_ESP_HOSTED_2 0
 // esp_hosted 1.4.0 implements ble_transport_ll_init() but not the deinit
@@ -1859,38 +1857,7 @@ static void ble_host_task(void *param)
 // Public API
 // ============================================================
 
-#if defined(CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE)
-// Log the C6 firmware version to judge stock-firmware compatibility. Only
-// once the transport is up: an RPC before that corrupts the heap on 1.4.0.
-static void log_c6_fw_version(void)
-{
-    esp_hosted_coprocessor_fwver_t cop_ver = {0};
-    if (esp_hosted_get_coprocessor_fwversion(&cop_ver) == ESP_OK) {
-        FMRB_LOGI(TAG, "C6 coprocessor fw: %u.%u.%u",
-                  (unsigned)cop_ver.major1, (unsigned)cop_ver.minor1,
-                  (unsigned)cop_ver.patch1);
-    } else {
-        FMRB_LOGW(TAG, "C6 fw version query failed (continuing)");
-    }
-}
-#endif
-
 #if defined(CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE) && FMRB_ESP_HOSTED_2
-// esp_hosted 2.x: bring the SDIO link to the C6 up without NimBLE. It blocks
-// (about 20 s at most, retrying) until the C6 answers or the retries run out.
-static fmrb_err_t esp_hosted_c6_link_up(void)
-{
-    FMRB_LOGI(TAG, "Connecting to C6 via esp_hosted %d.%d (SDIO)...",
-              ESP_HOSTED_VERSION_MAJOR_1, ESP_HOSTED_VERSION_MINOR_1);
-    esp_hosted_connect_to_slave();
-    if (!is_transport_tx_ready()) {
-        FMRB_LOGE(TAG, "C6 did not answer over SDIO");
-        return FMRB_ERR_FAILED;
-    }
-    log_c6_fw_version();
-    return FMRB_OK;
-}
-
 // The C6's BT controller on or off. Both are RPCs, and esp_hosted hands
 // answers out by order of arrival, not by request (rpc_core.c get_response),
 // so while the station runs they go through its manager task, the one task
@@ -1909,11 +1876,13 @@ static void c6_bt_off(void *arg)
 static void c6_bt_on(void *arg)
 {
     fmrb_err_t *ret = (fmrb_err_t *)arg;
-    *ret = FMRB_ERR_FAILED;
     // Connect first, on purpose. ble_transport_ll_init() inside
     // nimble_port_init() would also connect, but it aborts when the C6 does
-    // not answer, and the C6 is an add-on this board may be without.
-    if (!is_transport_tx_ready() && esp_hosted_c6_link_up() != FMRB_OK) return;
+    // not answer, and the C6 is an add-on this board may be without. A C6 of
+    // another line is refused here too.
+    *ret = c6_link_up();
+    if (*ret != FMRB_OK) return;
+    *ret = FMRB_ERR_FAILED;
     // A 2.x C6 keeps its BT controller off until the host asks for it; with
     // the controller off, every HCI command NimBLE sends times out.
     esp_err_t err = esp_hosted_bt_controller_init();
@@ -1982,13 +1951,16 @@ static fmrb_err_t ble_port_bringup(void)
     }
 #elif defined(CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE)
     // esp_hosted self-initializes from a constructor at startup. The SDIO
-    // link to the C6 (slave reset via GPIO15 + handshake) is brought up
-    // lazily by ble_transport_ll_init() inside nimble_port_init() below,
-    // which blocks until the slave connects. Do NOT issue any esp_hosted
-    // RPC before that point: the 1.4.0 pre-transport failure path
-    // (uninitialized semaphore / double free in rpc_core) corrupts the
-    // heap and crash-loops the system.
-    FMRB_LOGI(TAG, "Connecting to C6 controller via esp_hosted (SDIO)...");
+    // link to the C6 (slave reset + handshake) is brought up here, before
+    // nimble_port_init() would do it: the version is asked for first, and a
+    // C6 of another line gets no HCI. Do NOT issue any esp_hosted RPC before
+    // the link is up: the 1.4.0 pre-transport failure path (uninitialized
+    // semaphore / double free in rpc_core) corrupts the heap and crash-loops
+    // the system.
+    fmrb_err_t link = c6_link_up();
+    if (link != FMRB_OK) {
+        return link;
+    }
 #endif
 
     int rc = nimble_port_init();
@@ -2002,12 +1974,6 @@ static fmrb_err_t ble_port_bringup(void)
     // M-1 breakdown: nimble_port_init covers the BT controller + NimBLE host
     // bring-up, the dominant share of BLE's internal-RAM cost.
     fmrb_mem_log_boot_snapshot("ble_nimble_port");
-
-#if defined(CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE) && !FMRB_ESP_HOSTED_2
-    // Transport is up now (nimble_port_init blocked on the slave
-    // handshake), so RPC calls are safe.
-    log_c6_fw_version();
-#endif
 
     return FMRB_OK;
 }
@@ -2026,7 +1992,7 @@ fmrb_err_t ble_link_only_init(void)
 #if defined(CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE) && FMRB_ESP_HOSTED_2
     // esp_hosted 2.x connects on its own: no NimBLE (and no BT controller
     // on the C6) for a link WiFi alone uses.
-    fmrb_err_t ret = esp_hosted_c6_link_up();
+    fmrb_err_t ret = c6_link_up();
 #else
     fmrb_err_t ret = ble_port_bringup();
 #endif
@@ -2200,6 +2166,10 @@ static void ble_switch_task_func(void *arg)
 
 static fmrb_err_t ble_switch_request(bool on)
 {
+    if (on && c6_link_blocked()) {
+        FMRB_LOGW(TAG, "BLE not started: the C6's firmware does not fit this one");
+        return FMRB_ERR_NOT_SUPPORTED;
+    }
     g_ble_want = on;
     if (__atomic_test_and_set(&g_ble_start_pending, __ATOMIC_SEQ_CST)) {
         return FMRB_OK;   // the running switch task takes it

@@ -58,6 +58,9 @@ APPS = {
     ],
     # Mixin directory (globbed + sorted, like compile_ruby_to_bytecode.cmake).
     mixin_dir: File.join(KERNEL_DIR, "system_desktop"),
+    # An S3 board has no C6 to speak of: the stand-in that says nothing, as
+    # the mruby build does (main/CMakeLists.txt).
+    retro_instead: { "c6_notice.rb" => File.join(KERNEL_DIR, "system_desktop_retro/c6_notice.rb") },
     main: File.join(KERNEL_DIR, "system_desktop.app.rb"),
   },
   # The editor. Its debugger UI (default_app/editor/debug_pane.rb) is replaced by
@@ -88,6 +91,10 @@ spec = APPS[app] or abort "unknown app: #{app} (known: #{APPS.keys.join(', ')})"
 mixins = spec[:mixin_dir] ? Dir.glob(File.join(spec[:mixin_dir], "*.rb")).sort : []
 if spec[:mixin_exclude]
   mixins = mixins.reject { |m| spec[:mixin_exclude].include?(File.basename(m)) }
+end
+# Keep in step with MODERN_HW_TARGETS in the Rakefile.
+if spec[:retro_instead] && !%w[TAB5 NARYAv4 COREP4X].include?(ENV["FMRB_HW_TARGET"].to_s)
+  mixins = mixins.map { |m| spec[:retro_instead][File.basename(m)] || m }
 end
 
 parts = [

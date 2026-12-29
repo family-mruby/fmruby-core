@@ -10,7 +10,8 @@
 #   - mixins (LauncherMixin, FileManagerMixin, the dialogs ...), included
 #     below. The keys desktop (system_desktop_keys.app.rb) shares some.
 #   - parts of this class itself (boot_screen.rb, wallpaper.rb, menu_bar.rb,
-#     dropdown_menu.rb, start_indicator.rb, panels.rb, kernel_messages.rb),
+#     dropdown_menu.rb, start_indicator.rb, panels.rb, kernel_messages.rb,
+#     c6_notice.rb),
 #     which reopen it. Under Spinel a module costs a file-scope slot for every
 #     instance variable its methods touch, plus its own scan and inspect code;
 #     a reopened class costs nothing. Their methods see this class's
@@ -636,6 +637,7 @@ class SystemDesktopApp < FmrbApp
       # one thing that must still run (it holds the deadline), and everything
       # below repaints the desktop, which is the whole point of not doing.
       return 500 if @direct_boot
+      tick_c6_notice
       taskbar_changed = update_taskbar_apps
       tick_config_dialog if @cfg_open
       tick_network_dialog if @net_open

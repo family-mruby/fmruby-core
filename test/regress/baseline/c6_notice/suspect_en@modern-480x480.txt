@@ -1,0 +1,90 @@
+# scene c6_notice/suspect_en
+# profile modern-480x480
+# window 480x480 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 480 480 #FF
+present
+== run 2000 ms
+fill_rect 0 0 480 480 #FF
+fill_rect 5 208 470 64 #24
+draw_rect 5 208 470 64 #E0
+draw_rect 6 209 468 62 #E0
+fill_rect 7 210 466 13 #E0
+textm 9 212 "Error: Wireless" #FF bg=#E0 x1
+textm 13 226 "WiFi does not connect. The version of the wireless part (C6) cannot be" #FC bg=#24 x1
+textm 13 236 "read; it may be old." #FC bg=#24 x1
+textm 13 246 "Please try restarting." #FF bg=#24 x1
+textm 317 260 "(click or Enter to close)" #FF bg=#24 x1
+present
+fill_rect 0 0 480 480 #FF
+present
+== a second later, and not again
+== run 2000 ms
+== Network
+fill_rect 0 0 480 480 #FF
+fill_rect 120 188 240 104 #FF
+fill_rect 120 188 240 14 #C5
+textm 124 191 "Network" #FF bg=#C5 x1
+fill_rect 128 207 64 12 #1C
+textm 133 209 "Connected" #00 bg=#1C x1
+textm 200 209 "C6: unknown" #00 bg=#FF x1
+textm 128 224 "AP:" #00 bg=#FF x1
+textm 182 224 "fmrb-net" #00 bg=#FF x1
+textm 128 238 "IP:" #00 bg=#FF x1
+textm 182 238 "192.0.2.10" #00 bg=#FF x1
+textm 128 252 "Host:" #00 bg=#FF x1
+textm 182 252 "fmruby-a1b2c3.local" #00 bg=#FF x1
+fill_rect 188 270 54 2 #FF
+fill_rect 188 284 54 2 #FF
+fill_round_rect 188 270 54 16 2 #60
+draw_round_rect 188 270 54 16 2 #60
+textm 194 274 "Refresh" #FF x1
+fill_rect 250 270 42 2 #FF
+fill_rect 250 284 42 2 #FF
+fill_round_rect 250 270 42 16 2 #60
+draw_round_rect 250 270 42 16 2 #60
+textm 256 274 "Close" #FF x1
+present
+fill_rect 188 270 54 16 #FF
+fill_rect 250 270 42 16 #FF
+present
+fill_rect 0 0 480 480 #FF
+present
+== About
+fill_rect 0 0 480 480 #FF
+fill_rect 130 147 220 186 #FF
+fill_rect 130 147 220 14 #C5
+text 136 150 "About Family mruby" #FF bg=#C5 defaultx1
+text 140 167 "Core" #6D bg=#FF defaultx1
+text 200 167 "9.9.9" #00 bg=#FF defaultx1
+text 140 177 "GfxAudio" #6D bg=#FF defaultx1
+text 200 177 "9.9.9" #00 bg=#FF defaultx1
+text 140 187 "Protocol" #6D bg=#FF defaultx1
+text 200 187 "1" #00 bg=#FF defaultx1
+text 140 197 "Platform" #6D bg=#FF defaultx1
+text 200 197 "esp32" #00 bg=#FF defaultx1
+text 140 207 "IDF Ver" #6D bg=#FF defaultx1
+text 200 207 "v5.5.4" #00 bg=#FF defaultx1
+text 140 217 "BT-MAC" #6D bg=#FF defaultx1
+text 200 217 "02:00:00:A1:B2:C4" #00 bg=#FF defaultx1
+text 140 227 "Chip" #6D bg=#FF defaultx1
+text 200 227 "ESP32-P4 v1.0 (2c)" #00 bg=#FF defaultx1
+text 140 237 "Flash" #6D bg=#FF defaultx1
+text 200 237 "16MB" #00 bg=#FF defaultx1
+text 140 247 "PSRAM" #6D bg=#FF defaultx1
+text 200 247 "8MB" #00 bg=#FF defaultx1
+text 140 257 "Reset" #6D bg=#FF defaultx1
+text 200 257 "POWERON" #00 bg=#FF defaultx1
+text 140 267 "Built" #6D bg=#FF defaultx1
+text 200 267 "Oct 25 2026 12:00:00" #00 bg=#FF defaultx1
+text 140 277 "C6 Ver" #6D bg=#FF defaultx1
+textm 200 277 "unknown" #00 bg=#FF x1
+text 140 287 "USB" #6D bg=#FF defaultx1
+text 200 297 "(none)" #00 bg=#FF defaultx1
+text 140 307 "Copyright (C) 2026 kishima" #00 bg=#FF defaultx1
+text 254 323 "(click to close)" #6D defaultx1
+present
+fill_rect 0 0 480 480 #FF
+present
+== a radio asked for: refused false, Config

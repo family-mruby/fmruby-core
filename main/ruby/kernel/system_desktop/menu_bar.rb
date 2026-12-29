@@ -324,6 +324,7 @@ class SystemDesktopApp < FmrbApp
   # open. BLE is started first when it is off (ble_start does nothing on the
   # boards that only start it at boot, and the window then does not open).
   def toggle_ble_setup
+    return if c6_refuses?
     if FmrbSystem.ble_settings_left > 0
       FmrbSystem.ble_settings_window(0)
       Log.info("Desktop: BLE settings window closed")

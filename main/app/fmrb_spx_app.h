@@ -252,6 +252,12 @@ int fmrb_spx_app_wifi_power_save(void);          /**< 1 on, 0 off (system_conf) 
 int fmrb_spx_app_set_wifi_power_save(int on);    /**< 1 queued, 0 no station */
 int fmrb_spx_app_ble_auto_start(void);           /**< 1 on, 0 off (system_conf) */
 int fmrb_spx_app_set_ble_auto_start(int on);     /**< 1 under way, 0 at the next boot */
+/* The ESP32-C6 beside a P4 (drivers/wifi/c6_link.h); without one -1, "", 0, 0.
+ * Not on the S3. */
+int fmrb_spx_app_c6_state(void);
+const char *fmrb_spx_app_c6_version(void);
+int fmrb_spx_app_c6_line(void);
+int fmrb_spx_app_c6_notice(void);
 int fmrb_spx_app_bt_power(int on);               /**< 1 done */
 int fmrb_spx_app_bt_connect(const char *addr, int len, int on); /**< 1 done */
 

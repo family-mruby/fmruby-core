@@ -118,6 +118,10 @@ module FmrbSpxApp
   ffi_func :fmrb_spx_app_set_wifi_power_save, [:int], :int
   ffi_func :fmrb_spx_app_ble_auto_start, [], :int
   ffi_func :fmrb_spx_app_set_ble_auto_start, [:int], :int
+  ffi_func :fmrb_spx_app_c6_state, [], :int
+  ffi_func :fmrb_spx_app_c6_version, [], :binstr
+  ffi_func :fmrb_spx_app_c6_line, [], :int
+  ffi_func :fmrb_spx_app_c6_notice, [], :int
   ffi_func :fmrb_spx_app_bt_power, [:int], :int
   ffi_func :fmrb_spx_app_bt_connect, [:str, :int, :int], :int
 

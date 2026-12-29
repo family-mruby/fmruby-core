@@ -1,0 +1,74 @@
+# scene c6_notice/none_ja
+# profile modern-640x360
+# window 640x360 fullscreen lang ja
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 640 360 #FF
+present
+== run 2000 ms
+== a second later, and not again
+== run 2000 ms
+== Network
+fill_rect 0 0 640 360 #FF
+fill_rect 200 128 240 104 #FF
+fill_rect 200 128 240 14 #C5
+textm 204 131 "ネットワーク" #FF bg=#C5 x1
+fill_rect 208 147 42 12 #1C
+textm 213 149 "接続済み" #00 bg=#1C x1
+textm 208 164 "AP:" #00 bg=#FF x1
+textm 262 164 "fmrb-net" #00 bg=#FF x1
+textm 208 178 "IP:" #00 bg=#FF x1
+textm 262 178 "192.0.2.10" #00 bg=#FF x1
+textm 208 192 "ホスト:" #00 bg=#FF x1
+textm 262 192 "fmruby-a1b2c3.local" #00 bg=#FF x1
+fill_rect 284 210 28 2 #FF
+fill_rect 284 224 28 2 #FF
+fill_round_rect 284 210 28 16 2 #60
+draw_round_rect 284 210 28 16 2 #60
+textm 290 214 "更新" #FF x1
+fill_rect 320 210 36 2 #FF
+fill_rect 320 224 36 2 #FF
+fill_round_rect 320 210 36 16 2 #60
+draw_round_rect 320 210 36 16 2 #60
+textm 326 214 "閉じる" #FF x1
+present
+fill_rect 284 210 28 16 #FF
+fill_rect 320 210 36 16 #FF
+present
+fill_rect 0 0 640 360 #FF
+present
+== About
+fill_rect 0 0 640 360 #FF
+fill_rect 210 92 220 176 #FF
+fill_rect 210 92 220 14 #C5
+text 216 95 "About Family mruby" #FF bg=#C5 defaultx1
+text 220 112 "Core" #6D bg=#FF defaultx1
+text 280 112 "9.9.9" #00 bg=#FF defaultx1
+text 220 122 "GfxAudio" #6D bg=#FF defaultx1
+text 280 122 "9.9.9" #00 bg=#FF defaultx1
+text 220 132 "Protocol" #6D bg=#FF defaultx1
+text 280 132 "1" #00 bg=#FF defaultx1
+text 220 142 "Platform" #6D bg=#FF defaultx1
+text 280 142 "esp32" #00 bg=#FF defaultx1
+text 220 152 "IDF Ver" #6D bg=#FF defaultx1
+text 280 152 "v5.5.4" #00 bg=#FF defaultx1
+text 220 162 "BT-MAC" #6D bg=#FF defaultx1
+text 280 162 "02:00:00:A1:B2:C4" #00 bg=#FF defaultx1
+text 220 172 "Chip" #6D bg=#FF defaultx1
+text 280 172 "ESP32-P4 v1.0 (2c)" #00 bg=#FF defaultx1
+text 220 182 "Flash" #6D bg=#FF defaultx1
+text 280 182 "16MB" #00 bg=#FF defaultx1
+text 220 192 "PSRAM" #6D bg=#FF defaultx1
+text 280 192 "8MB" #00 bg=#FF defaultx1
+text 220 202 "Reset" #6D bg=#FF defaultx1
+text 280 202 "POWERON" #00 bg=#FF defaultx1
+text 220 212 "Built" #6D bg=#FF defaultx1
+text 280 212 "Oct 25 2026 12:00:00" #00 bg=#FF defaultx1
+text 220 222 "USB" #6D bg=#FF defaultx1
+text 280 232 "(none)" #00 bg=#FF defaultx1
+text 220 242 "Copyright (C) 2026 kishima" #00 bg=#FF defaultx1
+text 334 258 "(click to close)" #6D defaultx1
+present
+fill_rect 0 0 640 360 #FF
+present
+== a radio asked for: refused false, Config

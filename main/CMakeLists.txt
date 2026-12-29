@@ -136,11 +136,16 @@ endif()
 # (S3 and the Retro sim) takes the stand-in that draws nothing, so its VM
 # pool does not carry the mark's code. generate_ruby_bytecode_commands reads
 # FMRB_MIXIN_EXCLUDE_<app> / FMRB_MIXIN_EXTRA_<app> for an app's subdirectory.
+# The same for what the desktop says about the C6's version (doc/wifi_latency),
+# which only a P4 board has; the Spinel desktop gets that stand-in from
+# tools/spinel/gen_app_combined.rb.
 if(NOT FMRB_BUILD_IS_MODERN)
     set(FMRB_MIXIN_EXCLUDE_system_desktop
-        ${CMAKE_CURRENT_LIST_DIR}/ruby/kernel/system_desktop/rshell_mark.rb)
+        ${CMAKE_CURRENT_LIST_DIR}/ruby/kernel/system_desktop/rshell_mark.rb
+        ${CMAKE_CURRENT_LIST_DIR}/ruby/kernel/system_desktop/c6_notice.rb)
     set(FMRB_MIXIN_EXTRA_system_desktop
-        ${CMAKE_CURRENT_LIST_DIR}/ruby/kernel/system_desktop_retro/rshell_mark.rb)
+        ${CMAKE_CURRENT_LIST_DIR}/ruby/kernel/system_desktop_retro/rshell_mark.rb
+        ${CMAKE_CURRENT_LIST_DIR}/ruby/kernel/system_desktop_retro/c6_notice.rb)
 endif()
 
 # The editor (default/editor, default/editor_fs) is not in an ESP32 firmware
@@ -402,6 +407,8 @@ if(NOT IDF_TARGET STREQUAL "linux")
             "kernel/host/host_file_local.c"
             "drivers/wifi/wifi_task.c"
             "drivers/wifi/wifi_conf.c"
+            "drivers/wifi/c6_link.c"
+            "drivers/wifi/c6_judge.c"
             "drivers/wifi/net_guard.c"
             "drivers/remote_desktop/rd_task.c"
             "drivers/remote_desktop/rd_http.c"
@@ -752,6 +759,14 @@ if("drivers/wifi/net_guard.c" IN_LIST COMPONENT_SRCS)
     target_link_options(${COMPONENT_LIB} INTERFACE
         "-Wl,--wrap=lwip_socket"
         "-Wl,--wrap=lwip_getaddrinfo")
+endif()
+
+# A C6 that is missing does not restart the board on esp-hosted 1.4.0
+# (drivers/wifi/c6_link.c; the line is set by the top-level CMakeLists.txt).
+if(IDF_TARGET STREQUAL "esp32p4" AND "$ENV{FMRB_ESP_HOSTED_LINE}" STREQUAL "1")
+    target_link_options(${COMPONENT_LIB} INTERFACE
+        "-Wl,--wrap=hosted_sdio_card_init"
+        "-Wl,--wrap=sdmmc_host_deinit")
 endif()
 
 # The P4's USB host port stays at full speed (drivers/usb/usb_task.c says why).
