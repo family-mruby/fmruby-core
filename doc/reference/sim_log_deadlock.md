@@ -33,7 +33,7 @@ IDF の Linux ポートでは、ログのロック (components/log/src/linux/log
 3. 以後の tick でスケジューラは毎回「最高優先度の READY」= host_task を
    選び直す。保持者には永遠に CPU が回らず、全体が止まる
 
-発火には「保持中に preempt される」窓を踏む必要があり、窓はロック取得
+発火には「保持中に preempt される」区間に当たる必要があり、その区間はロック取得
 1 回につき数命令ぶんしかない。**ESP_LOGD はレベル判定だけでもこのロックを
 取る** (esp_log_is_tag_loggable → log_level_get) ため、発火確率はログ
 呼び出し回数に比例する。robo_explorer 速度 3 では送信ごとの LOGD +
@@ -124,7 +124,7 @@ Thread 8  host_task 同じ FILE ロック待ち (futex)
 なく IDF の API を使ったのは、**必要なのはログ経路だけ**で、機械中の全
 `printf` を critical section に入れるのは約束が大きすぎるため。バッファに
 半端な行を残さないよう `fflush` も同じ区間の中で行う (次に書く者が他人の
-書きかけをロックを持ったまま完成させる窓を塞ぐ)。
+書きかけをロックを持ったまま完成させる隙間をなくす)。
 
 代償: 書き込みの間はシグナルが止まるので、**stdout の読み手が遅いとその分
 tick が遅れる**。sim の stdout は docker が読み続けるパイプなので、固まるより

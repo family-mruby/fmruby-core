@@ -29,7 +29,7 @@ Family mruby は、アプリの本体を最初から mruby の Task として走
 Task と Fiber は同じ `mrb_context` を使うが互換ではなく、同じアプリで混ぜないこと、としていた。
 
 実際に、mruby-checkpoint の原理検証 (`tmp/mruby-checkpoint`、mruby `f56d44ecc`) で次を
-確かめた。どれも checkpoint を使わなくても起きた。
+確認した。どれも checkpoint を使わなくても起きた。
 
 | 起きたこと | 結果 |
 |---|---|
@@ -48,7 +48,7 @@ Task と Fiber は同じ `mrb_context` を使うが互換ではなく、同じ�
 | 再現 | ホスト (y4a、-O2 と ASan) | sim (y5、Retro) | Retro の実機 (y5、NARYAv3) |
 |---|---|---|---|
 | 1. `Fiber.current` と `Enumerator#next`、終わりに VM を閉じる | 値が正しい。ASan で不正な free なし | 値が正しい。閉じるのも正常 | 同じ (閉じるのに 35 ms) |
-| 2. Fiber が動いている間にタイムスライスが尽きる | Fiber の中で 41 回切り替わり、どちらも最後まで進む | 相手の Task が Fiber の間に 625,256 回進んだ | 3,941 回 (rec の版で 3,961 回) |
+| 2. Fiber が動いている間にタイムスライスが尽きる | Fiber の中で 41 回切り替わり、どちらも最後まで進む | 相手の Task が Fiber の間に 625,256 回進んだ | 3,941 回 (rec のビルドで 3,961 回) |
 | 3. Task の中で `Fiber#transfer` | 戻った後の残りが走る | 残りが走る | 同じ |
 | (追加) 2 つの Task がそれぞれ Enumerator を `next` で進め、間に `Task.pass` と `GC.start` | 値が正しい、ASan 報告なし | | |
 

@@ -25,11 +25,11 @@
    - 強調 `**` は 1 行の中で閉じる。例は 39 桁以内。実在の値 (端末の名前・アドレス) を例に書かない。
    - 実装にあってもアプリが呼ばない内側のものは sig に書かず、`tools/sig_coverage/ignore.yml` に理由つきで載せる。
      gem の側で `@api private` の印があるものは、道具が自分で除く。
-3. **確かめる** (どれも docker 不要):
+3. **確認する** (どれも docker 不要):
    - `rake sig:coverage` (約 1 秒): 抜けと書き方の欠け。「3. doc gaps」は全部 0 が今の状態で、0 のままにする。
    - `rake ti:test`: 型エンジンの試験 (補完の候補やシグネチャを文字で見ている期待値がある。落ちたら期待値も見る)。
    - `rake regress`: 境界の検査 (`boundary:check`) が落ちたら `ruby tools/boundary/gen.rb` で SDK を作り直す。
-4. **基準を更新する**: `rake sig:coverage:update` (変化が意図どおりと確かめてから。別コミットにする)。
+4. **基準を更新する**: `rake sig:coverage:update` (変化が意図どおりと確認してから。別コミットにする)。
 5. **端末で見る**なら `rake clean` → `rake build:linux` (clean を忘れると古い型データベースがリンクされたままになる)。
    シェルの irb で例の値を、エディタで補完・F1・Ctrl+E を見る。
 6. 新しい sig のファイルを足したら、`tools/ti/gen_site.rb` の `AREAS` (サイトの領域分け) にも入れる。

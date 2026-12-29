@@ -45,7 +45,7 @@ display_local と GFX STATS の行は、`/etc/system_conf.toml` を `uart_stats 
 
 - 押し続け: sim・ネイティブ版は `keydown right sleep 5000 keyup right` (sim_input・native_input)。Modern の端末は
   `tools/fmrb_rd_input.rb` の同じ語。ブラウザ版の中継には keydown・keyup がまだ無い
-- 道具の説明に「できない」と書いてあっても、道具の本体 (tools/fmrb_input.rb ほか) を読んで確かめる。説明が古いことがある
+- 道具の説明に「できない」と書いてあっても、道具の本体 (tools/fmrb_input.rb ほか) を読んで確認する。説明が古いことがある
 
 ## 5. 判定と直し
 

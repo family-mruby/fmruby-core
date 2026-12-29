@@ -15,7 +15,7 @@ c14aa4400 は旧 pin)。mruby 本体 (vm.c / task.c / mruby-task) は hasumikin 
 |---|------|------|
 | 1 | **解消 (upstream が根本修正)** | ports API を vm 貫通型に refactor。PR 不要 |
 | 2 | 残存 (要最新確認) | マージで我々の GC リーク修正を保持 (da09a4e) |
-| 3 | **残存・有力** | upstream read 実装は簡略なまま。我々の版は HTTPS 実測済み |
+| 3 | **残存・有力** | upstream read 実装は簡略なまま。我々の実装は HTTPS 実測済み |
 | 4 | **残存・有力** | 同上 (dechunk 無し) |
 | 5 | 解消 (upstream が独自修正) | decimal_divider 方式。PR 不要 |
 | 6 | **残存・確認済み・最有力** | c932f70b でも gemdir が picoruby-pack のまま。1 行修正 |
@@ -263,7 +263,7 @@ Handshake` と返すので `HandshakeError: Invalid handshake response` にな�
 ## 2026-11-25 追加: sig を書くために読んで見つけた 4 つ (doc/api_fixes/report/f1.md)
 
 うちの直しは `lib/upstream/patch/picoruby-json/mrblib/json.rb` と Family mruby の gem の側。上流の HEAD で同じ
-不具合が残っているかは未確認 (PR を出す前に確かめる)。
+不具合が残っているかは未確認 (PR を出す前に確認する)。
 
 - **`JSON::Digger#dig` が範囲の外の位置で例外を出さない** [picoruby-json mrblib/json.rb]: `DiggerError.new(...)` を
   作るだけで `raise` していない行があり、`JSON::Digger.new('[1]').dig(5).parse` が 1 を返す。空の Array と、最後の

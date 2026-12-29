@@ -143,11 +143,11 @@ NoMemoryError になり、起動しなくなった (VM プール 800 KB)。一�
 `app/test`・試験の音 (common)。
 
 決定 (ユーザ、2026-12-08): StickS3・AtomS3R は区画を factory 0x630000・storage 1,792 KB に見直した
-(doc/picoruby_sync/report/y4d.md) のに合わせ、窓を開くアプリとそれだけが使う物を像から外した
+(doc/picoruby_sync/report/y4d.md) のに合わせ、Window を開くアプリとそれだけが使う物を像から外した
 (`boards/atoms3r/storage_exclude.txt`・`boards/sticks3/`): `app/tool` の画面のツール (gpio_viewer・image_viewer・nsf_player・
 picorabbit・receiving・serial_terminal・smf_player・sprite_editor)、`app/rust`・`zig`・`c`・`basic`・`python`・`lua`・
 `mruby` (2026-12-13 に足した tour)・`modern`、`usr/share/basic`・`imu`・`sprites`・`picorabbit`。この 2 機種はデスクトップが無く startup_app だけを動かす
-ので、窓を開くアプリはもともと開けない。起動アプリの `app/tool/welcome.app.rb` は残す。/home の空きは約 200 KB から
+ので、Window を開くアプリはもともと開けない。起動アプリの `app/tool/welcome.app.rb` は残す。/home の空きは約 200 KB から
 約 680 KB に戻った (git の木と生成物で 448 ブロック中 277、y4d と同じ数え方)。
 
 決定 (ユーザ、2026-12-21、doc/headless_s3/report/ms1.md): Mini (StickS3・AtomS3R・StopWatch) は除外の一覧をやめ、
@@ -164,6 +164,6 @@ checkout の git の外の物 (sim の /home・/app/usr・cache・data) は載�
 StickS3・AtomS3R (画面なし、1 つのアプリだけ) は game・demo・debug・tinygo を外し済み
 (`boards/atoms3r/storage_exclude.txt`・`boards/sticks3/`)。残っている物で意味の無いもの (案): `app/modern/` の残り
 (imu・mic_spectrum・video_play。StickS3 の IMU は画面のアプリでなく本体の機能で使う)、`app/basic/`・
-`app/lua/`・`app/python/`・`app/c/`・`app/rust/`・`app/zig/` の窓を開く見本、`app/tool/` の画面のツール
+`app/lua/`・`app/python/`・`app/c/`・`app/rust/`・`app/zig/` の Window を開く見本、`app/tool/` の画面のツール
 (image_viewer・sprite_editor・picorabbit・nsf_player・smf_player・serial_terminal・welcome)。
 画面なしの端末で何を残すかは、その端末で起こすアプリの決め方 (doc/headless_s3) と合わせて決める。

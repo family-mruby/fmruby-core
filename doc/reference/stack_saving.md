@@ -72,7 +72,7 @@ C のスタックが減るのは、間に C の関数がはさまるときだけ
   `lib/gems/picoruby-fmrb-app/src/lazy_mrblib.c` の `lazy_shared_module` に足す。足さないと、1 つ目の gem の `module` の行で
   残りの gem の初期化が入れ子で始まる。
 
-### 確かめ方
+### 確認方法
 
 1. gem を最初に使うだけのアプリを、`task_stack_kb` を書かずに ESP32 で動かす。
 2. `stack_free` を見る。lazy の gem を使った直後で 5.3〜5.8 KB 残るのが今の普通の値。
@@ -89,7 +89,7 @@ Detected in task "FFT Bench" at 0x40256fdc
 ```
 
 - `Detected in task` がアプリの名前。
-- 止まった番地が `mrb_vm_exec` の先頭なら、C から Ruby への呼び返しが重なっている。2 章の「約 3.4 KB」の書き方と、
+- 止まった番地が `mrb_vm_exec` の先頭なら、C から Ruby へのコールバックが重なっている。2 章の「約 3.4 KB」の書き方と、
   そこで初めて使った gem を疑う。
 - ほかの関数なら、その関数の局所変数を見る。
 - 切り分けには一時的に `task_stack_kb = 40` を入れ、動いたら `stack_free` から使った量を出す。直したら外す。
@@ -103,5 +103,5 @@ Spinel の見本の gem の初期化を入れ子で始めていた。VM が 4 �
 
 ## 測った条件
 
-P4-Nano (RISC-V)、`-O2` のファーム。S3 (Xtensa) は測っていない。フレームの大きさはコンパイラとファームの版で変わるので、
+P4-Nano (RISC-V)、`-O2` のファーム。S3 (Xtensa) は測っていない。フレームの大きさはコンパイラとファームのバージョンで変わるので、
 数字は目安として使い、決めるときは `stack_free` を見る。

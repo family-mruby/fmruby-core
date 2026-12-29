@@ -64,7 +64,7 @@ BGM) にだけ掛ける音量がある。効果音 (SUB の note_on・FMSQ)・WA
 ruby_asterism/report/mj12.md)。
 
 - アプリから: `FmrbAudio#main_volume = 30` (0-100 の百分率、既定 100 =
-  この口が無かったときと同じ)。端末で 1 つの値。
+  この設定が無かったときと同じ)。端末で 1 つの値。
 - 戻し方: kernel が最後に下げたアプリの pid を覚えておき、そのアプリが
   終わると (正常終了・例外・kill のどれでも) 100 に戻す
   (audio_handler.rb の `restore_main_volume_for`、app_lifecycle の後始末)。
@@ -83,7 +83,7 @@ ruby_asterism/report/mj12.md)。
 
 ## Tab5 の音量の範囲と電源
 
-- Tab5 の本体のスピーカーは小さい。2026-10-18 に耳で確かめた結果 (440 Hz の WAV): -15 dB はかすか、-10 dB は小さい、-5 dB はちょうどよい、0 dB は少し大きい。
+- Tab5 の本体のスピーカーは小さい。2026-10-18 に耳で確認した結果 (440 Hz の WAV): -15 dB はかすか、-10 dB は小さい、-5 dB はちょうどよい、0 dB は少し大きい。
 - そのため Tab5 だけ、既定の範囲を -16.7 〜 0 dB にしている (fmrb_kernel.c の `AUDIO_LEVEL_DEFAULT_MIN_X10`)。段 7 (既定) が -5 dB、10 が 0 dB。ほかの機種は -50 〜 0 dB のまま。system_conf の `audio_level_min` / `audio_level_max` を書けば、そちらが勝つ。
 - **電源**: パソコンの USB の口だけから電源を取ると、0 dB で鳴らした瞬間に電圧が下がってリセットした (ログ `E BOD: Brownout detector was triggered`、続いて `rst:0x3`)。USB の電源アダプタか補助の電源を足すと、0 dB でも落ちなかった。大きな音量で使うときは、十分な電源をつなぐ。
 

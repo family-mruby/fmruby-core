@@ -57,7 +57,7 @@ board/tab5/board_display_tab5.cpp)。lgfx の I2C ヘルパ
    初期化ウィンドウ = display task が LGFX init を終えてから
    `g_lcd_ready` を立てるまでの区間 (タッチタスクは g_lcd_ready を
    待ってからポーリングを開始するため、バスが無競合)。
-   実装例: ES8388 コーデック初期化 (audio_p4_hw_init) はこの窓で実行
+   実装例: ES8388 コーデック初期化 (audio_p4_hw_init) はこのウィンドウ内で実行
 3. tab5_power_on() (board/tab5/board_display_tab5.cpp) は独自に i2c_master バスを
    作成して PI4IO を初期化し、**バスを削除してから** LGFX init に進む。
    この一時バスは他と重ならないので問題ない

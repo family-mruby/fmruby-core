@@ -226,7 +226,7 @@ doc/ruby_asterism/report/cf2.md、画面の使い方は tools/web/README.md。
   (ble_task.h)。デスクトップのメニューの「BLE Setup」で 300 秒開く。もう一度で
   閉じる。時間切れでも閉じる (ログに `settings window closed (time up)`)。
   BLE が動いていなければ開かない。状態は PSRAM の 32 ビットの 1 語 (内蔵 RAM は
-  使わない)。PUT は塊ごとに確かめるので、時間切れの途中で書き込みは止まる。
+  使わない)。PUT は塊ごとに確認するので、時間切れの途中で書き込みは止まる。
 - 断るときの応答は `{"ok":false,"denied":true,...}` (時間外は `"closed":true` も)。
 - 新しいコマンド `0x17` (SETTINGS): `{"ok":true,"open":<bool>,"left":<秒>,"wifi":{"src":"/etc/wifi.toml","on":true,"ssid":"...","conn":true,"ip":"..."}}`。
   WiFi の要約は wifi_task が読むのと同じファイル (`/home/wifi.toml`、無ければ `/etc/wifi.toml`) から

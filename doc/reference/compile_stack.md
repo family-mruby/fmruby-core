@@ -50,7 +50,7 @@ FreeRTOS はタスクに切り替えるたびに、ここからハードウェ�
 
 ### S3 (Xtensa)
 
-窓のあるレジスタ (window ABI) で sp を移す所は、ESP-IDF のアセンブラ `esp_shared_stack_invoke_function`
+レジスタウィンドウ (window ABI) で sp を移す所は、ESP-IDF のアセンブラ `esp_shared_stack_invoke_function`
 (expression_with_stack_asm.S、15 行) を写した `fmrb_cs_xt_invoke` (変数から sp を読み、`callx4` で呼び、
 setjmp した所へ `longjmp` で戻る)。IDF のものを借りないのは、それが IDF 自身の変数 (内蔵 RAM に約 80 B) を
 読むため。写しは PSRAM に置いた自分の変数を読む。`esp_execute_shared_stack_function` と同じ手順で setjmp から
@@ -64,7 +64,7 @@ Xtensa の FreeRTOS が見るのは `pxStack` (下端) だけなので、コン�
   スタック全体を `0xa5` で埋め、それを**臨界区間の中で**行う。P4 で 32 KB の PSRAM を渡すと、
   3 回目のコンパイルの切り替えの中 (コンパイルが始まる前) で両方のコアが止まり、ハードウェアの
   watchdog (`HP_SYS_HP_WDT_RESET`) で再起動をくり返した。正確な仕組み (もう一方のコアの flash の
-  操作とキャッシュ) は確かめていないが、臨界区間の外で 1 回だけ埋める形にしたら起きなくなった。
+  操作とキャッシュ) は確認していないが、臨界区間の外で 1 回だけ埋める形にしたら起きなくなった。
 - この関数の大きさの引数は **StackType_t の数 (ワード)**。バイトを渡すと 4 倍の範囲を埋め、上端も
   領域の外になる (最初の試しで踏んだ)。
 - **コンパイルの中で flash を読み書きしない**。PSRAM のスタックで動くタスクは、自分で flash の操作を
@@ -182,7 +182,7 @@ P4-Nano で確認した (2026-12-23): 起動の途中の強制終了 20 回と�
 - 静的な内蔵 RAM の増えは 0 (regress:size、S3・Tab5)。変数はすべて PSRAM (`FMRB_EXT_RAM_BSS_ATTR`)。
   内蔵 RAM は鍵 (mutex) のヒープの分 (100 B 弱) だけ。
 - **静的な内蔵 RAM を増やさないために**: このファイルに変数を足すときは PSRAM に置く。IDF の部品を借りると、
-  その部品の変数がリンクされて内蔵 RAM が増えることがある (最初の版で S3 +120 B、regress:size が止めた)。
+  その部品の変数がリンクされて内蔵 RAM が増えることがある (最初の実装で S3 +120 B、regress:size が止めた)。
 - PSRAM はシステムのプールから 38.5 KB + 16 B (2026-12-23 に控えの 6 KB と例外を受け止める分の 512 B を足した)。
 
 ## 関係するもの

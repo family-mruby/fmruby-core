@@ -55,7 +55,7 @@ Family mruby の `lib/upstream/patch/picoruby-mruby/lib/mruby/src/vm.c` は同�
 
 着手するときの順:
 
-1. ホストで、Family mruby の `vm.c` (自前の patch 込み) に同じ整理を当てた版と元の版の
+1. ホストで、Family mruby の `vm.c` (自前の patch 込み) に同じ整理を当てたものと元のものの
    命令数を valgrind で比べる (端末不要)。
 2. 端末 (S3・P4) で時間を測る (実機を繋いだとき。数回測る)。
 3. 効果があれば、上流の mruby への PR の候補にする (判定は上流の `d2a1c43a5` の所)。
@@ -134,7 +134,7 @@ regress:run を代表の組 (9 本) にしたら、全部閉じた後のカー�
 
 doc/regression/report/soak.md: Spinel のカーネルの文字列は自分の閾値や予定でしか掃除されず、debug server の gc では
 掃除されないので、regress:run と soak の控えが 20〜60 KB の周期で揺れる (漏れではない)。決めたこと:
-- debug server の gc で Spinel の文字列の掃除も行う (試験の口だけ。ふだんの動きは変えない)。直した後に regress:run の
+- debug server の gc で Spinel の文字列の掃除も行う (試験用の命令だけ。ふだんの動きは変えない)。直した後に regress:run の
   基準を取り直す。
 - 開発のビルドの devctl に「GC をかける」口を足し、実機の soak も sim と同じ測り方にする。
 - 2026-11-16 両方入れた (`fmrb_spinel_gc_full` が文字列も若い・古いとも掃除、devctl `POST /sys/gc`、soak の実機は
@@ -193,16 +193,16 @@ fmrb_remote_guard_sim.c。メモリの中だけの代役で、ESP32・ブラウ�
 
 **済 (2026-11-17)**: devctl に `POST /app/rescan` を足した (main/drivers/devctl/devctl_http.c)。カーネルへ転送のアプリと同じ
 `apps_installed` (name は "remote sync") を送り、デスクトップがランチャーを読み直す (開いていれば今、閉じていれば次に
-開いたとき。ログは `Launcher: /app changed (remote sync); ...`)。リリースのビルドではほかの口と同じく登録した PC だけ。
+開いたとき。ログは `Launcher: /app changed (remote sync); ...`)。リリースのビルドではほかの URL と同じく登録した PC だけ。
 sync (`fmrb_rd_fs.rb sync`・`fmrb_flash_keep.rb sync`、つまり `rake flash:app_sync` と MCP の flash の app_sync) は 1 つでも
-送ったら最後にこれを頼み、結果を 1 行出す。口の無い古いファームでは「再起動まで起動時の一覧のまま」と
+送ったら最後にこれを頼み、結果を 1 行出す。この URL の無い古いファームでは「再起動まで起動時の一覧のまま」と
 `fmrb_rd_fs.rb <IP> reboot` を案内する (sync は失敗にしない)。手で頼むのは `fmrb_rd_fs.rb <IP> rescan`。
-内蔵 RAM の静的な増分は 0 (口の表と送る中身は const で .rodata、処理はコード)。httpd の口の数が 1 つ増え
+内蔵 RAM の静的な増分は 0 (URL の表と送る中身は const で .rodata、処理はコード)。httpd の URL の数が 1 つ増え
 (Retro 20→21、checkpoint 入り 23→24、Modern は 30 のまま 29 を使う)、起動時のヒープが数十バイト増える。
 
 ## 漢字の辞書は 4 MB があれば優先する (2026-11-17、ユーザ) -- 済 (2026-11-17)
 
-- **済 (2026-11-17)**: 辞書を開くたびに選ぶ (`fmrb_kanji_pick_default`)。変更の口は 2 つの名前のどちらにも反応し、置けば
+- **済 (2026-11-17)**: 辞書を開くたびに選ぶ (`fmrb_kanji_pick_default`)。変更の検出は 2 つの名前のどちらにも反応し、置けば
   4 MB に切り替わり、消せば 1 MB に戻る。開いている間に持つ表は 1 MB 15,545 バイト・4 MB 24,196 バイトで、どちらも
   SYSTEM プール (PSRAM)。内蔵 RAM の静的な増分は 0。P4-Nano と sim で確認。(同日追記) 4 MB があっても開けなければ理由を
   ログに出して 1 MB を開く (`fmrb_kanji_open_default`)。経緯は doc/kanji_input/plan.md の
@@ -279,7 +279,7 @@ sync (`fmrb_rd_fs.rb sync`・`fmrb_flash_keep.rb sync`、つまり `rake flash:a
   `create_image`: sim・Retro は graphics-audio、P4・ブラウザ版・ネイティブ版は `display_local_task.cpp`) は透明を捨てて黒く出す。
   **読み方を共通化して、アプリごとに避ける実装が増えないようにする** (ユーザ)。graphics-audio の直しを含む。未着手。
 
-- ホストの gem (asterism-chat・asterism-tutor) の `status` が、**自分の公開が外から見えているか**まで確かめる
+- ホストの gem (asterism-chat・asterism-tutor) の `status` が、**自分の公開が外から見えているか**まで確認する
   (2026-11-21。VPS で台帳の行に役割を付け忘れ、`up, joined` と出るのに console の図にもほかのノードからも見えなかった。
   今の `up, joined` は証明書で接続できたことまで)。案: 自分のオブジェクトの meta を自分で問い合わせて答えが返るかを見る。未着手。
 
@@ -308,7 +308,7 @@ sync (`fmrb_rd_fs.rb sync`・`fmrb_flash_keep.rb sync`、つまり `rake flash:a
   `receive_message` は queue の 1 件ぶん (本体の大きさ) を 72 バイトの局所変数に受けるので、呼ぶとスタックを壊す見込み。
   `send_message` は足りない分を読み過ぎ、受け手の `size`・`data` が 4 バイトずれる。sim で `Kernel.respond_to?` は true
   (呼べる状態)。**同梱のアプリとカーネルは誰も呼んでいない** (アプリは `FmrbApp#send_message` を使う) ので今は潜在。
-  動かして確かめてはいない (壊す操作なので)。直し方: 本体のヘッダを include する (自前の型をやめる) か、この 3 つを
+  動かして確認してはいない (壊す操作なので)。直し方: 本体のヘッダを include する (自前の型をやめる) か、この 3 つを
   公開の API から外す。**決定 (2026-11-25 ユーザ): 直すまでの間、sig から外す** (AI ホストが型を見て使わないように)。
   `sig/kernel.rbs` から 3 つの宣言を外し、数える道具の載せない一覧に理由つきで入れた。`message_queue_exists?` は
   構造体を使わないので残した。直したら sig に戻す。
@@ -347,7 +347,7 @@ sync (`fmrb_rd_fs.rb sync`・`fmrb_flash_keep.rb sync`、つまり `rake flash:a
   アプリを書く人に見せるかは未決定。
 - 見本 2 つ (`flash/app/tool/sprite_editor.app.rb`・StackChan (2026-12-11 からストアのアプリ)) が、枠の閉じるボタンの内側の数字
   `CLOSE_BTN_CX_OFFSET`・`CLOSE_BTN_CY`・`CLOSE_BTN_HIT_R` を読んで自分でボタンの当たりを見ている。ユーザ決定 (2026-11-25):
-  sig には載せない (載せない一覧に入れた、doc/api_fixes F3)。見本の読み方をどうするか (公開の口を作る・見本を変える) は課題。
+  sig には載せない (載せない一覧に入れた、doc/api_fixes F3)。見本の読み方をどうするか (公開のメソッドを作る・見本を変える) は課題。
 - **S3 (NARYAv3) のファームの区画の空きが 288 KB (5%)** (2026-11-25、`rake regress:size`。区画 6 MB、像 6,003,680 バイト)。
   P4 は 1.37 MB (16%)。今は収まっている。ユーザ決定: 記録だけ、足りなくなったときに決める。減らす案 (未調査):
   S3 だけ型データベースの要約の領域 (約 112 KB) やシグネチャ (約 58 KB) を外す・S3 に要らないクラス
@@ -360,7 +360,7 @@ sync (`fmrb_rd_fs.rb sync`・`fmrb_flash_keep.rb sync`、つまり `rake flash:a
   (16,384 バイト) の余りが、起動の直後から 644 バイト (周期ダンプ `fmrb_task: Transfer ... 16384 644`)。
   `task_stack_kb = 24` にして測ると余り 8,836 で、**山は 15,740 バイト**。
 - 分かっていること: 山は Asterism につなぐ前 (最初の周期ダンプの時点) に出る。リモートシェルを入れても切でも、
-  台本を分ける前の版 (65 KB) に差し替えても同じ 644 なので、リモートシェルの変更によるものではない。
+  台本を分ける前のもの (65 KB) に差し替えても同じ 644 なので、リモートシェルの変更によるものではない。
   余りが 6.7〜8 KB あった記録は 2.1.0 の頃のファームの物で、それ以後のどこかで深くなった。
 - 分かっていないこと: 何が山を作っているか (候補は、checkpoint の基準を作る所 = `movable` のアプリの VM の準備、
   台本のコンパイル)。ほかの `movable` のアプリも同じ深さまで行くか。
@@ -375,12 +375,12 @@ sync (`fmrb_rd_fs.rb sync`・`fmrb_flash_keep.rb sync`、つまり `rake flash:a
 - 今は溢れていないが、余裕が無い。直し方 (山を作っている所を浅くする / 転送のアプリだけ `task_stack_kb` を上げる =
   動いている間の内蔵 RAM +8 KB) は、原因を特定してからユーザが決める。
 - (2026-11-27 追記) 転送のアプリを本体に焼き込んだ (`default/transfer`、doc/release_3_1/report/r3.md)。`require` を
-  通らなくなった。sim ではスタックの値が前後で変わらず (13 KB 余り)、仮説は sim では確かめられない。P4-Nano の
+  通らなくなった。sim ではスタックの値が前後で変わらず (13 KB 余り)、仮説は sim では確認できない。P4-Nano の
   周期ダンプで余りを測るのが次。
 
 ## require したアプリだけに部品を読み込む (2026-11-27 記録、ユーザの希望。検討から)
 
-- 今は、gem の Ruby の部品 (`UART`・`GPIO`・`I2C` の包みなど、`lib/gems/*/mrblib` と上流の gem の mrblib) が、使わないアプリも
+- 今は、gem の Ruby の部品 (`UART`・`GPIO`・`I2C` のラッパーなど、`lib/gems/*/mrblib` と上流の gem の mrblib) が、使わないアプリも
   含めて全部のアプリの VM に最初から読み込まれる。UART を足しただけで、どのアプリも VM の使用量が約 1.5 KB 増えた
   (sim、`regress:run`。StackChan Remote は mruby のヒープのページを 1 つ超えて +42 KB)。ユーザ決定で今回は受け入れた。
 - 希望: UART に限らず、アプリが `require "uart"` のように書いたときだけ読み込む仕組み。上流の PicoRuby の picogem
@@ -405,8 +405,8 @@ sync (`fmrb_rd_fs.rb sync`・`fmrb_flash_keep.rb sync`、つまり `rake flash:a
 ## 回帰が sim を起こすとき、graphics-audio のビルドの古さを見ていない (2026-11-27 記録)
 
 - `rake regress:checkpoint SIM=1` などが sim を起こすとき、fmruby-core の側の古さは見るが、graphics-audio の `build-linux` が
-  古い (版の番号を変えたコミットより前に作った) かどうかは見ていない。版が食い違うと、sim の起動の待ち (90 秒) が切れて
-  初めて分かる (2026-11-27、描画側の版を 3.2.0 → 3.1.0 に戻した後)。sim_up は古いビルドを断るので、回帰の道具も同じ確かめを
+  古い (バージョン番号を変えたコミットより前に作った) かどうかは見ていない。バージョンが食い違うと、sim の起動の待ち (90 秒) が切れて
+  初めて分かる (2026-11-27、描画側のバージョンを 3.2.0 → 3.1.0 に戻した後)。sim_up は古いビルドを断るので、回帰の道具も同じ確認を
   通すかを決める。
 
 ## スタックをほとんど使わない snprintf とログ (2026-11-28 記録、ユーザ決定「3.1.1 のリリース後に」)
@@ -432,7 +432,7 @@ fmrb_kernel 3,760 B・system_desktop 3,912 B)。
 2. **自前の `fmrb_snprintf`**: 使う書式だけ (`%s %d %u %x %c %p %zu`、`%ld`、桁と 0 埋め、要れば簡単な `%f`) を、作業領域
    20 B ほどで整形する (スタックは全部で 100〜200 B の見込み)。プールから確保する形は、確保の失敗とロックが増えるだけで利点が
    小さいので採らない。既存の小さな実装 (eyalroz/printf など、MIT) を取り込む手もある。ホストの試験で newlib と同じ出力に
-   なることを確かめる。
+   なることを確認する。
 3. **`FMRB_LOG` も 2 に通す**: 文字にしてから書き出し、時刻・タグ・色は今と揃える。
 4. 1 の所と `FMRB_LOG` を切り替え、タスクごとのスタックの残り (10 秒ごとの `fmrb_task:` の Free) を変える前と後で比べる。
 

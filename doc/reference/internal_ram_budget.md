@@ -67,7 +67,7 @@ Tab5 はユーザアプリ 2 つで 31,316 B まで落ちていた。
 | sdkconfig: ringbuf (タスク用・割り込み用)、FreeRTOS、heap、S3 の SPI の割り込みを flash へ | P4 約 -21 KB / S3 約 -25 KB | 得られる量に対して速さと動作の危険が大きい。S3 は WROVER との UART 通信 (1 フレームごとに ACK を待つ) が ringbuf と FreeRTOS を毎回通り、その速さが重要 | やらない (2026-10-01 ユーザ決定、P4 も含めて) |
 | S3 のファイル書き込みの跳ね返しを外す (R2 と同じ変更) | S3 -8,192 | Retro の実機で、書き込み数 MB 以内の最小の試験 | R4 |
 | P4 の lwIP の .bss を PSRAM へ | P4 約 -4 KB | sdkconfig では動かない。自前の linker fragment で scheme を足す | R4 候補 |
-| PPA の `scaled` / `block` | P4 5,120 | LovyanGFX の pushImage が DMA を使うかを確かめる | R4 |
+| PPA の `scaled` / `block` | P4 5,120 | LovyanGFX の pushImage が DMA を使うかを確認する | R4 |
 | I2S の `s_stereo_buf` / `s_mic_buf` | P4 4,192 | i2s_channel_read / write が写すことと、音の途切れ | R4 |
 | apu_emu の `apu` と表 | P4 約 1,000 | 1 サンプルごとに触るので速さを測る | R4 |
 | prism の `pm_binding_powers` | 1,980 | libmruby は ldgen の対象外。objcopy で節の名前を変える後処理 (新しい仕組み) | 後回し |
@@ -330,7 +330,7 @@ mruby VM は Ruby フレームを VM プール内の mrb スタックに置く�
    経路単位で確認する。1 つでも残っていれば同じ失敗になる。
 
 **この調査と検出手段が揃うまで、PSRAM スタックには手を出さないこと。**
-過去の撤退は、原因を特定しないまま「なんとなく DMA 絡みで落ちる」状態で
+過去の撤退は、原因を特定しないまま「DMA 絡みで落ちるらしい」という状態で
 行われている。同じ状態に戻すだけなら着手しない方がよい。
 
 ### C: タスクの統合と削減
@@ -810,7 +810,7 @@ P4-Nano (NARYAv4) 実機の待機時 IRAM free は 150,524 → **190,088 B (+39,
 アプリ起動時の最大ブロックも +40 KB (BlockGame 起動時 63,488 → 104,448)。
 render の時間は変わらず (待機 avg 27 / max 30 ms)、Guru 0。
 
-**残したもの** (R2 で確かめる): `s_fs_buf` と `s_file_write_bounce`
+**残したもの** (R2 で確認する): `s_fs_buf` と `s_file_write_bounce`
 (flash 書き込みの元)、PPA の経路の `scaled` / `block`、I2S の
 `s_stereo_buf` / `s_mic_buf`、prism の `pm_binding_powers` (libmruby は ldgen の
 対象外なので配置の断片が効かない)、Spinel の `cst_*` / `pool_count` (フォークの変更)、
@@ -824,7 +824,7 @@ IDF のコードの上で成り立たない (詳細は doc/iram_reduction/report
 - LittleFS は呼び出し元のデータを flash に触る前に自分のキャッシュ (内蔵) へ memcpy する (`lfs_bd_prog`)。
 - `esp_flash_write()` は元が内部 DRAM でなければ、キャッシュを止める前にスタックの一時領域へ写す。
 - SD は `sdmmc_write_sectors()` が PSRAM の元を DMA 可能なバッファへ自分で跳ね返す。FAT の作業領域はもともと PSRAM。
-- 跳ね返すかどうかの番地の判定は S3 の外部データの窓 (`0x3C000000`-`0x3E000000`) で、**P4 では一度も動いていなかった**。
+- 跳ね返すかどうかの番地の判定は S3 の外部データのアドレス範囲 (`0x3C000000`-`0x3E000000`) で、**P4 では一度も動いていなかった**。
   この跳ね返しは、本当の原因 (picoruby-machine が IO#write を UART に差し替えていた) と同じコミットで推測で足されたもの。
 
 「flash の書き込み中は PSRAM が読めない」は正しいが、どの経路も書き込み元を読むのはキャッシュを止める前である。
@@ -832,11 +832,11 @@ flash 書き込みの元になるバッファでも、LittleFS / esp_flash / sdm
 (直接 `esp_flash_write` に渡す場合も IDF が写す)。
 
 **決定と効果**。P4 では跳ね返しを外し (S3 だけに残す)、devctl の `s_fs_buf` を PSRAM へ。静的な D/IRAM は
-TAB5 143,416 → 135,224、NARYAv4 138,826 → 130,634 (**-8,192**)、S3 は 130,611 のまま (Retro の実機で確かめてから)。
+TAB5 143,416 → 135,224、NARYAv4 138,826 → 130,634 (**-8,192**)、S3 は 130,611 のまま (Retro の実機で確認してから)。
 P4-Nano の待機時の IRAM free は 190,088 → **198,260 (+8,172)**。File#write (Ruby の文字列が元、1 B-2 MB)、
 `/fs/put`、エディタの保存を、BlockGame を動かしながら書いて読み戻し、すべて一致。
 
-**g_recv_buf (R1 で PSRAM へ移した描画の受信バッファ) の速さ**。同じコミットで内蔵に戻した版と比べた
+**g_recv_buf (R1 で PSRAM へ移した描画の受信バッファ) の速さ**。同じコミットで内蔵に戻したものと比べた
 (NARYAv4、各 2 回、受け取りと解釈の時間を一時的に計装)。受け取り 2.3-2.6 us、解釈と実行 0.37-0.70 ms、
 edit_lat 平均 11.3 ms (PSRAM) 対 11.7 ms (内蔵)、cmds/s と render も同じで、**差は無い**。
 1 メッセージが約 22 B と小さく、memcpy よりメッセージバッファの手続きが大半を占める。PSRAM のままにした。
@@ -891,7 +891,7 @@ ACK を待つ。ringbuf と FreeRTOS を flash に置くと、この往復が毎
 esp_hosted の SDIO が失敗して再起動する。デモは NARYAv4 でもデータ線を GPIO54 にしているが、P4-Nano の GPIO54 は
 C6 の EN (`CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE=54`) で、駆動すると無線のチップがリセットされる。RMT の初期化と
 送信そのものは、再起動までエラー無く動いた。同日、デモの NARYAv4 のデータ線をピンヘッダの GPIO48 に変えて直した
-(30 秒以上動かして SDIO の失敗も再起動も無し)。LED が正しく光るかは、LED マトリクスをつないで確かめる。
+(30 秒以上動かして SDIO の失敗も再起動も無し)。LED が正しく光るかは、LED マトリクスをつないで確認する。
 
 ## 参考資料
 
