@@ -2765,7 +2765,7 @@
     "tab5": {
       "board": "tab5",
       "firmware": "TAB5",
-      "commit": "e6b7df61+dirty",
+      "commit": "5b673f2b",
       "env": {
         "FMRB_KERNEL_ENGINE": "spinel",
         "FMRB_APP_ENGINE_DESKTOP": "spinel",
@@ -2785,17 +2785,17 @@
         "FMRB_HW_TARGET": "TAB5"
       },
       "memory": {
-        "External RAM": 12604752,
-        "Flash": 8784180,
-        "DIRAM": 128592,
+        "External RAM": 12608020,
+        "Flash": 9142178,
+        "DIRAM": 129060,
         "HP core RAM": 892,
         "LP RAM": 56
       },
-      "app_bin": 8884560,
+      "app_bin": 9242896,
       "app_partition": 9371648,
       "archives": {
         "/opt/esp/tools/riscv32-esp-elf/esp-14.2.0_20260121/riscv32-esp-elf/bin/../lib/gcc/riscv32-esp-elf/14.2.0/../../../../riscv32-esp-elf/lib/rv32imafc_zicsr_zifencei/ilp32f/no-rtti/libc.a": {
-          "Flash": 74479,
+          "Flash": 74565,
           "DIRAM": 1132
         },
         "/opt/esp/tools/riscv32-esp-elf/esp-14.2.0_20260121/riscv32-esp-elf/bin/../lib/gcc/riscv32-esp-elf/14.2.0/../../../../riscv32-esp-elf/lib/rv32imafc_zicsr_zifencei/ilp32f/no-rtti/libm.a": {
@@ -2809,7 +2809,7 @@
           "Flash": 16722
         },
         "/project/components/picoruby-esp32/picoruby/build/esp32p4/lib/libmruby.a": {
-          "Flash": 2283780,
+          "Flash": 2301064,
           "External RAM": 16384,
           "DIRAM": 2249
         },
@@ -2818,7 +2818,7 @@
           "DIRAM": 4
         },
         "esp-idf/apu_emu/libapu_emu.a": {
-          "Flash": 21952,
+          "Flash": 21888,
           "DIRAM": 1053,
           "External RAM": 8
         },
@@ -2831,8 +2831,12 @@
           "Flash": 4
         },
         "esp-idf/bt/libbt.a": {
-          "Flash": 99079,
+          "Flash": 100013,
           "DIRAM": 502
+        },
+        "esp-idf/console/libconsole.a": {
+          "Flash": 2488,
+          "DIRAM": 28
         },
         "esp-idf/cxx/libcxx.a": {
           "Flash": 544,
@@ -2843,14 +2847,18 @@
           "DIRAM": 40
         },
         "esp-idf/esp_app_format/libesp_app_format.a": {
-          "Flash": 543744,
+          "Flash": 584620,
           "DIRAM": 10
         },
         "esp-idf/esp_common/libesp_common.a": {
           "Flash": 1866
         },
+        "esp-idf/esp_driver_cam/libesp_driver_cam.a": {
+          "Flash": 6453,
+          "External RAM": 8
+        },
         "esp-idf/esp_driver_gpio/libesp_driver_gpio.a": {
-          "Flash": 11564,
+          "Flash": 12482,
           "DIRAM": 426
         },
         "esp-idf/esp_driver_i2c/libesp_driver_i2c.a": {
@@ -2860,6 +2868,10 @@
         "esp-idf/esp_driver_i2s/libesp_driver_i2s.a": {
           "Flash": 23096,
           "DIRAM": 420
+        },
+        "esp-idf/esp_driver_isp/libesp_driver_isp.a": {
+          "Flash": 14811,
+          "External RAM": 8
         },
         "esp-idf/esp_driver_jpeg/libesp_driver_jpeg.a": {
           "Flash": 20286,
@@ -2878,7 +2890,7 @@
           "DIRAM": 89
         },
         "esp-idf/esp_driver_sdmmc/libesp_driver_sdmmc.a": {
-          "Flash": 12442,
+          "Flash": 12376,
           "DIRAM": 444
         },
         "esp-idf/esp_driver_uart/libesp_driver_uart.a": {
@@ -2900,8 +2912,8 @@
           "Flash": 22597
         },
         "esp-idf/esp_hw_support/libesp_hw_support.a": {
-          "Flash": 46896,
-          "DIRAM": 24891,
+          "Flash": 47658,
+          "DIRAM": 24907,
           "HP core RAM": 892,
           "LP RAM": 56
         },
@@ -2945,7 +2957,7 @@
           "DIRAM": 16
         },
         "esp-idf/esp_system/libesp_system.a": {
-          "Flash": 14559,
+          "Flash": 14549,
           "DIRAM": 4603
         },
         "esp-idf/esp_timer/libesp_timer.a": {
@@ -2960,6 +2972,10 @@
           "Flash": 16642,
           "DIRAM": 50
         },
+        "esp-idf/espressif__esp_cam_sensor/libespressif__esp_cam_sensor.a": {
+          "Flash": 7016,
+          "External RAM": 4
+        },
         "esp-idf/espressif__esp_codec_dev/libespressif__esp_codec_dev.a": {
           "Flash": 14450,
           "DIRAM": 12
@@ -2969,11 +2985,14 @@
           "DIRAM": 8
         },
         "esp-idf/espressif__esp_hosted/libespressif__esp_hosted.a": {
-          "Flash": 97147,
-          "DIRAM": 1262
+          "Flash": 161169,
+          "DIRAM": 1765
+        },
+        "esp-idf/espressif__esp_sccb_intf/libespressif__esp_sccb_intf.a": {
+          "Flash": 452
         },
         "esp-idf/espressif__esp_wifi_remote/libespressif__esp_wifi_remote.a": {
-          "Flash": 2224,
+          "Flash": 2242,
           "DIRAM": 61
         },
         "esp-idf/espressif__mdns/libespressif__mdns.a": {
@@ -2981,7 +3000,7 @@
           "DIRAM": 2310
         },
         "esp-idf/espressif__usb_host_hid/libespressif__usb_host_hid.a": {
-          "Flash": 11319,
+          "Flash": 11409,
           "DIRAM": 96
         },
         "esp-idf/fatfs/libfatfs.a": {
@@ -2993,6 +3012,15 @@
           "External RAM": 4,
           "DIRAM": 2
         },
+        "esp-idf/fmrb_camera/libfmrb_camera.a": {
+          "Flash": 2078,
+          "External RAM": 21,
+          "DIRAM": 8
+        },
+        "esp-idf/fmrb_camera_tab5/libfmrb_camera_tab5.a": {
+          "Flash": 7907,
+          "External RAM": 4
+        },
         "esp-idf/fmrb_cobs/libfmrb_cobs.a": {
           "Flash": 1074
         },
@@ -3002,7 +3030,7 @@
           "DIRAM": 44
         },
         "esp-idf/fmrb_gfx/libfmrb_gfx.a": {
-          "Flash": 18354,
+          "Flash": 22624,
           "DIRAM": 36
         },
         "esp-idf/fmrb_hal/libfmrb_hal.a": {
@@ -3023,12 +3051,16 @@
           "DIRAM": 20
         },
         "esp-idf/fmrb_msg/libfmrb_msg.a": {
-          "Flash": 2674,
+          "Flash": 2680,
           "External RAM": 324,
           "DIRAM": 13
         },
+        "esp-idf/fmrb_nlib/libfmrb_nlib.a": {
+          "Flash": 3326,
+          "External RAM": 708
+        },
         "esp-idf/fmrb_spinel_rt/libfmrb_spinel_rt.a": {
-          "Flash": 256656,
+          "Flash": 256668,
           "External RAM": 668,
           "DIRAM": 204
         },
@@ -3038,11 +3070,11 @@
           "DIRAM": 1
         },
         "esp-idf/fmrb_transport/libfmrb_transport.a": {
-          "Flash": 8196,
+          "Flash": 8208,
           "External RAM": 776
         },
         "esp-idf/fmrb_wamr/libfmrb_wamr.a": {
-          "Flash": 105038,
+          "Flash": 105050,
           "External RAM": 584,
           "DIRAM": 28
         },
@@ -3051,7 +3083,7 @@
           "Flash": 1456
         },
         "esp-idf/hal/libhal.a": {
-          "Flash": 24566,
+          "Flash": 26916,
           "DIRAM": 8372
         },
         "esp-idf/heap/libheap.a": {
@@ -3062,14 +3094,14 @@
           "Flash": 15314
         },
         "esp-idf/log/liblog.a": {
-          "DIRAM": 3856,
+          "DIRAM": 3748,
           "Flash": 1816
         },
         "esp-idf/lua/liblua.a": {
-          "Flash": 182337
+          "Flash": 182341
         },
         "esp-idf/lwip/liblwip.a": {
-          "Flash": 103192,
+          "Flash": 103476,
           "DIRAM": 4093
         },
         "esp-idf/m5stack__m5gfx/libm5stack__m5gfx.a": {
@@ -3077,18 +3109,18 @@
           "DIRAM": 620
         },
         "esp-idf/main/libmain.a": {
-          "Flash": 3401113,
-          "External RAM": 410761,
-          "DIRAM": 11799
+          "Flash": 3569790,
+          "External RAM": 413175,
+          "DIRAM": 11812
         },
         "esp-idf/mbedtls/libmbedtls.a": {
           "Flash": 70344,
           "DIRAM": 4
         },
         "esp-idf/mbedtls/mbedtls/library/libmbedcrypto.a": {
-          "Flash": 135741,
+          "Flash": 135659,
           "External RAM": 692,
-          "DIRAM": 390
+          "DIRAM": 386
         },
         "esp-idf/mbedtls/mbedtls/library/libmbedtls.a": {
           "Flash": 61760,
@@ -3121,8 +3153,8 @@
           "Flash": 2
         },
         "esp-idf/picoruby-esp32/libpicoruby-esp32.a": {
-          "Flash": 222168,
-          "External RAM": 6193,
+          "Flash": 234450,
+          "External RAM": 6233,
           "DIRAM": 402
         },
         "esp-idf/pthread/libpthread.a": {
@@ -3137,7 +3169,7 @@
           "Flash": 26142
         },
         "esp-idf/soc/libsoc.a": {
-          "Flash": 2186
+          "Flash": 2730
         },
         "esp-idf/spi_flash/libspi_flash.a": {
           "DIRAM": 11009,
@@ -3148,7 +3180,7 @@
           "DIRAM": 8
         },
         "esp-idf/usb/libusb.a": {
-          "Flash": 47254,
+          "Flash": 47282,
           "DIRAM": 1372
         },
         "esp-idf/vfs/libvfs.a": {
@@ -3158,13 +3190,13 @@
       },
       "spinel": {
         "desktop": {
-          "flash": 824756,
-          "psram": 21108,
+          "flash": 893348,
+          "psram": 21568,
           "internal": 92
         },
         "editor": {
-          "flash": 611774,
-          "psram": 17961,
+          "flash": 618124,
+          "psram": 18049,
           "internal": 92
         },
         "fft": {
@@ -3178,8 +3210,8 @@
           "internal": 76
         },
         "kernel": {
-          "flash": 484994,
-          "psram": 13821,
+          "flash": 515040,
+          "psram": 14093,
           "internal": 128
         },
         "raycast": {
@@ -3190,5 +3222,5 @@
       }
     }
   },
-  "commit": "efdaabf1"
+  "commit": "5b673f2b"
 }
