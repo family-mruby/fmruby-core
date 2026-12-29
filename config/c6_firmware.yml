@@ -1,0 +1,20 @@
+# The ESP32-C6 firmware that goes with a P4 build (doc/c6_update): the only
+# place that says which file it is and where it comes from. Read by
+# tools/c6_storage/c6_storage.rb (rake c6:storage), which stops when what it
+# fetched has another size or SHA-256. Nothing fetched goes into git.
+#
+# It speaks the esp-hosted line the P4 side is built for (main/idf_component.yml).
+version: "2.12.13"
+name: "ESP-Hosted co-processor firmware for the ESP32-C6"
+project: "https://github.com/esphome/esp-hosted-firmware"
+release: "https://github.com/esphome/esp-hosted-firmware/releases/tag/v2.12.13"
+# The release has no NOTICE file.
+license_name: "Apache License 2.0"
+firmware:
+  url: "https://github.com/esphome/esp-hosted-firmware/releases/download/v2.12.13/network_adapter_esp32c6.bin"
+  size: 1240368
+  sha256: "09e4ed4ff648444ad045c1d934825af407648f58898586ce9f4275e53fdb23f6"
+license:
+  url: "https://raw.githubusercontent.com/esphome/esp-hosted-firmware/v2.12.13/LICENSE"
+  size: 11357
+  sha256: "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
