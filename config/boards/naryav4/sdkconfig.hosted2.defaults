@@ -97,6 +97,9 @@ CONFIG_ESP_HOSTED_USE_MEMPOOL=n
 # --- esp_wifi_remote: slave target and the hosted library ---
 CONFIG_SLAVE_IDF_TARGET_ESP32C6=y
 CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED=y
+# Keep the Wi-Fi library's sleep functions out of IRAM (about 5 KB of internal
+# RAM): the radio that sleeps is the C6's, so nothing here gains by it.
+CONFIG_WIFI_RMT_SLP_IRAM_OPT=n
 
 # SPI-RAM (32MB PSRAM on ESP32-P4, in package)
 # 16-line (HEX) PSRAM at 200MHz; M5GFX/the DSI framebuffer require
