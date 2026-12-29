@@ -61,7 +61,7 @@ sprite_visible 110 true
 sprite_visible 109 true
 clear #FF
 text 165 81 "Family mruby" #00 bg=#FF ja16x1
-text 133 101 "ちいさな Ruby の機械" #00 bg=#FF ja16x1
+text 133 101 "ちいさな Ruby の端末" #00 bg=#FF ja16x1
 text 153 129 "日本語の発表サンプル" #00 bg=#FF ja12x1
 text 138 144 "Family mruby プロジェクト" #00 bg=#FF ja12x1
 fill_rect 0 224 426 16 #FF
@@ -81,15 +81,14 @@ present
 clear #FF
 text 4 2 "はじめに" #00 bg=#FF ja16x1
 fill_rect 6 18 416 2 #03
-text 4 31 "Family mruby は、Ruby だけで動く小さなコンピュータです。電源を入れる" #00 bg=#FF ja12x1
-text 4 46 "と" #00 bg=#FF ja12x1
-text 4 61 "Ruby が立ち上がり、そのまま書いて動かせます。" #00 bg=#FF ja12x1
-text 4 83 "- " #1C bg=#FF ja12x1
-text 16 83 "キーボードとテレビだけで完結する" #00 bg=#FF ja12x1
-text 16 98 "  - " #1C bg=#FF ja12x1
-text 40 98 "母艦の PC は要らない" #00 bg=#FF ja12x1
-text 4 113 "- " #1C bg=#FF ja12x1
-text 16 113 "ぜんぶ Ruby で書いてある" #00 bg=#FF ja12x1
+text 4 31 "Family mruby は、Ruby で動く小さな端末です。電源を入れると" #00 bg=#FF ja12x1
+text 4 46 "Ruby が立ち上がり、そのまま書いて動かせます。" #00 bg=#FF ja12x1
+text 4 68 "- " #1C bg=#FF ja12x1
+text 16 68 "キーボードとテレビだけで完結する" #00 bg=#FF ja12x1
+text 16 83 "  - " #1C bg=#FF ja12x1
+text 40 83 "母艦の PC は要らない" #00 bg=#FF ja12x1
+text 4 98 "- " #1C bg=#FF ja12x1
+text 16 98 "アプリと OS の多くは Ruby で書いてある" #00 bg=#FF ja12x1
 fill_rect 0 224 426 16 #FF
 text 404 228 "2/8" #60 bg=#FF defaultx1
 fill_rect 358 228 42 8 #FF
@@ -111,10 +110,10 @@ text 4 61 "1. " #1C bg=#FF ja12x1
 text 22 61 "画面と音は別のマイコンが担当する" #00 bg=#FF ja12x1
 text 4 76 "2. " #1C bg=#FF ja12x1
 text 22 76 "二つは UART でつながっている" #00 bg=#FF ja12x1
-text 10 106 "小さいけれど、" #60 bg=#FF ja12x1
-text 100 106 "侮" #60 bg=#FF ja12x1
-text 118 106 "れない性能です。" #60 bg=#FF ja12x1
-text 94 98 "あなど" #60 bg=#FF ja8x1
+text 10 106 "計算と" #60 bg=#FF ja12x1
+text 50 106 "描画" #60 bg=#FF ja12x1
+text 78 106 "を、2 つのマイコンで分担します。" #60 bg=#FF ja12x1
+text 46 98 "びょうが" #60 bg=#FF ja8x1
 fill_rect 4 98 2 20 #60
 fill_rect 0 224 426 16 #FF
 text 404 228 "3/8" #60 bg=#FF defaultx1

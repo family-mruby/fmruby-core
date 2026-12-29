@@ -189,7 +189,7 @@ draw_rect 30 32 220 70 #60
 fill_rect 31 33 218 12 #C5
 textm 34 35 "確認" #FF bg=#C5 x1
 textm 34 49 "SD でなく本体に入れますか?" #00 bg=#FF x1
-textm 34 59 "SD に入れられる印の無いアプリ:" #00 bg=#FF x1
+textm 34 59 "SD 対応の指定が無いアプリ:" #00 bg=#FF x1
 text 34 69 "App 0" #00 bg=#FF defaultx1
 fill_rect 1 13 136 14 #FF
 draw_line 1 27 278 27 #60
