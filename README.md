@@ -1,10 +1,10 @@
 # Family mruby Core
 
-Family mruby OS core firmware — a lightweight embedded OS with multi-VM support running on ESP32-S3.
+Family mruby OS core firmware — a lightweight embedded OS with multi-VM support for the ESP32-S3 and the ESP32-P4.
 
 ## About
 
-Family mruby Core is an embedded operating system designed for ESP32-S3 (default target: N16R8). Graphics (NTSC-J) and audio (APU-emulated I2S) are delegated to a companion ESP32 running [fmruby-graphics-audio](../fmruby-graphics-audio/) over a serial link.
+Family mruby Core is an embedded operating system for ESP32-S3 (default target: N16R8) and ESP32-P4 boards. On the ESP32-S3 desktop board (NARYA v3), graphics (NTSC-J) and audio (APU-emulated I2S) are delegated to a companion ESP32 running [fmruby-graphics-audio](../fmruby-graphics-audio/) over a serial link. An ESP32-P4 board runs both on its own chip.
 
 - **Multi-VM Runtime**: Run mruby (MicroRuby), Lua 5.4, and native C applications concurrently, each with its own isolated heap
 - **Graphics System**: Abstracted graphics API routed to the companion MCU
@@ -112,7 +112,7 @@ rake clean       # clean picoruby incremental artifacts
 rake clean_all   # full clean (forces target reconfigure)
 ```
 
-Run `rake clean` after editing anything under `lib/` (mrbgems/patches are re-copied on build), and `rake clean_all` whenever switching target between `linux` and `esp32`.
+Run `rake clean` after editing anything under `lib/` (mrbgems/patches are re-copied on build). The Linux build (`build-linux/`) and the ESP32 build (`build/`) have separate directories, so switching between them needs no clean; switching between ESP32 boards with different chips needs `rake clean_all`.
 
 Neither task touches `vendor/`, so the Spinel compiler survives a full clean — add `rake spinel:setup` in front when you want the host tooling rebuilt as well (see [Spinel AOT compiler](#spinel-aot-compiler)).
 
