@@ -1,5 +1,5 @@
 app_screen_name = "RT Probe"
-app_screen_name_ja = "実時間の測り"
+app_screen_name_ja = "実時間の計測"
 default_window_mode = "window"
 default_window_width = 320
 default_window_height = 200

@@ -539,7 +539,7 @@ EXTRAS = {
                        a.instance_variable_get(:@tc).table = nil
                        a.instance_variable_get(:@tc).table_list = %w[games-host-aaaaaa/games/mahjong1]
                        a.instance_variable_set(:@name_set, nil)
-                       a.instance_variable_set(:@note, "この部屋での名乗りが合わない (部屋のリンクを開き直す)")
+                       a.instance_variable_set(:@note, "この部屋の登録名と合わない (部屋のリンクを開き直す)")
                      }]],
   # The help marks stand above the tiles (every hand tile marked here),
   # the chosen tile lifted with its frame: first, last (the drawn tile),

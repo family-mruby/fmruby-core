@@ -807,7 +807,7 @@ class OthelloApp < FmrbApp
       if @net == :up && !reconnecting?
         finish("abandoned: #{@opp} left", "相手が戻らなかったので終わり")
       else
-        finish("abandoned: network lost", "網に戻れなかったので終わり")
+        finish("abandoned: network lost", "再接続できなかったので終わり")
       end
     end
   end
@@ -1218,7 +1218,7 @@ class OthelloApp < FmrbApp
 
   def net_line
     return "つないでいます: #{@locator}" if @net == :connecting
-    return "網から切れた: つなぎ直し中" if @net == :down || reconnecting?
+    return "通信が切れた: つなぎ直し中" if @net == :down || reconnecting?
     "#{@id} (#{@locator})"
   end
 
@@ -1240,7 +1240,7 @@ class OthelloApp < FmrbApp
     text(x, y + 15, fit(net_line, lw), theme_border)
     ly = @list_y
     if @peers.empty?
-      text(x, ly, @net == :up ? "相手を探しています (同じ網で othello を開く)" : "-", theme_border)
+      text(x, ly, @net == :up ? "相手を探しています (同じ LAN で othello を開く)" : "-", theme_border)
     end
     i = 0
     while i < @peers.size && i < 8
@@ -1355,7 +1355,7 @@ class OthelloApp < FmrbApp
     if @lost_at
       left = (GRACE_MS - (Machine.board_millis - @lost_at)) / 1000
       left = 0 if left < 0
-      what = @net == :up && !reconnecting? ? "相手の通信が途切れた" : "網につなぎ直しています"
+      what = @net == :up && !reconnecting? ? "相手の通信が途切れた" : "通信をつなぎ直し中"
       text(x, yy, what, C_CURSOR)
       text(x, yy + 15, "戻るのを待つ: あと #{left} 秒"[0, n], C_CURSOR)
     elsif @move_f

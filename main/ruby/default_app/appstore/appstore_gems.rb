@@ -247,7 +247,7 @@ module AppStoreGemsMixin
     g = a["gems"]
     return nil unless g.is_a?(Array) && !g.empty? && !@gems_ok
     tr("needs Ruby gems (#{g.join(', ')}), which load on Modern and the browser only",
-       "Ruby gem (#{g.join(', ')}) が必要です。gem が動くのは Modern とブラウザ版だけです")
+       "Ruby gem (#{g.join(', ')}) が必要です。gem は Modern とブラウザ版で動きます")
   end
 
   # Before the apps of plan (the app last) go in: the gems they use that are

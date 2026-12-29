@@ -312,7 +312,7 @@ class AiHelperApp < FmrbApp
     @next_scan = now + SCAN_MS
     found = @link.conn.each(HELPER)
     if found.empty?
-      set_status("AI ホストが見つかりません。親の PC で AI ホストが動いているか確かめてください。")
+      set_status("AI ホストが見つかりません。親の PC で AI ホストが動いているか確認してください。")
       return
     end
     @ai_path = found[0].asterism_path
@@ -334,7 +334,7 @@ class AiHelperApp < FmrbApp
     end
     Log.info("ai_helper: #{@ai_path} left")
     forget_ai
-    set_status("AI ホストが見つかりません。親の PC で AI ホストが動いているか確かめてください。")
+    set_status("AI ホストが見つかりません。親の PC で AI ホストが動いているか確認してください。")
     false
   rescue ::Asterism::Error
     false
@@ -386,7 +386,7 @@ class AiHelperApp < FmrbApp
     if had
       set_status("AI ホストから返事がありません。つながったら答えを受け取りに行きます。")
     else
-      set_status("AI ホストから返事がありません。親の PC で AI ホストが動いているか確かめてください。")
+      set_status("AI ホストから返事がありません。親の PC で AI ホストが動いているか確認してください。")
     end
   end
 

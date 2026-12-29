@@ -71,7 +71,7 @@ class OthelloTableApp < FmrbApp
     "not waiting" => "対局中は席を変えられない", "taken" => "その席は埋まっている", "no seat" => "その席は無い",
     "not owner" => "卓の主だけができる", "seats" => "2 席がそろっていない", "no human" => "人が 1 人もいない",
     "no change" => "変わらない", "full" => "卓が満員", "spectators" => "観戦の人数が上限",
-    "identity" => "この部屋での名乗りが合わない (部屋のリンクを開き直す)",
+    "identity" => "この部屋の登録名と合わない (部屋のリンクを開き直す)",
     "no ai" => "その AI は今は選べない"
   }
 
@@ -480,7 +480,7 @@ class OthelloTableApp < FmrbApp
   def net_line
     net = @tc.net
     return "つないでいます: #{@tc.link.router}" if net == :connecting
-    return "網から切れた: つなぎ直し中" if net == :down || @tc.reconnecting?
+    return "通信が切れた: つなぎ直し中" if net == :down || @tc.reconnecting?
     "#{@id} (#{@tc.link.router})"
   end
 

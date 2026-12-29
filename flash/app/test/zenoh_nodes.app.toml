@@ -1,5 +1,5 @@
 app_screen_name = "Zenoh Nodes"
-app_screen_name_ja = "Zenoh 機体"
+app_screen_name_ja = "Zenoh 端末"
 default_window_mode = "window"
 default_window_width = 320
 default_window_height = 140

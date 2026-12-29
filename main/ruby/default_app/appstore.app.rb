@@ -258,7 +258,7 @@ class AppStoreApp < FmrbApp
     name = plain_name(c[:app])
     lines = if c[:not_sd]
               [tr("Install to this machine, not SD?", "SD でなく本体に入れますか?"),
-               tr("Not marked for the SD card:", "SD に入れられる印の無いアプリ:"), c[:not_sd].join(", ")]
+               tr("Not marked for the SD card:", "SD 対応の指定が無いアプリ:"), c[:not_sd].join(", ")]
             elsif c[:sd_copy]
               [tr("Remove the copy on SD?", "SD の方を削除しますか?"), name,
                tr("This machine's copy stays.", "本体の方は残ります。")]

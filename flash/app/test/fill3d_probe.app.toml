@@ -1,6 +1,6 @@
 app_handle_name = "fill3d_probe"
 app_screen_name = "Fill 3D Probe"
-app_screen_name_ja = "塗りの重さの測り"
+app_screen_name_ja = "塗りの負荷の計測"
 default_window_width = 410
 default_window_height = 325
 single_instance = true

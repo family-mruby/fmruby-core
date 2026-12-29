@@ -145,7 +145,7 @@ class MahjongApp < FmrbApp
   def setup_strings
     @str = {
       mj_title: "ヒデ雀", mj_connecting: "つないでいます", mj_searching: "ゲームホストを探しています (games/mahjong*)",
-      mj_joining: "卓に入っています", mj_full: "卓が満員", mj_lost: "網から切れた: つなぎ直し中",
+      mj_joining: "卓に入っています", mj_full: "卓が満員", mj_lost: "通信が切れた: つなぎ直し中",
       mj_host_away: "ホストが答えない: 待っています",
       mj_host_left: "ホストとのつながりが切れた", mj_retro: "この卓は Modern とブラウザ版で動きます",
       mj_left: "残り", mj_riichi: "リーチ", mj_tsumo: "ツモ", mj_ron: "ロン", mj_pon: "ポン", mj_chi: "チー",
@@ -180,7 +180,7 @@ class MahjongApp < FmrbApp
       "not owner" => "卓の主だけができる", "seats" => "4 席がそろっていない", "no human" => "人が 1 人もいない",
       "no change" => "変わらない", "full" => "卓が満員", "spectators" => "観戦の人数が上限",
       "value" => "選べない値", "no rule" => "その項目は無い", "no ai" => "その AI は今は出せない (鍵か 1 日の上限)",
-      "identity" => "この部屋での名乗りが合わない (部屋のリンクを開き直す)",
+      "identity" => "この部屋の登録名と合わない (部屋のリンクを開き直す)",
       "human" => "人が座っている (観戦対局は 4 席とも CPU か AI)", "ai limit" => "観戦対局の AI は Claude 1 席・Jev 4 席まで"
     }
     setup_rule_strings

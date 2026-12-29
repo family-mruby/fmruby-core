@@ -60,7 +60,7 @@ class AiHelperApp < FmrbApp
     return if Machine.board_millis < @ed_deadline
     Log.info("ai_helper: no #{@ed_wait} answer from the editor")
     @ed_wait = nil
-    editor_gave_up("エディタから返事がありません。エディタが動いているか確かめてください。")
+    editor_gave_up("エディタから返事がありません。エディタが動いているか確認してください。")
   end
 
   def on_control(msg)

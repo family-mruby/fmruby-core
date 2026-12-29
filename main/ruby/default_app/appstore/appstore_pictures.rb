@@ -153,7 +153,7 @@ class AppStoreApp < FmrbApp
     @gfx.sync_file(path)
     img = @gfx.create_image(path)
     if img.nil?
-      pic[:err] = tr("the display could not read it", "表示の側で読めませんでした")
+      pic[:err] = tr("the display could not read it", "描画側で読めませんでした")
       return
     end
     pic[:img] = img[:id]

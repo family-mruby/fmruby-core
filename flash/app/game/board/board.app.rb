@@ -76,7 +76,7 @@ class DrawingBoardApp < FmrbApp
   REASONS = {
     "token" => "ボードの人ではない", "not owner" => "主だけができる", "nothing" => "取り消す線が無い",
     "colour" => "色が違う", "width" => "太さが違う", "points" => "点が違う", "full" => "ボードが満員",
-    "identity" => "この部屋での名乗りが合わない (部屋のリンクを開き直す)"
+    "identity" => "この部屋の登録名と合わない (部屋のリンクを開き直す)"
   }
 
   def on_create
@@ -182,7 +182,7 @@ class DrawingBoardApp < FmrbApp
     @loading = false
     @out = []
     @dirty = true if @tc.table.nil?
-    @note = "網から切れた: つなぎ直し中" if @tc.table
+    @note = "通信が切れた: つなぎ直し中" if @tc.table
     @panel_dirty = true
   end
 
@@ -1114,7 +1114,7 @@ class DrawingBoardApp < FmrbApp
   def net_line
     net = @tc.net
     return "つないでいます: #{@tc.link.router}" if net == :connecting
-    return "網から切れた: つなぎ直し中" if net == :down || @tc.reconnecting?
+    return "通信が切れた: つなぎ直し中" if net == :down || @tc.reconnecting?
     "#{@id} (#{@tc.link.router})"
   end
 

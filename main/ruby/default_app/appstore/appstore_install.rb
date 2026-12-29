@@ -280,7 +280,7 @@ class AppStoreApp < FmrbApp
     also = also.empty? ? "gem #{gems} 個" : "#{also} と gem #{gems} 個" if gems
     note = also.empty? ? "インストールしました。" : "#{also} も一緒にインストールしました。"
     note += "大きいメモリで動きます。" if large
-    note += "確認したのは大きさだけです。" if unchecked
+    note += "大きさだけを確認しました。" if unchecked
     note
   end
 
