@@ -110,6 +110,17 @@ bool sc_motion_set(sc_motion_t *m, const sc_key_t *keys, int n)
     return true;
 }
 
+void sc_motion_merge(const sc_motion_t *m, sc_key_t *look)
+{
+    const sc_key_t *before = &m->keys[0];
+    if (m->n != 1 || m->next != 0 || before->ms != 0) return;   // none waits, or it is a gesture
+    for (int a = 0; a < SC_AXES; a++) {
+        if (look->has[a] || !before->has[a]) continue;
+        look->has[a] = true;
+        look->deg[a] = before->deg[a];
+    }
+}
+
 float sc_motion_at(const sc_motion_t *m, int axis, uint32_t now_ms)
 {
     const uint32_t t = now_ms - m->t0;
@@ -152,6 +163,14 @@ bool sc_motion_step(sc_motion_t *m, uint32_t now_ms, float cap, sc_goals_t *out)
     m->wrote = true;
     m->wrote_ms = now_ms;
     return true;
+}
+
+const char *sc_wake_ask(sc_wake_t *w)
+{
+    if (w->barred) return "the servos were turned off: POST /servo/arm turns them on";
+    if (!w->why || w->told) return NULL;
+    w->told = true;
+    return w->why;
 }
 
 /* ---- frames ---- */

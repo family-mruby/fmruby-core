@@ -33,7 +33,7 @@ Regress.app "stackchan_control", "config/boards/stackchan/storage/app/tool/stack
     end
   end
 
-  # /look and /gesture: refused while the servos are off, wrong bodies, then
+  # /look and /gesture: refused after /servo/off, wrong bodies, then
   # the answers and the turned face of "tilt".
   scene "head" do |s|
     s.start

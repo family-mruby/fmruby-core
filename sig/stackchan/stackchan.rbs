@@ -72,8 +72,12 @@ module StackChan
   # そちらは変えない。speed は 0〜100 (省くと 50)。動き終わるのは待たない。
   # 続けて呼ぶと、最後の行き先だけが残る。
   #
-  # サーボの電源が切なら RuntimeError。電源は人が HTTP の `/servo/arm` で
-  # 入れる。数でない値 (NaN など) は ArgumentError。
+  # サーボの電源が切なら、ここで入る。それも待たないので、首が動き出すのは
+  # 約 1.3 秒後で、省いた軸の行き先は nil になる。
+  #
+  # RuntimeError になるのは、HTTP の `/servo/off` で切った後 (`/servo/arm` か
+  # 再起動まで)、端末に中心の設定が無いとき、前の電源入れに失敗したとき
+  # (1 度だけ)。数でない値 (NaN など) は ArgumentError。
   # ```ruby
   # StackChan.look(yaw: -30, pitch: 50)
   # StackChan.look(pitch: 20, speed: 10)
@@ -84,13 +88,17 @@ module StackChan
   # after that is returned. An axis left out stays. speed is 0 to 100 (50 when
   # left out). It does not wait for the move; of several calls the last counts.
   #
-  # A RuntimeError when the servos are off: a person turns them on with HTTP's
-  # `/servo/arm`. An ArgumentError for a NaN or an infinity.
+  # Servos that are off are turned on here. That is not waited for either: the
+  # head begins to move about 1.3 seconds later, and an axis left out is nil.
+  #
+  # A RuntimeError after HTTP's `/servo/off` (until `/servo/arm` or a restart),
+  # when the board has no servo centers set, and once after the servos failed to
+  # come on. An ArgumentError for a NaN or an infinity.
   # ```ruby
   # StackChan.look(yaw: -30, pitch: 50)
   # StackChan.look(pitch: 20, speed: 10)
   # ```
-  def self.look: (?yaw: Float?, ?pitch: Float?, ?speed: Integer?) -> Array[Float]
+  def self.look: (?yaw: Float?, ?pitch: Float?, ?speed: Integer?) -> Array[Float?]
 
   # 首の動きを続けて行う <<en>> Move the head through several places
   #

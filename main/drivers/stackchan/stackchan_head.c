@@ -2,8 +2,9 @@
 // moves them. The rules are stackchan_motion.c's.
 //
 // The power is off from boot (lgfx_stackchan.hpp) and UART1 is closed, its two
-// pins untouched, until a person asks for arm. Then the head stays limp until
-// the app says where to look. The servos do the way to a goal by themselves
+// pins untouched, until the first look or gesture (or a person's arm). That
+// one waits here while the task turns the servos on and finds out where they
+// are; the app does not. After off only arm turns them on again. The servos do the way to a goal by themselves
 // (a position and a time), so a goal is written once a move, not once a step.
 // Five seconds after the last move they go limp; the next move first tells
 // them to stay where they are, then goes on from there.
@@ -21,17 +22,20 @@
 #include "fmrb_pin_assign.h"
 #include "fmrb_rtos.h"
 #include "fmrb_task_config.h"
+#include "fmrb_toml.h"
 
 #include "driver/gpio.h"
 #include "driver/uart.h"
 #include "esp_system.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 static const char *TAG = "stackchan";
 
+#define OWN_PATH         "/home/stackchan.toml"
 #define SERVO_UART       UART_NUM_1
 #define SERVO_BAUD       1000000
 #define UART_RX_RING     256      // the driver wants more than the FIFO's 128
@@ -54,7 +58,7 @@ typedef struct {
     int      tick, speed, load, volt10, temp;
 } servo_t;
 
-static fmrb_semaphore_t s_lock;   // made by the first arm
+static fmrb_semaphore_t s_lock;   // made by the first command
 static fmrb_task_handle_t s_task;
 FMRB_EXT_RAM_BSS_ATTR static volatile head_state_t s_state;
 FMRB_EXT_RAM_BSS_ATTR static bool s_uart, s_torque;
@@ -63,6 +67,8 @@ FMRB_EXT_RAM_BSS_ATTR static float s_cap;
 FMRB_EXT_RAM_BSS_ATTR static sc_motion_t s_motion;
 FMRB_EXT_RAM_BSS_ATTR static servo_t s_servo[SC_AXES];
 FMRB_EXT_RAM_BSS_ATTR static uint32_t s_moved_ms;
+FMRB_EXT_RAM_BSS_ATTR static uint32_t s_held_ms;    // back in the range by then
+FMRB_EXT_RAM_BSS_ATTR static sc_wake_t s_wake;
 
 static uint32_t now_ms(void) { return (uint32_t)fmrb_hal_time_get_ms(); }
 
@@ -152,14 +158,16 @@ static bool read_servo(int axis)
 }
 
 // The servo's goal becomes where it is now, or, from outside the range, the
-// near end of it, slowly.
-static void hold(int axis)
+// near end of it, slowly. Returns that goal; *ms, how long it takes, only grows.
+static float hold(int axis, uint32_t *ms)
 {
     sc_goals_t g = { 0 };
-    if (!sc_clamp(axis, s_servo[axis].deg, &g.deg[axis])) return;
+    sc_clamp(axis, s_servo[axis].deg, &g.deg[axis]);
     g.has[axis] = true;
-    g.ms[axis] = sc_move_ms(axis, s_servo[axis].deg, g.deg[axis], SC_DPS_MIN);
+    g.ms[axis] = sc_move_ms(axis, s_servo[axis].deg, g.deg[axis], SC_DPS_SLOW);
     write_goals(&g);
+    if (g.ms[axis] > *ms) *ms = g.ms[axis];
+    return g.deg[axis];
 }
 
 static bool limp(void)
@@ -174,18 +182,31 @@ static bool limp(void)
     return ok;
 }
 
+// The power off and nothing left to do. Locked, or the lock was not to be had.
+static bool cut(void)
+{
+    s_state = HEAD_OFF;
+    s_torque = false;
+    s_motion.n = s_motion.next = 0;
+    return stackchan_servo_power(false) == FMRB_OK;
+}
+
+static void failed(const char *why)
+{
+    s_wake.told = false;
+    s_wake.why = why;
+    FMRB_LOGE(TAG, "head: %s: power %s", why, cut() ? "off" : "NOT CONFIRMED OFF");
+}
+
 /* ---- the task ---- */
 
 static void tick(uint32_t n)
 {
     if (!stackchan_watch_app_answers(APP_QUIET_MS)) {
+        s_motion.n = s_motion.next = 0;   // the next app does not go where this one wanted
         if (s_torque) {
-            const bool ok = limp();
-            FMRB_LOGW(TAG, "head: the app is gone or silent: limp%s", ok ? "" : ", but no answer: power off");
-            if (!ok) {
-                s_state = HEAD_OFF;
-                stackchan_servo_power(false);
-            }
+            FMRB_LOGW(TAG, "head: the app is gone or silent: limp");
+            if (!limp()) failed("the servos did not go limp");
         }
         return;
     }
@@ -200,79 +221,20 @@ static void tick(uint32_t n)
             FMRB_LOGE(TAG, "head: the servos do not say where they are: not moving");
             return;
         }
-        const float deg[SC_AXES] = { s_servo[SC_YAW].deg, s_servo[SC_PITCH].deg };
+        uint32_t ms = 0;
+        const float pitch = hold(SC_PITCH, &ms), yaw = hold(SC_YAW, &ms);
+        const float deg[SC_AXES] = { yaw, pitch };
         sc_motion_place(&s_motion, deg, now);
-        hold(SC_PITCH);
-        hold(SC_YAW);
+        s_held_ms = now + ms;
         uint8_t tx[SC_FRAME_CAP];
         bus_send(tx, sc_frame_torque(tx, true));
         s_torque = true;
-        return;   // the way itself starts at the next tick
+        return;   // the way itself starts at a later tick
     }
+    if ((int32_t)(now - s_held_ms) < 0) return;
     sc_goals_t g;
     if (sc_motion_step(&s_motion, now, s_cap, &g)) write_goals(&g);
     if (s_torque && !busy && now - s_moved_ms >= LIMP_MS) limp();
-}
-
-static void head_task(void *arg)
-{
-    (void)arg;
-    for (uint32_t n = 0;; n++) {
-        fmrb_task_delay_ms(TICK_MS);
-        if (!lock()) continue;
-        if (s_state == HEAD_ON) tick(n);
-        if (s_state == HEAD_OFF) bus_close();
-        unlock();
-    }
-}
-
-/* ---- on and off ---- */
-
-bool stackchan_head_off(void)
-{
-    // Before the lock: a stuck task must see it, and arm gives up on it.
-    s_state = HEAD_OFF;
-    const bool locked = lock();
-    s_state = HEAD_OFF;
-    const bool ok = stackchan_servo_power(false) == FMRB_OK;
-    s_torque = false;
-    if (locked) unlock();
-    FMRB_LOGW(TAG, "head: power %s", ok ? "off" : "NOT CONFIRMED OFF");
-    return ok;
-}
-
-bool stackchan_head_relax(void)
-{
-    bool ok = s_state == HEAD_OFF;
-    if (!ok && lock()) {
-        ok = s_state == HEAD_OFF || limp();
-        unlock();
-    }
-    FMRB_LOGW(TAG, "head: relax %s", ok ? "ok" : "NOT CONFIRMED");
-    return ok;
-}
-
-// esp_restart runs this first.
-static void at_restart(void)
-{
-    if (s_state == HEAD_OFF) return;
-    stackchan_head_relax();
-    stackchan_head_off();
-}
-
-static const char *prepare(void)
-{
-    if (!s_lock) s_lock = fmrb_semaphore_create_mutex();
-    if (!s_lock) return "no memory";
-    if (!s_task) {
-        if (fmrb_task_create_psram(head_task, "sc_head", FMRB_STACKCHAN_HEAD_TASK_STACK_SIZE, NULL,
-                                   FMRB_STACKCHAN_HEAD_TASK_PRIORITY, &s_task) != FMRB_PASS) {
-            s_task = NULL;
-            return "no memory for the head's task";
-        }
-        esp_register_shutdown_handler(at_restart);
-    }
-    return NULL;
 }
 
 // Power on and wait until both servos say where they are. A servo starts by
@@ -283,11 +245,12 @@ static const char *prepare(void)
 static const char *start(void)
 {
     if (!lock()) return "the head is busy";
+    if (s_state != HEAD_STARTING) {
+        unlock();
+        return NULL;
+    }
     const bool open = bus_open();
     memset(s_servo, 0, sizeof(s_servo));
-    memset(&s_motion, 0, sizeof(s_motion));
-    s_torque = false;
-    s_state = HEAD_STARTING;
     const bool power = open && stackchan_servo_power(true) == FMRB_OK;
     unlock();
     if (!open) return "the servos' line does not open";
@@ -300,9 +263,14 @@ static const char *start(void)
     const uint32_t t0 = now_ms();
     while (now_ms() - t0 < ARM_WAIT_MS) {
         if (!lock()) return "the head is busy";
-        if (s_state != HEAD_STARTING) {
+        if (s_state != HEAD_STARTING) {   // off, maybe before the power came on
+            cut();
             unlock();
-            return "it was turned off meanwhile";
+            return NULL;
+        }
+        if (!stackchan_watch_app_answers(APP_QUIET_MS)) {
+            unlock();
+            return "the app is gone";
         }
         bool steady = true;
         for (int a = 0; a < SC_AXES; a++) {
@@ -326,8 +294,9 @@ static const char *start(void)
             const float deg[SC_AXES] = { s_servo[SC_YAW].deg, s_servo[SC_PITCH].deg };
             const bool ok = sc_present_ok(SC_YAW, deg[SC_YAW]) && sc_present_ok(SC_PITCH, deg[SC_PITCH]);
             if (ok) {
-                s_moved_ms = now_ms();
+                s_moved_ms = s_held_ms = now_ms();
                 sc_motion_place(&s_motion, deg, s_moved_ms);
+                s_wake.why = NULL;
                 s_state = HEAD_ON;
             }
             unlock();
@@ -341,20 +310,120 @@ static const char *start(void)
     return "the servos do not say where they are";
 }
 
-const char *stackchan_head_arm(const sc_centers_t *centers, float dps)
+static void head_task(void *arg)
 {
-    if (!sc_centers_ok(centers)) return "the servo centers are not a StackChan's";
-    if (!stackchan_watch_app_answers(APP_QUIET_MS)) return "the app is not running";
-    s_cap = dps < SC_DPS_MIN ? SC_DPS_MIN : dps > SC_DPS_MAX ? SC_DPS_MAX : dps;
-    if (s_state == HEAD_ON) return NULL;   // only the cap is new
-    s_centers = *centers;
-    const char *why = prepare();
-    if (!why) why = start();
-    if (why) {
-        FMRB_LOGE(TAG, "head: not armed: %s", why);
-        stackchan_head_off();
+    (void)arg;
+    for (uint32_t n = 0;; n++) {
+        fmrb_task_delay_ms(TICK_MS);
+        const char *why = s_state == HEAD_STARTING ? start() : NULL;
+        if (!lock()) continue;
+        if (why && s_state == HEAD_STARTING) failed(why);
+        if (s_state == HEAD_ON) tick(n);
+        if (s_state == HEAD_OFF) bus_close();
+        unlock();
     }
-    return why;
+}
+
+/* ---- on and off ---- */
+
+bool stackchan_head_off(void)
+{
+    // Before the lock: a stuck task must see it, and nothing starts after it.
+    s_wake.barred = true;
+    s_state = HEAD_OFF;
+    const bool locked = lock();
+    const bool ok = cut();
+    if (locked) unlock();
+    FMRB_LOGW(TAG, "head: power %s", ok ? "off" : "NOT CONFIRMED OFF");
+    return ok;
+}
+
+bool stackchan_head_relax(void)
+{
+    bool ok = s_state == HEAD_OFF;
+    if (!ok && lock()) {
+        s_motion.n = s_motion.next = 0;
+        ok = s_state != HEAD_ON || limp();   // until it is on it is limp anyway
+        unlock();
+    }
+    FMRB_LOGW(TAG, "head: relax %s", ok ? "ok" : "NOT CONFIRMED");
+    return ok;
+}
+
+// esp_restart runs this first.
+static void at_restart(void)
+{
+    if (s_state == HEAD_OFF) return;
+    stackchan_head_relax();
+    stackchan_head_off();
+}
+
+// This unit's centers. No file, no number, no default: then nothing moves.
+static void read_centers(sc_centers_t *c)
+{
+    static const char *const names[SC_AXES] = { "yaw_center", "pitch_center" };
+    char err[64];
+    bool found = false;
+    toml_table_t *root = fmrb_toml_load_file_found(OWN_PATH, err, sizeof(err), &found);
+    if (!root) return;
+    const toml_table_t *t = toml_table_in(root, "servo");
+    for (int a = 0; a < SC_AXES && t; a++) {
+        const toml_datum_t d = toml_int_in(t, names[a]);
+        if (d.ok && d.u.i >= 0 && d.u.i <= 1023) c->tick[a] = (int)d.u.i;
+    }
+    toml_free(root);
+}
+
+// The lock, made by whoever comes first (the app or the server).
+static bool lock_made(void)
+{
+    if (s_lock) return true;
+    fmrb_semaphore_t mine = fmrb_semaphore_create_mutex(), none = NULL;
+    if (!mine) return false;
+    if (!__atomic_compare_exchange_n(&s_lock, &none, mine, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) {
+        fmrb_semaphore_delete(mine);
+    }
+    return true;
+}
+
+// Has the task turn the servos on. Locked, and they are off.
+static const char *wake(const sc_centers_t *c, float cap)
+{
+    const char *why = sc_wake_ask(&s_wake);
+    if (why) return why;
+    if (!sc_centers_ok(c)) return "no servo centers in " OWN_PATH;
+    if (!s_task) {
+        if (fmrb_task_create_psram(head_task, "sc_head", FMRB_STACKCHAN_HEAD_TASK_STACK_SIZE, NULL,
+                                   FMRB_STACKCHAN_HEAD_TASK_PRIORITY, &s_task) != FMRB_PASS) {
+            s_task = NULL;
+            return "no memory for the head's task";
+        }
+        esp_register_shutdown_handler(at_restart);
+    }
+    s_centers = *c;
+    s_cap = cap;
+    s_state = HEAD_STARTING;
+    return NULL;
+}
+
+const char *stackchan_head_arm(float dps)
+{
+    const float cap = dps < SC_DPS_SLOW ? SC_DPS_SLOW : dps > SC_DPS_MAX ? SC_DPS_MAX : dps;
+    sc_centers_t c = { { 0 } };
+    if (!stackchan_watch_app_answers(APP_QUIET_MS)) return "the app is not running";
+    read_centers(&c);
+    if (!lock_made() || !lock()) return "the head is busy";
+    s_wake = (sc_wake_t){ 0 };
+    const char *why = NULL;
+    if (s_state == HEAD_OFF) why = wake(&c, cap);
+    else s_cap = cap;
+    unlock();
+    if (why) return why;
+    const uint32_t t0 = now_ms();
+    while (s_state == HEAD_STARTING && now_ms() - t0 < ARM_WAIT_MS + 1000) fmrb_task_delay_ms(20);
+    if (s_state == HEAD_ON) return NULL;
+    s_wake.told = true;
+    return s_wake.why ? s_wake.why : "it did not come on";
 }
 
 bool stackchan_head_line(const char *line)
@@ -367,18 +436,31 @@ bool stackchan_head_line(const char *line)
 
 /* ---- the app ---- */
 
-static const char *set_keys(const sc_key_t *keys, int n)
+// target: for a look (n = 1), where each axis goes, the one left out too (NAN
+// while that is not known).
+static const char *set_keys(sc_key_t *keys, int n, float *target)
 {
-    static const char *const off = "the servos are off";
-    if (s_state != HEAD_ON) return off;
-    if (!lock()) return "the head is busy";
+    if (!stackchan_watch_app_answers(APP_QUIET_MS)) return "the app is not running";
+    sc_centers_t c = { { 0 } };
+    if (s_state == HEAD_OFF && !s_wake.barred) read_centers(&c);
+    if (!lock_made() || !lock()) return "the head is busy";
     const uint32_t now = now_ms();
     const char *why = NULL;
-    if (s_state != HEAD_ON) why = off;
-    else if (now - s_servo[SC_YAW].at_ms > READ_OLD_MS || now - s_servo[SC_PITCH].at_ms > READ_OLD_MS)
+    if (s_state == HEAD_OFF) why = wake(&c, SC_DPS_MAX);
+    else if (s_state == HEAD_ON &&
+             (now - s_servo[SC_YAW].at_ms > READ_OLD_MS || now - s_servo[SC_PITCH].at_ms > READ_OLD_MS))
         why = "the servos do not say where they are";
-    else if (!sc_motion_set(&s_motion, keys, n)) why = "not a number";
-    else s_moved_ms = now;
+    if (!why) {
+        if (target) sc_motion_merge(&s_motion, keys);
+        sc_motion_set(&s_motion, keys, n);   // the callers have looked at the numbers
+        s_moved_ms = now;
+    }
+    for (int a = 0; a < SC_AXES && target && !why; a++) {
+        // Limp, an axis is held where it is when the move begins.
+        const float stay = s_state != HEAD_ON ? NAN : s_torque ? s_motion.to[a] : s_servo[a].deg;
+        target[a] = NAN;
+        sc_clamp(a, keys[0].has[a] ? keys[0].deg[a] : stay, &target[a]);
+    }
     unlock();
     return why;
 }
@@ -393,9 +475,7 @@ const char *stackchan_head_look(const double *yaw, const double *pitch, int spee
         if (want[a] && !sc_clamp(a, *want[a], &k.deg[a])) return "not a number";
     }
     *bad = false;
-    const char *why = set_keys(&k, 1);
-    for (int a = 0; a < SC_AXES && !why; a++) target[a] = k.has[a] ? k.deg[a] : s_motion.to[a];
-    return why;
+    return set_keys(&k, 1, target);
 }
 
 const char *stackchan_head_play(const stackchan_key_t *keys, int n, bool *bad)
@@ -415,7 +495,7 @@ const char *stackchan_head_play(const stackchan_key_t *keys, int n, bool *bad)
         k[i].ms = (uint16_t)keys[i].ms;
     }
     *bad = false;
-    return set_keys(k, n);
+    return set_keys(k, n, NULL);
 }
 
 /* ---- what it says ---- */
@@ -435,9 +515,12 @@ void stackchan_head_json(char *out, size_t cap)
 {
     static const char *const states[] = { "off", "starting", "on" };
     const int power = stackchan_servo_powered();
-    int n = snprintf(out, cap, "{\"ok\":true,\"state\":\"%s\",\"power\":%s,\"torque\":%s,\"max_dps\":%d",
+    const char *why = s_wake.why;
+    int n = snprintf(out, cap, "{\"ok\":true,\"state\":\"%s\",\"power\":%s,\"torque\":%s,\"max_dps\":%d,"
+                     "\"auto\":%s,\"error\":%s%s%s",
                      states[s_state], power < 0 ? "null" : power ? "true" : "false",
-                     s_torque ? "true" : "false", (int)s_cap);
+                     s_torque ? "true" : "false", (int)s_cap, s_wake.barred ? "false" : "true",
+                     why ? "\"" : "", why ? why : "null", why ? "\"" : "");
     for (int a = 0; a < SC_AXES && n > 0 && (size_t)n < cap; a++) {
         const servo_t *s = &s_servo[a];
         const char *name = a == SC_YAW ? "yaw" : "pitch";

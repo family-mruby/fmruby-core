@@ -18,6 +18,8 @@
 #include <mruby/numeric.h>
 #include <mruby/string.h>
 
+#include <math.h>
+
 #include "fmrb_stackchan.h"
 
 static mrb_value sc_serve(mrb_state *mrb, mrb_value self)
@@ -92,7 +94,8 @@ static mrb_value sc_look(mrb_state *mrb, mrb_value self)
     bool bad;
     refused(mrb, stackchan_head_look(has_yaw ? &yaw : NULL, has_pitch ? &pitch : NULL,
                                      speed < 0 ? 0 : speed > 100 ? 100 : (int)speed, to, &bad), bad);
-    const mrb_value a[2] = { mrb_float_value(mrb, to[0]), mrb_float_value(mrb, to[1]) };
+    const mrb_value a[2] = { isnan(to[0]) ? mrb_nil_value() : mrb_float_value(mrb, to[0]),
+                             isnan(to[1]) ? mrb_nil_value() : mrb_float_value(mrb, to[1]) };
     return mrb_ary_new_from_values(mrb, 2, a);
 }
 

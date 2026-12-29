@@ -5,8 +5,8 @@
  * @brief The head: two servos on UART1, whose power is the body's PY32
  *        (doc/stackchan/plan.md 4.2). Range and speeds: stackchan_motion.h.
  *
- * Nothing turns the servos on but stackchan_head_arm, which a person asks for.
- * The app's functions (look, play) are in fmrb_stackchan.h.
+ * The app's first look or play turns the servos on (fmrb_stackchan.h), unless
+ * a person has turned them off. Booting does not.
  */
 
 #include <stdbool.h>
@@ -18,13 +18,14 @@
 extern "C" {
 #endif
 
-/** @brief Turn the servos on and hold the head where it is. THE HEAD MAY MOVE
- *         as the power comes on. No move goes faster than dps until the next
- *         arm. NULL when it is on, else why not (and the power is off). Takes
- *         a second or so at most. */
-const char *stackchan_head_arm(const sc_centers_t *centers, float dps);
+/** @brief Turn the servos on, limp, also after off, and wait until they say
+ *         where they are (about 1.3 seconds). No move goes faster than dps
+ *         until the next arm. NULL when they are on, else why not (and the
+ *         power is off). */
+const char *stackchan_head_arm(float dps);
 
-/** @brief Cut the servos' power. False when the PY32 did not say it is off. */
+/** @brief Cut the servos' power, and let nothing but arm (or a restart) turn
+ *         them on again. False when the PY32 did not say it is off. */
 bool stackchan_head_off(void);
 
 /** @brief The servos go limp and stay powered. False when they did not say so

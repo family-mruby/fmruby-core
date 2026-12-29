@@ -40,7 +40,6 @@ static const char *TAG = "stackchan";
 
 #define FIRMWARE_NAME   "stackchan-control 0.1.0"
 #define SECRETS_PATH    "/home/secrets.toml"
-#define OWN_PATH        "/home/stackchan.toml"
 #define APP_WAIT_MS     2000
 // A refused body up to this size is read and thrown away by the server, so
 // the client surely sees the answer; a larger one ends the connection.
@@ -201,25 +200,6 @@ static esp_err_t post_handler(httpd_req_t *req)
 
 /* ---- the servos: a person's commands, no app needed to stop ---- */
 
-// This unit's centers. No file, no number, no default: then nothing moves.
-static bool read_centers(sc_centers_t *c)
-{
-    static const char *const names[SC_AXES] = { "yaw_center", "pitch_center" };
-    char err[64];
-    bool found = false;
-    toml_table_t *root = fmrb_toml_load_file_found(OWN_PATH, err, sizeof(err), &found);
-    if (!root) return false;
-    const toml_table_t *t = toml_table_in(root, "servo");
-    bool ok = t != NULL;
-    for (int a = 0; a < SC_AXES && ok; a++) {
-        const toml_datum_t d = toml_int_in(t, names[a]);
-        ok = d.ok && d.u.i >= 0 && d.u.i <= 1023;
-        if (ok) c->tick[a] = (int)d.u.i;
-    }
-    toml_free(root);
-    return ok && sc_centers_ok(c);
-}
-
 static esp_err_t servo_json(httpd_req_t *req)
 {
     char body[SC_ANSWER_CAP];
@@ -230,15 +210,13 @@ static esp_err_t servo_json(httpd_req_t *req)
 static esp_err_t servo_arm(httpd_req_t *req)
 {
     if (!authorized(req)) return refuse(req, 401, "unauthorized");
-    sc_centers_t c;
-    if (!read_centers(&c)) return refuse(req, 503, "no servo centers in " OWN_PATH);
     char query[32], dps[8];
-    float cap = SC_DPS_MIN;
+    float cap = SC_DPS_SLOW;
     if (httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK &&
         httpd_query_key_value(query, "dps", dps, sizeof(dps)) == ESP_OK) {
         cap = (float)atoi(dps);
     }
-    const char *why = stackchan_head_arm(&c, cap);
+    const char *why = stackchan_head_arm(cap);
     return why ? refuse(req, 503, why) : servo_json(req);
 }
 

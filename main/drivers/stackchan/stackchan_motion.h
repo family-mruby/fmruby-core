@@ -25,7 +25,8 @@ enum { SC_YAW = 0, SC_PITCH = 1, SC_AXES = 2 };
 #define SC_YAW_MAX     90.0f
 #define SC_PITCH_MIN   10.0f
 #define SC_PITCH_MAX   80.0f
-#define SC_DPS_MIN     15.0f    /**< degrees a second: speed 0, and the cap until arm says otherwise */
+#define SC_DPS_SLOW    15.0f    /**< degrees a second: staying put, back into the range, arm's own cap */
+#define SC_DPS_MIN     30.0f    /**< speed 0: slower, the servos go unevenly */
 #define SC_DPS_MAX     120.0f   /**< speed 100 */
 #define SC_DPS_END     30.0f    /**< the pitch's cap within 10 degrees of either end */
 #define SC_WRITE_MS    50       /**< between two goals: 20 a second at most */
@@ -93,6 +94,10 @@ void sc_motion_place(sc_motion_t *m, const float deg[SC_AXES], uint32_t now_ms);
  *         number or n is wrong. */
 bool sc_motion_set(sc_motion_t *m, const sc_key_t *keys, int n);
 
+/** @brief A look that came before this one and has not begun yet keeps the
+ *         axis this one leaves out. */
+void sc_motion_merge(const sc_motion_t *m, sc_key_t *look);
+
 /** @brief Whether goals are to be written now. No axis goes faster than cap. */
 bool sc_motion_step(sc_motion_t *m, uint32_t now_ms, float cap, sc_goals_t *out);
 
@@ -104,6 +109,18 @@ bool sc_motion_busy(const sc_motion_t *m, uint32_t now_ms);
 
 /** @brief How long that way takes at dps, slower near the pitch's ends. */
 uint32_t sc_move_ms(int axis, float from, float to, float dps);
+
+/* ---- whether a command may turn the servos on ---- */
+
+typedef struct {
+    bool        barred;   /**< turned off by hand: not before arm or a restart */
+    const char *why;      /**< the last try failed: this; NULL after a good one */
+    bool        told;     /**< a command has been answered with it */
+} sc_wake_t;
+
+/** @brief NULL when it may, else why not. A failure is told once, and the
+ *         command after that tries again. */
+const char *sc_wake_ask(sc_wake_t *w);
 
 /* ---- the servos' frames (SCS0009; ID 1 yaw, 2 pitch) ---- */
 

@@ -27,7 +27,7 @@ static void range(void)
     CHECK(sc_clamp(SC_PITCH, 1000, &d) && d == 80);
     CHECK(sc_clamp(SC_PITCH, 45.5, &d) && d == 45.5f);
 
-    // Yaw plus is the robot's right, where the ticks go down.
+    // Yaw plus is the robot's right, where the ticks go up.
     CHECK(sc_tick(&USUAL, SC_YAW, 0) == 460 && sc_tick(&USUAL, SC_YAW, 90) == 748 && sc_tick(&USUAL, SC_YAW, -90) == 172);
     CHECK(sc_tick(&USUAL, SC_PITCH, 10) == 652 && sc_tick(&USUAL, SC_PITCH, 80) == 876);
     // The last clamp, on the way to the servo.
@@ -45,7 +45,7 @@ static void range(void)
 
 static void speeds(void)
 {
-    CHECK(sc_speed_dps(0) == 15 && sc_speed_dps(100) == 120 && sc_speed_dps(-5) == 15 && sc_speed_dps(1000) == 120);
+    CHECK(sc_speed_dps(0) == 30 && sc_speed_dps(50) == 75 && sc_speed_dps(100) == 120 && sc_speed_dps(-5) == 30 && sc_speed_dps(1000) == 120);
     CHECK(sc_move_ms(SC_YAW, -90, 90, 120) == 1500);
     CHECK(sc_move_ms(SC_PITCH, 30, 60, 60) == 500);
     // Within 10 degrees of an end: 30 degrees a second at most.
@@ -95,6 +95,28 @@ static void moving(void)
     CHECK(!g.has[SC_YAW] && g.has[SC_PITCH] && g.ms[SC_PITCH] == 1000);
     CHECK(sc_motion_busy(&m, 12999) && sc_motion_at(&m, SC_YAW, 12000) == 60 && sc_motion_at(&m, SC_YAW, 13000) == 90);
 
+    // Two looks before the first has begun, an axis each: both count. A
+    // gesture that has not begun does not.
+    sc_motion_place(&m, start, 15000);
+    k = (sc_key_t){ .has = { true, false }, .deg = { 30, 0 }, .dps = 30 };
+    CHECK(sc_motion_set(&m, &k, 1));
+    k = (sc_key_t){ .has = { false, true }, .deg = { 0, 40 }, .dps = 30 };
+    sc_motion_merge(&m, &k);
+    CHECK(sc_motion_set(&m, &k, 1) && sc_motion_step(&m, 15000, 120, &g));
+    CHECK(g.has[SC_YAW] && g.deg[SC_YAW] == 30 && g.has[SC_PITCH] && g.deg[SC_PITCH] == 40);
+    k = (sc_key_t){ .has = { false, true }, .deg = { 0, 50 }, .dps = 30 };
+    sc_motion_merge(&m, &k);                         // begun: it goes on by itself
+    CHECK(!k.has[SC_YAW] && k.deg[SC_PITCH] == 50);
+    sc_key_t tilt = { .has = { true, true }, .deg = { 10, 20 }, .ms = 500 };
+    CHECK(sc_motion_set(&m, &tilt, 1));
+    sc_motion_merge(&m, &k);
+    CHECK(!k.has[SC_YAW]);
+
+    // The servos coming on: the head is found somewhere, what waits still goes.
+    CHECK(sc_motion_set(&m, &k, 1));
+    sc_motion_place(&m, start, 16000);
+    CHECK(sc_motion_step(&m, 16000, 120, &g) && g.deg[SC_PITCH] == 50);
+
     // No number: refused whole, and what goes on goes on.
     sc_key_t two[2] = { look(1, 20, 30), look(NAN, 20, 30) };
     const sc_motion_t before = m;
@@ -118,6 +140,16 @@ static void moving(void)
     k = look(30, 10, 30);
     CHECK(sc_motion_set(&m, &k, 1) && sc_motion_step(&m, 0xFFFFFF00u, 120, &g));
     CHECK(sc_motion_busy(&m, 0x100) && sc_motion_at(&m, SC_YAW, 0x100) > 15 && !sc_motion_busy(&m, 1000));
+}
+
+static void waking(void)
+{
+    sc_wake_t w = { 0 };
+    CHECK(sc_wake_ask(&w) == NULL);
+    w.why = "no";                                    // it failed: told once
+    CHECK(sc_wake_ask(&w) == w.why && sc_wake_ask(&w) == NULL && sc_wake_ask(&w) == NULL);
+    w.barred = true;                                 // turned off: every time
+    CHECK(sc_wake_ask(&w) && sc_wake_ask(&w) && sc_wake_ask(&w) != w.why);
 }
 
 static void frames(void)
@@ -159,5 +191,6 @@ void test_motion(void)
     range();
     speeds();
     moving();
+    waking();
     frames();
 }

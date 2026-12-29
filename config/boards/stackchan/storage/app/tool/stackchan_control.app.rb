@@ -160,7 +160,7 @@ class StackChanControlApp < FmrbApp
     head do
       to = StackChan.look(yaw: yaw, pitch: pitch, speed: speed.to_i)
       @tilt = 0
-      "\"yaw_deg\":#{to[0]},\"pitch_deg\":#{to[1]}"
+      "\"yaw_deg\":#{to[0] || "null"},\"pitch_deg\":#{to[1] || "null"}"
     end
   end
 

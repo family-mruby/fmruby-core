@@ -62,7 +62,9 @@ typedef struct {
 } stackchan_key_t;
 
 /** @brief Look there instead of whatever the head was doing. NULL for an axis
- *         that stays. The angles are clamped; target gets where it goes. NULL
+ *         that stays. The angles are clamped; target gets where it goes, NAN
+ *         for a left-out axis not known yet. Turns the servos on when they are
+ *         off (not after stackchan_head_off) and does not wait for that. NULL
  *         when it was taken, else why not; *bad: the numbers were wrong. */
 const char *stackchan_head_look(const double *yaw, const double *pitch, int speed, float target[2], bool *bad);
 
