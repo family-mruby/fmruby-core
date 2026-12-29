@@ -7,12 +7,15 @@
  *   id, path, body = StackChan.request   nil when there is none
  *   StackChan.reply(id, 200, json)       false when nobody waits any more
  *   StackChan.face = "happy"             what GET /status says
+ *   StackChan.look(yaw: -30, pitch: 50, speed: 50)       [-30.0, 50.0]
+ *   StackChan.play([[nil, 22, 250], [nil, 10, 250]])     [yaw, pitch, ms]
  *
  * An app that calls serve and then says nothing for 30 seconds has the board
  * restarted under it.
  */
 #include <mruby.h>
 #include <mruby/array.h>
+#include <mruby/numeric.h>
 #include <mruby/string.h>
 
 #include "fmrb_stackchan.h"
@@ -62,6 +65,56 @@ static mrb_value sc_set_face(mrb_state *mrb, mrb_value self)
     return mrb_str_new_cstr(mrb, name);
 }
 
+// An angle, or nil for an axis that stays.
+static bool angle(mrb_state *mrb, mrb_value v, double *out)
+{
+    if (mrb_nil_p(v) || mrb_undef_p(v)) return false;
+    *out = (double)mrb_as_float(mrb, v);
+    return true;
+}
+
+static void refused(mrb_state *mrb, const char *why, bool bad)
+{
+    if (why) mrb_raise(mrb, bad ? E_ARGUMENT_ERROR : E_RUNTIME_ERROR, why);
+}
+
+static mrb_value sc_look(mrb_state *mrb, mrb_value self)
+{
+    (void)self;
+    mrb_sym names[3] = { mrb_intern_lit(mrb, "yaw"), mrb_intern_lit(mrb, "pitch"), mrb_intern_lit(mrb, "speed") };
+    mrb_value v[3];
+    const mrb_kwargs kw = { 3, 0, names, v, NULL };
+    mrb_get_args(mrb, ":", &kw);
+    double yaw, pitch;
+    const bool has_yaw = angle(mrb, v[0], &yaw), has_pitch = angle(mrb, v[1], &pitch);
+    const mrb_int speed = mrb_undef_p(v[2]) || mrb_nil_p(v[2]) ? 50 : mrb_as_int(mrb, v[2]);
+    float to[2] = { 0 };
+    bool bad;
+    refused(mrb, stackchan_head_look(has_yaw ? &yaw : NULL, has_pitch ? &pitch : NULL,
+                                     speed < 0 ? 0 : speed > 100 ? 100 : (int)speed, to, &bad), bad);
+    const mrb_value a[2] = { mrb_float_value(mrb, to[0]), mrb_float_value(mrb, to[1]) };
+    return mrb_ary_new_from_values(mrb, 2, a);
+}
+
+static mrb_value sc_play(mrb_state *mrb, mrb_value self)
+{
+    mrb_value list;
+    mrb_get_args(mrb, "A", &list);
+    stackchan_key_t keys[16] = { 0 };
+    const mrb_int n = RARRAY_LEN(list);
+    if (n < 1 || n > 16) mrb_raise(mrb, E_ARGUMENT_ERROR, "1 to 16 places");
+    for (mrb_int i = 0; i < n; i++) {
+        const mrb_value k = mrb_ary_ref(mrb, list, i);
+        if (!mrb_array_p(k) || RARRAY_LEN(k) != 3) mrb_raise(mrb, E_ARGUMENT_ERROR, "a place is [yaw, pitch, ms]");
+        keys[i].has_yaw = angle(mrb, mrb_ary_ref(mrb, k, 0), &keys[i].yaw);
+        keys[i].has_pitch = angle(mrb, mrb_ary_ref(mrb, k, 1), &keys[i].pitch);
+        keys[i].ms = (int)mrb_as_int(mrb, mrb_ary_ref(mrb, k, 2));
+    }
+    bool bad;
+    refused(mrb, stackchan_head_play(keys, (int)n, &bad), bad);
+    return self;
+}
+
 void mrb_fmrb_stackchan_init(mrb_state *mrb)
 {
     struct RClass *m = mrb_define_module(mrb, "StackChan");
@@ -70,4 +123,6 @@ void mrb_fmrb_stackchan_init(mrb_state *mrb)
     mrb_define_class_method(mrb, m, "request", sc_request, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, m, "reply", sc_reply, MRB_ARGS_REQ(3));
     mrb_define_class_method(mrb, m, "face=", sc_set_face, MRB_ARGS_REQ(1));
+    mrb_define_class_method(mrb, m, "look", sc_look, MRB_ARGS_KEY(3, 0));
+    mrb_define_class_method(mrb, m, "play", sc_play, MRB_ARGS_REQ(1));
 }

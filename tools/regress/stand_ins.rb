@@ -330,6 +330,15 @@ module StackChan
   def self.face=(name)
     Regress::Env.extra[:sc_face] = name
   end
+  # The head, once env.extra[:sc_head] is set; the range is the firmware's.
+  def self.look(yaw: nil, pitch: nil, speed: 50)
+    raise "the servos are off" unless Regress::Env.extra[:sc_head]
+    [(yaw || 0).clamp(-90, 90).to_f, (pitch || 10).clamp(10, 80).to_f]
+  end
+  def self.play(_keys)
+    raise "the servos are off" unless Regress::Env.extra[:sc_head]
+    self
+  end
 end
 
 module FmrbSystem

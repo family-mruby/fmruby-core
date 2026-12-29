@@ -7,7 +7,8 @@
 #include <stdio.h>
 #include <string.h>
 
-static int s_fail, s_run;
+int s_fail, s_run;
+void test_motion(void);   // motion.c
 #define CHECK(c) do { s_run++; if (!(c)) { s_fail++; printf("%s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
 
 static void test_token(void)
@@ -130,6 +131,7 @@ int main(void)
     test_box();
     test_watch();
     test_boots();
+    test_motion();
     printf("stackchan: %d checks, %d failed\n", s_run, s_fail);
     return s_fail ? 1 : 0;
 }

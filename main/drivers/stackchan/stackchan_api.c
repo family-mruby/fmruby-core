@@ -3,6 +3,11 @@
 //
 //   GET  /status   no token (devctl_task.c; this file adds the robot's part)
 //   POST /face     {"face":"happy"}, Authorization: Bearer <token>
+//   POST /look     {"yaw_deg":-30,"pitch_deg":50,"speed":50}
+//   POST /gesture  {"gesture":"nod"}
+//   GET  /servo    no token: the servos' state and numbers
+//   POST /servo/arm[?dps=15]  POST /servo/relax  POST /servo/off
+//                  this file and stackchan_head.c alone, no app in it
 //
 // Every answer is JSON, a refusal {"ok":false,"error":"..."}. The app decides
 // what a body means and answers for it; this side only knows the path.
@@ -11,6 +16,7 @@
 // most is on its way to the app: the box (stackchan_rules.h).
 
 #include "fmrb_stackchan.h"
+#include "stackchan_head.h"
 #include "stackchan_rules.h"
 #include "stackchan_watch.h"
 
@@ -27,12 +33,14 @@
 
 #include <inttypes.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static const char *TAG = "stackchan";
 
 #define FIRMWARE_NAME   "stackchan-control 0.1.0"
 #define SECRETS_PATH    "/home/secrets.toml"
+#define OWN_PATH        "/home/stackchan.toml"
 #define APP_WAIT_MS     2000
 // A refused body up to this size is read and thrown away by the server, so
 // the client surely sees the answer; a larger one ends the connection.
@@ -45,6 +53,8 @@ typedef struct {
 
 static const route_t s_routes[] = {
     { "/face", 1024 },
+    { "/look", 1024 },
+    { "/gesture", 1024 },
 };
 #define ROUTE_COUNT ((int)(sizeof(s_routes) / sizeof(s_routes[0])))
 
@@ -189,6 +199,69 @@ static esp_err_t post_handler(httpd_req_t *req)
     return send_json(req, status, s_out);
 }
 
+/* ---- the servos: a person's commands, no app needed to stop ---- */
+
+// This unit's centers. No file, no number, no default: then nothing moves.
+static bool read_centers(sc_centers_t *c)
+{
+    static const char *const names[SC_AXES] = { "yaw_center", "pitch_center" };
+    char err[64];
+    bool found = false;
+    toml_table_t *root = fmrb_toml_load_file_found(OWN_PATH, err, sizeof(err), &found);
+    if (!root) return false;
+    const toml_table_t *t = toml_table_in(root, "servo");
+    bool ok = t != NULL;
+    for (int a = 0; a < SC_AXES && ok; a++) {
+        const toml_datum_t d = toml_int_in(t, names[a]);
+        ok = d.ok && d.u.i >= 0 && d.u.i <= 1023;
+        if (ok) c->tick[a] = (int)d.u.i;
+    }
+    toml_free(root);
+    return ok && sc_centers_ok(c);
+}
+
+static esp_err_t servo_json(httpd_req_t *req)
+{
+    char body[SC_ANSWER_CAP];
+    stackchan_head_json(body, sizeof(body));
+    return send_json(req, 200, body);
+}
+
+static esp_err_t servo_arm(httpd_req_t *req)
+{
+    if (!authorized(req)) return refuse(req, 401, "unauthorized");
+    sc_centers_t c;
+    if (!read_centers(&c)) return refuse(req, 503, "no servo centers in " OWN_PATH);
+    char query[32], dps[8];
+    float cap = SC_DPS_MIN;
+    if (httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK &&
+        httpd_query_key_value(query, "dps", dps, sizeof(dps)) == ESP_OK) {
+        cap = (float)atoi(dps);
+    }
+    const char *why = stackchan_head_arm(&c, cap);
+    return why ? refuse(req, 503, why) : servo_json(req);
+}
+
+static esp_err_t servo_relax(httpd_req_t *req)
+{
+    if (!authorized(req)) return refuse(req, 401, "unauthorized");
+    return stackchan_head_relax() ? servo_json(req) : refuse(req, 500, "not confirmed: turn them off");
+}
+
+static esp_err_t servo_off(httpd_req_t *req)
+{
+    if (!authorized(req)) return refuse(req, 401, "unauthorized");
+    return stackchan_head_off() ? servo_json(req) : refuse(req, 500, "not confirmed: use the power button");
+}
+
+static const httpd_uri_t s_servo_uris[] = {
+    { .uri = "/servo", .method = HTTP_GET, .handler = servo_json },
+    { .uri = "/servo/arm", .method = HTTP_POST, .handler = servo_arm },
+    { .uri = "/servo/relax", .method = HTTP_POST, .handler = servo_relax },
+    { .uri = "/servo/off", .method = HTTP_POST, .handler = servo_off },
+};
+#define SERVO_URI_COUNT ((int)(sizeof(s_servo_uris) / sizeof(s_servo_uris[0])))
+
 static esp_err_t not_found(httpd_req_t *req, httpd_err_code_t err)
 {
     (void)err;
@@ -203,7 +276,7 @@ static esp_err_t not_allowed(httpd_req_t *req, httpd_err_code_t err)
     return ESP_FAIL;
 }
 
-int stackchan_api_route_count(void) { return ROUTE_COUNT; }
+int stackchan_api_route_count(void) { return ROUTE_COUNT + SERVO_URI_COUNT; }
 
 fmrb_err_t stackchan_api_start(void *server)
 {
@@ -215,13 +288,17 @@ fmrb_err_t stackchan_api_start(void *server)
         const esp_err_t r = httpd_register_uri_handler(server, &uri);
         if (r != ESP_OK) FMRB_LOGE(TAG, "%s not registered: %d", s_routes[i].path, r);
     }
+    for (int i = 0; i < SERVO_URI_COUNT; i++) {
+        const esp_err_t r = httpd_register_uri_handler(server, &s_servo_uris[i]);
+        if (r != ESP_OK) FMRB_LOGE(TAG, "%s not registered: %d", s_servo_uris[i].uri, r);
+    }
     httpd_register_err_handler(server, HTTPD_404_NOT_FOUND, not_found);
     httpd_register_err_handler(server, HTTPD_405_METHOD_NOT_ALLOWED, not_allowed);
     stackchan_watch_server(server);
     char token[SC_TOKEN_CAP];
     const bool set = board_token(token);
     wipe(token, sizeof(token));
-    FMRB_LOGI(TAG, "API: %d route(s), token %s", ROUTE_COUNT,
+    FMRB_LOGI(TAG, "API: %d route(s), token %s", stackchan_api_route_count(),
               set ? "set" : "missing: every POST is refused (" SECRETS_PATH ", [stackchan] token)");
     return FMRB_OK;
 }
@@ -261,11 +338,17 @@ size_t stackchan_api_status(char *out, size_t cap)
         if (s_face[0]) snprintf(face, sizeof(face), "\"%s\"", s_face);
         unlock();
     }
+    char yaw[12] = "null", pitch[12] = "null";
+    float deg[SC_AXES];
+    if (stackchan_head_angles(deg)) {
+        snprintf(yaw, sizeof(yaw), "%.1f", (double)deg[SC_YAW]);
+        snprintf(pitch, sizeof(pitch), "%.1f", (double)deg[SC_PITCH]);
+    }
     const int n = snprintf(out, cap,
                            "\"ok\":true,\"firmware\":\"" FIRMWARE_NAME "\",\"uptime_ms\":%" PRIu64
-                           ",\"wifi_rssi\":%s,\"battery_percent\":%s,\"yaw_deg\":null,\"pitch_deg\":null,"
+                           ",\"wifi_rssi\":%s,\"battery_percent\":%s,\"yaw_deg\":%s,\"pitch_deg\":%s,"
                            "\"face\":%s,",
-                           fmrb_hal_time_get_ms(), rssi, battery, face);
+                           fmrb_hal_time_get_ms(), rssi, battery, yaw, pitch, face);
     if (n < 0 || (size_t)n >= cap) {
         out[0] = '\0';
         return 0;

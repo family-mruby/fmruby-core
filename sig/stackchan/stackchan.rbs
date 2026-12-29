@@ -1,0 +1,113 @@
+# スタックチャンの API と首 (StackChan)。M5Stack StackChan (K151) のファームだけにある。
+# 実装は lib/gems/picoruby-fmrb-stackchan と main/drivers/stackchan。
+# 計画は doc/stackchan/plan.md。
+
+# スタックチャンの API と首 <<en>> The StackChan's HTTP API and head
+#
+# HTTP で来た要求を受け取って答え、首を動かす。
+# 答えるアプリは 1 つで、`serve` を呼んだ物。
+# ```ruby
+# StackChan.serve
+# # on_update で毎回
+# StackChan.beat
+# id, path, body = StackChan.request
+# if id
+#   StackChan.reply(id, 200, '{"ok":true}')
+# end
+# ```
+# <<en>>
+# Take the requests that come over HTTP, answer them, and move the head. One
+# app answers: the one that called `serve`.
+# ```ruby
+# StackChan.serve
+# # in every on_update
+# StackChan.beat
+# id, path, body = StackChan.request
+# if id
+#   StackChan.reply(id, 200, '{"ok":true}')
+# end
+# ```
+module StackChan
+  # このアプリが API に答える <<en>> This app answers the API from now on
+  #
+  # 呼んだ後は `beat` を続ける。30 秒 `beat` が無いと本体が再起動する。
+  # 3 秒無いと、首は止まって力を抜く。
+  # <<en>>
+  # Keep calling `beat` after it: 30 seconds without one restart the board,
+  # and after 3 seconds the head stops and goes limp.
+  def self.serve: () -> untyped
+
+  # アプリが動いている印 <<en>> Say that the app is alive
+  #
+  # ```ruby
+  # StackChan.beat
+  # ```
+  def self.beat: () -> untyped
+
+  # 来ている要求。無ければ nil <<en>> The waiting request, or nil
+  #
+  # `[番号, パス, 本文]`。返事を待つのは 2 秒まで。
+  # <<en>>
+  # `[number, path, body]`. It is waited for 2 seconds at most.
+  def self.request: () -> Array[untyped]?
+
+  # 要求に JSON で答える <<en>> Answer a request with JSON
+  #
+  # 相手がもう待っていなければ false。
+  # <<en>>
+  # False when nobody waits for it any more.
+  def self.reply: (Integer id, Integer status, String json) -> bool
+
+  # /status に出す表情の名前 <<en>> The face's name in /status
+  #
+  # 英小文字と `_` で 15 字まで。ほかは ArgumentError。
+  # <<en>>
+  # Lowercase letters and `_`, 15 at most; else an ArgumentError.
+  def self.face=: (String name) -> String
+
+  # 首を向ける。行き先を返す <<en>> Turn the head; returns where it goes
+  #
+  # yaw は自分の右がプラスで -90〜90 度、pitch は上がプラスで 10〜80 度。
+  # はみ出した値は端に直し、直した後の `[yaw, pitch]` を返す。片方を省くと、
+  # そちらは変えない。speed は 0〜100 (省くと 50)。動き終わるのは待たない。
+  # 続けて呼ぶと、最後の行き先だけが残る。
+  #
+  # サーボの電源が切なら RuntimeError。電源は人が HTTP の `/servo/arm` で
+  # 入れる。数でない値 (NaN など) は ArgumentError。
+  # ```ruby
+  # StackChan.look(yaw: -30, pitch: 50)
+  # StackChan.look(pitch: 20, speed: 10)
+  # ```
+  # <<en>>
+  # Yaw plus is the robot's own right, -90 to 90 degrees; pitch plus is up, 10
+  # to 80. A value outside goes to the end of the range, and the `[yaw, pitch]`
+  # after that is returned. An axis left out stays. speed is 0 to 100 (50 when
+  # left out). It does not wait for the move; of several calls the last counts.
+  #
+  # A RuntimeError when the servos are off: a person turns them on with HTTP's
+  # `/servo/arm`. An ArgumentError for a NaN or an infinity.
+  # ```ruby
+  # StackChan.look(yaw: -30, pitch: 50)
+  # StackChan.look(pitch: 20, speed: 10)
+  # ```
+  def self.look: (?yaw: Float?, ?pitch: Float?, ?speed: Integer?) -> Array[Float]
+
+  # 首の動きを続けて行う <<en>> Move the head through several places
+  #
+  # `[yaw, pitch, ミリ秒]` を 16 個まで。nil の軸は変えない。速さの上限が
+  # あるので、書いたより長くかかることがある。待たずに戻り、次の `look` か
+  # `play` で終わる。断り方は `look` と同じ。
+  # ```ruby
+  # StackChan.play([[nil, 22, 250],
+  #                 [nil, 10, 250]])
+  # ```
+  # <<en>>
+  # Up to 16 of `[yaw, pitch, milliseconds]`; an axis that is nil stays. The
+  # speed has a cap, so it may take longer than written. It returns at once,
+  # and the next `look` or `play` ends it. It refuses as `look` does.
+  # ```ruby
+  # StackChan.play([[nil, 22, 250],
+  #                 [nil, 10, 250]])
+  # ```
+  def self.play: (Array[untyped] keys) -> untyped
+end

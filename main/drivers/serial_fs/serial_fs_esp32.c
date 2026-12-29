@@ -29,6 +29,9 @@
 
 #include "serial_fs.h"
 #include "serial_fs_proto.h"
+#if defined(FMRB_HW_STACKCHAN)
+#include "stackchan_head.h"
+#endif
 
 #include "fmrb.h"
 #include "fmrb_log.h"
@@ -365,6 +368,10 @@ static void wake_byte(serial_line_t line, uint8_t b)
     if (!whole) return;
     if (w->buf[len - 1] == '\r') len--;
     w->buf[len] = '\0';
+#if defined(FMRB_HW_STACKCHAN)
+    // The head's stop, for when WiFi is gone ("@head off", "@head relax").
+    if (stackchan_head_line(w->buf)) return;
+#endif
     if (!serial_fs_is_hello(w->buf)) return;
     memcpy(s_hello, w->buf, len + 1);
     s_line = line;

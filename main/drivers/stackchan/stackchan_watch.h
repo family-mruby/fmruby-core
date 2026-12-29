@@ -7,6 +7,7 @@
  */
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "fmrb_app.h"
 
@@ -22,6 +23,9 @@ void stackchan_watch_beat(void);
 
 /** @brief The app that serves, while it is running; its id, or -1. */
 int stackchan_watch_app_id(void);
+
+/** @brief Whether it is running and was alive in the last ms milliseconds. */
+bool stackchan_watch_app_answers(uint32_t ms);
 
 /** @brief The server to watch (an httpd_handle_t), NULL when it stops. The
  *         first one starts the watch, on a boot that runs one app. */

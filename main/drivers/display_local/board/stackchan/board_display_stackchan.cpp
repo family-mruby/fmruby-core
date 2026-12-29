@@ -11,6 +11,7 @@
 #include "lgfx_stackchan.hpp"
 
 #include "fmrb_log.h"
+#include "fmrb_stackchan.h"
 
 static const char *TAG = "display_local";
 
@@ -53,6 +54,24 @@ fmrb_err_t board_display_i2c_write_reg8(uint8_t addr, uint8_t reg,
     auto res = lgfx::i2c::writeRegister8(STACKCHAN_I2C_PORT, addr, reg, value,
                                          0, freq);
     return res.has_error() ? FMRB_ERR_FAILED : FMRB_OK;
+}
+
+// Off is tried three times: it is what stops the head.
+extern "C" fmrb_err_t stackchan_servo_power(bool on) {
+    bool ok = false;
+    for (int i = 0; i < (on ? 1 : 3) && !ok; i++) {
+        if (!display_local_i2c_lock()) return FMRB_ERR_INVALID_STATE;
+        ok = LGFX_StackChan::servo_power(on);
+        display_local_i2c_unlock();
+    }
+    return ok ? FMRB_OK : FMRB_ERR_FAILED;
+}
+
+extern "C" int stackchan_servo_powered(void) {
+    if (!display_local_i2c_lock()) return -1;
+    const int r = LGFX_StackChan::servo_powered();
+    display_local_i2c_unlock();
+    return r;
 }
 
 // No headphone jack; the speaker is not driven yet.

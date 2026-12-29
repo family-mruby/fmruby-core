@@ -648,7 +648,7 @@
 
 // The servos' serial bus (SCS0009 x2, 1 Mbps). The head moves on what is sent
 // here, so no app may open these two pins by any road (GPIO, UART, I2C, RMT),
-// and UART1 is the system's. Nothing drives them yet (doc/stackchan S3).
+// and UART1 is the system's (main/drivers/stackchan/stackchan_head.c).
 #define FMRB_PIN_SERVO_TX      GPIO_NUM_6
 #define FMRB_PIN_SERVO_RX      GPIO_NUM_7
 #define FMRB_PIN_IS_SERVO(p)   ((p) == FMRB_PIN_SERVO_TX || (p) == FMRB_PIN_SERVO_RX)

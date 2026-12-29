@@ -183,6 +183,12 @@ int stackchan_watch_app_id(void)
     return ctx->app_id;
 }
 
+bool stackchan_watch_app_answers(uint32_t ms)
+{
+    const uint32_t beat = s_beat_ms;   // before the clock: the app moves it on
+    return stackchan_watch_app_id() >= 0 && now_ms() - beat < ms;
+}
+
 void stackchan_watch_server(void *server)
 {
     s_httpd_ok_ms = now_ms();

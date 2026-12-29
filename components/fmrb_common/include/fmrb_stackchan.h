@@ -52,6 +52,32 @@ bool stackchan_api_answer(uint32_t id, int status, const char *json, size_t len)
 /** @brief The face now shown, for /status (letters and "_" only). */
 bool stackchan_api_set_face(const char *name);
 
+/* ---- the head (doc/stackchan/plan.md 4.2; the app's task only) ---- */
+
+/** One place of a gesture: an axis without has_ stays where it is. */
+typedef struct {
+    bool   has_yaw, has_pitch;
+    double yaw, pitch;
+    int    ms;       /**< the way there takes this long, or longer: the speeds have a cap */
+} stackchan_key_t;
+
+/** @brief Look there instead of whatever the head was doing. NULL for an axis
+ *         that stays. The angles are clamped; target gets where it goes. NULL
+ *         when it was taken, else why not; *bad: the numbers were wrong. */
+const char *stackchan_head_look(const double *yaw, const double *pitch, int speed, float target[2], bool *bad);
+
+/** @brief Go to these places one after the other. As stackchan_head_look. */
+const char *stackchan_head_play(const stackchan_key_t *keys, int n, bool *bad);
+
+/* ---- the servos' power (board_display_stackchan.cpp) ---- */
+
+/** @brief IO 0 of the body's PY32, and nothing else of it. Read back: FMRB_OK
+ *         when it is so. Only stackchan_head.c turns it on. */
+fmrb_err_t stackchan_servo_power(bool on);
+
+/** @brief 1 or 0 as the PY32 has it, -1 when it does not answer. */
+int stackchan_servo_powered(void);
+
 #ifdef __cplusplus
 }
 #endif

@@ -19,8 +19,8 @@
 // The servos. Powered, a servo moves by itself to the last position it was
 // told, so their power is turned OFF at every boot -- a reset of the S3 alone
 // leaves the PY32 as the previous firmware set it -- once before the body
-// gets its 5 V and once after. Nothing here (or anywhere in this firmware)
-// sends a byte to them. Turning them on is doc/stackchan's S3.
+// gets its 5 V and once after. Turning them on is a person's doing
+// (drivers/stackchan/stackchan_head.c).
 //
 // Panel: 4-wire SPI with one line shared: G35 is the panel's D/C while CS is
 // low and MISO while it is high, so the panel class switches the pin at every
@@ -140,6 +140,28 @@ public:
         return true;
     }
 
+    // IO 0 of the PY32, as a push-pull output, and read back. The latch is set
+    // before the pin becomes an output, so off never pulses high. After boot
+    // only under the display's I2C lock (stackchan_servo_power).
+    static bool servo_power(bool on)
+    {
+        const int ver = rd(STACKCHAN_PY32, PY32_REG_VERSION, STACKCHAN_SLOW_FREQ);
+        if (ver <= 0 || ver == 0xFF) return false;
+        if (!(on ? bit_on(STACKCHAN_PY32, PY32_REG_OUT_L, PY32_SERVO_POWER, STACKCHAN_SLOW_FREQ)
+                 : bit_off(STACKCHAN_PY32, PY32_REG_OUT_L, PY32_SERVO_POWER, STACKCHAN_SLOW_FREQ))) return false;
+        if (!bit_off(STACKCHAN_PY32, PY32_REG_DRV_L, PY32_SERVO_POWER, STACKCHAN_SLOW_FREQ)) return false;
+        if (!bit_on(STACKCHAN_PY32, PY32_REG_MODE_L, PY32_SERVO_POWER, STACKCHAN_SLOW_FREQ)) return false;
+        return servo_powered() == (on ? 1 : 0);
+    }
+
+    static int servo_powered(void)
+    {
+        const int mode = rd(STACKCHAN_PY32, PY32_REG_MODE_L, STACKCHAN_SLOW_FREQ);
+        const int out  = rd(STACKCHAN_PY32, PY32_REG_OUT_L, STACKCHAN_SLOW_FREQ);
+        if (mode < 0 || out < 0 || !(mode & PY32_SERVO_POWER)) return -1;
+        return out & PY32_SERVO_POWER ? 1 : 0;
+    }
+
 private:
     lgfx::Bus_SPI                            _bus;
     Panel_StackChan_T<lgfx::Panel_ILI9342>   _panel_c;
@@ -169,21 +191,9 @@ private:
         return lgfx::i2c::bitOff(STACKCHAN_I2C_PORT, addr, reg, bits, freq).has_value();
     }
 
-    // --- the servos' power ---
+    // --- the servos' power at boot ---
 
-    // IO 0 of the PY32 low, as a push-pull output, and read back. The latch
-    // goes low before the pin becomes an output, so it never pulses high.
-    static bool servo_power_off(void)
-    {
-        const int ver = rd(STACKCHAN_PY32, PY32_REG_VERSION, STACKCHAN_SLOW_FREQ);
-        if (ver <= 0 || ver == 0xFF) return false;
-        if (!bit_off(STACKCHAN_PY32, PY32_REG_OUT_L, PY32_SERVO_POWER, STACKCHAN_SLOW_FREQ)) return false;
-        if (!bit_off(STACKCHAN_PY32, PY32_REG_DRV_L, PY32_SERVO_POWER, STACKCHAN_SLOW_FREQ)) return false;
-        if (!bit_on(STACKCHAN_PY32, PY32_REG_MODE_L, PY32_SERVO_POWER, STACKCHAN_SLOW_FREQ)) return false;
-        const int mode = rd(STACKCHAN_PY32, PY32_REG_MODE_L, STACKCHAN_SLOW_FREQ);
-        const int out  = rd(STACKCHAN_PY32, PY32_REG_OUT_L, STACKCHAN_SLOW_FREQ);
-        return mode >= 0 && out >= 0 && (mode & PY32_SERVO_POWER) && !(out & PY32_SERVO_POWER);
-    }
+    static bool servo_power_off(void) { return servo_power(false); }
 
     static void servo_power_off_wait(const char *TAG, bool early)
     {

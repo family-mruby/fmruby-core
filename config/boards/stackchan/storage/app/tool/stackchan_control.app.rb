@@ -17,7 +17,7 @@
 # The address is small in the bottom left corner; without WiFi a line there
 # says so instead.
 #
-# POST /face comes through the module StackChan (picoruby-fmrb-stackchan). To
+# POST /face, /look and /gesture come through the module StackChan (picoruby-fmrb-stackchan). To
 # answer another path, add it to #answer (and to s_routes in main/drivers/
 # stackchan/stackchan_api.c).
 
@@ -57,12 +57,22 @@ class StackChanControlApp < FmrbApp
     "love" => [72, 1550, 70, :heart]
   }
 
+  # name => [yaw, pitch, milliseconds] one after the other; nil stays
+  GESTURES = {
+    "nod" => [[nil, 22, 250], [nil, 10, 250], [nil, 22, 250], [nil, 10, 250]],
+    "shake" => [[-15, nil, 250], [15, nil, 250], [-15, nil, 250], [0, nil, 250]],
+    "tilt" => [[10, 20, 500]],
+    "home" => [[0, 10, 1000]]
+  }
+  TILT_DEG = 10               # the face's, with the gesture of that name
+
   def on_create
     layout(@user_area_width, @user_area_height)
     @blink = :open
     @blink_at = Machine.board_millis + 2000 + rand(4000)
     @wifi_at = nil
     @net_key = nil
+    @tilt = 0
     JSON.parse("{}")          # set the parser up now, not in the first request
     StackChan.serve
     set_face("neutral")
@@ -112,6 +122,8 @@ class StackChanControlApp < FmrbApp
     return [400, failure("the body is not a JSON object")] unless msg
     case path
     when "/face" then post_face(msg)
+    when "/look" then post_look(msg)
+    when "/gesture" then post_gesture(msg)
     else [404, failure("no such path")]
     end
   end
@@ -133,6 +145,43 @@ class StackChanControlApp < FmrbApp
     return [400, failure("unknown face")] unless FACES[name]
     set_face(name)
     [200, "{\"ok\":true,\"face\":\"#{name}\"}"]
+  end
+
+  def post_look(msg)
+    yaw = msg["yaw_deg"]
+    pitch = msg["pitch_deg"]
+    speed = msg["speed"]
+    return [400, failure("yaw_deg or pitch_deg is missing")] if yaw.nil? && pitch.nil?
+    [yaw, pitch, speed].each do |v|
+      return [400, failure("a number is needed")] unless v.nil? || v.is_a?(Integer) || v.is_a?(Float)
+    end
+    speed = 50 if speed.nil?
+    return [400, failure("speed is 0 to 100")] unless speed >= 0 && speed <= 100
+    head do
+      to = StackChan.look(yaw: yaw, pitch: pitch, speed: speed.to_i)
+      @tilt = 0
+      "\"yaw_deg\":#{to[0]},\"pitch_deg\":#{to[1]}"
+    end
+  end
+
+  def post_gesture(msg)
+    name = msg["gesture"]
+    return [400, failure("gesture is missing")] unless name.is_a?(String)
+    return [400, failure("unknown gesture")] unless GESTURES[name]
+    head do
+      StackChan.play(GESTURES[name])
+      @tilt = name == "tilt" ? TILT_DEG : 0
+      "\"gesture\":\"#{name}\""
+    end
+  end
+
+  # What the block returns goes into the answer; the head may refuse.
+  def head
+    [200, "{\"ok\":true,#{yield}}"]
+  rescue ArgumentError => e
+    [400, failure(e.message)]
+  rescue RuntimeError => e
+    [409, failure(e.message)]
   end
 
   def set_face(name)
@@ -186,23 +235,26 @@ class StackChanControlApp < FmrbApp
     r = 2 if r < 2
     y = @cy + px(EYE_DY) + dy
     d = px(EYE_DX)
+    # The face turned about its middle: one eye lower, the mouth aside.
+    turn = @tilt * Math::PI / 180.0
+    ty = (Math.sin(turn) * d).to_i
 
-    key = [y, w, @lid]
+    key = [y, w, @lid, @tilt]
     if key != @left_key
       @left_key = key
       erase(@left_box)
       erase(@right_box)
-      @left_box = draw_eye(@cx - d, y, r, w, @lid)
-      @right_box = draw_eye(@cx + d, y, r, w, -@lid)
+      @left_box = draw_eye(@cx - d, y - ty, r, w, @lid + @tilt * 10)
+      @right_box = draw_eye(@cx + d, y + ty, r, w, @tilt * 10 - @lid)
       @dirty = true
     end
 
     my = @cy + px(MOUTH_DY) + dy
-    key = [my, @mouth]
+    key = [my, @mouth, @tilt]
     if key != @mouth_key
       @mouth_key = key
       erase(@mouth_box)
-      @mouth_box = draw_mouth(@cx, my, @mouth)
+      @mouth_box = draw_mouth(@cx - (Math.sin(turn) * px(MOUTH_DY - EYE_DY)).to_i, my, @mouth, turn)
       @dirty = true
     end
 
@@ -267,15 +319,31 @@ class StackChanControlApp < FmrbApp
     [x - r - 1, y - r - 1, r * 2 + 3, r * 2 + 3]
   end
 
-  def draw_mouth(x, y, weight)
+  def draw_mouth(x, y, weight, turn)
     t = weight / 100.0
     w = px(90 - 30 * t)
     h = px(6 + 44 * t)
+    return draw_turned_mouth(x, y, w / 2, h / 2, turn) if turn != 0
     r = px(16 * t)
     cap = (w < h ? w : h) / 2
     r = cap if r > cap
     @gfx.fill_round_rect(x - w / 2, y - h / 2, w, h, r, COL_FACE)
     [x - w / 2 - 1, y - h / 2 - 1, w + 2, h + 2]
+  end
+
+  # Square corners: two triangles.
+  def draw_turned_mouth(x, y, a, b, turn)
+    c = Math.cos(turn)
+    s = Math.sin(turn)
+    ux = (a * c).to_i
+    uy = (a * s).to_i
+    vx = (-b * s).to_i
+    vy = (b * c).to_i
+    @gfx.fill_triangle(x - ux - vx, y - uy - vy, x + ux - vx, y + uy - vy, x + ux + vx, y + uy + vy, COL_FACE)
+    @gfx.fill_triangle(x - ux - vx, y - uy - vy, x + ux + vx, y + uy + vy, x - ux + vx, y - uy + vy, COL_FACE)
+    w = ux.abs + vx.abs + 1
+    h = uy.abs + vy.abs + 1
+    [x - w, y - h, w * 2 + 1, h * 2 + 1]
   end
 
   # [mark, y, how it is turned], nil without one

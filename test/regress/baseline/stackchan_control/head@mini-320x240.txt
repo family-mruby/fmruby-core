@@ -1,0 +1,264 @@
+# scene stackchan_control/head
+# profile mini-320x240
+# window 320x240 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 320 240 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_circle 90 103 10 #FF
+fill_circle 230 103 10 #FF
+fill_round_rect 117 140 87 10 1 #FF
+present
+== run 50 ms
+== /look {"yaw_deg":-30,"pitch_deg":50}: [1, 409, "{\"ok\":false,\"error\":\"the servos are off\"}"]
+== run 50 ms
+fill_rect 79 92 23 23 #00
+fill_rect 219 92 23 23 #00
+fill_circle 90 102 10 #FF
+fill_circle 230 102 10 #FF
+fill_rect 116 139 89 12 #00
+fill_round_rect 117 139 87 10 1 #FF
+present
+== /look {}: [1, 400, "{\"ok\":false,\"error\":\"yaw_deg or pitch_deg is missing\"}"]
+== run 50 ms
+fill_rect 79 91 23 23 #00
+fill_rect 219 91 23 23 #00
+fill_circle 90 101 10 #FF
+fill_circle 230 101 10 #FF
+fill_rect 116 138 89 12 #00
+fill_round_rect 117 138 87 10 1 #FF
+present
+== /look {"yaw_deg":"3"}: [1, 400, "{\"ok\":false,\"error\":\"a number is needed\"}"]
+== run 50 ms
+== /look {"pitch_deg":20,"speed":101}: [1, 400, "{\"ok\":false,\"error\":\"speed is 0 to 100\"}"]
+== run 50 ms
+fill_rect 79 90 23 23 #00
+fill_rect 219 90 23 23 #00
+fill_circle 90 100 10 #FF
+fill_circle 230 100 10 #FF
+fill_rect 116 137 89 12 #00
+fill_round_rect 117 137 87 10 1 #FF
+present
+== /gesture {"gesture":"dance"}: [1, 400, "{\"ok\":false,\"error\":\"unknown gesture\"}"]
+== run 50 ms
+fill_rect 79 89 23 23 #00
+fill_rect 219 89 23 23 #00
+fill_circle 90 99 10 #FF
+fill_circle 230 99 10 #FF
+fill_rect 116 136 89 12 #00
+fill_round_rect 117 136 87 10 1 #FF
+present
+== /gesture {}: [1, 400, "{\"ok\":false,\"error\":\"gesture is missing\"}"]
+== run 50 ms
+== /gesture {"gesture":"tilt"}: [1, 409, "{\"ok\":false,\"error\":\"the servos are off\"}"]
+== run 50 ms
+fill_rect 79 88 23 23 #00
+fill_rect 219 88 23 23 #00
+fill_circle 90 98 10 #FF
+fill_circle 230 98 10 #FF
+fill_rect 116 135 89 12 #00
+fill_round_rect 117 135 87 10 1 #FF
+present
+== /look {"yaw_deg":-300,"pitch_deg":0}: [1, 200, "{\"ok\":true,\"yaw_deg\":-90.0,\"pitch_deg\":10.0}"]
+== run 50 ms
+fill_rect 79 87 23 23 #00
+fill_rect 219 87 23 23 #00
+fill_circle 90 97 10 #FF
+fill_circle 230 97 10 #FF
+fill_rect 116 134 89 12 #00
+fill_round_rect 117 134 87 10 1 #FF
+present
+== /look {"pitch_deg":50.5}: [1, 200, "{\"ok\":true,\"yaw_deg\":0.0,\"pitch_deg\":50.5}"]
+== run 300 ms
+fill_rect 79 86 23 23 #00
+fill_rect 219 86 23 23 #00
+fill_circle 90 84 10 #FF
+fill_circle 230 108 10 #FF
+fill_rect 116 133 89 12 #00
+fill_triangle 111 127 195 141 195 149 #FF
+fill_triangle 111 127 195 149 111 135 #FF
+present
+fill_rect 79 73 23 23 #00
+fill_rect 219 97 23 23 #00
+fill_circle 90 83 10 #FF
+fill_circle 230 107 10 #FF
+fill_rect 110 126 87 25 #00
+fill_triangle 111 126 195 140 195 148 #FF
+fill_triangle 111 126 195 148 111 134 #FF
+present
+fill_rect 79 72 23 23 #00
+fill_rect 219 96 23 23 #00
+fill_circle 90 82 10 #FF
+fill_circle 230 106 10 #FF
+fill_rect 110 125 87 25 #00
+fill_triangle 111 125 195 139 195 147 #FF
+fill_triangle 111 125 195 147 111 133 #FF
+present
+fill_rect 79 71 23 23 #00
+fill_rect 219 95 23 23 #00
+fill_circle 90 81 10 #FF
+fill_circle 230 105 10 #FF
+fill_rect 110 124 87 25 #00
+fill_triangle 111 124 195 138 195 146 #FF
+fill_triangle 111 124 195 146 111 132 #FF
+present
+== /gesture {"gesture":"tilt"}: [1, 200, "{\"ok\":true,\"gesture\":\"tilt\"}"]
+== run 300 ms
+fill_rect 79 70 23 23 #00
+fill_rect 219 94 23 23 #00
+fill_circle 90 81 10 #FF
+fill_triangle 87 70 99 87 105 82 #00
+fill_triangle 87 70 105 82 93 65 #00
+fill_circle 230 105 10 #FF
+fill_triangle 219 107 236 95 231 89 #00
+fill_triangle 219 107 231 89 214 101 #00
+fill_rect 110 123 87 25 #00
+fill_triangle 114 121 194 135 192 149 #FF
+fill_triangle 114 121 192 149 112 135 #FF
+draw_line 236 40 243 44 #F5
+draw_line 236 41 243 45 #F5
+draw_line 231 42 230 50 #F5
+draw_line 230 42 229 50 #F5
+draw_line 226 39 219 43 #F5
+draw_line 226 38 219 42 #F5
+draw_line 227 33 220 29 #F5
+draw_line 227 32 220 28 #F5
+draw_line 232 31 233 23 #F5
+draw_line 233 31 234 23 #F5
+draw_line 237 34 244 30 #F5
+draw_line 237 35 244 31 #F5
+present
+fill_rect 79 70 23 23 #00
+fill_rect 219 94 23 23 #00
+fill_circle 90 80 10 #FF
+fill_triangle 87 69 99 86 105 81 #00
+fill_triangle 87 69 105 81 93 64 #00
+fill_circle 230 104 10 #FF
+fill_triangle 219 106 236 94 231 88 #00
+fill_triangle 219 106 231 88 214 100 #00
+fill_rect 111 120 85 31 #00
+fill_triangle 114 120 194 134 192 148 #FF
+fill_triangle 114 120 192 148 112 134 #FF
+fill_rect 215 20 35 35 #00
+draw_line 235 40 240 46 #F5
+draw_line 234 41 239 47 #F5
+draw_line 229 41 226 49 #F5
+draw_line 228 41 225 49 #F5
+draw_line 226 36 218 38 #F5
+draw_line 226 35 218 37 #F5
+draw_line 228 31 223 25 #F5
+draw_line 229 30 224 24 #F5
+draw_line 234 30 237 22 #F5
+draw_line 235 30 238 22 #F5
+draw_line 237 35 245 33 #F5
+draw_line 237 36 245 34 #F5
+present
+fill_rect 215 19 35 35 #00
+draw_line 234 41 237 49 #F5
+draw_line 233 41 236 49 #F5
+draw_line 228 40 223 46 #F5
+draw_line 227 39 222 45 #F5
+draw_line 226 35 218 33 #F5
+draw_line 226 34 218 32 #F5
+draw_line 229 30 226 22 #F5
+draw_line 230 30 227 22 #F5
+draw_line 235 31 240 25 #F5
+draw_line 236 32 241 26 #F5
+draw_line 237 36 245 38 #F5
+draw_line 237 37 245 39 #F5
+present
+fill_rect 79 69 23 23 #00
+fill_rect 219 93 23 23 #00
+fill_circle 90 79 10 #FF
+fill_triangle 87 68 99 85 105 80 #00
+fill_triangle 87 68 105 80 93 63 #00
+fill_circle 230 103 10 #FF
+fill_triangle 219 105 236 93 231 87 #00
+fill_triangle 219 105 231 87 214 99 #00
+fill_rect 111 119 85 31 #00
+fill_triangle 114 119 194 133 192 147 #FF
+fill_triangle 114 119 192 147 112 133 #FF
+fill_rect 215 19 35 35 #00
+draw_line 232 40 232 48 #F5
+draw_line 231 40 231 48 #F5
+draw_line 227 38 220 42 #F5
+draw_line 227 37 220 41 #F5
+draw_line 226 32 219 28 #F5
+draw_line 226 31 219 27 #F5
+draw_line 231 29 231 21 #F5
+draw_line 232 29 232 21 #F5
+draw_line 236 31 243 27 #F5
+draw_line 236 32 243 28 #F5
+draw_line 237 37 244 41 #F5
+draw_line 237 38 244 42 #F5
+present
+fill_rect 215 18 35 35 #00
+draw_line 230 40 228 48 #F5
+draw_line 229 40 227 48 #F5
+draw_line 226 36 218 39 #F5
+draw_line 226 35 218 38 #F5
+draw_line 227 31 221 25 #F5
+draw_line 228 30 222 24 #F5
+draw_line 233 29 235 21 #F5
+draw_line 234 29 236 21 #F5
+draw_line 237 33 245 30 #F5
+draw_line 237 34 245 31 #F5
+draw_line 236 38 242 44 #F5
+draw_line 235 39 241 45 #F5
+present
+fill_rect 215 18 35 35 #00
+draw_line 229 39 224 47 #F5
+draw_line 228 38 223 46 #F5
+draw_line 226 34 218 34 #F5
+draw_line 226 33 218 33 #F5
+draw_line 229 30 225 22 #F5
+draw_line 230 30 226 22 #F5
+draw_line 234 30 239 22 #F5
+draw_line 235 31 240 23 #F5
+draw_line 237 35 245 35 #F5
+draw_line 237 36 245 36 #F5
+draw_line 234 39 238 47 #F5
+draw_line 233 39 237 47 #F5
+present
+== /face {"face":"angry"}: [1, 200, "{\"ok\":true,\"face\":\"angry\"}"]
+== run 100 ms
+fill_rect 79 68 23 23 #00
+fill_rect 219 92 23 23 #00
+fill_circle 90 90 10 #FF
+fill_triangle 85 79 100 94 105 88 #00
+fill_triangle 85 79 105 88 91 74 #00
+fill_circle 230 90 10 #FF
+fill_triangle 219 94 234 79 228 74 #00
+fill_triangle 219 94 228 74 214 88 #00
+fill_rect 111 118 85 31 #00
+fill_round_rect 119 124 82 17 4 #FF
+fill_rect 215 18 35 35 #00
+draw_line 227 37 221 43 #F5
+draw_line 226 36 220 42 #F5
+draw_line 226 32 218 29 #F5
+draw_line 226 31 218 28 #F5
+draw_line 230 28 228 20 #F5
+draw_line 231 28 229 20 #F5
+draw_line 236 30 242 24 #F5
+draw_line 237 31 243 25 #F5
+draw_line 237 35 245 38 #F5
+draw_line 237 36 245 39 #F5
+draw_line 233 39 235 47 #F5
+draw_line 232 39 234 47 #F5
+present
+fill_rect 215 17 35 35 #00
+draw_line 226 36 219 39 #F5
+draw_line 226 35 219 38 #F5
+draw_line 227 30 220 26 #F5
+draw_line 227 29 220 25 #F5
+draw_line 232 28 233 20 #F5
+draw_line 233 28 234 20 #F5
+draw_line 237 31 244 28 #F5
+draw_line 237 32 244 29 #F5
+draw_line 236 37 243 41 #F5
+draw_line 236 38 243 42 #F5
+draw_line 231 39 230 47 #F5
+draw_line 230 39 229 47 #F5
+present
+== /gesture {"gesture":"nod"}: [1, 200, "{\"ok\":true,\"gesture\":\"nod\"}"]

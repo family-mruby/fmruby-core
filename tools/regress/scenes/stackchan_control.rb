@@ -33,6 +33,27 @@ Regress.app "stackchan_control", "config/boards/stackchan/storage/app/tool/stack
     end
   end
 
+  # /look and /gesture: refused while the servos are off, wrong bodies, then
+  # the answers and the turned face of "tilt".
+  scene "head" do |s|
+    s.start
+    bodies = [["/look", '{"yaw_deg":-30,"pitch_deg":50}'], ["/look", "{}"], ["/look", '{"yaw_deg":"3"}'],
+              ["/look", '{"pitch_deg":20,"speed":101}'], ["/gesture", '{"gesture":"dance"}'], ["/gesture", "{}"],
+              ["/gesture", '{"gesture":"tilt"}']]
+    ask = lambda do |path, body, ms|
+      s.env.extra[:sc_requests] = [[1, path, body]]
+      s.run(ms)
+      s.mark("#{path} #{body}: #{s.env.extra[:sc_replies].last.inspect}")
+    end
+    bodies.each { |path, body| ask.call(path, body, 50) }
+    s.env.extra[:sc_head] = true
+    ask.call("/look", '{"yaw_deg":-300,"pitch_deg":0}', 50)
+    ask.call("/look", '{"pitch_deg":50.5}', 50)
+    ask.call("/gesture", '{"gesture":"tilt"}', 300)
+    ask.call("/face", '{"face":"angry"}', 300)
+    ask.call("/gesture", '{"gesture":"nod"}', 100)
+  end
+
   scene "wifi" do |s|
     s.env.wifi = nil
     s.start

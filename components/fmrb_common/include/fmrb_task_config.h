@@ -335,6 +335,11 @@
 #define FMRB_STACKCHAN_WATCH_TASK_STACK_SIZE (4 * 1024)
 #define FMRB_STACKCHAN_WATCH_TASK_PRIORITY   (6)
 
+// The StackChan's head (main/drivers/stackchan): 20 looks a second at two
+// servos, made by the first arm. Its stack is in external RAM.
+#define FMRB_STACKCHAN_HEAD_TASK_STACK_SIZE  (4 * 1024)
+#define FMRB_STACKCHAN_HEAD_TASK_PRIORITY    (6)
+
 // M5GFX receiver task (GFX commands via local Message Buffer)
 #define FMRB_M5GFX_TASK_STACK_SIZE      (8 * 1024)
 #define FMRB_M5GFX_TASK_PRIORITY        (6)
