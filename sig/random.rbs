@@ -7,7 +7,7 @@
 # 種を与えられる乱数の並び <<en>> A sequence of random numbers that can be seeded
 #
 # `Random.new(seed)` で種を固定すると、同じ並びを作り直せる (ゲームの面の再現・試験)。
-# 並びは端末の語の幅で違う (ESP32・ブラウザ版の 32 ビットと sim・ネイティブ版の 64 ビット)。
+# 並びは端末の語長で違う (ESP32・ブラウザ版の 32 ビットと sim・ネイティブ版の 64 ビット)。
 # `Random.new_seed` と `Random::DEFAULT` は無い。
 # ```ruby
 # r = Random.new(42)

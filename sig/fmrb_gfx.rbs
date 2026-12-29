@@ -2,9 +2,9 @@
 # fmrb-gfx-common.rb (Spinel と共有) と ports/esp32/gfx.c。`_` で始まる内部用のメソッドは書いていない。
 #
 # FmrbGfx はクラスごと本体との境界に載る (%a{fmrb.boundary}、doc/app_boundary)。
-# 載せないもの (Ruby で書いたメソッドと、まだ包みが持つ状態) には
+# 載せないもの (Ruby で書いたメソッドと、まだラッパーが持つ状態) には
 # %a{fmrb.internal} を付ける。後ろに _raw の付くメソッドは、省略できる引数を
-# 持つ包み (draw_text など) の、省略なしの形。描く先の canvas・原点・区画は
+# 持つラッパー (draw_text など) の、省略なしの形。描く先の canvas・原点・区画は
 # 境界の下 (本体の C) が持ち、canvas_id・origin_x などで読める。
 #
 # 描くメソッドは自分自身を返すので、続けて書ける。
@@ -47,7 +47,7 @@ module FmrbText
   # <<en>>
   # **A text that fits comes back unchanged.** Only when it has to be cut
   # is the third argument appended as a mark ("…", ".."), with room kept
-  # for it; without a mark the text is just cut. The fourth argument is the
+  # for it; without a mark the text is cut. The fourth argument is the
   # mark's width in pixels (nil measures it), the fifth the font to measure
   # with (nil means the current one).
   #
@@ -143,7 +143,7 @@ class FmrbGfx
 
   # 字の種類ごとの字の幅と行の高さ <<en>> Character widths and line height of each font
   #
-  # 鍵は `current_font` が返す `[family, size]` の配列
+  # キーは `current_font` が返す `[family, size]` の配列
   # (`[:default]`・`[:ja, 8]`・`[:ja, 12]`・`[:ja, 16]`・`[:ja_bold, 12]`)。
   # 値は文字の大きさ 1 のときのドットで、`char_w` は全角 (漢字・かな) の幅、
   # `half_w` は英数の幅、`kana_w` は半角カナの幅、`line_h` は行の高さ。
@@ -326,7 +326,7 @@ class FmrbGfx
   # 今えらんでいる字の種類 <<en>> The font in use now
   #
   # `set_font` が実際に選んだ `[family, size]` の配列 (`:default` は
-  # `[:default]`)。`FmrbGfx::FONT_METRICS` の鍵になる。
+  # `[:default]`)。`FmrbGfx::FONT_METRICS` のキーになる。
   # ```ruby
   # saved = gfx.current_font
   # gfx.set_font(:ja)
@@ -620,7 +620,7 @@ class FmrbGfx
   #
   # shapes は形ごとの配列 `[mesh, x, y, z, yaw, pitch, roll, scale, color]` の
   # 配列。yaw からは省ける (意味は fill_mesh と同じ)。塗る面・切り方・色・
-  # light・霧も fill_mesh と同じで、違うのは順だけ: **全部の形の面を 1 つに
+  # light・霧も fill_mesh と同じで、順が違う: **全部の形の面を 1 つに
   # 並べ、いちばん奥の面から塗る**。曲がった筒や、つながった部品のように、
   # 形ごとの順では前後が決まらない物に使う。返り値は送った三角形の数。
   #
@@ -628,7 +628,7 @@ class FmrbGfx
   #   ことがあるので、長い面は分けておく。地面のような広い面は先に別に塗る
   # - 同じ奥行きの面は、渡した順
   # - 形は 1024 個まで。faces: の無い Mesh や、短すぎる配列は ArgumentError
-  # - 配列を使い回して中の数だけ書き換えれば、毎こま新しい物を作らずに済む
+  # - 配列を使い回して中の数だけ書き換えれば、毎フレーム新しい物を作らずに済む
   # ```ruby
   # @arm = [[@base, 0, 0, 0],
   #         [@link, 0, 50, 0, 0, @up, 0]]
@@ -638,7 +638,7 @@ class FmrbGfx
   # shapes is an Array of `[mesh, x, y, z, yaw, pitch, roll, scale, color]`, one
   # a shape; from yaw on they can be left out (they mean what they do in
   # fill_mesh). Which faces are filled, how they are cut, their colors, light
-  # and the fog are fill_mesh's too. Only the order differs: **the faces of all
+  # and the fog are fill_mesh's too. The order differs: **the faces of all
   # the shapes are put in one order, the farthest face first**. For bent tubes,
   # joined parts and other shapes that no order of whole shapes gets right.
   # Returns how many triangles it sent.
@@ -1018,7 +1018,7 @@ class FmrbGfx
 #
 # 引数を省略できない単純な形。毎フレーム何度も描くような、速さが要る所で
 # 使う。bg_color が負なら背景は塗らない。mixed が true なら英数を 6x8、
-# それ以外を misaki 8 で描く (draw_text の mixed: true)。包みは draw_text。
+# それ以外を misaki 8 で描く (draw_text の mixed: true)。ラッパーは draw_text。
 # ```ruby
 # gfx.draw_text_raw(10, 20, "hi",
 #   FmrbGfx::WHITE, -1, false)
@@ -1062,7 +1062,7 @@ def draw_text_raw: (Integer x, Integer y, String text, Integer color, Integer bg
 #
 # 引数を省略できない単純な形。機種が持つ字への置き換えはしないので、
 # 無い大きさはエラーになる (:ja は 8・10・12・16、:ja_bold は 12。:default の
-# size は使われない)。current_font は変わらない。包みは set_font。
+# size は使われない)。current_font は変わらない。ラッパーは set_font。
 # ```ruby
 # gfx.set_font_raw(:ja, 12)
 # ```
@@ -1097,10 +1097,10 @@ def set_font_raw: (:default | :ja | :ja_bold family, Integer size) -> FmrbGfx
   %a{fmrb.internal}
   def set_text_size: (Integer size) -> FmrbGfx
 
-# set_text_size の包みのない形 <<en>> set_text_size without the wrapper
+# set_text_size のラッパーのない形 <<en>> set_text_size without the wrapper
 #
 # 倍率 (1〜4) を描画側へ送るだけで、current_text_size と text_width の
-# 測り方は変わらない。包みは set_text_size。
+# 測り方は変わらない。ラッパーは set_text_size。
 # ```ruby
 # gfx.set_text_size_raw(2)
 # ```
@@ -1195,7 +1195,7 @@ def set_text_size_raw: (Integer size) -> FmrbGfx
   # 絵のファイルを読み込んで置く <<en>> Load an image file and place it
   #
   # sync_file、create_image、draw_image、present、delete_image をまとめて行う。
-  # 一枚絵を出すだけならこれで足りる。
+  # 一枚の絵を画面に出すときに使う。
   #
   # 置き場所は coord: で、[x, y] か :center。省略すると左上。毎フレーム呼ぶ
   # ものではない (呼ぶたびに画像を作り直して捨てる)。
@@ -1205,7 +1205,7 @@ def set_text_size_raw: (Integer size) -> FmrbGfx
   # ```
   # <<en>>
   # Does sync_file, create_image, draw_image, present and delete_image in one
-  # call -- enough when a picture just has to appear.
+  # call. Use it to show one picture.
   #
   # coord: takes [x, y] or :center; left out, it draws at the top left. Not
   # something to call every frame: it builds and throws away the image each
@@ -1274,7 +1274,7 @@ def set_text_size_raw: (Integer size) -> FmrbGfx
 # draw_image の省略なしの形 <<en>> draw_image with nothing left out
 #
 # 引数を省略できない単純な形。scale_y に 0.0 を渡すと scale_x と同じ倍率。
-# 包みは draw_image。
+# ラッパーは draw_image。
 # ```ruby
 # gfx.draw_image_raw(id, 10, 20,
 #                    1.0, 0.0)
@@ -1291,7 +1291,7 @@ def draw_image_raw: (Integer image_id, Integer x, Integer y, Float scale_x, Floa
   # 作った絵を片づける <<en>> Let go of an image you made
   #
   # 画像は描画側の資源で、数に限りがある。使い終わったら消す。アプリが
-  # 終わるときには系がまとめて片づけるので、終了処理で消し忘れても漏れはしない。
+  # 終わるときにはシステムがまとめて片づけるので、終了処理で消し忘れても漏れはしない。
   # ```ruby
   # @gfx.delete_image(@image[:id])
   # ```
@@ -1350,7 +1350,7 @@ def draw_image_raw: (Integer image_id, Integer x, Integer y, Float scale_x, Floa
 
 # draw_tile の省略なしの形 <<en>> draw_tile with nothing left out
 #
-# 置き場所をキーワードでなく位置の引数で渡す形。包みは draw_tile。
+# 置き場所をキーワードでなく位置の引数で渡す形。ラッパーは draw_tile。
 # ```ruby
 # gfx.draw_tile_raw(sheet.id, 0, 0,
 #                   16, 16, 32, 16)
@@ -1369,7 +1369,7 @@ def draw_tile_raw: (Integer image_id, Integer src_x, Integer src_y, Integer w, I
 # scale が 1〜32 なら元の 1 点を scale x scale に、-2〜-32 なら 1/|scale|
 # の大きさに (升ごとに左上の 1 点。0 と -1 は 1)。範囲の外は ERR_ARG。
 # 描く先は clip の矩形 (原点から。clip_w か clip_h が 0 なら無し) と
-# canvas で切る。透明色は draw_tile と同じに抜ける。包みは draw_tile の
+# canvas で切る。透明色は draw_tile と同じに抜ける。ラッパーは draw_tile の
 # scale:。
 # ```ruby
 # gfx.draw_tile_scaled_raw(id, 0, 0,
@@ -1414,7 +1414,7 @@ def draw_tile_scaled_raw: (Integer image_id, Integer src_x, Integer src_y, Integ
 
   # 絵のファイルを描く (無ければ読む) <<en>> Draw a picture file, reading it in the first time
   #
-  # パス (か put_picture の名前) を渡すだけでよい。初めての絵は描画側の
+  # パス (か put_picture の名前) を渡す。初めての絵は描画側の
   # スプライトの絵に読み、この FmrbGfx が picture_limit 枚 (既定 8) まで
   # 持つ。超えたら最近使っていないものから離す。ファイルを書き換えると
   # (大きさか時刻が変わると) 次に描くときに読み直す (見に行くのは 1 秒に
@@ -1435,7 +1435,7 @@ def draw_tile_scaled_raw: (Integer image_id, Integer src_x, Integer src_y, Integ
   #   scale: -2, checker: true)
   # ```
   # <<en>>
-  # Just hand the path (or put_picture's name). A picture is read into a
+  # Takes the path (or put_picture's name). A picture is read into a
   # sprite image on the display side the first time; this FmrbGfx keeps up
   # to picture_limit of them (8 unless set), letting the least recently
   # drawn go first. A file written again (another size or time) is read
@@ -1531,7 +1531,7 @@ def draw_tile_scaled_raw: (Integer image_id, Integer src_x, Integer src_y, Integ
 
   # 置き場に持つ絵の枚数を決める <<en>> How many pictures the picture store keeps
   #
-  # 既定は 8。減らすと古いものから離す。描画側の絵の数は機械全体で
+  # 既定は 8。減らすと古いものから離す。描画側の絵の数は端末全体で
   # 限りがある (sim・Retro は 64 枚・256 KB、P4 は 160 枚)。
   # ```ruby
   # gfx.picture_limit = 16
@@ -1639,7 +1639,7 @@ def draw_tile_scaled_raw: (Integer image_id, Integer src_x, Integer src_y, Integ
 
 # draw_image_masked の省略なしの形 <<en>> draw_image_masked, plain arguments
 #
-# 置き場所をキーワードでなく位置の引数で渡す形。包みは draw_image_masked。
+# 置き場所をキーワードでなく位置の引数で渡す形。ラッパーは draw_image_masked。
 # ```ruby
 # gfx.draw_image_masked_raw(img.id,
 #   @mask_id, 10, 20)
@@ -1688,7 +1688,7 @@ def draw_image_masked_raw: (Integer image_id, Integer mask_id, Integer x, Intege
 # present の省略なしの形 <<en>> present with nothing left out
 #
 # positioned が false なら Window の位置に出し (x, y は使わない)、true なら
-# 画面の (x, y) に出す。包みは present (present(x, y) で位置を渡す)。
+# 画面の (x, y) に出す。ラッパーは present (present(x, y) で位置を渡す)。
 # ```ruby
 # gfx.present_raw(0, 0, false)
 # ```
@@ -1740,7 +1740,7 @@ def present_raw: (Integer x, Integer y, bool positioned) -> FmrbGfx
   # 効くのは core が自分で描く所: Modern の ESP32、Linux 版、ブラウザ版。
   # Retro の ESP32 と Linux の sim (Retro・Modern とも) の描画側はこの命令を
   # 無視し、canvas 全体が出る。HW_FAMILY だけでは Modern の sim が入るので、
-  # BOARD と NATIVE も見て分ける。sim では効かないので、輪の道は
+  # BOARD と NATIVE も見て分ける。sim では効かないので、この使い方は
   # Linux 版かブラウザ版で試す。
   # ```ruby
   # @scroll =
@@ -1843,7 +1843,7 @@ def present_raw: (Integer x, Integer y, bool positioned) -> FmrbGfx
   # 透過が要るときの最適化で、中央は速い経路で送れる。最大 8 個。nil か [] で
   # 既定 (canvas 全体) に戻る。
   #
-  # Window のアプリでは .app.toml の rounded_corners から系が設定するので、ふつうは
+  # Window のアプリでは .app.toml の rounded_corners からシステムが設定するので、ふつうは
   # 自分で呼ぶ必要はない。
   # ```ruby
   # @gfx.set_composite_regions([
@@ -1871,7 +1871,7 @@ def present_raw: (Integer x, Integer y, bool positioned) -> FmrbGfx
 # set_composite_regions の省略なしの形 <<en>> set_composite_regions, every field given
 #
 # 矩形ごとに src_x・src_y・dst_x・dst_y・w・h・transparent を全部書く形。
-# 空の配列で既定 (canvas 全体) に戻る。包みは set_composite_regions。
+# 空の配列で既定 (canvas 全体) に戻る。ラッパーは set_composite_regions。
 # ```ruby
 # gfx.set_composite_regions_raw([
 #   { src_x: 0, src_y: 0, dst_x: 0,
@@ -1931,14 +1931,14 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
 
   # ---- スプライト (SpriteImage・SpriteInstance の下の関数) ----
   #
-  # SpriteImage と SpriteInstance は、ここの関数を呼ぶ Ruby の包み。速さが
+  # SpriteImage と SpriteInstance は、ここの関数を呼ぶ Ruby のラッパー。速さが
   # 要る所や Ruby 以外の言語では、番号を持ってこちらを直接呼ぶ。絵と置いた
   # 絵の番号は、この FmrbGfx の canvas の中のもの。
 
   # スプライトの絵を作る <<en>> Make a sprite image
   #
   # 描画側に width x height の絵を作り、番号を返す。use_transparent が真なら
-  # transparent_color の画素は抜ける。包みは SpriteImage.new。
+  # transparent_color の画素は抜ける。ラッパーは SpriteImage.new。
   # 絵の数は端末全体で (デスクトップとほかのアプリも合わせて) Modern 256 枚・
   # Retro 64 枚まで (sim は模した機種の数)。多くの絵は 1 枚のシートにまとめて、
   # set_sprite_source で矩形を選ぶとよい。
@@ -1962,7 +1962,7 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
 
   # スプライトの絵を片づける <<en>> Let go of a sprite image
   #
-  # 包みは SpriteImage#destroy。
+  # ラッパーは SpriteImage#destroy。
   # ```ruby
   # gfx.delete_sprite_image(id)
   # ```
@@ -1977,7 +1977,7 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
   #
   # 描画側のパスを渡す (先に sync_file で送る)。展開は描画側でやる。
   # PNG の透明な点 (α が 128 未満、tRNS) は透明色 0x01 になる。
-  # 包みは SpriteImage#load_bmp。
+  # ラッパーは SpriteImage#load_bmp。
   # ```ruby
   # gfx.load_sprite_image(id,
   #   "/cache/app/x/bird.png")
@@ -1997,7 +1997,7 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
   # pixels は w * h バイト (上の行から)。絵の (x, y) から書き、絵の外は
   # 捨てる。1 回 65,536 点まで (超えると ERR_ARG)。描く命令と同じ列で
   # 送るので、前に頼んだ draw_tile は書く前の絵で描かれる。
-  # 包みは SpriteImage#write_pixels。
+  # ラッパーは SpriteImage#write_pixels。
   # ```ruby
   # gfx.write_sprite_image(img.id, 0, 0,
   #   16, 16, pixels)
@@ -2019,7 +2019,7 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
   # この後の描画は、その絵の中の座標で絵に描かれる (原点は足さない)。0 で
   # canvas に戻す。向け替わるのはこの canvas の描画だけで、ほかのアプリは
   # その間も自分の canvas に描ける。
-  # 包みは SpriteImage#set_target・#reset_target・#draw。
+  # ラッパーは SpriteImage#set_target・#reset_target・#draw。
   # ```ruby
   # gfx.set_sprite_image_target(id)
   # gfx.fill_rect(0, 0, 16, 16, FmrbGfx::RED)
@@ -2042,7 +2042,7 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
   # これから置く・押す・型抜きで描くとき、transparent_color の画素が抜ける
   # (use_transparent が偽なら全部の画素を描く)。描く命令といっしょに送る
   # ので、前に頼んだ draw_tile は前の色で描かれる。
-  # 包みは SpriteImage#set_transparent。
+  # ラッパーは SpriteImage#set_transparent。
   # ```ruby
   # gfx.set_sprite_image_transparent(
   #   img.id, 0xE3, true)
@@ -2064,7 +2064,7 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
   # 置いた絵の番号を返す。image_ids はパラパラ漫画の絵の番号で、Modern は 1〜16 枚、
   # Retro は 1〜8 枚 (sim は模した機種の数。超えると ArgumentError)。座標は原点から (絵に
   # 描いている間も)。z が大きいほど手前 (同じ z どうしの順は決まっていない。
-  # 後から変えるのは set_sprite_z)。包みは SpriteInstance.new。
+  # 後から変えるのは set_sprite_z)。ラッパーは SpriteInstance.new。
   # ```ruby
   # sp = gfx.create_sprite_instance(
   #   [id1, id2], 40, 80, 0)
@@ -2084,7 +2084,7 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
 
   # 置いた絵を片づける <<en>> Let go of a placed sprite
   #
-  # 包みは SpriteInstance#destroy。
+  # ラッパーは SpriteInstance#destroy。
   # ```ruby
   # gfx.delete_sprite_instance(sp)
   # ```
@@ -2097,8 +2097,8 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
 
   # 置いた絵を動かす <<en>> Move a placed sprite
   #
-  # 座標は原点から。合成は次の present で走る。包みは SpriteInstance#move
-  # (枠なしの Window の当たりに印を付けたスプライトは、包みが当たりも動かす)。
+  # 座標は原点から。合成は次の present で走る。ラッパーは SpriteInstance#move
+  # (枠なしの Window の当たりに印を付けたスプライトは、ラッパーが当たりも動かす)。
   # ```ruby
   # gfx.move_sprite(sp, 48, 80)
   # gfx.present
@@ -2115,7 +2115,7 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
 
   # 置いた絵を見せるか隠すか <<en>> Show or hide a placed sprite
   #
-  # 包みは SpriteInstance#visible=。
+  # ラッパーは SpriteInstance#visible=。
   # ```ruby
   # gfx.set_sprite_visible(sp, false)
   # ```
@@ -2128,7 +2128,7 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
 
   # 置いた絵の何枚目を見せるか <<en>> Which frame a placed sprite shows
   #
-  # 0 が 1 枚目。包みは SpriteInstance#frame=。
+  # 0 が 1 枚目。ラッパーは SpriteInstance#frame=。
   # ```ruby
   # gfx.set_sprite_frame(sp, 1)
   # ```
@@ -2144,7 +2144,7 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
   # 今のこまの絵のうち (x, y, w, h) の矩形だけを、置いた位置に出す。人の 4 向き
   # × 2 歩を 1 枚のシートに並べ、歩くたびに矩形を替える、という使い方。
   # w か h が 0 なら絵の全体に戻る。矩形は絵の中に切る (はみ出した所は描かない)。
-  # 透ける色は絵のまま。包みは SpriteInstance#source_rect=。
+  # 透ける色は絵のまま。ラッパーは SpriteInstance#source_rect=。
   # ```ruby
   # gfx.set_sprite_source(sp,
   #   16, 0, 16, 16)
@@ -2167,7 +2167,7 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
   # z が大きいほど手前 (create_sprite_instance の z と同じ)。次の present の
   # 合成から新しい順で重なる。同じ z どうしの順は決まっていない (重なる物には
   # 違う z を)。z は -32768〜32767 (外れると ArgumentError)。
-  # 包みは SpriteInstance#z=。
+  # ラッパーは SpriteInstance#z=。
   # ```ruby
   # gfx.set_sprite_z(sp, 120)
   # gfx.present
@@ -2224,7 +2224,7 @@ def set_composite_regions_raw: (Array[composite_region] regions) -> FmrbGfx
 # video_open の省略なしの形 <<en>> video_open with nothing left out
 #
 # 引数を省略できない単純な形。返すのは動画の {width:, height:} か、流せない
-# ときは nil。流す・止めるは FmrbGfx.video_control。包みは video_open。
+# ときは nil。流す・止めるは FmrbGfx.video_control。ラッパーは video_open。
 # ```ruby
 # info = gfx.video_open_raw(path,
 #          0, 0, 15, false)
@@ -2322,7 +2322,7 @@ def video_open_raw: (String path, Integer x, Integer y, Integer fps, bool loop) 
 
 # sync_file の省略なしの形 <<en>> sync_file with nothing left out
 #
-# 送り先を省略できない形。包みは sync_file (dest: を省くと同じパス)。
+# 送り先を省略できない形。ラッパーは sync_file (dest: を省くと同じパス)。
 # ```ruby
 # gfx.sync_file_raw(path, path)
 # ```
@@ -2353,7 +2353,7 @@ def sync_file_raw: (String path, String dest) -> bool
 
 # transfer_file の省略なしの形 <<en>> transfer_file with nothing left out
 #
-# 送り先を省略できない形。包みは transfer_file。
+# 送り先を省略できない形。ラッパーは transfer_file。
 # ```ruby
 # gfx.transfer_file_raw(path, path)
 # ```
@@ -2414,7 +2414,7 @@ def transfer_file_raw: (String path, String dest) -> bool
 
   # draw_lines が 1 回で引ける線の数 <<en>> The most lines one draw_lines takes
   #
-  # Modern・ブラウザ版・ネイティブ版は 4096、Retro と Mini (S3 の機械と Retro の sim) は 1024。
+  # Modern・ブラウザ版・ネイティブ版は 4096、Retro と Mini (S3 の端末と Retro の sim) は 1024。
   # ```ruby
   # FmrbGfx.draw_lines_max  #=> 4096
   # ```
@@ -2440,7 +2440,7 @@ def transfer_file_raw: (String path, String dest) -> bool
   # 動画を流す・止める <<en>> Play, pause, stop or rewind the video
   #
   # 流せる動画は 1 つ。video_open で開いた動画を操作して、そのあとのようすを返す (返事が無ければ
-  # nil)。:stop はファイルを閉じ、canvas には最後の絵が残る。包みは FmrbVideo の
+  # nil)。:stop はファイルを閉じ、canvas には最後の絵が残る。ラッパーは FmrbVideo の
   # play・pause・stop・rewind。
   # ```ruby
   # FmrbGfx.video_control(:play)
@@ -2458,7 +2458,7 @@ def transfer_file_raw: (String path, String dest) -> bool
   #
   # {state:, shown:, dropped:} か、返事が無ければ nil。state は 0 止まり・
   # 1 再生中・2 一時停止・3 終わり。shown と dropped は出した・飛ばしたこま数。
-  # 包みは FmrbVideo#status。
+  # ラッパーは FmrbVideo#status。
   # ```ruby
   # st = FmrbGfx.video_status
   # ```
@@ -2494,9 +2494,9 @@ end
 
 # 3D の形 (点と線の表) <<en>> A 3D shape: its points and the lines between them
 #
-# 作るときに一度だけ数を確かめて、本体の C の配列の形 (アプリの VM の中)
+# 作るときに一度だけ数を確認して、本体の C の配列の形 (アプリの VM の中)
 # に写す。外接球 (形を囲む球) と面の向きもこのときに 1 回だけ求める。
-# 毎こま作り直さない。線で描くのは FmrbGfx#draw_mesh、塗るのは
+# 毎フレーム作り直さない。線で描くのは FmrbGfx#draw_mesh、塗るのは
 # FmrbGfx#fill_mesh。
 # <<en>>
 # Checked once when made and copied into the packed form the firmware's C
@@ -2884,9 +2884,9 @@ class FmrbGfx::Camera3D
   def fog_steps=: (Integer v) -> Integer
 end
 
-# 流している動画の取っ手 <<en>> A handle on the video being played
+# 流している動画のハンドル <<en>> A handle on the video being played
 #
-# FmrbGfx#video_open が返す。流せる動画は 1 つなので、どの取っ手も同じ再生機を操作する。
+# FmrbGfx#video_open が返す。流せる動画は 1 つなので、どのハンドルも同じ再生機を操作する。
 # 中身は FmrbGfx.video_control を呼ぶ Ruby。
 # <<en>>
 # Returned by FmrbGfx#video_open. Only one video can play at a time, so every

@@ -41,7 +41,7 @@ class String
 
   # 文字列を指定の回数くり返す <<en>> Repeat string specified number of times
   #
-  # **区切り線や埋め草を作る**のに使う。0 を渡すと空になる。
+  # 区切り線や桁そろえの埋め文字を作るのに使う。0 を渡すと空になる。
   # ```ruby
   # "-" * 39
   # "\x00" * 16  # 16 バイトの入れ物
@@ -1085,7 +1085,7 @@ class String
 
   # 前後の空白を取り除いた文字列を返す <<en>> Return the string without surrounding whitespace
   #
-  # 設定ファイルを読むときの定番。
+  # 設定ファイルを読むときに使う。
   # ```ruby
   # key = parts[0].strip
   # ```
@@ -1200,7 +1200,7 @@ class String
 
   # シンボルに変える <<en>> Convert to symbol
   #
-  # **作った印は消えない**ので、外から来た文字列を次々に変えない。
+  # **作ったシンボルは消えない**ので、外から来た文字列を次々に変えない。
   # ```ruby
   # "name".to_sym  #=> :name
   # ```
@@ -1266,7 +1266,7 @@ class String
   # ```
   def unpack: (String template) -> Array[untyped]
 
-  # 書式で最初の 1 つだけ取り出す <<en>> Decode just the first value
+  # 書式で最初の 1 つだけ取り出す <<en>> Decode the first value
   #
   # ```ruby
   # "\x01\x02".unpack1("n")  #=> 258

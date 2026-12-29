@@ -1,6 +1,6 @@
 # GPIO (GPIO)。
 # 実装は picoruby の gem picoruby-gpio (mrblib/gpio.rb、src/mruby/gpio.c、include/gpio.h) と、
-# 端末側のつなぎ lib/upstream/picoruby-gpio-proxy/gpio.c -> main/drivers/hw_proxy/hw_proxy_gpio.c。
+# 端末側の実装 lib/upstream/picoruby-gpio-proxy/gpio.c -> main/drivers/hw_proxy/hw_proxy_gpio.c。
 # **入るのは ESP32 の実機 (S3・P4) だけ**。Linux sim・ネイティブ版・ブラウザ版には `GPIO` が無く、
 # NameError になる。同梱のアプリで `GPIO` を使うのは step_sensor (StickS3 の KEY1 を入力で読む) と stopwatch_timer (StopWatch の 2 つのボタン) だけ。
 # ピンはピンの台帳 (`FmrbHw.pin_status`) に照らす: 空いているピンは最初に設定したアプリの物になり、
@@ -210,7 +210,7 @@ class GPIO
 
   # ピン番号でオープンドレインにする (何もしない) <<en>> Open drain by number (does nothing)
   #
-  # この端末のつなぎは何もせず、戻り値は 0。出力と同じく台帳に照らす (断られると IOError)。
+  # この端末の実装は何もせず、戻り値は 0。出力と同じく台帳に照らす (断られると IOError)。
   # ```ruby
   # GPIO.open_drain_at(7)
   # ```
@@ -223,7 +223,7 @@ class GPIO
 
   # ピン番号で代替機能にする (何もしない) <<en>> Alternate function by number (does nothing)
   #
-  # この端末のつなぎは何もせず、戻り値は 0。出力と同じく台帳に照らす (断られると IOError)。
+  # この端末の実装は何もせず、戻り値は 0。出力と同じく台帳に照らす (断られると IOError)。
   # ```ruby
   # GPIO.set_function_at(7, 1)
   # ```

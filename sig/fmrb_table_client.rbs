@@ -6,7 +6,7 @@ module FmrbAsterism
   # ゲームホストの卓につなぐ部品 <<en>> The device side of a game host's table
   #
   # ゲームホスト (アプリ名 "games") が持つ卓の一覧を探し、卓に入り (join)、
-  # 見え (view) を取り、卓を出る (leave)。つなぎ直しは中の Link が行い、ホストが
+  # ビュー (view) を取り、卓を出る (leave)。つなぎ直しは中の Link が行い、ホストが
   # ネットワークから消えて戻る場合も扱う。
   #
   # **使い方**: on_create で作り、on_update で毎回 `update` が true の間に
@@ -18,19 +18,19 @@ module FmrbAsterism
   # - `table_state(path, state)` 卓の状態 (Hash) の put が来た。一覧が覚える値を返す (tables[path])
   # - `table_joined(reply)` join に token が返った (token は設定済み。続けて view を取りに行く)
   # - `table_refused(why)` join が断られた (why はホストの言葉)・答えが無い (why が nil)。table は nil に戻る
-  # - `table_view(view)` 見え (Hash) が届いた
+  # - `table_view(view)` ビュー (Hash) が届いた
   # 無くてよい (持っていれば呼ぶ):
   # - `table_link_up(link)` つながるたび (購読と on_join / on_leave は設定済み)
   # - `table_link_down(link)` つなぎそこなった・切れた
   # - `table_watch` つながっている間の update ごと (状態を読む前)
   # - `tables_changed(added)` 卓が一覧に増えた (true)・ホストの卓が消えた (false)
   # - `table_host_gone` 入っている卓のホストが去った
-  # - `table_host_back` そのホストが戻った (見えはまた取る)
-  # - `table_view_failed` 見えに答えが無かった
+  # - `table_host_back` そのホストが戻った (ビューはまた取る)
+  # - `table_view_failed` ビューに答えが無かった
   # - `table_dropped` ホストが自分を知らなくなった。無いと leave する
-  # - `table_ask_view(px, token)` 見えの問い合わせを自分で出す (px は卓の async プロキシ)。Future を返す
+  # - `table_ask_view(px, token)` ビューの問い合わせを自分で出す (px は卓の async プロキシ)。Future を返す
   # **卓から出る・忘れるとき、入る答えを待っていると、その答えは捨てられる**
-  # (次の join はすぐ出る)。見えの答えは、エラーでも「ホストはいる」の印になる。
+  # (次の join はすぐ出る)。ビューの答えは、エラーでも「ホストはいる」の印になる。
   #
   # ```ruby
   # def on_create
@@ -95,7 +95,7 @@ module FmrbAsterism
     HOST_APP: String
     # 呼び出しの待ち時間の既定 (秒) <<en>> Default call_timeout (3.0)
     CALL_TIMEOUT: Float
-    # 見えを取り直す間隔の既定 (ms) <<en>> Default view_every_ms (3000)
+    # ビューを取り直す間隔の既定 (ms) <<en>> Default view_every_ms (3000)
     VIEW_EVERY_MS: Integer
     # 卓の一覧を取り直す間隔の既定 (ms) <<en>> Default list_every_ms (30000)
     LIST_EVERY_MS: Integer
@@ -103,7 +103,7 @@ module FmrbAsterism
     RESCAN_MS: Integer
     # その間の探す間隔の既定 (ms) <<en>> Default rescan_step_ms (300)
     RESCAN_STEP_MS: Integer
-    # ホストが去っている間の見えの間隔の既定 (ms) <<en>> Default host_gone_view_ms (30000)
+    # ホストが去っている間のビューの間隔の既定 (ms) <<en>> Default host_gone_view_ms (30000)
     HOST_GONE_VIEW_MS: Integer
 
     # 作る (つなぐのは update) <<en>> Make a table client (update connects)
@@ -161,9 +161,9 @@ module FmrbAsterism
     # ```
     def update: () -> bool
 
-    # 見えを集めて、時が来たら取りに行く <<en>> Collect the view and ask it when due
+    # ビューを集めて、時が来たら取りに行く <<en>> Collect the view and ask it when due
     #
-    # ゲーム自分の答えを集めたあとに呼ぶ。届いた見えを `table_view` に渡し、
+    # ゲーム自分の答えを集めたあとに呼ぶ。届いたビューを `table_view` に渡し、
     # 入っていて前の問い合わせが無く時が来ていれば、新しく問い合わせる。
     # 卓に入っていなければ何もしない。`now` (省略すると今の ms) は
     # テスト用。
@@ -263,9 +263,9 @@ module FmrbAsterism
     # ```
     def kind: () -> String
 
-    # 卓の一覧 (道 => 持っている値) <<en>> The tables: path => what table_state returned
+    # 卓の一覧 (パス => 持っている値) <<en>> The tables: path => what table_state returned
     #
-    # table_state が返した値 (まだ来ていなければ blank のコピー)。道は
+    # table_state が返した値 (まだ来ていなければ blank のコピー)。パスは
     # "<ホスト>/games/<卓>"。
     # ```ruby
     # st = @tc.tables[@tc.table]
@@ -278,7 +278,7 @@ module FmrbAsterism
     # ```
     def tables: () -> Hash
 
-    # 卓の道の一覧 (並べ替え済み) <<en>> The table paths, sorted
+    # 卓のパスの一覧 (並べ替え済み) <<en>> The table paths, sorted
     #
     # ホストが去ると、その卓は消える。
     # ```ruby
@@ -291,7 +291,7 @@ module FmrbAsterism
     # ```
     def table_list: () -> Array[String]
 
-    # 入っている (入ろうとしている) 卓の道 <<en>> The joined table's path (nil when none)
+    # 入っている (入ろうとしている) 卓のパス <<en>> The joined table's path (nil when none)
     #
     # join した時点から決まり、leave・forget・断られた・答えが無いと nil に戻る。
     # ```ruby
@@ -307,7 +307,7 @@ module FmrbAsterism
 
     # 卓での自分の印 <<en>> The member's token on the table (nil until the join answered)
     #
-    # ホストが join の答えで渡す。見えや手のたびにこれを渡す。
+    # ホストが join の答えで渡す。ビューや手のたびにこれを渡す。
     # ```ruby
     # px.play(@tc.token, 3)
     # ```
@@ -319,9 +319,9 @@ module FmrbAsterism
     # ```
     def token: () -> String?
 
-    # 知らされた卓の版 <<en>> The newest version a state put told of
+    # 知らされた卓のバージョン <<en>> The newest version a state put told of
     #
-    # これが view_v より大きいと、見えを取り直す時になる。
+    # これが view_v より大きいと、ビューを取り直す。
     # ```ruby
     # stale = @tc.want_v > @tc.view_v
     # ```
@@ -329,7 +329,7 @@ module FmrbAsterism
     # When it is above view_v, a newer view is due.
     def want_v: () -> Integer
 
-    # 取れた見えの版 <<en>> The version of the view last taken
+    # 取れたビューのバージョン <<en>> The version of the view last taken
     #
     # ```ruby
     # v = @tc.view_v
@@ -338,9 +338,9 @@ module FmrbAsterism
 
     # 卓の相手に呼び出す入口 <<en>> A proxy for the table (or another path) for the game's own calls
     #
-    # `proxy` は入っている卓、`proxy(path)` は別の道。呼び出しの待ち時間は
+    # `proxy` は入っている卓、`proxy(path)` は別のパス。呼び出しの待ち時間は
     # call_timeout。待たずに呼ぶなら `proxy.async`。つながっていないと
-    # Asterism::Disconnected、道が無い (卓に入っていない) と ArgumentError。
+    # Asterism::Disconnected、パスが無い (卓に入っていない) と ArgumentError。
     # ```ruby
     # f = @tc.proxy.async.play(@tc.token, 3)
     # ```
@@ -405,7 +405,7 @@ module FmrbAsterism
     # ```
     def forget: () -> void
 
-    # 見えを今取りに行く <<en>> Ask the member's view now
+    # ビューを今取りに行く <<en>> Ask the member's view now
     #
     # 前の問い合わせが済んでいない・卓に入っていない (token が nil) と何も
     # しない。問い合わせが出せなければ黙ってやめる。アプリに
@@ -422,7 +422,7 @@ module FmrbAsterism
     # ```
     def ask_view: () -> void
 
-    # 見えを取り直す <<en>> Drop the view in flight and ask again
+    # ビューを取り直す <<en>> Drop the view in flight and ask again
     #
     # ゲーム自分の呼び出し (手を打つなど) の答えが届いたあとに呼ぶ。
     # ```ruby
@@ -455,7 +455,7 @@ module FmrbAsterism
     # ```
     def call_timeout=: ((Integer | Float) seconds) -> (Integer | Float)
 
-    # 見えを取り直す間隔 (ms) <<en>> Ask the view at least this often (3000)
+    # ビューを取り直す間隔 (ms) <<en>> Ask the view at least this often (3000)
     #
     # 取り直しはホストに「まだいる」と知らせることにもなる。
     # ```ruby
@@ -468,7 +468,7 @@ module FmrbAsterism
     # ```
     def view_every_ms: () -> Integer
 
-    # 見えを取り直す間隔を決める (ms) <<en>> Set how often the view is asked (ms)
+    # ビューを取り直す間隔を決める (ms) <<en>> Set how often the view is asked (ms)
     #
     # 値は読み書きのどちらでも同じ単位。
     # ```ruby
@@ -481,9 +481,9 @@ module FmrbAsterism
     # ```
     def view_every_ms=: (Integer ms) -> Integer
 
-    # 見えを取る最短の間隔 (ms) <<en>> The shortest gap between views (0)
+    # ビューを取る最短の間隔 (ms) <<en>> The shortest gap between views (0)
     #
-    # 版が上がっても、前に取ってからこの時間が経つまでは待つ。
+    # バージョンが上がっても、前に取ってからこの時間が経つまでは待つ。
     # ```ruby
     # @tc.view_min_ms = 1000
     # ```
@@ -495,7 +495,7 @@ module FmrbAsterism
     # ```
     def view_min_ms: () -> Integer
 
-    # 見えの最短の間隔を決める (ms) <<en>> Set the shortest gap between views (ms)
+    # ビューの最短の間隔を決める (ms) <<en>> Set the shortest gap between views (ms)
     #
     # 値は読み書きのどちらでも同じ単位。
     # ```ruby
@@ -568,9 +568,9 @@ module FmrbAsterism
     # ```
     def rescan_step_ms=: (Integer ms) -> Integer
 
-    # ホストが去っている間の見えの間隔 (ms) <<en>> Gap between views while the host is gone (30000)
+    # ホストが不在の間のビューの間隔 (ms) <<en>> Gap between views while the host is gone (30000)
     #
-    # ホストが戻ったと知らせが来なくても、この間隔で見えを取りに行って確かめる。
+    # ホストが戻ったと知らせが来なくても、この間隔でビューを取りに行って確認する。
     # ```ruby
     # @tc.host_gone_view_ms = 10000
     # ```
@@ -581,7 +581,7 @@ module FmrbAsterism
     # ```
     def host_gone_view_ms: () -> Integer
 
-    # 去ったホストへの見えの間隔を決める (ms) <<en>> Set the view gap while the host is gone
+    # 去ったホストへのビューの間隔を決める (ms) <<en>> Set the view gap while the host is gone
     #
     # 値は読み書きのどちらでも同じ単位。
     # ```ruby

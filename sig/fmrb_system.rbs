@@ -3,7 +3,7 @@
 # (wifi_info・ps・battery_level・audio_volume など) は FmrbApp にある。
 # 実装は lib/gems/picoruby-fmrb-app/ports/esp32/app.c、Spinel 版は
 # main/ruby/spinel/fmrb_app_base_spinel.rb。
-# 「ネイティブ版だけ」と書いたものは、ほかのビルドには無い (respond_to? で確かめる)。
+# 「ネイティブ版だけ」と書いたものは、ほかのビルドには無い (respond_to? で確認する)。
 
 # 端末の設定とサービス <<en>> The machine's settings and services
 #
@@ -36,9 +36,9 @@ module FmrbSystem
   # ```
   def self.set_wallclock: (Integer year, Integer month, Integer day, Integer hour, Integer minute, Integer second) -> Hash?
 
-  # 機械を再起動する <<en>> Restart the machine
+  # 端末を再起動する <<en>> Restart the machine
   #
-  # 機械ごと再起動する。**戻ってこない**。端末専用。
+  # 端末全体を再起動する。**戻ってこない**。端末専用。
   # ```ruby
   # FmrbSystem.reboot
   # ```
@@ -365,9 +365,9 @@ module FmrbSystem
   # ```
   def self.linux_open: (Integer id, String path) -> String
 
-  # Wi-Fi の網の一覧 <<en>> The Wi-Fi networks
+  # Wi-Fi ネットワークの一覧 <<en>> The Wi-Fi networks
   #
-  # Wi-Fi の画面の文。Family mruby が網を選ばない所 (sim・ブラウザ版) では
+  # Wi-Fi の画面の文。Family mruby がネットワークを選ばない所 (sim・ブラウザ版) では
   # "" 。true を渡すと探し直しも頼む。
   # ```ruby
   # FmrbSystem.wifi_networks(true)
@@ -380,7 +380,7 @@ module FmrbSystem
   # ```
   def self.wifi_networks: (bool scan) -> String
 
-  # Wi-Fi の網につなぐ <<en>> Join a Wi-Fi network
+  # Wi-Fi ネットワークにつなぐ <<en>> Join a Wi-Fi network
   #
   # ```ruby
   # FmrbSystem.wifi_connect("home",
@@ -388,14 +388,14 @@ module FmrbSystem
   # ```
   def self.wifi_connect: (String ssid, String password) -> bool
 
-  # Wi-Fi の網から離れる <<en>> Leave the Wi-Fi network
+  # Wi-Fi ネットワークから切断する <<en>> Leave the Wi-Fi network
   #
   # ```ruby
   # FmrbSystem.wifi_disconnect
   # ```
   def self.wifi_disconnect: () -> bool
 
-  # 覚えた Wi-Fi の網を忘れる <<en>> Forget a saved Wi-Fi network
+  # 保存した Wi-Fi ネットワークを消す <<en>> Forget a saved Wi-Fi network
   #
   # ```ruby
   # FmrbSystem.wifi_forget("home")
@@ -539,12 +539,12 @@ module FmrbSystem
   # ```
   def self.bt_connect: (String address, bool on) -> bool
 
-  # PC の知らせが変わった回数 <<en>> How many times the PC's notices changed
+  # PC の通知が変わった回数 <<en>> How many times the PC's notices changed
   #
-  # 知らせの無い端末では -1。
+  # 通知の無い端末では -1。
   # ```ruby
   # g = FmrbSystem.notices_gen
-  # # 知らせの無い端末では -1
+  # # 通知の無い端末では -1
   # ```
   # <<en>>
   # -1 where there are no notices.
@@ -554,7 +554,7 @@ module FmrbSystem
   # ```
   def self.notices_gen: () -> Integer
 
-  # PC の知らせの一覧 <<en>> The PC's notices
+  # PC の通知の一覧 <<en>> The PC's notices
   #
   # 1 行に 1 つ "id\t種類\tアプリ\t文\t本文"。無い端末では "" 。
   # ```ruby
@@ -569,20 +569,20 @@ module FmrbSystem
   # ```
   def self.notices: () -> String
 
-  # PC の知らせを消す <<en>> Dismiss one of the PC's notices
+  # PC の通知を消す <<en>> Dismiss one of the PC's notices
   #
   # ```ruby
   # FmrbSystem.notice_dismiss(id)
   # ```
   def self.notice_dismiss: (Integer id) -> void
 
-  # 代役の Linux の Window の題 <<en>> The stand-in's Linux window title
+  # 代役の Linux の Window のタイトル <<en>> The stand-in's Linux window title
   #
-  # Linux の Window があれば題、閉じたら false、代役でなければ nil。
+  # Linux の Window があればタイトル、閉じたら false、代役でなければ nil。
   # ネイティブ版にだけある。
   # ```ruby
   # st = FmrbSystem.wl_window
-  # # 題。閉じたら false、
+  # # タイトル。閉じたら false、
   # # 代役でなければ nil
   # ```
   # <<en>>

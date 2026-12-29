@@ -3,7 +3,7 @@
 #
 # SpriteImage が絵そのもの、SpriteInstance が画面のどこに置くか。
 # 一枚の絵を何個も置ける。どちらも FmrbGfx の境界の関数
-# (create_sprite_image・move_sprite など) を呼ぶ Ruby の包み。
+# (create_sprite_image・move_sprite など) を呼ぶ Ruby のラッパー。
 
 # うごく絵の中身 <<en>> The picture data of a sprite
 #
@@ -49,7 +49,7 @@ class SpriteImage
   # `transparent_color:` の色の画素が抜ける。**0 以外の色**は、Modern の
   # ESP32・Linux 版・ブラウザ版では 3.5.3 より後のファームで効き、それまでは
   # 0 しか抜けない (sim と Retro は前から効く)。0 以外を使うアプリは
-  # .app.toml の `app_min_os` を 3.5.3 より後の版にする。
+  # .app.toml の `app_min_os` を 3.5.3 より後のバージョンにする。
   # ```ruby
   # img = SpriteImage.new(gfx,
   #       width: 16, height: 16,
@@ -101,7 +101,7 @@ class SpriteImage
   #
   # これから置く・押すとき color の画素が抜ける。use に false を渡すと
   # 全部の画素を描く。前に頼んだ描画は前の色のまま。0 以外の色が
-  # スプライトで効く版は `SpriteImage.new` の説明。
+  # スプライトで効くファームのバージョンは `SpriteImage.new` の説明。
   # ```ruby
   # img.set_transparent(0xE3)
   # img.set_transparent(0, false)
@@ -463,7 +463,7 @@ end
 class GfxBlock
   # 下書きを作る (ブロックに描き方を書く) <<en>> Make a drawing to replay (the block says how)
   #
-  # 描き方を一度きり組み立てて覚えさせ、あとは数を変えて描き直す。
+  # 描き方を 1 回組み立てて覚えさせ、あとは数を変えて描き直す。
   # 毎回 Ruby から命令を送るより速い。
   #
   # **ブロックの外側のローカル変数は掴めない** (Spinel)。渡したい値は

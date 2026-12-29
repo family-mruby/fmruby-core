@@ -38,7 +38,7 @@
 
 ## 要約 (1 行目) は 111 バイトまで
 
-エディタは要約を **112 バイトの箱にコピーして持つ** (`ET_DOC_MAX`。終わりの印の 1 バイトを含むので、文字は **111 バイトまで**。
+エディタは要約を **112 バイトのバッファにコピーして持つ** (`ET_DOC_MAX`。終わりの印の 1 バイトを含むので、文字は **111 バイトまで**。
 lib/gems/picoruby-fmrb-editor-core/ports/esp32/editor_ti_bridge.c)。
 はみ出した分は**黙って切られる**。
 
@@ -89,7 +89,7 @@ lib/gems/picoruby-fmrb-editor-core/ports/esp32/editor_ti_bridge.c)。
       (nil・false・何も起きない・例外の名前)、先に呼ぶものや呼べる場面がある、
       数え方や単位が見かけと違う (バイトか文字か、ms か µs か)、省略できる引数・
       キーワードがある、似た名前のメソッドと振る舞いが違う。どれも無ければ
-      「素直」。迷ったら実装を読み、読まないと書けなかったことがあれば
+      「素直」。判断できないときは実装を読み、読まないと書けなかったことがあれば
       「つまずく」。
 
     ```ruby
@@ -236,32 +236,32 @@ def self.new: (FmrbApp owner, String app, ?tag: String, ?retry_ms: Integer?) -> 
 
 - **クラスに `%a{fmrb.boundary}`** を付けると、そのクラスに書いたメソッドが
   全部境界に載る。載せないメソッドに **`%a{fmrb.internal}`** (Ruby で書いた
-  メソッド・オブジェクトが持つ状態・省略できる引数を持つ包み)、アプリが書く
+  メソッド・オブジェクトが持つ状態・省略できる引数を持つラッパー)、アプリが書く
   フックに **`%a{fmrb.hook}`**。印は `def` の前の行に置く (`def` と同じ行に
   書くと `rakelib/fmrb_system.rake` の数え方から漏れる)。印は RBS の標準の
   注釈なので、エディタの型 db と F1 のヘルプは印の有無で変わらない。
 - **Ruby だけの境界の関数に `%a{fmrb.ruby}`** (メソッドに付ける。2026-11-30、
   doc/sdk_refresh)。本体の Ruby だけが使う内側の物 (転送のアプリのリモートシェルの
   `FmrbFile.secret_path?`) に付ける。C の実体の照合・ファームのヘッダ
-  (`fmrb_boundary.h`)・mruby の gem・Spinel の包みと ffi_func には出て、Lua・
+  (`fmrb_boundary.h`)・mruby の gem・Spinel のラッパーと ffi_func には出て、Lua・
   MicroPython・wasm のつなぎ・代わりの本体 (stub)・SDK (`sdk/c/fmrb_boundary.h`・
   `sdk/boundary.json`)・ABI の印には出ない。internal・hook と一緒には付けない
   (道具が止める)。
 - 境界のメソッドは必須の位置引数だけで書く。省略できる引数・キーワードを
-  持つメソッド (包み) は internal にし、隣に後ろへ `_raw` を付けた省略なしの形を
-  書く (`draw_text` と `draw_text_raw`)。説明文に「包みは draw_text」と書く。
-  包みは各エンジンの Ruby (mruby は gem の mrblib) で書くのが決まりで、例外は
+  持つメソッド (ラッパー) は internal にし、隣に後ろへ `_raw` を付けた省略なしの形を
+  書く (`draw_text` と `draw_text_raw`)。説明文に「ラッパーは draw_text」と書く。
+  ラッパーは各エンジンの Ruby (mruby は gem の mrblib) で書くのが決まりで、例外は
   mruby の `present` (gem の C、`gfx.c` の `mrb_gfx_present`。毎フレーム
-  呼ぶので、Ruby の包みでは命令数が W4a の前の 2 倍になった。2026-11-15 決定) と
+  呼ぶので、Ruby のラッパーでは命令数が W4a の前の 2 倍になった。2026-11-15 決定) と
   mruby の `Log.info` など (picoruby-fmrb-log の C。前からの C のメソッドで、
   タグを先に渡す 2 引数の形も読む)。例外も印は同じ internal で、道具はどちらで
   書いたかを区別しない。
-- **包みのクラス**: 境界の関数を呼ぶ Ruby のクラス (`SpriteImage`・
+- **ラッパーのクラス**: 境界の関数を呼ぶ Ruby のクラス (`SpriteImage`・
   `SpriteInstance`・`FmrbVideo`・`TileSheet` など) には印を付けない (境界に
   載らず、型定義はエディタのためだけにある)。スプライトと動画の境界の関数は
   `FmrbGfx` にあり (`create_sprite_image`・`move_sprite`・`video_open_raw`・
-  `FmrbGfx.video_control` など)、包みのクラスは番号を持ってそれを呼ぶ。
-  包みのファイル (`fmrb-sprite.rb`) は mruby と Spinel で同じもの。
+  `FmrbGfx.video_control` など)、ラッパーのクラスは番号を持ってそれを呼ぶ。
+  ラッパーのファイル (`fmrb-sprite.rb`) は mruby と Spinel で同じもの。
 - 受け手の番号: インスタンスメソッドは第 1 引数に受け手の番号を取る
   (FmrbGfx は描き手、FmrbAudio は今は 0)。`FmrbApp` のインスタンスメソッドは
   取らない (受け手は呼んだアプリ。道具の `NO_RECEIVER`)。Lua では `FmrbApp` の
@@ -303,7 +303,7 @@ def self.new: (FmrbApp owner, String app, ?tag: String, ?retry_ms: Integer?) -> 
   (`boundary:check`) が、C の SDK (`sdk/c/fmrb_boundary.h`) と qstr の表が型定義と
   合っているかを見る。
 
-## 直したら確かめる
+## 直したら確認する
 
 ```
 rake ti:test     # エンジンのホストテスト (sig から db を作って回す)

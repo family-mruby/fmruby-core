@@ -1,12 +1,12 @@
 # 音を鳴らす。実装は lib/gems/picoruby-fmrb-app/mrblib/fmrb-audio.rb と
 # nsf-header.rb。
 #
-# FmrbAudio はアプリが持っている音の係。曲を鳴らすのと、
+# FmrbAudio はアプリが音を鳴らすためのクラス。曲を鳴らすのと、
 # 音を一つずつ鳴らすのと、両方できる。
 #
 # FmrbAudio はクラスごと本体との境界に載る (%a{fmrb.boundary}、doc/app_boundary)。
 # 境界のメソッドは受け手の番号を取らない (受け手は呼んだアプリ)。省略できる
-# 引数を持つメソッド (包み) は %a{fmrb.internal} で、隣に _raw の形がある。
+# 引数を持つメソッド (ラッパー) は %a{fmrb.internal} で、隣に _raw の形がある。
 
 # 音を鳴らす。曲・効果音・WAV・マイク <<en>> Play sound: songs, effects, WAV, microphone
 #
@@ -26,7 +26,7 @@ class FmrbAudio
   # nsf_status が返す曲のようす <<en>> Where the song is, from nsf_status
   type nsf_status = { state: uint8, reason: uint8, track: uint8, laps: uint8, gen: uint16, period: uint16, frames: uint32 }
 
-  # 音の係を作る <<en>> Make the sound handler
+  # 音を鳴らすオブジェクトを作る <<en>> Make the sound handler
   #
   # ```ruby
   # @audio = FmrbAudio.new(self)
@@ -53,7 +53,7 @@ class FmrbAudio
   # play の省略なしの形 <<en>> play with nothing left out
   #
   # 引数を省略できない単純な形。track は NSF の中の曲の番号 (0 から)。
-  # 包みは play (track: を省くと 0)。
+  # ラッパーは play (track: を省くと 0)。
   # ```ruby
   # @audio.play_raw("/usr/share/sounds/nsf/test.nsf", 0)
   # ```
@@ -262,9 +262,9 @@ class FmrbAudio
   # ```
   def resume: () -> void
 
-  # 曲のデータを箱に入れる <<en>> Put song data into a slot
+  # 曲のデータをスロットに入れる <<en>> Put song data into a slot
   #
-  # 曲を枠に読み込む。**鳴らすのは play_slot**。
+  # 曲をスロットに読み込む。**鳴らすのは play_slot**。
   # ```ruby
   # data = File.open(path, "r") { |f| f.read }
   # @audio.load_fmsq(0, data)
@@ -277,7 +277,7 @@ class FmrbAudio
   # ```
   def load_fmsq: (Integer slot_id, bin binary_data) -> void
 
-  # 曲のファイルを箱に読み込む <<en>> Read a song file into a slot
+  # 曲のファイルをスロットに読み込む <<en>> Read a song file into a slot
   #
   # ```ruby
   # @audio.load_fmsq_file(0,
@@ -285,7 +285,7 @@ class FmrbAudio
   # ```
   def load_fmsq_file: (Integer slot_id, String path) -> void
 
-  # 箱に入れた曲を鳴らす <<en>> Play the song in a slot
+  # スロットに入れた曲を鳴らす <<en>> Play the song in a slot
   #
   # `instance:` (省略すると MAIN) は鳴らす APU で、`FmrbAudio::MAIN` か `FmrbAudio::SUB`。
   # ```ruby
@@ -304,7 +304,7 @@ class FmrbAudio
   #
   # 引数を省略できない単純な形。instance は鳴らす APU で、MAIN (0) か SUB (1)。
   # 長い曲は MAIN、短い効果音は SUB に置くと、効果音が曲を切らない。
-  # 包みは play_slot (instance: を省くと MAIN)。
+  # ラッパーは play_slot (instance: を省くと MAIN)。
   # ```ruby
   # @audio.play_slot_raw(0, FmrbAudio::SUB)
   # ```
@@ -381,8 +381,8 @@ class FmrbAudio
   # note_on の省略なしの形 <<en>> note_on with nothing left out
   #
   # 引数を省略できない単純な形。曲の中で何度も鳴らすような、速さが要る所で
-  # 使う。volume は 0〜15 (包みは 10)、duty は矩形波の幅 0〜3 (包みは 2)、
-  # sweep は 0 (包みと同じ)。包みは note_on。
+  # 使う。volume は 0〜15 (ラッパーは 10)、duty は矩形波の幅 0〜3 (ラッパーは 2)、
+  # sweep は 0 (ラッパーと同じ)。ラッパーは note_on。
   # ```ruby
   # @audio.note_on_raw(0, 440, 10, 2, 0)
   # ```
@@ -403,7 +403,7 @@ class FmrbAudio
   def note_off: (Integer channel) -> void
 end
 
-# マイクの C 側の窓口 <<en>> The C-side entry to the microphone
+# マイクの C 側のモジュール <<en>> The C-side entry to the microphone
 #
 # アプリは ふつう FmrbAudio の mic_* を使う。
 # <<en>>
@@ -432,7 +432,7 @@ end
 class NsfHeader
   # 曲のファイルから題名などを読む <<en>> Read the title and the rest from a song file
   #
-  # NSF の見出しだけを読む。曲は鳴らさない。読めなければ nil。
+  # NSF のヘッダだけを読む。曲は鳴らさない。読めなければ nil。
   # ```ruby
   # h = NsfHeader.parse(path)
   # Log.info(h.song_name) if h

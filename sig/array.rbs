@@ -34,7 +34,7 @@ class Array
   def <<: (untyped object) -> self
   # その位置に要素を入れる <<en>> Set element at specified position
   #
-  # **a[i], a[j] = a[j], a[i] は動かない** (picoruby の既知の穴)。
+  # **a[i], a[j] = a[j], a[i] は動かない** (picoruby の既知の不具合)。
   # 入れかえは一時変数で書く。
   # ```ruby
   # a[0] = 1

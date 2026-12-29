@@ -159,7 +159,7 @@ module Kernel
   # CRuby と同じ (`Random.rand` と同じ並びから引く)。**max を省くか 0 なら 0 以上 1 未満の
   # Float**。整数の max なら **0 以上 max 未満**の整数 (負の max は絶対値、Float の max は
   # 整数に切り捨てる)。範囲なら範囲の中の数 (`rand(1..6)`)。`srand` で種を与えると、同じ並びを
-  # 作り直せる。並びは端末の語の幅 (ESP32・ブラウザ版の 32 ビットと sim・ネイティブ版の 64
+  # 作り直せる。並びは端末の語長 (ESP32・ブラウザ版の 32 ビットと sim・ネイティブ版の 64
   # ビット) で違う。
   # ```ruby
   # x = rand(10)    #=> 0..9
@@ -228,7 +228,7 @@ module Kernel
   # 渡されたブロックを呼ぶ <<en>> Call the block that was given
   #
   # 渡されたブロックを呼ぶ。**無いのに呼ぶと落ちる**ので `block_given?` で
-  # 確かめる。
+  # 確認する。
   # ```ruby
   # yield(v) if block_given?
   # ```
@@ -286,7 +286,7 @@ module Kernel
   # ---- 待ち行列に直接送る・受ける (低水準) ----
   #
   # 本体の task 番号 (0 から上限未満。上限は端末で 9、ブラウザ版で 32) の
-  # 待ち行列を直接触る 4 つ。**アプリどうしの伝言には**
+  # 待ち行列を直接触る 4 つ。**アプリどうしのメッセージには**
   # **`FmrbApp#send_message` を使う**。こちらは生の文字列 (64 バイトまで) を
   # 渡すだけで、アプリの待ち (`_spin`) が読む MessagePack の Hash とは形が
   # 違い、同梱のアプリ・カーネルのどれも呼んでいない。
@@ -339,7 +339,7 @@ module Kernel
   # timeout_ms (1000 when left out). task_id outside 0 to below the limit
   # (9 on the devices) raises ArgumentError, and a task with no queue raises
   # **RuntimeError**, not nil.
-  # **Passing the app's own number reads the very queue `_spin` reads.**
+  # **Passing the app's own number reads the same queue `_spin` reads.**
   # ```ruby
   # msg = Kernel.receive_message(2, 5000)
   # type, data = msg if msg
@@ -348,7 +348,7 @@ module Kernel
 
   # 全部の待ち行列に送る <<en>> Put a raw string on every queue
   #
-  # 登録されている**全部の行列**に同じ伝言を入れ、入った数を返す。行列が
+  # 登録されている**全部の行列**に同じメッセージを入れ、入った数を返す。行列が
   # 満杯なら 1 つにつき `timeout_ms` (省略すると 10) まで待つ。data は
   # 64 バイトまで (超えると ArgumentError)。
   # ```ruby

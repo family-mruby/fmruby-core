@@ -322,15 +322,15 @@ module FmrbConst
   HAS_WIFI: bool
   # 表示の言語 ("ja" か "en") <<en>> UI language, "ja" or "en"
   LANGUAGE: String
-  # OS (core) の版の文字列 <<en>> The OS (core) version string
+  # OS (core) のバージョンの文字列 <<en>> The OS (core) version string
   OS_VERSION: String
-  # graphics-audio の版の文字列 <<en>> The graphics-audio version string
+  # graphics-audio のバージョンの文字列 <<en>> The graphics-audio version string
   GA_VERSION: String
-  # core と graphics-audio をつなぐ線の版 <<en>> Version of the link between core and graphics-audio
+  # core と graphics-audio の通信プロトコルのバージョン <<en>> Core/graphics-audio protocol version
   LINK_VERSION: Integer
   # ファームを作った日時 <<en>> When the firmware was built
   BUILD_DATE: String
-  # ESP-IDF の版 (linux では "-") <<en>> ESP-IDF version ("-" on linux)
+  # ESP-IDF のバージョン (linux では "-") <<en>> ESP-IDF version ("-" on linux)
   IDF_VERSION: String
   # 起動時の BLE の MAC (linux では "-") <<en>> BLE MAC read at start-up ("-" on linux)
   MAC_ADDRESS: String
@@ -399,14 +399,14 @@ module FmrbConst
   # ```
   def self.bt_mac: () -> String
 
-  # 表示用の OS の版 (試し版は dev 付き) <<en>> OS version for display (dev mark on a trial build)
+  # 表示用の OS のバージョン (開発版は dev 付き) <<en>> OS version for display (with dev mark)
   #
-  # 試し版のブラウザ版では "3.5.3 (dev 1a2b3c4d)"。版の比べには `OS_VERSION` を使う。
+  # 開発版のブラウザ版では "3.5.3 (dev 1a2b3c4d)"。バージョンの比較には `OS_VERSION` を使う。
   # ```ruby
   # FmrbConst.os_version_label   #=> "3.5.3"
   # ```
   # <<en>>
-  # A trial browser build says "3.5.3 (dev 1a2b3c4d)". Compare versions with `OS_VERSION`.
+  # A development browser build says "3.5.3 (dev 1a2b3c4d)". Compare versions with `OS_VERSION`.
   # ```ruby
   # FmrbConst.os_version_label   #=> "3.5.3"
   # ```

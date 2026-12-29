@@ -91,7 +91,7 @@ module FmrbReceiveConf
   # ```
   def self.rshell_enabled?: () -> bool
 
-  # 確かめない接続も受けるか <<en>> Whether unchecked connections are taken
+  # 証明書で確認しない接続も受けるか <<en>> Whether unchecked connections are taken
   #
   # `rshell_uncertified = true` (手で書くときだけ) があれば true。sim や開発の確認用で、
   # ふだんは tls/ のルータ (ブラウザ版は console の door) の接続でだけ受ける。
@@ -108,7 +108,7 @@ module FmrbReceiveConf
 
   # app の入れ方 ("ask" か "auto") <<en>> How apps are installed ("ask" or "auto")
   #
-  # `[app]` の `install = "auto"` があれば "auto" (証明書で確かめた送り手のものは聞かずに入れる)、
+  # `[app]` の `install = "auto"` があれば "auto" (証明書で確認した送り手のものは聞かずに入れる)、
   # それ以外は "ask" (毎回持ち主に聞く)。
   # ```ruby
   # FmrbReceiveConf.install_mode   #=> "ask"
@@ -145,7 +145,7 @@ module FmrbReceiveConf
   # 受け取りを入れる・切る <<en>> Turn receiving on or off
   #
   # 書いたら true、すでにその状態なら false (書かない)。**手で書く部分が TOML でないと**
-  # **ArgumentError** で何も書かない (人の文章は書き換えない)。書く前に読み戻して確かめる。
+  # **ArgumentError** で何も書かない (人の文章は書き換えない)。書く前に読み戻して確認する。
   # 入れ切りの後は `tell_transfer` で転送アプリに知らせる。
   # ```ruby
   # FmrbReceiveConf.set_enabled(true)
@@ -472,7 +472,7 @@ class Unit8Encoder
   # ```
   def set_all_led_color: (Integer color) -> Integer
 
-  # 機器のファームの版 <<en>> Firmware version of the device
+  # 機器のファームのバージョン <<en>> Firmware version of the device
   #
   # ```ruby
   # enc.firmware_version

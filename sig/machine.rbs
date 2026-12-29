@@ -118,7 +118,7 @@ module Machine
   #
   # ms が負だと ArgumentError。戻り値は渡した ms。
   #
-  # **ESP32 では他の仕事を止めて CPU を回す** (`ets_delay_us(1000 * ms)`)。長い待ちには
+  # **ESP32 では他のタスクを止めて CPU を回す** (`ets_delay_us(1000 * ms)`)。長い待ちには
   # 使わず、`delay_ms` か `sleep_ms` を使う。Linux・ネイティブ版は `nanosleep` を 1 回呼ぶだけで、
   # CPU は回さず、シグナルで割り込まれると**短く切り上がる**ことがある。
   # ```ruby
@@ -135,7 +135,7 @@ module Machine
   # ```
   def self.busy_wait_ms: (Integer ms) -> Integer
 
-  # 秒単位で眠る (軽いスリープ) <<en>> Light-sleep for whole seconds
+  # 秒単位で眠る (ライトスリープ) <<en>> Light-sleep for whole seconds
   #
   # sec は秒で、**2 以上 86399 以下**。負や 86400 以上は ArgumentError。**2 未満は眠らず**、
   # 警告 ("Cannot sleep less than 2 sec") を出して戻る。眠る前にも警告を出す。戻り値は渡した sec。
@@ -198,8 +198,8 @@ module Machine
 
   # 生のアドレスからバイトを読む <<en>> Read raw bytes from an address
   #
-  # address 番地から size バイトを新しい文字列 (バイナリ) にして返す。**番地は確かめない**ので、
-  # 読めない番地を渡すと本体ごと落ちる。デバッグ用。
+  # address のアドレスから size バイトを新しい文字列 (バイナリ) にして返す。**アドレスは検査しない**ので、
+  # 読めないアドレスを渡すと本体ごと落ちる。デバッグ用。
   # ```ruby
   # s = Machine.read_memory(addr, 16)
   # ```
@@ -301,7 +301,7 @@ module Machine
   # ```
   def self.reboot: (?Integer wait_ms) -> nil
 
-  # Linux 系 (POSIX) の版か <<en>> Whether this is a POSIX build
+  # Linux 系 (POSIX) のビルドか <<en>> Whether this is a POSIX build
   #
   # **Linux・ネイティブ版・ブラウザ版で true、ESP32 の実機で false**
   # (`RUBY_PLATFORM` が "ESP32" でなければ true)。実機にしか無い呼び出し
@@ -322,7 +322,7 @@ module Machine
   # ```
   def self.posix?: () -> bool
 
-  # Wi-Fi を使える版か <<en>> Whether Wi-Fi is available
+  # Wi-Fi を使えるビルドか <<en>> Whether Wi-Fi is available
   #
   # `Network::WiFi` が定義されていれば true。
   # **Family mruby にはこの定義が見つからず、今は常に false** (Wi-Fi の状態は `FmrbApp` と `FmrbNet` で調べる)。
@@ -340,7 +340,7 @@ module Machine
 
   # USB デバイスの処理を 1 回回す <<en>> Run one USB device task step
   #
-  # **この版では中身が空** (ESP32・Linux とも何もせず nil)。
+  # **このビルドでは中身が空** (ESP32・Linux とも何もせず nil)。
   # ```ruby
   # Machine.tud_task  #=> nil
   # ```
@@ -412,7 +412,7 @@ module Machine
 
   # 受け取った Ctrl-C を Symbol で返す <<en>> Return a pending Ctrl-C as a Symbol
   #
-  # `check_signal` の例外を出さない版。Ctrl-C なら `:INT`、Ctrl-Z なら `:TSTP`、何も無ければ nil。
+  # `check_signal` の例外を出さない形。Ctrl-C なら `:INT`、Ctrl-Z なら `:TSTP`、何も無ければ nil。
   # ```ruby
   # case Machine.poll_signal
   # when :INT then stop

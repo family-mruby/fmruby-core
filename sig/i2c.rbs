@@ -1,13 +1,13 @@
 # I2C (I2C)。
 # 実装は picoruby の gem picoruby-i2c (mrblib/i2c.rb、src/mruby/i2c.c は lib/upstream/patch/picoruby-i2c/
-# src/mruby/i2c.c に差し替えたもの) と、端末側のつなぎ lib/upstream/picoruby-i2c-proxy/i2c.c ->
+# src/mruby/i2c.c に差し替えたもの) と、端末側の実装 lib/upstream/picoruby-i2c-proxy/i2c.c ->
 # main/drivers/hw_proxy/hw_proxy_i2c.c。**入るのは ESP32 の実機 (S3・P4) だけ**
 # (lib/upstream/family_mruby_esp32.rb・family_mruby_esp32p4.rb)。Linux sim・ネイティブ版・
 # ブラウザ版には `I2C` が無く、使うと NameError になる。
 
 # I2C の機器と話す <<en>> Talk to I2C devices
 #
-# `I2C.new` で線を開き、`write` と `read` でバイトを送り受ける。7 ビットのアドレスで話す。
+# `I2C.new` でバスを開き、`write` と `read` でバイトを送り受ける。7 ビットのアドレスで話す。
 # **ユニットは `:ESP32_I2C0` と `:ESP32_I2C1` だけ**。ピンは `FmrbHw::PIN_I2C1_SDA`・`PIN_I2C1_SCL`
 # を使う。**失敗はすべて IOError**。
 # ```ruby
@@ -30,7 +30,7 @@ class I2C
   # 待ちの既定 (ms) <<en>> Default timeout (ms)
   DEFAULT_TIMEOUT: Integer
 
-  # I2C の線を開く <<en>> Open an I2C bus
+  # I2C のバスを開く <<en>> Open an I2C bus
   #
   # `unit:` は必須 (`:ESP32_I2C0` か `:ESP32_I2C1`。文字列でもよい)。`frequency:` (省略すると 100000 Hz)、
   # `sda_pin:`・`scl_pin:` (省略すると -1)、`timeout:` (省略すると 500。以後の `read`・`write` の
@@ -40,7 +40,7 @@ class I2C
   # 知らないユニット名は "Invalid I2C unit: 名前"、**すでに別のアプリが持っている**は
   # "I2C unit 名前 is in use by another app"、**画面を持つ機種で I2C1 に別のピンを渡した**は
   # "I2C unit 名前 is fixed to other pins on this board (not SDA n / SCL n)"、画面の準備前は
-  # "I2C unit 名前 is not ready yet"、そのピンで線を始められなかったは
+  # "I2C unit 名前 is not ready yet"、そのピンでバスを始められなかったは
   # "I2C unit 名前 did not start on SDA n / SCL n"。画面を持つ機種 (Tab5・NARYA v4・AtomS3R) の
   # I2C1 は本体の配線に固定で、`FmrbHw::PIN_I2C1_SDA`・`PIN_I2C1_SCL` 以外は断られる。
   # `frequency:` は開くときには調べない。ピンの台帳 (`FmrbHw.pin_status`) も見ない。
@@ -137,7 +137,7 @@ class I2C
   # ```
   def scan: (?timeout: Integer) -> nil
 
-  # 線を手放す <<en>> Release the bus
+  # バスを手放す <<en>> Release the bus
   #
   # 持っていたピンとユニットの所有を手放す (**バスそのものは閉じず残る**ので、同じアプリでも
   # 別のアプリでも、続けて `I2C.new` で開き直せる)。nil を返し、失敗しても例外にしない。

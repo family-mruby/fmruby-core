@@ -7,7 +7,7 @@
 # ピンの台帳を読む <<en>> Read the table of how pins are used
 #
 # どのピンが「システム専用」で、どれをアプリの `GPIO`・`I2C`・RMT が使っているかを調べる。
-# 機種ごとにアプリが使えるピンは `FmrbHw.pin_available?` で確かめる。
+# 機種ごとにアプリが使えるピンは `FmrbHw.pin_available?` で確認する。
 # **台帳に実際の印が付くのは実機だけ**。Linux sim・ネイティブ版・ブラウザ版はピンを持たず、
 # 台帳は全部 `PIN_UNUSED` のまま (ピンの数は 49)。
 # ```ruby

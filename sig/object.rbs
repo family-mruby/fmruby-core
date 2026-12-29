@@ -45,7 +45,7 @@ class Object
   # ```
   def ===: (untyped other) -> bool
 
-  # 読み書きの入口を作る <<en>> Define a reader and a writer
+  # 読み書き用のメソッドを作る <<en>> Define a reader and a writer
   #
   # **読みと書きの両方**ができるようになる。クラスの中に書く。
   # ```ruby
@@ -62,7 +62,7 @@ class Object
   # ```
   def attr_accessor: (*Symbol names) -> nil
 
-  # 読みの入口を作る <<en>> Define a reader
+  # 読み取り用のメソッドを作る <<en>> Define a reader
   #
   # **読みだけ**。
   # ```ruby
@@ -84,7 +84,7 @@ class Object
 
   # ブロックが渡されたかどうか <<en>> Whether a block was given
   #
-  # `yield` の前に確かめる。
+  # `yield` の前に確認する。
   # ```ruby
   # yield(v) if block_given?
   # ```
@@ -129,7 +129,7 @@ class Object
   # ```
   def dup: () -> self
 
-  # 同じ物 (同一のオブジェクト) か <<en>> Whether it is the very same object
+  # 同じ物 (同一のオブジェクト) か <<en>> Whether it is the same object (identity)
   #
   # **値でなく、同一のオブジェクトかを見る** (`==` とは違う)。文字列は中身が同じでも、
   # 別に作ったものは false。
@@ -146,7 +146,7 @@ class Object
 
   # アプリを終える <<en>> End the app
   #
-  # **アプリを終える**。Window の後始末は入れ物がやる。
+  # **アプリを終える**。Window の後始末は本体が行う。
   # ```ruby
   # exit
   # ```
@@ -284,7 +284,7 @@ class Object
 
   # ずっとくり返す <<en>> Repeat forever
   #
-  # **アプリの中で回しっぱなしにしない**。入れ物が入力を配れなくなる。
+  # **アプリの中で回しっぱなしにしない**。本体が入力を配れなくなる。
   # ```ruby
   # loop do
   #   break if done?
@@ -366,9 +366,9 @@ class Object
   # ```
   def raise: (?untyped exception, ?String message) -> bot
 
-  # 他の仕事に順番をゆずる <<en>> Give other tasks a turn
+  # 他のタスクに順番をゆずる <<en>> Give other tasks a turn
   #
-  # **他の仕事に順番をゆずる**。長い計算の途中に挟むと画面が固まらない。
+  # **他のタスクに順番をゆずる**。長い計算の途中に挟むと画面が固まらない。
   # `Task.pass` と同じ (mruby/c の名前)。戻り値は true。
   # ```ruby
   # i = 0
@@ -393,7 +393,7 @@ class Object
   #
   # name は Symbol か String。**private かどうかは見ない** (有れば true)。メソッドが無くても、
   # `respond_to_missing?` が true を返せば true (`include_all` はその呼び出しに渡るだけ)。
-  # 機種やビルドで有る無しが分かれる API を確かめるのに使う。
+  # 機種やビルドで有る無しが分かれる API を確認するのに使う。
   # ```ruby
   # GC.respond_to?(:reset_stat)
   # ```
@@ -434,7 +434,7 @@ class Object
   # ```
   def sleep: ((Integer | Float) duration) -> Integer
 
-  # 千分の一秒だけ待つ <<en>> Wait, in milliseconds
+  # ミリ秒だけ待つ <<en>> Wait, in milliseconds
   #
   # **アプリの中では使わない**。`_spin` の外では時計が進まず止まったままに
   # なる。待つなら `Machine.delay_ms`。

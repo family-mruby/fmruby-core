@@ -2,8 +2,8 @@
 # lib/gems/picoruby-fmrb-app/mrblib/fmrb-ui.rb。
 #
 # ボタンや切替の当たり判定・押した見た目・描き直しをまとめて持ちます。
-# 部品は on_create で作り、あとは handle にイベントを渡して、返ってきた
-# id を case で受けるだけです。
+# 部品は on_create で作り、handle にイベントを渡して、返ってきた
+# id を case で受けます。
 #
 # ```ruby
 # def on_create
@@ -210,7 +210,7 @@ class FmrbUI
   # ホイールには応えません (`wheel_rows` で自分で受ける)。
   #
   # **押した瞬間に** handle が id を返し (離したときではない)、押し続けても
-  # 返るのは最初の 1 回だけです。1 回で 1 つ動き、端で押したときは返りません。
+  # 返るのは最初の 1 回です。1 回で 1 つ動き、端で押したときは返りません。
   # 押している間の向きは `direction` で読み、繰り返しはアプリがします。
   # 全部が見えている (total が visible 以下の) 間は何も描かず、
   # **クリックも後ろの一覧へ通ります**。作るのは on_create が前提です (作る
@@ -258,8 +258,8 @@ class FmrbUI
   # 中身とつながります。タブの幅は文字に合わせます (最小幅あり。文字は切らない
   # ので短く)。`selected:` (省略すると 0) は最初に選ぶ添字です。
   # **選びが変わったときだけ** handle が id を返し、`value` が添字です。
-  # クリックで選び (離したとき)、クリックしたあとは焦点を持ち、左右のキーで
-  # 隣へ移ります (端で止まり、巡回しません)。`focus` で焦点を渡すこともできます。
+  # クリックで選び (離したとき)、クリックしたあとはフォーカスを持ち、左右のキーで
+  # 隣へ移ります (端で止まり、巡回しません)。`focus` でフォーカスを渡すこともできます。
   # 描くのはタブの所と下の線だけで、最後のタブより右 (線の上) はアプリの物
   # です。小さな部品 (再読み込みの印など) を置けて、そこへのクリックも
   # アプリに届きます。初めて使うときに読み込むので、使わないアプリの VM は
@@ -304,11 +304,11 @@ class FmrbUI
 
   # 1 行の文字入力欄を置く <<en>> Place a one-line text field
   #
-  # クリックで焦点が移り、焦点のある欄にキーが入ります。Enter で handle が
-  # id を返し (確定)、Esc で焦点が外れます。日本語 (かな・漢字の確定) も
+  # クリックでフォーカスが移り、フォーカスのある欄にキーが入ります。Enter で handle が
+  # id を返し (確定)、Esc でフォーカスが外れます。日本語 (かな・漢字の確定) も
   # 入ります。max は半角の桁で数えます (全角の字は 2 桁)。
   # カーソルは点滅しません (点滅は毎フレーム描くことになるため)。
-  # 矢印キーによる欄内の移動はありません。追加と後退 (1 字ずつ) だけです。
+  # 矢印キーによる欄内の移動はありません。末尾に足すか、末尾から 1 字ずつ消します。
   #
   # ```ruby
   # @ui.text_field(:name, 40, 100, 120, 10, "song", max: 24)
@@ -338,9 +338,9 @@ class FmrbUI
   # ```
   def set_field_text: (Symbol id, String text) -> void
 
-  # 焦点を当てる <<en>> Give a widget the focus
+  # フォーカスを当てる <<en>> Give a widget the focus
   #
-  # nil を渡すと焦点を外します。文字入力欄とタブ以外を渡した場合も外れます。
+  # nil を渡すとフォーカスを外します。文字入力欄とタブ以外を渡した場合も外れます。
   # ```ruby
   # @ui.focus(:name)
   # @ui.focus(nil)
@@ -354,7 +354,7 @@ class FmrbUI
   # ```
   def focus: (Symbol id) -> void
 
-  # 焦点のある部品の名前 <<en>> Which widget has the focus
+  # フォーカスのある部品の名前 <<en>> Which widget has the focus
   #
   # ```ruby
   # return if @ui.focused == :name
@@ -842,7 +842,7 @@ class FmrbUI::TextField < FmrbUI::Widget
   # ```
   def field_text: () -> String
 
-  # 焦点があるか <<en>> Whether it has the focus
+  # フォーカスがあるか <<en>> Whether it has the focus
   #
   # ```ruby
   # draw_caret if field.focused?
@@ -992,7 +992,7 @@ end
 
 # 縦のスクロールバー <<en>> A vertical scrollbar
 #
-# 一覧のことは何も知らず、全部の数・見える数・今の位置の 3 つの整数だけで
+# 全部の数・見える数・今の位置の 3 つの整数で
 # 動きます。位置を持つのはアプリで、バーは写しです。`FmrbUI#scrollbar` で
 # 作り、値の出し入れは `FmrbUI#set_value` / `set_range` でもできます。
 # <<en>>

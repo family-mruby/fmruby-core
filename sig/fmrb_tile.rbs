@@ -402,7 +402,7 @@ class TileRing
   # ```
   # <<en>>
   # **Call it every frame after moving.** It stamps only the columns that
-  # have just come into sight, so a small step costs nothing. true when it
+  # have just come into sight, so a small step stamps nothing. true when it
   # drew something, and then the ring's canvas must be presented or nothing
   # reaches the screen.
   # ```ruby

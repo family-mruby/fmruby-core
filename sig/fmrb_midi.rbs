@@ -35,7 +35,7 @@ module FmrbMidi
   # ```
   def self.device: (FmrbApp app) -> MIDI::Device
 
-  # 今の時刻 (百万分の一秒) <<en>> The time now, in microseconds
+  # 今の時刻 (マイクロ秒) <<en>> The time now, in microseconds
   #
   # 音の予定を組むときの時計。**曲の時間はこれで測る** (描画の回数で
   # 数えると重いフレームで狂う)。
@@ -112,9 +112,9 @@ module FmrbMidi
   # 外の音源 (SAM2695) のデバイスを作る <<en>> Make a device for an outside SAM2695 unit
   #
   # M5Stack Unit MIDI など。シリアルで MIDI を送る (31250 baud)。
-  # **つながらなければ nil** (sim では受け皿の FIFO が無いとき、実機では
-  # 端末に MIDI の出口が無いときやピンが使われているとき)。
-  # nil のまま使うと NoMethodError なので、必ず確かめる。
+  # **つながらなければ nil** (sim では受ける側の FIFO が無いとき、実機では
+  # 端末に MIDI の出力が無いときやピンが使われているとき)。
+  # nil のまま使うと NoMethodError なので、先に nil かどうかを調べる。
   # つなぐたびに音源へ GM System On を送り全 channel を止めるので、
   # **一度だけ作って持っておく**。内蔵音源のデバイス (`FmrbMidi.device`) とは
   # 別物で、`SmfPlayer#device=` で切り替える。
@@ -143,7 +143,7 @@ module FmrbMidi
 
   # シリアルの MIDI のデバイスを作る <<en>> Make a device on a plain serial MIDI port
   #
-  # `sam2695_device` と同じで、音源のリセットを送らない版。**つながらなければ nil**。
+  # `sam2695_device` と同じで、音源のリセットは送らない。**つながらなければ nil**。
   # 引数も同じ (`path:` `uart:` `tx:` `rx:` `baud:`、省略すると端末の既定)。
   # ```ruby
   # @out = FmrbMidi.serial_device
@@ -159,10 +159,10 @@ module FmrbMidi
   # ```
   def self.serial_device: (?path: String, ?uart: Integer, ?tx: Integer, ?rx: Integer, ?baud: Integer) -> MIDI::Device?
 
-  # 音の時間割を預かる係を返す <<en>> The scheduler that sends timed notes, or nil
+  # 音のスケジューラを返す <<en>> The scheduler that sends timed notes, or nil
   #
   # 曲の音は、時刻をつけて C の待ち行列へ渡され、タイマーがその時刻に
-  # 送る。この係が**その行列**。アプリが見るのは有無だけで、
+  # 送る。返すのは**その待ち行列**。アプリが見るのは有無だけで、
   # 中の `_` で始まるメソッドは使わない。**無ければ nil** (ホストの試験)。
   # ```ruby
   # puts FmrbMidi.scheduler ? "yes" : "no"
@@ -200,7 +200,7 @@ module FmrbMidi
   # ```
   def self.tick: () -> void
 
-  # 寝てよい時間 (千分の一秒) <<en>> How long the app may sleep, in ms
+  # 寝てよい時間 (ミリ秒) <<en>> How long the app may sleep, in ms
   #
   # 渡した待ち時間と、予定した音の止め時までの短いほうを返す。
   # `on_update` の戻り値にすると、短い音が長く鳴らない。返るのは ms。
@@ -223,7 +223,7 @@ module FmrbMidi
   # ```
   def self.tick_delay: (Integer default_ms) -> Integer
 
-  # 曲のファイル (SMF) を鳴らす係 <<en>> Plays a song file (SMF)
+  # 曲のファイル (SMF) を鳴らすプレーヤー <<en>> Plays a song file (SMF)
 #
 # tick を毎回呼んで進める。
 # <<en>>
@@ -242,7 +242,7 @@ module FmrbMidi
     # ```
     LOOKAHEAD_US: Integer
 
-    # 曲を鳴らす係を作る <<en>> Make the song player
+    # 曲を鳴らすプレーヤーを作る <<en>> Make the song player
     #
     # ```ruby
     # @smf = FmrbMidi::SmfPlayer.new(@midi)
@@ -274,7 +274,7 @@ module FmrbMidi
 
     # 曲のバイト列を読み込む <<en>> Read a song from bytes
     #
-    # `load` の、メモリにあるバイト列を渡す版。**読めなければ false**、
+    # `load` の、メモリにあるバイト列を渡す形。**読めなければ false**、
     # 理由は `error`。`path` (省略すると nil) は `path` メソッドが返す名前に
     # なるだけで、ファイルは読まない。`load` と同じく設定は初期値に戻る。
     # ```ruby
@@ -433,7 +433,7 @@ module FmrbMidi
     # ```
     def next_delay: (Integer default_ms) -> Integer
 
-    # 今どこまで鳴ったか (千分の一秒) <<en>> How far it has played, in milliseconds
+    # 今どこまで鳴ったか (ミリ秒) <<en>> How far it has played, in milliseconds
     #
     # ```ruby
     # sec = @smf.position_ms / 1000
@@ -664,7 +664,7 @@ module FmrbMidi
 
     # 四分音符あたりの tick の数 <<en>> Ticks per quarter note
     #
-    # 見出しの値。読み込む前は 0。
+    # ヘッダの値。読み込む前は 0。
     # ```ruby
     # d = @smf.division
     # ```
@@ -688,7 +688,7 @@ module FmrbMidi
     # ```
     def format: () -> Integer
 
-    # 送った出来事の数 <<en>> How many events were sent
+    # 送ったイベントの数 <<en>> How many events were sent
     #
     # `timing_stats` の events。
     # ```ruby
@@ -766,13 +766,13 @@ module FmrbMidi
     def timing_stats: () -> String
   end
 
-  # MML で書いた曲を鳴らす係 <<en>> Plays a song written in MML
+  # MML で書いた曲を鳴らすプレーヤー <<en>> Plays a song written in MML
 #
 # tick を毎回呼んで進める。
 # <<en>>
 # Call tick on every update to move it along.
   class MmlPlayer
-    # MML を鳴らす係を作る <<en>> Make the MML player
+    # MML を鳴らすプレーヤーを作る <<en>> Make the MML player
     #
     # ```ruby
     # @mml = FmrbMidi::MmlPlayer.new(@midi)
@@ -817,7 +817,7 @@ module FmrbMidi
     # 曲のファイル (.mml) を読み込む <<en>> Read a tune file
     #
     # **読めなければ false**、理由は `error`。行ごとの書式で、`#` で始まる行は
-    # 注釈。`bpm 120`・`loop on`・`velocity 80`・`voice triangle`・`duty 1`・
+    # コメント。`bpm 120`・`loop on`・`velocity 80`・`voice triangle`・`duty 1`・
     # `volume 100`・`program 24` は設定で、それ以降のパートに効く。それ以外
     # の行は MML のパートで、順に channel 0, 1, ... に載る。
     # `voice` `duty` `volume` `program` は**読み込むときにデバイスへ送られる**ので、
@@ -842,7 +842,7 @@ module FmrbMidi
 
     # 曲の文字列 (ファイルの書式) を読み込む <<en>> Read tune text in the file format
     #
-    # `load_file` の、メモリにある文字列版。書式と失敗のしかた (false と
+    # `load_file` の、メモリにある文字列を渡す形。書式と失敗のしかた (false と
     # `error`) は同じ。パートが 1 つも無いと "no parts in the file"。
     # ```ruby
     # @mml.load_text("bpm 90\no4 l4 cdef")
@@ -1107,7 +1107,7 @@ module FmrbMidi
     # ```
     def device=: (MIDI::Device value) -> void
 
-    # 送った出来事の数 <<en>> How many events were sent
+    # 送ったイベントの数 <<en>> How many events were sent
     #
     # ```ruby
     # n = @mml.sent_count
@@ -1165,11 +1165,11 @@ module FmrbMidi
   #
   # `FmrbMidi.device(self)` が作る。
   #
-  # APU の声は 4 つ (矩形波 2・三角波・ノイズ) で、1 つの声は 1 度に
+  # APU のボイスは 4 つ (矩形波 2・三角波・ノイズ) で、1 つのボイスは 1 度に
   # 1 つの音しか出せない。channel 0・1・2・9 が順に矩形波 1・2・三角波・
   # ノイズに当たり、**ほかの channel は鳴らない** (`map_channel`・`auto_map`
   # で変える)。楽器の指定・ピッチベンド・SysEx は受けて捨てる。
-  # 声は SUB 側の APU を使うので、`play_slot` の SUB の効果音とぶつかる。
+  # ボイスは SUB 側の APU を使うので、`play_slot` の SUB の効果音とぶつかる。
   # <<en>>
   # Made by `FmrbMidi.device(self)`.
   #
@@ -1200,8 +1200,8 @@ module FmrbMidi
 
     # 音を鳴らす <<en>> Sound a note on a channel
     #
-    # `MIDI::Device#note_on` を通さない直接の形。channel に声が割り当てて
-    # なければ何もせず nil。同じ声に重ねると新しい音が鳴り、離すと
+    # `MIDI::Device#note_on` を通さない直接の形。channel にボイスが割り当てて
+    # なければ何もせず nil。同じボイスに重ねると新しい音が鳴り、離すと
     # 押さえたままの前の音へ戻る。
     # ```ruby
     # apu.note_on(0, 60, 100)
@@ -1217,7 +1217,7 @@ module FmrbMidi
 
     # 音を止める <<en>> Release a note on a channel
     #
-    # 声が割り当ててない channel や、今鳴っていない音なら nil。
+    # ボイスが割り当ててない channel や、今鳴っていない音なら nil。
     # ```ruby
     # apu.note_off(0, 60)
     # ```
@@ -1231,7 +1231,7 @@ module FmrbMidi
     # 同じ瞬間の音をひとまとめにし始める <<en>> Begin a group of notes of one instant
     #
     # 和音のように**同じ瞬間の複数のメッセージ**を送る前に呼び、送り終えたら
-    # `flush_voices`。間は声の状態だけが変わり、`flush_voices` が各声の最後の
+    # `flush_voices`。間はボイスの状態だけが変わり、`flush_voices` が各ボイスの最後の
     # 状態を 1 度だけ送る (和音の内側の音が順に鳴るのを防ぐ)。
     # `due_us` (省略すると今) は `FmrbMidi.now_us` の時計の時刻で、その
     # 時刻に送る。**閉じ忘れると以後の音が鳴らない**ので、`FmrbMidi.tick` が
@@ -1286,7 +1286,7 @@ module FmrbMidi
     # ```
     def all_off: () -> void
 
-    # 曲の使い方から声を割り当てる <<en>> Assign voices from what a song uses
+    # 曲の使い方からボイスを割り当てる <<en>> Assign voices from what a song uses
     #
     # `SmfPlayer#channel_usage` の結果を渡す。channel 9 はノイズ、音符が
     # 多い上位 3 つが平均の高さの高い順に矩形波 1・2・三角波になる。
@@ -1307,7 +1307,7 @@ module FmrbMidi
     # ```
     def auto_map: (Hash usage) -> Array
 
-    # channel を声に結びつける <<en>> Route a channel to a voice
+    # channel をボイスに結びつける <<en>> Route a channel to a voice
     #
     # voice は `:pulse1` `:pulse2` `:triangle` `:noise` か 0〜3、nil なら
     # その channel は鳴らさない。channel は 0〜15 の整数で、そうでなければ
@@ -1326,14 +1326,14 @@ module FmrbMidi
   end
 end
 
-# MIDI の名前空間。音を出すデバイスは MIDI::Device <<en>> The MIDI namespace; the sender is MIDI::Device
+# MIDI の名前空間。デバイスは MIDI::Device <<en>> The MIDI namespace; the sender is MIDI::Device
 #
-# 中身は `MIDI::Device` だけ。アプリは直接作らず、`FmrbMidi.device(self)` から受け取る。
+# 中身は `MIDI::Device`。アプリは直接作らず、`FmrbMidi.device(self)` から受け取る。
 # <<en>>
 # It holds `MIDI::Device` only. An app does not make one itself; it gets it
 # from `FmrbMidi.device(self)`.
 module MIDI
-  # 音を出すデバイス。音符や音色をここへ送る <<en>> A sender for sound; send notes and tones to it
+  # 音を出すデバイス。音符や音色をここへ送る <<en>> Plays sound; send notes and tones to it
   class Device
     # 音を出すデバイスを作る <<en>> Make a device on a transport
     #
@@ -1593,7 +1593,7 @@ module MIDI
 
     # 拍を知らせる合図を送る <<en>> Send a beat marker
     #
-    # 外の機械と拍を合わせるとき、四分音符あたり 24 回送る。
+    # 外の機器と拍を合わせるとき、四分音符あたり 24 回送る。
     # ```ruby
     # dev.send_clock
     # ```

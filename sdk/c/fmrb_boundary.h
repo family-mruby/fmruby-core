@@ -253,7 +253,7 @@ FMRB_IMPORT("app_user_area_height")
 int32_t fmrb_app_user_area_height(void);
 
 /**
- * 動いている機械の種類
+ * 動いている端末の種類
  * Which machine this is
  *
  * Ruby: FmrbApp#platform()
@@ -471,7 +471,7 @@ FMRB_IMPORT("app_request_run_raw")
 int32_t fmrb_app_request_run_raw(const char *path, int32_t path_len, int32_t prev_pid);
 
 /**
- * 今の言葉 ("ja" か "en")
+ * 今の言語 ("ja" か "en")
  * The language now, "ja" or "en"
  *
  * Ruby: FmrbApp.language()
@@ -531,7 +531,7 @@ FMRB_IMPORT("app_ps_gen")
 int32_t fmrb_app_ps_gen(void);
 
 /**
- * 機械全体のメモリの様子
+ * 端末全体のメモリの様子
  * The whole machine's memory
  *
  * Ruby: FmrbApp.sys_pool_info()
@@ -541,7 +541,7 @@ FMRB_IMPORT("app_sys_pool_info")
 int32_t fmrb_app_sys_pool_info(fmrb_app_sys_pool_info_t *out);
 
 /**
- * 電源を入れてからの時間 (百万分の一秒)
+ * 電源を入れてからの時間 (マイクロ秒)
  * Microseconds since power-on
  *
  * Ruby: FmrbApp.uptime_us()
@@ -660,7 +660,7 @@ FMRB_IMPORT("app_script_path")
 int32_t fmrb_app_script_path(char *out, int32_t out_size);
 
 /**
- * 電池の残り (百分率)
+ * 電池の残り (%)
  * The battery's charge in percent
  *
  * Ruby: FmrbApp.battery_level()
@@ -752,7 +752,7 @@ FMRB_IMPORT("audio_resume")
 int32_t fmrb_audio_resume(int32_t audio);
 
 /**
- * 曲のデータを箱に入れる
+ * 曲のデータをスロットに入れる
  * Put song data into a slot
  *
  * Ruby: FmrbAudio#load_fmsq(slot_id, binary_data)
@@ -762,7 +762,7 @@ FMRB_IMPORT("audio_load_fmsq")
 int32_t fmrb_audio_load_fmsq(int32_t audio, int32_t slot_id, const uint8_t *binary_data, int32_t binary_data_len);
 
 /**
- * 曲のファイルを箱に読み込む
+ * 曲のファイルをスロットに読み込む
  * Read a song file into a slot
  *
  * Ruby: FmrbAudio#load_fmsq_file(slot_id, path)
@@ -1184,7 +1184,7 @@ FMRB_IMPORT("gfx_set_font_raw")
 int32_t fmrb_gfx_set_font_raw(int32_t gfx, int32_t family, int32_t size);
 
 /**
- * set_text_size の包みのない形
+ * set_text_size のラッパーのない形
  * set_text_size without the wrapper
  *
  * Ruby: FmrbGfx#set_text_size_raw(size)
@@ -1753,7 +1753,7 @@ FMRB_IMPORT("uart_flush")
 int32_t fmrb_uart_flush(int32_t unit);
 
 /**
- * 受信の箱を空にする
+ * 受信バッファを空にする
  * Empty the receive buffer
  *
  * Ruby: FmrbUart.clear_rx(unit)
@@ -1762,7 +1762,7 @@ FMRB_IMPORT("uart_clear_rx")
 int32_t fmrb_uart_clear_rx(int32_t unit);
 
 /**
- * 送信の箱を空にする (何もしない)
+ * 送信バッファを空にする (何もしない)
  * Empty the send buffer (does nothing here)
  *
  * Ruby: FmrbUart.clear_tx(unit)
@@ -1800,7 +1800,7 @@ FMRB_IMPORT("uart_set_format")
 int32_t fmrb_uart_set_format(int32_t unit, int32_t data_bits, int32_t stop_bits, int32_t parity);
 
 /**
- * 受信の箱が一杯で捨てたバイト数
+ * 受信バッファが一杯で捨てたバイト数
  * Bytes dropped while the receive buffer was full
  *
  * Ruby: FmrbUart.dropped(unit)

@@ -9,7 +9,7 @@
 # FmrbApp はクラスごと本体との境界に載る (%a{fmrb.boundary}、doc/app_boundary)。
 # 境界のメソッドは受け手の番号を取らない (受け手は呼んだアプリ)。アプリが書く
 # メソッドは %a{fmrb.hook} (C の殻が呼ぶもの)、Ruby で書いたもの・エンジンの
-# オブジェクトを返すもの・省略できる引数を持つ包みは %a{fmrb.internal}。
+# オブジェクトを返すもの・省略できる引数を持つラッパーは %a{fmrb.internal}。
 # Window の大きさや状態を読むメソッドは、Ruby (mruby・Spinel) では基底クラスが
 # 自分の値で答え、ほかの言語では境界の関数が C の殻の値で答える。
 
@@ -56,7 +56,7 @@ class FmrbApp
 
   # on_event に来る入力 <<en>> One input event, as on_event gets it
   #
-  # Ruby では Symbol を鍵とする Hash。入力の種類ごとに使う鍵だけが入る
+  # Ruby では Symbol をキーとする Hash。入力の種類ごとに使うキーだけが入る
   # (キーは keycode・scancode・modifier・character、マウスは x・y・wx・wy と
   # button か delta、ゲームパッドは gamepad_id と button か axis・value、
   # かな入力の切り替えは mode)。
@@ -206,7 +206,7 @@ class FmrbApp
   # ```
   def user_area_height: () -> Integer
 
-  # 動いている機械の種類 <<en>> Which machine this is
+  # 動いている端末の種類 <<en>> Which machine this is
   #
   # `:esp32` か `:linux` (Symbol) を返す。ブラウザ版も `:linux` なので、
   # ブラウザを見分けるなら `FmrbConst::BOARD == "wasm"`。別の端末へ移った
@@ -315,7 +315,7 @@ class FmrbApp
   # 画面も Window もここで使える状態になっています。最初の絵と、あとで使う変数を
   # ここで用意します。
   #
-  # ファイルにはクラスを書くだけです。末尾に起動のコードは要りません:
+  # ファイルにはクラスを書きます。末尾に起動のコードは要りません:
   # ファイルを読み終えると、そのクラスが作られて `start` されます。
   #
   # ```ruby
@@ -399,7 +399,7 @@ class FmrbApp
   # 終わる直前に一度だけ呼ばれます。開いたファイルを閉じる、保存する、と
   # いった後始末をここに書きます。
   #
-  # 呼ばれるのは**行儀よく終わったとき**だけです。例外で落ちたアプリはここに
+  # 呼ばれるのは、正常に終了したときです。例外で落ちたアプリはここに
   # 来ません。消えて困るものは、終わりを待たずに書き出しておくこと。
   # ```ruby
   # def on_destroy
@@ -424,7 +424,7 @@ class FmrbApp
   # 他のアプリに画面を渡すとき <<en>> Called when the screen goes to another app
   #
   # 別のアプリが前に出たときに呼ばれます。アプリは動いたままで、画面だけが
-  # 見えなくなります。**描いても誰も見ていない**ので、重い描画や音を
+  # 見えなくなります。描いた絵は画面に出ないので、重い描画や音を
   # 止めるならここです。
   # ```ruby
   # def on_suspend
@@ -536,7 +536,7 @@ class FmrbApp
   # アプリがイメージに書かれ、閉じる直前に呼ばれます。アプリは
   # **終わったのではなく移った**ので `on_destroy` は来ません。ここでしたことは
   # イメージに入りません。運べるのは `.app.toml` に `movable = true` と
-  # 書いた、mruby で動くアプリだけです (doc/checkpoint/movable_apps.md)。
+  # 書いた、mruby で動くアプリです (doc/checkpoint/movable_apps.md)。
   # ```ruby
   # def on_checkpoint
   #   Log.info("written to an image")
@@ -570,7 +570,7 @@ class FmrbApp
   # `on_restore` の前に `on_resize` が来ます (大きさを変えたときと同じ)。
   # 移った先のビルドには、すべての端末に共通でないメソッドが無いことが
   # あります。`respond_to?` で確認するか `rescue NoMethodError` で受けて
-  # ください (端末の違いはアプリの小さな窓口のオブジェクトに集め、そこで
+  # ください (端末の違いはアプリの 1 つのオブジェクトに集め、そこで
   # `respond_to?` か `method_missing` で吸収するのがおすすめ。`Array` など
   # 組み込みのクラスに `method_missing` を足すのはおすすめしません)。
   # 着いた側は足りない名前をログと答えで教えますが、断りません。無いと
@@ -906,7 +906,7 @@ class FmrbApp
 
   # アプリを止める <<en>> Stop the app
   #
-  # ループを抜けて終わる。**これを通った終わりだけが「行儀のよい終わり」**
+  # ループを抜けて終わる。**これを通った終わりだけが「正常終了」**
   # として記録され、例外で落ちたのと区別が付く。
   # ```ruby
   # stop
@@ -995,7 +995,7 @@ class FmrbApp
   # clear_user_area も区画を塗った後に枠を描き直します。大きさが変わった
   # ときは、on_resize で clear_user_area から描き直せば枠も付いてきます。
   # 呼ぶのは、区画の端に描いて枠の線を踏んだとき (clear_user_area を
-  # 使わずに fill_rect で塗ったときなど) だけです。
+  # 使わずに fill_rect で塗ったときなど) です。
   #
   # タイトルバーは既定のフォントで描かれますが、
   # **呼ぶ前のフォント設定は戻されます**。`set_font(:ja)` を毎フレーム掛け直す必要はありません。
@@ -1026,12 +1026,12 @@ class FmrbApp
 
   # 枠を描き直して画面に出す (描き終わりの 1 行) <<en>> Put the frame back and present
   #
-  # `draw_window_frame` と `gfx.present` を続けて呼ぶのと同じです。描き終えたら
-  # これ 1 行で出します。枠は起動したときに基底が描いているので、区画の中だけに
+  # `draw_window_frame` と `gfx.present` を続けて呼ぶのと同じです。描き終えたときに
+  # 呼びます。枠は起動したときに基底が描いているので、区画の中だけに
   # 描くアプリは `gfx.present` だけでも同じ絵になります。これを使うと、
   # `gfx.clear` や区画の外まで描いて枠を消したときも、枠が戻ります。
   #
-  # 全画面では枠を描かずに出すだけです。FmrbUI の部品で描くアプリは
+  # 全画面では枠を描かずに画面へ出します。FmrbUI の部品で描くアプリは
   # `@ui.flush` (描いたときだけ出す) を使います。
   #
   # ```ruby
@@ -1094,7 +1094,7 @@ class FmrbApp
   # clear_user_area の省略なしの形 <<en>> clear_user_area with nothing left out
   #
   # 引数を省略できない単純な形。color が負ならテーマの紙の色 (枠なしでは
-  # 透ける色)。包みは clear_user_area (色を省くと負と同じ)。
+  # 透ける色)。ラッパーは clear_user_area (色を省くと負と同じ)。
   # ```ruby
   # clear_user_area_raw(-1)
   # ```
@@ -1306,14 +1306,14 @@ class FmrbApp
   #   transparent_color: 0)
   # ```
   #
-  # **全画面のアプリ向け**です。Window のアプリで使うと、フォーカスが移ったとき
-  # に Window の管理側が追いかけてくれません。
+  # **全画面のアプリ向け**です。Window のアプリで使うと、フォーカスが移っても
+  # Window の管理側はこの canvas を動かしません。
   #
-  # 画面ほどの大きい絵を毎こまずらす (流れる景色など) なら、絵を canvas に
-  # 1 回だけ描いて `set_viewport` で動かす。毎こま draw_tile で描き直すより
+  # 画面ほどの大きい絵を毎フレームずらす (流れる景色など) なら、絵を canvas に
+  # 1 回だけ描いて `set_viewport` で動かす。毎フレーム draw_tile で描き直すより
   # 軽い。`set_viewport` の効かない Retro では draw_tile で描く。
   #
-  # 見せる・隠すは返った FmrbGfx の `set_visible`。包みでない形は
+  # 見せる・隠すは返った FmrbGfx の `set_visible`。ラッパーでない形は
   # `create_canvas_gfx_raw` (Lua・Python・wasm 向け)。
   # <<en>>
   # Makes another canvas owned by this app and returns an FmrbGfx bound to
@@ -1364,11 +1364,11 @@ class FmrbApp
 
   # 自分用の画面を作る (省略なしの形) <<en>> Make an extra canvas (all arguments)
   #
-  # 包みは create_canvas_gfx (Ruby はそちらを使う)。返すのは描き手の番号で、
+  # ラッパーは create_canvas_gfx (Ruby はそちらを使う)。返すのは描き手の番号で、
   # Lua・Python・wasm ではそのまま FmrbGfx の受け手になる (Lua と Python の
-  # 包みは FmrbGfx を返す)。transparent は bool、transparent_color は RGB332。
+  # ラッパーは FmrbGfx を返す)。transparent は bool、transparent_color は RGB332。
   # 枚数は create_canvas_gfx と同じ (Modern は 4 枚、Retro は 2 枚。超えると
-  # 失敗)。Window のアプリでは、フォーカスが移っても Window の管理側が追いかけない。
+  # 失敗)。Window のアプリでは、フォーカスが移っても Window の管理側はこの canvas を動かさない。
   # ```ruby
   # d = create_canvas_gfx_raw(
   #   192, 192, 1, false, 0)
@@ -1389,7 +1389,7 @@ class FmrbApp
   # 作った画面を片づける (省略なしの形) <<en>> Let go of an extra canvas (all arguments)
   #
   # create_canvas_gfx_raw の番号を渡す。canvas を消し、番号も閉じる。
-  # 追加の canvas でない番号は ArgumentError。包みは delete_canvas_gfx。
+  # 追加の canvas でない番号は ArgumentError。ラッパーは delete_canvas_gfx。
   # ```ruby
   # delete_canvas_gfx_raw(d)
   # ```
@@ -1406,7 +1406,7 @@ class FmrbApp
 
   # アプリ自身の設定ファイルを読む <<en>> Read the app's own settings file
   #
-  # `/home/<app_handle_name>.toml` を Hash (鍵は文字列) にして返す。
+  # `/home/<app_handle_name>.toml` を Hash (キーは文字列) にして返す。
   # **ファイルが無いか、TOML でないときは `{}`** (後者はログに出る)。
   # ```ruby
   # city = app_settings["city"]
@@ -1421,11 +1421,11 @@ class FmrbApp
   %a{fmrb.internal}
   def app_settings: () -> Hash[String, untyped]
 
-  # 設定ファイルの鍵を書き換える <<en>> Rewrite keys in the settings file
+  # 設定ファイルのキーを書き換える <<en>> Rewrite keys in the settings file
   #
-  # values は 鍵 => 値 の Hash。**渡した鍵の行だけ**を書き換え、ほかの行は
-  # そのまま残す (ファイルが無ければ作る)。鍵は `"city"` のほか
-  # `"section.key"` の形も使え、値が nil なら鍵を消す。
+  # values は キー => 値 の Hash。**渡したキーの行だけ**を書き換え、ほかの行は
+  # そのまま残す (ファイルが無ければ作る)。キーは `"city"` のほか
+  # `"section.key"` の形も使え、値が nil ならキーを消す。
   #
   # **書いて読み直せたら、読み直した Hash** を返し、**書けなかったとき・**
   # **読み直して値が違うとき・TOML でないファイルのときは nil** (その場合
@@ -1475,7 +1475,7 @@ class FmrbApp
 
   # 覚えたことを読む (再起動で消える) <<en>> Read what the app remembered (lost on restart)
   #
-  # `/tmp/<who>.state.toml` を Hash (鍵は文字列) で返す。**再起動 (実機は電源、**
+  # `/tmp/<who>.state.toml` を Hash (キーは文字列) で返す。**再起動 (実機は電源、**
   # **PC はプログラム、ブラウザはページ) で消える**ので、ユーザの設定は
   # `app_settings` に置く。値は文字列・整数・true/false だけが残る。
   # `who` (省略すると `app_handle_name`) は、1 つのアプリの中の部分が自分の
@@ -1575,7 +1575,7 @@ class FmrbApp
   %a{fmrb.internal}
   def ev_alt?: (event ev) -> bool
 
-  # ---- 時間と伝言 ----
+  # ---- 時間とメッセージ ----
 
   # 決まった時間ごとに呼んでもらう <<en>> Ask to be called on a timer
   #
@@ -1694,7 +1694,7 @@ class FmrbApp
   %a{fmrb.internal}
   def publish: (String topic, ?untyped data) -> void
 
-  # 他のアプリに伝言を送る <<en>> Send a message to another app
+  # 他のアプリにメッセージを送る <<en>> Send a message to another app
   #
   # 特定の相手 (dest_pid) に直接送る。data は MessagePack に詰められる値
   # (ふつうは Hash) で、**詰めたあとの大きさが 176 バイトまで**は
@@ -1706,8 +1706,8 @@ class FmrbApp
   # 自分で入れる (`"re" => FmrbApp.pid`)。
   #
   # 受け手は `"cmd"` に文字列を持つ Hash だけを読む。`resize`・`moved`・
-  # `suspend`・`resume`・`stop`・`quit_request` など土台が決めている cmd は
-  # 土台が処理し、**それ以外の cmd は Hash のまま `on_control` に届く**
+  # `suspend`・`resume`・`stop`・`quit_request` など基底クラスが決めている cmd は
+  # 基底クラスが処理し、**それ以外の cmd は Hash のまま `on_control` に届く**
   # (定義していれば)。`"cmd"` の無い Hash や、Hash でないものは黙って
   # 捨てられる。
   # ```ruby
@@ -1766,7 +1766,7 @@ class FmrbApp
 
   # ファイルを選ぶ Window を出してもらう <<en>> Ask for a file chooser
   #
-  # ファイル選択の Window を開くよう頼む。選ばれた道は `on_control` に届く。
+  # ファイル選択の Window を開くよう頼む。選ばれたパスは `on_control` に届く。
   # "open" か "save" を渡す。dir: で最初に開くフォルダを渡せる (無ければ
   # 有る所まで親へ戻る。省くと、そのアプリが前に選んだフォルダか /home)。
   # types: で並べる拡張子を絞り (画面で「すべて」に戻せる)、name: で保存の
@@ -1795,7 +1795,7 @@ class FmrbApp
 
   # request_file_select の省略なしの形 <<en>> request_file_select with nothing left out
   #
-  # 引数を省略できない単純な形。包みは request_file_select (mode を省くと "open")。
+  # 引数を省略できない単純な形。ラッパーは request_file_select (mode を省くと "open")。
   # ```ruby
   # request_file_select_raw("save")
   # ```
@@ -1818,7 +1818,7 @@ class FmrbApp
   # request_run の省略なしの形 <<en>> request_run with nothing left out
   #
   # 引数を省略できない単純な形。prev_pid は前に頼んで起動したアプリ
-  # (カーネルが先に止める)。負なら無し。包みは request_run (prev_pid を
+  # (カーネルが先に止める)。負なら無し。ラッパーは request_run (prev_pid を
   # 省くと無し)。答えは on_control に run_result で届く。
   # ```ruby
   # request_run_raw("/app/usr/mine.app.rb", -1)
@@ -1837,7 +1837,7 @@ class FmrbApp
   #
   # 自分を止めてイメージ (`/tmp/<名前>.ckpt`) に書き、閉じるよう頼みます。
   # 書くのはメッセージ待ちの後の区切りなので、
-  # **`on_event` や `on_update` の中から頼んでよい**です。書けたら `on_checkpoint` の後に閉じ、
+  # **`on_event` や `on_update` の中から頼めます**。書けたら `on_checkpoint` の後に閉じ、
   # `restart: true` を渡すとすぐにイメージから起動し直します (`on_restore`)。断られたら
   # `on_checkpoint_refused` が来ます。頼めたら nil、頼めないときは理由の
   # 文字列を返します。
@@ -1886,9 +1886,9 @@ class FmrbApp
 
   # ---- 後片づけの調子 ----
 
-  # ひまな時に片づけをするようにする <<en>> Collect garbage while idle
+  # 待っている間に GC を進めるようにする <<en>> Collect garbage while idle
   #
-  # 拍を崩したくないアプリ (曲を鳴らす・動かし続ける) で `true` にする。
+  # 一定の間隔で動くアプリ (曲を鳴らす・動かし続ける) で `true` にする。
   # 回収が**待っている間に小分けで**進み、途中で 100 ms 以上止まることが
   # 減る。**世代別の回収が切れ、戻らない**。1 回の小分けが終わるまでは
   # メッセージが待たされる。使えない環境ではログに出て、何も変えずに
@@ -1913,7 +1913,7 @@ class FmrbApp
   %a{fmrb.internal}
   def idle_gc=: (bool enable) -> void
 
-  # ひまな時に片づけをするか <<en>> Whether to tidy up when idle
+  # 待っている間に GC を進めるか <<en>> Whether to tidy up when idle
   #
   # 暇なときに GC を回す設定が入っているかどうか。
   # ```ruby
@@ -1929,7 +1929,7 @@ class FmrbApp
 
   # ---- クラスメソッド ----
 
-  # 今の言葉 ("ja" か "en") <<en>> The language now, "ja" or "en"
+  # 今の言語 ("ja" か "en") <<en>> The language now, "ja" or "en"
   #
   # ```ruby
   # if FmrbApp.language == "ja"
@@ -1959,7 +1959,7 @@ class FmrbApp
   # clipboard の省略なしの形 <<en>> clipboard with nothing left out
   #
   # 引数を省略できない単純な形。limit が 0 なら全部、正なら そのバイト数までを、
-  # 文字の途中で切らずに返す。包みは clipboard (limit を省くと 0)。
+  # 文字の途中で切らずに返す。ラッパーは clipboard (limit を省くと 0)。
   # ```ruby
   # text = FmrbApp.clipboard_raw(0)
   # ```
@@ -1999,10 +1999,10 @@ class FmrbApp
   # ```
   def self.clipboard_gen: () -> Integer
 
-  # 画面の右上に小さな知らせを出す <<en>> Show a small notice at the top right
+  # 画面の右上に通知を出す <<en>> Show a small notice at the top right
   #
   # 数秒で消える。上にアプリの名前、その下に文と本文
-  # (2 行まで)。知らせを出せるのは PC だけで、
+  # (2 行まで)。通知を出せるのは PC だけで、
   # ほかの端末では何も出さずに false を返す。
   # ```ruby
   # FmrbApp.notify("Saved", "/home/a.txt")
@@ -2020,7 +2020,7 @@ class FmrbApp
 
   # notify の省略なしの形 <<en>> notify with nothing left out
   #
-  # 引数を省略できない単純な形。包みは notify (body を省くと "")。
+  # 引数を省略できない単純な形。ラッパーは notify (body を省くと "")。
   # ```ruby
   # FmrbApp.notify_raw("Saved", "")
   # ```
@@ -2154,7 +2154,7 @@ class FmrbApp
   %a{fmrb.internal}
   def self.last_error: () -> Hash?
 
-  # 自分のメモリの使用率 (百分率) <<en>> How much of its own memory is used
+  # 自分のメモリの使用率 (%) <<en>> How much of its own memory is used
   #
   # ```ruby
   # pct = FmrbApp.pool_usage
@@ -2164,7 +2164,7 @@ class FmrbApp
 
   # 自分のメモリの使用量 (バイト) <<en>> How much of its own memory is used, in bytes
   #
-  # 使えないときは -1。**百分率では粗すぎるとき**に使う (デスクトップの
+  # 使えないときは -1。**1% より細かく見るとき**に使う (デスクトップの
   # 1536KB のプールでは 1% が 15KB)。前後で引き算すれば、その処理が出した
   # ごみの量が分かる。
   # ```ruby
@@ -2184,7 +2184,7 @@ class FmrbApp
   %a{fmrb.internal}
   def self.pool_used: () -> Integer
 
-  # 機械全体のメモリの様子 <<en>> The whole machine's memory
+  # 端末全体のメモリの様子 <<en>> The whole machine's memory
   #
   # ```ruby
   # i = FmrbApp.sys_pool_info
@@ -2205,7 +2205,7 @@ class FmrbApp
   %a{fmrb.internal}
   def self.config: (String section_name) -> Array?
 
-  # 電源を入れてからの時間 (百万分の一秒) <<en>> Microseconds since power-on
+  # 電源を入れてからの時間 (マイクロ秒) <<en>> Microseconds since power-on
   #
   # ```ruby
   # t0 = FmrbApp.uptime_us
@@ -2273,7 +2273,7 @@ class FmrbApp
   # pid の wasm のアプリのようす。wasm のアプリでなければ nil。pages は
   # 線形メモリの今の大きさ、max_pages は伸ばせる上限 (64 KB のページ)、
   # binary_size は .wasm の大きさ、hook_us は直近のフック (on_update など) の
-  # 呼び出しにかかった時間、hook_max_us はその最長 (百万分の一秒)、calls は
+  # 呼び出しにかかった時間、hook_max_us はその最長 (マイクロ秒)、calls は
   # フックを呼んだ回数。
   # ```ruby
   # s = FmrbApp.wasm_app_stats(pid)
@@ -2364,7 +2364,7 @@ class FmrbApp
   # 消せない・名前を変えられない場所か <<en>> Whether the entry cannot be deleted or renamed
   #
   # PC 版の配布物の木と /mnt/root で true。端末・sim・ブラウザ版では常に false。
-  # 削除を確かめる前に聞く用 (File Manager)。
+  # File Manager が削除の確認を出す前に呼ぶ。
   # ```ruby
   # FmrbApp.path_read_only?("/mnt/root/etc/hostname")
   # ```
@@ -2414,7 +2414,7 @@ class FmrbApp
   # 自分の絵・音・続きの .rb はここから
   # 読む。分からないときは nil。3.6.0
   # までのファームには無いので、
-  # respond_to? で確かめて使う。
+  # respond_to? で確認して使う。
   # ```ruby
   # dir = FmrbApp.app_dir
   # require "#{dir}/stage"
@@ -2492,7 +2492,7 @@ class FmrbApp
 
   # WiFi のつながり具合 <<en>> How WiFi is doing
   #
-  # **Retro では nil**。Modern は WiFi の状態、Linux は母艦の網の状態を返す。
+  # **Retro では nil**。Modern は WiFi の状態、Linux はホスト PC のネットワークの状態を返す。
   # ```ruby
   # i = FmrbApp.wifi_info
   # Log.info(i[:ip]) if i
@@ -2574,7 +2574,7 @@ class FmrbApp
   %a{fmrb.internal}
   def self.gc: () -> void
 
-  # 電池の残り (百分率) <<en>> The battery's charge in percent
+  # 電池の残り (%) <<en>> The battery's charge in percent
   #
   # 電池の無い端末では nil。
   # ```ruby

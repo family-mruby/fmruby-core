@@ -1,5 +1,5 @@
 # UART (シリアル) とその境界の関数 FmrbUart。doc/app_uart。
-# UART は lib/gems/picoruby-fmrb-app/mrblib/fmrb-uart.rb (上流 picoruby-uart と同じ書き方の Ruby の包み)、
+# UART は lib/gems/picoruby-fmrb-app/mrblib/fmrb-uart.rb (上流 picoruby-uart と同じ書き方の Ruby のラッパー)、
 # FmrbUart は本体の C (main/app/fmrb_boundary_uart.c、ピンの台帳は
 # components/fmrb_hal/platform/*/fmrb_hal_pin_manager_*.c、開くときの答えの番号は
 # components/fmrb_common/include/fmrb_app_uart.h)。上流の gem picoruby-uart はビルドに入れない。
@@ -20,7 +20,7 @@
 # | AtomS3R・StickS3・StopWatch | 1・2 | Grove |
 # | StackChan | 2 (1 はサーボ) | PORT.A の 2・1、PORT.C の 17・18 |
 # | NARYA v3 | 2 | GROVE 2 の 47・48 |
-# | Linux sim | 2 (偽物) | 47・48 など |
+# | Linux sim | 2 (模擬) | 47・48 など |
 #
 # UART0 (コンソール) と NARYA v3 の UART1 (描画側とのリンク) は本体の物で、開くと IOError。
 # ブラウザ版・ネイティブ版には UART が無く、開くと IOError ("not available in this environment")。
@@ -28,7 +28,7 @@
 # **シリアルの MIDI 出力と同時には使えない** (MIDI は一度開くと再起動まで UART2 と TX のピンを
 # 持つ)。アプリが終わると本体が閉じる。
 #
-# Linux sim の UART は偽物: 書いた物がそのまま読める (ループバック)。プロジェクトの直下に
+# Linux sim の UART は模擬: 書いた物がそのまま読める (ループバック)。プロジェクトの直下に
 # `uart2_in.fifo`・`uart2_out.fifo` があれば、そちらから読み、そちらへ書く。
 # ```ruby
 # # 番号とピンは例 (Tab5 の Grove)
@@ -80,9 +80,9 @@ class UART
   PARITY_EVEN: Integer
   # 奇数パリティ <<en>> Odd parity
   PARITY_ODD: Integer
-  # 流れの制御なし (使えるのはこれだけ) <<en>> No flow control (the only one here)
+  # フロー制御なし (使えるのはこれだけ) <<en>> No flow control (the only one here)
   FLOW_CONTROL_NONE: Integer
-  # RTS/CTS の流れの制御 (この端末では使えない) <<en>> RTS/CTS flow control (not here)
+  # RTS/CTS のフロー制御 (この端末では使えない) <<en>> RTS/CTS flow control (not here)
   #
   # 渡すと `UART.new`・`setmode` が ArgumentError。
   # <<en>>
@@ -101,11 +101,11 @@ class UART
   # 片方だけなら -1 (受けるだけ・送るだけ)。省略したときの値: `baudrate: 9600`、`data_bits: 8`、
   # `stop_bits: 1`、`parity: PARITY_NONE`、`rx_buffer_size: 4096`。`rts_pin:`・`cts_pin:` は使わない。
   #
-  # 受けたバイトは開いている間だけ取る受信の箱 (`rx_buffer_size` バイト、16〜16384 の 2 のべき乗、
-  # PSRAM) に入る。箱が一杯のときに届いたバイトは捨て、`dropped` で数える。
+  # 受けたバイトは開いている間だけ確保する受信バッファ (`rx_buffer_size` バイト、16〜16384 の 2 のべき乗、
+  # PSRAM) に入る。バッファが一杯のときに届いたバイトは捨て、`dropped` で数える。
   #
   # 間違った引数は ArgumentError: 知らない名前 ("unknown unit")、その機種に無い番号・ピン、
-  # ピンが両方 -1、TX と RX が同じ、速さが 300〜5000000 の外、形式の誤り、箱の大きさ、
+  # ピンが両方 -1、TX と RX が同じ、速さが 300〜5000000 の外、形式の誤り、バッファの大きさ、
   # `FLOW_CONTROL_NONE` 以外。開けないときは IOError で理由が付く: 本体の番号
   # ("UART0 is used by the system")、ほかのアプリが開いている、MIDI が使っている、
   # システムのピン、入力だけの線 (チップの割り込みの線) を TX にした、ピンが使用中、
@@ -141,7 +141,7 @@ class UART
   # ```
   def self.new: (unit: Integer | Symbol | String, ?txd_pin: Integer, ?rxd_pin: Integer, ?baudrate: Integer, ?data_bits: Integer, ?stop_bits: Integer, ?parity: Integer, ?flow_control: Integer, ?rts_pin: Integer, ?cts_pin: Integer, ?rx_buffer_size: Integer?) -> UART
 
-  # 速さ (ボー) <<en>> The baud rate
+  # ボーレート <<en>> The baud rate
   #
   # `UART.new` で頼んだ値か、`setmode` で変えた後の値。
   # ```ruby
@@ -185,7 +185,7 @@ class UART
   # 速さと形式をまとめて変える <<en>> Change the rate and the format together
   #
   # 渡した物だけを変える。ただし形式 (`data_bits`・`stop_bits`・`parity`) は省くと
-  # 8・1・`PARITY_NONE` に戻る (上流と同じ)。流れの制御は `FLOW_CONTROL_NONE` だけ。
+  # 8・1・`PARITY_NONE` に戻る (上流と同じ)。フロー制御は `FLOW_CONTROL_NONE` だけ。
   # 速さが 300〜5000000 の外なら ArgumentError。
   # ```ruby
   # u.setmode(baudrate: 9600)
@@ -199,7 +199,7 @@ class UART
   # ```
   def setmode: (?baudrate: Integer?, ?data_bits: Integer?, ?stop_bits: Integer?, ?parity: Integer?, ?flow_control: Integer?, ?rts_pin: Integer?, ?cts_pin: Integer?) -> UART
 
-  # 流れの制御を決める (無しだけ) <<en>> Set flow control (none only)
+  # フロー制御を決める (無しだけ) <<en>> Set flow control (none only)
   #
   # `FLOW_CONTROL_NONE` のときだけ通る。ほかは ArgumentError。
   # ```ruby
@@ -265,9 +265,9 @@ class UART
   # ```
   def getbyte: () -> Integer?
 
-  # 1 バイトを受信の箱の先頭へ戻す <<en>> Put one byte back in front of the received ones
+  # 1 バイトを受信バッファの先頭へ戻す <<en>> Put one byte back in front of the received ones
   #
-  # 下の 8 ビットだけを戻す。次の `getbyte`・`read` がそれを返す。箱が一杯なら IOError
+  # 下の 8 ビットだけを戻す。次の `getbyte`・`read` がそれを返す。バッファが一杯なら IOError
   # ("rx buffer is full")。nil を返す。
   # ```ruby
   # u.ungetbyte(0x41)
@@ -290,7 +290,7 @@ class UART
   # 1 行読む ("\n" まで、待たない) <<en>> Read one line up to "\n", without waiting
   #
   # `"\n"` が届いていれば、それを含めた 1 行。まだなら nil (取らない)。`line_ending` に
-  # よらず区切りは `"\n"`。受信の箱より長い行は返らない (箱が一杯になり、後のバイトが捨てられる)。
+  # よらず区切りは `"\n"`。受信バッファより長い行は返らない (バッファが一杯になり、後のバイトが捨てられる)。
   # ```ruby
   # line = u.gets
   # ```
@@ -344,16 +344,16 @@ class UART
   # ```
   def flush: () -> UART
 
-  # 受信の箱を空にする <<en>> Empty the receive buffer
+  # 受信バッファを空にする <<en>> Empty the receive buffer
   #
   # ```ruby
   # u.clear_rx_buffer
   # ```
   def clear_rx_buffer: () -> UART
 
-  # 送信の箱を空にする (何もしない) <<en>> Empty the send buffer (does nothing here)
+  # 送信バッファを空にする (何もしない) <<en>> Empty the send buffer (does nothing here)
   #
-  # 一度渡したバイトは取り消せない (上流の ESP32 版と同じ)。
+  # 一度渡したバイトは取り消せない (上流の ESP32 向けの実装と同じ)。
   # ```ruby
   # u.clear_tx_buffer
   # ```
@@ -380,7 +380,7 @@ class UART
   # ```
   def break: (?(Float | Integer) time) -> UART
 
-  # 受信の箱が一杯で捨てたバイト数 <<en>> Bytes dropped while the receive buffer was full
+  # 受信バッファが一杯で捨てたバイト数 <<en>> Bytes dropped while the receive buffer was full
   #
   # 開いてからの合計。増えるなら、もっと頻繁に読むか `rx_buffer_size` を大きくする。
   # ```ruby
@@ -422,7 +422,7 @@ end
 # `UART` クラスの下の層。番号 (`unit`) で呼び、開いたアプリだけが使える (ほかのアプリの
 # 番号は RuntimeError)。Ruby のアプリはふつう `UART` を使う。ほかの言語 (C・Lua・
 # MicroPython・wasm) はこの形がそのまま見える。読む関数は待たない。`unit_mask` で
-# その端末が開ける番号を先に確かめられる (ブラウザ版・ネイティブ版は 0)。
+# その端末が開ける番号を先に調べられる (ブラウザ版・ネイティブ版は 0)。
 # ```ruby
 # r = FmrbUart.open(2, 47, 48, 115200,
 #                   8, 1, 0, 4096)
@@ -445,7 +445,7 @@ module FmrbUart
   #
   # 引数は全部要る (`parity` は 0 無し・1 偶数・2 奇数、`rx_buffer_size` は 16〜16384 の
   # 2 のべき乗)。ピンの片方は -1 でよい。答えの番号 (下位 8 ビット): 1 番号が無い・2 ピンが無い・
-  # 3 ピンが両方 -1・4 TX と RX が同じ・5 速さ・6 形式・7 箱の大きさ (ここまで引数の誤り)、
+  # 3 ピンが両方 -1・4 TX と RX が同じ・5 速さ・6 形式・7 バッファの大きさ (ここまで引数の誤り)、
   # 8 本体の番号・9 ほかのアプリが使用中・10 MIDI が使用中・11 システムのピン・12 入力だけの線を
   # TX に・13 ピンが使用中・14 開けなかった・15 この環境に無い。ピンについての答えは次の
   # バイトにどちらか (1 TX、2 RX) が入る (`r >> 8`)。
@@ -482,8 +482,8 @@ module FmrbUart
 
   # 届いた分を max バイトまで読む (待たない) <<en>> Read up to max received bytes, never waiting
   #
-  # 無ければ空の文字列。C などで呼ぶ側の箱が答えより小さいと、何も取らずに全体の長さを返し、
-  # 次にその長さの箱で呼ぶと同じバイトを取る。
+  # 無ければ空の文字列。C などで呼ぶ側のバッファが答えより小さいと、何も取らずに全体の長さを返し、
+  # 次にその長さのバッファで呼ぶと同じバイトを取る。
   # ```ruby
   # s = FmrbUart.read(2, 64)
   # ```
@@ -550,14 +550,14 @@ module FmrbUart
   # ```
   def self.flush: (Integer unit) -> bool
 
-  # 受信の箱を空にする <<en>> Empty the receive buffer
+  # 受信バッファを空にする <<en>> Empty the receive buffer
   #
   # ```ruby
   # FmrbUart.clear_rx(2)
   # ```
   def self.clear_rx: (Integer unit) -> void
 
-  # 送信の箱を空にする (何もしない) <<en>> Empty the send buffer (does nothing here)
+  # 送信バッファを空にする (何もしない) <<en>> Empty the send buffer (does nothing here)
   #
   # ```ruby
   # FmrbUart.clear_tx(2)
@@ -603,7 +603,7 @@ module FmrbUart
   # ```
   def self.set_format: (Integer unit, Integer data_bits, Integer stop_bits, Integer parity) -> bool
 
-  # 受信の箱が一杯で捨てたバイト数 <<en>> Bytes dropped while the receive buffer was full
+  # 受信バッファが一杯で捨てたバイト数 <<en>> Bytes dropped while the receive buffer was full
   #
   # ```ruby
   # FmrbUart.dropped(2)

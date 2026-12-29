@@ -6,11 +6,11 @@
 
 # p5.js 風の書き方で絵を描く <<en>> Draw in the style of p5.js
 #
-# `@p5 = P5.new(@gfx)` で作る。FmrbGfx を包むだけなので、同じ絵に両方から描いてよい。
+# `@p5 = P5.new(@gfx)` で作る。中で FmrbGfx を呼ぶラッパーなので、同じ絵に両方から描いてよい。
 # `fill`・`stroke` で色を決めてから `rect`・`circle`・`line`・`text` などで形を描き、
 # 最後に `present` で出す。`background` で塗りつぶす。ふちだけにするなら `no_fill`。
 # <<en>>
-# Make it with `@p5 = P5.new(@gfx)`. It only wraps an FmrbGfx, so you can
+# Make it with `@p5 = P5.new(@gfx)`. It wraps an FmrbGfx, so you can
 # draw on the same canvas with both. Pick colours with `fill` and `stroke`,
 # draw shapes with `rect`, `circle`, `line`, `text` and so on, then show
 # them with `present`. `background` fills the canvas; `no_fill` leaves
@@ -18,13 +18,13 @@
 class P5
   # p5 の書き方の道具を作る <<en>> Make the p5-style drawing tools
   #
-  # **FmrbGfx を包むだけ**なので、同じ絵に P5 と FmrbGfx の両方から
+  # 中で FmrbGfx を呼ぶラッパーなので、同じ絵に P5 と FmrbGfx の両方から
   # 描いてよい。
   # ```ruby
   # @p5 = P5.new(@gfx)
   # ```
   # <<en>>
-  # It only wraps an `FmrbGfx`, so you can draw on the same canvas with both.
+  # It wraps an `FmrbGfx`, so you can draw on the same canvas with both.
   # ```ruby
   # @p5 = P5.new(@gfx)
   # ```
@@ -459,14 +459,14 @@ class P5
 
   # 点をつないだ曲線を描く <<en>> Draw a curve through points
   #
-  # **真ん中の 2 点の間だけ**が描かれる。両端は曲がり方を決めるだけ。
+  # **真ん中の 2 点の間だけ**が描かれる。両端の点は曲がり方を決める。
   # ```ruby
   # @p5.curve(0, 60, 10, 60,
   #           90, 60, 100, 60)
   # ```
   # <<en>>
   # Only the stretch between the middle two points is drawn; the outer two
-  # just shape the bend.
+  # shape the bend.
   # ```ruby
   # @p5.curve(0, 60, 10, 60,
   #           90, 60, 100, 60)

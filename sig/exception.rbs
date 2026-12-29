@@ -6,7 +6,7 @@
 # A bare `rescue => e` catches `StandardError` and its subclasses. Naming `Exception`
 # also catches running out of memory (`NoMemoryError`) and of stack (`SystemStackError`).
 class Exception
-  # 例外そのものか、伝言を変えた写しを返す <<en>> Return it, or a copy with another message
+  # 例外か、メッセージを変えた写しを返す <<en>> Return it, or a copy with another message
   #
   # ```ruby
   # e2 = e.exception("again")
@@ -169,7 +169,7 @@ end
 class RangeError < StandardError
 end
 
-# 入出力や機器の口が使えない <<en>> An I/O stream or a device port cannot be used
+# 入出力や周辺機器が使えない <<en>> An I/O stream or a device port cannot be used
 #
 # 閉じた `File` への読み書き、ほかのアプリが使っている・本体のピンなどで開けない
 # `UART`・`GPIO` など。

@@ -3,7 +3,7 @@
 # 名前を表す Symbol (:name) <<en>> A Symbol such as :name
 #
 # 同じ名前は同じ物なので、比べるのは速い。ここに載せているのは `<=>`・`==`・
-# `===`・`inspect`・`to_sym`。Hash の印には String と別物として扱われる。
+# `===`・`inspect`・`to_sym`。Hash のキーには String と別物として扱われる。
 # <<en>>
 # The same name is the same object, so comparing is fast. Listed here are
 # `<=>`, `==`, `===`, `inspect` and `to_sym`. As a Hash key it is a
@@ -18,7 +18,7 @@ class Symbol
 
   # 等しいかどうか <<en>> Perform equality comparison
   #
-  # **同じ印は同じ物**なので、比べるのは速い。
+  # **同じシンボルは同じ物**なので、比べるのは速い。
   # ```ruby
   # if k == :name
   # ```

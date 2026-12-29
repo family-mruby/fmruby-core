@@ -1,9 +1,9 @@
 # Area512 built-in type declaration.
 
-# 印 (キー) で値を引く表 <<en>> A table that maps keys to values
+# キーで値を引く表 <<en>> A table that maps keys to values
 #
-# `Enumerable` を取り込む。`[]` で無い印を読むと nil (例外にならない)。無いときの値を
-# 決めるなら `fetch(key, 既定値)` か `Hash.new(既定値)`。String の印と Symbol の印は別物。
+# `Enumerable` を取り込む。`[]` で無いキーを読むと nil (例外にならない)。無いときの値を
+# 決めるなら `fetch(key, 既定値)` か `Hash.new(既定値)`。String のキーと Symbol のキーは別物。
 # <<en>>
 # Includes `Enumerable`. Reading a missing key with `[]` gives nil, not an
 # exception. For a fallback, use `fetch(key, default)` or `Hash.new(default)`.
@@ -19,7 +19,7 @@ class Hash
 
   # そのキーの値を返す <<en>> Get value for specified key
   #
-  # **無い印は nil**。落ちない。
+  # **無いキーは nil**。落ちない。
   # ```ruby
   # h[:name]
   # h["name"]
@@ -34,7 +34,7 @@ class Hash
 
   # そのキーに値を入れる <<en>> Set value for specified key
   #
-  # **印は文字列と Symbol で別物**。混ぜると引けなくなる。
+  # **キーは文字列と Symbol で別物**。混ぜると引けなくなる。
   # ```ruby
   # h[:name] = "a"
   # ```
@@ -103,7 +103,7 @@ class Hash
 
   # キーと値の組ごとにブロックを実行する <<en>> Execute block for each key and value
   #
-  # **ブロックは印と値の 2 つ**を受け取る。
+  # **ブロックはキーと値の 2 つ**を受け取る。
   # ```ruby
   # h.each do |k, v|
   #   puts k.to_s + "=" + v.to_s
@@ -148,7 +148,7 @@ class Hash
 
   # そのキーがあるかどうか <<en>> Check if specified key exists
   #
-  # **値が nil の印**と、印が無いのを見分けるときに使う。
+  # **値が nil のキー**と、キーが無いのを見分けるときに使う。
   # ```ruby
   # if h.has_key?(:name)
   # ```
@@ -199,9 +199,9 @@ class Hash
   # ```
   def inspect: () -> String
 
-  # 値から印を逆に引く <<en>> Look the key up from the value
+  # 値からキーを逆に引く <<en>> Look the key up from the value
   #
-  # 値から印を逆に引く。無ければ nil。
+  # 値からキーを逆に引く。無ければ nil。
   # ```ruby
   # k = h.key(v)
   # ```
@@ -241,7 +241,7 @@ class Hash
 
   # 他のハッシュと合わせた新しいハッシュを返す <<en>> Return new hash merged with another hash
   #
-  # **同じ印は相手が勝つ**。設定の上書きに使う。
+  # **同じキーは相手の値になる**。設定の上書きに使う。
   # ```ruby
   # conf = defaults.merge(user)
   # ```
@@ -385,9 +385,9 @@ class Hash
 
   # 空の Hash を作る <<en>> Make an empty hash
   #
-  # 既定値を渡すと、無い印を読んだときにそれが返る (数え上げに便利)。
-  # ブロックを渡すと、無い印のたびに `{ |h, k| ... }` の値が返る。
-  # **既定値は 1 つを使い回す**ので、配列や文字列を渡すと全部の印で
+  # 既定値を渡すと、無いキーを読んだときにそれが返る (数え上げに使う)。
+  # ブロックを渡すと、無いキーのたびに `{ |h, k| ... }` の値が返る。
+  # **既定値は 1 つを使い回す**ので、配列や文字列を渡すと全部のキーで
   # 同じ物になる。そのときはブロックで作る。
   # ```ruby
   # count = Hash.new(0)

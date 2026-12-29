@@ -41,8 +41,8 @@
 class NativeLib
   # ライブラリを開けない <<en>> A library that cannot be opened
   #
-  # 理由は `message` にある: ファイルが無い・別の CPU や別の版の物・壊れて
-  # いる・PSRAM が足りない・この版では使えない・movable のアプリ。
+  # 理由は `message` にある: ファイルが無い・別の CPU や別のバージョンの物・壊れて
+  # いる・PSRAM が足りない・このビルドでは使えない・movable のアプリ。
   # ```ruby
   # begin
   #   NativeLib.open(dir)

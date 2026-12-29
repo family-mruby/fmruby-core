@@ -137,9 +137,9 @@ module FmrbAsterism
 
   # 表示の名前を保存する <<en>> Save the display name and use it now
   #
-  # 前後の空白を除いて config.toml の name に書き、このプログラムの名乗りの既定
+  # 前後の空白を除いて config.toml の name に書き、このプログラムのプロフィールの既定
   # (Asterism.profile_defaults) にも入れる。nil か "" で消す。接続中なら変更が
-  # ネットワークに流れる。名乗りの Hash を返す。名乗りが受け付けない名前
+  # ネットワークに流れる。プロフィールの Hash を返す。プロフィールが受け付けない名前
   # (64 バイトを超える) は ArgumentError で、ファイルは変わらない。
   # ```ruby
   # FmrbAsterism.save_name("Rover")
@@ -548,7 +548,7 @@ end
 # <<en>>
 # The gem in vendor/asterism. An app uses it through the conn of an FmrbAsterism::Link.
 module Asterism
-  # 通信の版 <<en>> The wire protocol version this implementation speaks
+  # 通信プロトコルのバージョン <<en>> The wire protocol version this implementation speaks
   PROTOCOL: Integer
   # 呼び出しの待ち時間の既定 (秒) <<en>> Default time limit of a call (seconds)
   DEFAULT_TIMEOUT: Float
@@ -631,10 +631,10 @@ module Asterism
   # ```
   def self.poll_all: () -> bool
 
-  # このプログラムの端末の名乗りの既定 <<en>> The program's default profile for every node
+  # プログラムの端末プロフィールの既定 <<en>> The program's default profile for every node
   #
   # キーワードを渡すとその項目を変え (nil で外す。`icon: nil` は既定の
-  # アイコンも使わない)、できた名乗りを返す。渡さなければ今の既定を返す。
+  # アイコンも使わない)、できたプロフィールを返す。渡さなければ今の既定を返す。
   # 接続している端末には変更が流れる。端末ごとの上書きは Connection#profile。
   # 項目は `kind:` (Symbol か String)、`name:`・`host:` (String)、
   # `icon:` (PNG のバイト列)。受け付けないものは ArgumentError。
@@ -670,10 +670,10 @@ module Asterism
   # ```
   def self.default_icon_path: () -> String?
 
-  # 値に付いた添え物を読む <<en>> Read the attachment of a value: [seq, run id, time, from]
+  # 値に付いたアタッチメントを読む <<en>> Read the attachment of a value: [seq, run id, time, from]
   #
-  # att は値と一緒に来た添え物のバイト列。`[番号, 接続の番号, 送り手の時刻,
-  # 送り手]` を返す。番号が無い (添え物が無い・形が違う) と nil。
+  # att は値と一緒に来たアタッチメントのバイト列。`[番号, 接続の番号, 送り手の時刻,
+  # 送り手]` を返す。番号が無い (アタッチメントが無い・形が違う) と nil。
   # 送り手は place が :node か :global (共有の場所) のときだけ入る。
   # 普通は subscribe が SampleInfo にしてくれる。
   # ```ruby
@@ -703,14 +703,14 @@ module Asterism
     # name はオブジェクトの名前で、ほかの端末からは
     # "<この端末>/<アプリ>/<name>" で呼ばれる。
     # **methods: はキーワードで渡す**: 呼んでよいメソッドの名前と引数の数の Hash
-    # ({ post: 1 }。数は呼ばれる前に確かめる、-1 は何個でも) か、
+    # ({ post: 1 }。数は呼ばれる前に確認する、-1 は何個でも) か、
     # 名前の Array。並べたメソッドだけが呼べる。obj にそのメソッドが
     # 無いと ArgumentError。公開したメソッドは update の中で呼ばれる。
     # メソッドが例外を出すと、呼んだ側に RemoteError で届く。
     # `caller:` (省略すると渡さない) に :from のようなキーワード名を渡すと、
     # 呼ぶたびに呼んだ端末の名前がそのキーワードで公開メソッドに渡る。
     # `doc:` (省略すると無し) はオブジェクトの説明 (2048 バイトまで)。
-    # 戻り値は公開した道 ("node/app/name")。link_up の中で呼ぶ。
+    # 戻り値は公開したパス ("node/app/name")。link_up の中で呼ぶ。
     # ```ruby
     # def link_up(link)
     #   link.conn.expose("board", self,
@@ -811,7 +811,7 @@ module Asterism
     # ```
     def apps: (?String pattern) -> Array[String]
 
-    # この端末/アプリの道 <<en>> This app's path, "node/app"
+    # この端末/アプリのパス <<en>> This app's path, "node/app"
     #
     # ```ruby
     # me = @link.conn.path
@@ -1226,12 +1226,12 @@ module Asterism
     # ```
     def off_app_leave: (Proc blk) -> Asterism::Connection
 
-    # この端末の名乗り (種類・名前・アイコン) <<en>> This node's profile (kind, name, host, icon)
+    # この端末のプロフィール (種類・名前など) <<en>> This node's profile (kind, name, host, icon)
     #
     # キーワードを渡すとその項目を変えて、全体を返す。渡さなければ今のものを
     # 返す。`kind:` (Symbol か String。nil で既定へ戻す)、`name:`・`host:`
     # (String。nil で外す)、`icon:` (PNG のバイト列。nil でアイコン無し)。
-    # 受け付けないものは ArgumentError。名乗りは端末のもので、同じ端末の
+    # 受け付けないものは ArgumentError。プロフィールは端末のもので、同じ端末の
     # ほかの接続にも効く。変えると流れる。
     # ```ruby
     # conn.profile(name: "Rover")
@@ -1248,7 +1248,7 @@ module Asterism
     # ```
     def profile: (?kind: (Symbol | String)?, ?name: String?, ?host: String?, ?icon: String?) -> Hash
 
-    # ほかの端末の名乗りを読む <<en>> Another node's profile (nil when it does not answer)
+    # ほかの端末のプロフィールを読む <<en>> Another node's profile (nil when it does not answer)
     #
     # 答えを待つ (既定 2 秒。`timeout:` は秒、`timeout_ms:` はミリ秒)。
     # `icon: false` でアイコンのバイト列を省く (icon_hash は付く)。
@@ -1268,11 +1268,11 @@ module Asterism
     # ```
     def profile_of: (String node, ?icon: bool, ?timeout: (Integer | Float)?, ?timeout_ms: Integer?) -> Hash?
 
-    # 端末やアプリが話す通信の版 <<en>> The protocol version a node or app speaks
+    # 端末やアプリのプロトコルのバージョン <<en>> The protocol version a node or app speaks
     #
-    # "端末/アプリ" を渡すとそのアプリの版 (まだ見えていなければ nil)。
-    # 端末だけなら、そのアプリの版の一番低いもの。アプリが見えない端末は名乗りに
-    # 聞く (答えなければ nil、版が書いてなければ 0)。自分の版は
+    # "端末/アプリ" を渡すとそのアプリのバージョン (まだ見えていなければ nil)。
+    # 端末だけなら、そのアプリのバージョンの一番低いもの。アプリが見えない端末はプロフィールに
+    # 聞く (答えなければ nil、バージョンが書いてなければ 0)。自分のバージョンは
     # Asterism::PROTOCOL。
     # ```ruby
     # v = conn.protocol_of("n/app")
@@ -1292,10 +1292,10 @@ module Asterism
     # name は "mygame/board.strokes" のような名前。fields は
     # `[[名前, 型], ...]` で、型は名前 (組み込みの "vector3"、基本の "int"
     # "float" "str" "bin" "bool" "any"、別の自分の型。末尾に "[]" で配列)。
-    # 値は欄の名前をキーにした Hash で、名前は短いほど値が小さい。
+    # 値はフィールドの名前をキーにした Hash で、名前は短いほど値が小さい。
     # `desc:` (省略すると無し) は説明。同じ名前は置き換わる。つながりが
     # 閉じても残る。送った定義 ({"f" => ..., "d" => ...}) を返す。
-    # 数を型にしたり不正な欄だと ArgumentError。publish の `type:` に名前を渡す。
+    # 数を型にしたり不正なフィールドだと ArgumentError。publish の `type:` に名前を渡す。
     # ```ruby
     # conn.define_type("g/pt",
     #   [["x", "int"], ["y", "int"]])
@@ -1335,7 +1335,7 @@ module Asterism
 
     # ほかのアプリの自分の型を読む <<en>> Another app's own types (nil when it does not answer)
     #
-    # `{型の名前 => {"f" => [[欄, 型], ...], "d" => 説明}}`。無ければ {}、
+    # `{型の名前 => {"f" => [[フィールド, 型], ...], "d" => 説明}}`。無ければ {}、
     # 答えが無ければ nil。待ち方は pubs_of と同じ。
     # ```ruby
     # t = @link.conn.types_of("n", "app")
@@ -1352,8 +1352,8 @@ module Asterism
     #
     # path は "@shared/<名前>" か "<端末>/@shared/<名前>" (端末は * も可)。
     # `{"端末/アプリ" => 宣言}` を返す (自分も入る)。誰もいなければ {}。
-    # 全アプリの名乗りに一度に問い合わせて `timeout:` (秒、既定 2 秒) まで
-    # 待つ (`timeout_ms:` はミリ秒)。共有の道でなければ ArgumentError、
+    # 全アプリのプロフィールに一度に問い合わせて `timeout:` (秒、既定 2 秒) まで
+    # 待つ (`timeout_ms:` はミリ秒)。共有のパスでなければ ArgumentError、
     # つながっていないと Asterism::Disconnected。
     # ```ruby
     # who = conn.publishers_of(
@@ -1453,14 +1453,14 @@ module Asterism
     # v = board.asterism_call("post", "hi")
     # ```
     # <<en>>
-    # Normally just write `board.post("hi")`. For names Ruby cannot write
+    # Normally write `board.post("hi")`. For names Ruby cannot write
     # or that Object already has (class, display, ...).
     # ```ruby
     # v = board.asterism_call("post", "hi")
     # ```
     def asterism_call: ((String | Symbol) name, *untyped args, **untyped kw) -> untyped
 
-    # 相手の道 <<en>> The path, "node/app/object"
+    # 相手のパス <<en>> The path, "node/app/object"
     #
     # ```ruby
     # node = px.asterism_path.split("/")[0]
@@ -1588,7 +1588,7 @@ module Asterism
     # ```
     def took_ms: () -> Integer?
 
-    # 呼んだ道 <<en>> The object's path, "node/app/object"
+    # 呼んだパス <<en>> The object's path, "node/app/object"
     #
     # ```ruby
     # p = @call.path
@@ -1682,7 +1682,7 @@ module Asterism
     # ```
     def connection: () -> Asterism::Connection
 
-    # 流している道 <<en>> The whole key values go on ("asterism/<node>/<app>/<name>")
+    # 流しているパス <<en>> The whole key values go on ("asterism/<node>/<app>/<name>")
     #
     # ```ruby
     # k = @said.key
@@ -1706,7 +1706,7 @@ module Asterism
 
     # 共有の場所か <<en>> Which shared place it is on (nil: the app's own)
     #
-    # nil は自分の道、:node は端末の @shared、:global はネットワークの @shared。
+    # nil は自分のパス、:node は端末の @shared、:global はネットワークの @shared。
     # ```ruby
     # s = @said.shared
     # ```
@@ -1800,7 +1800,7 @@ module Asterism
     # ```
     def received: () -> Integer
 
-    # 受けている道 <<en>> The path it receives ("<node>/<app>/<topic>")
+    # 受けているパス <<en>> The path it receives ("<node>/<app>/<topic>")
     #
     # ```ruby
     # p = @sub.path
@@ -1890,14 +1890,14 @@ module Asterism
     # ```
     def seq: () -> Integer?
 
-    # 値が届いた道 <<en>> The whole key it came on
+    # 値が届いたパス <<en>> The whole key it came on
     #
     # ```ruby
     # k = info.key
     # ```
     def key: () -> String
 
-    # 値が届いた道 (asterism/ の下) <<en>> The key below asterism/ ("<node>/<app>/<name>")
+    # 値が届いたパス (asterism/ の下) <<en>> The key below asterism/ ("<node>/<app>/<name>")
     #
     # ```ruby
     # p = info.path
@@ -2021,7 +2021,7 @@ module Asterism
     # ```
     def method: () -> String
 
-    # 呼んだ人を確かめた程度 <<en>> How far the caller's name is checked
+    # 呼んだ側の名前を確認した程度 <<en>> How far the caller's name is checked
     #
     # :claimed は呼んだ側が自分で名乗った名前 (名前を確かにするのは
     # ルータのアクセス制御)。:local は同じアプリの中からの呼び出し。
@@ -2315,7 +2315,7 @@ module Asterism
 
     # 受けた型の表を整える <<en>> Clean a received map of type definitions
     #
-    # 名前が String で、"f" が `[[欄, 型], ...]` の定義だけを残す (壊れた
+    # 名前が String で、"f" が `[[フィールド, 型], ...]` の定義だけを残す (壊れた
     # ものは落とす)。Hash でなければ nil。types_of の答えはこれを通ってくる。
     # ```ruby
     # t = Asterism::Types.check(raw)
@@ -2402,7 +2402,7 @@ module Asterism
     # ```
     def self.entry: (Symbol? shared, String node, String name) -> String
 
-    # 宣言の項目から道を作る <<en>> The key below asterism/ a declared entry puts values on
+    # 宣言の項目からパスを作る <<en>> The key below asterism/ a declared entry puts values on
     #
     # `path("n", "app", "imu")` は "n/app/imu"、共有はその項目がそのまま
     # (端末は項目の中)。項目が正しくなければ nil。
@@ -2456,19 +2456,19 @@ module Asterism
 
   # 受けた値の番号の記憶 <<en>> A reader's memory of the sequence numbers
   #
-  # 送り手ごと・道ごとに、最後の接続の番号と値の番号を覚えて、取りこぼし
+  # 送り手ごと・パスごとに、最後の接続の番号と値の番号を覚えて、取りこぼし
   # (lost) と送り手のやり直し (restarted) を数える。Subscription が 1 つずつ
   # 持っていて、SampleInfo の lost・restarted はこれが決める。自分で
-  # 値を受けるときに使う (普通のアプリは subscribe だけでよい)。
+  # 値を受けるときに使う (subscribe を使うアプリでは要らない)。
   # <<en>>
   # Per sender and per path it remembers the last connection number and value
   # number, and counts what was missed (lost) and the sender's restarts (restarted).
   # Each Subscription holds one, and it decides SampleInfo's lost and restarted.
-  # For code that receives values itself (an ordinary app only needs subscribe).
+  # For code that receives values itself (not needed by an app that uses subscribe).
   class Sequences
     # 作る <<en>> Make one remembering up to max lanes
     #
-    # `max` (省略すると端末は 64、PC は 4096) を超えると、一番古く見た道を
+    # `max` (省略すると端末は 64、PC は 4096) を超えると、一番古く見たパスを
     # 忘れる (その次の値は最初のものとして数える)。
     # ```ruby
     # seqs = Asterism::Sequences.new(16)
@@ -2483,10 +2483,10 @@ module Asterism
 
     # 値を 1 つ見る <<en>> See one value: [lost, restarted]
     #
-    # lane は道 (共有の道は送り手も含めた文字列)、run は送り手の接続の
+    # lane はパス (共有のパスは送り手も含めた文字列)、run は送り手の接続の
     # 番号 (nil なら番号なし)、seq は値の番号、app は送り手の
     # "端末/アプリ" (分からなければ nil)。`[取りこぼした数, 送り手がやり直したか]` を
-    # 返す。道を初めて見るときは [0, false]。
+    # 返す。パスを初めて見るときは [0, false]。
     # ```ruby
     # lost, again =
     #   seqs.see("k", 7, 1, "n/a")
@@ -2504,7 +2504,7 @@ module Asterism
 
     # あるアプリの記憶を忘れる <<en>> Forget the lanes of an app that left
     #
-    # 忘れた道の数を返す。
+    # 忘れたパスの数を返す。
     # ```ruby
     # n = seqs.forget("n/app")
     # ```
@@ -2515,7 +2515,7 @@ module Asterism
     # ```
     def forget: (String app) -> Integer
 
-    # 覚えている道の数 <<en>> How many lanes are remembered now
+    # 覚えているパスの数 <<en>> How many lanes are remembered now
     #
     # ```ruby
     # n = seqs.size
@@ -2582,10 +2582,10 @@ module Asterism
     def self.parse: (String key, String payload) -> Array[untyped]?
   end
 
-  # 端末の名乗り (Profile) <<en>> A node's profile: kind, name, host, icon
+  # 端末のプロフィール (Profile) <<en>> A node's profile: kind, name, host, icon
   #
   # 端末が自分で言う種類・名前・場所・アイコンの決まりと、PNG のアイコンを
-  # 調べる関数。名乗りを変えるのは Connection#profile と Asterism.profile_defaults。
+  # 調べる関数。プロフィールを変えるのは Connection#profile と Asterism.profile_defaults。
   # <<en>>
   # The rules for the kind, name, place and icon a node tells about itself, and the
   # functions that inspect a PNG icon. Change the profile with Connection#profile and
@@ -2593,7 +2593,7 @@ module Asterism
   module Profile
     # PNG のアイコンを調べる <<en>> Check a PNG icon: [width, height, icon_hash] (nil if not acceptable)
     #
-    # 名乗りに載せてよい PNG か見る: 8 バイトの印、8192 バイトまで、チャンクが
+    # プロフィールに載せてよい PNG か見る: 8 バイトの印、8192 バイトまで、チャンクが
     # IHDR から IEND まで続くこと、一辺 256 画素まで。よければ
     # `[幅, 高さ, icon_hash]` (icon_hash は 8 桁の 16 進)、だめなら nil。
     # ```ruby
@@ -2610,7 +2610,7 @@ module Asterism
     # ```
     def self.png_info: (untyped bytes) -> Array[untyped]?
 
-    # 受けた名乗りを整える <<en>> Clean a received profile
+    # 受けたプロフィールを整える <<en>> Clean a received profile
     #
     # 正しい項目 (kind・protocol・host・name・icon・icon_hash) だけを残す。
     # kind が正しくなければ nil。壊れたアイコンは hash ごと落ちる。

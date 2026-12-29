@@ -1,5 +1,5 @@
 # ファイルを丸ごと読み書きする。実装は本体の C (main/app/fmrb_boundary_file.c)、
-# list の包みは lib/gems/picoruby-fmrb-app/mrblib/fmrb-file.rb。
+# list のラッパーは lib/gems/picoruby-fmrb-app/mrblib/fmrb-file.rb。
 #
 # パスで呼ぶ、開いたままの状態を持たない関数だけを置く。1 回の呼び出しで
 # ファイル全体を読む・書くので、大きなファイルは丸ごとメモリに載る。読む位置を
@@ -134,7 +134,7 @@ module FmrbFile
   # list の省略なしの形 (名前を改行でつなぐ) <<en>> list as one String, a name per line
   #
   # 名前を "\n" でつないだ 1 つの文字列 (最後の名前の後にも "\n")。
-  # ディレクトリの名前は後ろに "/"。読めないときは nil。包みは list (配列にする)。
+  # ディレクトリの名前は後ろに "/"。読めないときは nil。ラッパーは list (配列にする)。
   # <<en>>
   # The names joined by "\n", one after the last name too; a directory's
   # name ends in "/". nil when it cannot be read. The wrapper is list (an
@@ -158,7 +158,7 @@ module FmrbFile
   # ```
   def self.path_read_only?: (String path) -> bool
 
-  # 遠くから読ませない鍵の場所か <<en>> Whether the path is a secret kept from remote reading
+  # 遠隔から読ませない鍵の場所か <<en>> Whether the path is a secret kept from remote reading
   #
   # WiFi のパスワード (wifi.toml)・API の鍵 (secrets.toml) と、/home/asterism の中すべて
   # (フォルダとその config.toml も) で true。WiFi の遠隔操作と BLE の設定と同じ決まりで、
@@ -414,7 +414,7 @@ class File < IO
   # 名前を変える・移す <<en>> Rename or move a file
   #
   # 成功すると 0。**失敗すると RuntimeError ("cannot rename 元 to 先")**。先に同じ名前の
-  # ファイルがあるときの動きは、実装の rename(3) まかせ (確かめていない。先に `File.delete`
+  # ファイルがあるときの動きは、実装の rename(3) まかせ (確認していない。先に `File.delete`
   # すると確実)。
   # ```ruby
   # File.rename("/home/a.tmp", "/home/a.txt")

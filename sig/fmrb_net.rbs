@@ -5,7 +5,7 @@
 
 # ネットワークの状態を読み、待たずに取得する <<en>> Read the network state; fetch
 #
-# WiFi の接続は端末が受け持つので、アプリは**状態を見るだけ** (`connected?`・`ip_address`・
+# WiFi の接続は端末が受け持つので、アプリは**状態を読む** (`connected?`・`ip_address`・
 # `hostname`・`ssid`)。取得は `FmrbNet.request` で、**ブラウザ版でも同じ書き方**ができる。
 # **Linux sim・ネイティブ版・ブラウザ版は、いつも「つながっている」(`127.0.0.1`・`localhost`)** と答える。
 # ```ruby

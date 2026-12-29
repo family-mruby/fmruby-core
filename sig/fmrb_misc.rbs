@@ -1,13 +1,13 @@
-# その他。言葉の切りかえ、ログ、ファイルの読み書き。
+# その他。言語の切りかえ、ログ、ファイルの読み書き。
 # 実装は lib/gems/picoruby-fmrb-app/mrblib/fmrb-i18n.rb、
 # lib/gems/picoruby-fmrb-log と picoruby の File。
 
 # 日本語と英語で表示を切りかえる <<en>> Switch the display between Japanese and English
 module FmrbI18n
-  # 言葉の表を足す <<en>> Add a table of words
+  # 言語の表を足す <<en>> Add a table of words
   #
-  # アプリごとに自分の表を足す。**表にない印は消さない**ので、デスクトップの
-  # 表と並んで残る。**同じ言葉の同じ印は、後から足した方に置きかわる**。
+  # アプリごとに自分の表を足す。**表にないキーは消さない**ので、デスクトップの
+  # 表と並んで残る。**同じ言語の同じキーは、後から足した方に置きかわる**。
   # ```ruby
   # FmrbI18n.add(
   #   "en" => { save: "Save" },
@@ -24,9 +24,9 @@ module FmrbI18n
   # ```
   def self.add: (Hash table) -> void
 
-  # 今の言葉 ("ja" か "en") <<en>> The language now, "ja" or "en"
+  # 今の言語 ("ja" か "en") <<en>> The language now, "ja" or "en"
   #
-  # アプリを別の端末へ移すと、着いた側の言葉になります。
+  # アプリを別の端末へ移すと、着いた側の言語になります。
   # ```ruby
   # if FmrbI18n.lang == "ja"
   #   draw_ja
@@ -41,9 +41,9 @@ module FmrbI18n
   # ```
   def self.lang: () -> String
 
-  # 印から今の言葉の文を引く <<en>> Look a key up in the language now
+  # キーから今の言語の文を引く <<en>> Look a key up in the language now
   #
-  # 印が表に無ければ印の名前がそのまま返る (落ちない)。
+  # キーが表に無ければキーの名前がそのまま返る (落ちない)。
   # ```ruby
   # @ui.set_text(:save, FmrbI18n.t(:save))
   # ```
@@ -90,9 +90,9 @@ module FmrbI18n
   # ```
   def self.truncate_to: (String str, Integer max_px, ?String ellipsis) -> String
 
-  # 言葉の表そのもの <<en>> The table of words itself
+  # 言語の表そのもの <<en>> The table of words itself
   #
-  # 言語 => 印 => 文 の Hash。`add` はここに書き込む。最初に聞かれたときに
+  # 言語 => キー => 文 の Hash。`add` はここに書き込む。最初に聞かれたときに
   # `{ "en" => {}, "ja" => {} }` として作られる。
   # ```ruby
   # FmrbI18n.strings["ja"][:save]
@@ -106,10 +106,10 @@ module FmrbI18n
   # ```
   def self.strings: () -> Hash[String, Hash[untyped, String]]
 
-  # 覚えた言葉を忘れる <<en>> Forget the language resolved so far
+  # 覚えた言語を忘れる <<en>> Forget the language resolved so far
   #
   # 次の `lang` が端末の設定を読み直す。別の端末へ移されたアプリは
-  # **土台が自分で呼ぶ**ので、ふつうのアプリは呼ばない。常に nil を返す。
+  # **基底クラスが呼ぶ**ので、ふつうのアプリは呼ばない。常に nil を返す。
   # ```ruby
   # FmrbI18n.forget
   # ```
@@ -150,7 +150,7 @@ end
 # ログ (シリアルと sim の端末に出る) <<en>> The log (goes to the serial port and the sim's terminal)
 #
 # Log はクラスごと本体との境界に載る (%a{fmrb.boundary}、doc/app_boundary)。
-# info などは包みで、隣に省略なしの _raw の形がある (mruby の包みは C で、
+# info などはラッパーで、隣に省略なしの _raw の形がある (mruby のラッパーは C で、
 # 前に書いたタグを 1 つめに受ける形 `Log.info("TAG", msg)` も読む)。
 # <<en>>
 # Log as a whole class is on the boundary to the system (%a{fmrb.boundary},
@@ -175,7 +175,7 @@ module Log
 
   # debug の省略なしの形 <<en>> debug with nothing left out
   #
-  # 細かい様子 (D) の 1 行を書く。包みは debug。
+  # 細かい様子 (D) の 1 行を書く。ラッパーは debug。
   # ```ruby
   # Log.debug_raw("ready")
   # ```
@@ -202,7 +202,7 @@ module Log
 
   # info の省略なしの形 <<en>> info with nothing left out
   #
-  # ふつうの知らせ (I) の 1 行を書く。包みは info。
+  # ふつうの知らせ (I) の 1 行を書く。ラッパーは info。
   # ```ruby
   # Log.info_raw("ready")
   # ```
@@ -229,7 +229,7 @@ module Log
 
   # warn の省略なしの形 <<en>> warn with nothing left out
   #
-  # 注意 (W) の 1 行を書く。包みは warn。
+  # 注意 (W) の 1 行を書く。ラッパーは warn。
   # ```ruby
   # Log.warn_raw("ready")
   # ```
@@ -256,7 +256,7 @@ module Log
 
   # error の省略なしの形 <<en>> error with nothing left out
   #
-  # エラー (E) の 1 行を書く。包みは error。
+  # エラー (E) の 1 行を書く。ラッパーは error。
   # ```ruby
   # Log.error_raw("ready")
   # ```

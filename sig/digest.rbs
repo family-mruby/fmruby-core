@@ -4,7 +4,7 @@
 # `Digest` が無く (NameError。CRuby の gem を読むアプリでは入る)、代わりに mbedTLS の
 # `MbedTLS::Digest` がある。ここに書くのは SHA256 の形だけ (gem には MD5・SHA1 なども有る)。
 
-# ハッシュの入れもの (SHA-256) <<en>> Container for hashes (SHA-256)
+# ハッシュのモジュール (SHA-256) <<en>> Container for hashes (SHA-256)
 #
 # 入るのはブラウザ版 (wasm) だけ。実機・Linux sim・ネイティブ版では `Digest` が無く、
 # 先に `Object.const_defined?(:Digest)` で調べる。
