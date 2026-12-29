@@ -1823,7 +1823,7 @@
     "stackchan": {
       "board": "stackchan",
       "firmware": "STACKCHAN",
-      "commit": "c6babeff+dirty",
+      "commit": "efdaabf1",
       "env": {
         "FMRB_KERNEL_ENGINE": "spinel",
         "FMRB_APP_ENGINE_DESKTOP": "mruby",
@@ -1843,32 +1843,32 @@
         "FMRB_HW_TARGET": "STACKCHAN"
       },
       "memory": {
-        "Flash Data": 8023352,
-        "Flash Code": 3029648,
-        "DIRAM": 105843,
+        "Flash Data": 8058208,
+        "Flash Code": 3097392,
+        "DIRAM": 107299,
         "IRAM": 16384,
         "RTC FAST": 72,
-        "RTC SLOW": 32
+        "RTC SLOW": 48
       },
-      "app_bin": 6468240,
+      "app_bin": 6554416,
       "app_partition": 8323072,
       "archives": {
         "/opt/esp/idf/components/bt/controller/lib_esp32c3_family/esp32s3/libbtdm_app_flash.a": {
-          "Flash Code": 153480,
+          "Flash Code": 153488,
           "Flash Data": 3778,
           "DIRAM": 1192,
           "IRAM": 199
         },
         "/opt/esp/idf/components/esp_phy/lib/esp32s3/libbtbb.a": {
-          "Flash Code": 3142,
+          "Flash Code": 3134,
           "DIRAM": 293
         },
         "/opt/esp/idf/components/esp_phy/lib/esp32s3/libphy.a": {
-          "Flash Code": 27898,
+          "Flash Code": 27914,
           "DIRAM": 8407
         },
         "/opt/esp/idf/components/esp_wifi/lib/esp32s3/libcore.a": {
-          "Flash Code": 240,
+          "Flash Code": 252,
           "Flash Data": 43,
           "DIRAM": 9
         },
@@ -1876,12 +1876,12 @@
           "DIRAM": 3
         },
         "/opt/esp/idf/components/esp_wifi/lib/esp32s3/libnet80211.a": {
-          "Flash Code": 124876,
+          "Flash Code": 124940,
           "Flash Data": 32302,
           "DIRAM": 936
         },
         "/opt/esp/idf/components/esp_wifi/lib/esp32s3/libpp.a": {
-          "Flash Code": 55914,
+          "Flash Code": 55926,
           "Flash Data": 5445,
           "DIRAM": 3470
         },
@@ -1890,16 +1890,16 @@
           "Flash Data": 32
         },
         "/opt/esp/tools/xtensa-esp-elf/esp-14.2.0_20260121/xtensa-esp-elf/bin/../lib/gcc/xtensa-esp-elf/14.2.0/../../../../xtensa-esp-elf/lib/esp32s3/no-rtti/libc.a": {
-          "Flash Code": 73623,
+          "Flash Code": 73599,
           "Flash Data": 4843,
           "DIRAM": 1132
         },
         "/opt/esp/tools/xtensa-esp-elf/esp-14.2.0_20260121/xtensa-esp-elf/bin/../lib/gcc/xtensa-esp-elf/14.2.0/../../../../xtensa-esp-elf/lib/esp32s3/no-rtti/libm.a": {
-          "Flash Code": 31282,
-          "Flash Data": 1720
+          "Flash Code": 33766,
+          "Flash Data": 1752
         },
         "/opt/esp/tools/xtensa-esp-elf/esp-14.2.0_20260121/xtensa-esp-elf/bin/../lib/gcc/xtensa-esp-elf/14.2.0/../../../../xtensa-esp-elf/lib/esp32s3/no-rtti/libstdc++.a": {
-          "Flash Code": 1285,
+          "Flash Code": 1277,
           "Flash Data": 199,
           "DIRAM": 21
         },
@@ -1907,20 +1907,20 @@
           "Flash Code": 98
         },
         "/project/components/picoruby-esp32/picoruby/build/esp32/lib/libmruby.a": {
-          "Flash Data": 810688,
-          "Flash Code": 789470,
+          "Flash Data": 810762,
+          "Flash Code": 789324,
           "DIRAM": 2209
         },
         "esp-idf/app_update/libapp_update.a": {
-          "Flash Code": 135,
+          "Flash Code": 131,
           "DIRAM": 4
         },
         "esp-idf/bootloader_support/libbootloader_support.a": {
-          "IRAM": 974,
+          "IRAM": 970,
           "Flash Code": 34
         },
         "esp-idf/bt/libbt.a": {
-          "Flash Code": 83213,
+          "Flash Code": 83245,
           "Flash Data": 3555,
           "IRAM": 736,
           "DIRAM": 270
@@ -1935,7 +1935,7 @@
           "DIRAM": 40
         },
         "esp-idf/esp_app_format/libesp_app_format.a": {
-          "Flash Data": 197647,
+          "Flash Data": 210343,
           "Flash Code": 370,
           "DIRAM": 10
         },
@@ -1947,30 +1947,41 @@
           "Flash Data": 1814,
           "Flash Code": 47
         },
+        "esp-idf/esp_driver_cam/libesp_driver_cam.a": {
+          "Flash Code": 5158,
+          "IRAM": 683,
+          "Flash Data": 616,
+          "DIRAM": 49
+        },
         "esp-idf/esp_driver_gpio/libesp_driver_gpio.a": {
-          "Flash Code": 5827,
+          "Flash Code": 5839,
           "Flash Data": 637,
           "DIRAM": 36
         },
         "esp-idf/esp_driver_i2c/libesp_driver_i2c.a": {
-          "Flash Code": 9768,
+          "Flash Code": 9748,
           "DIRAM": 762,
           "Flash Data": 377,
           "IRAM": 16
         },
+        "esp-idf/esp_driver_i2s/libesp_driver_i2s.a": {
+          "Flash Code": 8994,
+          "Flash Data": 455,
+          "DIRAM": 291
+        },
         "esp-idf/esp_driver_rmt/libesp_driver_rmt.a": {
-          "Flash Code": 9401,
+          "Flash Code": 9313,
           "Flash Data": 345,
           "DIRAM": 89
         },
         "esp-idf/esp_driver_spi/libesp_driver_spi.a": {
-          "Flash Code": 6815,
+          "Flash Code": 6811,
           "DIRAM": 2005,
           "Flash Data": 222,
-          "IRAM": 52
+          "IRAM": 48
         },
         "esp-idf/esp_driver_uart/libesp_driver_uart.a": {
-          "Flash Code": 10956,
+          "Flash Code": 11060,
           "Flash Data": 365,
           "DIRAM": 189
         },
@@ -1989,39 +2000,39 @@
           "DIRAM": 4
         },
         "esp-idf/esp_http_server/libesp_http_server.a": {
-          "Flash Code": 12834,
-          "Flash Data": 647
+          "Flash Code": 13426,
+          "Flash Data": 680
         },
         "esp-idf/esp_hw_support/libesp_hw_support.a": {
-          "Flash Code": 28148,
-          "DIRAM": 7829,
+          "Flash Code": 28804,
+          "DIRAM": 8047,
           "IRAM": 3315,
-          "Flash Data": 1091,
+          "Flash Data": 1150,
           "RTC FAST": 55,
           "RTC SLOW": 32
         },
         "esp-idf/esp_littlefs/libesp_littlefs.a": {
-          "Flash Code": 26646,
+          "Flash Code": 26730,
           "DIRAM": 144,
           "Flash Data": 93
         },
         "esp-idf/esp_mm/libesp_mm.a": {
-          "Flash Code": 2176,
+          "Flash Code": 2184,
           "DIRAM": 754,
           "IRAM": 482,
           "Flash Data": 157
         },
         "esp-idf/esp_netif/libesp_netif.a": {
-          "Flash Code": 9408,
+          "Flash Code": 9392,
           "Flash Data": 506,
           "DIRAM": 33
         },
         "esp-idf/esp_partition/libesp_partition.a": {
-          "Flash Code": 1443,
+          "Flash Code": 1455,
           "DIRAM": 8
         },
         "esp-idf/esp_phy/libesp_phy.a": {
-          "Flash Code": 2710,
+          "Flash Code": 2726,
           "Flash Data": 248,
           "DIRAM": 201,
           "IRAM": 93
@@ -2042,7 +2053,7 @@
         },
         "esp-idf/esp_rom/libesp_rom.a": {
           "DIRAM": 601,
-          "Flash Code": 193,
+          "Flash Code": 197,
           "IRAM": 96
         },
         "esp-idf/esp_security/libesp_security.a": {
@@ -2051,13 +2062,13 @@
           "Flash Data": 8
         },
         "esp-idf/esp_system/libesp_system.a": {
-          "Flash Code": 10485,
-          "IRAM": 2780,
-          "DIRAM": 1880,
+          "Flash Code": 10493,
+          "IRAM": 2708,
+          "DIRAM": 1952,
           "Flash Data": 588
         },
         "esp-idf/esp_timer/libesp_timer.a": {
-          "Flash Code": 1544,
+          "Flash Code": 1548,
           "DIRAM": 875,
           "IRAM": 189,
           "Flash Data": 24
@@ -2068,7 +2079,7 @@
           "DIRAM": 16
         },
         "esp-idf/esp_wifi/libesp_wifi.a": {
-          "Flash Code": 3394,
+          "Flash Code": 3386,
           "DIRAM": 820,
           "Flash Data": 767,
           "IRAM": 4
@@ -2079,17 +2090,17 @@
           "DIRAM": 50
         },
         "esp-idf/espressif__mdns/libespressif__mdns.a": {
-          "Flash Code": 31132,
+          "Flash Code": 31116,
           "DIRAM": 2310,
           "Flash Data": 127
         },
         "esp-idf/fatfs/libfatfs.a": {
-          "Flash Code": 2865,
+          "Flash Code": 2869,
           "DIRAM": 42
         },
         "esp-idf/fmrb_audio/libfmrb_audio.a": {
-          "Flash Code": 197,
-          "Flash Data": 4,
+          "Flash Code": 1590,
+          "Flash Data": 190,
           "DIRAM": 2
         },
         "esp-idf/fmrb_cobs/libfmrb_cobs.a": {
@@ -2097,7 +2108,7 @@
           "Flash Code": 51
         },
         "esp-idf/fmrb_common/libfmrb_common.a": {
-          "Flash Code": 7415,
+          "Flash Code": 7411,
           "Flash Data": 1158,
           "DIRAM": 44
         },
@@ -2107,7 +2118,7 @@
           "DIRAM": 36
         },
         "esp-idf/fmrb_hal/libfmrb_hal.a": {
-          "Flash Code": 14181,
+          "Flash Code": 14169,
           "Flash Data": 9428,
           "DIRAM": 4138
         },
@@ -2130,11 +2141,11 @@
           "DIRAM": 13
         },
         "esp-idf/fmrb_nlib/libfmrb_nlib.a": {
-          "Flash Code": 2850,
+          "Flash Code": 2846,
           "Flash Data": 772
         },
         "esp-idf/fmrb_spinel_rt/libfmrb_spinel_rt.a": {
-          "Flash Code": 119300,
+          "Flash Code": 119040,
           "Flash Data": 31126,
           "DIRAM": 204
         },
@@ -2148,15 +2159,16 @@
           "Flash Data": 777
         },
         "esp-idf/freertos/libfreertos.a": {
-          "DIRAM": 18253,
-          "Flash Code": 1193,
+          "DIRAM": 18318,
+          "Flash Code": 1185,
           "IRAM": 272,
           "Flash Data": 32
         },
         "esp-idf/hal/libhal.a": {
+          "Flash Code": 12130,
           "DIRAM": 10320,
-          "Flash Code": 8265,
-          "IRAM": 467
+          "IRAM": 467,
+          "Flash Data": 24
         },
         "esp-idf/heap/libheap.a": {
           "DIRAM": 3564,
@@ -2165,7 +2177,7 @@
           "Flash Data": 592
         },
         "esp-idf/http_parser/libhttp_parser.a": {
-          "Flash Code": 12285,
+          "Flash Code": 12257,
           "Flash Data": 676
         },
         "esp-idf/log/liblog.a": {
@@ -2174,37 +2186,38 @@
           "IRAM": 68
         },
         "esp-idf/lwip/liblwip.a": {
-          "Flash Code": 83958,
+          "Flash Code": 83786,
           "Flash Data": 4129,
           "DIRAM": 12
         },
         "esp-idf/m5stack__m5gfx/libm5stack__m5gfx.a": {
-          "Flash Data": 1311984,
-          "Flash Code": 69084,
+          "Flash Data": 1312192,
+          "Flash Code": 72871,
           "DIRAM": 488
         },
         "esp-idf/main/libmain.a": {
-          "Flash Data": 1092587,
-          "Flash Code": 671629,
-          "DIRAM": 6794
+          "Flash Data": 1112805,
+          "Flash Code": 708880,
+          "DIRAM": 6839,
+          "RTC SLOW": 16
         },
         "esp-idf/mbedtls/libmbedtls.a": {
           "Flash Data": 69158,
-          "Flash Code": 960,
+          "Flash Code": 964,
           "DIRAM": 4
         },
         "esp-idf/mbedtls/mbedtls/library/libmbedcrypto.a": {
-          "Flash Code": 104498,
+          "Flash Code": 104842,
           "Flash Data": 7550,
           "DIRAM": 404,
           "IRAM": 16
         },
         "esp-idf/mbedtls/mbedtls/library/libmbedtls.a": {
-          "Flash Code": 49978,
+          "Flash Code": 49986,
           "Flash Data": 2566
         },
         "esp-idf/mbedtls/mbedtls/library/libmbedx509.a": {
-          "Flash Code": 8322,
+          "Flash Code": 8286,
           "Flash Data": 45
         },
         "esp-idf/mem_allocator/libmem_allocator.a": {
@@ -2214,13 +2227,13 @@
           "Flash Code": 4107
         },
         "esp-idf/newlib/libnewlib.a": {
-          "Flash Code": 2116,
-          "DIRAM": 2101,
+          "DIRAM": 2194,
+          "Flash Code": 2120,
           "IRAM": 686,
           "Flash Data": 16
         },
         "esp-idf/nvs_flash/libnvs_flash.a": {
-          "Flash Code": 15363,
+          "Flash Code": 15419,
           "Flash Data": 132,
           "DIRAM": 24
         },
@@ -2228,7 +2241,7 @@
           "Flash Code": 5
         },
         "esp-idf/picoruby-esp32/libpicoruby-esp32.a": {
-          "Flash Code": 177574,
+          "Flash Code": 180573,
           "Flash Data": 4235,
           "DIRAM": 348
         },
@@ -2237,17 +2250,17 @@
           "DIRAM": 12
         },
         "esp-idf/soc/libsoc.a": {
-          "Flash Data": 2317,
+          "Flash Data": 2443,
           "Flash Code": 41
         },
         "esp-idf/spi_flash/libspi_flash.a": {
-          "DIRAM": 11749,
+          "DIRAM": 12329,
           "Flash Code": 1067,
-          "IRAM": 1032,
-          "Flash Data": 913
+          "Flash Data": 913,
+          "IRAM": 452
         },
         "esp-idf/toml_parser/libtoml_parser.a": {
-          "Flash Code": 9640,
+          "Flash Code": 9668,
           "DIRAM": 8
         },
         "esp-idf/vfs/libvfs.a": {
@@ -2256,7 +2269,7 @@
           "Flash Data": 128
         },
         "esp-idf/wpa_supplicant/libwpa_supplicant.a": {
-          "Flash Code": 60431,
+          "Flash Code": 60555,
           "Flash Data": 2881,
           "DIRAM": 8
         },
@@ -2269,11 +2282,11 @@
       },
       "spinel": {
         "hello": {
-          "flash": 27018,
+          "flash": 27062,
           "internal": 76
         },
         "kernel": {
-          "flash": 423640,
+          "flash": 423644,
           "internal": 128
         },
         "raycast": {
@@ -3177,5 +3190,5 @@
       }
     }
   },
-  "commit": "e6b7df61+dirty"
+  "commit": "efdaabf1"
 }
