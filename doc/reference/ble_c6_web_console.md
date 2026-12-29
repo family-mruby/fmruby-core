@@ -136,6 +136,7 @@ esp_hosted 1.4.0 の実装確認済み (2026-07-05):
     失敗経路がバグっており ("Uninitialized sem id 3" + 二重解放でヒープ破壊)、
     直後の malloc でクラッシュしリブートループになる
   - 修正: RPC を nimble_port_init() 成功後 (=transport up 後) に移動
+    (2026-12-29 から、つなぐ処理を nimble_port_init() の前に出し、その直後に問い合わせる。main/drivers/wifi/c6_link.c)
   - 良い兆候: クラッシュ前に SDIO カード列挙 ("Name:/Type: SDIO") まで到達
     しており、ストック C6 は SDIO レベルで応答している
 - [x] ストック C6 での BT HCI 応答 (2026-07-05): **成功、C6 ファーム書き換え不要と確定**
