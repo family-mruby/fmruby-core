@@ -45,7 +45,8 @@ static bool read_zones(uint8_t level[SC_ZONES])
     uint8_t v;
     if (display_local_i2c_write(SI12T_ADDR, &reg, 1, SI12T_HZ) != FMRB_OK ||
         display_local_i2c_read(SI12T_ADDR, &v, 1, SI12T_HZ) != FMRB_OK) return false;
-    for (int i = 0; i < SC_ZONES; i++) level[i] = (uint8_t)(v >> (i * 2) & 3);
+    // The sensor counts from the back of the head.
+    for (int i = 0; i < SC_ZONES; i++) level[SC_ZONES - 1 - i] = (uint8_t)(v >> (i * 2) & 3);
     return true;
 }
 
