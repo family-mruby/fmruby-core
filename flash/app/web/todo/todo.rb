@@ -40,8 +40,8 @@ class TodoAPI
 
   private
 
-  # "/todos/12" is 12; anything else nil. Written out by hand: the Ruby of
-  # Family mruby has no Regexp.
+  # "/todos/12" is 12; anything else nil. Written out by hand, so that the
+  # app does not set up Regexp for this one line.
   def item_id(path)
     return nil unless path.start_with?("/todos/")
     digits = path[7, path.length - 7]

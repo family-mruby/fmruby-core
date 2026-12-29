@@ -8,7 +8,7 @@
 # Rack::Utils, Rack::Mime, Rack::Files, Rack::Static, Rack::ContentLength,
 # Rack::ContentType, Rack::Head, Rack::MethodOverride and Rack::ETag.
 #
-# No Regexp: the VM has none, so every match here is written out by hand.
+# No Regexp: every match here is written out by hand, so that it stays light.
 module Rack
   RELEASE = "3.2"
   # What this layer is, beside the rack release it follows

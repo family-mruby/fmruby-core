@@ -82,14 +82,18 @@ module Enumerable
   def find_all: () { (untyped item) -> untyped } -> Array[untyped]
   # === で一致する要素の配列を返す <<en>> Return the items that match with ===
   #
-  # クラスや範囲で選ぶのに使う (Regexp は無い)。
+  # クラス・範囲・`Regexp` で選ぶのに使う。
   # ```ruby
   # [1, "a", 2].grep(Integer)  #=> [1, 2]
+  # ["a.rb", "b.txt"].grep(/\.rb\z/)
+  # #=> ["a.rb"]
   # ```
   # <<en>>
-  # Select by a class or a range (there is no Regexp).
+  # Select by a class, a range or a `Regexp`.
   # ```ruby
   # [1, "a", 2].grep(Integer)  #=> [1, 2]
+  # ["a.rb", "b.txt"].grep(/\.rb\z/)
+  # #=> ["a.rb"]
   # ```
   def grep: (untyped pattern) -> Array[untyped]
   # その値を含むか <<en>> Whether it contains a value

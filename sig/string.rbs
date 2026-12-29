@@ -4,12 +4,16 @@
 #
 # `length` と `[]` の位置は**文字数**で、バイトではない。バイナリは `bytesize`・`getbyte`・
 # `byteslice` で扱う。足すたびに新しい文字列ができるので、ループで組み立てるなら `<<`。
-# **Regexp が無い**。
+# 正規表現は `Regexp` (`/.../`) を渡す。`scan`・`match`・`match?`・`=~` は、
+# アプリが `Regexp` を初めて使ったときに加わる (`/.../` を渡せばその場で使える。
+# 先に文字列だけで呼ぶと NoMethodError)。
 # <<en>>
 # Positions in `length` and `[]` count **characters**, not bytes; use
 # `bytesize`, `getbyte` and `byteslice` for binary data. `+` makes a new
 # string each time, so build in a loop with `<<`.
-# **There is no Regexp** here.
+# Pass a `Regexp` (`/.../`) for a pattern. `scan`, `match`, `match?` and `=~`
+# are added when the app first uses a `Regexp` (passing `/.../` is enough;
+# called with a String before that they raise NoMethodError).
 class String
   # 真偽を反転する <<en>> Return logical NOT
   #
@@ -170,6 +174,8 @@ class String
   # s[0]
   # s[0, 3]
   # s[1..2]
+  # "k=12"[/\d+/]          #=> "12"
+  # "k=12"[/(\w)=(\d+)/, 1]  #=> "k"
   # ```
   # <<en>>
   # The position counts **characters**, not bytes; outside the string it is
@@ -178,8 +184,10 @@ class String
   # s[0]
   # s[0, 3]
   # s[1..2]
+  # "k=12"[/\d+/]          #=> "12"
+  # "k=12"[/(\w)=(\d+)/, 1]  #=> "k"
   # ```
-  def []: (untyped index_or_range) -> (String | nil)
+  def []: (untyped index_or_range, ?untyped length_or_group) -> (String | nil)
 
   # その位置の文字や部分文字列を置き換える <<en>> Replace the character or substring there
   #
@@ -194,7 +202,7 @@ class String
   # s[0] = "X"
   # s[0, 2] = "ab"
   # ```
-  def []=: (untyped index_or_range, String replacement) -> String
+  def []=: (untyped index_or_range, untyped length_or_replacement, ?String replacement) -> String
 
   # バイトを足す (文字として検査しない) <<en>> Append bytes without checking them
   #
@@ -249,7 +257,7 @@ class String
   # ```ruby
   # "あい".byteindex("い")  #=> 3
   # ```
-  def byteindex: (String substring, ?Integer offset) -> (Integer | nil)
+  def byteindex: ((String | Regexp) substring, ?Integer offset) -> (Integer | nil)
 
   # 後ろから探したバイトの位置を返す <<en>> Return the last byte position of a substring
   #
@@ -651,12 +659,12 @@ class String
 
   # その文字列で終わるかどうか <<en>> Check if ends with specified string
   #
-  # **Regexp が無い**ので、拡張子の判定はこれで書く。
+  # 拡張子の判定に使う。文字列だけを受ける (`Regexp` は TypeError)。
   # ```ruby
   # if path.end_with?(".rb")
   # ```
   # <<en>>
-  # **There is no Regexp here**, so this is how you check a file extension.
+  # Used to check a file extension. Strings only (a `Regexp` is a TypeError).
   # ```ruby
   # if path.end_with?(".rb")
   # ```
@@ -677,31 +685,37 @@ class String
 
   # 一致した所を全部置き換えた文字列を返す <<en>> Return it with every match replaced
   #
-  # **探すのは文字列だけ** (Regexp が無い)。置き換えは文字列かブロック。置き換えの文字列の `\0` は一致した所。ハッシュは渡せない (TypeError)。
+  # 探すのは文字列か `Regexp`。置き換えは文字列かブロック。置き換えの文字列の
+  # `\0` は一致した所、`\1` は 1 つめの組。`Regexp` で探すときは、一致した
+  # 文字列をキーにしたハッシュも渡せる。
   # ```ruby
   # "a-b-c".gsub("-", "+")  #=> "a+b+c"
+  # "a1b22".gsub(/\d+/, "#")  #=> "a#b#"
   # s.gsub("x") { |m| m.upcase }
   # ```
   # <<en>>
-  # **The pattern is a String** (there is no Regexp). Replace with a string or a block; `\0` in the string is the match. A Hash is refused (TypeError).
+  # The pattern is a String or a `Regexp`. Replace with a string or a block; in
+  # the string `\0` is the match and `\1` the first group. With a `Regexp` a
+  # Hash keyed by the matched text works too.
   # ```ruby
   # "a-b-c".gsub("-", "+")  #=> "a+b+c"
+  # "a1b22".gsub(/\d+/, "#")  #=> "a#b#"
   # s.gsub("x") { |m| m.upcase }
   # ```
-  def gsub: (String pattern, ?String replacement) ?{ (String match) -> untyped } -> String
+  def gsub: ((String | Regexp) pattern, ?(String | Hash[String, String]) replacement) ?{ (String match) -> untyped } -> String
 
   # 一致した所を全部置き換える (書き換える) <<en>> Replace every match in place
   #
-  # 置き換えが無かったときは nil。探すのは文字列だけ。
+  # 置き換えが無かったときは nil。探すのは文字列か `Regexp`。
   # ```ruby
   # s.gsub!("\t", "  ")
   # ```
   # <<en>>
-  # nil when nothing was replaced. The pattern is a String.
+  # nil when nothing was replaced. The pattern is a String or a `Regexp`.
   # ```ruby
   # s.gsub!("\t", "  ")
   # ```
-  def gsub!: (String pattern, ?String replacement) ?{ (String match) -> untyped } -> (String | nil)
+  def gsub!: ((String | Regexp) pattern, ?(String | Hash[String, String]) replacement) ?{ (String match) -> untyped } -> (String | nil)
 
   # 16 進数として読んだ整数を返す <<en>> Read it as a hexadecimal number
   #
@@ -764,7 +778,7 @@ class String
   # "a=b=c".partition("=")
   # #=> ["a", "=", "b=c"]
   # ```
-  def partition: (String separator) -> Array[String]
+  def partition: ((String | Regexp) separator) -> Array[String]
 
   # 前につなげる (自分を書き換える) <<en>> Prepend to the receiver
   #
@@ -800,7 +814,7 @@ class String
   # "a=b=c".rpartition("=")
   # #=> ["a=b", "=", "c"]
   # ```
-  def rpartition: (String separator) -> Array[String]
+  def rpartition: ((String | Regexp) separator) -> Array[String]
 
   # 壊れたバイトを置き換えた文字列を返す <<en>> Return it with invalid bytes replaced
   #
@@ -851,20 +865,22 @@ class String
   # ```ruby
   # i = s.index("=")
   # j = s.index(",", i + 1)
+  # k = s.index(/\d/)
   # ```
   # <<en>>
   # **nil when it is not there.** The second argument says where to start.
   # ```ruby
   # i = s.index("=")
   # j = s.index(",", i + 1)
+  # k = s.index(/\d/)
   # ```
-  def index: ((String | Integer) substring_or_codepoint, ?Integer offset) -> (Integer | nil)
+  def index: ((String | Regexp | Integer) substring_or_codepoint, ?Integer offset) -> (Integer | nil)
 
   # 後ろから探した位置を返す <<en>> Return the last position of a substring
   #
   # **文字の位置**で返す (日本語は 1 文字が 1)。見つからなければ **nil**。
   # `offset` (省略すると末尾から) は探し始める文字の位置で、それより後ろは見ない。
-  # **文字列だけを受ける** (Regexp も Integer も使えない)。
+  # 文字列か `Regexp` を受ける (Integer は使えない)。
   # ```ruby
   # path.rindex("/")      #=> 8
   # path.rindex(".", 5)
@@ -872,13 +888,13 @@ class String
   # <<en>>
   # Returns the **character** position (a Japanese character counts as 1), or **nil**
   # when it is not found. `offset` (the end of the string when left out) is where the
-  # search starts; nothing after it is looked at. **Strings only** (no Regexp, no
+  # search starts; nothing after it is looked at. Takes a String or a `Regexp` (no
   # Integer).
   # ```ruby
   # path.rindex("/")      #=> 8
   # path.rindex(".", 5)
   # ```
-  def rindex: (String substring, ?Integer offset) -> (Integer | nil)
+  def rindex: ((String | Regexp) substring, ?Integer offset) -> (Integer | nil)
 
   # 中身が分かる形の文字列を返す <<en>> Return string representation for debugging
   #
@@ -1028,7 +1044,7 @@ class String
   # ```ruby
   # s.slice(0, 3)
   # ```
-  def slice: (untyped index_or_range) -> (String | nil)
+  def slice: (untyped index_or_range, ?untyped length_or_group) -> (String | nil)
 
   # 切り出して、その分を除く <<en>> Cut a part out and remove it
   #
@@ -1043,24 +1059,98 @@ class String
   # s = "abc".dup
   # s.slice!(1)  #=> "b"
   # ```
-  def slice!: (untyped index_or_range, ?Integer length) -> (String | nil)
+  def slice!: (untyped index_or_range, ?untyped length_or_group) -> (String | nil)
 
   # 区切り文字で分けて配列にする <<en>> Split by delimiter and return array
   #
   # **引数なしだと空白で分ける**。3 つめの引数で分ける回数を抑えられる
-  # (値を含む設定行を読むときに効く)。
+  # (値を含む設定行を読むときに効く)。区切りは `Regexp` でもよい。
   # ```ruby
   # "a,b,c".split(",")
+  # "a, b;c".split(/[,;] */)
   # "k=a=b".split("=", 2)
   # ```
   # <<en>>
   # **With no argument it splits on whitespace.** A limit keeps the rest
-  # together -- what you want for a `key=value` line.
+  # together -- what you want for a `key=value` line. The separator can be a
+  # `Regexp`.
   # ```ruby
   # "a,b,c".split(",")
+  # "a, b;c".split(/[,;] */)
   # "k=a=b".split("=", 2)
   # ```
-  def split: (?String separator, ?Integer limit) -> Array[String]
+  def split: (?(String | Regexp) separator, ?Integer limit) -> Array[String]
+
+  # 正規表現に一致した所を全部集める <<en>> Collect every match of a pattern
+  #
+  # 組 `( )` があると、組の配列の配列になる。ブロックを渡すと一致ごとに呼び、
+  # 自分を返す。
+  # ```ruby
+  # "a1b22".scan(/\d+/)  #=> ["1", "22"]
+  # "a=1,b=2".scan(/(\w)=(\d)/)
+  # #=> [["a", "1"], ["b", "2"]]
+  # ```
+  # <<en>>
+  # With groups `( )` it is an array of arrays of the groups. With a block it calls
+  # the block for each match and returns the receiver.
+  # ```ruby
+  # "a1b22".scan(/\d+/)  #=> ["1", "22"]
+  # "a=1,b=2".scan(/(\w)=(\d)/)
+  # #=> [["a", "1"], ["b", "2"]]
+  # ```
+  def scan: ((String | Regexp) pattern) ?{ (untyped match) -> untyped } -> untyped
+
+  # 正規表現に一致した所を返す <<en>> Return the match of a pattern
+  #
+  # 一致しなければ **nil**。2 つめで探し始める文字の位置を指せる。
+  # 文字列を渡すと、正規表現として読む (`"a.c"` は `/a.c/`)。
+  # ```ruby
+  # m = "k=12".match(/(\w+)=(\d+)/)
+  # if m
+  #   key = m[1]
+  # end
+  # ```
+  # <<en>>
+  # **nil** when it does not match. The second argument is the character position
+  # to start from. A String is read as a pattern (`"a.c"` is `/a.c/`).
+  # ```ruby
+  # m = "k=12".match(/(\w+)=(\d+)/)
+  # if m
+  #   key = m[1]
+  # end
+  # ```
+  def match: ((String | Regexp) pattern, ?Integer position) -> (MatchData | nil)
+
+  # 正規表現に一致するか <<en>> Whether it matches a pattern
+  #
+  # `match` と違い、`$~` や `Regexp.last_match` を変えない。
+  # ```ruby
+  # if name.match?(/\.rb\z/)
+  # ```
+  # <<en>>
+  # Unlike `match`, it does not change `$~` or `Regexp.last_match`.
+  # ```ruby
+  # if name.match?(/\.rb\z/)
+  # ```
+  def match?: ((String | Regexp) pattern, ?Integer position) -> bool
+
+  # 正規表現に一致した位置を返す <<en>> Return where a pattern matches
+  #
+  # 文字の位置。一致しなければ **nil**。右は `Regexp` だけ (文字列は TypeError)。
+  # ```ruby
+  # if line =~ /^(\w+):/
+  #   key = $1
+  # end
+  # ```
+  # <<en>>
+  # The character position, or **nil**. The right side is a `Regexp` (a String is a
+  # TypeError).
+  # ```ruby
+  # if line =~ /^(\w+):/
+  #   key = $1
+  # end
+  # ```
+  def =~: (Regexp pattern) -> (Integer | nil)
 
   # 続いた同じ文字を 1 つにまとめる <<en>> Collapse runs of the same character
   #
@@ -1081,7 +1171,7 @@ class String
   # ```ruby
   # if line.start_with?("#")
   # ```
-  def start_with?: (String prefix) -> bool
+  def start_with?: ((String | Regexp) prefix) -> bool
 
   # 前後の空白を取り除いた文字列を返す <<en>> Return the string without surrounding whitespace
   #
@@ -1111,23 +1201,25 @@ class String
 
   # 最初に一致した所を置き換えた文字列を返す <<en>> Return it with the first match replaced
   #
-  # 探すのは文字列だけ (Regexp が無い)。置き換えは文字列かブロック。
+  # 探すのは文字列か `Regexp`。置き換えは文字列かブロック (`gsub` と同じ)。
   # ```ruby
   # "a-b-c".sub("-", "+")  #=> "a+b-c"
+  # "a1b2".sub(/\d/, "#")  #=> "a#b2"
   # ```
   # <<en>>
-  # The pattern is a String (there is no Regexp). Replace with a string or a block.
+  # The pattern is a String or a `Regexp`. Replace with a string or a block (as in `gsub`).
   # ```ruby
   # "a-b-c".sub("-", "+")  #=> "a+b-c"
+  # "a1b2".sub(/\d/, "#")  #=> "a#b2"
   # ```
-  def sub: (String pattern, ?String replacement) ?{ (String match) -> untyped } -> String
+  def sub: ((String | Regexp) pattern, ?(String | Hash[String, String]) replacement) ?{ (String match) -> untyped } -> String
 
   # 最初に一致した所を置き換える (書き換える) <<en>> Replace the first match in place
   #
   # ```ruby
   # s.sub!(" ", "_")
   # ```
-  def sub!: (String pattern, ?String replacement) ?{ (String match) -> untyped } -> (String | nil)
+  def sub!: ((String | Regexp) pattern, ?(String | Hash[String, String]) replacement) ?{ (String match) -> untyped } -> (String | nil)
 
   # 次の文字列を返す (next と同じ) <<en>> Return the successor (same as next)
   #
