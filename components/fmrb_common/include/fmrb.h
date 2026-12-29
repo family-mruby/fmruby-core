@@ -1,6 +1,8 @@
 #pragma once
 
-#define FMRB_OS_VERSION "3.8.0"
+#define FMRB_OS_VERSION "3.9.0"
+// 3.9.0 / link 11: FILL_TRIANGLES, many filled triangles in one message. A GA
+// built before it (link 10) is refused.
 // 3.8.0 / link 10: DRAW_LINES, and the GA reports how many presents it has
 // handled (the core waits for them). A GA built before them (link 9) is
 // refused instead of dropping the lines without a word.
@@ -21,6 +23,6 @@
 // noise at period 0, EXPORT_FRAME added, and SET_FONT gained the bold
 // family and the 16px cut. Both checks are strict, so a GA firmware without
 // them refuses to pair rather than silently losing any of those.
-#define FMRB_GA_VERSION "3.8.0"
+#define FMRB_GA_VERSION "3.9.0"
 // FMRB_LINK_VERSION lives with the wire format (components/fmrb_wire).
 #include "fmrb_link_version.h"
