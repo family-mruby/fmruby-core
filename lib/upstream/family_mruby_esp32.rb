@@ -174,7 +174,21 @@ MRuby::CrossBuild.new("esp32") do |conf|
   # platform from the build name; its ports/esp32 sources are compiled by
   # components/picoruby-esp32/CMakeLists.txt under the same variable.
   if ENV['FMRB_ASTERISM'] == '1'
-    conf.gem core: "picoruby-asterism-zenoh"
+    conf.gem core: "picoruby-asterism-zenoh" do |spec|
+      # The StackChan's face app polls the network between two pictures of the
+      # face and answers HTTP (within 2 s) in the same loop, so what Zenoh waits
+      # for in one step is short there, and a lost session is closed instead of
+      # opened again inside a poll: the app connects again itself
+      # (doc/stackchan/report/s8a.md). The gem's documented build options; the
+      # same values in components/picoruby-esp32/CMakeLists.txt.
+      if ENV['FMRB_HW_TARGET'] == 'STACKCHAN'
+        spec.cc.defines << "Z_FEATURE_AUTO_RECONNECT=0"
+        spec.cc.defines << "Z_TRANSPORT_CONNECT_TIMEOUT=1000"
+        spec.cc.defines << "PICORUBY_ZENOH_CONNECT_TIMEOUT_MS=1000"
+        spec.cc.defines << "PICORUBY_ZENOH_SEND_TIMEOUT_MS=1000"
+        spec.cc.defines << "PICORUBY_ZENOH_TLS_HANDSHAKE_TIMEOUT_MS=1500"
+      end
+    end
     conf.gem core: "picoruby-asterism"
     # Family mruby's default node profile (kind, host; V2.5)
     conf.gem core: "picoruby-fmrb-asterism"

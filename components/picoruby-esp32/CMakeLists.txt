@@ -307,8 +307,13 @@ idf_component_register(
 # picoruby-asterism-zenoh port sources: zenoh-pico's build settings, for these
 # files only. Must come after idf_component_register (not scriptable).
 if(ZENOH_PORT_SRCS)
+  set(ZENOH_BOARD_DEFS "")
+  if(FMRB_HW_TARGET STREQUAL "STACKCHAN")
+    # As lib/upstream/family_mruby_esp32.rb gives the gem (the reason is there).
+    set(ZENOH_BOARD_DEFS ";Z_FEATURE_AUTO_RECONNECT=0;Z_TRANSPORT_CONNECT_TIMEOUT=1000;PICORUBY_ZENOH_CONNECT_TIMEOUT_MS=1000;PICORUBY_ZENOH_SEND_TIMEOUT_MS=1000;PICORUBY_ZENOH_TLS_HANDSHAKE_TIMEOUT_MS=1500")
+  endif()
   set_source_files_properties(${ZENOH_PORT_SRCS} PROPERTIES
-    COMPILE_DEFINITIONS "ZENOH_GENERIC;ZENOH_ESPIDF;ZENOH_C_STANDARD=11;ZENOH_COMPILER_GCC;ZENOH_LOG_ERROR"
+    COMPILE_DEFINITIONS "ZENOH_GENERIC;ZENOH_ESPIDF;ZENOH_C_STANDARD=11;ZENOH_COMPILER_GCC;ZENOH_LOG_ERROR${ZENOH_BOARD_DEFS}"
     COMPILE_OPTIONS "-std=gnu11"
     INCLUDE_DIRECTORIES "${ZENOH_GEM_DIR}/include;${MRBGEMS_DIR}/picoruby-asterism-zenoh/zp_include;${ZENOH_GEM_DIR}/vendor/zenoh-pico/include;${ZENOH_PICO_SRC_DIR}"
   )
