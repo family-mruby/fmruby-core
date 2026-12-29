@@ -515,11 +515,13 @@ namespace :stackchan do
   # and how often in a row; the head's range, speeds and frames
   # (stackchan_motion.c); the LEDs' registers and pace (stackchan_led.c); what a
   # picture file is and a text fit to draw (stackchan_picture.c); a sound's
-  # samples, volume and mouth (stackchan_voice.c). Pure C, so it builds with
+  # samples, volume and mouth (stackchan_voice.c); the touch zones and their
+  # events (stackchan_events.c), a recording's samples (stackchan_ear.c) and the
+  # camera's JPEG encoder (stackchan_jpeg.c). Pure C, so it builds with
   # the host cc.
   SC_TEST_DIR = "test/stackchan"
 
-  desc "StackChan rules: token, one request in flight, restarts, the head's range and speeds, LEDs, pictures, texts and sounds (host cc, no docker)"
+  desc "StackChan rules: token, one request in flight, restarts, the head's range and speeds, LEDs, pictures, texts, sounds, touch, recordings and the JPEG encoder (host cc, no docker)"
   task :test do
     cc = ENV["CC"] || "cc"
     abort "#{cc} not found (install a C compiler or set CC)" unless system("which #{cc} > /dev/null 2>&1")
@@ -527,7 +529,9 @@ namespace :stackchan do
     sh "#{cc} -std=c11 -O1 -g -Wall -Wextra -Werror -I main/drivers/stackchan -I components/fmrb_audio " \
        "main/drivers/stackchan/stackchan_rules.c main/drivers/stackchan/stackchan_motion.c " \
        "main/drivers/stackchan/stackchan_led.c main/drivers/stackchan/stackchan_picture.c " \
-       "main/drivers/stackchan/stackchan_voice.c components/fmrb_audio/fmrb_wav.c #{SC_TEST_DIR}/main.c " \
+       "main/drivers/stackchan/stackchan_voice.c main/drivers/stackchan/stackchan_events.c " \
+       "main/drivers/stackchan/stackchan_ear.c main/drivers/stackchan/stackchan_jpeg.c " \
+       "components/fmrb_audio/fmrb_wav.c #{SC_TEST_DIR}/main.c #{SC_TEST_DIR}/sense.c " \
        "#{SC_TEST_DIR}/motion.c #{SC_TEST_DIR}/show.c #{SC_TEST_DIR}/sound.c -lm -o #{SC_TEST_DIR}/build/stackchan_test"
     sh "#{SC_TEST_DIR}/build/stackchan_test"
   end

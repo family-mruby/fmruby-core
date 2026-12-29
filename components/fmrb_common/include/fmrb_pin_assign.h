@@ -666,14 +666,14 @@
 #define FMRB_PIN_TF_CS         GPIO_NUM_4
 
 // AW88298 (speaker, main/drivers/stackchan/stackchan_sound.c) and ES7210
-// (microphones, not driven yet), one clock pair.
+// (microphones, stackchan_mic.c), one clock pair.
 #define FMRB_PIN_I2S_MCLK      GPIO_NUM_0
 #define FMRB_PIN_I2S_SCLK      GPIO_NUM_34
 #define FMRB_PIN_I2S_LRCK      GPIO_NUM_33
 #define FMRB_PIN_I2S_DOUT      GPIO_NUM_13
 #define FMRB_PIN_I2S_DIN       GPIO_NUM_14
 
-// GC0308 camera (not driven yet). Its clock is an oscillator on the board.
+// GC0308 camera (stackchan_camera.c). Its clock is an oscillator on the board.
 #define FMRB_PIN_CAM_D0        GPIO_NUM_39
 #define FMRB_PIN_CAM_D1        GPIO_NUM_40
 #define FMRB_PIN_CAM_D2        GPIO_NUM_41

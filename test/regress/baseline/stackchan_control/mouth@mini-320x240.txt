@@ -318,8 +318,8 @@ present
 == run 100 ms
 create_image 101 "@stackchan/picture"
 fill_rect 0 0 320 240 #00
+fill_rect 0 0 64 20 #00
 draw_image 101 0 0 1.00 0.00
-delete_image 101
 present
 == run 100 ms
 == run 100 ms
@@ -328,6 +328,7 @@ present
 == run 100 ms
 == behind a picture
 == run 200 ms
+delete_image 101
 fill_rect 0 0 320 240 #00
 fill_rect 0 220 320 20 #00
 text 4 229 "192.0.2.10" #92 defaultx1

@@ -13,20 +13,22 @@ present
 == run 200 ms
 create_image 101 "@stackchan/picture"
 fill_rect 0 0 320 240 #00
+fill_rect 0 0 64 20 #00
 draw_image 101 110 90 1.00 0.00
-delete_image 101
 present
 == /image {"duration_ms":10000}: [1, 200, "{\"ok\":true,\"width\":100,\"height\":60,\"duration_ms\":10000}"], image
 == run 200 ms
 == /face {"face":"sad"}: [1, 200, "{\"ok\":true,\"face\":\"sad\"}"], image
 == run 100 ms
 create_image 102 "@stackchan/picture"
+delete_image 101
 fill_rect 0 0 320 240 #00
+fill_rect 0 0 64 20 #00
 draw_image 102 0 0 1.00 0.00
-delete_image 102
 present
 == /image {"duration_ms":10000}: [1, 200, "{\"ok\":true,\"width\":320,\"height\":240,\"duration_ms\":10000}"], image
 == run 100 ms
+delete_image 102
 fill_rect 0 0 320 240 #00
 fill_rect 0 220 320 20 #00
 text 4 229 "192.0.2.10" #92 defaultx1
@@ -58,9 +60,10 @@ present
 == run 500 ms
 create_image 103 "@stackchan/picture"
 fill_rect 0 0 320 240 #00
+fill_rect 0 0 64 20 #00
 draw_image 103 0 0 1.00 0.00
-delete_image 103
 present
+delete_image 103
 fill_rect 0 0 320 240 #00
 fill_rect 0 220 320 20 #00
 text 4 229 "192.0.2.10" #92 defaultx1

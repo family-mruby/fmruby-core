@@ -76,6 +76,18 @@ void stackchan_set_volume(int percent);
  *         without one. The volume does not matter. */
 int stackchan_mouth(void);
 
+/* ---- the camera, the microphones, the head's touch (the app's task only) ---- */
+
+/** @brief What GET /camera or /record is taking: 1 a photograph, 2 a
+ *         recording, 0 nothing. The app asks at every update and shows a mark
+ *         meanwhile; without that nothing is taken. */
+int stackchan_taking(void);
+
+/** @brief Front, middle, back: 0-3 each. Call it at every update: GET /touch
+ *         and /events tell what this has seen. False when the sensor does not
+ *         answer. */
+bool stackchan_touch(uint8_t level[3]);
+
 /* ---- the head (doc/stackchan/plan.md 4.2; the app's task only) ---- */
 
 /** One place of a gesture: an axis without has_ stays where it is. */

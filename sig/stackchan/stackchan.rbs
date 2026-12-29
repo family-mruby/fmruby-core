@@ -160,6 +160,26 @@ module StackChan
   # `on_update`.
   def self.mouth: () -> Integer?
 
+  # 撮影中・録音中なら `"camera"` か `"record"` <<en>> `"camera"` or `"record"` while taken
+  #
+  # `GET /camera`・`/record` の間だけ。何も無ければ nil。`on_update` で毎回
+  # 読み、その間は画面に印を出す。2 度目に読まれてから撮影・録音が始まる。
+  # 2 秒読まれなければ、何も撮らずに要求を断る。
+  # <<en>>
+  # During `GET /camera` and `/record`; nil otherwise. Read it in every
+  # `on_update` and show a mark meanwhile: the camera and the microphones come
+  # on after the second read. Not read for 2 seconds, the request is refused.
+  def self.taking: () -> String?
+
+  # 頭のタッチの強さ `[前, 中, 後]`、0〜3 <<en>> The head's touch `[front, middle, back]`, 0-3
+  #
+  # センサーが答えなければ nil。`on_update` で毎回読む。`GET /touch` と
+  # `/events` は、ここで読んだ結果から答える。
+  # <<en>>
+  # Nil when the sensor does not answer. Read it in every `on_update`: `GET
+  # /touch` and `/events` answer from what was read here.
+  def self.touch: () -> Array[Integer]?
+
   # 首を向ける。行き先を返す <<en>> Turn the head; returns where it goes
   #
   # yaw は自分の右がプラスで -90〜90 度、pitch は上がプラスで 10〜80 度。

@@ -14,8 +14,8 @@
 // The sound ends early when another one comes, when the app that serves has
 // ended or is silent for 3 seconds, and before a restart.
 //
-// The microphones (ES7210) are on the same two clocks: recording is to take
-// this port's other half, or the port when nothing plays.
+// The microphones (stackchan_mic.c) are on the same two clocks and take this
+// port while nothing plays (stackchan_sound_hold).
 
 #include "stackchan_sound.h"
 #include "stackchan_voice.h"
@@ -50,6 +50,7 @@ static fmrb_semaphore_t s_wake;
 FMRB_EXT_RAM_BSS_ATTR static fmrb_task_handle_t s_task;
 FMRB_EXT_RAM_BSS_ATTR static sc_voice_t s_put, s_next, s_now;
 FMRB_EXT_RAM_BSS_ATTR static bool s_has_put;
+FMRB_EXT_RAM_BSS_ATTR static volatile bool s_held;   // the port is a recording's
 FMRB_EXT_RAM_BSS_ATTR static volatile bool s_has_next, s_playing, s_stop;
 FMRB_EXT_RAM_BSS_ATTR static volatile int s_mouth;
 FMRB_EXT_RAM_BSS_ATTR static volatile int s_volume;
@@ -342,21 +343,22 @@ static bool ready(void)
 }
 
 // Locked. Instead of whatever has not begun yet; what plays fades out.
-static void give(const sc_voice_t *v)
+static bool give(const sc_voice_t *v)
 {
+    if (s_held) return false;
     if (s_has_next) drop(&s_next);
     s_next = *v;
     s_has_next = true;
     s_playing = true;
+    return true;
 }
 
 int stackchan_sound_speak(void)
 {
     if (!ready()) return -1;
     lock();
-    const int ms = s_has_put ? (int)sc_voice_ms(&s_put) : -1;
-    if (s_has_put) give(&s_put);
-    s_has_put = false;
+    const int ms = s_has_put && give(&s_put) ? (int)sc_voice_ms(&s_put) : -1;
+    if (ms >= 0) s_has_put = false;   // else stackchan_sound_drop has it
     unlock();
     if (ms >= 0) fmrb_semaphore_give(s_wake);
     return ms;
@@ -367,11 +369,23 @@ bool stackchan_sound_beep(int hz, int ms)
     sc_voice_t v;
     if (!sc_voice_tone(&v, hz, ms) || !ready()) return false;
     lock();
-    give(&v);
+    const bool taken = give(&v);
     unlock();
-    fmrb_semaphore_give(s_wake);
-    return true;
+    if (taken) fmrb_semaphore_give(s_wake);
+    return taken;
 }
+
+bool stackchan_sound_hold(bool on)
+{
+    if (!s_lock) return false;
+    lock();
+    const bool ok = !on || !s_playing;
+    if (ok) s_held = on;
+    unlock();
+    return ok;
+}
+
+bool stackchan_sound_held(void) { return s_held; }
 
 void stackchan_sound_set_volume(int percent)
 {

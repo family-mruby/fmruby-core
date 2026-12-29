@@ -356,6 +356,10 @@ module StackChan
   end
   def self.mouth = Regress::Env.extra[:sc_mouth]
 
+  # What GET /camera or /record is taking, and the head's three zones.
+  def self.taking = Regress::Env.extra[:sc_taking]
+  def self.touch = Regress::Env.extra[:sc_touch]
+
   # The head as after /servo/off, until env.extra[:sc_head] is set; then as while
   # it is coming on (an axis left out is not known). The range is the firmware's.
   def self.look(yaw: nil, pitch: nil, speed: 50)

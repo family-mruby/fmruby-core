@@ -346,6 +346,12 @@
 #define FMRB_STACKCHAN_SOUND_TASK_STACK_SIZE (6 * 1024)
 #define FMRB_STACKCHAN_SOUND_TASK_PRIORITY   (6)
 
+// The StackChan's photograph or recording (main/drivers/stackchan): the
+// microphones' ring is 100 ms, the picture's JPEG is computing. Beside the
+// display and the server. Its stack is in external RAM.
+#define FMRB_STACKCHAN_TAKE_TASK_STACK_SIZE  (6 * 1024)
+#define FMRB_STACKCHAN_TAKE_TASK_PRIORITY    (5)
+
 // M5GFX receiver task (GFX commands via local Message Buffer)
 #define FMRB_M5GFX_TASK_STACK_SIZE      (8 * 1024)
 #define FMRB_M5GFX_TASK_PRIORITY        (6)

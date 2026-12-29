@@ -1,0 +1,159 @@
+# scene stackchan_control/taking
+# profile mini-320x240
+# window 320x240 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 320 240 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_circle 90 103 10 #FF
+fill_circle 230 103 10 #FF
+fill_round_rect 117 140 87 10 1 #FF
+present
+== run 100 ms
+fill_rect 0 0 64 20 #00
+fill_circle 10 10 5 #FF
+text 20 6 "CAMERA" #FF defaultx1
+present
+fill_rect 79 92 23 23 #00
+fill_rect 219 92 23 23 #00
+fill_circle 90 102 10 #FF
+fill_circle 230 102 10 #FF
+fill_rect 116 139 89 12 #00
+fill_round_rect 117 139 87 10 1 #FF
+present
+== camera
+== run 100 ms
+fill_rect 0 0 64 20 #00
+fill_rect 79 91 23 23 #00
+fill_rect 219 91 23 23 #00
+fill_circle 90 101 10 #FF
+fill_circle 230 101 10 #FF
+fill_rect 116 138 89 12 #00
+fill_round_rect 117 138 87 10 1 #FF
+present
+== nothing
+== run 100 ms
+fill_rect 79 90 23 23 #00
+fill_rect 219 90 23 23 #00
+fill_circle 90 65 10 #FF
+fill_circle 230 65 10 #FF
+fill_rect 116 137 89 12 #00
+fill_round_rect 117 102 87 10 1 #FF
+fill_round_rect 108 148 104 31 8 #FF
+fill_triangle 152 148 168 148 160 140 #FF
+fill_rect 116 154 88 19 #FF
+text 120 155 "こんにちは" #00 ja16x1
+fill_rect 0 0 64 20 #00
+fill_circle 10 10 5 #E0
+text 20 6 "REC" #FF defaultx1
+present
+fill_rect 79 54 23 23 #00
+fill_rect 219 54 23 23 #00
+fill_circle 90 64 10 #FF
+fill_circle 230 64 10 #FF
+fill_rect 116 101 89 12 #00
+fill_round_rect 117 101 87 10 1 #FF
+present
+== record
+== run 300 ms
+fill_rect 0 0 64 20 #00
+present
+fill_rect 108 140 104 39 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_rect 79 53 23 23 #00
+fill_rect 219 53 23 23 #00
+fill_circle 90 96 10 #FF
+fill_circle 230 96 10 #FF
+fill_rect 116 100 89 12 #00
+fill_round_rect 117 133 87 10 1 #FF
+present
+fill_rect 79 85 23 23 #00
+fill_rect 219 85 23 23 #00
+fill_circle 90 95 10 #FF
+fill_circle 230 95 10 #FF
+fill_rect 116 132 89 12 #00
+fill_round_rect 117 132 87 10 1 #FF
+present
+== nothing
+== run 100 ms
+create_image 101 "@stackchan/picture"
+fill_rect 0 0 320 240 #00
+fill_rect 0 0 64 20 #00
+draw_image 101 0 0 1.00 0.00
+present
+== nothing
+== run 100 ms
+fill_rect 0 0 64 20 #00
+fill_circle 10 10 5 #FF
+text 20 6 "CAMERA" #FF defaultx1
+present
+== camera
+== run 100 ms
+fill_rect 0 0 64 20 #00
+draw_image 101 0 0 1.00 0.00
+present
+== nothing
+== run 200 ms
+fill_rect 0 0 64 20 #00
+fill_circle 10 10 5 #E0
+text 20 6 "REC" #FF defaultx1
+delete_image 101
+fill_rect 0 0 320 240 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_rect 0 0 64 20 #00
+fill_circle 10 10 5 #E0
+text 20 6 "REC" #FF defaultx1
+fill_circle 90 91 10 #FF
+fill_circle 230 91 10 #FF
+fill_round_rect 117 128 87 10 1 #FF
+present
+fill_rect 79 80 23 23 #00
+fill_rect 219 80 23 23 #00
+fill_circle 90 90 10 #FF
+fill_circle 230 90 10 #FF
+fill_rect 116 127 89 12 #00
+fill_round_rect 117 127 87 10 1 #FF
+present
+== record
+== run 100 ms
+fill_rect 0 0 64 20 #00
+present
+== nothing
+== run 100 ms
+fill_rect 0 0 64 20 #00
+fill_circle 10 10 5 #E0
+text 20 6 "REC" #FF defaultx1
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 89 10 #FF
+fill_circle 230 89 10 #FF
+fill_rect 116 126 89 12 #00
+fill_round_rect 117 126 87 10 1 #FF
+present
+== record
+== run 100 ms
+create_image 102 "@stackchan/picture"
+fill_rect 0 0 320 240 #00
+fill_rect 0 0 64 20 #00
+draw_image 102 0 0 1.00 0.00
+fill_rect 0 0 64 20 #00
+fill_circle 10 10 5 #E0
+text 20 6 "REC" #FF defaultx1
+present
+== a picture under the mark
+== run 300 ms
+fill_rect 0 0 64 20 #00
+draw_image 102 0 0 1.00 0.00
+present
+delete_image 102
+fill_rect 0 0 320 240 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_circle 90 89 10 #FF
+fill_circle 230 89 10 #FF
+fill_round_rect 117 126 87 10 1 #FF
+present
+== nothing

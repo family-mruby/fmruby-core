@@ -12,6 +12,12 @@
 //   POST /speak    a WAV, checked here (stackchan_sound.c); as /image
 //   POST /volume   {"percent":30}
 //   POST /beep     {"freq_hz":880,"duration_ms":200}
+//   GET  /camera   a JPEG of what the camera sees; ?test=1 its colour bars
+//   GET  /record?seconds=5    1 to 30 seconds of the microphones, a WAV
+//                  both with the token, and by a task of their own
+//                  (stackchan_take.c); the app only shows that it goes on
+//   GET  /touch    no token: the head's three zones (stackchan_touch.c)
+//   GET  /events[?since=12]   no token: what has happened there, at once
 //   GET  /servo    no token: the servos' state and numbers
 //   POST /servo/arm[?dps=15]  POST /servo/relax  POST /servo/off
 //                  this file and stackchan_head.c alone, no app in it
@@ -23,11 +29,15 @@
 // most is on its way to the app: the box (stackchan_rules.h).
 
 #include "fmrb_stackchan.h"
+#include "stackchan_ear.h"
+#include "stackchan_events.h"
 #include "stackchan_head.h"
 #include "stackchan_led.h"
 #include "stackchan_picture.h"
 #include "stackchan_rules.h"
 #include "stackchan_sound.h"
+#include "stackchan_take.h"
+#include "stackchan_touch.h"
 #include "stackchan_watch.h"
 
 #include "display_local_task.h"
@@ -60,20 +70,22 @@ static const char *TAG = "stackchan";
 // the client surely sees the answer; a larger one ends the connection.
 #define DRAIN_MAX       (256 * 1024)
 #define DRAIN_WAIT_MS   5000
+#define RECORDING       "a recording is being made"
 
 typedef struct {
     const char *path;
     size_t      max_body;   // below SC_BODY_CAP
+    bool        sounds;     // not during a recording
 } route_t;
 
 static const route_t s_routes[] = {
-    { "/face", 1024 },
-    { "/look", 1024 },
-    { "/gesture", 1024 },
-    { "/led", 1024 },
-    { "/say", SC_BODY_CAP - 1 },   // 200 characters, each as two \uXXXX
-    { "/volume", 1024 },
-    { "/beep", 1024 },
+    { "/face", 1024, false },
+    { "/look", 1024, false },
+    { "/gesture", 1024, false },
+    { "/led", 1024, false },
+    { "/say", SC_BODY_CAP - 1, false },   // 200 characters, each as two \uXXXX
+    { "/volume", 1024, false },
+    { "/beep", 1024, true },
 };
 #define ROUTE_COUNT ((int)(sizeof(s_routes) / sizeof(s_routes[0])))
 
@@ -82,6 +94,7 @@ static const route_t s_routes[] = {
 // The rest is in external RAM.
 static fmrb_semaphore_t s_lock;
 static fmrb_semaphore_t s_answered;
+static fmrb_semaphore_t s_led_lock;   // guards s_led and s_led_held
 FMRB_EXT_RAM_BSS_ATTR static sc_box_t s_box;
 FMRB_EXT_RAM_BSS_ATTR static char s_face[16];
 FMRB_EXT_RAM_BSS_ATTR static char s_showing[16];
@@ -179,11 +192,13 @@ static bool authorized(httpd_req_t *req)
     return form && set && same;
 }
 
+esp_err_t stackchan_api_refuse(httpd_req_t *req, int status, const char *error) { return refuse(req, status, error); }
+
 // Takes what is on its way for a while: closed at once, the sender (of a
 // photograph, say) would see the connection fail and not this answer.
-static esp_err_t refuse_large(httpd_req_t *req)
+static esp_err_t refuse_unread(httpd_req_t *req, int status, const char *error)
 {
-    refuse(req, 413, "the body is too large");
+    refuse(req, status, error);
     const uint32_t t0 = (uint32_t)fmrb_hal_time_get_ms();
     size_t got = 0;
     while (got < req->content_len && (uint32_t)fmrb_hal_time_get_ms() - t0 < DRAIN_WAIT_MS) {
@@ -203,7 +218,7 @@ static bool admitted(httpd_req_t *req, size_t max_body, esp_err_t *r)
         refuse(req, 411, "a Content-Length is needed");
         *r = ESP_FAIL;
     } else if (req->content_len > max_body) {
-        *r = refuse_large(req);
+        *r = refuse_unread(req, 413, "the body is too large");
     } else {
         return true;
     }
@@ -255,6 +270,7 @@ static esp_err_t post_handler(httpd_req_t *req)
     esp_err_t r;
     if (!admitted(req, route->max_body, &r)) return r;
     if (!receive(req, s_in)) return ESP_FAIL;
+    if (route->sounds && stackchan_sound_held()) return refuse(req, 409, RECORDING);
     return ask_app(req, route->path, s_in, req->content_len);
 }
 
@@ -333,6 +349,7 @@ static esp_err_t speak_handler(httpd_req_t *req)
 {
     esp_err_t r;
     if (!file_admitted(req, SC_SOUND_BODY, &r)) return r;
+    if (stackchan_sound_held()) return refuse_unread(req, 409, RECORDING);
     uint8_t *file = take_file(req, &r);
     if (!file) return r;
     int status = 0;
@@ -344,6 +361,70 @@ static esp_err_t speak_handler(httpd_req_t *req)
 }
 
 static const httpd_uri_t s_speak_uri = { .uri = "/speak", .method = HTTP_POST, .handler = speak_handler };
+
+/* ---- the camera, the microphones, the head's touch ---- */
+
+// A number of the query. False when it is there and not one of min to max, or
+// not there and needed.
+static bool query_number(httpd_req_t *req, const char *name, uint32_t min, uint32_t max, bool needed, uint32_t *out)
+{
+    char query[64], text[16];
+    if (httpd_req_get_url_query_len(req) == 0) return !needed;
+    if (httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK) return false;
+    const esp_err_t r = httpd_query_key_value(query, name, text, sizeof(text));
+    if (r == ESP_ERR_NOT_FOUND) return !needed;
+    return r == ESP_OK && sc_query_number(text, min, max, out);
+}
+
+static esp_err_t take(httpd_req_t *req, sc_take_t what, uint32_t amount)
+{
+    int status;
+    const char *why = stackchan_take_begin(req, what, amount, &status);
+    return why ? refuse(req, status, why) : ESP_OK;
+}
+
+static esp_err_t camera_handler(httpd_req_t *req)
+{
+    if (!authorized(req)) return refuse(req, 401, "unauthorized");
+    uint32_t test = 0;
+    if (!query_number(req, "test", 0, 1, false, &test)) return refuse(req, 400, "test is 0 or 1");
+    return take(req, SC_TAKE_PHOTO, test);
+}
+
+static esp_err_t record_handler(httpd_req_t *req)
+{
+    if (!authorized(req)) return refuse(req, 401, "unauthorized");
+    uint32_t seconds;
+    if (!query_number(req, "seconds", 1, SC_EAR_SECONDS, true, &seconds)) {
+        return refuse(req, 400, "seconds is 1 to 30");
+    }
+    return take(req, SC_TAKE_RECORDING, seconds);
+}
+
+static esp_err_t touch_handler(httpd_req_t *req)
+{
+    if (stackchan_watch_app_id() < 0) return refuse(req, 503, "the app is not running");
+    char body[128];
+    const char *why;
+    return stackchan_touch_answer(body, sizeof(body), &why) ? send_json(req, 200, body) : refuse(req, 503, why);
+}
+
+static esp_err_t events_handler(httpd_req_t *req)
+{
+    FMRB_EXT_RAM_BSS_ATTR static char body[SC_EVENTS_JSON_CAP];
+    uint32_t since = 0;
+    if (!query_number(req, "since", 0, UINT32_MAX, false, &since)) return refuse(req, 400, "since is an event's id");
+    if (!stackchan_touch_events(since, body, sizeof(body))) return refuse(req, 500, "the events do not fit");
+    return send_json(req, 200, body);
+}
+
+static const httpd_uri_t s_sense_uris[] = {
+    { .uri = "/camera", .method = HTTP_GET, .handler = camera_handler },
+    { .uri = "/record", .method = HTTP_GET, .handler = record_handler },
+    { .uri = "/touch", .method = HTTP_GET, .handler = touch_handler },
+    { .uri = "/events", .method = HTTP_GET, .handler = events_handler },
+};
+#define SENSE_URI_COUNT ((int)(sizeof(s_sense_uris) / sizeof(s_sense_uris[0])))
 
 /* ---- the servos: a person's commands, no app needed to stop ---- */
 
@@ -401,7 +482,7 @@ static esp_err_t not_allowed(httpd_req_t *req, httpd_err_code_t err)
     return ESP_FAIL;
 }
 
-int stackchan_api_route_count(void) { return ROUTE_COUNT + 2 + SERVO_URI_COUNT; }
+int stackchan_api_route_count(void) { return ROUTE_COUNT + 2 + SENSE_URI_COUNT + SERVO_URI_COUNT; }
 
 fmrb_err_t stackchan_api_start(void *server)
 {
@@ -415,6 +496,10 @@ fmrb_err_t stackchan_api_start(void *server)
     }
     if (httpd_register_uri_handler(server, &s_image_uri) != ESP_OK) FMRB_LOGE(TAG, "/image not registered");
     if (httpd_register_uri_handler(server, &s_speak_uri) != ESP_OK) FMRB_LOGE(TAG, "/speak not registered");
+    for (int i = 0; i < SENSE_URI_COUNT; i++) {
+        const esp_err_t r = httpd_register_uri_handler(server, &s_sense_uris[i]);
+        if (r != ESP_OK) FMRB_LOGE(TAG, "%s not registered: %d", s_sense_uris[i].uri, r);
+    }
     for (int i = 0; i < SERVO_URI_COUNT; i++) {
         const esp_err_t r = httpd_register_uri_handler(server, &s_servo_uris[i]);
         if (r != ESP_OK) FMRB_LOGE(TAG, "%s not registered: %d", s_servo_uris[i].uri, r);
@@ -426,7 +511,7 @@ fmrb_err_t stackchan_api_start(void *server)
     const bool set = board_token(token);
     wipe(token, sizeof(token));
     FMRB_LOGI(TAG, "API: %d route(s), token %s", stackchan_api_route_count(),
-              set ? "set" : "missing: every POST is refused (" SECRETS_PATH ", [stackchan] token)");
+              set ? "set" : "missing: every POST, /camera and /record are refused (" SECRETS_PATH ", [stackchan] token)");
     return FMRB_OK;
 }
 
@@ -493,7 +578,9 @@ fmrb_err_t stackchan_api_serve(void)
     if (!ctx || ctx->type != APP_TYPE_USER_APP) return FMRB_ERR_INVALID_STATE;
     if (!s_lock) s_lock = fmrb_semaphore_create_mutex();
     if (!s_answered) s_answered = fmrb_semaphore_create_binary();
-    if (!s_lock || !s_answered || stackchan_sound_init() != FMRB_OK) return FMRB_ERR_NO_MEMORY;
+    if (!s_led_lock) s_led_lock = fmrb_semaphore_create_mutex();
+    if (!s_lock || !s_answered || !s_led_lock) return FMRB_ERR_NO_MEMORY;
+    if (stackchan_sound_init() != FMRB_OK || stackchan_touch_init() != FMRB_OK) return FMRB_ERR_NO_MEMORY;
     stackchan_watch_app(ctx);
     FMRB_LOGI(TAG, "%s answers the API", ctx->app_name);
     return FMRB_OK;
@@ -577,14 +664,55 @@ static bool py32_write(const uint8_t *frame, size_t len)
     return display_local_i2c_write(PY32_ADDR, frame, len, PY32_HZ) == FMRB_OK;
 }
 
-bool stackchan_led_show(int r, int g, int b)
+FMRB_EXT_RAM_BSS_ATTR static sc_led_t s_led;
+FMRB_EXT_RAM_BSS_ATTR static volatile bool s_led_held;   // a photograph's or a recording's colour
+
+#define LED_HOLD_MS 1000
+
+// One step towards the colour. *there: the LEDs have it.
+static bool led_step(int r, int g, int b, bool *there)
 {
     static const sc_led_bus_t bus = { py32_write, stackchan_py32_read };
-    FMRB_EXT_RAM_BSS_ATTR static sc_led_t led;
+    const bool ok = sc_led_show(&s_led, &bus, (uint32_t)fmrb_hal_time_get_ms(), r, g, b);
+    *there = ok && s_led.known && s_led.shown == sc_led_565(r, g, b);
+    return ok;
+}
+
+bool stackchan_led_hold(int r, int g, int b)
+{
+    const uint32_t t0 = (uint32_t)fmrb_hal_time_get_ms();
+    bool there = false;
+    while (!there && (uint32_t)fmrb_hal_time_get_ms() - t0 < LED_HOLD_MS) {
+        fmrb_semaphore_take(s_led_lock, FMRB_TICK_MAX);
+        s_led_held = true;
+        led_step(r, g, b, &there);
+        fmrb_semaphore_give(s_led_lock);
+        if (!there) fmrb_task_delay_ms(20);
+    }
+    return there;
+}
+
+// The app writes its own colour at its next update; without one they go out.
+void stackchan_led_release(void)
+{
+    if (stackchan_watch_app_id() < 0) stackchan_led_hold(0, 0, 0);
+    s_led_held = false;
+}
+
+bool stackchan_led_show(int r, int g, int b)
+{
     FMRB_EXT_RAM_BSS_ATTR static bool failing;
     if (!is_serving()) return false;
-    const bool ok = sc_led_show(&led, &bus, (uint32_t)fmrb_hal_time_get_ms(), r, g, b);
+    fmrb_semaphore_take(s_led_lock, FMRB_TICK_MAX);
+    bool there;
+    const bool ok = s_led_held || led_step(r, g, b, &there);
+    fmrb_semaphore_give(s_led_lock);
     if (!ok && !failing) FMRB_LOGW(TAG, "LEDs: the PY32 does not take a write");
     failing = !ok;
     return ok;
 }
+
+/* ---- the camera, the microphones, the head's touch ---- */
+
+int stackchan_taking(void) { return is_serving() ? (int)stackchan_take_look() : 0; }
+bool stackchan_touch(uint8_t level[3]) { return is_serving() && stackchan_touch_look(level); }

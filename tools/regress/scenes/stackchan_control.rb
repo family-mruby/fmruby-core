@@ -155,6 +155,57 @@ Regress.app "stackchan_control", "config/boards/stackchan/storage/app/tool/stack
     s.run(200)
   end
 
+  # The mark of GET /camera and /record: on the face, with a balloon, over a
+  # picture (which comes back whole) and when that one ends.
+  scene "taking" do |s|
+    s.start
+    during = lambda do |what, ms = 100|
+      s.env.extra[:sc_taking] = what
+      s.run(ms)
+      s.mark(what || "nothing")
+    end
+    during.call("camera")
+    during.call(nil)
+    s.env.extra[:sc_requests] = [[1, "/say", '{"text":"こんにちは","duration_ms":300}']]
+    during.call("record")
+    during.call(nil, 300)
+    s.env.images["@stackchan/picture"] = [320, 240]
+    s.env.extra[:sc_requests] = [[2, "/image", '{"duration_ms":300}']]
+    during.call(nil)
+    during.call("camera")
+    during.call(nil)
+    during.call("record", 200)
+    during.call(nil)
+    during.call("record")
+    s.env.extra[:sc_requests] = [[3, "/image", '{"duration_ms":300}']]
+    s.run(100)
+    s.mark("a picture under the mark")
+    during.call(nil, 300)
+  end
+
+  # A hand on the head: a smile, then the face of the API again.
+  scene "touch" do |s|
+    s.start
+    hand = lambda do |zones, ms|
+      s.env.extra[:sc_touch] = zones
+      s.run(ms)
+      s.mark("#{zones.inspect} #{s.env.extra[:sc_face]}")
+    end
+    hand.call([0, 0, 0], 100)
+    hand.call([0, 2, 0], 100)
+    hand.call([1, 0, 0], 100)
+    hand.call([0, 0, 0], 1400)
+    hand.call([0, 0, 0], 200)
+    s.env.extra[:sc_requests] = [[1, "/face", '{"face":"angry"}']]
+    hand.call([0, 0, 3], 100)
+    hand.call(nil, 1700)
+    s.env.extra[:sc_requests] = [[2, "/face", '{"face":"sad"}']]
+    s.env.extra[:sc_touch] = [0, 0, 1]
+    s.run(50)
+    s.env.extra[:sc_requests] = [[3, "/face", '{"face":"sleepy"}']]
+    hand.call([0, 0, 0], 100)
+  end
+
   # Ten minutes without a request.
   scene "idle" do |s|
     s.start

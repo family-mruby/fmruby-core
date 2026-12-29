@@ -12,7 +12,8 @@
 //   AXP2101 (0x34)  power manager; ALDO3 the camera, ALDO4 the card slot,
 //                   DLDO1 the backlight (its voltage is the brightness)
 //   AW9523B (0x58)  expander: P0_1 BUS_OUT_EN (5 V to the body's side),
-//                   P0_2 the AW88298's reset, P1_1 the LCD's, P1_7 BOOST_EN
+//                   P0_2 the AW88298's reset, P1_0 the camera's, P1_1 the
+//                   LCD's, P1_7 BOOST_EN
 //   PY32 (0x6F)     the body's expander (StackChan-BSP, MIT): IO 0 switches
 //                   the servos' power
 //
@@ -243,7 +244,10 @@ private:
         // after a crash in the middle of one.
         bool ok = lgfx::i2c::writeRegister8(STACKCHAN_I2C_PORT, STACKCHAN_AW9523, 0x02, 0b00000001,
                                             0b11111010, STACKCHAN_I2C_FREQ).has_value();
-        ok &= bit_on(STACKCHAN_AW9523, 0x03, lines_low ? 0b10000011 : 0b00000011);     // port 1 (P1_7: BOOST_EN)
+        // Port 1: P1_7 is BOOST_EN. The camera (P1_0) stays in its reset until
+        // a photograph (stackchan_camera_reset).
+        ok &= lgfx::i2c::writeRegister8(STACKCHAN_I2C_PORT, STACKCHAN_AW9523, 0x03,
+                                        lines_low ? 0b10000010 : 0b00000010, 0b11111110, STACKCHAN_I2C_FREQ).has_value();
         ok &= wr(STACKCHAN_AW9523, 0x04, 0b00011000);   // port 0 directions
         ok &= wr(STACKCHAN_AW9523, 0x05, 0b00001100);   // port 1 directions
         ok &= wr(STACKCHAN_AW9523, 0x11, 0b00010000);   // port 0 push-pull

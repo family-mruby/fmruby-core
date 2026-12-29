@@ -15,6 +15,8 @@
  *   StackChan.beep(880, 200)             a tone: Hz, ms
  *   StackChan.volume = 30                0-100
  *   StackChan.mouth                      open to the sound, 0-100; nil without one
+ *   StackChan.taking                     "camera" or "record" while one goes on, nil
+ *   StackChan.touch                      [front, middle, back], 0-3 each
  *   StackChan.look(yaw: -30, pitch: 50, speed: 50)       [-30.0, 50.0]
  *   StackChan.play([[nil, 22, 250], [nil, 10, 250]])     [yaw, pitch, ms]
  *
@@ -141,6 +143,22 @@ static mrb_value sc_mouth(mrb_state *mrb, mrb_value self)
     return open < 0 ? mrb_nil_value() : mrb_fixnum_value(open);
 }
 
+static mrb_value sc_taking(mrb_state *mrb, mrb_value self)
+{
+    (void)self;
+    const int what = stackchan_taking();
+    return what == 1 ? mrb_str_new_lit(mrb, "camera") : what == 2 ? mrb_str_new_lit(mrb, "record") : mrb_nil_value();
+}
+
+static mrb_value sc_touch(mrb_state *mrb, mrb_value self)
+{
+    (void)self;
+    uint8_t level[3];
+    if (!stackchan_touch(level)) return mrb_nil_value();
+    const mrb_value v[3] = { mrb_fixnum_value(level[0]), mrb_fixnum_value(level[1]), mrb_fixnum_value(level[2]) };
+    return mrb_ary_new_from_values(mrb, 3, v);
+}
+
 // An angle, or nil for an axis that stays.
 static bool angle(mrb_state *mrb, mrb_value v, double *out)
 {
@@ -208,6 +226,8 @@ void mrb_fmrb_stackchan_init(mrb_state *mrb)
     mrb_define_class_method(mrb, m, "beep", sc_beep, MRB_ARGS_REQ(2));
     mrb_define_class_method(mrb, m, "volume=", sc_set_volume, MRB_ARGS_REQ(1));
     mrb_define_class_method(mrb, m, "mouth", sc_mouth, MRB_ARGS_NONE());
+    mrb_define_class_method(mrb, m, "taking", sc_taking, MRB_ARGS_NONE());
+    mrb_define_class_method(mrb, m, "touch", sc_touch, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, m, "look", sc_look, MRB_ARGS_KEY(3, 0));
     mrb_define_class_method(mrb, m, "play", sc_play, MRB_ARGS_REQ(1));
 }

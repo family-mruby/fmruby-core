@@ -38,6 +38,9 @@ typedef struct {
     uint32_t wait_ms;
 } sc_led_t;
 
+/** @brief A colour as the PY32 takes it, and as shown has it. */
+uint16_t sc_led_565(int r, int g, int b);
+
 /** @brief Whether len registers from reg on belong to the LEDs alone: the
  *         halves for IO 8-13 of the pin registers (never IO 0-7's), the LED
  *         setting, the colours. */

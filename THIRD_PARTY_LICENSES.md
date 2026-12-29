@@ -27,6 +27,7 @@ Family mruby Core includes code from several open source projects. The following
 17. [zenoh-pico](#zenoh-pico)
 18. [ROS 2 message definitions](#ros-2-message-definitions)
 19. [AREA512](#area512)
+20. [esp32-camera](#esp32-camera)
 
 ---
 
@@ -978,3 +979,16 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
+
+================================================================================
+## esp32-camera
+Repository: https://github.com/espressif/esp32-camera
+License: Apache License 2.0 (the text above in the ESP-IDF entry)
+
+Note: main/drivers/stackchan/stackchan_gc0308.h (the StackChan's firmware only)
+has the register settings of the GC0308 image sensor from
+sensors/private_include/gc0308_settings.h and what sensors/gc0308.c writes for
+320x240, without the comments and under other names.
+--------------------------------------------------------------------------------
+
+Copyright 2015-2021 Espressif Systems (Shanghai) PTE LTD

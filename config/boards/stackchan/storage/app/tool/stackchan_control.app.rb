@@ -11,6 +11,7 @@
 #   - the seven faces of the API: neutral happy sad angry sleepy doubt love
 #   - no window frame, no mouse, no presets
 #   - it blinks and breathes; the mouth moves to a sound (POST /speak, /beep)
+#   - touched on the head it smiles for a moment
 #   - while a balloon is there it is higher up and breathes less
 #   - only a part whose shape or place changed is drawn again
 #
@@ -20,6 +21,9 @@
 # On the screen is the face, the face with a balloon (POST /say) or a picture
 # (POST /image). The latter two end by themselves; each replaces the other.
 # Ten minutes without a request: the neutral face, no balloon, the LEDs off.
+#
+# While GET /camera or GET /record goes on, a mark in the top left corner says
+# so, whatever else is there (nothing is taken without it, stackchan_take.c).
 #
 # The requests come through the module StackChan (picoruby-fmrb-stackchan). To
 # answer another path, add it to #answer (and to s_routes in main/drivers/
@@ -62,6 +66,9 @@ class StackChanControlApp < FmrbApp
     "love" => [72, 1550, 70, :heart]
   }
 
+  SMILE = [72, 1550, 40, nil]
+  SMILE_MS = 1500             # after the hand has gone
+
   # name => [yaw, pitch, milliseconds] one after the other; nil stays
   GESTURES = {
     "nod" => [[nil, 22, 250], [nil, 10, 250], [nil, 22, 250], [nil, 10, 250]],
@@ -78,6 +85,12 @@ class StackChanControlApp < FmrbApp
   MOUTH_SHUT = 5              # while a sound plays the mouth is from here
   MOUTH_WIDE = 85             # to here, in steps of
   MOUTH_STEP = 10
+
+  TAKING = {                  # the mark: [text, colour of its dot]
+    "camera" => ["CAMERA", 0xFF],
+    "record" => ["REC", 0xE0]
+  }
+  TAKING_BOX = [0, 0, 64, 20]
 
   SAY_MS = 5000
   SAY_MS_MAX = 30_000
@@ -103,6 +116,9 @@ class StackChanControlApp < FmrbApp
     @led = [0, 0, 0]
     @led_pattern = nil
     @led_at = 0
+    @smile_until = nil        # smiling until then
+    @taking = nil
+    @picture = nil            # [image, x, y] of POST /image while it is shown
     @asked_at = Machine.board_millis
     @busy = false             # something to put back after IDLE_MS
     JSON.parse("{}")          # set the parser up now, not in the first request
@@ -125,6 +141,8 @@ class StackChanControlApp < FmrbApp
     handle_request
     rest_face if @busy && t0 - @asked_at >= IDLE_MS
     show_led(t0)
+    feel(t0)
+    show_taking
     if @showing != "face"
       end_show if t0 - @shown_at >= @show_ms
       turn_page(t0) if @showing == "say"
@@ -329,6 +347,39 @@ class StackChanControlApp < FmrbApp
     StackChan.led(@led[0] * level / 100, @led[1] * level / 100, @led[2] * level / 100)
   end
 
+  # A hand on the head: a smile that leaves the face of the API as it is.
+  def feel(now)
+    zones = StackChan.touch
+    if zones && (zones[0] > 0 || zones[1] > 0 || zones[2] > 0)
+      wear(SMILE) unless @smile_until
+      @smile_until = now + SMILE_MS
+    elsif @smile_until && now >= @smile_until
+      set_face(@face)
+    end
+  end
+
+  def show_taking
+    what = StackChan.taking
+    return if what == @taking
+    @taking = what
+    if what
+      draw_taking
+    elsif @picture
+      draw_picture
+    else
+      erase(TAKING_BOX)
+    end
+    @dirty = true
+  end
+
+  def draw_taking
+    text, color = TAKING[@taking]
+    erase(TAKING_BOX)
+    @gfx.fill_circle(10, 10, 5, color)
+    @gfx.set_font(:default)
+    @gfx.draw_text(20, 6, text, COL_FACE)
+  end
+
   def show(name, ms = 0)
     @showing = name
     @shown_at = Machine.board_millis
@@ -339,6 +390,7 @@ class StackChanControlApp < FmrbApp
   # Back to the face alone.
   def end_show
     if @showing == "image"
+      drop_picture
       show("face")
       redraw
     elsif @showing == "say"
@@ -460,18 +512,36 @@ class StackChanControlApp < FmrbApp
     @lift = 0
     w = img[:width]
     h = img[:height]
+    drop_picture
+    @picture = [img[:id], (@w - w) / 2, (@h - h) / 2]
     @gfx.fill_rect(0, 0, @w, @h, COL_BG)
-    @gfx.draw_image(img[:id], x: (@w - w) / 2, y: (@h - h) / 2)
-    @gfx.delete_image(img[:id])
+    draw_picture
+    draw_taking if @taking
     show("image", ms)
     @dirty = true
     [200, "{\"ok\":true,\"width\":#{w},\"height\":#{h},\"duration_ms\":#{ms}}"]
   end
 
+  # Again where a mark was over it: what is around it is black.
+  def draw_picture
+    erase(TAKING_BOX)
+    @gfx.draw_image(@picture[0], x: @picture[1], y: @picture[2])
+  end
+
+  def drop_picture
+    @gfx.delete_image(@picture[0]) if @picture
+    @picture = nil
+  end
+
   def set_face(name)
     @face = name
-    @eye_w, @lid, @mouth, @mark = FACES[name]
+    @smile_until = nil
+    wear(FACES[name])
     StackChan.face = name
+  end
+
+  def wear(look)
+    @eye_w, @lid, @mouth, @mark = look
   end
 
   # --- drawing ---------------------------------------------------------------
@@ -503,6 +573,7 @@ class StackChanControlApp < FmrbApp
     @mark_box = nil
     @net_key = nil
     draw_net
+    draw_taking if @taking
     draw_face(Machine.board_millis)
     @gfx.present
     @dirty = false

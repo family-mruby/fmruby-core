@@ -12,6 +12,11 @@
 #define LED_REFRESH  0x40
 #define LED_PIN_BIT  0x20   // IO 13
 
+uint16_t sc_led_565(int r, int g, int b)
+{
+    return (uint16_t)((r & 0xF8) << 8 | (g & 0xFC) << 3 | (b & 0xFF) >> 3);
+}
+
 bool sc_led_reg_ok(uint8_t reg, size_t len)
 {
     if (reg >= REG_LED_RAM) return len >= 1 && reg + len <= REG_LED_RAM + SC_LED_COUNT * 2;
@@ -51,7 +56,7 @@ static bool colour(const sc_led_bus_t *bus, uint16_t rgb565)
 
 bool sc_led_show(sc_led_t *s, const sc_led_bus_t *bus, uint32_t now_ms, int r, int g, int b)
 {
-    const uint16_t want = (uint16_t)((r & 0xF8) << 8 | (g & 0xFC) << 3 | (b & 0xFF) >> 3);
+    const uint16_t want = sc_led_565(r, g, b);
     if (s->known && s->shown == want) return true;
     if (s->waiting && (int32_t)(now_ms - s->wait_ms) < 0) return true;
     bool ok;

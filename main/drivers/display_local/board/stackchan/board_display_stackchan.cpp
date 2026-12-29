@@ -13,6 +13,7 @@
 #include "fmrb_log.h"
 #include "fmrb_rtos.h"
 #include "fmrb_stackchan.h"
+#include "stackchan_camera.h"
 #include "stackchan_sound.h"
 
 static const char *TAG = "display_local";
@@ -146,6 +147,17 @@ extern "C" fmrb_err_t stackchan_amp_off(void) {
         display_local_i2c_unlock();
     }
     return ok ? FMRB_OK : FMRB_ERR_FAILED;
+}
+
+// The camera's reset, the AW9523B's P1_0.
+extern "C" bool stackchan_camera_reset(bool held) {
+    constexpr uint8_t reg = 0x03, bit = 1 << 0;
+    if (!display_local_i2c_lock()) return false;
+    const bool ok = !(held ? lgfx::i2c::bitOff(STACKCHAN_I2C_PORT, STACKCHAN_AW9523, reg, bit, STACKCHAN_I2C_FREQ)
+                           : lgfx::i2c::bitOn(STACKCHAN_I2C_PORT, STACKCHAN_AW9523, reg, bit, STACKCHAN_I2C_FREQ))
+                         .has_error();
+    display_local_i2c_unlock();
+    return ok;
 }
 
 // No headphone jack.

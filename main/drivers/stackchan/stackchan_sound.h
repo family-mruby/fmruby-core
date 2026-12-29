@@ -45,6 +45,11 @@ bool stackchan_sound_beep(int hz, int ms);
 void stackchan_sound_set_volume(int percent);
 int  stackchan_sound_volume(void);
 
+/** @brief Keep the speaker's line for a recording: no sound is taken until the
+ *         hold ends. False when one plays. */
+bool stackchan_sound_hold(bool on);
+bool stackchan_sound_held(void);
+
 /** @brief From the moment a sound was taken until it has been heard. */
 bool stackchan_sound_playing(void);
 
