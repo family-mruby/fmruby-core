@@ -68,6 +68,7 @@
 #include "esp_heap_caps.h"
 #include "mbedtls/sha256.h"
 #ifdef FMRB_C6_UPDATE
+#include "c6_link.h"
 #include "c6_update.h"
 #endif
 #if defined(FMRB_HW_STACKCHAN)
@@ -1102,8 +1103,8 @@ static esp_err_t checkpoint_get_handler(httpd_req_t *req)
 #endif /* FMRB_HAVE_CHECKPOINT */
 
 #ifdef FMRB_C6_UPDATE
-// POST /c6/update?path=&size=&sha256= : rewrite the C6's firmware with a file
-// already on the board. Answers at once; the serial log tells the rest.
+// POST /c6/update?path=&size=&sha256=[&force=1] : rewrite the C6's firmware
+// with a file already on the board. Answers at once; GET /c6/update follows it.
 static esp_err_t c6_update_handler(httpd_req_t *req)
 {
     char path[RD_CTL_PATH_MAX], size[16], sha[65];
@@ -1113,11 +1114,31 @@ static esp_err_t c6_update_handler(httpd_req_t *req)
         return ctl_json(req, "400 Bad Request",
                         "{\"ok\":false,\"err\":\"path, size and sha256 are needed\"}");
     }
-    fmrb_err_t err = c6_update_request(path, (uint32_t)strtoul(size, NULL, 10), sha);
+    char force[4] = "";
+    ctl_query_value(req, "force", force, sizeof(force));
+    fmrb_err_t err = c6_update_request(path, (uint32_t)strtoul(size, NULL, 10), sha,
+                                       strcmp(force, "1") == 0);
     if (err != FMRB_OK) {
         return ctl_json(req, "409 Conflict", "{\"ok\":false,\"err\":\"refused (see the log)\"}");
     }
     return ctl_json(req, "200 OK", "{\"ok\":true}");
+}
+
+static esp_err_t c6_update_status_handler(httpd_req_t *req)
+{
+    static const char *const names[] = {
+        "idle", "checking", "sending", "restarting", "refused", "failed" };
+    c6_update_status_t st;
+    c6_update_status(&st);
+    char c6[16], body[256];
+    c6_link_version(c6, sizeof(c6));
+    // to is the file's own text: only a version's characters go on
+    st.to[strspn(st.to, "0123456789abcdefghijklmnopqrstuvwxyz.-_")] = '\0';
+    snprintf(body, sizeof(body),
+             "{\"ok\":true,\"state\":\"%s\",\"sent\":%u,\"total\":%u,"
+             "\"c6\":\"%s\",\"to\":\"%s\",\"why\":\"%s\"}",
+             names[st.state], (unsigned)st.sent, (unsigned)st.total, c6, st.to, st.why);
+    return ctl_json(req, "200 OK", body);
 }
 #endif
 
@@ -1230,7 +1251,10 @@ fmrb_err_t devctl_http_register(httpd_handle_t server)
 #ifdef FMRB_C6_UPDATE
     static const httpd_uri_t uri_c6_update = {
         .uri = "/c6/update", .method = HTTP_POST, .handler = c6_update_handler };
+    static const httpd_uri_t uri_c6_update_get = {
+        .uri = "/c6/update", .method = HTTP_GET, .handler = c6_update_status_handler };
     devctl_register_uri(server, &uri_c6_update);
+    devctl_register_uri(server, &uri_c6_update_get);
 #endif
     if (devctl_fs_unrestricted()) {
         FMRB_LOGW(TAG, "development remote control is enabled (/app/launch, /app/kill, /app/list, /app/rescan, /fs/*, /audio/*, /sys/reboot, /sys/gc, /sys/info); "

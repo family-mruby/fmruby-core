@@ -563,9 +563,13 @@ fmrb_err_t rd_http_start(const rd_http_config_t *cfg)
     // dev file endpoints bring the count to 16; /fs/md5, /sys/reboot and the
     // checkpoint gem's three to 24, /fs/df to 25, /sys/gc to 26, /pair and
     // /auth to 28, /app/rescan to 29; /sys/info stays at 29, the two audio
-    // readings becoming one wildcard route, devctl_http.c; /c6/update, only in
-    // a build with FMRB_C6_UPDATE=1, takes the last one).
+    // readings becoming one wildcard route, devctl_http.c; /c6/update's two
+    // are only in a build with FMRB_C6_UPDATE=1).
+#ifdef FMRB_C6_UPDATE
+    hcfg.max_uri_handlers = 31;
+#else
     hcfg.max_uri_handlers = 30;
+#endif
     hcfg.uri_match_fn = httpd_uri_match_wildcard;
 
     esp_err_t err = httpd_start(&s_server, &hcfg);

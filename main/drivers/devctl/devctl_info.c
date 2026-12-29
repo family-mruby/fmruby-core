@@ -27,6 +27,11 @@
 #include "fmrb_rtos.h"
 #include "fmrb_kernel.h"
 #include "wifi_task.h"
+#ifdef FMRB_C6_UPDATE
+#include "c6_update.h"
+#else
+#define c6_update_is_busy() false
+#endif
 #if defined(FMRB_HAS_LOCAL_DISPLAY)
 #include "display_local_task.h"
 #include "fmrb_present_pace.h"
@@ -209,8 +214,9 @@ size_t devctl_info_sys_json(char *buf, size_t cap, bool with_fs)
 
     // The signal only; the record also names the network, which stays here.
     // Left out while BLE is being switched: this is an RPC to the C6, and one
-    // beside the switch's takes the other's answer (ble_task.c c6_bt_off).
-    if (wifi_is_connected() && !ble_service_is_switching()) {
+    // beside the switch's takes the other's answer (ble_task.c c6_bt_off). The
+    // same while the C6's firmware is being rewritten.
+    if (wifi_is_connected() && !ble_service_is_switching() && !c6_update_is_busy()) {
         wifi_ap_record_t ap;
         if (esp_wifi_sta_get_ap_info(&ap) == ESP_OK) {
             out_add(&o, ",\"wifi\":{\"rssi\":%d}", (int)ap.rssi);

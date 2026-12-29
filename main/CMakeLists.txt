@@ -836,10 +836,10 @@ else()
 endif()
 
 # FMRB_C6_UPDATE=1 in the environment: the update of the C6's firmware, started
-# by hand over HTTP (drivers/wifi/c6_update.c, doc/wifi_latency). P4 only, off
+# by hand over HTTP (drivers/wifi/c6_update.c, doc/c6_update). P4 only, off
 # by default. Read when CMake configures.
 if(IDF_TARGET STREQUAL "esp32p4" AND "$ENV{FMRB_C6_UPDATE}" STREQUAL "1")
-    target_sources(${COMPONENT_LIB} PRIVATE "drivers/wifi/c6_update.c")
+    target_sources(${COMPONENT_LIB} PRIVATE "drivers/wifi/c6_update.c" "drivers/wifi/c6_image.c")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_C6_UPDATE)
     message(STATUS "FMRB_C6_UPDATE=1: POST /c6/update rewrites the C6's firmware")
 endif()

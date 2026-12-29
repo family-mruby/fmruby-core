@@ -4,7 +4,7 @@
 // firmware sees it: whether it came up, which version the C6 runs, and
 // whether it may be used (doc/wifi_latency, c6_judge.h). P4 boards only.
 //
-// The version is asked for once, by c6_link_check() on the task that brings
+// The version is asked for once, by c6_link_up() on the task that brings
 // the link up. Everything else reads memory and never waits.
 
 #include <stdbool.h>
