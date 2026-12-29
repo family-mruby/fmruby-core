@@ -4,7 +4,8 @@
 // The power is off from boot (lgfx_stackchan.hpp) and UART1 is closed, its two
 // pins untouched, until the first look or gesture (or a person's arm). That
 // one waits here while the task turns the servos on and finds out where they
-// are; the app does not. After off only arm turns them on again. The servos do the way to a goal by themselves
+// are; the app does not. After off only arm turns them on again.
+// The servos do the way to a goal by themselves
 // (a position and a time), so a goal is written once a move, not once a step.
 // Five seconds after the last move they go limp; the next move first tells
 // them to stay where they are, then goes on from there.

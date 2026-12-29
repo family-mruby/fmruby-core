@@ -49,15 +49,25 @@ RPC の表の排他、OTA の大きさの計算 (区画から送る場合)、SDI
 | C1 | P4 側の 2.x を 2.12.13 に上げる。P4-Nano で、C6 が 2.12.1 のまま WiFi と Bluetooth が動くか (CoreP4X と同じ組) |
 | C2 | P4-Nano の C6 を、storage に置いた 2.12.13 で更新する。更新後のバージョン・WiFi・Bluetooth・応答の速さを見る |
 | C3 | 更新の画面と、自動で消す仕組み |
-| C4 | Tab5 を 2.12.13 にする。C6 のリセットの極性を先に確かめる (Active High の見立てと、2.12.13 の Kconfig の注釈「Tab5 は Active Low」が食い違う)。**Tab5 の C6 への書き込みは、直前にユーザの許可を取る** |
+| C4 | Tab5 を 2.12.13 にする。C6 のリセットは Active High を明示する (下の「リセットの向き」)。**Tab5 の C6 への書き込みは、直前にユーザの許可を取る** |
 | C5 | リリースの CI と Web Installer の 2 種類、案内と復旧の手順 |
 
 C1・C2 の結果 (2026-12-29、[報告](report/c1_c2.md)):
 
 - Tab5 は、1.x どうしの今の組で WiFi と Bluetooth が今までどおり始まる。C6 は 1.4.1 と答える。
-- P4 側 2.12.13 は、C6 が 2.12.1 でも 2.12.13 でも P4-Nano で動く。**静的な内蔵 RAM が 72 バイト増えるので、上げるかは決定待ち。**
+- P4 側 2.12.13 は、C6 が 2.12.1 でも 2.12.13 でも P4-Nano で動く。静的な内蔵 RAM が 72 バイト増える (2026-12-29 ユーザが了承、取り込み済み)。
 - P4-Nano の C6 は、storage のファイルから 2.12.13 に更新できた (約 15 秒)。更新中の入力は未確認。
 - C3 で足す物: WiFi がつながっていなくても更新できる入口 (古い C6 の Tab5 では WiFi を始めないため)。
+
+リセットの向き (2026-12-29、ソースと公開の資料で確認。実機での 2.x の確認は C4):
+
+- **Tab5 も Active High にする。** 1.4.0 はヘッダの書き方の誤り (`#if` でなく `#ifdef`) で、設定がどちらでも Active High で動く。
+  Tab5 の設定には Active Low と書いてあるが、実際は Active High で動いてきた。
+- 2.12.13 では設定が効く。Tab5 のボードを選んだときの既定は Active Low なので、そのまま上げると C6 が起動しない見込み。
+- ほかの根拠: [ESPHome の Tab5 の設定](https://devices.esphome.io/devices/m5stack-tab5/) は `active_high: true`、
+  [esp_hosted 3.0.9](https://components.espressif.com/components/espressif/esp_hosted/versions/3.0.9/changelog) は向きの設定を無くし、High で止める形に固定した。
+- [esphome #22896](https://github.com/esphome/esphome/issues/22896) の Tab5 の成功例 (1.4.1 → 2.12.13) は、本文 (別の機種) ではなく返信にある。
+  更新の後の再起動の途中で、P4 が 1 回ウォッチドッグでリセットしたとある。
 
 ## 受け入れ条件
 
