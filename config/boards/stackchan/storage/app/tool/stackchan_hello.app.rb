@@ -1,6 +1,6 @@
-# First screen of the M5Stack StackChan (config/boards/stackchan/, its
-# startup_app until the face app comes, doc/stackchan/plan.md): shows at a
-# glance that the panel is upright, that its colours are right and that every
+# A check of the M5Stack StackChan's screen (config/boards/stackchan/; its
+# startup_app is stackchan_control, doc/stackchan/plan.md): shows at a glance
+# that the panel is upright, that its colours are right and that every
 # edge is on the glass, and how to reach the board.
 #
 #   - a one-pixel white frame on the very edge of the screen

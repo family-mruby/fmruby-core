@@ -70,6 +70,9 @@
 #ifdef FMRB_C6_UPDATE
 #include "c6_update.h"
 #endif
+#if defined(FMRB_HW_STACKCHAN)
+#include "stackchan_watch.h"
+#endif
 #include "nvs.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -415,6 +418,9 @@ static esp_err_t launch_handler(httpd_req_t *req)
     char body[64];
     snprintf(body, sizeof(body), "{\"ok\":true,\"pid\":%d}", (int)pid);
     FMRB_LOGI(TAG, "dev ctl: launched %s as pid %d", path, (int)pid);
+#if defined(FMRB_HW_STACKCHAN)
+    stackchan_watch_hands_on();
+#endif
     return ctl_json(req, "200 OK", body);
 }
 
@@ -436,6 +442,9 @@ static esp_err_t kill_handler(httpd_req_t *req)
                         "{\"ok\":false,\"err\":\"user app pids only\"}");
     }
 
+#if defined(FMRB_HW_STACKCHAN)
+    stackchan_watch_hands_on();
+#endif
     bool ok = fmrb_app_kill(pid);
     FMRB_LOGI(TAG, "dev ctl: kill pid %d -> %s", pid, ok ? "ok" : "failed");
     return ctl_json(req, ok ? "200 OK" : "404 Not Found",

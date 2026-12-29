@@ -188,6 +188,13 @@ else()
             ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-camera/ports/esp32/camera.c)
     endif()
 
+    # The app's side of the StackChan's HTTP API (lib/upstream/
+    # family_mruby_esp32.rb has the gem then)
+    if(FMRB_HW_TARGET STREQUAL "STACKCHAN")
+        list(APPEND PICORUBY_SRCS
+            ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-fmrb-stackchan/ports/esp32/stackchan.c)
+    endif()
+
     # mrb_ro_data_p for libmruby (MRB_USE_CUSTOM_RO_DATA_P, S3 and P4:
     # lib/upstream/family_mruby_esp32.rb, family_mruby_esp32p4.rb). It reads
     # the linker's _rodata_start/_rodata_end, so it is compiled here, not by

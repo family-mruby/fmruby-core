@@ -186,6 +186,9 @@ task :setup do
   # camera (Camera, the Tab5's camera, doc/camera): only that board's build
   # takes it
   setup_mirror "#{mrbgem_path}/picoruby-fmrb-camera", "lib/gems/picoruby-fmrb-camera"
+  # stackchan (StackChan, the app's side of the robot's HTTP API,
+  # doc/stackchan): only that board's build takes it
+  setup_mirror "#{mrbgem_path}/picoruby-fmrb-stackchan", "lib/gems/picoruby-fmrb-stackchan"
   # core-ext (the core methods the editor's type list has and the app VM did
   # not: doc/ai_app_dev D2c)
   setup_mirror "#{mrbgem_path}/picoruby-fmrb-core-ext", "lib/gems/picoruby-fmrb-core-ext"

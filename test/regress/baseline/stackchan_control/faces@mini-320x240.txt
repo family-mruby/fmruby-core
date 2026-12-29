@@ -1,0 +1,251 @@
+# scene stackchan_control/faces
+# profile mini-320x240
+# window 320x240 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 320 240 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_circle 90 103 10 #FF
+fill_circle 230 103 10 #FF
+fill_round_rect 117 140 87 10 1 #FF
+present
+== run 200 ms
+fill_rect 79 92 23 23 #00
+fill_rect 219 92 23 23 #00
+fill_circle 90 102 10 #FF
+fill_circle 230 102 10 #FF
+fill_rect 116 139 89 12 #00
+fill_round_rect 117 139 87 10 1 #FF
+present
+fill_rect 79 91 23 23 #00
+fill_rect 219 91 23 23 #00
+fill_circle 90 101 10 #FF
+fill_circle 230 101 10 #FF
+fill_rect 116 138 89 12 #00
+fill_round_rect 117 138 87 10 1 #FF
+present
+== run 150 ms
+fill_rect 79 90 23 23 #00
+fill_rect 219 90 23 23 #00
+fill_circle 90 100 10 #FF
+fill_triangle 100 99 82 108 86 115 #00
+fill_triangle 100 99 86 115 104 106 #00
+fill_circle 230 100 10 #FF
+fill_triangle 237 108 219 99 215 106 #00
+fill_triangle 237 108 215 106 233 115 #00
+fill_rect 116 137 89 12 #00
+fill_round_rect 126 124 69 36 11 #FF
+present
+fill_rect 79 89 23 23 #00
+fill_rect 219 89 23 23 #00
+fill_circle 90 99 10 #FF
+fill_triangle 100 98 82 107 86 114 #00
+fill_triangle 100 98 86 114 104 105 #00
+fill_circle 230 99 10 #FF
+fill_triangle 237 107 219 98 215 105 #00
+fill_triangle 237 107 215 105 233 114 #00
+fill_rect 125 123 71 38 #00
+fill_round_rect 126 123 69 36 11 #FF
+present
+== happy: [1, 200, "{\"ok\":true,\"face\":\"happy\"}"], /status says happy
+== run 150 ms
+fill_rect 79 88 23 23 #00
+fill_rect 219 88 23 23 #00
+fill_circle 90 98 10 #FF
+fill_triangle 79 101 95 88 90 82 #00
+fill_triangle 79 101 90 82 74 95 #00
+fill_circle 230 98 10 #FF
+fill_triangle 224 88 240 101 245 95 #00
+fill_triangle 224 88 245 95 229 82 #00
+fill_rect 125 122 71 38 #00
+fill_round_rect 117 135 87 10 1 #FF
+present
+fill_rect 79 87 23 23 #00
+fill_rect 219 87 23 23 #00
+fill_circle 90 97 10 #FF
+fill_triangle 79 100 95 87 90 81 #00
+fill_triangle 79 100 90 81 74 94 #00
+fill_circle 230 97 10 #FF
+fill_triangle 224 87 240 100 245 94 #00
+fill_triangle 224 87 245 94 229 81 #00
+fill_rect 116 134 89 12 #00
+fill_round_rect 117 134 87 10 1 #FF
+present
+fill_rect 79 86 23 23 #00
+fill_rect 219 86 23 23 #00
+fill_circle 90 96 10 #FF
+fill_triangle 79 99 95 86 90 80 #00
+fill_triangle 79 99 90 80 74 93 #00
+fill_circle 230 96 10 #FF
+fill_triangle 224 86 240 99 245 93 #00
+fill_triangle 224 86 245 93 229 80 #00
+fill_rect 116 133 89 12 #00
+fill_round_rect 117 133 87 10 1 #FF
+present
+== sad: [2, 200, "{\"ok\":true,\"face\":\"sad\"}"], /status says sad
+== run 150 ms
+fill_rect 79 85 23 23 #00
+fill_rect 219 85 23 23 #00
+fill_circle 90 96 10 #FF
+fill_triangle 85 85 100 100 105 94 #00
+fill_triangle 85 85 105 94 91 80 #00
+fill_circle 230 96 10 #FF
+fill_triangle 219 100 234 85 228 80 #00
+fill_triangle 219 100 228 80 214 94 #00
+fill_rect 116 132 89 12 #00
+fill_round_rect 119 130 82 17 4 #FF
+draw_line 235 35 240 29 #F5
+draw_line 236 36 241 30 #F5
+draw_line 237 40 245 42 #F5
+draw_line 237 41 245 43 #F5
+draw_line 233 45 236 53 #F5
+draw_line 232 45 235 53 #F5
+draw_line 228 44 223 50 #F5
+draw_line 227 43 222 49 #F5
+draw_line 226 39 218 37 #F5
+draw_line 226 38 218 36 #F5
+draw_line 230 34 227 26 #F5
+draw_line 231 34 228 26 #F5
+present
+fill_rect 79 85 23 23 #00
+fill_rect 219 85 23 23 #00
+fill_circle 90 95 10 #FF
+fill_triangle 85 84 100 99 105 93 #00
+fill_triangle 85 84 105 93 91 79 #00
+fill_circle 230 95 10 #FF
+fill_triangle 219 99 234 84 228 79 #00
+fill_triangle 219 99 228 79 214 93 #00
+fill_rect 118 129 84 19 #00
+fill_round_rect 119 129 82 17 4 #FF
+fill_rect 215 23 35 35 #00
+draw_line 236 35 243 31 #F5
+draw_line 236 36 243 32 #F5
+draw_line 237 41 244 45 #F5
+draw_line 237 42 244 46 #F5
+draw_line 232 44 232 52 #F5
+draw_line 231 44 231 52 #F5
+draw_line 227 42 220 46 #F5
+draw_line 227 41 220 45 #F5
+draw_line 226 36 219 32 #F5
+draw_line 226 35 219 31 #F5
+draw_line 231 33 231 25 #F5
+draw_line 232 33 232 25 #F5
+present
+fill_rect 215 22 35 35 #00
+draw_line 237 37 245 35 #F5
+draw_line 237 38 245 36 #F5
+draw_line 236 42 242 48 #F5
+draw_line 235 43 241 49 #F5
+draw_line 230 44 228 52 #F5
+draw_line 229 44 227 52 #F5
+draw_line 226 40 218 42 #F5
+draw_line 226 39 218 41 #F5
+draw_line 227 35 221 29 #F5
+draw_line 228 34 222 28 #F5
+draw_line 233 33 235 25 #F5
+draw_line 234 33 236 25 #F5
+present
+== angry: [3, 200, "{\"ok\":true,\"face\":\"angry\"}"], /status says angry
+== run 150 ms
+fill_rect 79 84 23 23 #00
+fill_rect 219 84 23 23 #00
+fill_circle 90 94 10 #FF
+fill_triangle 78 98 102 95 100 80 #00
+fill_triangle 78 98 100 80 76 83 #00
+fill_circle 230 94 10 #FF
+fill_triangle 217 95 241 98 243 83 #00
+fill_triangle 217 95 243 83 219 80 #00
+fill_rect 118 128 84 19 #00
+fill_round_rect 116 132 88 8 0 #FF
+fill_rect 215 22 35 35 #00
+present
+fill_rect 79 83 23 23 #00
+fill_rect 219 83 23 23 #00
+fill_circle 90 93 10 #FF
+fill_triangle 78 97 102 94 100 79 #00
+fill_triangle 78 97 100 79 76 82 #00
+fill_circle 230 93 10 #FF
+fill_triangle 217 94 241 97 243 82 #00
+fill_triangle 217 94 243 82 219 79 #00
+fill_rect 115 131 90 10 #00
+fill_round_rect 116 131 88 8 0 #FF
+present
+== sleepy: [4, 200, "{\"ok\":true,\"face\":\"sleepy\"}"], /status says sleepy
+== run 150 ms
+fill_rect 79 82 23 23 #00
+fill_rect 219 82 23 23 #00
+fill_circle 90 92 10 #FF
+fill_triangle 80 87 99 87 99 80 #00
+fill_triangle 80 87 99 80 80 80 #00
+fill_circle 230 92 10 #FF
+fill_triangle 220 87 239 87 239 80 #00
+fill_triangle 220 87 239 80 220 80 #00
+fill_rect 115 130 90 10 #00
+fill_round_rect 118 128 85 12 2 #FF
+present
+fill_rect 79 81 23 23 #00
+fill_rect 219 81 23 23 #00
+fill_circle 90 91 10 #FF
+fill_triangle 80 86 99 86 99 79 #00
+fill_triangle 80 86 99 79 80 79 #00
+fill_circle 230 91 10 #FF
+fill_triangle 220 86 239 86 239 79 #00
+fill_triangle 220 86 239 79 220 79 #00
+fill_rect 117 127 87 14 #00
+fill_round_rect 118 127 85 12 2 #FF
+present
+== doubt: [5, 200, "{\"ok\":true,\"face\":\"doubt\"}"], /status says doubt
+== run 150 ms
+fill_rect 79 80 23 23 #00
+fill_rect 219 80 23 23 #00
+fill_circle 90 91 10 #FF
+fill_triangle 100 90 82 99 86 106 #00
+fill_triangle 100 90 86 106 104 97 #00
+fill_circle 230 91 10 #FF
+fill_triangle 237 99 219 90 215 97 #00
+fill_triangle 237 99 215 97 233 106 #00
+fill_rect 117 126 87 14 #00
+fill_round_rect 126 115 69 36 11 #FF
+fill_circle 262 34 8 #E0
+fill_circle 273 39 8 #E0
+fill_triangle 256 32 279 41 261 53 #E0
+present
+fill_rect 244 23 49 33 #00
+fill_circle 262 35 8 #E0
+fill_circle 273 38 8 #E0
+fill_triangle 256 33 279 40 263 54 #E0
+present
+fill_rect 79 80 23 23 #00
+fill_rect 219 80 23 23 #00
+fill_circle 90 90 10 #FF
+fill_triangle 100 89 82 98 86 105 #00
+fill_triangle 100 89 86 105 104 96 #00
+fill_circle 230 90 10 #FF
+fill_triangle 237 98 219 89 215 96 #00
+fill_triangle 237 98 215 96 233 105 #00
+fill_rect 125 114 71 38 #00
+fill_round_rect 126 114 69 36 11 #FF
+fill_rect 244 23 49 33 #00
+fill_circle 262 34 8 #E0
+fill_circle 273 37 8 #E0
+fill_triangle 256 32 279 39 263 53 #E0
+present
+== love: [6, 200, "{\"ok\":true,\"face\":\"love\"}"], /status says love
+== run 150 ms
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 90 10 #FF
+fill_circle 230 90 10 #FF
+fill_rect 125 113 71 38 #00
+fill_round_rect 117 127 87 10 1 #FF
+fill_rect 244 22 49 33 #00
+present
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 89 10 #FF
+fill_circle 230 89 10 #FF
+fill_rect 116 126 89 12 #00
+fill_round_rect 117 126 87 10 1 #FF
+present
+== neutral: [7, 200, "{\"ok\":true,\"face\":\"neutral\"}"], /status says neutral

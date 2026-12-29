@@ -28,6 +28,10 @@
 #if defined(FMRB_HAS_LOCAL_DISPLAY)
 #include "display_local_task.h"
 #endif
+#if defined(FMRB_HW_STACKCHAN)
+#include "fmrb_stackchan.h"
+#include "stackchan_watch.h"
+#endif
 
 static const char *TAG = "devctl";
 
@@ -42,7 +46,15 @@ static esp_err_t status_handler(httpd_req_t *req)
     wifi_get_ip_str(ip, sizeof(ip));
     char ident[128];
     devctl_status_ident(ident, sizeof(ident));
+#if defined(FMRB_HW_STACKCHAN)
+    // The robot's own state comes first (doc/stackchan/plan.md 5.2).
+    char own[240];
+    stackchan_api_status(own, sizeof(own));
+    char body[480];
+#else
+    const char *own = "";
     char body[240];
+#endif
     // "fb": this board answers /fb (below), the one way to see its screen.
 #if defined(FMRB_HAS_LOCAL_DISPLAY)
     const char *fb = ",\"fb\":true";
@@ -50,8 +62,8 @@ static esp_err_t status_handler(httpd_req_t *req)
     const char *fb = "";
 #endif
     int n = snprintf(body, sizeof(body),
-                     "{\"ip\":\"%s\",\"mode\":\"none\",\"streaming\":false%s%s}",
-                     ip, fb, ident);
+                     "{%s\"ip\":\"%s\",\"mode\":\"none\",\"streaming\":false%s%s}",
+                     own, ip, fb, ident);
     httpd_resp_set_type(req, "application/json");
     return httpd_resp_send(req, body, n);
 }
@@ -130,6 +142,9 @@ fmrb_err_t devctl_start(void)
 #else
     cfg.max_uri_handlers = 21;
 #endif
+#if defined(FMRB_HW_STACKCHAN)
+    cfg.max_uri_handlers += stackchan_api_route_count();
+#endif
 
     esp_err_t err = httpd_start(&s_server, &cfg);
     if (err != ESP_OK) {
@@ -161,6 +176,10 @@ fmrb_err_t devctl_start(void)
     }
 #endif
 
+#if defined(FMRB_HW_STACKCHAN)
+    stackchan_api_start(s_server);
+#endif
+
     // devctl_http_register() announces the routes; it is the one that knows
     // they were actually registered.
     return FMRB_OK;
@@ -169,6 +188,9 @@ fmrb_err_t devctl_start(void)
 void devctl_stop(void)
 {
     if (!s_server) return;
+#if defined(FMRB_HW_STACKCHAN)
+    stackchan_watch_server(NULL);
+#endif
     httpd_stop(s_server);
     s_server = NULL;
 }

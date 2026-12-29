@@ -126,6 +126,9 @@ enum {
 #ifdef FMRB_HAS_CAMERA
     G_CAMERA,
 #endif
+#ifdef FMRB_HAS_STACKCHAN
+    G_STACKCHAN,
+#endif
     G_COUNT
 };
 
@@ -143,6 +146,9 @@ static const char *const lazy_gem_names[G_COUNT] = {
     "picoruby-cruby-compat",
 #ifdef FMRB_HAS_CAMERA
     "picoruby-fmrb-camera",
+#endif
+#ifdef FMRB_HAS_STACKCHAN
+    "picoruby-fmrb-stackchan",
 #endif
 };
 
@@ -221,6 +227,11 @@ static lazy_mask_t lazy_gems_of(mrb_state *mrb, mrb_sym name)
     // A board with a camera alone (doc/camera)
     case MRB_SYM(Camera):
         return GEM(G_CAMERA);
+#endif
+#ifdef FMRB_HAS_STACKCHAN
+    // The robot alone (doc/stackchan)
+    case MRB_SYM(StackChan):
+        return GEM(G_STACKCHAN);
 #endif
     // the Web apps (doc/rack_server): the server's name (the gem brings
     // picoruby-socket), and rack's for the small Rack, but not in a VM that

@@ -488,6 +488,11 @@ if(NOT IDF_TARGET STREQUAL "linux")
             # for WiFi; this only adds its headers).
             list(APPEND COMPONENT_REQUIRES esp_http_server mbedtls)
         endif()
+        if(FMRB_HW_TARGET STREQUAL "STACKCHAN")
+            # The robot's HTTP API on that server (doc/stackchan/plan.md 4.3)
+            list(APPEND COMPONENT_SRCS "drivers/stackchan/stackchan_api.c" "drivers/stackchan/stackchan_rules.c"
+                                       "drivers/stackchan/stackchan_watch.c")
+        endif()
     endif()
     if(FMRB_HW_TARGET STREQUAL "ATOM_DISPLAY" OR FMRB_HW_TARGET IN_LIST FMRB_HW_MINI_TARGETS)
         # No USB host (FMRB_HAS_USB_HOST): ATOM_DISPLAY's USB is the Atom's
@@ -564,12 +569,18 @@ if(IDF_TARGET MATCHES "^esp32(p4|s3)$" AND "$ENV{FMRB_PICO_AOT}" MATCHES "^[12]$
 endif()
 
 # Composite and scale only what changed (doc/reference/partial_present.md), on
-# the P4 boards whose panel the code can write a part of; the CoreP4X (turned
-# 180 degrees) and the software compositors draw whole frames.
+# the P4 boards whose panel the code can write a part of, and on the StackChan;
+# the CoreP4X (turned 180 degrees) and the other software compositors draw
+# whole frames.
 # FMRB_PARTIAL_PRESENT=2 in the environment builds in the check too
 # (drivers/display_local/display_partial_check.h). Read when CMake configures.
 set(FMRB_PARTIAL_PRESENT 0)
-if(IDF_TARGET STREQUAL "esp32p4" AND FMRB_HW_TARGET MATCHES "^(NARYAv4|TAB5)$")
+if(IDF_TARGET STREQUAL "esp32s3" AND FMRB_HW_TARGET STREQUAL "STACKCHAN")
+    # Its SPI panel takes a rectangle at a time (display_backend_cpu.cpp). No
+    # check here: the check reads the panel's frame buffer, which is in the
+    # panel's own controller.
+    set(FMRB_PARTIAL_PRESENT 1)
+elseif(IDF_TARGET STREQUAL "esp32p4" AND FMRB_HW_TARGET MATCHES "^(NARYAv4|TAB5)$")
     set(FMRB_PARTIAL_PRESENT 1)
     list(APPEND COMPONENT_SRCS "drivers/display_local/display_partial_ppa.cpp")
     if("$ENV{FMRB_PARTIAL_PRESENT}" STREQUAL "2")
@@ -612,7 +623,7 @@ endif()
 
 idf_component_register(
     SRCS ${COMPONENT_SRCS}
-    INCLUDE_DIRS "boot" "kernel" "kernel/include" "kernel/host" "../lib/gems/picoruby-fmrb-fft/native" "../lib/gems/picoruby-fmrb-spinel-hello/native" "../lib/gems/picoruby-fmrb-raycast/native" "drivers/led_status" "drivers/usb" "drivers/ble" "drivers/m5gfx" "drivers/i2c_keyboard" "drivers/display_local" ${BOARD_DISPLAY_INCLUDE_DIRS} "drivers/touch" "drivers/tab5_keyboard" "drivers/audio_p4" "drivers/wifi" "drivers/remote_desktop" "drivers/devctl" "drivers/serial_fs" "drivers/debug" "conn_check"
+    INCLUDE_DIRS "boot" "kernel" "kernel/include" "kernel/host" "../lib/gems/picoruby-fmrb-fft/native" "../lib/gems/picoruby-fmrb-spinel-hello/native" "../lib/gems/picoruby-fmrb-raycast/native" "drivers/led_status" "drivers/usb" "drivers/ble" "drivers/m5gfx" "drivers/i2c_keyboard" "drivers/display_local" ${BOARD_DISPLAY_INCLUDE_DIRS} "drivers/touch" "drivers/tab5_keyboard" "drivers/audio_p4" "drivers/wifi" "drivers/remote_desktop" "drivers/devctl" "drivers/stackchan" "drivers/serial_fs" "drivers/debug" "conn_check"
     REQUIRES ${COMPONENT_REQUIRES}
     EMBED_FILES ${RD_EMBED_FILES}
     LDFRAGMENTS ${FMRB_LDFRAGMENTS}
@@ -712,9 +723,11 @@ endif()
 
 if(FMRB_PARTIAL_PRESENT)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_PARTIAL_PRESENT=${FMRB_PARTIAL_PRESENT})
-    # esp_async_fbcpy.h, private to esp_lcd.
-    idf_component_get_property(ESP_LCD_DIR esp_lcd COMPONENT_DIR)
-    target_include_directories(${COMPONENT_LIB} PRIVATE ${ESP_LCD_DIR}/priv_include)
+    if(IDF_TARGET STREQUAL "esp32p4")
+        # esp_async_fbcpy.h, private to esp_lcd.
+        idf_component_get_property(ESP_LCD_DIR esp_lcd COMPONENT_DIR)
+        target_include_directories(${COMPONENT_LIB} PRIVATE ${ESP_LCD_DIR}/priv_include)
+    endif()
 endif()
 
 if(FMRB_PICO_AOT)

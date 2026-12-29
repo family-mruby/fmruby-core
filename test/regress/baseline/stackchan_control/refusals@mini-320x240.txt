@@ -1,0 +1,54 @@
+# scene stackchan_control/refusals
+# profile mini-320x240
+# window 320x240 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 320 240 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_circle 90 103 10 #FF
+fill_circle 230 103 10 #FF
+fill_round_rect 117 140 87 10 1 #FF
+present
+== run 50 ms
+== "{\"face\":\"laugh\"}": [1, 400, "{\"ok\":false,\"error\":\"unknown face\"}"]
+== run 50 ms
+fill_rect 79 92 23 23 #00
+fill_rect 219 92 23 23 #00
+fill_circle 90 102 10 #FF
+fill_circle 230 102 10 #FF
+fill_rect 116 139 89 12 #00
+fill_round_rect 117 139 87 10 1 #FF
+present
+== "{\"face\":3}": [2, 400, "{\"ok\":false,\"error\":\"face is missing\"}"]
+== run 50 ms
+fill_rect 79 91 23 23 #00
+fill_rect 219 91 23 23 #00
+fill_circle 90 101 10 #FF
+fill_circle 230 101 10 #FF
+fill_rect 116 138 89 12 #00
+fill_round_rect 117 138 87 10 1 #FF
+present
+== "{}": [3, 400, "{\"ok\":false,\"error\":\"face is missing\"}"]
+== run 50 ms
+== "[]": [4, 400, "{\"ok\":false,\"error\":\"the body is not a JSON object\"}"]
+== run 50 ms
+fill_rect 79 90 23 23 #00
+fill_rect 219 90 23 23 #00
+fill_circle 90 100 10 #FF
+fill_circle 230 100 10 #FF
+fill_rect 116 137 89 12 #00
+fill_round_rect 117 137 87 10 1 #FF
+present
+== "": [5, 400, "{\"ok\":false,\"error\":\"the body is not a JSON object\"}"]
+== run 50 ms
+fill_rect 79 89 23 23 #00
+fill_rect 219 89 23 23 #00
+fill_circle 90 99 10 #FF
+fill_circle 230 99 10 #FF
+fill_rect 116 136 89 12 #00
+fill_round_rect 117 136 87 10 1 #FF
+present
+== "{\"face\":": [6, 400, "{\"ok\":false,\"error\":\"the body is not a JSON object\"}"]
+== run 50 ms
+== "3": [7, 400, "{\"ok\":false,\"error\":\"the body is not a JSON object\"}"]

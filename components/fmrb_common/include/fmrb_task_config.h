@@ -330,6 +330,11 @@
 #define FMRB_WIFI_MGR_TASK_PRIORITY     (3)
 #define FMRB_WIFI_MGR_TASK_FLAGS        FMRB_TASK_FLAG_PSRAM
 
+// The StackChan's watch over its app and HTTP server (main/drivers/stackchan):
+// a glance once a second, above the server (5) and the apps (2) it watches.
+#define FMRB_STACKCHAN_WATCH_TASK_STACK_SIZE (4 * 1024)
+#define FMRB_STACKCHAN_WATCH_TASK_PRIORITY   (6)
+
 // M5GFX receiver task (GFX commands via local Message Buffer)
 #define FMRB_M5GFX_TASK_STACK_SIZE      (8 * 1024)
 #define FMRB_M5GFX_TASK_PRIORITY        (6)

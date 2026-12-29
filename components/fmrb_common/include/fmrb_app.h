@@ -573,6 +573,14 @@ static inline fmrb_app_task_context_t* fmrb_current(void) {
 
 fmrb_app_task_context_t* fmrb_app_get_context_by_id(int32_t id);
 
+/**
+ * @brief Whether a user app is there, in whatever state.
+ *
+ * Reads the table without its lock, for a watch that must not wait for a lock
+ * a stuck task holds: what it says may be a moment old.
+ */
+bool fmrb_app_any_user_app(void);
+
 fmrb_err_t fmrb_app_spawn_app(const char* app_name, int32_t* out_pid);
 
 #ifdef FMRB_HAVE_CHECKPOINT

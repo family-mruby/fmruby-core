@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 #
 # stackchan_hello's screen (config/boards/stackchan/storage/app/tool/), the
-# M5Stack StackChan's startup_app: the title, the four colour bands and the
+# M5Stack StackChan's screen check: the title, the four colour bands and the
 # Wi-Fi address / connecting / off. Only that board carries it.
 
 Regress.app "stackchan_hello", "config/boards/stackchan/storage/app/tool/stackchan_hello.app.rb" do

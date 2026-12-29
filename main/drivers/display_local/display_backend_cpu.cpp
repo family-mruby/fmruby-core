@@ -81,6 +81,32 @@ static void cpu_present(LGFX_Sprite *fb, size_t fb_size)
     }
 }
 
+#if FMRB_PARTIAL_PRESENT
+/* A rectangle of the frame: the full present's pixels, clipped to it. At 1:1
+ * (an SPI panel) the rows go out as they are; blown up, through the same
+ * scaler as the full present. */
+static bool cpu_present_rect(LGFX_Sprite *fb, int x, int y, int w, int h)
+{
+    LGFX_Device *lcd = board_display_lcd();
+    if (!cpu_has_panel(lcd)) return false;
+    const int fb_w = fb->width();
+    const int fb_h = fb->height();
+    if (fb_w != s_last_fb_w || fb_h != s_last_fb_h) return false;   /* a whole frame first */
+    const int scale = display_scale_for(lcd->width(), lcd->height(), fb_w, fb_h);
+    const int off_x = (lcd->width()  - fb_w * scale) / 2;
+    const int off_y = (lcd->height() - fb_h * scale) / 2;
+    lcd->setClipRect(off_x + x * scale, off_y + y * scale, w * scale, h * scale);
+    if (scale == 1) {
+        fb->pushSprite(lcd, off_x, off_y);
+    } else {
+        fb->pushRotateZoom(lcd, (float)(off_x + fb_w * scale / 2), (float)(off_y + fb_h * scale / 2),
+                           0.0f, (float)scale, (float)scale);
+    }
+    lcd->clearClipRect();
+    return true;
+}
+#endif
+
 static void cpu_present_patch(const uint16_t *block, int x0, int y0, int w, int h,
                               int fb_w, int fb_h)
 {
@@ -121,6 +147,11 @@ static const display_backend_t s_backend_cpu = {
     .present       = cpu_present,
     .present_patch = cpu_present_patch,
     .shutdown      = cpu_shutdown,
+#if FMRB_PARTIAL_PRESENT
+    .fill_pixels   = NULL,
+    .copy_rows     = NULL,
+    .present_rect  = cpu_present_rect,
+#endif
 };
 
 const display_backend_t *display_backend_cpu(void)

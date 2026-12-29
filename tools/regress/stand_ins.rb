@@ -318,6 +318,19 @@ class FmrbAudio
 end
 
 # The machine's settings and services (FmrbSystem, doc/codebase_tidy T5).
+# The StackChan's HTTP API (picoruby-fmrb-stackchan): a scene puts requests in
+# env.extra[:sc_requests] as [id, path, body] and finds the answers in
+# env.extra[:sc_replies].
+module StackChan
+  def self.serve = self
+  def self.beat = self
+  def self.request = (Regress::Env.extra[:sc_requests] ||= []).shift
+  def self.reply(id, status, json) = ((Regress::Env.extra[:sc_replies] ||= []) << [id, status, json]; true)
+  def self.face=(name)
+    Regress::Env.extra[:sc_face] = name
+  end
+end
+
 module FmrbSystem
   def self.set_wallclock(*) = true
   def self.reboot = nil

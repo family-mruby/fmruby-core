@@ -144,6 +144,14 @@ MRuby::CrossBuild.new("esp32") do |conf|
   # RTC driver (pure Ruby, depends on picoruby-i2c)
   conf.gem core: "picoruby-rx8900"
 
+  # StackChan (doc/stackchan): the app's side of the robot's HTTP API, in that
+  # board's firmware alone. FMRB_HAS_STACKCHAN is for lazy_mrblib.c
+  # (picoruby-fmrb-app), which sets the gem up when an app names it.
+  if ENV['FMRB_HW_TARGET'] == 'STACKCHAN'
+    conf.gem core: "picoruby-fmrb-stackchan"
+    conf.cc.defines << "FMRB_HAS_STACKCHAN"
+  end
+
   # Six-axis sensor driver (pure Ruby, depends on picoruby-i2c). Only with
   # FMRB_IMU=1 (the StickS3's default; see the Rakefile): Retro and the
   # AtomS3R build leave it out.

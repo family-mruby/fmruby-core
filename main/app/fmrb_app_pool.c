@@ -404,6 +404,14 @@ fmrb_app_task_context_t* fmrb_app_get_context_by_id(int32_t id) {
     return ctx;
 }
 
+bool fmrb_app_any_user_app(void)
+{
+    for (int i = PROC_ID_USER_APP0; i < PROC_ID_USER_APP_END; i++) {
+        if (g_ctx_pool[i].state != PROC_STATE_FREE) return true;
+    }
+    return false;
+}
+
 //called from mruby alloc.c
 void* fmrb_get_current_est(void)
 {

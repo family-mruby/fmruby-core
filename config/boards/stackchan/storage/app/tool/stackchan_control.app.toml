@@ -1,0 +1,8 @@
+app_handle_name = "stackchan_control"
+app_screen_name = "StackChan"
+app_screen_name_ja = "スタックチャン"
+default_window_mode = "fullscreen"
+fullscreen_any_size = true   # lays itself out at any size
+launcher_visible = false
+single_instance = true
+large_memory = 1   # what comes later (sound, pictures) needs the larger VM
