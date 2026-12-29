@@ -1,6 +1,6 @@
 # 変わった所だけを描く (部分描画の仕組みと決まり)
 
-> 状態: 完了 | 更新: 2026-12-25 | 画面は、前のフレームから変わった矩形だけを合成して出す。P4-Nano・Tab5 は fmruby-core の display_local、Retro と sim は graphics-audio が行う。合成の入力を足すときは前のフレームの控えにも足す (忘れると古い絵が残る)。検査のビルドの使い方、`partial_present` の設定、IDF の非公開のヘッダ
+> 状態: 完了 | 更新: 2026-12-29 | 画面は、前のフレームから変わった矩形だけを合成して出す。P4-Nano・Tab5・StackChan は fmruby-core の display_local、Retro と sim は graphics-audio が行う。合成の入力を足すときは前のフレームの控えにも足す (忘れると古い絵が残る)。検査のビルドの使い方、`partial_present` の設定、IDF の非公開のヘッダ
 
 経緯と測った値は doc/partial_present/ (しくみの図解は同じ所の explainer.html)。ここは今の形と、直す人が守ることだけを置く。
 
@@ -9,6 +9,7 @@
 | 端末 | 描く所 | 部分描画 |
 |---|---|---|
 | NARYAv4 (P4-Nano)・Tab5 | fmruby-core `main/drivers/display_local/` | あり (起動した最初から) |
+| StackChan (S3、SPI の LCD) | 同じ `display_local/` (矩形は `display_backend_cpu.cpp` の `cpu_present_rect` が SPI で送る) | あり (同じ) |
 | NARYAv3 (Retro)・sim (Retro と Modern) | graphics-audio `main/graphics/partial_present.cpp` | あり (同じ) |
 | CoreP4X、AtomS3R・StickS3・StopWatch、ブラウザ版・ネイティブ版 | display_local の全面の道 | なし (毎回、全面) |
 
@@ -25,7 +26,7 @@ false のときだけ、core が起動時に `FMRB_LINK_GFX_SET_PARTIAL_PRESENT`
    比べる。違えば、前と今の矩形の両方が「変わった所」になる。位置を変える・隠すといった命令の側には、何も書かなくてよい。
 2. **画素の比べ**: アプリの描いた分は、present の写しのときに行ごとに比べ、違う所だけを写して矩形にする。描画の命令の種類は見ない。
 3. 矩形の数には上限 (P4 は 4、graphics-audio は 6) があり、あふれたら近い 2 つをつなぐ。捨てることは無い。
-4. P4 は合計が画面の 35% を超えたら全面 (拡大で同じ画素を 2 回運ぶため)、graphics-audio は合計が画面以上のときだけ全面。
+4. P4 と StackChan は合計が画面の 35% を超えたら全面 (拡大で同じ画素を 2 回運ぶため)、graphics-audio は合計が画面以上のときだけ全面。
 
 ## 3. 合成の入力を足す人への決まり
 
@@ -57,7 +58,7 @@ graphics-audio のログに 5 秒ごとに `PP check: frames=.. raced=.. BAD=.. 
 `PP CHECK: N pixels differ in (x,y)-(x,y)` に場所が出る。`raced` は、比べる間に背景が描かれて比べられなかった数。
 背景以外の canvas では、比べる 2 枚が同じ render バッファから作られるので、present の写しそのものの誤りは、この検査に出ない。
 
-**P4-Nano と Tab5** (fmruby-core のビルド。選択を替えるときは `rake clean_all` から):
+**P4-Nano と Tab5** (StackChan では使えない。パネルの面を読んで比べるため。fmruby-core のビルド。選択を替えるときは `rake clean_all` から):
 
 ```
 FMRB_HW_TARGET=NARYAv4 FMRB_PARTIAL_PRESENT=2 rake build:esp32

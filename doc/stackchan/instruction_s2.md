@@ -1,6 +1,6 @@
 # S2 指示書: HTTP と顔
 
-> 状態: 計画済 | 更新: 2026-12-29 | `/status` と `/face` を HTTP で受け、7 つの表情の顔を画面に出す。変わった所だけを LCD へ送る。サーボは動かさない
+> 状態: 完了 | 更新: 2026-12-29 | `/status` と `/face` を HTTP で受け、7 つの表情の顔を画面に出す。変わった所だけを LCD へ送る。サーボは動かさない
 
 先に読む: [plan.md](plan.md) (特に 4.1・4.3・4.4・5・7・9 章)、[report/s1.md](report/s1.md)、`doc/reference/partial_present.md`、
 `CLAUDE.md`、`../doc/agent_workflow.md`、スキル `fmrb-app-new`。
