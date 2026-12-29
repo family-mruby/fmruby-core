@@ -631,12 +631,19 @@ end
 # Build libprism from OUR prism (the one the firmware parses with) into a
 # scratch copy, so host-side users of the engine link the same parser. The copy
 # exists because the picoruby submodule must stay clean -- we never make in it.
+# It is made again when the submodule's prism moves to another commit. The
+# browser build compiles the copy's sources with no PRISM_XALLOCATOR defined, so
+# prism/defines.h falls back to malloc and no part of mruby is dragged in (see
+# instruction_p7.md).
 def picoruby_ti_prism_work!
   prism_src = File.expand_path(
     "components/picoruby-esp32/picoruby/mrbgems/mruby-compiler/lib/prism", __dir__)
   abort "prism not found at #{prism_src}" unless Dir.exist?(prism_src)
   prism_work = File.expand_path("vendor/ti_prism", __dir__)
-  unless File.exist?(File.join(prism_work, "build/libprism.a"))
+  commit = `git -C #{prism_src} rev-parse HEAD`.strip
+  stamp = File.join(prism_work, "build/fmrb_commit")
+  unless File.exist?(File.join(prism_work, "build/libprism.a")) &&
+         File.exist?(stamp) && File.read(stamp).strip == commit
     rm_rf prism_work
     mkdir_p File.dirname(prism_work)
     sh "cp -r #{prism_src} #{prism_work}"
@@ -649,6 +656,7 @@ def picoruby_ti_prism_work!
       Dir.chdir(prism_work) { sh "#{RbConfig.ruby} templates/template.rb" }
     end
     sh "make -C #{prism_work} static"
+    File.write(stamp, "#{commit}\n")
   end
   prism_work
 end
@@ -675,12 +683,6 @@ end
 # are generated, so they are gitignored -- the source is sig/ plus the engine,
 # exactly as it is for the firmware.
 PICORUBY_TI_WASM_DIR = File.expand_path("tools/web/wasm", __dir__)
-
-# The prism the firmware parses with. The browser build compiles it straight,
-# with no PRISM_XALLOCATOR defined, so prism/defines.h falls back to malloc and
-# no part of mruby is dragged in (see instruction_p7.md).
-PICORUBY_TI_PRISM_SRC_DIR = File.expand_path(
-  "components/picoruby-esp32/picoruby/mrbgems/mruby-compiler/lib/prism", __dir__)
 
 # -I flags for the engine: it includes its headers by bare name.
 def picoruby_ti_include_flags(engine_dir)

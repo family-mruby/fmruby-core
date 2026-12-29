@@ -81,16 +81,17 @@ namespace :ti do
       abort "#{emcc} not found. Run `source ~/emsdk/emsdk_env.sh` in this shell first."
     end
     dir = picoruby_ti_dir!
-    abort "prism not found at #{PICORUBY_TI_PRISM_SRC_DIR}" unless Dir.exist?(PICORUBY_TI_PRISM_SRC_DIR)
+    # Only its sources are used here; the submodule itself lacks the generated
+    # ones (prism/ast.h and more), the scratch copy has them.
+    prism_work = picoruby_ti_prism_work!
 
     # The same database the firmware gets: generated from sig/ alone, into the
     # engine checkout (gitignored there, like rake ti:probe does).
     picoruby_ti_gen_db(dir, File.join(dir, "src/generated"))
 
     srcs = Dir["#{dir}/src/**/*.c"].sort +
-           Dir["#{PICORUBY_TI_PRISM_SRC_DIR}/src/*.c"].sort +
-           Dir["#{PICORUBY_TI_PRISM_SRC_DIR}/src/util/*.c"].sort
-    incs = picoruby_ti_include_flags(dir) + ["-I#{PICORUBY_TI_PRISM_SRC_DIR}/include"]
+           Dir["#{prism_work}/src/**/*.c"].sort
+    incs = picoruby_ti_include_flags(dir) + ["-I#{prism_work}/include"]
     out = "#{PICORUBY_TI_WASM_DIR}/ti.js"
 
     # STACK_SIZE: prism descends the syntax tree recursively, and the default
@@ -113,7 +114,7 @@ namespace :ti do
     puts "picoruby-ti (browser): #{out}"
   end
 
-  desc "Remove the scratch prism build used by ti:test / ti:probe"
+  desc "Remove the scratch prism build used by ti:test / ti:probe / ti:wasm"
   task :clean do
     rm_rf File.expand_path("vendor/ti_prism", ROOT_DIR)
     rm_f File.expand_path("vendor/ti_probe", ROOT_DIR)

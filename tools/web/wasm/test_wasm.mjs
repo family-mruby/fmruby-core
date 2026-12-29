@@ -45,8 +45,12 @@ function labels(list) {
   const source = "n = 42\nn.";
   const items = ti.suggest(source, source.length);
   check("Integer methods after `n = 42; n.`",
-        labels(items).includes("abs") && labels(items).includes("times"),
-        labels(items).slice(0, 8).join(", "));
+        labels(items).includes("abs"), labels(items).slice(0, 8).join(", "));
+
+  /* The list holds 64 candidates in the order of their names, fewer than
+     Integer has: a later one comes once its first letters are typed. */
+  const typed = labels(ti.suggest(source + "ti", source.length + 2));
+  check("Integer#times after `n.ti`", typed.includes("times"), typed.join(", "));
 
   const abs = items.find((item) => item.label === "abs");
   check("candidate carries its signature", !!abs && abs.detail.includes("Integer"),
