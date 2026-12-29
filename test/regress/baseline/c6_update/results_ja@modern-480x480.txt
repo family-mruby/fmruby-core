@@ -10,7 +10,7 @@ present
 fill_rect 0 0 480 480 #FF
 fill_rect 140 200 200 80 #FF
 fill_rect 140 200 200 14 #C5
-textm 144 203 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 144 203 "無線チップ (C6)" #FF bg=#C5 x1
 textm 148 218 "C6 を更新しました。" #00 bg=#FF x1
 textm 148 228 "バージョン: 2.12.13" #00 bg=#FF x1
 draw_rect 210 254 60 20 #00
@@ -30,7 +30,7 @@ present
 fill_rect 0 0 480 480 #FF
 fill_rect 140 200 200 80 #FF
 fill_rect 140 200 200 14 #C5
-textm 144 203 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 144 203 "無線チップ (C6)" #FF bg=#C5 x1
 textm 148 218 "C6 のバージョンが新しくなっていません。" #00 bg=#FF x1
 textm 148 228 "今のバージョン: 2.12.1" #00 bg=#FF x1
 textm 148 238 "送ったバージョン: 2.12.13" #00 bg=#FF x1
@@ -51,7 +51,7 @@ present
 fill_rect 0 0 480 480 #FF
 fill_rect 140 200 200 80 #FF
 fill_rect 140 200 200 14 #C5
-textm 144 203 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 144 203 "無線チップ (C6)" #FF bg=#C5 x1
 textm 148 218 "更新した C6 のバージョンを確認できません。" #00 bg=#FF x1
 textm 148 228 "送ったバージョン: 2.12.13" #00 bg=#FF x1
 draw_rect 210 254 60 20 #00
@@ -106,7 +106,7 @@ present
 fill_rect 0 0 480 480 #FF
 fill_rect 140 203 200 74 #FF
 fill_rect 140 203 200 14 #C5
-textm 144 206 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 144 206 "無線チップ (C6)" #FF bg=#C5 x1
 textm 148 223 "ファイルを調べています" #00 bg=#FF x1
 draw_rect 148 237 154 10 #00
 text 320 238 "0%" #00 bg=#FF defaultx1
@@ -116,7 +116,7 @@ present
 fill_rect 0 0 480 480 #FF
 fill_rect 140 200 200 80 #FF
 fill_rect 140 200 200 14 #C5
-textm 144 203 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 144 203 "無線チップ (C6)" #FF bg=#C5 x1
 textm 148 218 "C6 を更新できませんでした。" #00 bg=#FF x1
 textm 148 228 "理由: ファイルが壊れています。" #00 bg=#FF x1
 textm 148 238 "C6 は元のファームのままです。" #00 bg=#FF x1
@@ -172,7 +172,7 @@ present
 fill_rect 0 0 480 480 #FF
 fill_rect 140 203 200 74 #FF
 fill_rect 140 203 200 14 #C5
-textm 144 206 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 144 206 "無線チップ (C6)" #FF bg=#C5 x1
 textm 148 223 "ファイルを調べています" #00 bg=#FF x1
 draw_rect 148 237 154 10 #00
 text 320 238 "0%" #00 bg=#FF defaultx1
@@ -182,7 +182,7 @@ present
 fill_rect 0 0 480 480 #FF
 fill_rect 140 200 200 80 #FF
 fill_rect 140 200 200 14 #C5
-textm 144 203 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 144 203 "無線チップ (C6)" #FF bg=#C5 x1
 textm 148 218 "C6 を更新できませんでした。" #00 bg=#FF x1
 textm 148 228 "理由: C6 が途中で受け取りを止めました。" #00 bg=#FF x1
 textm 148 238 "C6 は元のファームのままです。" #00 bg=#FF x1
@@ -238,7 +238,7 @@ present
 fill_rect 0 0 480 480 #FF
 fill_rect 140 203 200 74 #FF
 fill_rect 140 203 200 14 #C5
-textm 144 206 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 144 206 "無線チップ (C6)" #FF bg=#C5 x1
 textm 148 223 "ファイルを調べています" #00 bg=#FF x1
 draw_rect 148 237 154 10 #00
 text 320 238 "0%" #00 bg=#FF defaultx1
@@ -248,7 +248,7 @@ present
 fill_rect 0 0 480 480 #FF
 fill_rect 140 195 200 90 #FF
 fill_rect 140 195 200 14 #C5
-textm 144 198 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 144 198 "無線チップ (C6)" #FF bg=#C5 x1
 textm 148 213 "C6 を更新できませんでした。" #00 bg=#FF x1
 textm 148 223 "理由: C6 が切り替えに応答しません。" #00 bg=#FF x1
 textm 148 233 "C6 の状態を確認できません。" #00 bg=#FF x1

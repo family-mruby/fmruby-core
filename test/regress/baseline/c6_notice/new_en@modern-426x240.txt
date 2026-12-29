@@ -12,7 +12,7 @@ draw_rect 5 78 416 84 #E0
 draw_rect 6 79 414 82 #E0
 fill_rect 7 80 412 13 #E0
 textm 9 82 "Error: Wireless" #FF bg=#E0 x1
-textm 13 96 "WiFi and Bluetooth cannot be used: the wireless part (C6) is newer" #FC bg=#24 x1
+textm 13 96 "WiFi and Bluetooth cannot be used: the wireless chip (C6) is newer" #FC bg=#24 x1
 textm 13 106 "than this firmware." #FC bg=#24 x1
 textm 13 116 "Its version: 2.12.1" #FF bg=#24 x1
 textm 13 126 "Needed: 1.x" #FF bg=#24 x1
@@ -95,7 +95,7 @@ draw_rect 5 78 416 84 #E0
 draw_rect 6 79 414 82 #E0
 fill_rect 7 80 412 13 #E0
 textm 9 82 "Error: Wireless" #FF bg=#E0 x1
-textm 13 96 "WiFi and Bluetooth cannot be used: the wireless part (C6) is newer" #FC bg=#24 x1
+textm 13 96 "WiFi and Bluetooth cannot be used: the wireless chip (C6) is newer" #FC bg=#24 x1
 textm 13 106 "than this firmware." #FC bg=#24 x1
 textm 13 116 "Its version: 2.12.1" #FF bg=#24 x1
 textm 13 126 "Needed: 1.x" #FF bg=#24 x1

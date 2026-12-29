@@ -12,7 +12,7 @@ draw_rect 5 73 416 94 #E0
 draw_rect 6 74 414 92 #E0
 fill_rect 7 75 412 13 #E0
 textm 9 77 "Error: Wireless" #FF bg=#E0 x1
-textm 13 91 "WiFi and Bluetooth cannot be used: the wireless part (C6) is too" #FC bg=#24 x1
+textm 13 91 "WiFi and Bluetooth cannot be used: the wireless chip (C6) is too" #FC bg=#24 x1
 textm 13 101 "old." #FC bg=#24 x1
 textm 13 111 "Its version: 1.4.1" #FF bg=#24 x1
 textm 13 121 "Needed: 2.x" #FF bg=#24 x1
@@ -96,7 +96,7 @@ draw_rect 5 73 416 94 #E0
 draw_rect 6 74 414 92 #E0
 fill_rect 7 75 412 13 #E0
 textm 9 77 "Error: Wireless" #FF bg=#E0 x1
-textm 13 91 "WiFi and Bluetooth cannot be used: the wireless part (C6) is too" #FC bg=#24 x1
+textm 13 91 "WiFi and Bluetooth cannot be used: the wireless chip (C6) is too" #FC bg=#24 x1
 textm 13 101 "old." #FC bg=#24 x1
 textm 13 111 "Its version: 1.4.1" #FF bg=#24 x1
 textm 13 121 "Needed: 2.x" #FF bg=#24 x1

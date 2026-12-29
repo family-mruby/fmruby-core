@@ -9,9 +9,9 @@ present
 fill_rect 0 0 426 240 #FF
 fill_rect 113 70 200 100 #FF
 fill_rect 113 70 200 14 #C5
-textm 117 73 "Wireless part (C6)" #FF bg=#C5 x1
+textm 117 73 "Wireless chip (C6)" #FF bg=#C5 x1
 textm 121 88 "WiFi does not connect. The" #00 bg=#FF x1
-textm 121 98 "version of the wireless part" #00 bg=#FF x1
+textm 121 98 "version of the wireless chip" #00 bg=#FF x1
 textm 121 108 "(C6) cannot be read; it may be" #00 bg=#FF x1
 textm 121 118 "old." #00 bg=#FF x1
 textm 121 128 "Please try restarting." #00 bg=#FF x1
@@ -32,9 +32,9 @@ present
 fill_rect 0 0 426 240 #FF
 fill_rect 113 70 200 100 #FF
 fill_rect 113 70 200 14 #C5
-textm 117 73 "Wireless part (C6)" #FF bg=#C5 x1
+textm 117 73 "Wireless chip (C6)" #FF bg=#C5 x1
 textm 121 88 "WiFi does not connect. The" #00 bg=#FF x1
-textm 121 98 "version of the wireless part" #00 bg=#FF x1
+textm 121 98 "version of the wireless chip" #00 bg=#FF x1
 textm 121 108 "(C6) cannot be read; it may be" #00 bg=#FF x1
 textm 121 118 "old." #00 bg=#FF x1
 textm 121 128 "Please try restarting." #00 bg=#FF x1
@@ -60,7 +60,7 @@ fill_rect 0 0 426 240 #FF
 fill_rect 113 55 200 130 #FF
 fill_rect 113 55 200 14 #C5
 textm 117 58 "Confirm" #FF bg=#C5 x1
-textm 121 73 "Update the wireless part (C6)?" #00 bg=#FF x1
+textm 121 73 "Update the wireless chip (C6)?" #00 bg=#FF x1
 textm 121 83 "Version now: cannot be read" #00 bg=#FF x1
 textm 121 93 "(it may be old)" #00 bg=#FF x1
 textm 121 103 "New version: 2.12.13" #00 bg=#FF x1
@@ -86,7 +86,7 @@ fill_rect 0 0 426 240 #FF
 fill_rect 113 55 200 130 #FF
 fill_rect 113 55 200 14 #C5
 textm 117 58 "Confirm" #FF bg=#C5 x1
-textm 121 73 "Update the wireless part (C6)?" #00 bg=#FF x1
+textm 121 73 "Update the wireless chip (C6)?" #00 bg=#FF x1
 textm 121 83 "Version now: cannot be read" #00 bg=#FF x1
 textm 121 93 "(it may be old)" #00 bg=#FF x1
 textm 121 103 "New version: 2.12.13" #00 bg=#FF x1
@@ -115,7 +115,7 @@ present
 fill_rect 0 0 426 240 #FF
 fill_rect 113 83 200 74 #FF
 fill_rect 113 83 200 14 #C5
-textm 117 86 "Wireless part (C6)" #FF bg=#C5 x1
+textm 117 86 "Wireless chip (C6)" #FF bg=#C5 x1
 textm 121 103 "Checking the file" #00 bg=#FF x1
 draw_rect 121 117 154 10 #00
 text 293 118 "0%" #00 bg=#FF defaultx1
@@ -126,7 +126,7 @@ present
 fill_rect 0 0 426 240 #FF
 fill_rect 113 65 200 110 #FF
 fill_rect 113 65 200 14 #C5
-textm 117 68 "Wireless part (C6)" #FF bg=#C5 x1
+textm 117 68 "Wireless chip (C6)" #FF bg=#C5 x1
 textm 121 83 "The C6 was not updated." #00 bg=#FF x1
 textm 121 93 "Reason: the C6 did not answer" #00 bg=#FF x1
 textm 121 103 "the switch to the new one." #00 bg=#FF x1

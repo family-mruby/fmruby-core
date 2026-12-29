@@ -9,8 +9,8 @@ present
 fill_rect 0 0 480 480 #FF
 fill_rect 140 195 200 90 #FF
 fill_rect 140 195 200 14 #C5
-textm 144 198 "無線の部品 (C6)" #FF bg=#C5 x1
-textm 148 213 "無線の部品 (C6) のバージョンが古いため、" #00 bg=#FF x1
+textm 144 198 "無線チップ (C6)" #FF bg=#C5 x1
+textm 148 213 "無線チップ (C6) のバージョンが古いため、" #00 bg=#FF x1
 textm 148 223 "WiFi と Bluetooth を使えません。" #00 bg=#FF x1
 textm 148 233 "今のバージョン: 1.4.1" #00 bg=#FF x1
 textm 148 243 "必要なバージョン: 2.x" #00 bg=#FF x1
@@ -31,8 +31,8 @@ present
 fill_rect 0 0 480 480 #FF
 fill_rect 140 195 200 90 #FF
 fill_rect 140 195 200 14 #C5
-textm 144 198 "無線の部品 (C6)" #FF bg=#C5 x1
-textm 148 213 "無線の部品 (C6) のバージョンが古いため、" #00 bg=#FF x1
+textm 144 198 "無線チップ (C6)" #FF bg=#C5 x1
+textm 148 213 "無線チップ (C6) のバージョンが古いため、" #00 bg=#FF x1
 textm 148 223 "WiFi と Bluetooth を使えません。" #00 bg=#FF x1
 textm 148 233 "今のバージョン: 1.4.1" #00 bg=#FF x1
 textm 148 243 "必要なバージョン: 2.x" #00 bg=#FF x1
@@ -58,7 +58,7 @@ fill_rect 0 0 480 480 #FF
 fill_rect 140 180 200 120 #FF
 fill_rect 140 180 200 14 #C5
 textm 144 183 "確認" #FF bg=#C5 x1
-textm 148 198 "無線の部品 (C6) を更新しますか?" #00 bg=#FF x1
+textm 148 198 "無線チップ (C6) を更新しますか?" #00 bg=#FF x1
 textm 148 208 "今のバージョン: 1.4.1" #00 bg=#FF x1
 textm 148 218 "新しいバージョン: 2.12.13" #00 bg=#FF x1
 textm 148 228 "約 20 秒かかります。" #00 bg=#FF x1
@@ -88,8 +88,8 @@ present
 fill_rect 0 0 480 480 #FF
 fill_rect 140 195 200 90 #FF
 fill_rect 140 195 200 14 #C5
-textm 144 198 "無線の部品 (C6)" #FF bg=#C5 x1
-textm 148 213 "無線の部品 (C6) のバージョンが古いため、" #00 bg=#FF x1
+textm 144 198 "無線チップ (C6)" #FF bg=#C5 x1
+textm 148 213 "無線チップ (C6) のバージョンが古いため、" #00 bg=#FF x1
 textm 148 223 "WiFi と Bluetooth を使えません。" #00 bg=#FF x1
 textm 148 233 "今のバージョン: 1.4.1" #00 bg=#FF x1
 textm 148 243 "必要なバージョン: 2.x" #00 bg=#FF x1
@@ -109,8 +109,8 @@ present
 fill_rect 0 0 480 480 #FF
 fill_rect 140 195 200 90 #FF
 fill_rect 140 195 200 14 #C5
-textm 144 198 "無線の部品 (C6)" #FF bg=#C5 x1
-textm 148 213 "無線の部品 (C6) のバージョンが古いため、" #00 bg=#FF x1
+textm 144 198 "無線チップ (C6)" #FF bg=#C5 x1
+textm 148 213 "無線チップ (C6) のバージョンが古いため、" #00 bg=#FF x1
 textm 148 223 "WiFi と Bluetooth を使えません。" #00 bg=#FF x1
 textm 148 233 "今のバージョン: 1.4.1" #00 bg=#FF x1
 textm 148 243 "必要なバージョン: 2.x" #00 bg=#FF x1
@@ -136,7 +136,7 @@ fill_rect 0 0 480 480 #FF
 fill_rect 140 180 200 120 #FF
 fill_rect 140 180 200 14 #C5
 textm 144 183 "確認" #FF bg=#C5 x1
-textm 148 198 "無線の部品 (C6) を更新しますか?" #00 bg=#FF x1
+textm 148 198 "無線チップ (C6) を更新しますか?" #00 bg=#FF x1
 textm 148 208 "今のバージョン: 1.4.1" #00 bg=#FF x1
 textm 148 218 "新しいバージョン: 2.12.13" #00 bg=#FF x1
 textm 148 228 "約 20 秒かかります。" #00 bg=#FF x1
@@ -160,7 +160,7 @@ fill_rect 0 0 480 480 #FF
 fill_rect 140 180 200 120 #FF
 fill_rect 140 180 200 14 #C5
 textm 144 183 "確認" #FF bg=#C5 x1
-textm 148 198 "無線の部品 (C6) を更新しますか?" #00 bg=#FF x1
+textm 148 198 "無線チップ (C6) を更新しますか?" #00 bg=#FF x1
 textm 148 208 "今のバージョン: 1.4.1" #00 bg=#FF x1
 textm 148 218 "新しいバージョン: 2.12.13" #00 bg=#FF x1
 textm 148 228 "約 20 秒かかります。" #00 bg=#FF x1
@@ -188,7 +188,7 @@ present
 fill_rect 0 0 480 480 #FF
 fill_rect 140 203 200 74 #FF
 fill_rect 140 203 200 14 #C5
-textm 144 206 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 144 206 "無線チップ (C6)" #FF bg=#C5 x1
 textm 148 223 "ファイルを調べています" #00 bg=#FF x1
 draw_rect 148 237 154 10 #00
 text 320 238 "0%" #00 bg=#FF defaultx1
@@ -198,7 +198,7 @@ present
 == update
 fill_rect 140 203 200 74 #FF
 fill_rect 140 203 200 14 #C5
-textm 144 206 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 144 206 "無線チップ (C6)" #FF bg=#C5 x1
 textm 148 223 "更新しています" #00 bg=#FF x1
 draw_rect 148 237 154 10 #00
 text 320 238 "0%" #00 bg=#FF defaultx1
@@ -207,7 +207,7 @@ present
 == update
 fill_rect 140 203 200 74 #FF
 fill_rect 140 203 200 14 #C5
-textm 144 206 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 144 206 "無線チップ (C6)" #FF bg=#C5 x1
 textm 148 223 "更新しています" #00 bg=#FF x1
 draw_rect 148 237 154 10 #00
 fill_rect 150 239 64 6 #34
@@ -221,7 +221,7 @@ present
 == update
 fill_rect 140 203 200 74 #FF
 fill_rect 140 203 200 14 #C5
-textm 144 206 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 144 206 "無線チップ (C6)" #FF bg=#C5 x1
 textm 148 223 "終わりました。再起動します" #00 bg=#FF x1
 draw_rect 148 237 154 10 #00
 fill_rect 150 239 150 6 #34

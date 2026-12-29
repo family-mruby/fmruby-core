@@ -13,7 +13,7 @@ draw_rect 6 194 468 92 #E0
 fill_rect 7 195 466 13 #E0
 textm 9 197 "エラー: 無線" #FF bg=#E0 x1
 textm 13 211 "WiFi がつながりません。" #FC bg=#24 x1
-textm 13 221 "無線の部品 (C6) のバージョンを" #FF bg=#24 x1
+textm 13 221 "無線チップ (C6) のバージョンを" #FF bg=#24 x1
 textm 13 231 "確認できません。古い可能性があります。" #FF bg=#24 x1
 textm 13 241 "端末を再起動してみてください。" #FF bg=#24 x1
 textm 13 251 "「C6 の更新付き」の Family mruby を入れるか、" #FF bg=#24 x1

@@ -12,7 +12,7 @@ draw_rect 5 213 470 54 #E0
 draw_rect 6 214 468 52 #E0
 fill_rect 7 215 466 13 #E0
 textm 9 217 "Error: Wireless" #FF bg=#E0 x1
-textm 13 231 "The wireless part (C6) does not answer. WiFi and Bluetooth cannot be used." #FC bg=#24 x1
+textm 13 231 "The wireless chip (C6) does not answer. WiFi and Bluetooth cannot be used." #FC bg=#24 x1
 textm 13 241 "Please turn the power off and on again." #FF bg=#24 x1
 textm 317 255 "(click or Enter to close)" #FF bg=#24 x1
 present
@@ -92,7 +92,7 @@ draw_rect 5 213 470 54 #E0
 draw_rect 6 214 468 52 #E0
 fill_rect 7 215 466 13 #E0
 textm 9 217 "Error: Wireless" #FF bg=#E0 x1
-textm 13 231 "The wireless part (C6) does not answer. WiFi and Bluetooth cannot be used." #FC bg=#24 x1
+textm 13 231 "The wireless chip (C6) does not answer. WiFi and Bluetooth cannot be used." #FC bg=#24 x1
 textm 13 241 "Please turn the power off and on again." #FF bg=#24 x1
 textm 317 255 "(click or Enter to close)" #FF bg=#24 x1
 present

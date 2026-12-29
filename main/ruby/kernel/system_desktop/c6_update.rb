@@ -1,4 +1,4 @@
-# The update of the radio part's firmware (the ESP32-C6 beside a P4) from a
+# The update of the wireless chip's firmware (the ESP32-C6 beside a P4) from a
 # file on this board (doc/c6_update): offered in the notice that the C6 is too
 # old or gives no version (c6_notice.rb) and in the Network dialog, asked
 # about, followed while it is sent, and told about after the restart. Part of
@@ -39,7 +39,7 @@ class SystemDesktopApp < FmrbApp
   end
 
   def c6_update_title
-    c6_update_ja? ? "無線の部品 (C6)" : "Wireless part (C6)"
+    c6_update_ja? ? "無線チップ (C6)" : "Wireless chip (C6)"
   end
 
   # ---- What is offered ----
@@ -102,12 +102,12 @@ class SystemDesktopApp < FmrbApp
       v = c6_update_ja? ? "確認できません (古い可能性があります)" : "cannot be read (it may be old)"
     end
     if c6_update_ja?
-      text = "無線の部品 (C6) を更新しますか?\n今のバージョン: #{v}\n新しいバージョン: #{@c6u_file}\n" \
+      text = "無線チップ (C6) を更新しますか?\n今のバージョン: #{v}\n新しいバージョン: #{@c6u_file}\n" \
              "約 20 秒かかります。\n途中で電源を切らないでください。\n" \
              "終わると端末が再起動し、\n開いているアプリは閉じます。"
       open_choice_dialog(FmrbI18n.t(:confirm), text, :c6_go, "更新", "やめる")
     else
-      text = "Update the wireless part (C6)?\nVersion now: #{v}\nNew version: #{@c6u_file}\n" \
+      text = "Update the wireless chip (C6)?\nVersion now: #{v}\nNew version: #{@c6u_file}\n" \
              "It takes about 20 seconds. Do not turn the power off.\n" \
              "Then this device restarts, and open apps are closed."
       open_choice_dialog(FmrbI18n.t(:confirm), text, :c6_go, "Update", "Cancel")

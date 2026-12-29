@@ -9,9 +9,9 @@ present
 fill_rect 0 0 480 480 #FF
 fill_rect 140 195 200 90 #FF
 fill_rect 140 195 200 14 #C5
-textm 144 198 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 144 198 "無線チップ (C6)" #FF bg=#C5 x1
 textm 148 213 "WiFi がつながりません。" #00 bg=#FF x1
-textm 148 223 "無線の部品 (C6) のバージョンを" #00 bg=#FF x1
+textm 148 223 "無線チップ (C6) のバージョンを" #00 bg=#FF x1
 textm 148 233 "確認できません。古い可能性があります。" #00 bg=#FF x1
 textm 148 243 "端末を再起動してみてください。" #00 bg=#FF x1
 draw_rect 248 259 60 20 #00
@@ -31,9 +31,9 @@ present
 fill_rect 0 0 480 480 #FF
 fill_rect 140 195 200 90 #FF
 fill_rect 140 195 200 14 #C5
-textm 144 198 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 144 198 "無線チップ (C6)" #FF bg=#C5 x1
 textm 148 213 "WiFi がつながりません。" #00 bg=#FF x1
-textm 148 223 "無線の部品 (C6) のバージョンを" #00 bg=#FF x1
+textm 148 223 "無線チップ (C6) のバージョンを" #00 bg=#FF x1
 textm 148 233 "確認できません。古い可能性があります。" #00 bg=#FF x1
 textm 148 243 "端末を再起動してみてください。" #00 bg=#FF x1
 draw_rect 172 259 60 20 #00
@@ -58,7 +58,7 @@ fill_rect 0 0 480 480 #FF
 fill_rect 140 175 200 130 #FF
 fill_rect 140 175 200 14 #C5
 textm 144 178 "確認" #FF bg=#C5 x1
-textm 148 193 "無線の部品 (C6) を更新しますか?" #00 bg=#FF x1
+textm 148 193 "無線チップ (C6) を更新しますか?" #00 bg=#FF x1
 textm 148 203 "今のバージョン: 確認できません" #00 bg=#FF x1
 textm 148 213 "(古い可能性があります)" #00 bg=#FF x1
 textm 148 223 "新しいバージョン: 2.12.13" #00 bg=#FF x1
@@ -84,7 +84,7 @@ fill_rect 0 0 480 480 #FF
 fill_rect 140 175 200 130 #FF
 fill_rect 140 175 200 14 #C5
 textm 144 178 "確認" #FF bg=#C5 x1
-textm 148 193 "無線の部品 (C6) を更新しますか?" #00 bg=#FF x1
+textm 148 193 "無線チップ (C6) を更新しますか?" #00 bg=#FF x1
 textm 148 203 "今のバージョン: 確認できません" #00 bg=#FF x1
 textm 148 213 "(古い可能性があります)" #00 bg=#FF x1
 textm 148 223 "新しいバージョン: 2.12.13" #00 bg=#FF x1
@@ -113,7 +113,7 @@ present
 fill_rect 0 0 480 480 #FF
 fill_rect 140 203 200 74 #FF
 fill_rect 140 203 200 14 #C5
-textm 144 206 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 144 206 "無線チップ (C6)" #FF bg=#C5 x1
 textm 148 223 "ファイルを調べています" #00 bg=#FF x1
 draw_rect 148 237 154 10 #00
 text 320 238 "0%" #00 bg=#FF defaultx1
@@ -124,7 +124,7 @@ present
 fill_rect 0 0 480 480 #FF
 fill_rect 140 195 200 90 #FF
 fill_rect 140 195 200 14 #C5
-textm 144 198 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 144 198 "無線チップ (C6)" #FF bg=#C5 x1
 textm 148 213 "C6 を更新できませんでした。" #00 bg=#FF x1
 textm 148 223 "理由: C6 が切り替えに応答しません。" #00 bg=#FF x1
 textm 148 233 "C6 の状態を確認できません。" #00 bg=#FF x1

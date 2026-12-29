@@ -447,7 +447,7 @@ module FmrbSystem
   # ```
   def self.set_ble_auto_start: (bool on) -> bool
 
-  # 無線の部品 (C6) の状態 <<en>> State of the wireless part (C6)
+  # 無線チップ (C6) の状態 <<en>> State of the wireless chip (C6)
   #
   # Modern だけ。-1 C6 が無い、0 まだ分からない、1 使える、2 古い、3 新しい、
   # 4 バージョンが分からない、5 分からず WiFi もつながらない、6 応答なし。

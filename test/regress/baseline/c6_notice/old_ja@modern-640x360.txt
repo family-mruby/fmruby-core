@@ -12,7 +12,7 @@ draw_rect 80 133 480 94 #E0
 draw_rect 81 134 478 92 #E0
 fill_rect 82 135 476 13 #E0
 textm 84 137 "エラー: 無線" #FF bg=#E0 x1
-textm 88 151 "無線の部品 (C6) のバージョンが古いため、" #FC bg=#24 x1
+textm 88 151 "無線チップ (C6) のバージョンが古いため、" #FC bg=#24 x1
 textm 88 161 "WiFi と Bluetooth を使えません。" #FF bg=#24 x1
 textm 88 171 "今のバージョン: 1.4.1" #FF bg=#24 x1
 textm 88 181 "必要なバージョン: 2.x" #FF bg=#24 x1
@@ -96,7 +96,7 @@ draw_rect 80 133 480 94 #E0
 draw_rect 81 134 478 92 #E0
 fill_rect 82 135 476 13 #E0
 textm 84 137 "エラー: 無線" #FF bg=#E0 x1
-textm 88 151 "無線の部品 (C6) のバージョンが古いため、" #FC bg=#24 x1
+textm 88 151 "無線チップ (C6) のバージョンが古いため、" #FC bg=#24 x1
 textm 88 161 "WiFi と Bluetooth を使えません。" #FF bg=#24 x1
 textm 88 171 "今のバージョン: 1.4.1" #FF bg=#24 x1
 textm 88 181 "必要なバージョン: 2.x" #FF bg=#24 x1

@@ -12,7 +12,7 @@ draw_rect 5 213 470 54 #E0
 draw_rect 6 214 468 52 #E0
 fill_rect 7 215 466 13 #E0
 textm 9 217 "エラー: 無線" #FF bg=#E0 x1
-textm 13 231 "無線の部品 (C6) が応答しません。WiFi と Bluetooth を使えません。" #FC bg=#24 x1
+textm 13 231 "無線チップ (C6) が応答しません。WiFi と Bluetooth を使えません。" #FC bg=#24 x1
 textm 13 241 "端末の電源を入れ直してください。" #FF bg=#24 x1
 textm 341 255 "(クリックか Enter で閉じる)" #FF bg=#24 x1
 present
@@ -92,7 +92,7 @@ draw_rect 5 213 470 54 #E0
 draw_rect 6 214 468 52 #E0
 fill_rect 7 215 466 13 #E0
 textm 9 217 "エラー: 無線" #FF bg=#E0 x1
-textm 13 231 "無線の部品 (C6) が応答しません。WiFi と Bluetooth を使えません。" #FC bg=#24 x1
+textm 13 231 "無線チップ (C6) が応答しません。WiFi と Bluetooth を使えません。" #FC bg=#24 x1
 textm 13 241 "端末の電源を入れ直してください。" #FF bg=#24 x1
 textm 341 255 "(クリックか Enter で閉じる)" #FF bg=#24 x1
 present

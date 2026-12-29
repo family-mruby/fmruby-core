@@ -46,7 +46,7 @@ fill_rect 0 0 426 240 #FF
 fill_rect 113 60 200 120 #FF
 fill_rect 113 60 200 14 #C5
 textm 117 63 "確認" #FF bg=#C5 x1
-textm 121 78 "無線の部品 (C6) を更新しますか?" #00 bg=#FF x1
+textm 121 78 "無線チップ (C6) を更新しますか?" #00 bg=#FF x1
 textm 121 88 "今のバージョン: 2.12.1" #00 bg=#FF x1
 textm 121 98 "新しいバージョン: 2.12.13" #00 bg=#FF x1
 textm 121 108 "約 20 秒かかります。" #00 bg=#FF x1

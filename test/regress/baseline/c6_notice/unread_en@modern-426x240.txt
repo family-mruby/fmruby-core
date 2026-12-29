@@ -12,7 +12,7 @@ draw_rect 5 78 416 84 #E0
 draw_rect 6 79 414 82 #E0
 fill_rect 7 80 412 13 #E0
 textm 9 82 "Error: Wireless" #FF bg=#E0 x1
-textm 13 96 "WiFi does not connect. The version of the wireless part (C6)" #FC bg=#24 x1
+textm 13 96 "WiFi does not connect. The version of the wireless chip (C6)" #FC bg=#24 x1
 textm 13 106 "cannot be read; it may be old." #FC bg=#24 x1
 textm 13 116 "Please try restarting." #FF bg=#24 x1
 textm 13 126 "Install the Family mruby \"with the C6 update\"," #FF bg=#24 x1

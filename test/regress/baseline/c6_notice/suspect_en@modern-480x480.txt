@@ -12,7 +12,7 @@ draw_rect 5 208 470 64 #E0
 draw_rect 6 209 468 62 #E0
 fill_rect 7 210 466 13 #E0
 textm 9 212 "Error: Wireless" #FF bg=#E0 x1
-textm 13 226 "WiFi does not connect. The version of the wireless part (C6) cannot be" #FC bg=#24 x1
+textm 13 226 "WiFi does not connect. The version of the wireless chip (C6) cannot be" #FC bg=#24 x1
 textm 13 236 "read; it may be old." #FC bg=#24 x1
 textm 13 246 "Please try restarting." #FF bg=#24 x1
 textm 317 260 "(click or Enter to close)" #FF bg=#24 x1

@@ -10,7 +10,7 @@ present
 fill_rect 0 0 426 240 #FF
 fill_rect 113 80 200 80 #FF
 fill_rect 113 80 200 14 #C5
-textm 117 83 "Wireless part (C6)" #FF bg=#C5 x1
+textm 117 83 "Wireless chip (C6)" #FF bg=#C5 x1
 textm 121 98 "The C6 was updated." #00 bg=#FF x1
 textm 121 108 "Version: 2.12.13" #00 bg=#FF x1
 draw_rect 183 134 60 20 #00
@@ -30,7 +30,7 @@ present
 fill_rect 0 0 426 240 #FF
 fill_rect 113 75 200 90 #FF
 fill_rect 113 75 200 14 #C5
-textm 117 78 "Wireless part (C6)" #FF bg=#C5 x1
+textm 117 78 "Wireless chip (C6)" #FF bg=#C5 x1
 textm 121 93 "The C6 does not run the new" #00 bg=#FF x1
 textm 121 103 "version." #00 bg=#FF x1
 textm 121 113 "Version now: 2.12.1" #00 bg=#FF x1
@@ -52,7 +52,7 @@ present
 fill_rect 0 0 426 240 #FF
 fill_rect 113 80 200 80 #FF
 fill_rect 113 80 200 14 #C5
-textm 117 83 "Wireless part (C6)" #FF bg=#C5 x1
+textm 117 83 "Wireless chip (C6)" #FF bg=#C5 x1
 textm 121 98 "The C6's version cannot be" #00 bg=#FF x1
 textm 121 108 "read after the update." #00 bg=#FF x1
 textm 121 118 "Version sent: 2.12.13" #00 bg=#FF x1
@@ -108,7 +108,7 @@ present
 fill_rect 0 0 426 240 #FF
 fill_rect 113 83 200 74 #FF
 fill_rect 113 83 200 14 #C5
-textm 117 86 "Wireless part (C6)" #FF bg=#C5 x1
+textm 117 86 "Wireless chip (C6)" #FF bg=#C5 x1
 textm 121 103 "Checking the file" #00 bg=#FF x1
 draw_rect 121 117 154 10 #00
 text 293 118 "0%" #00 bg=#FF defaultx1
@@ -118,7 +118,7 @@ present
 fill_rect 0 0 426 240 #FF
 fill_rect 113 75 200 90 #FF
 fill_rect 113 75 200 14 #C5
-textm 117 78 "Wireless part (C6)" #FF bg=#C5 x1
+textm 117 78 "Wireless chip (C6)" #FF bg=#C5 x1
 textm 121 93 "The C6 was not updated." #00 bg=#FF x1
 textm 121 103 "Reason: the file is damaged." #00 bg=#FF x1
 textm 121 113 "The C6 still has the firmware" #00 bg=#FF x1
@@ -175,7 +175,7 @@ present
 fill_rect 0 0 426 240 #FF
 fill_rect 113 83 200 74 #FF
 fill_rect 113 83 200 14 #C5
-textm 117 86 "Wireless part (C6)" #FF bg=#C5 x1
+textm 117 86 "Wireless chip (C6)" #FF bg=#C5 x1
 textm 121 103 "Checking the file" #00 bg=#FF x1
 draw_rect 121 117 154 10 #00
 text 293 118 "0%" #00 bg=#FF defaultx1
@@ -185,7 +185,7 @@ present
 fill_rect 0 0 426 240 #FF
 fill_rect 113 70 200 100 #FF
 fill_rect 113 70 200 14 #C5
-textm 117 73 "Wireless part (C6)" #FF bg=#C5 x1
+textm 117 73 "Wireless chip (C6)" #FF bg=#C5 x1
 textm 121 88 "The C6 was not updated." #00 bg=#FF x1
 textm 121 98 "Reason: the C6 stopped taking" #00 bg=#FF x1
 textm 121 108 "the data." #00 bg=#FF x1
@@ -243,7 +243,7 @@ present
 fill_rect 0 0 426 240 #FF
 fill_rect 113 83 200 74 #FF
 fill_rect 113 83 200 14 #C5
-textm 117 86 "Wireless part (C6)" #FF bg=#C5 x1
+textm 117 86 "Wireless chip (C6)" #FF bg=#C5 x1
 textm 121 103 "Checking the file" #00 bg=#FF x1
 draw_rect 121 117 154 10 #00
 text 293 118 "0%" #00 bg=#FF defaultx1
@@ -253,7 +253,7 @@ present
 fill_rect 0 0 426 240 #FF
 fill_rect 113 65 200 110 #FF
 fill_rect 113 65 200 14 #C5
-textm 117 68 "Wireless part (C6)" #FF bg=#C5 x1
+textm 117 68 "Wireless chip (C6)" #FF bg=#C5 x1
 textm 121 83 "The C6 was not updated." #00 bg=#FF x1
 textm 121 93 "Reason: the C6 did not answer" #00 bg=#FF x1
 textm 121 103 "the switch to the new one." #00 bg=#FF x1

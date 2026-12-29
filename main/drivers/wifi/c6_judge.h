@@ -1,6 +1,6 @@
 #pragma once
 
-// Whether the radio part (the ESP32-C6 beside a P4) fits this firmware, from
+// Whether the wireless chip (the ESP32-C6 beside a P4) fits this firmware, from
 // what was seen of it: the rules alone, without esp-hosted, so the host tests
 // run them (test/c6_link/). c6_link.c gathers the facts.
 //

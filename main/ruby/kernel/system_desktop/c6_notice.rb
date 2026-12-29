@@ -1,4 +1,4 @@
-# When the radio part (the ESP32-C6 beside a P4) cannot be used with this
+# When the wireless chip (the ESP32-C6 beside a P4) cannot be used with this
 # firmware (doc/wifi_latency): a dialog once per boot, the state in the
 # Network dialog, the version in About, and the reason again where the user
 # asks for a radio. A C6 that is too old, or gives no version, can be updated
@@ -53,27 +53,27 @@ class SystemDesktopApp < FmrbApp
     need = "#{FmrbSystem.c6_line}.x"
     if st == C6_OLD || st == C6_NEW
       if ja
-        head = st == C6_OLD ? "無線の部品 (C6) のバージョンが古いため、\n" : "無線の部品 (C6) のバージョンのほうが新しいため、"
+        head = st == C6_OLD ? "無線チップ (C6) のバージョンが古いため、\n" : "無線チップ (C6) のバージョンのほうが新しいため、"
         text = head + "WiFi と Bluetooth を使えません。\n今のバージョン: #{ver}\n必要なバージョン: #{need}"
         text += "\nFamily mruby を新しいバージョンに更新してください。" if st == C6_NEW
       else
         head = st == C6_OLD ? "too old" : "newer than this firmware"
-        text = "WiFi and Bluetooth cannot be used: the wireless part (C6) is #{head}.\nIts version: #{ver}\nNeeded: #{need}"
+        text = "WiFi and Bluetooth cannot be used: the wireless chip (C6) is #{head}.\nIts version: #{ver}\nNeeded: #{need}"
         text += "\nPlease update Family mruby to a newer version." if st == C6_NEW
       end
       text
     elsif st == C6_NO_LINK
       if ja
-        "無線の部品 (C6) が応答しません。WiFi と Bluetooth を使えません。\n端末の電源を入れ直してください。"
+        "無線チップ (C6) が応答しません。WiFi と Bluetooth を使えません。\n端末の電源を入れ直してください。"
       else
-        "The wireless part (C6) does not answer. WiFi and Bluetooth cannot be used.\n" \
+        "The wireless chip (C6) does not answer. WiFi and Bluetooth cannot be used.\n" \
           "Please turn the power off and on again."
       end
     elsif ja
-      "WiFi がつながりません。\n無線の部品 (C6) のバージョンを\n確認できません。古い可能性があります。\n" \
+      "WiFi がつながりません。\n無線チップ (C6) のバージョンを\n確認できません。古い可能性があります。\n" \
         "端末を再起動してみてください。"
     else
-      "WiFi does not connect. The version of the wireless part (C6) cannot be read; it may be old.\n" \
+      "WiFi does not connect. The version of the wireless chip (C6) cannot be read; it may be old.\n" \
         "Please try restarting."
     end
   end

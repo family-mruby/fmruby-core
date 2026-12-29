@@ -13,7 +13,7 @@ draw_rect 6 204 468 72 #E0
 fill_rect 7 205 466 13 #E0
 textm 9 207 "エラー: 無線" #FF bg=#E0 x1
 textm 13 221 "WiFi がつながりません。" #FC bg=#24 x1
-textm 13 231 "無線の部品 (C6) のバージョンを" #FF bg=#24 x1
+textm 13 231 "無線チップ (C6) のバージョンを" #FF bg=#24 x1
 textm 13 241 "確認できません。古い可能性があります。" #FF bg=#24 x1
 textm 13 251 "端末を再起動してみてください。" #FF bg=#24 x1
 textm 341 265 "(クリックか Enter で閉じる)" #FF bg=#24 x1

@@ -12,7 +12,7 @@ draw_rect 5 203 470 74 #E0
 draw_rect 6 204 468 72 #E0
 fill_rect 7 205 466 13 #E0
 textm 9 207 "エラー: 無線" #FF bg=#E0 x1
-textm 13 221 "無線の部品 (C6) のバージョンのほうが新しいため、WiFi と Bluetooth を使えません。" #FC bg=#24 x1
+textm 13 221 "無線チップ (C6) のバージョンのほうが新しいため、WiFi と Bluetooth を使えません。" #FC bg=#24 x1
 textm 13 231 "今のバージョン: 2.12.1" #FF bg=#24 x1
 textm 13 241 "必要なバージョン: 1.x" #FF bg=#24 x1
 textm 13 251 "Family mruby を新しいバージョンに更新してください。" #FF bg=#24 x1
@@ -94,7 +94,7 @@ draw_rect 5 203 470 74 #E0
 draw_rect 6 204 468 72 #E0
 fill_rect 7 205 466 13 #E0
 textm 9 207 "エラー: 無線" #FF bg=#E0 x1
-textm 13 221 "無線の部品 (C6) のバージョンのほうが新しいため、WiFi と Bluetooth を使えません。" #FC bg=#24 x1
+textm 13 221 "無線チップ (C6) のバージョンのほうが新しいため、WiFi と Bluetooth を使えません。" #FC bg=#24 x1
 textm 13 231 "今のバージョン: 2.12.1" #FF bg=#24 x1
 textm 13 241 "必要なバージョン: 1.x" #FF bg=#24 x1
 textm 13 251 "Family mruby を新しいバージョンに更新してください。" #FF bg=#24 x1

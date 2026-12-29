@@ -1,6 +1,6 @@
 #pragma once
 
-// The link to the radio part (ESP32-C6 on esp-hosted) as the rest of the
+// The link to the wireless chip (ESP32-C6 on esp-hosted) as the rest of the
 // firmware sees it: whether it came up, which version the C6 runs, and
 // whether it may be used (doc/wifi_latency, c6_judge.h). P4 boards only.
 //
