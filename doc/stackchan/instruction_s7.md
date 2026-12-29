@@ -1,6 +1,6 @@
 # 指示書 S7: カメラ・録音・タッチ
 
-> 状態: 進行中 | 更新: 2026-12-29 | `/camera`・`/record`・`/touch`・`/events` を作る。写真と録音の確認は、ユーザの許可を親が取ってから
+> 状態: 完了 | 更新: 2026-12-29 | `/camera`・`/record`・`/touch`・`/events` を作った。結果は [report/s7.md](report/s7.md)
 
 正は [plan.md](plan.md) の 3.1 節・3.5 節 (マイク、カメラと I2C、[8]・[13]・[16])・4 章・5.3 節・6 章・9 章。先に [report/s4_s5.md](report/s4_s5.md) と [report/s6.md](report/s6.md) を読む。ここには足りない分だけを書く。
 
