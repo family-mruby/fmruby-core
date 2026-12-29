@@ -81,9 +81,9 @@ ESP32-P4: they pin different chip revisions (v1.x vs v3.x).
 
 ### Spinel AOT compiler
 
-Part of the firmware is Ruby compiled ahead of time to C by [Spinel](https://github.com/kishima/spinel). The compiler runs on the **host** (the IDF container has no Ruby set up for it), so the build needs a working copy of it — always, not only when an engine is set to `spinel`.
+Part of the firmware is Ruby compiled ahead of time to C by [Spinel](https://github.com/kishima/spinel). The compiler runs on the **host** (the IDF container has no Ruby set up for it), so the build needs a working copy of it, whichever engine is selected.
 
-`rake build:*` provisions it automatically on a fresh clone: it clones the commit pinned in `components/fmrb_spinel_rt/SPINEL_PIN` into `vendor/spinel` and builds it. After that the binary is **never rebuilt on its own** — the build only checks that `vendor/spinel/bin/spinel` exists, and neither `rake clean` nor `rake clean_all` touches `vendor/`. Run the setup task explicitly when the pin moves, or as the first step of a clean build:
+`rake build:*` provisions it automatically on a fresh clone: it clones the commit pinned in `components/fmrb_spinel_rt/SPINEL_PIN` into `vendor/spinel` and builds it. After that the build does not rebuild the binary; it checks that `vendor/spinel/bin/spinel` exists, and neither `rake clean` nor `rake clean_all` touches `vendor/`. Run the setup task explicitly when the pin moves, or as the first step of a clean build:
 
 ```bash
 rake spinel:setup   # fetch + build the pinned compiler (no-op when up to date)

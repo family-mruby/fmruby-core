@@ -21,7 +21,7 @@ Only someone who has both of these comes in:
 - the console's permission: its admin lets that person use the remote
   shell (read only, or read and change).
 
-And only over a checked connection: a tls/ router with certificates, or a
+The connection must be a verified one: a tls/ router with certificates, or a
 browser build opened from the console.
 
 ## 2. The mark while someone is in

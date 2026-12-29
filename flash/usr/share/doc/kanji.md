@@ -145,7 +145,7 @@ Neither needs this dictionary.
   most common words go in up to 1 MB (about 79,000 words), or 4 MB (about
   340,000) for the larger one.
 - It does not learn: candidates always come in the same order.
-- Words that are just their reading in katakana (センセイ) are not in it:
+- Words that are their reading in katakana (センセイ) are not in it:
   the katakana form is added to the candidates instead.
 
 ## 7. Small kana and sounds of loanwords

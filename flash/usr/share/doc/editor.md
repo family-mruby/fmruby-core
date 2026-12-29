@@ -9,7 +9,7 @@ the row is not there.
 Opening and closing
 
 - File > Open opens the file beside the ones already open. If the file is
-  already open, the editor just switches to it. If the file you are on is
+  already open, the editor switches to it. If the file you are on is
   new and empty, the file opens in its place.
 - File > New (Ctrl+N) adds an empty file.
 - File > Template puts the skeleton into a new file, or into the file you

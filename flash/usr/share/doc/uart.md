@@ -1,7 +1,7 @@
 # Serial (UART)
 
 Apps can exchange text and bytes with a serial device wired to the board's
-pins (a LoRa radio, a GPS, another microcontroller ...). To just try it, open
+pins (a LoRa radio, a GPS, another microcontroller ...). To try it, open
 "Serial Terminal" from the menu, pick the unit, the pins and the speed, press
 Open, then type a line in the box at the bottom and press Enter to send it.
 What arrives is listed in the middle.
@@ -9,7 +9,7 @@ What arrives is listed in the middle.
 ## Wiring
 
 - **Cross TX and RX**: our TX goes to the other side's RX, our RX to its TX.
-- **Always connect GND** (so both sides share the same reference).
+- **Connect GND** (so both sides share the same reference).
 - The signals are **3.3 V**. A device with 5 V signals (an older Arduino and
   the like) can damage the board when wired directly: put a level shifter in
   between.

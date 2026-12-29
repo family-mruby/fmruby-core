@@ -1,5 +1,5 @@
 ---
-title: Family mruby<br>ちいさな Ruby の機械
+title: Family mruby<br>ちいさな Ruby の端末
 subtitle: 日本語の発表サンプル
 author: Family mruby プロジェクト
 theme: default
@@ -9,12 +9,12 @@ allotted_time: 5m
 
 # はじめに
 
-Family mruby は、Ruby だけで動く小さなコンピュータです。電源を入れると
+Family mruby は、Ruby で動く小さなコンピュータです。電源を入れると
 Ruby が立ち上がり、そのまま書いて動かせます。
 
 - キーボードとテレビだけで完結する
   - 母艦の PC は要らない
-- ぜんぶ Ruby で書いてある
+- アプリと OS の多くは Ruby で書いてある
 
 # 中身のはなし
 
@@ -23,7 +23,7 @@ Ruby が立ち上がり、そのまま書いて動かせます。
 1. 画面と音は別のマイコンが担当する
 2. 二つは UART でつながっている
 
-> 小さいけれど、{侮|あなど}れない性能です。
+> 計算と{描画|びょうが}を、2 つのマイコンで分担します。
 
 # 積みかさね
 
@@ -53,7 +53,7 @@ $fmrb_y = y + layers.length * (bh + 2) + 4
 
 {::wait/}
 
-**下から上まで、境目なく Ruby です**
+**VM の上の層は Ruby で書いてあります**
 
 # 書きかた
 
