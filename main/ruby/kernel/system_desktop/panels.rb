@@ -17,6 +17,16 @@ class SystemDesktopApp < FmrbApp
   # gives it back to whoever had it when the overlay goes (the error dialog,
   # so that Return closes it).
   def notify_overlay_state(active, x, y, w, h, keyless = false, take_keys = false)
+    if c6_update_busy?
+      # Its panel has the whole screen, whatever opens or closes under it.
+      active = true
+      x = 0
+      y = 0
+      w = @window_width
+      h = @window_height
+      keyless = true
+      take_keys = true
+    end
     data = {
       "cmd" => "overlay_state",
       "active" => active,
@@ -100,7 +110,7 @@ class SystemDesktopApp < FmrbApp
     end
     if @net_open
       round_panel_regions(regions, @net_x, @net_y,
-                          NetworkDialogMixin::NET_W, NetworkDialogMixin::NET_H)
+                          NetworkDialogMixin::NET_W, @net_h)
     end
     if @about_open
       round_panel_regions(regions, @about_x, @about_y, AboutDialogMixin::ABOUT_W, @about_h)
@@ -115,6 +125,7 @@ class SystemDesktopApp < FmrbApp
 
     window_menu_regions(regions)
     notice_regions(regions)
+    c6_update_regions(regions)
     # More than the compositor takes (FMRB_LINK_MAX_COMPOSITE_REGIONS) would
     # be cut off there, and what is cut off is not shown at all: fall back
     # to the whole canvas, colour-keyed, which shows everything.
@@ -275,7 +286,7 @@ class SystemDesktopApp < FmrbApp
     end
     if @net_open
       return true if panel_has_point?(@net_x, @net_y, NetworkDialogMixin::NET_W,
-                                      NetworkDialogMixin::NET_H, px, py, sx, sy)
+                                      @net_h, px, py, sx, sy)
     end
     if @error_dlg_open
       return true if panel_has_point?(@error_dlg_x, @error_dlg_y, @error_dlg_w,
@@ -370,7 +381,7 @@ class SystemDesktopApp < FmrbApp
     if @net_open
       return true if rect_covers?(@net_x, @net_y,
                                   NetworkDialogMixin::NET_W,
-                                  NetworkDialogMixin::NET_H, x, y, w, h)
+                                  @net_h, x, y, w, h)
     end
     false
   end

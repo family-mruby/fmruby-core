@@ -1843,18 +1843,34 @@ static mrb_value mrb_fmrb_app_s_set_ble_auto_start(mrb_state *mrb, mrb_value kla
 // c6_state -> Integer (c6_state_t, -1 without a C6); c6_version -> String,
 // "" when it did not say; c6_line -> Integer, the major number this firmware
 // needs; c6_notice -> Integer, the state to tell the user, once per boot.
+//
+// The update of its firmware (doc/c6_update, main/drivers/wifi/c6_update.h),
+// for the desktop: c6_update_file -> String, the version of the file it can be
+// updated with, "" for none; c6_update_start(version) -> bool, asked for (the
+// desktop's own task only); c6_update_status -> String, "<state> <percent>
+// <reason>"; c6_update_done -> String, once after the restart, the version
+// that was sent. The functions are weak: a firmware that speaks esp-hosted 1.x
+// has no updater, and answers "" and false.
 // Not defined on the S3.
 #if defined(CONFIG_IDF_TARGET_ESP32P4)
 extern int c6_link_state(void);
 extern int c6_link_line(void);
 extern void c6_link_version(char *buf, size_t cap);
 extern int c6_link_take_notice(void);
+extern void c6_update_file(char *buf, size_t cap) __attribute__((weak));
+extern fmrb_err_t c6_update_start(const char *version) __attribute__((weak));
+extern void c6_update_status_line(char *buf, size_t cap) __attribute__((weak));
+extern void c6_update_done(char *buf, size_t cap) __attribute__((weak));
 #define FMRB_C6_API 1
 #elif defined(CONFIG_IDF_TARGET_LINUX)
 static int c6_link_state(void) { return -1; }
 static int c6_link_line(void) { return 0; }
 static void c6_link_version(char *buf, size_t cap) { (void)cap; buf[0] = '\0'; }
 static int c6_link_take_notice(void) { return 0; }
+static void (*const c6_update_file)(char *buf, size_t cap) = NULL;
+static fmrb_err_t (*const c6_update_start)(const char *version) = NULL;
+static void (*const c6_update_status_line)(char *buf, size_t cap) = NULL;
+static void (*const c6_update_done)(char *buf, size_t cap) = NULL;
 #define FMRB_C6_API 1
 #endif
 
@@ -1883,6 +1899,41 @@ static mrb_value mrb_fmrb_app_s_c6_notice(mrb_state *mrb, mrb_value klass)
 {
     (void)mrb; (void)klass;
     return mrb_fixnum_value(c6_link_take_notice());
+}
+
+static mrb_value c6_text(mrb_state *mrb, void (*fill)(char *buf, size_t cap))
+{
+    char buf[36] = "";
+    if (fill) fill(buf, sizeof(buf));
+    return mrb_str_new_cstr(mrb, buf);
+}
+
+static mrb_value mrb_fmrb_app_s_c6_update_file(mrb_state *mrb, mrb_value klass)
+{
+    (void)klass;
+    return c6_text(mrb, c6_update_file);
+}
+
+static mrb_value mrb_fmrb_app_s_c6_update_start(mrb_state *mrb, mrb_value klass)
+{
+    (void)klass;
+    const char *version;
+    mrb_get_args(mrb, "z", &version);
+    fmrb_app_task_context_t *ctx = fmrb_current();
+    if (!c6_update_start || !ctx || ctx->app_id != PROC_ID_SYSTEM_APP) return mrb_false_value();
+    return mrb_bool_value(c6_update_start(version) == FMRB_OK);
+}
+
+static mrb_value mrb_fmrb_app_s_c6_update_status(mrb_state *mrb, mrb_value klass)
+{
+    (void)klass;
+    return c6_text(mrb, c6_update_status_line);
+}
+
+static mrb_value mrb_fmrb_app_s_c6_update_done(mrb_state *mrb, mrb_value klass)
+{
+    (void)klass;
+    return c6_text(mrb, c6_update_done);
 }
 #endif
 
@@ -2605,6 +2656,10 @@ void mrb_picoruby_fmrb_app_init_impl(mrb_state *mrb)
     mrb_define_class_method(mrb, sys_module, "c6_version", mrb_fmrb_app_s_c6_version, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, sys_module, "c6_line", mrb_fmrb_app_s_c6_line, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, sys_module, "c6_notice", mrb_fmrb_app_s_c6_notice, MRB_ARGS_NONE());
+    mrb_define_class_method(mrb, sys_module, "c6_update_file", mrb_fmrb_app_s_c6_update_file, MRB_ARGS_NONE());
+    mrb_define_class_method(mrb, sys_module, "c6_update_start", mrb_fmrb_app_s_c6_update_start, MRB_ARGS_REQ(1));
+    mrb_define_class_method(mrb, sys_module, "c6_update_status", mrb_fmrb_app_s_c6_update_status, MRB_ARGS_NONE());
+    mrb_define_class_method(mrb, sys_module, "c6_update_done", mrb_fmrb_app_s_c6_update_done, MRB_ARGS_NONE());
 #endif
     mrb_define_class_method(mrb, sys_module, "bt_devices", mrb_fmrb_app_s_bt_devices, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, sys_module, "bt_power", mrb_fmrb_app_s_bt_power, MRB_ARGS_REQ(1));

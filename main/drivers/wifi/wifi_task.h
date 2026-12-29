@@ -96,17 +96,12 @@ fmrb_err_t wifi_request_forget(const char *ssid);
 fmrb_err_t wifi_request_power_save(void);
 
 /**
- * @brief Run fn(arg) on the station's manager task and wait for it, so that an
- *        esp_hosted RPC of another driver does not meet one of the station's
- *        (esp_hosted 2.x only). Called right here when no station runs. One
- *        caller at a time (ble_task.c's switch).
+ * @brief Run fn(arg) where the RPCs to the C6 run, and wait for it, so that one
+ *        of another driver does not meet one of the station's: on the station's
+ *        manager task, or right here when no station runs (its bring-up is
+ *        waited for). Callers take turns. Not in a plain esp_hosted 1.4 build.
  */
 void wifi_run_on_manager(void (*fn)(void *), void *arg);
-
-#ifdef FMRB_C6_UPDATE
-/** @brief Queue the C6 firmware update c6_update_request() accepted. */
-fmrb_err_t wifi_request_c6_update(void);
-#endif
 
 /**
  * @brief Save the networks in a wifi.toml text in /home/wifi.toml, beside

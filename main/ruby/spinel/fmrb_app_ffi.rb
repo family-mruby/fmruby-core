@@ -122,6 +122,10 @@ module FmrbSpxApp
   ffi_func :fmrb_spx_app_c6_version, [], :binstr
   ffi_func :fmrb_spx_app_c6_line, [], :int
   ffi_func :fmrb_spx_app_c6_notice, [], :int
+  ffi_func :fmrb_spx_app_c6_update_file, [], :binstr
+  ffi_func :fmrb_spx_app_c6_update_start, [:str, :int], :int
+  ffi_func :fmrb_spx_app_c6_update_status, [], :binstr
+  ffi_func :fmrb_spx_app_c6_update_done, [], :binstr
   ffi_func :fmrb_spx_app_bt_power, [:int], :int
   ffi_func :fmrb_spx_app_bt_connect, [:str, :int, :int], :int
 

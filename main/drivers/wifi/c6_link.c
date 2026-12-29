@@ -7,6 +7,10 @@
 #include "esp_hosted.h"
 #include "esp_timer.h"
 #include "fmrb_log.h"
+#include "fmrb_rtos.h"
+#ifdef FMRB_C6_UPDATER
+#include "c6_update.h"
+#endif
 
 // Only 2.x has the version header (main/idf_component.yml: one line per board).
 #if defined(ESP_HOSTED_VERSION_MAJOR_1)
@@ -77,6 +81,26 @@ esp_err_t __wrap_sdmmc_host_deinit(void)
 }
 #endif
 
+#if HOST_LINE >= 2
+EXT_RAM_BSS_ATTR static fmrb_semaphore_t s_rpc_lock;
+
+static void rpc_lock_init(void)
+{
+    if (!s_rpc_lock) s_rpc_lock = fmrb_semaphore_create_mutex();
+}
+
+void c6_link_lock(void)
+{
+    rpc_lock_init();
+    if (s_rpc_lock) fmrb_semaphore_take(s_rpc_lock, FMRB_TICK_MAX);
+}
+
+void c6_link_unlock(void)
+{
+    if (s_rpc_lock) fmrb_semaphore_give(s_rpc_lock);
+}
+#endif
+
 static bool connect_c6(void)
 {
 #if HOST_LINE >= 2
@@ -93,8 +117,19 @@ static bool connect_c6(void)
     return is_transport_tx_ready();
 }
 
+// What there is to know about the C6 in this boot is known.
+static void looked_for(void)
+{
+#if defined(FMRB_C6_UPDATER) && HOST_LINE >= 2
+    c6_update_boot();
+#endif
+}
+
 fmrb_err_t c6_link_up(void)
 {
+#if HOST_LINE >= 2
+    rpc_lock_init();
+#endif
     if (!is_transport_tx_ready()) {
         if (s_facts.link != C6_LINK_FAILED) {   /* a retry stays "missing" */
             s_facts.connect_ms = now_ms();
@@ -103,6 +138,7 @@ fmrb_err_t c6_link_up(void)
         if (!connect_c6()) {
             FMRB_LOGE(TAG, "C6 did not answer over SDIO");
             s_facts.link = C6_LINK_FAILED;
+            looked_for();
             return FMRB_ERR_FAILED;
         }
     }
@@ -121,6 +157,7 @@ fmrb_err_t c6_link_up(void)
         s_facts.asked = true;
     }
     s_facts.link = C6_LINK_UP;
+    looked_for();
     if (c6_link_blocked()) {
         FMRB_LOGW(TAG, "C6 firmware %u.x, this firmware needs %d.x: WiFi and Bluetooth stay off",
                   (unsigned)s_facts.major, HOST_LINE);

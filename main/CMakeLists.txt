@@ -147,6 +147,14 @@ if(NOT FMRB_BUILD_IS_MODERN)
         ${CMAKE_CURRENT_LIST_DIR}/ruby/kernel/system_desktop_retro/rshell_mark.rb
         ${CMAKE_CURRENT_LIST_DIR}/ruby/kernel/system_desktop_retro/c6_notice.rb)
 endif()
+# The update of the C6's firmware from the desktop (doc/c6_update) is for the
+# firmware that speaks esp-hosted 2.x; every other takes the stand-in.
+if(NOT (FMRB_BUILD_IS_MODERN AND "$ENV{FMRB_ESP_HOSTED_LINE}" STREQUAL "2"))
+    list(APPEND FMRB_MIXIN_EXCLUDE_system_desktop
+         ${CMAKE_CURRENT_LIST_DIR}/ruby/kernel/system_desktop/c6_update.rb)
+    list(APPEND FMRB_MIXIN_EXTRA_system_desktop
+         ${CMAKE_CURRENT_LIST_DIR}/ruby/kernel/system_desktop_retro/c6_update.rb)
+endif()
 
 # The editor (default/editor, default/editor_fs) is not in an ESP32 firmware
 # built with FMRB_EDITOR=0 (the AtomS3R's and StickS3's default; the
@@ -843,13 +851,19 @@ else()
     message(STATUS "FMRB_DEV_REMOTE_CTL=OFF: release build, the remote control is behind the guard (doc/remote_guard)")
 endif()
 
-# FMRB_C6_UPDATE=1 in the environment: the update of the C6's firmware, started
-# by hand over HTTP (drivers/wifi/c6_update.c, doc/c6_update). P4 only, off
-# by default. Read when CMake configures.
-if(IDF_TARGET STREQUAL "esp32p4" AND "$ENV{FMRB_C6_UPDATE}" STREQUAL "1")
-    target_sources(${COMPONENT_LIB} PRIVATE "drivers/wifi/c6_update.c" "drivers/wifi/c6_image.c")
-    target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_C6_UPDATE)
-    message(STATUS "FMRB_C6_UPDATE=1: POST /c6/update rewrites the C6's firmware")
+# The update of the C6's firmware (drivers/wifi/c6_update.c, doc/c6_update):
+# in the firmware that speaks esp-hosted 2.x, whose desktop offers it.
+# FMRB_C6_UPDATE=1 in the environment adds POST /c6/update, by hand over HTTP,
+# to any P4 build; off by default. Read when CMake configures.
+if(IDF_TARGET STREQUAL "esp32p4" AND
+   ("$ENV{FMRB_ESP_HOSTED_LINE}" STREQUAL "2" OR "$ENV{FMRB_C6_UPDATE}" STREQUAL "1"))
+    target_sources(${COMPONENT_LIB} PRIVATE
+        "drivers/wifi/c6_update.c" "drivers/wifi/c6_image.c" "drivers/wifi/c6_file.c")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_C6_UPDATER)
+    if("$ENV{FMRB_C6_UPDATE}" STREQUAL "1")
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_C6_UPDATE)
+        message(STATUS "FMRB_C6_UPDATE=1: POST /c6/update rewrites the C6's firmware")
+    endif()
 endif()
 
 # FMRB_HW_* board / chip-generation macros (FMRB_HW_MODERN + FMRB_HW_TAB5 /

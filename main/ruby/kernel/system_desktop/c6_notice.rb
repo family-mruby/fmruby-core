@@ -1,7 +1,8 @@
 # When the radio part (the ESP32-C6 beside a P4) cannot be used with this
 # firmware (doc/wifi_latency): a dialog once per boot, the state in the
 # Network dialog, the version in About, and the reason again where the user
-# asks for a radio. Part of SystemDesktopApp itself (system_desktop.app.rb).
+# asks for a radio. A C6 that is too old can be updated from the notice when
+# there is a file for it (c6_update.rb). Part of SystemDesktopApp itself (system_desktop.app.rb).
 #
 # The states and which of them are told are C's (main/drivers/wifi/c6_judge.h).
 # FmrbSystem.c6_state is -1 on a machine without a C6, and nothing here shows
@@ -16,7 +17,8 @@ class SystemDesktopApp < FmrbApp
 
   # From on_update, once a second. The notice waits until nothing else is up.
   def tick_c6_notice
-    return nil if desktop_overlay_open?
+    return nil if desktop_overlay_open? || c6_update_busy?
+    return nil if c6_update_tell_done
     st = FmrbSystem.c6_notice
     c6_open_dialog(st) if st > 0
     nil
@@ -32,7 +34,12 @@ class SystemDesktopApp < FmrbApp
 
   def c6_open_dialog(st)
     Log.info("Desktop: C6 notice #{st}")
-    open_error_dialog(FmrbI18n.lang == "ja" ? "無線" : "Wireless", c6_text(st))
+    text = c6_text(st)
+    if st == C6_OLD
+      return nil if c6_update_offer(text)
+      text += c6_update_how
+    end
+    open_error_dialog(FmrbI18n.lang == "ja" ? "無線" : "Wireless", text)
     nil
   end
 
@@ -44,7 +51,7 @@ class SystemDesktopApp < FmrbApp
     need = "#{FmrbSystem.c6_line}.x"
     if st == C6_OLD || st == C6_NEW
       if ja
-        head = st == C6_OLD ? "無線の部品 (C6) のバージョンが古いため、" : "無線の部品 (C6) のバージョンのほうが新しいため、"
+        head = st == C6_OLD ? "無線の部品 (C6) のバージョンが古いため、\n" : "無線の部品 (C6) のバージョンのほうが新しいため、"
         text = head + "WiFi と Bluetooth を使えません。\n今のバージョン: #{ver}\n必要なバージョン: #{need}"
         text += "\nFamily mruby を新しいバージョンに更新してください。" if st == C6_NEW
       else

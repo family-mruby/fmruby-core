@@ -66,6 +66,9 @@ extern int mrb_get_estalloc_stats(void *est_ptr, size_t *total, size_t *used,
 #if defined(CONFIG_IDF_TARGET_ESP32P4)
 #include "c6_link.h"
 #endif
+#ifdef FMRB_C6_UPDATER
+#include "c6_update.h"
+#endif
 #endif
 
 static const char *TAG = "spxapp";
@@ -1193,6 +1196,64 @@ int fmrb_spx_app_c6_line(void)
 int fmrb_spx_app_c6_notice(void)
 {
     return 0;
+}
+#endif
+
+/* Not in a firmware without the updater: its desktop calls none of them. */
+#ifdef FMRB_C6_UPDATER
+static const char *c6_text(void (*fill)(char *buf, size_t cap))
+{
+    FMRB_SPX_BSS_ATTR static char buf[36];
+    fill(buf, sizeof(buf));
+    *sp_ctx_ffi_bin_len() = (int)strlen(buf);
+    return buf;
+}
+
+const char *fmrb_spx_app_c6_update_file(void)
+{
+    return c6_text(c6_update_file);
+}
+
+int fmrb_spx_app_c6_update_start(const char *version, int len)
+{
+    char v[33];
+    if (!spx_cstr(v, sizeof(v), version, len)) return 0;
+    return c6_update_start(v) == FMRB_OK ? 1 : 0;
+}
+
+const char *fmrb_spx_app_c6_update_status(void)
+{
+    return c6_text(c6_update_status_line);
+}
+
+const char *fmrb_spx_app_c6_update_done(void)
+{
+    return c6_text(c6_update_done);
+}
+#elif defined(CONFIG_IDF_TARGET_LINUX)
+const char *fmrb_spx_app_c6_update_file(void)
+{
+    *sp_ctx_ffi_bin_len() = 0;
+    return "";
+}
+
+int fmrb_spx_app_c6_update_start(const char *version, int len)
+{
+    (void)version;
+    (void)len;
+    return 0;
+}
+
+const char *fmrb_spx_app_c6_update_status(void)
+{
+    *sp_ctx_ffi_bin_len() = 0;
+    return "";
+}
+
+const char *fmrb_spx_app_c6_update_done(void)
+{
+    *sp_ctx_ffi_bin_len() = 0;
+    return "";
 }
 #endif
 

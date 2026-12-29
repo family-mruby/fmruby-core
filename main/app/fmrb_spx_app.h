@@ -258,6 +258,12 @@ int fmrb_spx_app_c6_state(void);
 const char *fmrb_spx_app_c6_version(void);
 int fmrb_spx_app_c6_line(void);
 int fmrb_spx_app_c6_notice(void);
+/* The update of its firmware (drivers/wifi/c6_update.h); "" and 0 in a firmware
+ * without it. */
+const char *fmrb_spx_app_c6_update_file(void);
+int fmrb_spx_app_c6_update_start(const char *version, int len); /**< 1 asked for */
+const char *fmrb_spx_app_c6_update_status(void);
+const char *fmrb_spx_app_c6_update_done(void);
 int fmrb_spx_app_bt_power(int on);               /**< 1 done */
 int fmrb_spx_app_bt_connect(const char *addr, int len, int on); /**< 1 done */
 

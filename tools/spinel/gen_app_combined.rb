@@ -61,6 +61,9 @@ APPS = {
     # An S3 board has no C6 to speak of: the stand-in that says nothing, as
     # the mruby build does (main/CMakeLists.txt).
     retro_instead: { "c6_notice.rb" => File.join(KERNEL_DIR, "system_desktop_retro/c6_notice.rb") },
+    # The update of the C6's firmware is for a firmware that speaks esp-hosted
+    # 2.x (the same choice as the top-level CMakeLists.txt's).
+    hosted1_instead: { "c6_update.rb" => File.join(KERNEL_DIR, "system_desktop_retro/c6_update.rb") },
     main: File.join(KERNEL_DIR, "system_desktop.app.rb"),
   },
   # The editor. Its debugger UI (default_app/editor/debug_pane.rb) is replaced by
@@ -95,6 +98,11 @@ end
 # Keep in step with MODERN_HW_TARGETS in the Rakefile.
 if spec[:retro_instead] && !%w[TAB5 NARYAv4 COREP4X].include?(ENV["FMRB_HW_TARGET"].to_s)
   mixins = mixins.map { |m| spec[:retro_instead][File.basename(m)] || m }
+end
+hosted2 = ENV["FMRB_HW_TARGET"] == "COREP4X" ||
+          (ENV["FMRB_HW_TARGET"] == "NARYAv4" && ENV["FMRB_HOSTED2"] == "1")
+if spec[:hosted1_instead] && !hosted2
+  mixins = mixins.map { |m| spec[:hosted1_instead][File.basename(m)] || m }
 end
 
 parts = [

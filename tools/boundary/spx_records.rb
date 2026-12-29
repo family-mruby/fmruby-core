@@ -125,6 +125,11 @@ SPX_PASS = [
   { method: 'FmrbSystem.c6_version' },
   { method: 'FmrbSystem.c6_line' },
   { method: 'FmrbSystem.c6_notice' },
+  # The update of its firmware (doc/c6_update).
+  { method: 'FmrbSystem.c6_update_file' },
+  { method: 'FmrbSystem.c6_update_start(version)', str: { version: 's' }, ret: :one },
+  { method: 'FmrbSystem.c6_update_status' },
+  { method: 'FmrbSystem.c6_update_done' },
   { method: 'FmrbSystem.bt_power(on)', bool: %i[on], ret: :one },
   { method: 'FmrbSystem.bt_connect(addr, on)', str: { addr: 's' }, bool: %i[on], ret: :one },
   # BLE host UI state (0 = off); the BLE settings window (doc/ruby_asterism

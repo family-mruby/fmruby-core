@@ -63,7 +63,7 @@
 #include "nvs_flash.h"
 #include "ble_task.h"   /* ble_service_is_started: radio exclusivity */
 #endif
-#ifdef FMRB_C6_UPDATE
+#ifdef FMRB_C6_UPDATER
 #include "c6_update.h"
 #endif
 #include "mdns.h"
@@ -114,17 +114,19 @@ static const char *TAG = "wifi";
 #define N_USER_MERGE   (1u << 9)   /* s_merge_in: the BLE console's networks */
 #define N_ALL          (N_START | N_SCAN_DONE | N_GOT_IP | N_DISC | N_USER_SCAN | \
                         N_USER_CONNECT | N_USER_OFF | N_USER_FORGET | N_USER_MERGE | \
-                        N_USER_PS | N_USER_C6 | N_USER_RUN)
+                        N_USER_PS | N_USER_RUN)
 // Not in N_ALL: wifi_save_networks waits for it, the manager never does.
 #define N_MERGE_DONE   (1u << 10)
 #define N_USER_PS      (1u << 11)  /* wifi_power_save changed */
-#define N_USER_C6      (1u << 12)  /* a C6 firmware update waits (c6_update.c) */
 #define WIFI_MERGE_WAIT_MS 10000
-// wifi_run_on_manager, which only esp_hosted 2.x has.
+// wifi_run_on_manager: Bluetooth's switch (esp_hosted 2.x) and the C6's update.
 #if defined(ESP_HOSTED_VERSION_MAJOR_1) && ESP_HOSTED_VERSION_MAJOR_1 >= 2
+#define WIFI_C6_LOCK   1           /* the station's bring-up takes its turn too */
+#endif
+#if defined(WIFI_C6_LOCK) || defined(FMRB_C6_UPDATER)
 #define WIFI_RUN_ON_MANAGER 1
-#define N_USER_RUN     (1u << 13)
-#define N_RUN_DONE     (1u << 14)  /* like N_MERGE_DONE: not in N_ALL */
+#define N_USER_RUN     (1u << 12)
+#define N_RUN_DONE     (1u << 13)  /* like N_MERGE_DONE: not in N_ALL */
 #else
 #define N_USER_RUN     0u
 #endif
@@ -805,6 +807,9 @@ static void on_got_ip(void)
     s_try_save = false;
     wipe(s_try_pass, sizeof(s_try_pass));
     wifi_conf_wipe(&s_conf);
+#ifdef FMRB_C6_UPDATER
+    c6_update_wifi_up();
+#endif
 }
 
 static void on_disconnected(void)
@@ -943,12 +948,9 @@ static void wifi_mgr_task(void *arg)
         if (bits & N_DISC) on_disconnected();
         if (bits & N_SCAN_DONE) on_scan_done(true);
         if (bits & (N_GOT_IP | N_USER_PS)) apply_power_save();
-#ifdef FMRB_C6_UPDATE
+#ifdef WIFI_RUN_ON_MANAGER
         // From this task only, like the power save: an RPC beside another
         // task's takes the other's answer.
-        if ((bits & N_USER_C6) && s_connected) c6_update_run();
-#endif
-#ifdef WIFI_RUN_ON_MANAGER
         if (bits & N_USER_RUN) {
             s_run_fn(s_run_arg);
             xEventGroupSetBits(s_wifi_events, N_RUN_DONE);
@@ -995,7 +997,7 @@ bool wifi_task_is_started(void)
     return s_started;
 }
 
-fmrb_err_t wifi_task_init(void)
+static fmrb_err_t station_init(void)
 {
 #ifndef CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED
     // Retro: one radio at a time (see the header comment).
@@ -1132,6 +1134,18 @@ fmrb_err_t wifi_task_init(void)
     s_started = true;
     fmrb_mem_log_boot_snapshot("wifi_ready");
     return FMRB_OK;
+}
+
+fmrb_err_t wifi_task_init(void)
+{
+#ifdef WIFI_C6_LOCK
+    c6_link_lock();
+    fmrb_err_t ret = station_init();
+    c6_link_unlock();
+    return ret;
+#else
+    return station_init();
+#endif
 }
 
 bool wifi_wait_for_ip(uint32_t timeout_ms)
@@ -1338,25 +1352,22 @@ fmrb_err_t wifi_request_power_save(void)
 #ifdef WIFI_RUN_ON_MANAGER
 void wifi_run_on_manager(void (*fn)(void *), void *arg)
 {
-    if (!s_started) {
-        fn(arg);
-        return;
-    }
-    s_run_fn = fn;
-    s_run_arg = arg;
-    xEventGroupClearBits(s_wifi_events, N_RUN_DONE);
-    mgr_notify(N_USER_RUN);
-    // No time limit: arg may be the caller's own, and every RPC has one.
-    xEventGroupWaitBits(s_wifi_events, N_RUN_DONE, pdTRUE, pdTRUE, portMAX_DELAY);
-}
+#ifdef WIFI_C6_LOCK
+    c6_link_lock();
 #endif
-
-#ifdef FMRB_C6_UPDATE
-fmrb_err_t wifi_request_c6_update(void)
-{
-    if (!s_started || !s_connected) return FMRB_ERR_NOT_SUPPORTED;
-    mgr_notify(N_USER_C6);
-    return FMRB_OK;
+    if (s_started) {
+        s_run_fn = fn;
+        s_run_arg = arg;
+        xEventGroupClearBits(s_wifi_events, N_RUN_DONE);
+        mgr_notify(N_USER_RUN);
+        // No time limit: arg may be the caller's own, and every RPC has one.
+        xEventGroupWaitBits(s_wifi_events, N_RUN_DONE, pdTRUE, pdTRUE, portMAX_DELAY);
+    } else {
+        fn(arg);
+    }
+#ifdef WIFI_C6_LOCK
+    c6_link_unlock();
+#endif
 }
 #endif
 

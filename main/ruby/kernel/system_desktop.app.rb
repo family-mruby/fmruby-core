@@ -11,7 +11,7 @@
 #     below. The keys desktop (system_desktop_keys.app.rb) shares some.
 #   - parts of this class itself (boot_screen.rb, wallpaper.rb, menu_bar.rb,
 #     dropdown_menu.rb, start_indicator.rb, panels.rb, kernel_messages.rb,
-#     c6_notice.rb),
+#     c6_notice.rb, c6_update.rb),
 #     which reopen it. Under Spinel a module costs a file-scope slot for every
 #     instance variable its methods touch, plus its own scan and inspect code;
 #     a reopened class costs nothing. Their methods see this class's
@@ -323,6 +323,10 @@ class SystemDesktopApp < FmrbApp
     @cdlg_on_yes_cmd = nil
     @cdlg_on_yes_data = nil
     @cdlg_on_yes_local = nil
+    @cdlg_choice = false
+    @cdlg_one = false
+    @cdlg_pick_yes = false
+    @cdlg_title = ""
     @cdlg_x = 0
     @cdlg_y = 0
 
@@ -358,6 +362,8 @@ class SystemDesktopApp < FmrbApp
     # Network dialog state (Modern only)
     @net_open = false
     @net_info = nil
+    @net_h = NetworkDialogMixin::NET_H
+    setup_c6_update
 
     # Kana input mode as last reported by the host. Shown from boot, at "A",
     # rather than appearing once kana input is first used: the indicator is
@@ -547,6 +553,13 @@ class SystemDesktopApp < FmrbApp
     draw_window_menu_note
     draw_resize_preview if @resize_preview_active
     draw_notices
+    if c6_update_busy?
+      # Over everything, the widgets included.
+      @ui.flush
+      draw_c6_update
+      @gfx.present
+      return
+    end
     # flush presents when a widget was drawn; otherwise the present is ours.
     @gfx.present unless @ui.flush
   end
@@ -624,6 +637,8 @@ class SystemDesktopApp < FmrbApp
     tick_notices
     # The plate that says what came of a Send to (window_menu.rb).
     tick_window_menu
+    # How far the update of the C6 is (c6_update.rb).
+    tick_c6_update
     # The PC's applications as desktop icons, once its list is read (L15).
     tick_desktop_icons_linux
 
@@ -761,6 +776,9 @@ class SystemDesktopApp < FmrbApp
       @gfx.present
       return
     end
+
+    # Nothing is answered while the C6 is updated (c6_update.rb).
+    return if c6_update_busy?
 
     if ev[:type] == :mouse_move
       handle_mouse_move(ev[:x], ev[:y])

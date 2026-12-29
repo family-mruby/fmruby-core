@@ -14,8 +14,12 @@ module ConfirmDialogMixin
   CDLG_BTN_YES = 0x34  # Green
   CDLG_BTN_NO = FmrbConst::THEME_BUTTON
 
+  # The keys of a choice (handle_confirm_dialog_key)
+  CDLG_KEY_KP_ENTER = 0x58
+
   BTN_W = 40
   BTN_H = 16
+  CDLG_CHOICE_W = 56  # the buttons of a choice, whose words are the caller's
 
   # Built once at startup and moved into place each time the dialog opens.
   def build_confirm_widgets
@@ -31,13 +35,20 @@ module ConfirmDialogMixin
 
   def place_confirm_widgets
     by = @cdlg_y + @cdlg_h - 24
-    @ui.move(:cdlg_yes, @cdlg_x + CDLG_W / 2 - 50, by, BTN_W, BTN_H)
-    @ui.move(:cdlg_no, @cdlg_x + CDLG_W / 2 + 10, by, BTN_W, BTN_H)
+    mid = @cdlg_x + CDLG_W / 2
+    if @cdlg_choice
+      @ui.move(:cdlg_yes, mid - 10 - CDLG_CHOICE_W, by, CDLG_CHOICE_W, BTN_H)
+      @ui.move(:cdlg_no, @cdlg_one ? mid - CDLG_CHOICE_W / 2 : mid + 10, by, CDLG_CHOICE_W, BTN_H)
+    else
+      @ui.move(:cdlg_yes, mid - 50, by, BTN_W, BTN_H)
+      @ui.move(:cdlg_no, mid + 10, by, BTN_W, BTN_H)
+    end
     nil
   end
 
   # Yes sends +on_yes_cmd+ to the kernel (power, Reset, an app's reload).
   def open_confirm_dialog(message, on_yes_cmd, on_yes_data = nil)
+    drop_choice
     @cdlg_on_yes_local = nil
     show_confirm_dialog(message, on_yes_cmd, on_yes_data)
   end
@@ -46,8 +57,34 @@ module ConfirmDialogMixin
   # the desktop dispatches on (the File Manager's delete). No and a click
   # outside call confirm_local_no(+action+).
   def open_local_confirm_dialog(message, action)
+    drop_choice
     @cdlg_on_yes_local = action
     show_confirm_dialog(message, nil, nil)
+  end
+
+  # A question or a note with a title and buttons of its own, answered like the
+  # local one. +yes+ "" leaves the other button alone. The keyboard starts on
+  # that other button, the one that does nothing: Left, Right and Tab move
+  # between the two, Enter presses the framed one. It takes the keyboard while
+  # it is up, since it may open without a click.
+  def open_choice_dialog(title, message, action, yes, no)
+    @cdlg_on_yes_local = action
+    @cdlg_choice = true
+    @cdlg_one = yes.empty?
+    @cdlg_pick_yes = false
+    @cdlg_title = title
+    @ui.set_text(:cdlg_yes, yes) unless yes.empty?
+    @ui.set_text(:cdlg_no, no)
+    show_confirm_dialog(message, nil, nil)
+  end
+
+  # Back to Yes and No.
+  def drop_choice
+    return nil unless @cdlg_choice
+    @cdlg_choice = false
+    @ui.set_text(:cdlg_yes, FmrbI18n.t(:yes))
+    @ui.set_text(:cdlg_no, FmrbI18n.t(:no))
+    nil
   end
 
   def show_confirm_dialog(message, on_yes_cmd, on_yes_data)
@@ -60,7 +97,7 @@ module ConfirmDialogMixin
     @cdlg_x = (@window_width - CDLG_W) / 2
     @cdlg_y = (@window_height - @cdlg_h) / 2
     place_confirm_widgets
-    @ui.set_visible(:cdlg_yes, true)
+    @ui.set_visible(:cdlg_yes, !(@cdlg_choice && @cdlg_one))
     @ui.set_visible(:cdlg_no, true)
     if @file_selector_open
       # Over the file dialog the whole screen is the question's: a click
@@ -68,6 +105,8 @@ module ConfirmDialogMixin
       # kernel would pass that press on to the window below, which would then
       # have the keyboard while the file dialog is still up.
       notify_overlay_state(true, 0, 0, @window_width, @window_height)
+    elsif @cdlg_choice
+      notify_overlay_state(true, @cdlg_x, @cdlg_y, CDLG_W, @cdlg_h, true, true)
     else
       notify_overlay_state(true, @cdlg_x, @cdlg_y, CDLG_W, @cdlg_h)
     end
@@ -128,6 +167,7 @@ module ConfirmDialogMixin
     @ui.set_visible(:cdlg_yes, false)
     @ui.set_visible(:cdlg_no, false)
     @ui.flush
+    drop_choice
     # Back to the File Manager's rectangle while it is open (file_manager.rb).
     notify_overlay_after_dialog
     update_composite_regions
@@ -141,7 +181,7 @@ module ConfirmDialogMixin
 
     # Window and title bar, rounded like an app's window
     draw_panel_frame(x, y, CDLG_W, @cdlg_h, 14, CDLG_BG, CDLG_TITLE_BG)
-    title = FmrbI18n.t(:confirm)
+    title = @cdlg_choice ? @cdlg_title : FmrbI18n.t(:confirm)
     @gfx.draw_text_mixed(x + 4, y + 3, title, FmrbConst::THEME_TEXT_LIGHT, CDLG_TITLE_BG)
 
     # Message. Uses mixed:true so localized strings (e.g. JA "再起動しますか?")
@@ -152,6 +192,11 @@ module ConfirmDialogMixin
     while i < @cdlg_lines.size
       @gfx.draw_text(x + 8, top + i * CDLG_LINE_H, @cdlg_lines[i], CDLG_TEXT, CDLG_BG, mixed: true)
       i += 1
+    end
+
+    if @cdlg_choice
+      w = @ui.find(@cdlg_pick_yes ? :cdlg_yes : :cdlg_no)
+      @gfx.draw_rect(w.x - 2, w.y - 2, w.w + 4, w.h + 4, CDLG_TEXT)
     end
 
     # The two buttons are FmrbUI's; they are repainted by the flush at the
@@ -182,7 +227,21 @@ module ConfirmDialogMixin
   end
 
   # Enter answers Yes, Esc answers No; the same paths as the two buttons.
+  # A choice has its own (open_choice_dialog).
   def handle_confirm_dialog_key(scancode)
+    if @cdlg_choice
+      if scancode == FmrbConst::KEY_LEFT || scancode == FmrbConst::KEY_RIGHT || scancode == FmrbConst::KEY_TAB
+        unless @cdlg_one
+          @cdlg_pick_yes = !@cdlg_pick_yes
+          draw_foreground
+        end
+      elsif scancode == FmrbConst::KEY_ENTER || scancode == CDLG_KEY_KP_ENTER
+        handle_confirm_dialog_widget(@cdlg_pick_yes ? :cdlg_yes : :cdlg_no)
+      elsif scancode == FmrbConst::KEY_ESC
+        handle_confirm_dialog_widget(:cdlg_no)
+      end
+      return nil
+    end
     if scancode == FmrbConst::KEY_ENTER
       handle_confirm_dialog_widget(:cdlg_yes)
     elsif scancode == FmrbConst::KEY_ESC

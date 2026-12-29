@@ -27,7 +27,7 @@
 #include "fmrb_rtos.h"
 #include "fmrb_kernel.h"
 #include "wifi_task.h"
-#ifdef FMRB_C6_UPDATE
+#ifdef FMRB_C6_UPDATER
 #include "c6_update.h"
 #else
 #define c6_update_is_busy() false

@@ -86,6 +86,8 @@ class SystemDesktopApp < FmrbApp
         @taskbar_focused_pid = pid
         draw_foreground if @boot_anim_state == :done && !@direct_boot
       end
+      # An app the keyboard went to gives it back while the C6 is updated.
+      c6_update_hold if c6_update_busy? && pid != FmrbConst::PROC_ID_SYSTEM_APP
     elsif msg["cmd"] == "spawn_failed"
       # The kernel says why (it has the spawner's error code); this used to
       # blame a missing .toml whatever the cause. In the user's language.
@@ -185,6 +187,7 @@ class SystemDesktopApp < FmrbApp
     fsel_overwrite_confirmed if action == :fsel_overwrite
     fmgr_delete_confirmed if action == :fmgr_delete
     launcher_delete_confirmed if action == :lnc_delete
+    c6_update_answered(action)
     nil
   end
 

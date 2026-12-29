@@ -477,6 +477,39 @@ module FmrbSystem
   # For the desktop: a c6_state value once per boot, 0 otherwise.
   def self.c6_notice: () -> Integer
 
+  # C6 の更新に使えるファイル <<en>> The file the C6 can be updated with
+  #
+  # デスクトップが使う。更新できるファイルのバージョン。無ければ "" 。
+  # <<en>>
+  # For the desktop: the version of the file it can be updated with, "" for
+  # none.
+  def self.c6_update_file: () -> String
+
+  # C6 の更新を始める <<en>> Starts the update of the C6
+  #
+  # デスクトップだけ。利用者が画面で「更新」を選んだときに呼ぶ。ほかの
+  # アプリからは何も起きず false 。
+  # <<en>>
+  # The desktop only, after the user said yes. From any other app nothing
+  # happens and it answers false.
+  def self.c6_update_start: (String version) -> bool
+
+  # C6 の更新の進み具合 <<en>> How the update of the C6 is getting on
+  #
+  # デスクトップが使う。「状態 百分率 理由の番号」。
+  # <<en>>
+  # For the desktop: "state percent reason-number".
+  def self.c6_update_status: () -> String
+
+  # 直前に送った C6 のバージョン <<en>> The version sent to the C6 last
+  #
+  # デスクトップが使う。更新の後の起動で 1 回だけ、送ったバージョンを返す。
+  # あとは "" 。
+  # <<en>>
+  # For the desktop: once in the boot after an update, the version that was
+  # sent, "" otherwise.
+  def self.c6_update_done: () -> String
+
   # Bluetooth の機器の一覧 <<en>> The Bluetooth devices
   #
   # PC だけ。ほかは "" 。

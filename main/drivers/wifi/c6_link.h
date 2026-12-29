@@ -23,6 +23,13 @@ extern "C" {
  *  C6 of another line. Done already, it only gives the answer again. */
 fmrb_err_t c6_link_up(void);
 
+/** One task at a time talks to the C6 by RPC: esp-hosted hands answers out by
+ *  order of arrival, not by request. The Wi-Fi manager while the station runs
+ *  (wifi_run_on_manager), whoever holds this lock before and without it.
+ *  c6_link_up() comes first. esp-hosted 2.x only. */
+void c6_link_lock(void);
+void c6_link_unlock(void);
+
 /** The C6 is known not to fit: do not start a radio. */
 bool c6_link_blocked(void);
 

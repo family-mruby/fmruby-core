@@ -21,6 +21,9 @@
 # The device's Wi-Fi window is one: pressed again while it is open, the
 # button brings that window to the front instead of opening a second.
 #
+# Where the C6 beside a P4 can be updated from a file on this board, the dialog
+# is a row taller, with a button for it (c6_update.rb).
+#
 # In the browser build a third line says whether the router checks this
 # page's name (asterism-console's door connected it with its user's
 # certificate, doc/asterism_file_transfer/report/t8.md): the page writes the
@@ -47,15 +50,16 @@ module NetworkDialogMixin
     @net_open = true
     @net_info = nil
     @net_door = ""
+    @net_h = NET_H + c6_update_net_h
     show_network_widgets(true)
     @net_x = (@window_width - NET_W) / 2
-    @net_y = (@window_height - NET_H) / 2
+    @net_y = (@window_height - @net_h) / 2
     menu_h = self.class::MENU_BAR_HEIGHT
     @net_y = menu_h + 2 if @net_y < menu_h + 2
     net_refresh
     close_launcher
     close_dropdown
-    notify_overlay_state(true, @net_x, @net_y, NET_W, NET_H)
+    notify_overlay_state(true, @net_x, @net_y, NET_W, @net_h)
     update_composite_regions
     draw_foreground
   end
@@ -73,7 +77,7 @@ module NetworkDialogMixin
   def hit_network_dialog?(x, y)
     @net_open &&
       x >= @net_x && x < @net_x + NET_W &&
-      y >= @net_y && y < @net_y + NET_H
+      y >= @net_y && y < @net_y + @net_h
   end
 
   def net_refresh
@@ -101,7 +105,7 @@ module NetworkDialogMixin
     return unless @net_open
     x = @net_x
     y = @net_y
-    draw_panel_frame(x, y, NET_W, NET_H, NET_TITLE_H, NET_BG, NET_HEADER)
+    draw_panel_frame(x, y, NET_W, @net_h, NET_TITLE_H, NET_BG, NET_HEADER)
     @gfx.draw_text(x + 4, y + 3, FmrbI18n.t(:network), FmrbConst::THEME_TEXT_LIGHT, NET_HEADER, mixed: true)
 
     body_y = y + NET_TITLE_H + 6
@@ -156,6 +160,7 @@ module NetworkDialogMixin
       end
     end
 
+    c6_update_draw_net_row(x, y + NET_H - 24)
     net_draw_buttons
   end
 
@@ -177,6 +182,7 @@ module NetworkDialogMixin
       lw = FmrbI18n.t(:wifi_settings)
       @ui.button(:net_wifi, 0, 0, FmrbI18n.text_width(lw) + 12, NET_BTN_H, lw)
     end
+    c6_update_build_widgets
     show_network_widgets(false)
     nil
   end
@@ -185,11 +191,12 @@ module NetworkDialogMixin
     @ui.set_visible(:net_refresh, on && !self.class::ON_WEB)
     @ui.set_visible(:net_close, on)
     @ui.set_visible(:net_wifi, on) if @net_settings_ok
+    c6_update_show_widgets(on)
     nil
   end
 
   def net_draw_buttons
-    btn_y = @net_y + NET_H - 22
+    btn_y = @net_y + @net_h - 22
     rw = @ui.find(:net_refresh).w
     cw = @ui.find(:net_close).w
     ww = @net_settings_ok ? @ui.find(:net_wifi).w + 8 : 0
@@ -208,6 +215,9 @@ module NetworkDialogMixin
       net_refresh
       draw_foreground
     when :net_close then close_network_dialog
+    when :net_c6
+      close_network_dialog
+      c6_update_ask
     when :net_wifi
       close_network_dialog
       return nil if c6_refuses?
