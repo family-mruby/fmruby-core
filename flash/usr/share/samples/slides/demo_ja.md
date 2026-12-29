@@ -9,7 +9,7 @@ allotted_time: 5m
 
 # はじめに
 
-Family mruby は、Ruby で動く小さなコンピュータです。電源を入れると
+Family mruby は、Ruby で動く小さな端末です。電源を入れると
 Ruby が立ち上がり、そのまま書いて動かせます。
 
 - キーボードとテレビだけで完結する
