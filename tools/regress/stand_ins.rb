@@ -395,6 +395,12 @@ module FmrbSystem
   def self.c6_version = (Regress::Env.extra[:c6] || [-1, ""])[1]
   def self.c6_line = (Regress::Env.extra[:c6] || [-1, "", 0])[2]
   def self.c6_notice = Regress::Env.extra.delete(:c6_notice) || 0
+  # Its update: the file's version, what was asked for ([:c6_asked]), how it is
+  # getting on, and what an update left for this boot, each from env.extra.
+  def self.c6_update_file = Regress::Env.extra[:c6_file] || ""
+  def self.c6_update_start(version) = ((Regress::Env.extra[:c6_asked] = version); true)
+  def self.c6_update_status = Regress::Env.extra[:c6_status] || "idle 0 0"
+  def self.c6_update_done = Regress::Env.extra.delete(:c6_done) || ""
   def self.bt_devices = ""
   def self.notices_gen = -1
   def self.notices = ""

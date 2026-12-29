@@ -59,6 +59,7 @@ module FileSelectorScene
     klass.const_set(:MENU_BAR_HEIGHT, 13)
     Object.const_set(:SystemDesktopApp, klass)
     %w[panels kernel_messages].each { |f| load File.join(dir, "#{f}.rb") }
+    load File.join(Regress::CORE, "main/ruby/kernel/system_desktop_retro/c6_update.rb")
     klass.class_eval do
       def on_create
         # The desktop is the whole screen, less the lines a Retro one cannot show

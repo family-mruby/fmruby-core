@@ -608,7 +608,8 @@ namespace :c6_link do
   # Whether the ESP32-C6 beside a P4 fits the firmware, and what the user is
   # told (main/drivers/wifi/c6_judge.c, doc/wifi_latency): every row of the
   # table, built with the host cc. Run it after touching c6_judge.c. And which
-  # files the C6 may be given as its firmware (c6_image.c, doc/c6_update).
+  # files the C6 may be given as its firmware, where they are looked for and
+  # when the storage's is removed (c6_image.c, c6_file.c, doc/c6_update).
   desc "The rules for a C6 whose version does not fit (host cc, no docker)"
   task :test do
     cc = ENV["CC"] || "cc"
@@ -617,8 +618,9 @@ namespace :c6_link do
     sh "#{cc} -std=c11 -O1 -g -Wall -Wextra -Werror -I main/drivers/wifi " \
        "main/drivers/wifi/c6_judge.c test/c6_link/main.c -o test/c6_link/build/c6_link_test"
     sh "test/c6_link/build/c6_link_test"
-    sh "#{cc} -std=c11 -O1 -g -Wall -Wextra -Werror -I main/drivers/wifi " \
-       "main/drivers/wifi/c6_image.c test/c6_link/image.c -o test/c6_link/build/c6_image_test"
+    sh "#{cc} -std=c11 -O1 -g -Wall -Wextra -Werror -I main/drivers/wifi -I test/remote_guard " \
+       "main/drivers/wifi/c6_image.c main/drivers/wifi/c6_file.c test/remote_guard/sha256.c " \
+       "test/c6_link/image.c -o test/c6_link/build/c6_image_test"
     sh "test/c6_link/build/c6_image_test"
   end
 end

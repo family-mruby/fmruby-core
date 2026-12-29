@@ -1,0 +1,234 @@
+# scene c6_update/from_notice_en
+# profile modern-640x360
+# window 640x360 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 640 360 #FF
+present
+== update
+fill_rect 0 0 640 360 #FF
+fill_rect 220 130 200 100 #FF
+fill_rect 220 130 200 14 #C5
+textm 224 133 "Wireless part (C6)" #FF bg=#C5 x1
+textm 228 148 "WiFi and Bluetooth cannot be" #00 bg=#FF x1
+textm 228 158 "used: the wireless part (C6)" #00 bg=#FF x1
+textm 228 168 "is too old." #00 bg=#FF x1
+textm 228 178 "Its version: 1.4.1" #00 bg=#FF x1
+textm 228 188 "Needed: 2.x" #00 bg=#FF x1
+draw_rect 328 204 60 20 #00
+fill_rect 254 206 56 2 #FF
+fill_rect 254 220 56 2 #FF
+fill_round_rect 254 206 56 16 2 #34
+draw_round_rect 254 206 56 16 2 #60
+textm 264 210 "Update" #FF x1
+fill_rect 330 206 56 2 #FF
+fill_rect 330 220 56 2 #FF
+fill_round_rect 330 206 56 16 2 #60
+draw_round_rect 330 206 56 16 2 #60
+textm 343 210 "Close" #FF x1
+present
+== Left, Enter
+== key left
+fill_rect 0 0 640 360 #FF
+fill_rect 220 130 200 100 #FF
+fill_rect 220 130 200 14 #C5
+textm 224 133 "Wireless part (C6)" #FF bg=#C5 x1
+textm 228 148 "WiFi and Bluetooth cannot be" #00 bg=#FF x1
+textm 228 158 "used: the wireless part (C6)" #00 bg=#FF x1
+textm 228 168 "is too old." #00 bg=#FF x1
+textm 228 178 "Its version: 1.4.1" #00 bg=#FF x1
+textm 228 188 "Needed: 2.x" #00 bg=#FF x1
+draw_rect 252 204 60 20 #00
+fill_rect 254 206 56 2 #FF
+fill_rect 254 220 56 2 #FF
+fill_round_rect 254 206 56 16 2 #34
+draw_round_rect 254 206 56 16 2 #60
+textm 264 210 "Update" #FF x1
+fill_rect 330 206 56 2 #FF
+fill_rect 330 220 56 2 #FF
+fill_round_rect 330 206 56 16 2 #60
+draw_round_rect 330 206 56 16 2 #60
+textm 343 210 "Close" #FF x1
+present
+== key enter
+fill_rect 254 206 56 16 #FF
+fill_rect 330 206 56 16 #FF
+present
+fill_rect 0 0 640 360 #FF
+present
+fill_rect 0 0 640 360 #FF
+fill_rect 220 120 200 120 #FF
+fill_rect 220 120 200 14 #C5
+textm 224 123 "Confirm" #FF bg=#C5 x1
+textm 228 138 "Update the wireless part (C6)?" #00 bg=#FF x1
+textm 228 148 "Version now: 1.4.1" #00 bg=#FF x1
+textm 228 158 "New version: 2.12.13" #00 bg=#FF x1
+textm 228 168 "It takes about 20 seconds. Do" #00 bg=#FF x1
+textm 228 178 "not turn the power off." #00 bg=#FF x1
+textm 228 188 "Then this device restarts, and" #00 bg=#FF x1
+textm 228 198 "open apps are closed." #00 bg=#FF x1
+draw_rect 328 214 60 20 #00
+fill_rect 254 216 56 2 #FF
+fill_rect 254 230 56 2 #FF
+fill_round_rect 254 216 56 16 2 #34
+draw_round_rect 254 216 56 16 2 #60
+textm 264 220 "Update" #FF x1
+fill_rect 330 216 56 2 #FF
+fill_rect 330 230 56 2 #FF
+fill_round_rect 330 216 56 16 2 #60
+draw_round_rect 330 216 56 16 2 #60
+textm 340 220 "Cancel" #FF x1
+present
+== Enter: no
+== key enter
+fill_rect 254 216 56 16 #FF
+fill_rect 330 216 56 16 #FF
+present
+fill_rect 0 0 640 360 #FF
+present
+== asked for: nil
+fill_rect 0 0 640 360 #FF
+fill_rect 220 130 200 100 #FF
+fill_rect 220 130 200 14 #C5
+textm 224 133 "Wireless part (C6)" #FF bg=#C5 x1
+textm 228 148 "WiFi and Bluetooth cannot be" #00 bg=#FF x1
+textm 228 158 "used: the wireless part (C6)" #00 bg=#FF x1
+textm 228 168 "is too old." #00 bg=#FF x1
+textm 228 178 "Its version: 1.4.1" #00 bg=#FF x1
+textm 228 188 "Needed: 2.x" #00 bg=#FF x1
+draw_rect 328 204 60 20 #00
+fill_rect 254 206 56 2 #FF
+fill_rect 254 220 56 2 #FF
+fill_round_rect 254 206 56 16 2 #34
+draw_round_rect 254 206 56 16 2 #60
+textm 264 210 "Update" #FF x1
+fill_rect 330 206 56 2 #FF
+fill_rect 330 220 56 2 #FF
+fill_round_rect 330 206 56 16 2 #60
+draw_round_rect 330 206 56 16 2 #60
+textm 343 210 "Close" #FF x1
+present
+== key left
+fill_rect 0 0 640 360 #FF
+fill_rect 220 130 200 100 #FF
+fill_rect 220 130 200 14 #C5
+textm 224 133 "Wireless part (C6)" #FF bg=#C5 x1
+textm 228 148 "WiFi and Bluetooth cannot be" #00 bg=#FF x1
+textm 228 158 "used: the wireless part (C6)" #00 bg=#FF x1
+textm 228 168 "is too old." #00 bg=#FF x1
+textm 228 178 "Its version: 1.4.1" #00 bg=#FF x1
+textm 228 188 "Needed: 2.x" #00 bg=#FF x1
+draw_rect 252 204 60 20 #00
+fill_rect 254 206 56 2 #FF
+fill_rect 254 220 56 2 #FF
+fill_round_rect 254 206 56 16 2 #34
+draw_round_rect 254 206 56 16 2 #60
+textm 264 210 "Update" #FF x1
+fill_rect 330 206 56 2 #FF
+fill_rect 330 220 56 2 #FF
+fill_round_rect 330 206 56 16 2 #60
+draw_round_rect 330 206 56 16 2 #60
+textm 343 210 "Close" #FF x1
+present
+== key enter
+fill_rect 254 206 56 16 #FF
+fill_rect 330 206 56 16 #FF
+present
+fill_rect 0 0 640 360 #FF
+present
+fill_rect 0 0 640 360 #FF
+fill_rect 220 120 200 120 #FF
+fill_rect 220 120 200 14 #C5
+textm 224 123 "Confirm" #FF bg=#C5 x1
+textm 228 138 "Update the wireless part (C6)?" #00 bg=#FF x1
+textm 228 148 "Version now: 1.4.1" #00 bg=#FF x1
+textm 228 158 "New version: 2.12.13" #00 bg=#FF x1
+textm 228 168 "It takes about 20 seconds. Do" #00 bg=#FF x1
+textm 228 178 "not turn the power off." #00 bg=#FF x1
+textm 228 188 "Then this device restarts, and" #00 bg=#FF x1
+textm 228 198 "open apps are closed." #00 bg=#FF x1
+draw_rect 328 214 60 20 #00
+fill_rect 254 216 56 2 #FF
+fill_rect 254 230 56 2 #FF
+fill_round_rect 254 216 56 16 2 #34
+draw_round_rect 254 216 56 16 2 #60
+textm 264 220 "Update" #FF x1
+fill_rect 330 216 56 2 #FF
+fill_rect 330 230 56 2 #FF
+fill_round_rect 330 216 56 16 2 #60
+draw_round_rect 330 216 56 16 2 #60
+textm 340 220 "Cancel" #FF x1
+present
+== key left
+fill_rect 0 0 640 360 #FF
+fill_rect 220 120 200 120 #FF
+fill_rect 220 120 200 14 #C5
+textm 224 123 "Confirm" #FF bg=#C5 x1
+textm 228 138 "Update the wireless part (C6)?" #00 bg=#FF x1
+textm 228 148 "Version now: 1.4.1" #00 bg=#FF x1
+textm 228 158 "New version: 2.12.13" #00 bg=#FF x1
+textm 228 168 "It takes about 20 seconds. Do" #00 bg=#FF x1
+textm 228 178 "not turn the power off." #00 bg=#FF x1
+textm 228 188 "Then this device restarts, and" #00 bg=#FF x1
+textm 228 198 "open apps are closed." #00 bg=#FF x1
+draw_rect 252 214 60 20 #00
+fill_rect 254 216 56 2 #FF
+fill_rect 254 230 56 2 #FF
+fill_round_rect 254 216 56 16 2 #34
+draw_round_rect 254 216 56 16 2 #60
+textm 264 220 "Update" #FF x1
+fill_rect 330 216 56 2 #FF
+fill_rect 330 230 56 2 #FF
+fill_round_rect 330 216 56 16 2 #60
+draw_round_rect 330 216 56 16 2 #60
+textm 340 220 "Cancel" #FF x1
+present
+== key enter
+fill_rect 254 216 56 16 #FF
+fill_rect 330 216 56 16 #FF
+present
+fill_rect 0 0 640 360 #FF
+present
+fill_rect 0 0 640 360 #FF
+fill_rect 220 143 200 74 #FF
+fill_rect 220 143 200 14 #C5
+textm 224 146 "Wireless part (C6)" #FF bg=#C5 x1
+textm 228 163 "Checking the file" #00 bg=#FF x1
+draw_rect 228 177 154 10 #00
+text 400 178 "0%" #00 bg=#FF defaultx1
+textm 228 197 "Do not turn the power off." #00 bg=#FF x1
+present
+== asked for: "2.12.13"
+== update
+fill_rect 220 143 200 74 #FF
+fill_rect 220 143 200 14 #C5
+textm 224 146 "Wireless part (C6)" #FF bg=#C5 x1
+textm 228 163 "Updating" #00 bg=#FF x1
+draw_rect 228 177 154 10 #00
+text 400 178 "0%" #00 bg=#FF defaultx1
+textm 228 197 "Do not turn the power off." #00 bg=#FF x1
+present
+== update
+fill_rect 220 143 200 74 #FF
+fill_rect 220 143 200 14 #C5
+textm 224 146 "Wireless part (C6)" #FF bg=#C5 x1
+textm 228 163 "Updating" #00 bg=#FF x1
+draw_rect 228 177 154 10 #00
+fill_rect 230 179 64 6 #34
+text 394 178 "43%" #00 bg=#FF defaultx1
+textm 228 197 "Do not turn the power off." #00 bg=#FF x1
+present
+== keys and clicks do nothing
+== key esc
+== key enter
+== click 100,100
+== update
+fill_rect 220 143 200 74 #FF
+fill_rect 220 143 200 14 #C5
+textm 224 146 "Wireless part (C6)" #FF bg=#C5 x1
+textm 228 163 "Done. Restarting" #00 bg=#FF x1
+draw_rect 228 177 154 10 #00
+fill_rect 230 179 150 6 #34
+text 388 178 "100%" #00 bg=#FF defaultx1
+textm 228 197 "Do not turn the power off." #00 bg=#FF x1
+present

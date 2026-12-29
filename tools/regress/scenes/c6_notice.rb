@@ -4,7 +4,8 @@
 # (main/ruby/kernel/system_desktop/c6_notice.rb, doc/wifi_latency): the notice,
 # the Network dialog and About, one scene per state and language. The shipped
 # files run in an app of the scene's own; the state is the scene's
-# (env.extra[:c6]: state, version, line).
+# (env.extra[:c6]: state, version, line). scenes/c6_update.rb has the update
+# of its firmware, in the same app.
 
 module C6NoticeScene
   # name => [c6_state, c6_version, c6_line]
@@ -17,22 +18,25 @@ module C6NoticeScene
 
   def define
     dir = File.join(Regress::CORE, "main/ruby/kernel/system_desktop")
-    %w[i18n error_dialog network_dialog about_dialog].each { |f| load File.join(dir, "#{f}.rb") }
+    %w[i18n error_dialog network_dialog about_dialog confirm_dialog].each { |f| load File.join(dir, "#{f}.rb") }
     klass = Class.new(FmrbApp) do
       include ErrorDialogMixin
       include NetworkDialogMixin
       include AboutDialogMixin
+      include ConfirmDialogMixin
     end
     { MENU_BAR_HEIGHT: 13, ON_WEB: false }.each { |name, v| klass.const_set(name, v) }
     Object.const_set(:SystemDesktopApp, klass)
-    load File.join(dir, "c6_notice.rb")
+    %w[c6_notice c6_update].each { |f| load File.join(dir, "#{f}.rb") }
     klass.class_eval do
       def draw_foreground
         clear_user_area
         draw_network_dialog
         draw_about_dialog
+        draw_confirm_dialog
         @ui.flush
         draw_error_dialog
+        draw_c6_update
         @gfx.present
       end
 
@@ -41,7 +45,7 @@ module C6NoticeScene
         @gfx.fill_rect(x, y, w, title_h, title_bg)
       end
 
-      def desktop_overlay_open? = @error_dlg_open || @net_open || @about_open
+      def desktop_overlay_open? = @error_dlg_open || @net_open || @about_open || @cdlg_open
       def notify_overlay_state(*) = nil
       def notify_overlay_after_dialog = nil
       def update_composite_regions = nil
@@ -51,12 +55,29 @@ module C6NoticeScene
       def on_create
         DesktopStrings.register
         @ui = FmrbUI.new(self)
+        setup_c6_update
+        build_confirm_widgets
         build_network_widgets
         draw_foreground
       end
 
-      # The second's tick, as far as the notice goes
+      # The dispatch of kernel_messages.rb and system_desktop.app.rb, as far as
+      # these dialogs go
+      def confirm_local_yes(action) = c6_update_answered(action)
+      def confirm_local_no(_action) = nil
+
+      def on_event(ev)
+        return if c6_update_busy?
+        if ev[:type] == :key_down
+          handle_confirm_dialog_key(ev[:scancode]) if @cdlg_open
+        elsif (id = @ui.handle(ev))
+          @cdlg_open ? handle_confirm_dialog_widget(id) : handle_network_dialog_widget(id)
+        end
+      end
+
+      # The second's tick, as far as the notice and the update go
       def on_update
+        tick_c6_update
         tick_c6_notice
         1000
       end

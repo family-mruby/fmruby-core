@@ -1,0 +1,274 @@
+# scene c6_update/results_en
+# profile modern-426x240
+# window 426x240 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 426 240 #FF
+present
+== sent 2.12.13, runs "2.12.13"
+== update
+fill_rect 0 0 426 240 #FF
+fill_rect 113 80 200 80 #FF
+fill_rect 113 80 200 14 #C5
+textm 117 83 "Wireless part (C6)" #FF bg=#C5 x1
+textm 121 98 "The C6 was updated." #00 bg=#FF x1
+textm 121 108 "Version: 2.12.13" #00 bg=#FF x1
+draw_rect 183 134 60 20 #00
+fill_rect 185 136 56 2 #FF
+fill_rect 185 150 56 2 #FF
+fill_round_rect 185 136 56 16 2 #60
+draw_round_rect 185 136 56 16 2 #60
+textm 198 140 "Close" #FF x1
+present
+== key enter
+fill_rect 185 136 56 16 #FF
+present
+fill_rect 0 0 426 240 #FF
+present
+== sent 2.12.13, runs "2.12.1"
+== update
+fill_rect 0 0 426 240 #FF
+fill_rect 113 75 200 90 #FF
+fill_rect 113 75 200 14 #C5
+textm 117 78 "Wireless part (C6)" #FF bg=#C5 x1
+textm 121 93 "The C6 does not run the new" #00 bg=#FF x1
+textm 121 103 "version." #00 bg=#FF x1
+textm 121 113 "Version now: 2.12.1" #00 bg=#FF x1
+textm 121 123 "Version sent: 2.12.13" #00 bg=#FF x1
+draw_rect 183 139 60 20 #00
+fill_rect 185 141 56 2 #FF
+fill_rect 185 155 56 2 #FF
+fill_round_rect 185 141 56 16 2 #60
+draw_round_rect 185 141 56 16 2 #60
+textm 198 145 "Close" #FF x1
+present
+== key enter
+fill_rect 185 141 56 16 #FF
+present
+fill_rect 0 0 426 240 #FF
+present
+== sent 2.12.13, runs ""
+== update
+fill_rect 0 0 426 240 #FF
+fill_rect 113 80 200 80 #FF
+fill_rect 113 80 200 14 #C5
+textm 117 83 "Wireless part (C6)" #FF bg=#C5 x1
+textm 121 98 "The C6's version cannot be" #00 bg=#FF x1
+textm 121 108 "read after the update." #00 bg=#FF x1
+textm 121 118 "Version sent: 2.12.13" #00 bg=#FF x1
+draw_rect 183 134 60 20 #00
+fill_rect 185 136 56 2 #FF
+fill_rect 185 150 56 2 #FF
+fill_round_rect 185 136 56 16 2 #60
+draw_round_rect 185 136 56 16 2 #60
+textm 198 140 "Close" #FF x1
+present
+== key enter
+fill_rect 185 136 56 16 #FF
+present
+fill_rect 0 0 426 240 #FF
+present
+== refused 4
+fill_rect 0 0 426 240 #FF
+fill_rect 93 58 240 124 #FF
+fill_rect 93 58 240 14 #C5
+textm 97 61 "Network" #FF bg=#C5 x1
+fill_rect 101 77 64 12 #1C
+textm 106 79 "Connected" #00 bg=#1C x1
+textm 173 79 "C6: 2.12.1" #00 bg=#FF x1
+textm 101 94 "AP:" #00 bg=#FF x1
+textm 155 94 "fmrb-net" #00 bg=#FF x1
+textm 101 108 "IP:" #00 bg=#FF x1
+textm 155 108 "192.0.2.10" #00 bg=#FF x1
+textm 101 122 "Host:" #00 bg=#FF x1
+textm 155 122 "fmruby-a1b2c3.local" #00 bg=#FF x1
+text 173 142 "2.12.1 -> 2.12.13" #00 bg=#FF defaultx1
+fill_rect 161 160 54 2 #FF
+fill_rect 161 174 54 2 #FF
+fill_round_rect 161 160 54 16 2 #60
+draw_round_rect 161 160 54 16 2 #60
+textm 167 164 "Refresh" #FF x1
+fill_rect 223 160 42 2 #FF
+fill_rect 223 174 42 2 #FF
+fill_round_rect 223 160 42 16 2 #60
+draw_round_rect 223 160 42 16 2 #60
+textm 229 164 "Close" #FF x1
+fill_rect 101 138 66 2 #FF
+fill_rect 101 152 66 2 #FF
+fill_round_rect 101 138 66 16 2 #60
+draw_round_rect 101 138 66 16 2 #60
+textm 107 142 "Update C6" #FF x1
+present
+fill_rect 161 160 54 16 #FF
+fill_rect 223 160 42 16 #FF
+fill_rect 101 138 66 16 #FF
+present
+fill_rect 0 0 426 240 #FF
+present
+fill_rect 0 0 426 240 #FF
+fill_rect 113 83 200 74 #FF
+fill_rect 113 83 200 14 #C5
+textm 117 86 "Wireless part (C6)" #FF bg=#C5 x1
+textm 121 103 "Checking the file" #00 bg=#FF x1
+draw_rect 121 117 154 10 #00
+text 293 118 "0%" #00 bg=#FF defaultx1
+textm 121 137 "Do not turn the power off." #00 bg=#FF x1
+present
+== update
+fill_rect 0 0 426 240 #FF
+fill_rect 113 75 200 90 #FF
+fill_rect 113 75 200 14 #C5
+textm 117 78 "Wireless part (C6)" #FF bg=#C5 x1
+textm 121 93 "The C6 was not updated." #00 bg=#FF x1
+textm 121 103 "Reason: the file is damaged." #00 bg=#FF x1
+textm 121 113 "The C6 still has the firmware" #00 bg=#FF x1
+textm 121 123 "it had." #00 bg=#FF x1
+draw_rect 183 139 60 20 #00
+fill_rect 185 141 56 2 #FF
+fill_rect 185 155 56 2 #FF
+fill_round_rect 185 141 56 16 2 #60
+draw_round_rect 185 141 56 16 2 #60
+textm 198 145 "Close" #FF x1
+present
+== key enter
+fill_rect 185 141 56 16 #FF
+present
+fill_rect 0 0 426 240 #FF
+present
+== failed 6
+fill_rect 0 0 426 240 #FF
+fill_rect 93 58 240 124 #FF
+fill_rect 93 58 240 14 #C5
+textm 97 61 "Network" #FF bg=#C5 x1
+fill_rect 101 77 64 12 #1C
+textm 106 79 "Connected" #00 bg=#1C x1
+textm 173 79 "C6: 2.12.1" #00 bg=#FF x1
+textm 101 94 "AP:" #00 bg=#FF x1
+textm 155 94 "fmrb-net" #00 bg=#FF x1
+textm 101 108 "IP:" #00 bg=#FF x1
+textm 155 108 "192.0.2.10" #00 bg=#FF x1
+textm 101 122 "Host:" #00 bg=#FF x1
+textm 155 122 "fmruby-a1b2c3.local" #00 bg=#FF x1
+text 173 142 "2.12.1 -> 2.12.13" #00 bg=#FF defaultx1
+fill_rect 161 160 54 2 #FF
+fill_rect 161 174 54 2 #FF
+fill_round_rect 161 160 54 16 2 #60
+draw_round_rect 161 160 54 16 2 #60
+textm 167 164 "Refresh" #FF x1
+fill_rect 223 160 42 2 #FF
+fill_rect 223 174 42 2 #FF
+fill_round_rect 223 160 42 16 2 #60
+draw_round_rect 223 160 42 16 2 #60
+textm 229 164 "Close" #FF x1
+fill_rect 101 138 66 2 #FF
+fill_rect 101 152 66 2 #FF
+fill_round_rect 101 138 66 16 2 #60
+draw_round_rect 101 138 66 16 2 #60
+textm 107 142 "Update C6" #FF x1
+present
+fill_rect 161 160 54 16 #FF
+fill_rect 223 160 42 16 #FF
+fill_rect 101 138 66 16 #FF
+present
+fill_rect 0 0 426 240 #FF
+present
+fill_rect 0 0 426 240 #FF
+fill_rect 113 83 200 74 #FF
+fill_rect 113 83 200 14 #C5
+textm 117 86 "Wireless part (C6)" #FF bg=#C5 x1
+textm 121 103 "Checking the file" #00 bg=#FF x1
+draw_rect 121 117 154 10 #00
+text 293 118 "0%" #00 bg=#FF defaultx1
+textm 121 137 "Do not turn the power off." #00 bg=#FF x1
+present
+== update
+fill_rect 0 0 426 240 #FF
+fill_rect 113 70 200 100 #FF
+fill_rect 113 70 200 14 #C5
+textm 117 73 "Wireless part (C6)" #FF bg=#C5 x1
+textm 121 88 "The C6 was not updated." #00 bg=#FF x1
+textm 121 98 "Reason: the C6 stopped taking" #00 bg=#FF x1
+textm 121 108 "the data." #00 bg=#FF x1
+textm 121 118 "The C6 still has the firmware" #00 bg=#FF x1
+textm 121 128 "it had." #00 bg=#FF x1
+draw_rect 183 144 60 20 #00
+fill_rect 185 146 56 2 #FF
+fill_rect 185 160 56 2 #FF
+fill_round_rect 185 146 56 16 2 #60
+draw_round_rect 185 146 56 16 2 #60
+textm 198 150 "Close" #FF x1
+present
+== key enter
+fill_rect 185 146 56 16 #FF
+present
+fill_rect 0 0 426 240 #FF
+present
+== unsure 8
+fill_rect 0 0 426 240 #FF
+fill_rect 93 58 240 124 #FF
+fill_rect 93 58 240 14 #C5
+textm 97 61 "Network" #FF bg=#C5 x1
+fill_rect 101 77 64 12 #1C
+textm 106 79 "Connected" #00 bg=#1C x1
+textm 173 79 "C6: 2.12.1" #00 bg=#FF x1
+textm 101 94 "AP:" #00 bg=#FF x1
+textm 155 94 "fmrb-net" #00 bg=#FF x1
+textm 101 108 "IP:" #00 bg=#FF x1
+textm 155 108 "192.0.2.10" #00 bg=#FF x1
+textm 101 122 "Host:" #00 bg=#FF x1
+textm 155 122 "fmruby-a1b2c3.local" #00 bg=#FF x1
+text 173 142 "2.12.1 -> 2.12.13" #00 bg=#FF defaultx1
+fill_rect 161 160 54 2 #FF
+fill_rect 161 174 54 2 #FF
+fill_round_rect 161 160 54 16 2 #60
+draw_round_rect 161 160 54 16 2 #60
+textm 167 164 "Refresh" #FF x1
+fill_rect 223 160 42 2 #FF
+fill_rect 223 174 42 2 #FF
+fill_round_rect 223 160 42 16 2 #60
+draw_round_rect 223 160 42 16 2 #60
+textm 229 164 "Close" #FF x1
+fill_rect 101 138 66 2 #FF
+fill_rect 101 152 66 2 #FF
+fill_round_rect 101 138 66 16 2 #60
+draw_round_rect 101 138 66 16 2 #60
+textm 107 142 "Update C6" #FF x1
+present
+fill_rect 161 160 54 16 #FF
+fill_rect 223 160 42 16 #FF
+fill_rect 101 138 66 16 #FF
+present
+fill_rect 0 0 426 240 #FF
+present
+fill_rect 0 0 426 240 #FF
+fill_rect 113 83 200 74 #FF
+fill_rect 113 83 200 14 #C5
+textm 117 86 "Wireless part (C6)" #FF bg=#C5 x1
+textm 121 103 "Checking the file" #00 bg=#FF x1
+draw_rect 121 117 154 10 #00
+text 293 118 "0%" #00 bg=#FF defaultx1
+textm 121 137 "Do not turn the power off." #00 bg=#FF x1
+present
+== update
+fill_rect 0 0 426 240 #FF
+fill_rect 113 65 200 110 #FF
+fill_rect 113 65 200 14 #C5
+textm 117 68 "Wireless part (C6)" #FF bg=#C5 x1
+textm 121 83 "The C6 was not updated." #00 bg=#FF x1
+textm 121 93 "Reason: the C6 did not answer" #00 bg=#FF x1
+textm 121 103 "the switch to the new one." #00 bg=#FF x1
+textm 121 113 "It is not known which firmware" #00 bg=#FF x1
+textm 121 123 "the C6 has now. Please restart" #00 bg=#FF x1
+textm 121 133 "this device." #00 bg=#FF x1
+draw_rect 183 149 60 20 #00
+fill_rect 185 151 56 2 #FF
+fill_rect 185 165 56 2 #FF
+fill_round_rect 185 151 56 16 2 #60
+draw_round_rect 185 151 56 16 2 #60
+textm 198 155 "Close" #FF x1
+present
+== key enter
+fill_rect 185 151 56 16 #FF
+present
+fill_rect 0 0 426 240 #FF
+present

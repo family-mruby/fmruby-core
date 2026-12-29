@@ -7,15 +7,18 @@ fill_rect 0 0 480 480 #FF
 present
 == run 2000 ms
 fill_rect 0 0 480 480 #FF
-fill_rect 5 208 470 64 #24
-draw_rect 5 208 470 64 #E0
-draw_rect 6 209 468 62 #E0
-fill_rect 7 210 466 13 #E0
-textm 9 212 "エラー: 無線" #FF bg=#E0 x1
-textm 13 226 "無線の部品 (C6) のバージョンが古いため、WiFi と Bluetooth を使えません。" #FC bg=#24 x1
-textm 13 236 "今のバージョン: 1.4.1" #FF bg=#24 x1
-textm 13 246 "必要なバージョン: 2.x" #FF bg=#24 x1
-textm 341 260 "(クリックか Enter で閉じる)" #FF bg=#24 x1
+fill_rect 5 193 470 94 #24
+draw_rect 5 193 470 94 #E0
+draw_rect 6 194 468 92 #E0
+fill_rect 7 195 466 13 #E0
+textm 9 197 "エラー: 無線" #FF bg=#E0 x1
+textm 13 211 "無線の部品 (C6) のバージョンが古いため、" #FC bg=#24 x1
+textm 13 221 "WiFi と Bluetooth を使えません。" #FF bg=#24 x1
+textm 13 231 "今のバージョン: 1.4.1" #FF bg=#24 x1
+textm 13 241 "必要なバージョン: 2.x" #FF bg=#24 x1
+textm 13 251 "「C6 の更新付き」の Family mruby を入れるか、" #FF bg=#24 x1
+textm 13 261 "SD カードの c6 フォルダに esp32c6-hosted.bin を置いてください。" #FF bg=#24 x1
+textm 341 275 "(クリックか Enter で閉じる)" #FF bg=#24 x1
 present
 fill_rect 0 0 480 480 #FF
 present
@@ -88,14 +91,17 @@ present
 fill_rect 0 0 480 480 #FF
 present
 fill_rect 0 0 480 480 #FF
-fill_rect 5 208 470 64 #24
-draw_rect 5 208 470 64 #E0
-draw_rect 6 209 468 62 #E0
-fill_rect 7 210 466 13 #E0
-textm 9 212 "エラー: 無線" #FF bg=#E0 x1
-textm 13 226 "無線の部品 (C6) のバージョンが古いため、WiFi と Bluetooth を使えません。" #FC bg=#24 x1
-textm 13 236 "今のバージョン: 1.4.1" #FF bg=#24 x1
-textm 13 246 "必要なバージョン: 2.x" #FF bg=#24 x1
-textm 341 260 "(クリックか Enter で閉じる)" #FF bg=#24 x1
+fill_rect 5 193 470 94 #24
+draw_rect 5 193 470 94 #E0
+draw_rect 6 194 468 92 #E0
+fill_rect 7 195 466 13 #E0
+textm 9 197 "エラー: 無線" #FF bg=#E0 x1
+textm 13 211 "無線の部品 (C6) のバージョンが古いため、" #FC bg=#24 x1
+textm 13 221 "WiFi と Bluetooth を使えません。" #FF bg=#24 x1
+textm 13 231 "今のバージョン: 1.4.1" #FF bg=#24 x1
+textm 13 241 "必要なバージョン: 2.x" #FF bg=#24 x1
+textm 13 251 "「C6 の更新付き」の Family mruby を入れるか、" #FF bg=#24 x1
+textm 13 261 "SD カードの c6 フォルダに esp32c6-hosted.bin を置いてください。" #FF bg=#24 x1
+textm 341 275 "(クリックか Enter で閉じる)" #FF bg=#24 x1
 present
 == a radio asked for: refused true, Config (C6: 古い (1.4.1))

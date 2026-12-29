@@ -7,16 +7,18 @@ fill_rect 0 0 426 240 #FF
 present
 == run 2000 ms
 fill_rect 0 0 426 240 #FF
-fill_rect 5 83 416 74 #24
-draw_rect 5 83 416 74 #E0
-draw_rect 6 84 414 72 #E0
-fill_rect 7 85 412 13 #E0
-textm 9 87 "Error: Wireless" #FF bg=#E0 x1
-textm 13 101 "WiFi and Bluetooth cannot be used: the wireless part (C6) is too" #FC bg=#24 x1
-textm 13 111 "old." #FC bg=#24 x1
-textm 13 121 "Its version: 1.4.1" #FF bg=#24 x1
-textm 13 131 "Needed: 2.x" #FF bg=#24 x1
-textm 263 145 "(click or Enter to close)" #FF bg=#24 x1
+fill_rect 5 73 416 94 #24
+draw_rect 5 73 416 94 #E0
+draw_rect 6 74 414 92 #E0
+fill_rect 7 75 412 13 #E0
+textm 9 77 "Error: Wireless" #FF bg=#E0 x1
+textm 13 91 "WiFi and Bluetooth cannot be used: the wireless part (C6) is too" #FC bg=#24 x1
+textm 13 101 "old." #FC bg=#24 x1
+textm 13 111 "Its version: 1.4.1" #FF bg=#24 x1
+textm 13 121 "Needed: 2.x" #FF bg=#24 x1
+textm 13 131 "Install the Family mruby \"with the C6 update\"," #FF bg=#24 x1
+textm 13 141 "or put esp32c6-hosted.bin in the folder c6 of an SD card." #FF bg=#24 x1
+textm 263 155 "(click or Enter to close)" #FF bg=#24 x1
 present
 fill_rect 0 0 426 240 #FF
 present
@@ -89,15 +91,17 @@ present
 fill_rect 0 0 426 240 #FF
 present
 fill_rect 0 0 426 240 #FF
-fill_rect 5 83 416 74 #24
-draw_rect 5 83 416 74 #E0
-draw_rect 6 84 414 72 #E0
-fill_rect 7 85 412 13 #E0
-textm 9 87 "Error: Wireless" #FF bg=#E0 x1
-textm 13 101 "WiFi and Bluetooth cannot be used: the wireless part (C6) is too" #FC bg=#24 x1
-textm 13 111 "old." #FC bg=#24 x1
-textm 13 121 "Its version: 1.4.1" #FF bg=#24 x1
-textm 13 131 "Needed: 2.x" #FF bg=#24 x1
-textm 263 145 "(click or Enter to close)" #FF bg=#24 x1
+fill_rect 5 73 416 94 #24
+draw_rect 5 73 416 94 #E0
+draw_rect 6 74 414 92 #E0
+fill_rect 7 75 412 13 #E0
+textm 9 77 "Error: Wireless" #FF bg=#E0 x1
+textm 13 91 "WiFi and Bluetooth cannot be used: the wireless part (C6) is too" #FC bg=#24 x1
+textm 13 101 "old." #FC bg=#24 x1
+textm 13 111 "Its version: 1.4.1" #FF bg=#24 x1
+textm 13 121 "Needed: 2.x" #FF bg=#24 x1
+textm 13 131 "Install the Family mruby \"with the C6 update\"," #FF bg=#24 x1
+textm 13 141 "or put esp32c6-hosted.bin in the folder c6 of an SD card." #FF bg=#24 x1
+textm 263 155 "(click or Enter to close)" #FF bg=#24 x1
 present
 == a radio asked for: refused true, Config (C6: too old (1.4.1))

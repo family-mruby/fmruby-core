@@ -1,0 +1,267 @@
+# scene c6_update/results_ja
+# profile modern-426x240
+# window 426x240 fullscreen lang ja
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 426 240 #FF
+present
+== sent 2.12.13, runs "2.12.13"
+== update
+fill_rect 0 0 426 240 #FF
+fill_rect 113 80 200 80 #FF
+fill_rect 113 80 200 14 #C5
+textm 117 83 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 121 98 "C6 を更新しました。" #00 bg=#FF x1
+textm 121 108 "バージョン: 2.12.13" #00 bg=#FF x1
+draw_rect 183 134 60 20 #00
+fill_rect 185 136 56 2 #FF
+fill_rect 185 150 56 2 #FF
+fill_round_rect 185 136 56 16 2 #60
+draw_round_rect 185 136 56 16 2 #60
+textm 201 140 "閉じる" #FF x1
+present
+== key enter
+fill_rect 185 136 56 16 #FF
+present
+fill_rect 0 0 426 240 #FF
+present
+== sent 2.12.13, runs "2.12.1"
+== update
+fill_rect 0 0 426 240 #FF
+fill_rect 113 80 200 80 #FF
+fill_rect 113 80 200 14 #C5
+textm 117 83 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 121 98 "C6 のバージョンが新しくなっていません。" #00 bg=#FF x1
+textm 121 108 "今のバージョン: 2.12.1" #00 bg=#FF x1
+textm 121 118 "送ったバージョン: 2.12.13" #00 bg=#FF x1
+draw_rect 183 134 60 20 #00
+fill_rect 185 136 56 2 #FF
+fill_rect 185 150 56 2 #FF
+fill_round_rect 185 136 56 16 2 #60
+draw_round_rect 185 136 56 16 2 #60
+textm 201 140 "閉じる" #FF x1
+present
+== key enter
+fill_rect 185 136 56 16 #FF
+present
+fill_rect 0 0 426 240 #FF
+present
+== sent 2.12.13, runs ""
+== update
+fill_rect 0 0 426 240 #FF
+fill_rect 113 80 200 80 #FF
+fill_rect 113 80 200 14 #C5
+textm 117 83 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 121 98 "更新した C6 のバージョンを確認できません。" #00 bg=#FF x1
+textm 121 108 "送ったバージョン: 2.12.13" #00 bg=#FF x1
+draw_rect 183 134 60 20 #00
+fill_rect 185 136 56 2 #FF
+fill_rect 185 150 56 2 #FF
+fill_round_rect 185 136 56 16 2 #60
+draw_round_rect 185 136 56 16 2 #60
+textm 201 140 "閉じる" #FF x1
+present
+== key enter
+fill_rect 185 136 56 16 #FF
+present
+fill_rect 0 0 426 240 #FF
+present
+== refused 4
+fill_rect 0 0 426 240 #FF
+fill_rect 93 58 240 124 #FF
+fill_rect 93 58 240 14 #C5
+textm 97 61 "ネットワーク" #FF bg=#C5 x1
+fill_rect 101 77 42 12 #1C
+textm 106 79 "接続済み" #00 bg=#1C x1
+textm 151 79 "C6: 2.12.1" #00 bg=#FF x1
+textm 101 94 "AP:" #00 bg=#FF x1
+textm 155 94 "fmrb-net" #00 bg=#FF x1
+textm 101 108 "IP:" #00 bg=#FF x1
+textm 155 108 "192.0.2.10" #00 bg=#FF x1
+textm 101 122 "ホスト:" #00 bg=#FF x1
+textm 155 122 "fmruby-a1b2c3.local" #00 bg=#FF x1
+text 161 142 "2.12.1 -> 2.12.13" #00 bg=#FF defaultx1
+fill_rect 177 160 28 2 #FF
+fill_rect 177 174 28 2 #FF
+fill_round_rect 177 160 28 16 2 #60
+draw_round_rect 177 160 28 16 2 #60
+textm 183 164 "更新" #FF x1
+fill_rect 213 160 36 2 #FF
+fill_rect 213 174 36 2 #FF
+fill_round_rect 213 160 36 16 2 #60
+draw_round_rect 213 160 36 16 2 #60
+textm 219 164 "閉じる" #FF x1
+fill_rect 101 138 54 2 #FF
+fill_rect 101 152 54 2 #FF
+fill_round_rect 101 138 54 16 2 #60
+draw_round_rect 101 138 54 16 2 #60
+textm 107 142 "C6 を更新" #FF x1
+present
+fill_rect 177 160 28 16 #FF
+fill_rect 213 160 36 16 #FF
+fill_rect 101 138 54 16 #FF
+present
+fill_rect 0 0 426 240 #FF
+present
+fill_rect 0 0 426 240 #FF
+fill_rect 113 83 200 74 #FF
+fill_rect 113 83 200 14 #C5
+textm 117 86 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 121 103 "ファイルを調べています" #00 bg=#FF x1
+draw_rect 121 117 154 10 #00
+text 293 118 "0%" #00 bg=#FF defaultx1
+textm 121 137 "電源を切らないでください。" #00 bg=#FF x1
+present
+== update
+fill_rect 0 0 426 240 #FF
+fill_rect 113 80 200 80 #FF
+fill_rect 113 80 200 14 #C5
+textm 117 83 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 121 98 "C6 を更新できませんでした。" #00 bg=#FF x1
+textm 121 108 "理由: ファイルが壊れています。" #00 bg=#FF x1
+textm 121 118 "C6 は元のファームのままです。" #00 bg=#FF x1
+draw_rect 183 134 60 20 #00
+fill_rect 185 136 56 2 #FF
+fill_rect 185 150 56 2 #FF
+fill_round_rect 185 136 56 16 2 #60
+draw_round_rect 185 136 56 16 2 #60
+textm 201 140 "閉じる" #FF x1
+present
+== key enter
+fill_rect 185 136 56 16 #FF
+present
+fill_rect 0 0 426 240 #FF
+present
+== failed 6
+fill_rect 0 0 426 240 #FF
+fill_rect 93 58 240 124 #FF
+fill_rect 93 58 240 14 #C5
+textm 97 61 "ネットワーク" #FF bg=#C5 x1
+fill_rect 101 77 42 12 #1C
+textm 106 79 "接続済み" #00 bg=#1C x1
+textm 151 79 "C6: 2.12.1" #00 bg=#FF x1
+textm 101 94 "AP:" #00 bg=#FF x1
+textm 155 94 "fmrb-net" #00 bg=#FF x1
+textm 101 108 "IP:" #00 bg=#FF x1
+textm 155 108 "192.0.2.10" #00 bg=#FF x1
+textm 101 122 "ホスト:" #00 bg=#FF x1
+textm 155 122 "fmruby-a1b2c3.local" #00 bg=#FF x1
+text 161 142 "2.12.1 -> 2.12.13" #00 bg=#FF defaultx1
+fill_rect 177 160 28 2 #FF
+fill_rect 177 174 28 2 #FF
+fill_round_rect 177 160 28 16 2 #60
+draw_round_rect 177 160 28 16 2 #60
+textm 183 164 "更新" #FF x1
+fill_rect 213 160 36 2 #FF
+fill_rect 213 174 36 2 #FF
+fill_round_rect 213 160 36 16 2 #60
+draw_round_rect 213 160 36 16 2 #60
+textm 219 164 "閉じる" #FF x1
+fill_rect 101 138 54 2 #FF
+fill_rect 101 152 54 2 #FF
+fill_round_rect 101 138 54 16 2 #60
+draw_round_rect 101 138 54 16 2 #60
+textm 107 142 "C6 を更新" #FF x1
+present
+fill_rect 177 160 28 16 #FF
+fill_rect 213 160 36 16 #FF
+fill_rect 101 138 54 16 #FF
+present
+fill_rect 0 0 426 240 #FF
+present
+fill_rect 0 0 426 240 #FF
+fill_rect 113 83 200 74 #FF
+fill_rect 113 83 200 14 #C5
+textm 117 86 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 121 103 "ファイルを調べています" #00 bg=#FF x1
+draw_rect 121 117 154 10 #00
+text 293 118 "0%" #00 bg=#FF defaultx1
+textm 121 137 "電源を切らないでください。" #00 bg=#FF x1
+present
+== update
+fill_rect 0 0 426 240 #FF
+fill_rect 113 80 200 80 #FF
+fill_rect 113 80 200 14 #C5
+textm 117 83 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 121 98 "C6 を更新できませんでした。" #00 bg=#FF x1
+textm 121 108 "理由: C6 が途中で受け取りを止めました。" #00 bg=#FF x1
+textm 121 118 "C6 は元のファームのままです。" #00 bg=#FF x1
+draw_rect 183 134 60 20 #00
+fill_rect 185 136 56 2 #FF
+fill_rect 185 150 56 2 #FF
+fill_round_rect 185 136 56 16 2 #60
+draw_round_rect 185 136 56 16 2 #60
+textm 201 140 "閉じる" #FF x1
+present
+== key enter
+fill_rect 185 136 56 16 #FF
+present
+fill_rect 0 0 426 240 #FF
+present
+== unsure 8
+fill_rect 0 0 426 240 #FF
+fill_rect 93 58 240 124 #FF
+fill_rect 93 58 240 14 #C5
+textm 97 61 "ネットワーク" #FF bg=#C5 x1
+fill_rect 101 77 42 12 #1C
+textm 106 79 "接続済み" #00 bg=#1C x1
+textm 151 79 "C6: 2.12.1" #00 bg=#FF x1
+textm 101 94 "AP:" #00 bg=#FF x1
+textm 155 94 "fmrb-net" #00 bg=#FF x1
+textm 101 108 "IP:" #00 bg=#FF x1
+textm 155 108 "192.0.2.10" #00 bg=#FF x1
+textm 101 122 "ホスト:" #00 bg=#FF x1
+textm 155 122 "fmruby-a1b2c3.local" #00 bg=#FF x1
+text 161 142 "2.12.1 -> 2.12.13" #00 bg=#FF defaultx1
+fill_rect 177 160 28 2 #FF
+fill_rect 177 174 28 2 #FF
+fill_round_rect 177 160 28 16 2 #60
+draw_round_rect 177 160 28 16 2 #60
+textm 183 164 "更新" #FF x1
+fill_rect 213 160 36 2 #FF
+fill_rect 213 174 36 2 #FF
+fill_round_rect 213 160 36 16 2 #60
+draw_round_rect 213 160 36 16 2 #60
+textm 219 164 "閉じる" #FF x1
+fill_rect 101 138 54 2 #FF
+fill_rect 101 152 54 2 #FF
+fill_round_rect 101 138 54 16 2 #60
+draw_round_rect 101 138 54 16 2 #60
+textm 107 142 "C6 を更新" #FF x1
+present
+fill_rect 177 160 28 16 #FF
+fill_rect 213 160 36 16 #FF
+fill_rect 101 138 54 16 #FF
+present
+fill_rect 0 0 426 240 #FF
+present
+fill_rect 0 0 426 240 #FF
+fill_rect 113 83 200 74 #FF
+fill_rect 113 83 200 14 #C5
+textm 117 86 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 121 103 "ファイルを調べています" #00 bg=#FF x1
+draw_rect 121 117 154 10 #00
+text 293 118 "0%" #00 bg=#FF defaultx1
+textm 121 137 "電源を切らないでください。" #00 bg=#FF x1
+present
+== update
+fill_rect 0 0 426 240 #FF
+fill_rect 113 75 200 90 #FF
+fill_rect 113 75 200 14 #C5
+textm 117 78 "無線の部品 (C6)" #FF bg=#C5 x1
+textm 121 93 "C6 を更新できませんでした。" #00 bg=#FF x1
+textm 121 103 "理由: C6 が切り替えに応答しません。" #00 bg=#FF x1
+textm 121 113 "C6 の状態を確認できません。" #00 bg=#FF x1
+textm 121 123 "端末を再起動してください。" #00 bg=#FF x1
+draw_rect 183 139 60 20 #00
+fill_rect 185 141 56 2 #FF
+fill_rect 185 155 56 2 #FF
+fill_round_rect 185 141 56 16 2 #60
+draw_round_rect 185 141 56 16 2 #60
+textm 201 145 "閉じる" #FF x1
+present
+== key enter
+fill_rect 185 141 56 16 #FF
+present
+fill_rect 0 0 426 240 #FF
+present

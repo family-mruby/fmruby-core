@@ -1,0 +1,74 @@
+# scene c6_update/from_network_ja
+# profile modern-640x360
+# window 640x360 fullscreen lang ja
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 640 360 #FF
+present
+fill_rect 0 0 640 360 #FF
+fill_rect 200 118 240 124 #FF
+fill_rect 200 118 240 14 #C5
+textm 204 121 "ネットワーク" #FF bg=#C5 x1
+fill_rect 208 137 42 12 #1C
+textm 213 139 "接続済み" #00 bg=#1C x1
+textm 258 139 "C6: 2.12.1" #00 bg=#FF x1
+textm 208 154 "AP:" #00 bg=#FF x1
+textm 262 154 "fmrb-net" #00 bg=#FF x1
+textm 208 168 "IP:" #00 bg=#FF x1
+textm 262 168 "192.0.2.10" #00 bg=#FF x1
+textm 208 182 "ホスト:" #00 bg=#FF x1
+textm 262 182 "fmruby-a1b2c3.local" #00 bg=#FF x1
+text 268 202 "2.12.1 -> 2.12.13" #00 bg=#FF defaultx1
+fill_rect 284 220 28 2 #FF
+fill_rect 284 234 28 2 #FF
+fill_round_rect 284 220 28 16 2 #60
+draw_round_rect 284 220 28 16 2 #60
+textm 290 224 "更新" #FF x1
+fill_rect 320 220 36 2 #FF
+fill_rect 320 234 36 2 #FF
+fill_round_rect 320 220 36 16 2 #60
+draw_round_rect 320 220 36 16 2 #60
+textm 326 224 "閉じる" #FF x1
+fill_rect 208 198 54 2 #FF
+fill_rect 208 212 54 2 #FF
+fill_round_rect 208 198 54 16 2 #60
+draw_round_rect 208 198 54 16 2 #60
+textm 214 202 "C6 を更新" #FF x1
+present
+== Update
+fill_rect 284 220 28 16 #FF
+fill_rect 320 220 36 16 #FF
+fill_rect 208 198 54 16 #FF
+present
+fill_rect 0 0 640 360 #FF
+present
+fill_rect 0 0 640 360 #FF
+fill_rect 220 120 200 120 #FF
+fill_rect 220 120 200 14 #C5
+textm 224 123 "確認" #FF bg=#C5 x1
+textm 228 138 "無線の部品 (C6) を更新しますか?" #00 bg=#FF x1
+textm 228 148 "今のバージョン: 2.12.1" #00 bg=#FF x1
+textm 228 158 "新しいバージョン: 2.12.13" #00 bg=#FF x1
+textm 228 168 "約 20 秒かかります。" #00 bg=#FF x1
+textm 228 178 "途中で電源を切らないでください。" #00 bg=#FF x1
+textm 228 188 "終わると端末が再起動し、" #00 bg=#FF x1
+textm 228 198 "開いているアプリは閉じます。" #00 bg=#FF x1
+draw_rect 328 214 60 20 #00
+fill_rect 254 216 56 2 #FF
+fill_rect 254 230 56 2 #FF
+fill_round_rect 254 216 56 16 2 #34
+draw_round_rect 254 216 56 16 2 #60
+textm 274 220 "更新" #FF x1
+fill_rect 330 216 56 2 #FF
+fill_rect 330 230 56 2 #FF
+fill_round_rect 330 216 56 16 2 #60
+draw_round_rect 330 216 56 16 2 #60
+textm 346 220 "やめる" #FF x1
+present
+== Esc: no
+== key esc
+fill_rect 254 216 56 16 #FF
+fill_rect 330 216 56 16 #FF
+present
+fill_rect 0 0 640 360 #FF
+present

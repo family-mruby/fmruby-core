@@ -7,15 +7,17 @@ fill_rect 0 0 480 480 #FF
 present
 == run 2000 ms
 fill_rect 0 0 480 480 #FF
-fill_rect 5 208 470 64 #24
-draw_rect 5 208 470 64 #E0
-draw_rect 6 209 468 62 #E0
-fill_rect 7 210 466 13 #E0
-textm 9 212 "Error: Wireless" #FF bg=#E0 x1
-textm 13 226 "WiFi and Bluetooth cannot be used: the wireless part (C6) is too old." #FC bg=#24 x1
-textm 13 236 "Its version: 1.4.1" #FF bg=#24 x1
-textm 13 246 "Needed: 2.x" #FF bg=#24 x1
-textm 317 260 "(click or Enter to close)" #FF bg=#24 x1
+fill_rect 5 198 470 84 #24
+draw_rect 5 198 470 84 #E0
+draw_rect 6 199 468 82 #E0
+fill_rect 7 200 466 13 #E0
+textm 9 202 "Error: Wireless" #FF bg=#E0 x1
+textm 13 216 "WiFi and Bluetooth cannot be used: the wireless part (C6) is too old." #FC bg=#24 x1
+textm 13 226 "Its version: 1.4.1" #FF bg=#24 x1
+textm 13 236 "Needed: 2.x" #FF bg=#24 x1
+textm 13 246 "Install the Family mruby \"with the C6 update\"," #FF bg=#24 x1
+textm 13 256 "or put esp32c6-hosted.bin in the folder c6 of an SD card." #FF bg=#24 x1
+textm 317 270 "(click or Enter to close)" #FF bg=#24 x1
 present
 fill_rect 0 0 480 480 #FF
 present
@@ -88,14 +90,16 @@ present
 fill_rect 0 0 480 480 #FF
 present
 fill_rect 0 0 480 480 #FF
-fill_rect 5 208 470 64 #24
-draw_rect 5 208 470 64 #E0
-draw_rect 6 209 468 62 #E0
-fill_rect 7 210 466 13 #E0
-textm 9 212 "Error: Wireless" #FF bg=#E0 x1
-textm 13 226 "WiFi and Bluetooth cannot be used: the wireless part (C6) is too old." #FC bg=#24 x1
-textm 13 236 "Its version: 1.4.1" #FF bg=#24 x1
-textm 13 246 "Needed: 2.x" #FF bg=#24 x1
-textm 317 260 "(click or Enter to close)" #FF bg=#24 x1
+fill_rect 5 198 470 84 #24
+draw_rect 5 198 470 84 #E0
+draw_rect 6 199 468 82 #E0
+fill_rect 7 200 466 13 #E0
+textm 9 202 "Error: Wireless" #FF bg=#E0 x1
+textm 13 216 "WiFi and Bluetooth cannot be used: the wireless part (C6) is too old." #FC bg=#24 x1
+textm 13 226 "Its version: 1.4.1" #FF bg=#24 x1
+textm 13 236 "Needed: 2.x" #FF bg=#24 x1
+textm 13 246 "Install the Family mruby \"with the C6 update\"," #FF bg=#24 x1
+textm 13 256 "or put esp32c6-hosted.bin in the folder c6 of an SD card." #FF bg=#24 x1
+textm 317 270 "(click or Enter to close)" #FF bg=#24 x1
 present
 == a radio asked for: refused true, Config (C6: too old (1.4.1))

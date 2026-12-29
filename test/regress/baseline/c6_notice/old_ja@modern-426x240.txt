@@ -7,15 +7,18 @@ fill_rect 0 0 426 240 #FF
 present
 == run 2000 ms
 fill_rect 0 0 426 240 #FF
-fill_rect 5 88 416 64 #24
-draw_rect 5 88 416 64 #E0
-draw_rect 6 89 414 62 #E0
-fill_rect 7 90 412 13 #E0
-textm 9 92 "エラー: 無線" #FF bg=#E0 x1
-textm 13 106 "無線の部品 (C6) のバージョンが古いため、WiFi と Bluetooth を使えません。" #FC bg=#24 x1
-textm 13 116 "今のバージョン: 1.4.1" #FF bg=#24 x1
-textm 13 126 "必要なバージョン: 2.x" #FF bg=#24 x1
-textm 287 140 "(クリックか Enter で閉じる)" #FF bg=#24 x1
+fill_rect 5 73 416 94 #24
+draw_rect 5 73 416 94 #E0
+draw_rect 6 74 414 92 #E0
+fill_rect 7 75 412 13 #E0
+textm 9 77 "エラー: 無線" #FF bg=#E0 x1
+textm 13 91 "無線の部品 (C6) のバージョンが古いため、" #FC bg=#24 x1
+textm 13 101 "WiFi と Bluetooth を使えません。" #FF bg=#24 x1
+textm 13 111 "今のバージョン: 1.4.1" #FF bg=#24 x1
+textm 13 121 "必要なバージョン: 2.x" #FF bg=#24 x1
+textm 13 131 "「C6 の更新付き」の Family mruby を入れるか、" #FF bg=#24 x1
+textm 13 141 "SD カードの c6 フォルダに esp32c6-hosted.bin を置いてください。" #FF bg=#24 x1
+textm 287 155 "(クリックか Enter で閉じる)" #FF bg=#24 x1
 present
 fill_rect 0 0 426 240 #FF
 present
@@ -88,14 +91,17 @@ present
 fill_rect 0 0 426 240 #FF
 present
 fill_rect 0 0 426 240 #FF
-fill_rect 5 88 416 64 #24
-draw_rect 5 88 416 64 #E0
-draw_rect 6 89 414 62 #E0
-fill_rect 7 90 412 13 #E0
-textm 9 92 "エラー: 無線" #FF bg=#E0 x1
-textm 13 106 "無線の部品 (C6) のバージョンが古いため、WiFi と Bluetooth を使えません。" #FC bg=#24 x1
-textm 13 116 "今のバージョン: 1.4.1" #FF bg=#24 x1
-textm 13 126 "必要なバージョン: 2.x" #FF bg=#24 x1
-textm 287 140 "(クリックか Enter で閉じる)" #FF bg=#24 x1
+fill_rect 5 73 416 94 #24
+draw_rect 5 73 416 94 #E0
+draw_rect 6 74 414 92 #E0
+fill_rect 7 75 412 13 #E0
+textm 9 77 "エラー: 無線" #FF bg=#E0 x1
+textm 13 91 "無線の部品 (C6) のバージョンが古いため、" #FC bg=#24 x1
+textm 13 101 "WiFi と Bluetooth を使えません。" #FF bg=#24 x1
+textm 13 111 "今のバージョン: 1.4.1" #FF bg=#24 x1
+textm 13 121 "必要なバージョン: 2.x" #FF bg=#24 x1
+textm 13 131 "「C6 の更新付き」の Family mruby を入れるか、" #FF bg=#24 x1
+textm 13 141 "SD カードの c6 フォルダに esp32c6-hosted.bin を置いてください。" #FF bg=#24 x1
+textm 287 155 "(クリックか Enter で閉じる)" #FF bg=#24 x1
 present
 == a radio asked for: refused true, Config (C6: 古い (1.4.1))

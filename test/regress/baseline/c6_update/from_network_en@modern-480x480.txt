@@ -1,0 +1,74 @@
+# scene c6_update/from_network_en
+# profile modern-480x480
+# window 480x480 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 480 480 #FF
+present
+fill_rect 0 0 480 480 #FF
+fill_rect 120 178 240 124 #FF
+fill_rect 120 178 240 14 #C5
+textm 124 181 "Network" #FF bg=#C5 x1
+fill_rect 128 197 64 12 #1C
+textm 133 199 "Connected" #00 bg=#1C x1
+textm 200 199 "C6: 2.12.1" #00 bg=#FF x1
+textm 128 214 "AP:" #00 bg=#FF x1
+textm 182 214 "fmrb-net" #00 bg=#FF x1
+textm 128 228 "IP:" #00 bg=#FF x1
+textm 182 228 "192.0.2.10" #00 bg=#FF x1
+textm 128 242 "Host:" #00 bg=#FF x1
+textm 182 242 "fmruby-a1b2c3.local" #00 bg=#FF x1
+text 200 262 "2.12.1 -> 2.12.13" #00 bg=#FF defaultx1
+fill_rect 188 280 54 2 #FF
+fill_rect 188 294 54 2 #FF
+fill_round_rect 188 280 54 16 2 #60
+draw_round_rect 188 280 54 16 2 #60
+textm 194 284 "Refresh" #FF x1
+fill_rect 250 280 42 2 #FF
+fill_rect 250 294 42 2 #FF
+fill_round_rect 250 280 42 16 2 #60
+draw_round_rect 250 280 42 16 2 #60
+textm 256 284 "Close" #FF x1
+fill_rect 128 258 66 2 #FF
+fill_rect 128 272 66 2 #FF
+fill_round_rect 128 258 66 16 2 #60
+draw_round_rect 128 258 66 16 2 #60
+textm 134 262 "Update C6" #FF x1
+present
+== Update
+fill_rect 188 280 54 16 #FF
+fill_rect 250 280 42 16 #FF
+fill_rect 128 258 66 16 #FF
+present
+fill_rect 0 0 480 480 #FF
+present
+fill_rect 0 0 480 480 #FF
+fill_rect 140 180 200 120 #FF
+fill_rect 140 180 200 14 #C5
+textm 144 183 "Confirm" #FF bg=#C5 x1
+textm 148 198 "Update the wireless part (C6)?" #00 bg=#FF x1
+textm 148 208 "Version now: 2.12.1" #00 bg=#FF x1
+textm 148 218 "New version: 2.12.13" #00 bg=#FF x1
+textm 148 228 "It takes about 20 seconds. Do" #00 bg=#FF x1
+textm 148 238 "not turn the power off." #00 bg=#FF x1
+textm 148 248 "Then this device restarts, and" #00 bg=#FF x1
+textm 148 258 "open apps are closed." #00 bg=#FF x1
+draw_rect 248 274 60 20 #00
+fill_rect 174 276 56 2 #FF
+fill_rect 174 290 56 2 #FF
+fill_round_rect 174 276 56 16 2 #34
+draw_round_rect 174 276 56 16 2 #60
+textm 184 280 "Update" #FF x1
+fill_rect 250 276 56 2 #FF
+fill_rect 250 290 56 2 #FF
+fill_round_rect 250 276 56 16 2 #60
+draw_round_rect 250 276 56 16 2 #60
+textm 260 280 "Cancel" #FF x1
+present
+== Esc: no
+== key esc
+fill_rect 174 276 56 16 #FF
+fill_rect 250 276 56 16 #FF
+present
+fill_rect 0 0 480 480 #FF
+present

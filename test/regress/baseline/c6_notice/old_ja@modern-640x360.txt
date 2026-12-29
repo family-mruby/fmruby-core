@@ -7,15 +7,18 @@ fill_rect 0 0 640 360 #FF
 present
 == run 2000 ms
 fill_rect 0 0 640 360 #FF
-fill_rect 80 148 480 64 #24
-draw_rect 80 148 480 64 #E0
-draw_rect 81 149 478 62 #E0
-fill_rect 82 150 476 13 #E0
-textm 84 152 "エラー: 無線" #FF bg=#E0 x1
-textm 88 166 "無線の部品 (C6) のバージョンが古いため、WiFi と Bluetooth を使えません。" #FC bg=#24 x1
-textm 88 176 "今のバージョン: 1.4.1" #FF bg=#24 x1
-textm 88 186 "必要なバージョン: 2.x" #FF bg=#24 x1
-textm 426 200 "(クリックか Enter で閉じる)" #FF bg=#24 x1
+fill_rect 80 133 480 94 #24
+draw_rect 80 133 480 94 #E0
+draw_rect 81 134 478 92 #E0
+fill_rect 82 135 476 13 #E0
+textm 84 137 "エラー: 無線" #FF bg=#E0 x1
+textm 88 151 "無線の部品 (C6) のバージョンが古いため、" #FC bg=#24 x1
+textm 88 161 "WiFi と Bluetooth を使えません。" #FF bg=#24 x1
+textm 88 171 "今のバージョン: 1.4.1" #FF bg=#24 x1
+textm 88 181 "必要なバージョン: 2.x" #FF bg=#24 x1
+textm 88 191 "「C6 の更新付き」の Family mruby を入れるか、" #FF bg=#24 x1
+textm 88 201 "SD カードの c6 フォルダに esp32c6-hosted.bin を置いてください。" #FF bg=#24 x1
+textm 426 215 "(クリックか Enter で閉じる)" #FF bg=#24 x1
 present
 fill_rect 0 0 640 360 #FF
 present
@@ -88,14 +91,17 @@ present
 fill_rect 0 0 640 360 #FF
 present
 fill_rect 0 0 640 360 #FF
-fill_rect 80 148 480 64 #24
-draw_rect 80 148 480 64 #E0
-draw_rect 81 149 478 62 #E0
-fill_rect 82 150 476 13 #E0
-textm 84 152 "エラー: 無線" #FF bg=#E0 x1
-textm 88 166 "無線の部品 (C6) のバージョンが古いため、WiFi と Bluetooth を使えません。" #FC bg=#24 x1
-textm 88 176 "今のバージョン: 1.4.1" #FF bg=#24 x1
-textm 88 186 "必要なバージョン: 2.x" #FF bg=#24 x1
-textm 426 200 "(クリックか Enter で閉じる)" #FF bg=#24 x1
+fill_rect 80 133 480 94 #24
+draw_rect 80 133 480 94 #E0
+draw_rect 81 134 478 92 #E0
+fill_rect 82 135 476 13 #E0
+textm 84 137 "エラー: 無線" #FF bg=#E0 x1
+textm 88 151 "無線の部品 (C6) のバージョンが古いため、" #FC bg=#24 x1
+textm 88 161 "WiFi と Bluetooth を使えません。" #FF bg=#24 x1
+textm 88 171 "今のバージョン: 1.4.1" #FF bg=#24 x1
+textm 88 181 "必要なバージョン: 2.x" #FF bg=#24 x1
+textm 88 191 "「C6 の更新付き」の Family mruby を入れるか、" #FF bg=#24 x1
+textm 88 201 "SD カードの c6 フォルダに esp32c6-hosted.bin を置いてください。" #FF bg=#24 x1
+textm 426 215 "(クリックか Enter で閉じる)" #FF bg=#24 x1
 present
 == a radio asked for: refused true, Config (C6: 古い (1.4.1))
