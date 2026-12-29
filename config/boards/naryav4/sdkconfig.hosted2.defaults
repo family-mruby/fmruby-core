@@ -61,7 +61,7 @@ CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=512
 # --- esp_hosted 2.x: SDIO transport to ESP32-C6 (P4-Nano wiring, as in
 # sdkconfig.defaults; the option names are 2.x's, the pins per SDIO slot).
 # This file is that one for a P4-Nano whose C6 has been updated to esp-hosted
-# 2.12.1 (FMRB_HOSTED2=1 rake build:esp32, doc/wifi_latency); only the
+# 2.12.13 (FMRB_HOSTED2=1 rake build:esp32, doc/wifi_latency); only the
 # esp_hosted lines differ. ---
 CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=y
 CONFIG_ESP_HOSTED_SDIO_SLOT_1=y
