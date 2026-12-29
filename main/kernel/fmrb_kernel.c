@@ -1493,12 +1493,18 @@ void fmrb_kernel_fullscreen_size(uint16_t *width, uint16_t *height)
 #define SCREEN_INSET_X    HALT_MARGIN
 #define SCREEN_INSET_Y    HALT_MARGIN
 #endif
+// The setup mode's few lines fit in double size on the StackChan's 320x240;
+// an app's error (the halt) may need the whole screen.
+#if defined(FMRB_HW_STACKCHAN)
+#define SETUP_TEXT_SCALE  2
+#define SETUP_INSET       8
+#endif
 
 // The halt canvas while one is up (0 = none). Only the kernel task touches it.
 // External RAM, like the startup_app path: internal RAM is the scarce one.
 FMRB_EXT_RAM_BSS_ATTR static fmrb_canvas_handle_t s_halt_canvas;
 
-static fmrb_err_t show_screen(const char *text, uint8_t bg)
+static fmrb_err_t show_screen(const char *text, uint8_t bg, int scale, int inset_x, int inset_y)
 {
     if (!text) return FMRB_ERR_INVALID_PARAM;
     fmrb_gfx_context_t gctx = fmrb_gfx_get_global_context();
@@ -1518,17 +1524,17 @@ static fmrb_err_t show_screen(const char *text, uint8_t bg)
     fmrb_gfx_cmd_clear(&cmd, canvas, bg);
     fmrb_gfx_submit_unmetered(&cmd);
 
-    if (SCREEN_TEXT_SCALE != 1) {
-        fmrb_gfx_cmd_text_size(&cmd, canvas, SCREEN_TEXT_SCALE);
+    if (scale != 1) {
+        fmrb_gfx_cmd_text_size(&cmd, canvas, scale);
         fmrb_gfx_submit_unmetered(&cmd);
     }
-    int cols = (w - 2 * SCREEN_INSET_X) / (HALT_CHAR_W * SCREEN_TEXT_SCALE);
+    int cols = (w - 2 * inset_x) / (HALT_CHAR_W * scale);
     if (cols < 1) cols = 1;
     if (cols > 79) cols = 79;
     char line[80];
-    int y = SCREEN_INSET_Y;
+    int y = inset_y;
     const char *p = text;
-    while (*p && y + 8 * SCREEN_TEXT_SCALE <= h - (SCREEN_INSET_Y - HALT_MARGIN)) {
+    while (*p && y + 8 * scale <= h - (inset_y - HALT_MARGIN)) {
         int n = 0;
         while (p[n] && p[n] != '\n' && n < cols) n++;
         // Break at the last space when the line is full and the word goes on.
@@ -1539,10 +1545,10 @@ static fmrb_err_t show_screen(const char *text, uint8_t bg)
         }
         memcpy(line, p, (size_t)n);
         line[n] = '\0';
-        fmrb_gfx_cmd_text(&cmd, canvas, SCREEN_INSET_X, (int16_t)y, line,
+        fmrb_gfx_cmd_text(&cmd, canvas, inset_x, (int16_t)y, line,
                           HALT_FG, bg, false, FMRB_FONT_SIZE_SMALL, 0);
         fmrb_gfx_submit_unmetered(&cmd);
-        y += HALT_LINE_H * SCREEN_TEXT_SCALE;
+        y += HALT_LINE_H * scale;
         p += n;
         if (*p == '\n' || *p == ' ') p++;
     }
@@ -1553,7 +1559,7 @@ static fmrb_err_t show_screen(const char *text, uint8_t bg)
 
 fmrb_err_t fmrb_kernel_show_halt(const char *text)
 {
-    return show_screen(text, HALT_BG);
+    return show_screen(text, HALT_BG, SCREEN_TEXT_SCALE, SCREEN_INSET_X, SCREEN_INSET_Y);
 }
 
 fmrb_err_t fmrb_kernel_show_setup(void)
@@ -1572,27 +1578,34 @@ fmrb_err_t fmrb_kernel_show_setup(void)
     }
     FMRB_EXT_RAM_BSS_ATTR static char text[256];   // off the kernel task stack
     snprintf(text, sizeof(text),
-             // 20 columns and 12 rows on the 128x128 screen.
+             // 20 columns and 12 rows on the 128x128 screen, 25 and 11 on the
+             // StackChan's.
              "SETUP MODE\n"
              "%s\n"
              "\n"
              "BLE name:\n"
              "%s\n"
              "\n"
+#if defined(FMRB_HW_STACKCHAN)
+             "Connect the Family mruby\n"
+             "Console and write the\n"
+             "settings. Then click\n"
+             "Reboot, or hold a finger\n"
+             "on the screen.",
+#else
              "Connect the Family\n"
              "mruby Console, write\n"
              "the settings, then\n"
-#if defined(FMRB_HW_STACKCHAN)
-             "click Reboot or hold\n"
-             "a finger on the\n"
-             "screen for a second.",
-#else
              "press the button or\n"
              "click Reboot.",
 #endif
              fmrb_setup_reason_text((fmrb_setup_reason_t)g_setup_reason), name);
     FMRB_LOGI(TAG, "setup mode screen: BLE name %s", name);
-    return show_screen(text, SETUP_BG);
+#if defined(FMRB_HW_STACKCHAN)
+    return show_screen(text, SETUP_BG, SETUP_TEXT_SCALE, SETUP_INSET, SETUP_INSET);
+#else
+    return show_screen(text, SETUP_BG, SCREEN_TEXT_SCALE, SCREEN_INSET_X, SCREEN_INSET_Y);
+#endif
 }
 
 bool fmrb_kernel_clear_halt(void)
