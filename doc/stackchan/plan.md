@@ -1,6 +1,6 @@
 # スタックチャン (M5Stack K151) を Family mruby で動かし、HTTP で操作する
 
-> 状態: 進行中 | 更新: 2026-12-29 | CoreS3 を Mini の 4 台目として足し、顔・首振り・LED・文字・画像・音・カメラを HTTP で操作できるようにする計画。サーボのクランプと HTTP の受け口は C、顔と API の中身は Ruby。段は S0〜S8。S7 まで作った。S6 (音) までは実機でユーザも確認した。S7 (カメラ・録音・タッチ) は実機で動き、タッチと録音中の印もユーザが確認した。録音も聞き取れた。S8 (Asterism) はインターネットのルータを通して Ruby から操作できた。残りはタッチの通知の確認。仕様の決めは 9 章 (2026-12-28 ユーザ)
+> 状態: 進行中 | 更新: 2026-12-29 | CoreS3 を Mini の 4 台目として足し、顔・首振り・LED・文字・画像・音・カメラを HTTP で操作できるようにする計画。サーボのクランプと HTTP の受け口は C、顔と API の中身は Ruby。段は S0〜S8。S7 まで作った。S6 (音) までは実機でユーザも確認した。S7 (カメラ・録音・タッチ) は実機で動き、タッチと録音中の印もユーザが確認した。録音も聞き取れた。S8 (Asterism) はインターネットのルータを通して Ruby から操作でき、タッチの通知も届いた。仕様の決めは 9 章 (2026-12-28 ユーザ)
 
 ## 1. 目的
 
@@ -332,7 +332,7 @@ VM のプールは、StickS3 の見本のアプリでも山が 500 KB の 77% �
 | **S5** 画像 (済) | `/image`、JPEG の展開 | JPEG と PNG が出て、時間で顔に戻る。大きすぎる物が 400・413 | 絵を見る |
 | **S6** 音 (済) | `/speak`・`/volume`・`/beep`、口の動き | 1 MB の WAV が最後まで鳴り、`speaking` が変わる | 音の善し悪しを聞く |
 | **S7** カメラ・録音・タッチ (済) | `/camera`・`/record`・`/touch` | 画像と WAV が PC で開ける。3 回くり返して空きが戻る | 映りと音を確認する。頭に触れて、笑顔と `/events` を見る |
-| **S8** Asterism (実機と本番のルータで確認、残りはタッチの通知、[report/s8a.md](report/s8a.md)・[report/s8b.md](report/s8b.md)。C6 の更新 [doc/c6_update](../c6_update/plan.md) の次、2026-12-29 ユーザ) | アプリが顔・首・動き・LED・吹き出しをオブジェクトとして公開し、頭のタッチをトピックで流す。形は `flash/app/test/rover_brain.app.rb` に倣う。HTTP は変えずに残し、写真と録音は HTTP のまま。証明書は USB で入れる | PC の Ruby から顔と首を動かせ、なでるとすぐに届く。HTTP と同時に使って、空き内蔵 RAM が 6 章の線以上で、首の動きと顔が滑らかなまま。網が切れても HTTP と顔は動く | 首を動かす確認のときにそばで見る |
+| **S8** Asterism (済。実機と本番のルータで確認、[report/s8a.md](report/s8a.md)・[report/s8b.md](report/s8b.md)。C6 の更新 [doc/c6_update](../c6_update/plan.md) の次、2026-12-29 ユーザ) | アプリが顔・首・動き・LED・吹き出しをオブジェクトとして公開し、頭のタッチをトピックで流す。形は `flash/app/test/rover_brain.app.rb` に倣う。HTTP は変えずに残し、写真と録音は HTTP のまま。証明書は USB で入れる | PC の Ruby から顔と首を動かせ、なでるとすぐに届く。HTTP と同時に使って、空き内蔵 RAM が 6 章の線以上で、首の動きと顔が滑らかなまま。網が切れても HTTP と顔は動く | 首を動かす確認のときにそばで見る |
 
 - S1 で参考にする物: `config/boards/stopwatch/`、`Rakefile` の `MINI_BUILD_DEFAULTS`、`rakelib/build.rake` の機種の表、
   `fmrb_hw_defines.cmake`、`fmrb_pin_assign.h`、`tools/regress/targets.rb`。
