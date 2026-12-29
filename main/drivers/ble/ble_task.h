@@ -97,6 +97,8 @@ int ble_ui_state(void);
  * reads of the WiFi password and the API keys. Reading the Asterism keys
  * stays refused.
  * Opening again restarts the countdown. Called from the desktop menu.
+ * On esp_hosted 2.x, BLE is turned off once the window has closed (by hand or
+ * by time) when ble_auto_start is off.
  *
  * @return FMRB_OK, FMRB_ERR_INVALID_STATE when BLE is not running (the
  *         window would be of no use), FMRB_ERR_NOT_SUPPORTED without BLE.

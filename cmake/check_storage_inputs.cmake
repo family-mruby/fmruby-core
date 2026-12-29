@@ -34,7 +34,9 @@ set(FACTORY "${ETC_DIR}/system_conf.factory.toml")
 # check itself: if the two disagree, the comparison below fails the build
 # rather than shipping the wrong settings.
 if(IDF_TARGET STREQUAL "esp32p4")
-    if(FMRB_HW_TARGET STREQUAL "NARYAv4")
+    if(FMRB_HW_TARGET STREQUAL "NARYAv4" AND "$ENV{FMRB_HOSTED2}" STREQUAL "1")
+        set(EXPECTED "${SRC_DIR}/config/boards/naryav4/system_conf.hosted2.toml")
+    elseif(FMRB_HW_TARGET STREQUAL "NARYAv4")
         set(EXPECTED "${SRC_DIR}/config/boards/naryav4/system_conf.toml")
     elseif(FMRB_HW_TARGET STREQUAL "COREP4X")
         set(EXPECTED "${SRC_DIR}/config/boards/corep4x/system_conf.toml")

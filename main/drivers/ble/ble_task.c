@@ -83,6 +83,9 @@ EXT_RAM_BSS_ATTR static volatile bool g_ble_want;         // what was asked for 
 EXT_RAM_BSS_ATTR static volatile bool g_ble_boot_done;    // boot's radio bring-up is over
 EXT_RAM_BSS_ATTR static volatile bool g_ble_stopping;     // no new advertising, no new sends
 EXT_RAM_BSS_ATTR static volatile bool g_ble_host_running; // nimble_host is in its loop
+// The settings window is over: stop BLE if the settings keep it off. Acted on
+// by the file service task, after an upload that is under way.
+EXT_RAM_BSS_ATTR static volatile bool g_ble_window_over;
 static volatile int g_ble_senders;   // tasks inside ble_send_notify (atomic: internal RAM)
 #else
 #define g_ble_stopping false
@@ -213,6 +216,9 @@ EXT_RAM_BSS_ATTR static bool g_ble_released;
 // Forward declarations
 static void ble_advertise(void);
 static void ble_fs_task_func(void *arg);
+#if FMRB_BLE_SWITCH
+static fmrb_err_t ble_switch_request(bool on);
+#endif
 
 // ============================================================
 // Utility functions (JSON)
@@ -316,20 +322,33 @@ uint32_t ble_settings_window_left(void)
     return (until > now) ? (until - now) : 0;
 }
 
+// Returns true when it was open.
+static bool settings_window_close(void)
+{
+    bool open = g_settings_until_s != 0 || g_settings_hold;
+    if (open) FMRB_LOGI(TAG, "settings window closed");
+    g_settings_until_s = 0;
+    g_settings_hold = false;
+    return open;
+}
+
 fmrb_err_t ble_settings_window_set(uint32_t seconds)
 {
     if (seconds == 0) {
-        if (g_settings_until_s != 0 || g_settings_hold) {
-            FMRB_LOGI(TAG, "settings window closed");
-        }
-        g_settings_until_s = 0;
-        g_settings_hold = false;
+#if FMRB_BLE_SWITCH
+        if (settings_window_close()) g_ble_window_over = true;
+#else
+        settings_window_close();
+#endif
         return FMRB_OK;
     }
     if (!ble_service_is_started()) {
         FMRB_LOGW(TAG, "settings window not opened: BLE is not running");
         return FMRB_ERR_INVALID_STATE;
     }
+#if FMRB_BLE_SWITCH
+    g_ble_window_over = false;
+#endif
     g_settings_until_s = settings_now_s() + seconds;
     // The file service task then logs what the console will see of the WiFi
     // settings (no password): the file read stays off the desktop's stack.
@@ -353,6 +372,9 @@ static void settings_window_expire_check(void)
     if (g_settings_until_s != 0 && ble_settings_window_left() == 0) {
         g_settings_until_s = 0;
         FMRB_LOGI(TAG, "settings window closed (time up)");
+#if FMRB_BLE_SWITCH
+        g_ble_window_over = true;
+#endif
     }
 }
 
@@ -1433,6 +1455,18 @@ static void ble_fs_put_cache_idle_check(void)
     }
 }
 
+#if FMRB_BLE_SWITCH
+// With ble_auto_start off, BLE ran for the settings window only.
+static void ble_window_over_check(void)
+{
+    if (!g_ble_window_over || g_put_cache.open) return;
+    g_ble_window_over = false;
+    if (fmrb_kernel_get_config()->ble_auto_start) return;
+    FMRB_LOGI(TAG, "settings window over: turning BLE off (ble_auto_start=false)");
+    ble_switch_request(false);
+}
+#endif
+
 static void ble_fs_cmd_put(const char *json_params,
                            const uint8_t *binary_data, size_t binary_size,
                            char *response, size_t response_size)
@@ -1737,6 +1771,9 @@ static void ble_fs_task_func(void *arg)
         ble_fs_poll_logs();
         ble_fs_put_cache_idle_check();
         settings_window_expire_check();
+#if FMRB_BLE_SWITCH
+        ble_window_over_check();
+#endif
         if (g_settings_hold) {
             setup_button_check();
         }
@@ -2153,7 +2190,7 @@ static void ble_switch_task_func(void *arg)
         }
         if (g_ble_want != g_ble_initialized) continue;
         // The window needs BLE: closed with it, or when it did not start.
-        if (!g_ble_initialized) ble_settings_window_set(0);
+        if (!g_ble_initialized) settings_window_close();
         __atomic_clear(&g_ble_start_pending, __ATOMIC_SEQ_CST);
         if (g_ble_want == g_ble_initialized ||
             __atomic_test_and_set(&g_ble_start_pending, __ATOMIC_SEQ_CST)) break;
@@ -2338,7 +2375,8 @@ fmrb_err_t ble_task_deinit(void)
     }
 
     FMRB_LOGI(TAG, "Stopping BLE...");
-    ble_settings_window_set(0);
+    settings_window_close();
+    g_ble_window_over = false;
     if (g_connected) {
         // The one who asked may be talking to us over this very connection.
         fmrb_task_delay_ms(BLE_RESTART_DELAY_MS);

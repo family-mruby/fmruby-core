@@ -313,6 +313,7 @@ namespace :build do
       # component line changes with it (the top-level CMakeLists.txt).
       if hw_target == 'NARYAv4' && ENV['FMRB_HOSTED2'] == '1'
         sdkconfig_path = 'config/boards/naryav4/sdkconfig.hosted2.defaults'
+        system_conf_path = 'config/boards/naryav4/system_conf.hosted2.toml'
       end
       puts "HW target: #{hw_target} (#{cfg[:chip]})"
     end

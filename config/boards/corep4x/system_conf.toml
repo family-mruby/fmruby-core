@@ -18,22 +18,15 @@ uart_stats = false
 # "auto" ("warn" on a release firmware, else "all"). The log viewer's log is
 # the same whichever is chosen.
 uart_log = "auto"
-# ble_auto_start means something different here than it does on Retro, because
-# the radio is on the C6 rather than on this chip:
-#   Modern (here) false = no BLE service. Nothing is advertised and nothing can
-#                        connect, but the C6 SDIO link is still raised when
-#                        wifi_auto_start is on. On this board (esp-hosted 2.x)
-#                        the link comes up without NimBLE, and the C6's BT
-#                        controller stays off. To take the radio down as well,
-#                        set wifi_auto_start false too: then the C6 is left
-#                        down entirely.
-#   Retro          false = BLE never starts at all (one radio on the S3), and it
-#                        can be started later from the desktop menu.
-# Either way the change needs a reboot.
+# ble_auto_start = false leaves Bluetooth off, which is the default here: while
+# it runs on the C6, WiFi answers several times slower (doc/wifi_latency), and
+# it takes about 40 KB of internal RAM. The desktop menu's BLE Setup turns it on
+# for the settings window and off again after it. Config > System turns it on
+# for good, without a restart. The C6 SDIO link is raised for WiFi either way.
 # The C6 is an add-on: without it the link attempts time out (esp-hosted
 # retries for about 20 s) and the firmware runs on without the radios
 # (doc/corep4x/report/c2.md).
-ble_auto_start = true
+ble_auto_start = false
 wifi_auto_start = true  # P4: C6 runs BLE + WiFi together; needs ssid/password in wifi.toml
 # WiFi power save: true sleeps between the access point's beacons (what is sent
 # to the board waits up to about 100 ms), false answers sooner for more power.
