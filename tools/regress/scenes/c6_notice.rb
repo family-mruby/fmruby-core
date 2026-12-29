@@ -11,7 +11,7 @@ module C6NoticeScene
   # name => [c6_state, c6_version, c6_line]
   STATES = {
     "old" => [2, "1.4.1", 2], "new" => [3, "2.12.1", 1], "suspect" => [5, "", 1],
-    "no_link" => [6, "", 1], "ok" => [1, "2.12.1", 2], "silent" => [4, "", 1], "none" => [-1, "", 0]
+    "unread" => [5, "", 2], "no_link" => [6, "", 1], "ok" => [1, "2.12.1", 2], "silent" => [4, "", 1], "none" => [-1, "", 0]
   }.freeze
 
   module_function

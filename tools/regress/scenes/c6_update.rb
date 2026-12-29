@@ -60,6 +60,34 @@ Regress.app "c6_update", nil do
       s.key :esc
     end
 
+    # Linked, but gives no version: the notice, the question, and the Network
+    # dialog of one whose WiFi works all the same
+    scene "unread_#{lang}", lang: lang do |s|
+      extra = s.env.extra
+      extra[:c6] = [5, "", 2]
+      extra[:c6_file] = "2.12.13"
+      s.start
+      extra[:c6_notice] = 5
+      s.update
+      s.mark("Left, Enter")
+      s.key :left
+      s.key :enter
+      s.mark("Left, Enter")
+      s.key :left
+      extra[:c6_status] = "checking 0 0"
+      s.key :enter
+      s.mark("asked for: #{extra[:c6_asked].inspect}")
+      extra[:c6_status] = "unsure 100 8"
+      s.update
+      s.key :enter
+      [[4, ""], [4, "0.0.6"]].each do |state, version|
+        s.mark("Network: #{state} #{version.inspect}")
+        extra[:c6] = [state, version, 2]
+        s.app.open_network_dialog
+        s.app.close_network_dialog
+      end
+    end
+
     scene "results_#{lang}", lang: lang do |s|
       extra = s.env.extra
       extra[:c6] = [1, "2.12.13", 2]

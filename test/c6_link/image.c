@@ -1,9 +1,10 @@
 // Host tests for what the C6 beside a P4 may be given, where it is looked for
-// and when it is removed (main/drivers/wifi/c6_image.c, c6_file.c,
-// doc/c6_update). With file names as arguments: whether each is whole.
+// when it is removed, and how the C6 comes to boot it
+// (main/drivers/wifi/c6_image.c, c6_file.c, c6_switch.c, doc/c6_update). With file names as arguments: whether each is whole.
 
 #include "c6_file.h"
 #include "c6_image.h"
+#include "c6_switch.h"
 #include "sha256.h"
 
 #include <stdio.h>
@@ -120,7 +121,7 @@ static void test_file(void)
 {
     expect("1st place", strcmp(c6_file_path(0), "/usr/share/c6/esp32c6-hosted.bin"), 0);
     expect("2nd place", strcmp(c6_file_path(1), "/mnt/sd/c6/esp32c6-hosted.bin"), 0);
-    expect("3rd place", strcmp(c6_file_path(2), "/tmp/c6/esp32c6-hosted.bin"), 0);
+    expect("3rd place", strcmp(c6_file_path(2), "/tmp/esp32c6-hosted.bin"), 0);
     expect("no 4th place", c6_file_path(3) == NULL, 1);
     const c6_image_verdict_t ok = C6_IMAGE_OK, no = C6_IMAGE_MISSING;
     find("nothing", no, no, no, -1);
@@ -131,6 +132,14 @@ static void test_file(void)
     find("what the C6 runs is passed over", C6_IMAGE_SAME, ok, no, 1);
     find("only what the C6 runs", C6_IMAGE_SAME, no, no, -1);
     find("another line", C6_IMAGE_OTHER_LINE, no, no, -1);
+
+    expect("offered: fits", c6_file_wanted(C6_STATE_OK), 1);
+    expect("offered: too old", c6_file_wanted(C6_STATE_OLD), 1);
+    expect("offered: too new", c6_file_wanted(C6_STATE_NEW), 1);
+    expect("offered: gives no version", c6_file_wanted(C6_STATE_SILENT), 1);
+    expect("offered: suspect", c6_file_wanted(C6_STATE_SUSPECT), 1);
+    expect("offered: no link", c6_file_wanted(C6_STATE_NO_LINK), 0);
+    expect("offered: not looked at", c6_file_wanted(C6_STATE_UNKNOWN), 0);
 
     // An ordinary boot: WiFi says nothing about it
     for (int wifi = 0; wifi < 2; wifi++) {
@@ -149,6 +158,32 @@ static void test_file(void)
     expect("updated, not read", c6_file_fate(C6_STATE_SILENT, "", "2.12.13", true), C6_FILE_KEEP);
     expect("updated, another line", c6_file_fate(C6_STATE_OLD, "1.4.1", "2.12.13", true), C6_FILE_KEEP);
     expect("the mark is no version", c6_file_fate(C6_STATE_OK, "2.12.13", "junk", true), C6_FILE_KEEP);
+}
+
+static void test_switch(void)
+{
+    expect("1.4.1", c6_switch_of("1.4.1"), C6_SWITCH_AT_END);
+    expect("2.5.12", c6_switch_of("2.5.12"), C6_SWITCH_AT_END);
+    expect("2.6.0", c6_switch_of("2.6.0"), C6_SWITCH_WHEN_TOLD);
+    expect("2.12.13", c6_switch_of("2.12.13"), C6_SWITCH_WHEN_TOLD);
+    expect("3.0.0", c6_switch_of("3.0.0"), C6_SWITCH_WHEN_TOLD);
+    expect("no version", c6_switch_of(""), C6_SWITCH_UNKNOWN);
+    expect("0.0.6", c6_switch_of("0.0.6"), C6_SWITCH_UNKNOWN);
+
+    // { how, "activate" is called, a failed "end" may have switched }
+    const int calls[3][3] = { { C6_SWITCH_AT_END, 0, 1 }, { C6_SWITCH_WHEN_TOLD, 1, 0 },
+                              { C6_SWITCH_UNKNOWN, 1, 1 } };
+    // What "activate" answers: { rc, restart on it: known, unknown }
+    const int answers[4][3] = { { 0, 1, 1 }, { -1, 0, 1 }, { 0x106, 0, 1 }, { 0x1503, 0, 0 } };
+    for (int i = 0; i < 3; i++) {
+        c6_switch_t how = (c6_switch_t)calls[i][0];
+        expect("activate is called", c6_switch_activates(how), calls[i][1]);
+        expect("end may switch", c6_switch_may_be_at_end(how), calls[i][2]);
+        for (int k = 0; k < 4 && c6_switch_activates(how); k++) {
+            expect("activate's answer", c6_switch_done(how, answers[k][0]),
+                   answers[k][how == C6_SWITCH_UNKNOWN ? 2 : 1]);
+        }
+    }
 }
 
 static int judge_files(int n, char **paths)
@@ -214,6 +249,7 @@ int main(int argc, char **argv)
     test_tail();
     test_version();
     test_file();
+    test_switch();
 
     printf("c6_image: %d checks, %d failed\n", g_count, g_fail);
     return g_fail ? 1 : 0;

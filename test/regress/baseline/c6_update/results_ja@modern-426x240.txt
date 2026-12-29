@@ -80,7 +80,7 @@ textm 101 108 "IP:" #00 bg=#FF x1
 textm 155 108 "192.0.2.10" #00 bg=#FF x1
 textm 101 122 "ホスト:" #00 bg=#FF x1
 textm 155 122 "fmruby-a1b2c3.local" #00 bg=#FF x1
-text 161 142 "2.12.1 -> 2.12.13" #00 bg=#FF defaultx1
+textm 161 142 "2.12.1 -> 2.12.13" #00 bg=#FF x1
 fill_rect 177 160 28 2 #FF
 fill_rect 177 174 28 2 #FF
 fill_round_rect 177 160 28 16 2 #60
@@ -146,7 +146,7 @@ textm 101 108 "IP:" #00 bg=#FF x1
 textm 155 108 "192.0.2.10" #00 bg=#FF x1
 textm 101 122 "ホスト:" #00 bg=#FF x1
 textm 155 122 "fmruby-a1b2c3.local" #00 bg=#FF x1
-text 161 142 "2.12.1 -> 2.12.13" #00 bg=#FF defaultx1
+textm 161 142 "2.12.1 -> 2.12.13" #00 bg=#FF x1
 fill_rect 177 160 28 2 #FF
 fill_rect 177 174 28 2 #FF
 fill_round_rect 177 160 28 16 2 #60
@@ -212,7 +212,7 @@ textm 101 108 "IP:" #00 bg=#FF x1
 textm 155 108 "192.0.2.10" #00 bg=#FF x1
 textm 101 122 "ホスト:" #00 bg=#FF x1
 textm 155 122 "fmruby-a1b2c3.local" #00 bg=#FF x1
-text 161 142 "2.12.1 -> 2.12.13" #00 bg=#FF defaultx1
+textm 161 142 "2.12.1 -> 2.12.13" #00 bg=#FF x1
 fill_rect 177 160 28 2 #FF
 fill_rect 177 174 28 2 #FF
 fill_round_rect 177 160 28 16 2 #60

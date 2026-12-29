@@ -7,15 +7,16 @@ fill_rect 0 0 640 360 #FF
 present
 == run 2000 ms
 fill_rect 0 0 640 360 #FF
-fill_rect 80 148 480 64 #24
-draw_rect 80 148 480 64 #E0
-draw_rect 81 149 478 62 #E0
-fill_rect 82 150 476 13 #E0
-textm 84 152 "エラー: 無線" #FF bg=#E0 x1
-textm 88 166 "WiFi がつながりません。" #FC bg=#24 x1
-textm 88 176 "無線の部品 (C6) のバージョンを確認できません。古い可能性があります。" #FF bg=#24 x1
-textm 88 186 "端末を再起動してみてください。" #FF bg=#24 x1
-textm 426 200 "(クリックか Enter で閉じる)" #FF bg=#24 x1
+fill_rect 80 143 480 74 #24
+draw_rect 80 143 480 74 #E0
+draw_rect 81 144 478 72 #E0
+fill_rect 82 145 476 13 #E0
+textm 84 147 "エラー: 無線" #FF bg=#E0 x1
+textm 88 161 "WiFi がつながりません。" #FC bg=#24 x1
+textm 88 171 "無線の部品 (C6) のバージョンを" #FF bg=#24 x1
+textm 88 181 "確認できません。古い可能性があります。" #FF bg=#24 x1
+textm 88 191 "端末を再起動してみてください。" #FF bg=#24 x1
+textm 426 205 "(クリックか Enter で閉じる)" #FF bg=#24 x1
 present
 fill_rect 0 0 640 360 #FF
 present

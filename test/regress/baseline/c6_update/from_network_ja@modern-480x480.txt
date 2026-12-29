@@ -18,7 +18,7 @@ textm 128 228 "IP:" #00 bg=#FF x1
 textm 182 228 "192.0.2.10" #00 bg=#FF x1
 textm 128 242 "ホスト:" #00 bg=#FF x1
 textm 182 242 "fmruby-a1b2c3.local" #00 bg=#FF x1
-text 188 262 "2.12.1 -> 2.12.13" #00 bg=#FF defaultx1
+textm 188 262 "2.12.1 -> 2.12.13" #00 bg=#FF x1
 fill_rect 204 280 28 2 #FF
 fill_rect 204 294 28 2 #FF
 fill_round_rect 204 280 28 16 2 #60
