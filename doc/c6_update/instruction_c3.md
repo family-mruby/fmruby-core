@@ -1,6 +1,6 @@
 # 指示書 C3: C6 の更新の画面と、要らなくなったファイルの自動の削除
 
-> 状態: 計画済 | 更新: 2026-12-29 | esp-hosted 2.x のファームに、端末の画面から C6 を更新する流れを足す。WiFi がつながっていなくても動き、済んだら storage のファイルを消す。確認は P4-Nano で行い、Tab5 の C6 には書かない
+> 状態: 完了 | 更新: 2026-12-29 | esp-hosted 2.x のファームに、端末の画面から C6 を更新する流れを足す。WiFi がつながっていなくても動き、済んだら storage のファイルを消す。確認は P4-Nano で行い、Tab5 の C6 には書かない
 
 正は [plan.md](plan.md)。先に [report/c1_c2.md](report/c1_c2.md) と
 [バージョンの知らせの報告](../wifi_latency/report/c6_version_notice.md) を読む。
