@@ -88,6 +88,10 @@ fmrb_err_t stackchan_servo_power(bool on);
 /** @brief 1 or 0 as the PY32 has it, -1 when it does not answer. */
 int stackchan_servo_powered(void);
 
+/** @brief One register of the PY32 (servo power, LEDs), its number and its value
+ *         under one lock, so that nobody else's number comes between. */
+bool stackchan_py32_read(uint8_t reg, uint8_t *value);
+
 #ifdef __cplusplus
 }
 #endif

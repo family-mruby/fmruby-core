@@ -74,5 +74,15 @@ extern "C" int stackchan_servo_powered(void) {
     return r;
 }
 
+extern "C" bool stackchan_py32_read(uint8_t reg, uint8_t *value) {
+    static constexpr uint8_t addr = 0x6F;
+    static constexpr uint32_t hz = 100000;
+    if (!display_local_i2c_lock()) return false;
+    const bool ok = board_display_i2c_write(addr, &reg, 1, hz) == FMRB_OK &&
+                    board_display_i2c_read(addr, value, 1, hz) == FMRB_OK;
+    display_local_i2c_unlock();
+    return ok;
+}
+
 // No headphone jack; the speaker is not driven yet.
 void board_display_poll_headphone(void) {}

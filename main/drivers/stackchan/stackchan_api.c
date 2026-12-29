@@ -521,15 +521,9 @@ static bool py32_write(const uint8_t *frame, size_t len)
     return display_local_i2c_write(PY32_ADDR, frame, len, PY32_HZ) == FMRB_OK;
 }
 
-static bool py32_read(uint8_t reg, uint8_t *value)
-{
-    return display_local_i2c_write(PY32_ADDR, &reg, 1, PY32_HZ) == FMRB_OK &&
-           display_local_i2c_read(PY32_ADDR, value, 1, PY32_HZ) == FMRB_OK;
-}
-
 bool stackchan_led_show(int r, int g, int b)
 {
-    static const sc_led_bus_t bus = { py32_write, py32_read };
+    static const sc_led_bus_t bus = { py32_write, stackchan_py32_read };
     FMRB_EXT_RAM_BSS_ATTR static sc_led_t led;
     FMRB_EXT_RAM_BSS_ATTR static bool failing;
     if (!is_serving()) return false;
