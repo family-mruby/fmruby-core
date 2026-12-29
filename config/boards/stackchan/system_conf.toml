@@ -28,7 +28,8 @@ wifi_power_save = true
 # Setup mode (doc/ruby_asterism/report/cf3.md): with no WiFi settings
 # (/home/wifi.toml, /etc/wifi.toml) the board starts BLE alone and takes its
 # connection settings from the Family mruby Console until it restarts. No app
-# runs then. The board has no button that can ask for it. On a normal boot BLE
+# runs then. A finger on the face for five seconds asks for it too, and the
+# WiFi settings stay (the board has no button to hold). On a normal boot BLE
 # never starts and its memory goes to the heap.
 setup_mode = true
 mouse_scale_x = 0.5

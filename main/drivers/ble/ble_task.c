@@ -19,6 +19,9 @@
 #include "ble_debug_link.h"
 #include "fmrb_kernel.h"
 #include "fmrb_secret_path.h"
+#if defined(FMRB_HW_STACKCHAN)
+#include "display_local_task.h"
+#endif
 #ifdef FMRB_HAS_WIFI
 #include "wifi_task.h"
 #endif
@@ -208,6 +211,13 @@ EXT_RAM_BSS_ATTR static bool g_ble_released;
 #define BLE_SETTINGS_HOLD_REPORT_S 86399
 // The button is polled this often while the window is held.
 #define BLE_SETUP_BUTTON_POLL_MS   50
+// Pressed for this many polls it restarts the board. The StackChan has no
+// button: there it is a finger on the screen, for a second.
+#if defined(FMRB_HW_STACKCHAN)
+#define BLE_SETUP_BUTTON_POLLS     20
+#else
+#define BLE_SETUP_BUTTON_POLLS     2
+#endif
 // How long the restart waits after answering, so the answer gets out.
 #define BLE_RESTART_DELAY_MS       500
 
@@ -463,12 +473,22 @@ static void ble_fs_cmd_reboot(char *response, size_t response_size)
     snprintf(response, response_size, "{\"ok\":true,\"restart_ms\":%d}", BLE_RESTART_DELAY_MS);
 }
 
+// 0 while it is pressed, below 0 without one.
+static int32_t setup_button_level(void)
+{
+#if defined(FMRB_HW_STACKCHAN)
+    int16_t x, y;
+    return display_local_get_touch(&x, &y) > 0 ? 0 : 1;
+#else
+    return g_setup_has_button ? fmrb_hal_gpio_get_level(g_setup_button) : -1;
+#endif
+}
+
 // The setup mode's button: a press (low) restarts the board. The press that
 // may have started the setup mode has to be let go first.
 static void setup_button_check(void)
 {
-    if (!g_setup_has_button) return;
-    int32_t level = fmrb_hal_gpio_get_level(g_setup_button);
+    int32_t level = setup_button_level();
     if (level < 0) return;
     if (level != 0) {
         g_setup_button_low = 0;
@@ -479,7 +499,7 @@ static void setup_button_check(void)
         return;
     }
     g_setup_button_high = 0;
-    if (g_setup_button_armed && ++g_setup_button_low >= 2) {
+    if (g_setup_button_armed && ++g_setup_button_low >= BLE_SETUP_BUTTON_POLLS) {
         FMRB_LOGI(TAG, "setup mode: button pressed, restarting");
         g_restart_asked = true;
     }

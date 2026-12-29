@@ -25,6 +25,10 @@
 # While GET /camera or GET /record goes on, a mark in the top left corner says
 # so, whatever else is there (nothing is taken without it, stackchan_take.c).
 #
+# A finger on the screen for five seconds: it asks whether to restart into the
+# setup mode, where the WiFi settings are written over Bluetooth. The question
+# goes away by itself after half a minute.
+#
 # The requests come through the module StackChan (picoruby-fmrb-stackchan). To
 # answer another path, add it to #answer (and to s_routes in main/drivers/
 # stackchan/stackchan_api.c).
@@ -169,6 +173,16 @@ class StackChanControlApp < FmrbApp
   SAY_LINE_H = 19
   SAY_PAD_X = 12
   SAY_PAD_Y = 6
+  HOLD_MS = 5000              # a finger on the screen, until it asks
+  LIFT_MS = 150               # a finger not seen for this long has gone
+  ASK_MS = 30_000
+  ASK_BUTTONS = [             # [what, text, x, colour]
+    [:cancel, "やめる", 20, 0x92],
+    [:restart, "再起動", 170, 0xFF]
+  ]
+  ASK_BUTTON_Y = 156
+  ASK_BUTTON_W = 130
+  ASK_BUTTON_H = 60
   ASTERISM_CONF = "/home/asterism/config.toml"
   ASTERISM_RETRY_MS = 30_000  # a try holds the face up, for up to 1.5 s
   FOREVER_MS = 0x3FFFFFFF
@@ -200,6 +214,7 @@ class StackChanControlApp < FmrbApp
     Log.info("stackchan_control: #{@w}x#{@h}")
     @hand = nil               # the zone it is on, while one is there
     @touch_topic = nil
+    @down_at = nil            # since when a finger is on the screen
     @link = nil
     return unless File.exist?(ASTERISM_CONF)
     @link_at = 0
@@ -248,15 +263,16 @@ class StackChanControlApp < FmrbApp
     StackChan.beat
     handle_request
     keep_link(t0) if @link
-    rest_face if @busy && t0 - @asked_at >= IDLE_MS
+    rest_face if @busy && t0 - @asked_at >= IDLE_MS && @showing != "setup"
     show_led(t0)
     feel(t0)
+    feel_screen(t0)
     show_taking
     if @showing != "face"
       end_show if t0 - @shown_at >= @show_ms
       turn_page(t0) if @showing == "say"
     end
-    if @showing != "image"
+    if @showing == "face" || @showing == "say"
       draw_net if @showing == "face" && (@wifi_at.nil? || t0 - @wifi_at >= WIFI_POLL_MS)
       draw_face(t0)
     end
@@ -301,6 +317,9 @@ class StackChanControlApp < FmrbApp
 
   # Of one over Asterism too (#asked).
   def act(path, msg)
+    if @showing == "setup" && (path == "/say" || path == "/image")
+      return [409, failure("the screen is asking about the setup mode")]
+    end
     case path
     when "/face" then post_face(msg)
     when "/look" then post_look(msg)
@@ -516,6 +535,63 @@ class StackChanControlApp < FmrbApp
     end
   end
 
+  # A finger on the screen: held, it brings the question; while that is there, a
+  # button counts when the finger comes down and goes up on it.
+  def feel_screen(now)
+    at = StackChan.screen
+    if at
+      on = @showing == "setup" ? ask_button(at) : nil
+      unless @down_at
+        @down_at = now
+        @down_on = on
+      end
+      @seen_at = now
+      @seen_on = on
+      ask_setup if now - @down_at >= HOLD_MS && @showing != "setup" && @taking.nil? && StackChan.setup?
+    elsif @down_at && now - @seen_at >= LIFT_MS
+      @down_at = nil
+      answer_setup(@down_on) if @showing == "setup" && @down_on && @down_on == @seen_on
+    end
+  end
+
+  def ask_button(at)
+    ASK_BUTTONS.each do |b|
+      return b[0] if at[0] >= px(b[2]) && at[0] < px(b[2] + ASK_BUTTON_W) &&
+                     at[1] >= px(ASK_BUTTON_Y) && at[1] < px(ASK_BUTTON_Y + ASK_BUTTON_H)
+    end
+    nil
+  end
+
+  def ask_setup
+    end_show
+    @down_on = nil            # this finger has to go first
+    show("setup", ASK_MS)
+    @gfx.fill_rect(0, 0, @w, @h, COL_BG)
+    @gfx.set_font(:ja, 16)
+    ask_line(44, "設定モードで再起動しますか", COL_FACE)
+    ask_line(84, "Bluetooth で WiFi などを設定できます", COL_DIM)
+    ask_line(104, "その間、顔と HTTP は動きません", COL_DIM)
+    ASK_BUTTONS.each do |_what, text, x, color|
+      @gfx.fill_round_rect(px(x), px(ASK_BUTTON_Y), px(ASK_BUTTON_W), px(ASK_BUTTON_H), 8, color)
+      @gfx.draw_text(px(x) + (px(ASK_BUTTON_W) - @gfx.text_width(text)) / 2,
+                     px(ASK_BUTTON_Y) + (px(ASK_BUTTON_H) - 16) / 2, text, COL_BG)
+    end
+    @dirty = true
+  end
+
+  def ask_line(y, text, color)
+    @gfx.draw_text((@w - @gfx.text_width(text)) / 2, px(y), text, color)
+  end
+
+  def answer_setup(what)
+    return end_show if what == :cancel
+    @gfx.fill_rect(0, 0, @w, @h, COL_BG)
+    ask_line(112, "再起動しています", COL_FACE)
+    @gfx.present
+    @link.close if @link
+    StackChan.setup
+  end
+
   def show_taking
     what = StackChan.taking
     return if what == @taking
@@ -547,7 +623,10 @@ class StackChanControlApp < FmrbApp
 
   # Back to the face alone.
   def end_show
-    if @showing == "image"
+    if @showing == "setup"
+      show("face")
+      redraw
+    elsif @showing == "image"
       drop_picture
       show("face")
       redraw

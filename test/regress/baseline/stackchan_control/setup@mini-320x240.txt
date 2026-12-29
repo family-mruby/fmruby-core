@@ -1,0 +1,2627 @@
+# scene stackchan_control/setup
+# profile mini-320x240
+# window 320x240 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 320 240 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_circle 90 103 10 #FF
+fill_circle 230 103 10 #FF
+fill_round_rect 117 140 87 10 1 #FF
+present
+== run 4900 ms
+fill_rect 79 92 23 23 #00
+fill_rect 219 92 23 23 #00
+fill_circle 90 102 10 #FF
+fill_circle 230 102 10 #FF
+fill_rect 116 139 89 12 #00
+fill_round_rect 117 139 87 10 1 #FF
+present
+fill_rect 79 91 23 23 #00
+fill_rect 219 91 23 23 #00
+fill_circle 90 101 10 #FF
+fill_circle 230 101 10 #FF
+fill_rect 116 138 89 12 #00
+fill_round_rect 117 138 87 10 1 #FF
+present
+fill_rect 79 90 23 23 #00
+fill_rect 219 90 23 23 #00
+fill_circle 90 100 10 #FF
+fill_circle 230 100 10 #FF
+fill_rect 116 137 89 12 #00
+fill_round_rect 117 137 87 10 1 #FF
+present
+fill_rect 79 89 23 23 #00
+fill_rect 219 89 23 23 #00
+fill_circle 90 99 10 #FF
+fill_circle 230 99 10 #FF
+fill_rect 116 136 89 12 #00
+fill_round_rect 117 136 87 10 1 #FF
+present
+fill_rect 79 88 23 23 #00
+fill_rect 219 88 23 23 #00
+fill_circle 90 98 10 #FF
+fill_circle 230 98 10 #FF
+fill_rect 116 135 89 12 #00
+fill_round_rect 117 135 87 10 1 #FF
+present
+fill_rect 79 87 23 23 #00
+fill_rect 219 87 23 23 #00
+fill_circle 90 97 10 #FF
+fill_circle 230 97 10 #FF
+fill_rect 116 134 89 12 #00
+fill_round_rect 117 134 87 10 1 #FF
+present
+fill_rect 79 86 23 23 #00
+fill_rect 219 86 23 23 #00
+fill_circle 90 96 10 #FF
+fill_circle 230 96 10 #FF
+fill_rect 116 133 89 12 #00
+fill_round_rect 117 133 87 10 1 #FF
+present
+fill_rect 79 85 23 23 #00
+fill_rect 219 85 23 23 #00
+fill_circle 90 95 10 #FF
+fill_circle 230 95 10 #FF
+fill_rect 116 132 89 12 #00
+fill_round_rect 117 132 87 10 1 #FF
+present
+fill_rect 79 84 23 23 #00
+fill_rect 219 84 23 23 #00
+fill_circle 90 94 10 #FF
+fill_circle 230 94 10 #FF
+fill_rect 116 131 89 12 #00
+fill_round_rect 117 131 87 10 1 #FF
+present
+fill_rect 79 83 23 23 #00
+fill_rect 219 83 23 23 #00
+fill_circle 90 93 10 #FF
+fill_circle 230 93 10 #FF
+fill_rect 116 130 89 12 #00
+fill_round_rect 117 130 87 10 1 #FF
+present
+fill_rect 79 82 23 23 #00
+fill_rect 219 82 23 23 #00
+fill_circle 90 92 10 #FF
+fill_circle 230 92 10 #FF
+fill_rect 116 129 89 12 #00
+fill_round_rect 117 129 87 10 1 #FF
+present
+fill_rect 79 81 23 23 #00
+fill_rect 219 81 23 23 #00
+fill_circle 90 91 10 #FF
+fill_circle 230 91 10 #FF
+fill_rect 116 128 89 12 #00
+fill_round_rect 117 128 87 10 1 #FF
+present
+fill_rect 79 80 23 23 #00
+fill_rect 219 80 23 23 #00
+fill_circle 90 90 10 #FF
+fill_circle 230 90 10 #FF
+fill_rect 116 127 89 12 #00
+fill_round_rect 117 127 87 10 1 #FF
+present
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 89 10 #FF
+fill_circle 230 89 10 #FF
+fill_rect 116 126 89 12 #00
+fill_round_rect 117 126 87 10 1 #FF
+present
+fill_rect 79 78 23 23 #00
+fill_rect 219 78 23 23 #00
+fill_circle 90 88 10 #FF
+fill_circle 230 88 10 #FF
+fill_rect 116 125 89 12 #00
+fill_round_rect 117 125 87 10 1 #FF
+present
+fill_rect 79 77 23 23 #00
+fill_rect 219 77 23 23 #00
+fill_circle 90 89 10 #FF
+fill_circle 230 89 10 #FF
+fill_rect 116 124 89 12 #00
+fill_round_rect 117 126 87 10 1 #FF
+present
+fill_rect 79 78 23 23 #00
+fill_rect 219 78 23 23 #00
+fill_circle 90 90 10 #FF
+fill_circle 230 90 10 #FF
+fill_rect 116 125 89 12 #00
+fill_round_rect 117 127 87 10 1 #FF
+present
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 91 10 #FF
+fill_circle 230 91 10 #FF
+fill_rect 116 126 89 12 #00
+fill_round_rect 117 128 87 10 1 #FF
+present
+fill_rect 79 80 23 23 #00
+fill_rect 219 80 23 23 #00
+fill_circle 90 92 10 #FF
+fill_circle 230 92 10 #FF
+fill_rect 116 127 89 12 #00
+fill_round_rect 117 129 87 10 1 #FF
+present
+fill_rect 79 81 23 23 #00
+fill_rect 219 81 23 23 #00
+fill_circle 90 93 10 #FF
+fill_circle 230 93 10 #FF
+fill_rect 116 128 89 12 #00
+fill_round_rect 117 130 87 10 1 #FF
+present
+fill_rect 79 82 23 23 #00
+fill_rect 219 82 23 23 #00
+fill_circle 90 94 10 #FF
+fill_circle 230 94 10 #FF
+fill_rect 116 129 89 12 #00
+fill_round_rect 117 131 87 10 1 #FF
+present
+fill_rect 79 83 23 23 #00
+fill_rect 219 83 23 23 #00
+fill_circle 90 95 10 #FF
+fill_circle 230 95 10 #FF
+fill_rect 116 130 89 12 #00
+fill_round_rect 117 132 87 10 1 #FF
+present
+fill_rect 79 84 23 23 #00
+fill_rect 219 84 23 23 #00
+fill_circle 90 96 10 #FF
+fill_circle 230 96 10 #FF
+fill_rect 116 131 89 12 #00
+fill_round_rect 117 133 87 10 1 #FF
+present
+fill_rect 79 85 23 23 #00
+fill_rect 219 85 23 23 #00
+fill_circle 90 97 10 #FF
+fill_circle 230 97 10 #FF
+fill_rect 116 132 89 12 #00
+fill_round_rect 117 134 87 10 1 #FF
+present
+fill_rect 79 86 23 23 #00
+fill_rect 219 86 23 23 #00
+fill_circle 90 98 10 #FF
+fill_circle 230 98 10 #FF
+fill_rect 116 133 89 12 #00
+fill_round_rect 117 135 87 10 1 #FF
+present
+fill_rect 79 87 23 23 #00
+fill_rect 219 87 23 23 #00
+fill_circle 90 99 10 #FF
+fill_circle 230 99 10 #FF
+fill_rect 116 134 89 12 #00
+fill_round_rect 117 136 87 10 1 #FF
+present
+fill_rect 79 88 23 23 #00
+fill_rect 219 88 23 23 #00
+fill_circle 90 100 10 #FF
+fill_circle 230 100 10 #FF
+fill_rect 116 135 89 12 #00
+fill_round_rect 117 137 87 10 1 #FF
+present
+fill_rect 79 89 23 23 #00
+fill_rect 219 89 23 23 #00
+fill_circle 90 101 10 #FF
+fill_circle 230 101 10 #FF
+fill_rect 116 136 89 12 #00
+fill_round_rect 117 138 87 10 1 #FF
+present
+fill_rect 79 90 23 23 #00
+fill_rect 219 90 23 23 #00
+fill_circle 90 102 10 #FF
+fill_circle 230 102 10 #FF
+fill_rect 116 137 89 12 #00
+fill_round_rect 117 139 87 10 1 #FF
+present
+fill_rect 79 91 23 23 #00
+fill_rect 219 91 23 23 #00
+fill_circle 90 103 10 #FF
+fill_circle 230 103 10 #FF
+fill_rect 116 138 89 12 #00
+fill_round_rect 117 140 87 10 1 #FF
+present
+fill_rect 79 92 23 23 #00
+fill_rect 219 92 23 23 #00
+fill_circle 90 104 10 #FF
+fill_circle 230 104 10 #FF
+fill_rect 116 139 89 12 #00
+fill_round_rect 117 141 87 10 1 #FF
+present
+fill_rect 79 93 23 23 #00
+fill_rect 219 93 23 23 #00
+fill_circle 90 105 10 #FF
+fill_circle 230 105 10 #FF
+fill_rect 116 140 89 12 #00
+fill_round_rect 117 142 87 10 1 #FF
+present
+fill_rect 79 94 23 23 #00
+fill_rect 219 94 23 23 #00
+fill_circle 90 106 10 #FF
+fill_circle 230 106 10 #FF
+fill_rect 116 141 89 12 #00
+fill_round_rect 117 143 87 10 1 #FF
+present
+fill_rect 79 95 23 23 #00
+fill_rect 219 95 23 23 #00
+fill_circle 90 107 10 #FF
+fill_circle 230 107 10 #FF
+fill_rect 116 142 89 12 #00
+fill_round_rect 117 144 87 10 1 #FF
+present
+fill_rect 79 96 23 23 #00
+fill_rect 219 96 23 23 #00
+fill_circle 90 108 10 #FF
+fill_circle 230 108 10 #FF
+fill_rect 116 143 89 12 #00
+fill_round_rect 117 145 87 10 1 #FF
+present
+fill_rect 79 97 23 23 #00
+fill_rect 219 97 23 23 #00
+fill_circle 90 109 10 #FF
+fill_circle 230 109 10 #FF
+fill_rect 116 144 89 12 #00
+fill_round_rect 117 146 87 10 1 #FF
+present
+fill_rect 79 98 23 23 #00
+fill_rect 219 98 23 23 #00
+fill_circle 90 110 10 #FF
+fill_circle 230 110 10 #FF
+fill_rect 116 145 89 12 #00
+fill_round_rect 117 147 87 10 1 #FF
+present
+fill_rect 79 99 23 23 #00
+fill_rect 219 99 23 23 #00
+fill_circle 90 111 10 #FF
+fill_circle 230 111 10 #FF
+fill_rect 116 146 89 12 #00
+fill_round_rect 117 148 87 10 1 #FF
+present
+fill_rect 79 100 23 23 #00
+fill_rect 219 100 23 23 #00
+fill_circle 90 112 10 #FF
+fill_circle 230 112 10 #FF
+fill_rect 116 147 89 12 #00
+fill_round_rect 117 149 87 10 1 #FF
+present
+fill_rect 79 101 23 23 #00
+fill_rect 219 101 23 23 #00
+fill_circle 90 113 10 #FF
+fill_circle 230 113 10 #FF
+fill_rect 116 148 89 12 #00
+fill_round_rect 117 150 87 10 1 #FF
+present
+fill_rect 79 102 23 23 #00
+fill_rect 219 102 23 23 #00
+fill_circle 90 114 10 #FF
+fill_circle 230 114 10 #FF
+fill_rect 116 149 89 12 #00
+fill_round_rect 117 151 87 10 1 #FF
+present
+fill_rect 79 103 23 23 #00
+fill_rect 219 103 23 23 #00
+fill_circle 90 115 10 #FF
+fill_circle 230 115 10 #FF
+fill_rect 116 150 89 12 #00
+fill_round_rect 117 152 87 10 1 #FF
+present
+fill_rect 79 104 23 23 #00
+fill_rect 219 104 23 23 #00
+fill_circle 90 116 10 #FF
+fill_circle 230 116 10 #FF
+fill_rect 116 151 89 12 #00
+fill_round_rect 117 153 87 10 1 #FF
+present
+fill_rect 79 105 23 23 #00
+fill_rect 219 105 23 23 #00
+fill_circle 90 117 10 #FF
+fill_circle 230 117 10 #FF
+fill_rect 116 152 89 12 #00
+fill_round_rect 117 154 87 10 1 #FF
+present
+fill_rect 79 106 23 23 #00
+fill_rect 219 106 23 23 #00
+fill_circle 90 118 10 #FF
+fill_circle 230 118 10 #FF
+fill_rect 116 153 89 12 #00
+fill_round_rect 117 155 87 10 1 #FF
+present
+fill_rect 79 107 23 23 #00
+fill_rect 219 107 23 23 #00
+fill_circle 90 119 10 #FF
+fill_circle 230 119 10 #FF
+fill_rect 116 154 89 12 #00
+fill_round_rect 117 156 87 10 1 #FF
+present
+fill_rect 79 108 23 23 #00
+fill_rect 219 108 23 23 #00
+fill_circle 90 120 10 #FF
+fill_circle 230 120 10 #FF
+fill_rect 116 155 89 12 #00
+fill_round_rect 117 157 87 10 1 #FF
+present
+== held for 4.9 s: face, setup nil
+== run 300 ms
+fill_rect 79 109 23 23 #00
+fill_rect 219 109 23 23 #00
+fill_circle 90 119 10 #FF
+fill_circle 230 119 10 #FF
+fill_rect 116 156 89 12 #00
+fill_round_rect 117 156 87 10 1 #FF
+present
+== gone: face, setup nil
+== run 5200 ms
+fill_rect 79 108 23 23 #00
+fill_rect 219 108 23 23 #00
+fill_circle 90 118 10 #FF
+fill_circle 230 118 10 #FF
+fill_rect 116 155 89 12 #00
+fill_round_rect 117 155 87 10 1 #FF
+present
+fill_rect 79 107 23 23 #00
+fill_rect 219 107 23 23 #00
+fill_circle 90 117 10 #FF
+fill_circle 230 117 10 #FF
+fill_rect 116 154 89 12 #00
+fill_round_rect 117 154 87 10 1 #FF
+present
+fill_rect 79 106 23 23 #00
+fill_rect 219 106 23 23 #00
+fill_circle 90 116 10 #FF
+fill_circle 230 116 10 #FF
+fill_rect 116 153 89 12 #00
+fill_round_rect 117 153 87 10 1 #FF
+present
+fill_rect 79 105 23 23 #00
+fill_rect 219 105 23 23 #00
+fill_circle 90 115 10 #FF
+fill_circle 230 115 10 #FF
+fill_rect 116 152 89 12 #00
+fill_round_rect 117 152 87 10 1 #FF
+present
+fill_rect 79 104 23 23 #00
+fill_rect 219 104 23 23 #00
+fill_circle 90 115 10 #FF
+fill_triangle 79 113 100 113 100 103 #00
+fill_triangle 79 113 100 103 79 103 #00
+fill_circle 230 115 10 #FF
+fill_triangle 219 113 240 113 240 103 #00
+fill_triangle 219 113 240 103 219 103 #00
+present
+fill_rect 79 104 23 23 #00
+fill_rect 219 104 23 23 #00
+fill_circle 90 114 10 #FF
+fill_triangle 78 119 102 119 102 102 #00
+fill_triangle 78 119 102 102 78 102 #00
+fill_circle 230 114 10 #FF
+fill_triangle 218 119 242 119 242 102 #00
+fill_triangle 218 119 242 102 218 102 #00
+fill_rect 116 151 89 12 #00
+fill_round_rect 117 151 87 10 1 #FF
+present
+fill_rect 79 103 23 23 #00
+fill_rect 219 103 23 23 #00
+fill_circle 90 113 10 #FF
+fill_triangle 79 109 100 109 100 101 #00
+fill_triangle 79 109 100 101 79 101 #00
+fill_circle 230 113 10 #FF
+fill_triangle 219 109 240 109 240 101 #00
+fill_triangle 219 109 240 101 219 101 #00
+fill_rect 116 150 89 12 #00
+fill_round_rect 117 150 87 10 1 #FF
+present
+fill_rect 79 102 23 23 #00
+fill_rect 219 102 23 23 #00
+fill_circle 90 113 10 #FF
+fill_circle 230 113 10 #FF
+present
+fill_rect 79 102 23 23 #00
+fill_rect 219 102 23 23 #00
+fill_circle 90 112 10 #FF
+fill_circle 230 112 10 #FF
+fill_rect 116 149 89 12 #00
+fill_round_rect 117 149 87 10 1 #FF
+present
+fill_rect 79 101 23 23 #00
+fill_rect 219 101 23 23 #00
+fill_circle 90 111 10 #FF
+fill_circle 230 111 10 #FF
+fill_rect 116 148 89 12 #00
+fill_round_rect 117 148 87 10 1 #FF
+present
+fill_rect 79 100 23 23 #00
+fill_rect 219 100 23 23 #00
+fill_circle 90 110 10 #FF
+fill_circle 230 110 10 #FF
+fill_rect 116 147 89 12 #00
+fill_round_rect 117 147 87 10 1 #FF
+present
+fill_rect 79 99 23 23 #00
+fill_rect 219 99 23 23 #00
+fill_circle 90 109 10 #FF
+fill_circle 230 109 10 #FF
+fill_rect 116 146 89 12 #00
+fill_round_rect 117 146 87 10 1 #FF
+present
+fill_rect 79 98 23 23 #00
+fill_rect 219 98 23 23 #00
+fill_circle 90 108 10 #FF
+fill_circle 230 108 10 #FF
+fill_rect 116 145 89 12 #00
+fill_round_rect 117 145 87 10 1 #FF
+present
+fill_rect 79 97 23 23 #00
+fill_rect 219 97 23 23 #00
+fill_circle 90 107 10 #FF
+fill_circle 230 107 10 #FF
+fill_rect 116 144 89 12 #00
+fill_round_rect 117 144 87 10 1 #FF
+present
+fill_rect 79 96 23 23 #00
+fill_rect 219 96 23 23 #00
+fill_circle 90 106 10 #FF
+fill_circle 230 106 10 #FF
+fill_rect 116 143 89 12 #00
+fill_round_rect 117 143 87 10 1 #FF
+present
+fill_rect 79 95 23 23 #00
+fill_rect 219 95 23 23 #00
+fill_circle 90 105 10 #FF
+fill_circle 230 105 10 #FF
+fill_rect 116 142 89 12 #00
+fill_round_rect 117 142 87 10 1 #FF
+present
+fill_rect 79 94 23 23 #00
+fill_rect 219 94 23 23 #00
+fill_circle 90 104 10 #FF
+fill_circle 230 104 10 #FF
+fill_rect 116 141 89 12 #00
+fill_round_rect 117 141 87 10 1 #FF
+present
+fill_rect 79 93 23 23 #00
+fill_rect 219 93 23 23 #00
+fill_circle 90 103 10 #FF
+fill_circle 230 103 10 #FF
+fill_rect 116 140 89 12 #00
+fill_round_rect 117 140 87 10 1 #FF
+present
+fill_rect 79 92 23 23 #00
+fill_rect 219 92 23 23 #00
+fill_circle 90 102 10 #FF
+fill_circle 230 102 10 #FF
+fill_rect 116 139 89 12 #00
+fill_round_rect 117 139 87 10 1 #FF
+present
+fill_rect 79 91 23 23 #00
+fill_rect 219 91 23 23 #00
+fill_circle 90 101 10 #FF
+fill_circle 230 101 10 #FF
+fill_rect 116 138 89 12 #00
+fill_round_rect 117 138 87 10 1 #FF
+present
+fill_rect 79 90 23 23 #00
+fill_rect 219 90 23 23 #00
+fill_circle 90 100 10 #FF
+fill_circle 230 100 10 #FF
+fill_rect 116 137 89 12 #00
+fill_round_rect 117 137 87 10 1 #FF
+present
+fill_rect 79 89 23 23 #00
+fill_rect 219 89 23 23 #00
+fill_circle 90 99 10 #FF
+fill_circle 230 99 10 #FF
+fill_rect 116 136 89 12 #00
+fill_round_rect 117 136 87 10 1 #FF
+present
+fill_rect 79 88 23 23 #00
+fill_rect 219 88 23 23 #00
+fill_circle 90 98 10 #FF
+fill_circle 230 98 10 #FF
+fill_rect 116 135 89 12 #00
+fill_round_rect 117 135 87 10 1 #FF
+present
+fill_rect 79 87 23 23 #00
+fill_rect 219 87 23 23 #00
+fill_circle 90 97 10 #FF
+fill_circle 230 97 10 #FF
+fill_rect 116 134 89 12 #00
+fill_round_rect 117 134 87 10 1 #FF
+present
+fill_rect 79 86 23 23 #00
+fill_rect 219 86 23 23 #00
+fill_circle 90 96 10 #FF
+fill_circle 230 96 10 #FF
+fill_rect 116 133 89 12 #00
+fill_round_rect 117 133 87 10 1 #FF
+present
+fill_rect 79 85 23 23 #00
+fill_rect 219 85 23 23 #00
+fill_circle 90 95 10 #FF
+fill_circle 230 95 10 #FF
+fill_rect 116 132 89 12 #00
+fill_round_rect 117 132 87 10 1 #FF
+present
+fill_rect 79 84 23 23 #00
+fill_rect 219 84 23 23 #00
+fill_circle 90 94 10 #FF
+fill_circle 230 94 10 #FF
+fill_rect 116 131 89 12 #00
+fill_round_rect 117 131 87 10 1 #FF
+present
+fill_rect 79 83 23 23 #00
+fill_rect 219 83 23 23 #00
+fill_circle 90 93 10 #FF
+fill_circle 230 93 10 #FF
+fill_rect 116 130 89 12 #00
+fill_round_rect 117 130 87 10 1 #FF
+present
+fill_rect 79 82 23 23 #00
+fill_rect 219 82 23 23 #00
+fill_circle 90 92 10 #FF
+fill_circle 230 92 10 #FF
+fill_rect 116 129 89 12 #00
+fill_round_rect 117 129 87 10 1 #FF
+present
+fill_rect 79 81 23 23 #00
+fill_rect 219 81 23 23 #00
+fill_circle 90 91 10 #FF
+fill_circle 230 91 10 #FF
+fill_rect 116 128 89 12 #00
+fill_round_rect 117 128 87 10 1 #FF
+present
+fill_rect 79 80 23 23 #00
+fill_rect 219 80 23 23 #00
+fill_circle 90 90 10 #FF
+fill_circle 230 90 10 #FF
+fill_rect 116 127 89 12 #00
+fill_round_rect 117 127 87 10 1 #FF
+present
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 89 10 #FF
+fill_circle 230 89 10 #FF
+fill_rect 116 126 89 12 #00
+fill_round_rect 117 126 87 10 1 #FF
+present
+fill_rect 79 78 23 23 #00
+fill_rect 219 78 23 23 #00
+fill_circle 90 88 10 #FF
+fill_circle 230 88 10 #FF
+fill_rect 116 125 89 12 #00
+fill_round_rect 117 125 87 10 1 #FF
+present
+fill_rect 79 77 23 23 #00
+fill_rect 219 77 23 23 #00
+fill_circle 90 89 10 #FF
+fill_circle 230 89 10 #FF
+fill_rect 116 124 89 12 #00
+fill_round_rect 117 126 87 10 1 #FF
+present
+fill_rect 79 78 23 23 #00
+fill_rect 219 78 23 23 #00
+fill_circle 90 90 10 #FF
+fill_circle 230 90 10 #FF
+fill_rect 116 125 89 12 #00
+fill_round_rect 117 127 87 10 1 #FF
+present
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 91 10 #FF
+fill_circle 230 91 10 #FF
+fill_rect 116 126 89 12 #00
+fill_round_rect 117 128 87 10 1 #FF
+present
+fill_rect 79 80 23 23 #00
+fill_rect 219 80 23 23 #00
+fill_circle 90 92 10 #FF
+fill_circle 230 92 10 #FF
+fill_rect 116 127 89 12 #00
+fill_round_rect 117 129 87 10 1 #FF
+present
+fill_rect 79 81 23 23 #00
+fill_rect 219 81 23 23 #00
+fill_circle 90 93 10 #FF
+fill_circle 230 93 10 #FF
+fill_rect 116 128 89 12 #00
+fill_round_rect 117 130 87 10 1 #FF
+present
+fill_rect 79 82 23 23 #00
+fill_rect 219 82 23 23 #00
+fill_circle 90 94 10 #FF
+fill_circle 230 94 10 #FF
+fill_rect 116 129 89 12 #00
+fill_round_rect 117 131 87 10 1 #FF
+present
+fill_rect 79 83 23 23 #00
+fill_rect 219 83 23 23 #00
+fill_circle 90 95 10 #FF
+fill_circle 230 95 10 #FF
+fill_rect 116 130 89 12 #00
+fill_round_rect 117 132 87 10 1 #FF
+present
+fill_rect 79 84 23 23 #00
+fill_rect 219 84 23 23 #00
+fill_circle 90 96 10 #FF
+fill_circle 230 96 10 #FF
+fill_rect 116 131 89 12 #00
+fill_round_rect 117 133 87 10 1 #FF
+present
+fill_rect 79 85 23 23 #00
+fill_rect 219 85 23 23 #00
+fill_circle 90 97 10 #FF
+fill_circle 230 97 10 #FF
+fill_rect 116 132 89 12 #00
+fill_round_rect 117 134 87 10 1 #FF
+present
+fill_rect 79 86 23 23 #00
+fill_rect 219 86 23 23 #00
+fill_circle 90 98 10 #FF
+fill_circle 230 98 10 #FF
+fill_rect 116 133 89 12 #00
+fill_round_rect 117 135 87 10 1 #FF
+present
+fill_rect 79 87 23 23 #00
+fill_rect 219 87 23 23 #00
+fill_circle 90 99 10 #FF
+fill_circle 230 99 10 #FF
+fill_rect 116 134 89 12 #00
+fill_round_rect 117 136 87 10 1 #FF
+present
+fill_rect 79 88 23 23 #00
+fill_rect 219 88 23 23 #00
+fill_circle 90 100 10 #FF
+fill_circle 230 100 10 #FF
+fill_rect 116 135 89 12 #00
+fill_round_rect 117 137 87 10 1 #FF
+present
+fill_rect 79 89 23 23 #00
+fill_rect 219 89 23 23 #00
+fill_circle 90 101 10 #FF
+fill_circle 230 101 10 #FF
+fill_rect 116 136 89 12 #00
+fill_round_rect 117 138 87 10 1 #FF
+present
+fill_rect 79 90 23 23 #00
+fill_rect 219 90 23 23 #00
+fill_circle 90 102 10 #FF
+fill_circle 230 102 10 #FF
+fill_rect 116 137 89 12 #00
+fill_round_rect 117 139 87 10 1 #FF
+present
+fill_rect 79 91 23 23 #00
+fill_rect 219 91 23 23 #00
+fill_circle 90 103 10 #FF
+fill_circle 230 103 10 #FF
+fill_rect 116 138 89 12 #00
+fill_round_rect 117 140 87 10 1 #FF
+present
+fill_rect 79 92 23 23 #00
+fill_rect 219 92 23 23 #00
+fill_circle 90 104 10 #FF
+fill_circle 230 104 10 #FF
+fill_rect 116 139 89 12 #00
+fill_round_rect 117 141 87 10 1 #FF
+present
+fill_rect 79 93 23 23 #00
+fill_rect 219 93 23 23 #00
+fill_circle 90 105 10 #FF
+fill_circle 230 105 10 #FF
+fill_rect 116 140 89 12 #00
+fill_round_rect 117 142 87 10 1 #FF
+present
+fill_rect 79 94 23 23 #00
+fill_rect 219 94 23 23 #00
+fill_circle 90 106 10 #FF
+fill_circle 230 106 10 #FF
+fill_rect 116 141 89 12 #00
+fill_round_rect 117 143 87 10 1 #FF
+present
+fill_rect 79 95 23 23 #00
+fill_rect 219 95 23 23 #00
+fill_circle 90 107 10 #FF
+fill_circle 230 107 10 #FF
+fill_rect 116 142 89 12 #00
+fill_round_rect 117 144 87 10 1 #FF
+present
+fill_rect 79 96 23 23 #00
+fill_rect 219 96 23 23 #00
+fill_circle 90 108 10 #FF
+fill_circle 230 108 10 #FF
+fill_rect 116 143 89 12 #00
+fill_round_rect 117 145 87 10 1 #FF
+present
+fill_rect 79 97 23 23 #00
+fill_rect 219 97 23 23 #00
+fill_circle 90 109 10 #FF
+fill_circle 230 109 10 #FF
+fill_rect 116 144 89 12 #00
+fill_round_rect 117 146 87 10 1 #FF
+present
+fill_rect 0 0 320 240 #00
+text 56 44 "設定モードで再起動しますか" #FF ja16x1
+text 16 84 "Bluetooth で WiFi などを設定できます" #92 ja16x1
+text 40 104 "その間、顔と HTTP は動きません" #92 ja16x1
+fill_round_rect 20 156 130 60 8 #92
+text 61 178 "やめる" #00 ja16x1
+fill_round_rect 170 156 130 60 8 #FF
+text 211 178 "再起動" #00 ja16x1
+present
+== held for 5.2 s, where a button comes: setup, setup nil
+== run 300 ms
+== gone from there: setup, setup nil
+== run 200 ms
+== beside the buttons: setup, setup nil
+== [[1, 409, "{\"ok\":false,\"error\":\"the screen is asking about the setup mode\"}"], [2, 200, "{\"ok\":true,\"face\":\"sad\"}"]]
+== run 300 ms
+== gone: setup, setup nil
+== run 100 ms
+== on one: setup, setup nil
+== run 100 ms
+== and off it: setup, setup nil
+== run 300 ms
+== gone: setup, setup nil
+== run 100 ms
+== no: setup, setup nil
+== run 300 ms
+fill_rect 0 0 320 240 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_circle 90 118 10 #FF
+fill_triangle 79 121 95 108 90 102 #00
+fill_triangle 79 121 90 102 74 115 #00
+fill_circle 230 118 10 #FF
+fill_triangle 224 108 240 121 245 115 #00
+fill_triangle 224 108 245 115 229 102 #00
+fill_round_rect 117 155 87 10 1 #FF
+present
+fill_rect 79 107 23 23 #00
+fill_rect 219 107 23 23 #00
+fill_circle 90 118 10 #FF
+fill_triangle 81 126 99 111 91 101 #00
+fill_triangle 81 126 91 101 73 116 #00
+fill_circle 230 118 10 #FF
+fill_triangle 220 111 238 126 246 116 #00
+fill_triangle 220 111 246 116 228 101 #00
+present
+fill_rect 79 107 23 23 #00
+fill_rect 219 107 23 23 #00
+fill_circle 90 117 10 #FF
+fill_triangle 84 128 102 113 91 100 #00
+fill_triangle 84 128 91 100 73 115 #00
+fill_circle 230 117 10 #FF
+fill_triangle 217 113 235 128 246 115 #00
+fill_triangle 217 113 246 115 228 100 #00
+fill_rect 116 154 89 12 #00
+fill_round_rect 117 154 87 10 1 #FF
+present
+fill_rect 79 106 23 23 #00
+fill_rect 219 106 23 23 #00
+fill_circle 90 117 10 #FF
+fill_triangle 80 124 99 109 91 100 #00
+fill_triangle 80 124 91 100 73 115 #00
+fill_circle 230 117 10 #FF
+fill_triangle 220 109 239 124 246 115 #00
+fill_triangle 220 109 246 115 228 100 #00
+present
+== gone: face, setup nil
+== run 5200 ms
+fill_rect 79 106 23 23 #00
+fill_rect 219 106 23 23 #00
+fill_circle 90 117 10 #FF
+fill_triangle 79 120 95 107 90 101 #00
+fill_triangle 79 120 90 101 74 114 #00
+fill_circle 230 117 10 #FF
+fill_triangle 224 107 240 120 245 114 #00
+fill_triangle 224 107 245 114 229 101 #00
+present
+fill_rect 79 106 23 23 #00
+fill_rect 219 106 23 23 #00
+fill_circle 90 116 10 #FF
+fill_triangle 79 119 95 106 90 100 #00
+fill_triangle 79 119 90 100 74 113 #00
+fill_circle 230 116 10 #FF
+fill_triangle 224 106 240 119 245 113 #00
+fill_triangle 224 106 245 113 229 100 #00
+fill_rect 116 153 89 12 #00
+fill_round_rect 117 153 87 10 1 #FF
+present
+fill_rect 79 105 23 23 #00
+fill_rect 219 105 23 23 #00
+fill_circle 90 115 10 #FF
+fill_triangle 79 118 95 105 90 99 #00
+fill_triangle 79 118 90 99 74 112 #00
+fill_circle 230 115 10 #FF
+fill_triangle 224 105 240 118 245 112 #00
+fill_triangle 224 105 245 112 229 99 #00
+fill_rect 116 152 89 12 #00
+fill_round_rect 117 152 87 10 1 #FF
+present
+fill_rect 79 104 23 23 #00
+fill_rect 219 104 23 23 #00
+fill_circle 90 114 10 #FF
+fill_triangle 79 117 95 104 90 98 #00
+fill_triangle 79 117 90 98 74 111 #00
+fill_circle 230 114 10 #FF
+fill_triangle 224 104 240 117 245 111 #00
+fill_triangle 224 104 245 111 229 98 #00
+fill_rect 116 151 89 12 #00
+fill_round_rect 117 151 87 10 1 #FF
+present
+fill_rect 79 103 23 23 #00
+fill_rect 219 103 23 23 #00
+fill_circle 90 113 10 #FF
+fill_triangle 79 116 95 103 90 97 #00
+fill_triangle 79 116 90 97 74 110 #00
+fill_circle 230 113 10 #FF
+fill_triangle 224 103 240 116 245 110 #00
+fill_triangle 224 103 245 110 229 97 #00
+fill_rect 116 150 89 12 #00
+fill_round_rect 117 150 87 10 1 #FF
+present
+fill_rect 79 102 23 23 #00
+fill_rect 219 102 23 23 #00
+fill_circle 90 112 10 #FF
+fill_triangle 79 115 95 102 90 96 #00
+fill_triangle 79 115 90 96 74 109 #00
+fill_circle 230 112 10 #FF
+fill_triangle 224 102 240 115 245 109 #00
+fill_triangle 224 102 245 109 229 96 #00
+fill_rect 116 149 89 12 #00
+fill_round_rect 117 149 87 10 1 #FF
+present
+fill_rect 79 101 23 23 #00
+fill_rect 219 101 23 23 #00
+fill_circle 90 111 10 #FF
+fill_triangle 79 114 95 101 90 95 #00
+fill_triangle 79 114 90 95 74 108 #00
+fill_circle 230 111 10 #FF
+fill_triangle 224 101 240 114 245 108 #00
+fill_triangle 224 101 245 108 229 95 #00
+fill_rect 116 148 89 12 #00
+fill_round_rect 117 148 87 10 1 #FF
+present
+fill_rect 79 100 23 23 #00
+fill_rect 219 100 23 23 #00
+fill_circle 90 110 10 #FF
+fill_triangle 79 113 95 100 90 94 #00
+fill_triangle 79 113 90 94 74 107 #00
+fill_circle 230 110 10 #FF
+fill_triangle 224 100 240 113 245 107 #00
+fill_triangle 224 100 245 107 229 94 #00
+fill_rect 116 147 89 12 #00
+fill_round_rect 117 147 87 10 1 #FF
+present
+fill_rect 79 99 23 23 #00
+fill_rect 219 99 23 23 #00
+fill_circle 90 109 10 #FF
+fill_triangle 79 112 95 99 90 93 #00
+fill_triangle 79 112 90 93 74 106 #00
+fill_circle 230 109 10 #FF
+fill_triangle 224 99 240 112 245 106 #00
+fill_triangle 224 99 245 106 229 93 #00
+fill_rect 116 146 89 12 #00
+fill_round_rect 117 146 87 10 1 #FF
+present
+fill_rect 79 98 23 23 #00
+fill_rect 219 98 23 23 #00
+fill_circle 90 108 10 #FF
+fill_triangle 79 111 95 98 90 92 #00
+fill_triangle 79 111 90 92 74 105 #00
+fill_circle 230 108 10 #FF
+fill_triangle 224 98 240 111 245 105 #00
+fill_triangle 224 98 245 105 229 92 #00
+fill_rect 116 145 89 12 #00
+fill_round_rect 117 145 87 10 1 #FF
+present
+fill_rect 79 97 23 23 #00
+fill_rect 219 97 23 23 #00
+fill_circle 90 107 10 #FF
+fill_triangle 79 110 95 97 90 91 #00
+fill_triangle 79 110 90 91 74 104 #00
+fill_circle 230 107 10 #FF
+fill_triangle 224 97 240 110 245 104 #00
+fill_triangle 224 97 245 104 229 91 #00
+fill_rect 116 144 89 12 #00
+fill_round_rect 117 144 87 10 1 #FF
+present
+fill_rect 79 96 23 23 #00
+fill_rect 219 96 23 23 #00
+fill_circle 90 106 10 #FF
+fill_triangle 79 109 95 96 90 90 #00
+fill_triangle 79 109 90 90 74 103 #00
+fill_circle 230 106 10 #FF
+fill_triangle 224 96 240 109 245 103 #00
+fill_triangle 224 96 245 103 229 90 #00
+fill_rect 116 143 89 12 #00
+fill_round_rect 117 143 87 10 1 #FF
+present
+fill_rect 79 95 23 23 #00
+fill_rect 219 95 23 23 #00
+fill_circle 90 105 10 #FF
+fill_triangle 79 108 95 95 90 89 #00
+fill_triangle 79 108 90 89 74 102 #00
+fill_circle 230 105 10 #FF
+fill_triangle 224 95 240 108 245 102 #00
+fill_triangle 224 95 245 102 229 89 #00
+fill_rect 116 142 89 12 #00
+fill_round_rect 117 142 87 10 1 #FF
+present
+fill_rect 79 94 23 23 #00
+fill_rect 219 94 23 23 #00
+fill_circle 90 104 10 #FF
+fill_triangle 79 107 95 94 90 88 #00
+fill_triangle 79 107 90 88 74 101 #00
+fill_circle 230 104 10 #FF
+fill_triangle 224 94 240 107 245 101 #00
+fill_triangle 224 94 245 101 229 88 #00
+fill_rect 116 141 89 12 #00
+fill_round_rect 117 141 87 10 1 #FF
+present
+fill_rect 79 93 23 23 #00
+fill_rect 219 93 23 23 #00
+fill_circle 90 103 10 #FF
+fill_triangle 79 106 95 93 90 87 #00
+fill_triangle 79 106 90 87 74 100 #00
+fill_circle 230 103 10 #FF
+fill_triangle 224 93 240 106 245 100 #00
+fill_triangle 224 93 245 100 229 87 #00
+fill_rect 116 140 89 12 #00
+fill_round_rect 117 140 87 10 1 #FF
+present
+fill_rect 79 92 23 23 #00
+fill_rect 219 92 23 23 #00
+fill_circle 90 102 10 #FF
+fill_triangle 79 105 95 92 90 86 #00
+fill_triangle 79 105 90 86 74 99 #00
+fill_circle 230 102 10 #FF
+fill_triangle 224 92 240 105 245 99 #00
+fill_triangle 224 92 245 99 229 86 #00
+fill_rect 116 139 89 12 #00
+fill_round_rect 117 139 87 10 1 #FF
+present
+fill_rect 79 91 23 23 #00
+fill_rect 219 91 23 23 #00
+fill_circle 90 101 10 #FF
+fill_triangle 79 104 95 91 90 85 #00
+fill_triangle 79 104 90 85 74 98 #00
+fill_circle 230 101 10 #FF
+fill_triangle 224 91 240 104 245 98 #00
+fill_triangle 224 91 245 98 229 85 #00
+fill_rect 116 138 89 12 #00
+fill_round_rect 117 138 87 10 1 #FF
+present
+fill_rect 79 90 23 23 #00
+fill_rect 219 90 23 23 #00
+fill_circle 90 100 10 #FF
+fill_triangle 79 103 95 90 90 84 #00
+fill_triangle 79 103 90 84 74 97 #00
+fill_circle 230 100 10 #FF
+fill_triangle 224 90 240 103 245 97 #00
+fill_triangle 224 90 245 97 229 84 #00
+fill_rect 116 137 89 12 #00
+fill_round_rect 117 137 87 10 1 #FF
+present
+fill_rect 79 89 23 23 #00
+fill_rect 219 89 23 23 #00
+fill_circle 90 99 10 #FF
+fill_triangle 79 102 95 89 90 83 #00
+fill_triangle 79 102 90 83 74 96 #00
+fill_circle 230 99 10 #FF
+fill_triangle 224 89 240 102 245 96 #00
+fill_triangle 224 89 245 96 229 83 #00
+fill_rect 116 136 89 12 #00
+fill_round_rect 117 136 87 10 1 #FF
+present
+fill_rect 79 88 23 23 #00
+fill_rect 219 88 23 23 #00
+fill_circle 90 98 10 #FF
+fill_triangle 79 101 95 88 90 82 #00
+fill_triangle 79 101 90 82 74 95 #00
+fill_circle 230 98 10 #FF
+fill_triangle 224 88 240 101 245 95 #00
+fill_triangle 224 88 245 95 229 82 #00
+fill_rect 116 135 89 12 #00
+fill_round_rect 117 135 87 10 1 #FF
+present
+fill_rect 79 87 23 23 #00
+fill_rect 219 87 23 23 #00
+fill_circle 90 97 10 #FF
+fill_triangle 79 100 95 87 90 81 #00
+fill_triangle 79 100 90 81 74 94 #00
+fill_circle 230 97 10 #FF
+fill_triangle 224 87 240 100 245 94 #00
+fill_triangle 224 87 245 94 229 81 #00
+fill_rect 116 134 89 12 #00
+fill_round_rect 117 134 87 10 1 #FF
+present
+fill_rect 79 86 23 23 #00
+fill_rect 219 86 23 23 #00
+fill_circle 90 96 10 #FF
+fill_triangle 79 99 95 86 90 80 #00
+fill_triangle 79 99 90 80 74 93 #00
+fill_circle 230 96 10 #FF
+fill_triangle 224 86 240 99 245 93 #00
+fill_triangle 224 86 245 93 229 80 #00
+fill_rect 116 133 89 12 #00
+fill_round_rect 117 133 87 10 1 #FF
+present
+fill_rect 79 85 23 23 #00
+fill_rect 219 85 23 23 #00
+fill_circle 90 95 10 #FF
+fill_triangle 79 98 95 85 90 79 #00
+fill_triangle 79 98 90 79 74 92 #00
+fill_circle 230 95 10 #FF
+fill_triangle 224 85 240 98 245 92 #00
+fill_triangle 224 85 245 92 229 79 #00
+fill_rect 116 132 89 12 #00
+fill_round_rect 117 132 87 10 1 #FF
+present
+fill_rect 79 84 23 23 #00
+fill_rect 219 84 23 23 #00
+fill_circle 90 94 10 #FF
+fill_triangle 79 97 95 84 90 78 #00
+fill_triangle 79 97 90 78 74 91 #00
+fill_circle 230 94 10 #FF
+fill_triangle 224 84 240 97 245 91 #00
+fill_triangle 224 84 245 91 229 78 #00
+fill_rect 116 131 89 12 #00
+fill_round_rect 117 131 87 10 1 #FF
+present
+fill_rect 79 83 23 23 #00
+fill_rect 219 83 23 23 #00
+fill_circle 90 93 10 #FF
+fill_triangle 79 96 95 83 90 77 #00
+fill_triangle 79 96 90 77 74 90 #00
+fill_circle 230 93 10 #FF
+fill_triangle 224 83 240 96 245 90 #00
+fill_triangle 224 83 245 90 229 77 #00
+fill_rect 116 130 89 12 #00
+fill_round_rect 117 130 87 10 1 #FF
+present
+fill_rect 79 82 23 23 #00
+fill_rect 219 82 23 23 #00
+fill_circle 90 92 10 #FF
+fill_triangle 79 95 95 82 90 76 #00
+fill_triangle 79 95 90 76 74 89 #00
+fill_circle 230 92 10 #FF
+fill_triangle 224 82 240 95 245 89 #00
+fill_triangle 224 82 245 89 229 76 #00
+fill_rect 116 129 89 12 #00
+fill_round_rect 117 129 87 10 1 #FF
+present
+fill_rect 79 81 23 23 #00
+fill_rect 219 81 23 23 #00
+fill_circle 90 91 10 #FF
+fill_triangle 79 94 95 81 90 75 #00
+fill_triangle 79 94 90 75 74 88 #00
+fill_circle 230 91 10 #FF
+fill_triangle 224 81 240 94 245 88 #00
+fill_triangle 224 81 245 88 229 75 #00
+fill_rect 116 128 89 12 #00
+fill_round_rect 117 128 87 10 1 #FF
+present
+fill_rect 79 80 23 23 #00
+fill_rect 219 80 23 23 #00
+fill_circle 90 90 10 #FF
+fill_triangle 79 93 95 80 90 74 #00
+fill_triangle 79 93 90 74 74 87 #00
+fill_circle 230 90 10 #FF
+fill_triangle 224 80 240 93 245 87 #00
+fill_triangle 224 80 245 87 229 74 #00
+fill_rect 116 127 89 12 #00
+fill_round_rect 117 127 87 10 1 #FF
+present
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 89 10 #FF
+fill_triangle 79 92 95 79 90 73 #00
+fill_triangle 79 92 90 73 74 86 #00
+fill_circle 230 89 10 #FF
+fill_triangle 224 79 240 92 245 86 #00
+fill_triangle 224 79 245 86 229 73 #00
+fill_rect 116 126 89 12 #00
+fill_round_rect 117 126 87 10 1 #FF
+present
+fill_rect 79 78 23 23 #00
+fill_rect 219 78 23 23 #00
+fill_circle 90 88 10 #FF
+fill_triangle 79 91 95 78 90 72 #00
+fill_triangle 79 91 90 72 74 85 #00
+fill_circle 230 88 10 #FF
+fill_triangle 224 78 240 91 245 85 #00
+fill_triangle 224 78 245 85 229 72 #00
+fill_rect 116 125 89 12 #00
+fill_round_rect 117 125 87 10 1 #FF
+present
+fill_rect 79 77 23 23 #00
+fill_rect 219 77 23 23 #00
+fill_circle 90 89 10 #FF
+fill_triangle 79 92 95 79 90 73 #00
+fill_triangle 79 92 90 73 74 86 #00
+fill_circle 230 89 10 #FF
+fill_triangle 224 79 240 92 245 86 #00
+fill_triangle 224 79 245 86 229 73 #00
+fill_rect 116 124 89 12 #00
+fill_round_rect 117 126 87 10 1 #FF
+present
+fill_rect 79 78 23 23 #00
+fill_rect 219 78 23 23 #00
+fill_circle 90 90 10 #FF
+fill_triangle 79 93 95 80 90 74 #00
+fill_triangle 79 93 90 74 74 87 #00
+fill_circle 230 90 10 #FF
+fill_triangle 224 80 240 93 245 87 #00
+fill_triangle 224 80 245 87 229 74 #00
+fill_rect 116 125 89 12 #00
+fill_round_rect 117 127 87 10 1 #FF
+present
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 91 10 #FF
+fill_triangle 79 94 95 81 90 75 #00
+fill_triangle 79 94 90 75 74 88 #00
+fill_circle 230 91 10 #FF
+fill_triangle 224 81 240 94 245 88 #00
+fill_triangle 224 81 245 88 229 75 #00
+fill_rect 116 126 89 12 #00
+fill_round_rect 117 128 87 10 1 #FF
+present
+fill_rect 79 80 23 23 #00
+fill_rect 219 80 23 23 #00
+fill_circle 90 92 10 #FF
+fill_triangle 79 95 95 82 90 76 #00
+fill_triangle 79 95 90 76 74 89 #00
+fill_circle 230 92 10 #FF
+fill_triangle 224 82 240 95 245 89 #00
+fill_triangle 224 82 245 89 229 76 #00
+fill_rect 116 127 89 12 #00
+fill_round_rect 117 129 87 10 1 #FF
+present
+fill_rect 79 81 23 23 #00
+fill_rect 219 81 23 23 #00
+fill_circle 90 93 10 #FF
+fill_triangle 79 96 95 83 90 77 #00
+fill_triangle 79 96 90 77 74 90 #00
+fill_circle 230 93 10 #FF
+fill_triangle 224 83 240 96 245 90 #00
+fill_triangle 224 83 245 90 229 77 #00
+fill_rect 116 128 89 12 #00
+fill_round_rect 117 130 87 10 1 #FF
+present
+fill_rect 79 82 23 23 #00
+fill_rect 219 82 23 23 #00
+fill_circle 90 94 10 #FF
+fill_triangle 79 97 95 84 90 78 #00
+fill_triangle 79 97 90 78 74 91 #00
+fill_circle 230 94 10 #FF
+fill_triangle 224 84 240 97 245 91 #00
+fill_triangle 224 84 245 91 229 78 #00
+fill_rect 116 129 89 12 #00
+fill_round_rect 117 131 87 10 1 #FF
+present
+fill_rect 79 83 23 23 #00
+fill_rect 219 83 23 23 #00
+fill_circle 90 95 10 #FF
+fill_triangle 79 98 95 85 90 79 #00
+fill_triangle 79 98 90 79 74 92 #00
+fill_circle 230 95 10 #FF
+fill_triangle 224 85 240 98 245 92 #00
+fill_triangle 224 85 245 92 229 79 #00
+fill_rect 116 130 89 12 #00
+fill_round_rect 117 132 87 10 1 #FF
+present
+fill_rect 79 84 23 23 #00
+fill_rect 219 84 23 23 #00
+fill_circle 90 96 10 #FF
+fill_triangle 79 99 95 86 90 80 #00
+fill_triangle 79 99 90 80 74 93 #00
+fill_circle 230 96 10 #FF
+fill_triangle 224 86 240 99 245 93 #00
+fill_triangle 224 86 245 93 229 80 #00
+fill_rect 116 131 89 12 #00
+fill_round_rect 117 133 87 10 1 #FF
+present
+fill_rect 79 85 23 23 #00
+fill_rect 219 85 23 23 #00
+fill_circle 90 97 10 #FF
+fill_triangle 79 100 95 87 90 81 #00
+fill_triangle 79 100 90 81 74 94 #00
+fill_circle 230 97 10 #FF
+fill_triangle 224 87 240 100 245 94 #00
+fill_triangle 224 87 245 94 229 81 #00
+fill_rect 116 132 89 12 #00
+fill_round_rect 117 134 87 10 1 #FF
+present
+fill_rect 79 86 23 23 #00
+fill_rect 219 86 23 23 #00
+fill_circle 90 98 10 #FF
+fill_triangle 79 101 95 88 90 82 #00
+fill_triangle 79 101 90 82 74 95 #00
+fill_circle 230 98 10 #FF
+fill_triangle 224 88 240 101 245 95 #00
+fill_triangle 224 88 245 95 229 82 #00
+fill_rect 116 133 89 12 #00
+fill_round_rect 117 135 87 10 1 #FF
+present
+fill_rect 79 87 23 23 #00
+fill_rect 219 87 23 23 #00
+fill_circle 90 99 10 #FF
+fill_triangle 79 102 95 89 90 83 #00
+fill_triangle 79 102 90 83 74 96 #00
+fill_circle 230 99 10 #FF
+fill_triangle 224 89 240 102 245 96 #00
+fill_triangle 224 89 245 96 229 83 #00
+fill_rect 116 134 89 12 #00
+fill_round_rect 117 136 87 10 1 #FF
+present
+fill_rect 79 88 23 23 #00
+fill_rect 219 88 23 23 #00
+fill_circle 90 100 10 #FF
+fill_triangle 79 103 95 90 90 84 #00
+fill_triangle 79 103 90 84 74 97 #00
+fill_circle 230 100 10 #FF
+fill_triangle 224 90 240 103 245 97 #00
+fill_triangle 224 90 245 97 229 84 #00
+fill_rect 116 135 89 12 #00
+fill_round_rect 117 137 87 10 1 #FF
+present
+fill_rect 79 89 23 23 #00
+fill_rect 219 89 23 23 #00
+fill_circle 90 101 10 #FF
+fill_triangle 79 104 95 91 90 85 #00
+fill_triangle 79 104 90 85 74 98 #00
+fill_circle 230 101 10 #FF
+fill_triangle 224 91 240 104 245 98 #00
+fill_triangle 224 91 245 98 229 85 #00
+fill_rect 116 136 89 12 #00
+fill_round_rect 117 138 87 10 1 #FF
+present
+fill_rect 79 90 23 23 #00
+fill_rect 219 90 23 23 #00
+fill_circle 90 102 10 #FF
+fill_triangle 79 105 95 92 90 86 #00
+fill_triangle 79 105 90 86 74 99 #00
+fill_circle 230 102 10 #FF
+fill_triangle 224 92 240 105 245 99 #00
+fill_triangle 224 92 245 99 229 86 #00
+fill_rect 116 137 89 12 #00
+fill_round_rect 117 139 87 10 1 #FF
+present
+fill_rect 79 91 23 23 #00
+fill_rect 219 91 23 23 #00
+fill_circle 90 103 10 #FF
+fill_triangle 79 106 95 93 90 87 #00
+fill_triangle 79 106 90 87 74 100 #00
+fill_circle 230 103 10 #FF
+fill_triangle 224 93 240 106 245 100 #00
+fill_triangle 224 93 245 100 229 87 #00
+fill_rect 116 138 89 12 #00
+fill_round_rect 117 140 87 10 1 #FF
+present
+fill_rect 79 92 23 23 #00
+fill_rect 219 92 23 23 #00
+fill_circle 90 104 10 #FF
+fill_triangle 79 107 95 94 90 88 #00
+fill_triangle 79 107 90 88 74 101 #00
+fill_circle 230 104 10 #FF
+fill_triangle 224 94 240 107 245 101 #00
+fill_triangle 224 94 245 101 229 88 #00
+fill_rect 116 139 89 12 #00
+fill_round_rect 117 141 87 10 1 #FF
+present
+fill_rect 79 93 23 23 #00
+fill_rect 219 93 23 23 #00
+fill_circle 90 105 10 #FF
+fill_triangle 79 108 95 95 90 89 #00
+fill_triangle 79 108 90 89 74 102 #00
+fill_circle 230 105 10 #FF
+fill_triangle 224 95 240 108 245 102 #00
+fill_triangle 224 95 245 102 229 89 #00
+fill_rect 116 140 89 12 #00
+fill_round_rect 117 142 87 10 1 #FF
+present
+fill_rect 79 94 23 23 #00
+fill_rect 219 94 23 23 #00
+fill_circle 90 106 10 #FF
+fill_triangle 79 109 95 96 90 90 #00
+fill_triangle 79 109 90 90 74 103 #00
+fill_circle 230 106 10 #FF
+fill_triangle 224 96 240 109 245 103 #00
+fill_triangle 224 96 245 103 229 90 #00
+fill_rect 116 141 89 12 #00
+fill_round_rect 117 143 87 10 1 #FF
+present
+fill_rect 79 95 23 23 #00
+fill_rect 219 95 23 23 #00
+fill_circle 90 107 10 #FF
+fill_triangle 79 110 95 97 90 91 #00
+fill_triangle 79 110 90 91 74 104 #00
+fill_circle 230 107 10 #FF
+fill_triangle 224 97 240 110 245 104 #00
+fill_triangle 224 97 245 104 229 91 #00
+fill_rect 116 142 89 12 #00
+fill_round_rect 117 144 87 10 1 #FF
+present
+fill_rect 79 96 23 23 #00
+fill_rect 219 96 23 23 #00
+fill_circle 90 108 10 #FF
+fill_triangle 79 111 95 98 90 92 #00
+fill_triangle 79 111 90 92 74 105 #00
+fill_circle 230 108 10 #FF
+fill_triangle 224 98 240 111 245 105 #00
+fill_triangle 224 98 245 105 229 92 #00
+fill_rect 116 143 89 12 #00
+fill_round_rect 117 145 87 10 1 #FF
+present
+fill_rect 79 97 23 23 #00
+fill_rect 219 97 23 23 #00
+fill_circle 90 109 10 #FF
+fill_triangle 79 112 95 99 90 93 #00
+fill_triangle 79 112 90 93 74 106 #00
+fill_circle 230 109 10 #FF
+fill_triangle 224 99 240 112 245 106 #00
+fill_triangle 224 99 245 106 229 93 #00
+fill_rect 116 144 89 12 #00
+fill_round_rect 117 146 87 10 1 #FF
+present
+fill_rect 79 98 23 23 #00
+fill_rect 219 98 23 23 #00
+fill_circle 90 110 10 #FF
+fill_triangle 79 113 95 100 90 94 #00
+fill_triangle 79 113 90 94 74 107 #00
+fill_circle 230 110 10 #FF
+fill_triangle 224 100 240 113 245 107 #00
+fill_triangle 224 100 245 107 229 94 #00
+fill_rect 116 145 89 12 #00
+fill_round_rect 117 147 87 10 1 #FF
+present
+fill_rect 79 99 23 23 #00
+fill_rect 219 99 23 23 #00
+fill_circle 90 111 10 #FF
+fill_triangle 79 114 95 101 90 95 #00
+fill_triangle 79 114 90 95 74 108 #00
+fill_circle 230 111 10 #FF
+fill_triangle 224 101 240 114 245 108 #00
+fill_triangle 224 101 245 108 229 95 #00
+fill_rect 116 146 89 12 #00
+fill_round_rect 117 148 87 10 1 #FF
+present
+fill_rect 79 100 23 23 #00
+fill_rect 219 100 23 23 #00
+fill_circle 90 112 10 #FF
+fill_triangle 79 115 95 102 90 96 #00
+fill_triangle 79 115 90 96 74 109 #00
+fill_circle 230 112 10 #FF
+fill_triangle 224 102 240 115 245 109 #00
+fill_triangle 224 102 245 109 229 96 #00
+fill_rect 116 147 89 12 #00
+fill_round_rect 117 149 87 10 1 #FF
+present
+fill_rect 79 101 23 23 #00
+fill_rect 219 101 23 23 #00
+fill_circle 90 113 10 #FF
+fill_triangle 79 116 95 103 90 97 #00
+fill_triangle 79 116 90 97 74 110 #00
+fill_circle 230 113 10 #FF
+fill_triangle 224 103 240 116 245 110 #00
+fill_triangle 224 103 245 110 229 97 #00
+fill_rect 116 148 89 12 #00
+fill_round_rect 117 150 87 10 1 #FF
+present
+fill_rect 0 0 320 240 #00
+text 56 44 "設定モードで再起動しますか" #FF ja16x1
+text 16 84 "Bluetooth で WiFi などを設定できます" #92 ja16x1
+text 40 104 "その間、顔と HTTP は動きません" #92 ja16x1
+fill_round_rect 20 156 130 60 8 #92
+text 61 178 "やめる" #00 ja16x1
+fill_round_rect 170 156 130 60 8 #FF
+text 211 178 "再起動" #00 ja16x1
+present
+== held again: setup, setup nil
+== run 30000 ms
+fill_rect 0 0 320 240 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_circle 90 91 10 #FF
+fill_triangle 79 94 95 81 90 75 #00
+fill_triangle 79 94 90 75 74 88 #00
+fill_circle 230 91 10 #FF
+fill_triangle 224 81 240 94 245 88 #00
+fill_triangle 224 81 245 88 229 75 #00
+fill_round_rect 117 128 87 10 1 #FF
+present
+fill_rect 79 80 23 23 #00
+fill_rect 219 80 23 23 #00
+fill_circle 90 91 10 #FF
+fill_triangle 81 99 99 84 91 74 #00
+fill_triangle 81 99 91 74 73 89 #00
+fill_circle 230 91 10 #FF
+fill_triangle 220 84 238 99 246 89 #00
+fill_triangle 220 84 246 89 228 74 #00
+present
+fill_rect 79 80 23 23 #00
+fill_rect 219 80 23 23 #00
+fill_circle 90 91 10 #FF
+fill_triangle 84 102 102 87 91 74 #00
+fill_triangle 84 102 91 74 73 89 #00
+fill_circle 230 91 10 #FF
+fill_triangle 217 87 235 102 246 89 #00
+fill_triangle 217 87 246 89 228 74 #00
+present
+fill_rect 79 80 23 23 #00
+fill_rect 219 80 23 23 #00
+fill_circle 90 90 10 #FF
+fill_triangle 80 97 99 82 91 73 #00
+fill_triangle 80 97 91 73 73 88 #00
+fill_circle 230 90 10 #FF
+fill_triangle 220 82 239 97 246 88 #00
+fill_triangle 220 82 246 88 228 73 #00
+fill_rect 116 127 89 12 #00
+fill_round_rect 117 127 87 10 1 #FF
+present
+== nobody answers: face, setup nil
+== run 5200 ms
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 90 10 #FF
+fill_triangle 79 93 95 80 90 74 #00
+fill_triangle 79 93 90 74 74 87 #00
+fill_circle 230 90 10 #FF
+fill_triangle 224 80 240 93 245 87 #00
+fill_triangle 224 80 245 87 229 74 #00
+present
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 89 10 #FF
+fill_triangle 79 92 95 79 90 73 #00
+fill_triangle 79 92 90 73 74 86 #00
+fill_circle 230 89 10 #FF
+fill_triangle 224 79 240 92 245 86 #00
+fill_triangle 224 79 245 86 229 73 #00
+fill_rect 116 126 89 12 #00
+fill_round_rect 117 126 87 10 1 #FF
+present
+fill_rect 79 78 23 23 #00
+fill_rect 219 78 23 23 #00
+fill_circle 90 88 10 #FF
+fill_triangle 79 91 95 78 90 72 #00
+fill_triangle 79 91 90 72 74 85 #00
+fill_circle 230 88 10 #FF
+fill_triangle 224 78 240 91 245 85 #00
+fill_triangle 224 78 245 85 229 72 #00
+fill_rect 116 125 89 12 #00
+fill_round_rect 117 125 87 10 1 #FF
+present
+fill_rect 79 77 23 23 #00
+fill_rect 219 77 23 23 #00
+fill_circle 90 89 10 #FF
+fill_triangle 79 92 95 79 90 73 #00
+fill_triangle 79 92 90 73 74 86 #00
+fill_circle 230 89 10 #FF
+fill_triangle 224 79 240 92 245 86 #00
+fill_triangle 224 79 245 86 229 73 #00
+fill_rect 116 124 89 12 #00
+fill_round_rect 117 126 87 10 1 #FF
+present
+fill_rect 79 78 23 23 #00
+fill_rect 219 78 23 23 #00
+fill_circle 90 90 10 #FF
+fill_triangle 79 93 95 80 90 74 #00
+fill_triangle 79 93 90 74 74 87 #00
+fill_circle 230 90 10 #FF
+fill_triangle 224 80 240 93 245 87 #00
+fill_triangle 224 80 245 87 229 74 #00
+fill_rect 116 125 89 12 #00
+fill_round_rect 117 127 87 10 1 #FF
+present
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 91 10 #FF
+fill_triangle 79 94 95 81 90 75 #00
+fill_triangle 79 94 90 75 74 88 #00
+fill_circle 230 91 10 #FF
+fill_triangle 224 81 240 94 245 88 #00
+fill_triangle 224 81 245 88 229 75 #00
+fill_rect 116 126 89 12 #00
+fill_round_rect 117 128 87 10 1 #FF
+present
+fill_rect 79 80 23 23 #00
+fill_rect 219 80 23 23 #00
+fill_circle 90 92 10 #FF
+fill_triangle 79 95 95 82 90 76 #00
+fill_triangle 79 95 90 76 74 89 #00
+fill_circle 230 92 10 #FF
+fill_triangle 224 82 240 95 245 89 #00
+fill_triangle 224 82 245 89 229 76 #00
+fill_rect 116 127 89 12 #00
+fill_round_rect 117 129 87 10 1 #FF
+present
+fill_rect 79 81 23 23 #00
+fill_rect 219 81 23 23 #00
+fill_circle 90 93 10 #FF
+fill_triangle 79 96 95 83 90 77 #00
+fill_triangle 79 96 90 77 74 90 #00
+fill_circle 230 93 10 #FF
+fill_triangle 224 83 240 96 245 90 #00
+fill_triangle 224 83 245 90 229 77 #00
+fill_rect 116 128 89 12 #00
+fill_round_rect 117 130 87 10 1 #FF
+present
+fill_rect 79 82 23 23 #00
+fill_rect 219 82 23 23 #00
+fill_circle 90 94 10 #FF
+fill_triangle 79 97 95 84 90 78 #00
+fill_triangle 79 97 90 78 74 91 #00
+fill_circle 230 94 10 #FF
+fill_triangle 224 84 240 97 245 91 #00
+fill_triangle 224 84 245 91 229 78 #00
+fill_rect 116 129 89 12 #00
+fill_round_rect 117 131 87 10 1 #FF
+present
+fill_rect 79 83 23 23 #00
+fill_rect 219 83 23 23 #00
+fill_circle 90 95 10 #FF
+fill_triangle 79 98 95 85 90 79 #00
+fill_triangle 79 98 90 79 74 92 #00
+fill_circle 230 95 10 #FF
+fill_triangle 224 85 240 98 245 92 #00
+fill_triangle 224 85 245 92 229 79 #00
+fill_rect 116 130 89 12 #00
+fill_round_rect 117 132 87 10 1 #FF
+present
+fill_rect 79 84 23 23 #00
+fill_rect 219 84 23 23 #00
+fill_circle 90 96 10 #FF
+fill_triangle 79 99 95 86 90 80 #00
+fill_triangle 79 99 90 80 74 93 #00
+fill_circle 230 96 10 #FF
+fill_triangle 224 86 240 99 245 93 #00
+fill_triangle 224 86 245 93 229 80 #00
+fill_rect 116 131 89 12 #00
+fill_round_rect 117 133 87 10 1 #FF
+present
+fill_rect 79 85 23 23 #00
+fill_rect 219 85 23 23 #00
+fill_circle 90 97 10 #FF
+fill_triangle 79 100 95 87 90 81 #00
+fill_triangle 79 100 90 81 74 94 #00
+fill_circle 230 97 10 #FF
+fill_triangle 224 87 240 100 245 94 #00
+fill_triangle 224 87 245 94 229 81 #00
+fill_rect 116 132 89 12 #00
+fill_round_rect 117 134 87 10 1 #FF
+present
+fill_rect 79 86 23 23 #00
+fill_rect 219 86 23 23 #00
+fill_circle 90 98 10 #FF
+fill_triangle 79 101 95 88 90 82 #00
+fill_triangle 79 101 90 82 74 95 #00
+fill_circle 230 98 10 #FF
+fill_triangle 224 88 240 101 245 95 #00
+fill_triangle 224 88 245 95 229 82 #00
+fill_rect 116 133 89 12 #00
+fill_round_rect 117 135 87 10 1 #FF
+present
+fill_rect 79 87 23 23 #00
+fill_rect 219 87 23 23 #00
+fill_circle 90 99 10 #FF
+fill_triangle 79 102 95 89 90 83 #00
+fill_triangle 79 102 90 83 74 96 #00
+fill_circle 230 99 10 #FF
+fill_triangle 224 89 240 102 245 96 #00
+fill_triangle 224 89 245 96 229 83 #00
+fill_rect 116 134 89 12 #00
+fill_round_rect 117 136 87 10 1 #FF
+present
+fill_rect 79 88 23 23 #00
+fill_rect 219 88 23 23 #00
+fill_circle 90 100 10 #FF
+fill_triangle 79 103 95 90 90 84 #00
+fill_triangle 79 103 90 84 74 97 #00
+fill_circle 230 100 10 #FF
+fill_triangle 224 90 240 103 245 97 #00
+fill_triangle 224 90 245 97 229 84 #00
+fill_rect 116 135 89 12 #00
+fill_round_rect 117 137 87 10 1 #FF
+present
+fill_rect 79 89 23 23 #00
+fill_rect 219 89 23 23 #00
+fill_circle 90 101 10 #FF
+fill_triangle 79 104 95 91 90 85 #00
+fill_triangle 79 104 90 85 74 98 #00
+fill_circle 230 101 10 #FF
+fill_triangle 224 91 240 104 245 98 #00
+fill_triangle 224 91 245 98 229 85 #00
+fill_rect 116 136 89 12 #00
+fill_round_rect 117 138 87 10 1 #FF
+present
+fill_rect 79 90 23 23 #00
+fill_rect 219 90 23 23 #00
+fill_circle 90 102 10 #FF
+fill_triangle 79 105 95 92 90 86 #00
+fill_triangle 79 105 90 86 74 99 #00
+fill_circle 230 102 10 #FF
+fill_triangle 224 92 240 105 245 99 #00
+fill_triangle 224 92 245 99 229 86 #00
+fill_rect 116 137 89 12 #00
+fill_round_rect 117 139 87 10 1 #FF
+present
+fill_rect 79 91 23 23 #00
+fill_rect 219 91 23 23 #00
+fill_circle 90 103 10 #FF
+fill_triangle 79 106 95 93 90 87 #00
+fill_triangle 79 106 90 87 74 100 #00
+fill_circle 230 103 10 #FF
+fill_triangle 224 93 240 106 245 100 #00
+fill_triangle 224 93 245 100 229 87 #00
+fill_rect 116 138 89 12 #00
+fill_round_rect 117 140 87 10 1 #FF
+present
+fill_rect 79 92 23 23 #00
+fill_rect 219 92 23 23 #00
+fill_circle 90 104 10 #FF
+fill_triangle 79 107 95 94 90 88 #00
+fill_triangle 79 107 90 88 74 101 #00
+fill_circle 230 104 10 #FF
+fill_triangle 224 94 240 107 245 101 #00
+fill_triangle 224 94 245 101 229 88 #00
+fill_rect 116 139 89 12 #00
+fill_round_rect 117 141 87 10 1 #FF
+present
+fill_rect 79 93 23 23 #00
+fill_rect 219 93 23 23 #00
+fill_circle 90 105 10 #FF
+fill_triangle 79 108 95 95 90 89 #00
+fill_triangle 79 108 90 89 74 102 #00
+fill_circle 230 105 10 #FF
+fill_triangle 224 95 240 108 245 102 #00
+fill_triangle 224 95 245 102 229 89 #00
+fill_rect 116 140 89 12 #00
+fill_round_rect 117 142 87 10 1 #FF
+present
+fill_rect 79 94 23 23 #00
+fill_rect 219 94 23 23 #00
+fill_circle 90 106 10 #FF
+fill_triangle 79 109 95 96 90 90 #00
+fill_triangle 79 109 90 90 74 103 #00
+fill_circle 230 106 10 #FF
+fill_triangle 224 96 240 109 245 103 #00
+fill_triangle 224 96 245 103 229 90 #00
+fill_rect 116 141 89 12 #00
+fill_round_rect 117 143 87 10 1 #FF
+present
+fill_rect 79 95 23 23 #00
+fill_rect 219 95 23 23 #00
+fill_circle 90 107 10 #FF
+fill_triangle 79 110 95 97 90 91 #00
+fill_triangle 79 110 90 91 74 104 #00
+fill_circle 230 107 10 #FF
+fill_triangle 224 97 240 110 245 104 #00
+fill_triangle 224 97 245 104 229 91 #00
+fill_rect 116 142 89 12 #00
+fill_round_rect 117 144 87 10 1 #FF
+present
+fill_rect 79 96 23 23 #00
+fill_rect 219 96 23 23 #00
+fill_circle 90 108 10 #FF
+fill_triangle 81 116 99 101 91 91 #00
+fill_triangle 81 116 91 91 73 106 #00
+fill_circle 230 108 10 #FF
+fill_triangle 220 101 238 116 246 106 #00
+fill_triangle 220 101 246 106 228 91 #00
+fill_rect 116 143 89 12 #00
+fill_round_rect 117 145 87 10 1 #FF
+present
+fill_rect 79 97 23 23 #00
+fill_rect 219 97 23 23 #00
+fill_circle 90 109 10 #FF
+fill_triangle 84 120 102 105 91 92 #00
+fill_triangle 84 120 91 92 73 107 #00
+fill_circle 230 109 10 #FF
+fill_triangle 217 105 235 120 246 107 #00
+fill_triangle 217 105 246 107 228 92 #00
+fill_rect 116 144 89 12 #00
+fill_round_rect 117 146 87 10 1 #FF
+present
+fill_rect 79 98 23 23 #00
+fill_rect 219 98 23 23 #00
+fill_circle 90 109 10 #FF
+fill_triangle 80 116 99 101 91 92 #00
+fill_triangle 80 116 91 92 73 107 #00
+fill_circle 230 109 10 #FF
+fill_triangle 220 101 239 116 246 107 #00
+fill_triangle 220 101 246 107 228 92 #00
+present
+fill_rect 79 98 23 23 #00
+fill_rect 219 98 23 23 #00
+fill_circle 90 110 10 #FF
+fill_triangle 79 113 95 100 90 94 #00
+fill_triangle 79 113 90 94 74 107 #00
+fill_circle 230 110 10 #FF
+fill_triangle 224 100 240 113 245 107 #00
+fill_triangle 224 100 245 107 229 94 #00
+fill_rect 116 145 89 12 #00
+fill_round_rect 117 147 87 10 1 #FF
+present
+fill_rect 79 99 23 23 #00
+fill_rect 219 99 23 23 #00
+fill_circle 90 111 10 #FF
+fill_triangle 79 114 95 101 90 95 #00
+fill_triangle 79 114 90 95 74 108 #00
+fill_circle 230 111 10 #FF
+fill_triangle 224 101 240 114 245 108 #00
+fill_triangle 224 101 245 108 229 95 #00
+fill_rect 116 146 89 12 #00
+fill_round_rect 117 148 87 10 1 #FF
+present
+fill_rect 79 100 23 23 #00
+fill_rect 219 100 23 23 #00
+fill_circle 90 112 10 #FF
+fill_triangle 79 115 95 102 90 96 #00
+fill_triangle 79 115 90 96 74 109 #00
+fill_circle 230 112 10 #FF
+fill_triangle 224 102 240 115 245 109 #00
+fill_triangle 224 102 245 109 229 96 #00
+fill_rect 116 147 89 12 #00
+fill_round_rect 117 149 87 10 1 #FF
+present
+fill_rect 79 101 23 23 #00
+fill_rect 219 101 23 23 #00
+fill_circle 90 113 10 #FF
+fill_triangle 79 116 95 103 90 97 #00
+fill_triangle 79 116 90 97 74 110 #00
+fill_circle 230 113 10 #FF
+fill_triangle 224 103 240 116 245 110 #00
+fill_triangle 224 103 245 110 229 97 #00
+fill_rect 116 148 89 12 #00
+fill_round_rect 117 150 87 10 1 #FF
+present
+fill_rect 79 102 23 23 #00
+fill_rect 219 102 23 23 #00
+fill_circle 90 114 10 #FF
+fill_triangle 79 117 95 104 90 98 #00
+fill_triangle 79 117 90 98 74 111 #00
+fill_circle 230 114 10 #FF
+fill_triangle 224 104 240 117 245 111 #00
+fill_triangle 224 104 245 111 229 98 #00
+fill_rect 116 149 89 12 #00
+fill_round_rect 117 151 87 10 1 #FF
+present
+fill_rect 79 103 23 23 #00
+fill_rect 219 103 23 23 #00
+fill_circle 90 115 10 #FF
+fill_triangle 79 118 95 105 90 99 #00
+fill_triangle 79 118 90 99 74 112 #00
+fill_circle 230 115 10 #FF
+fill_triangle 224 105 240 118 245 112 #00
+fill_triangle 224 105 245 112 229 99 #00
+fill_rect 116 150 89 12 #00
+fill_round_rect 117 152 87 10 1 #FF
+present
+fill_rect 79 104 23 23 #00
+fill_rect 219 104 23 23 #00
+fill_circle 90 116 10 #FF
+fill_triangle 79 119 95 106 90 100 #00
+fill_triangle 79 119 90 100 74 113 #00
+fill_circle 230 116 10 #FF
+fill_triangle 224 106 240 119 245 113 #00
+fill_triangle 224 106 245 113 229 100 #00
+fill_rect 116 151 89 12 #00
+fill_round_rect 117 153 87 10 1 #FF
+present
+fill_rect 79 105 23 23 #00
+fill_rect 219 105 23 23 #00
+fill_circle 90 117 10 #FF
+fill_triangle 79 120 95 107 90 101 #00
+fill_triangle 79 120 90 101 74 114 #00
+fill_circle 230 117 10 #FF
+fill_triangle 224 107 240 120 245 114 #00
+fill_triangle 224 107 245 114 229 101 #00
+fill_rect 116 152 89 12 #00
+fill_round_rect 117 154 87 10 1 #FF
+present
+fill_rect 79 106 23 23 #00
+fill_rect 219 106 23 23 #00
+fill_circle 90 118 10 #FF
+fill_triangle 79 121 95 108 90 102 #00
+fill_triangle 79 121 90 102 74 115 #00
+fill_circle 230 118 10 #FF
+fill_triangle 224 108 240 121 245 115 #00
+fill_triangle 224 108 245 115 229 102 #00
+fill_rect 116 153 89 12 #00
+fill_round_rect 117 155 87 10 1 #FF
+present
+fill_rect 79 107 23 23 #00
+fill_rect 219 107 23 23 #00
+fill_circle 90 119 10 #FF
+fill_triangle 79 122 95 109 90 103 #00
+fill_triangle 79 122 90 103 74 116 #00
+fill_circle 230 119 10 #FF
+fill_triangle 224 109 240 122 245 116 #00
+fill_triangle 224 109 245 116 229 103 #00
+fill_rect 116 154 89 12 #00
+fill_round_rect 117 156 87 10 1 #FF
+present
+fill_rect 79 108 23 23 #00
+fill_rect 219 108 23 23 #00
+fill_circle 90 120 10 #FF
+fill_triangle 79 123 95 110 90 104 #00
+fill_triangle 79 123 90 104 74 117 #00
+fill_circle 230 120 10 #FF
+fill_triangle 224 110 240 123 245 117 #00
+fill_triangle 224 110 245 117 229 104 #00
+fill_rect 116 155 89 12 #00
+fill_round_rect 117 157 87 10 1 #FF
+present
+fill_rect 79 109 23 23 #00
+fill_rect 219 109 23 23 #00
+fill_circle 90 119 10 #FF
+fill_triangle 79 122 95 109 90 103 #00
+fill_triangle 79 122 90 103 74 116 #00
+fill_circle 230 119 10 #FF
+fill_triangle 224 109 240 122 245 116 #00
+fill_triangle 224 109 245 116 229 103 #00
+fill_rect 116 156 89 12 #00
+fill_round_rect 117 156 87 10 1 #FF
+present
+fill_rect 79 108 23 23 #00
+fill_rect 219 108 23 23 #00
+fill_circle 90 118 10 #FF
+fill_triangle 79 121 95 108 90 102 #00
+fill_triangle 79 121 90 102 74 115 #00
+fill_circle 230 118 10 #FF
+fill_triangle 224 108 240 121 245 115 #00
+fill_triangle 224 108 245 115 229 102 #00
+fill_rect 116 155 89 12 #00
+fill_round_rect 117 155 87 10 1 #FF
+present
+fill_rect 79 107 23 23 #00
+fill_rect 219 107 23 23 #00
+fill_circle 90 117 10 #FF
+fill_triangle 79 120 95 107 90 101 #00
+fill_triangle 79 120 90 101 74 114 #00
+fill_circle 230 117 10 #FF
+fill_triangle 224 107 240 120 245 114 #00
+fill_triangle 224 107 245 114 229 101 #00
+fill_rect 116 154 89 12 #00
+fill_round_rect 117 154 87 10 1 #FF
+present
+fill_rect 79 106 23 23 #00
+fill_rect 219 106 23 23 #00
+fill_circle 90 116 10 #FF
+fill_triangle 79 119 95 106 90 100 #00
+fill_triangle 79 119 90 100 74 113 #00
+fill_circle 230 116 10 #FF
+fill_triangle 224 106 240 119 245 113 #00
+fill_triangle 224 106 245 113 229 100 #00
+fill_rect 116 153 89 12 #00
+fill_round_rect 117 153 87 10 1 #FF
+present
+fill_rect 79 105 23 23 #00
+fill_rect 219 105 23 23 #00
+fill_circle 90 115 10 #FF
+fill_triangle 79 118 95 105 90 99 #00
+fill_triangle 79 118 90 99 74 112 #00
+fill_circle 230 115 10 #FF
+fill_triangle 224 105 240 118 245 112 #00
+fill_triangle 224 105 245 112 229 99 #00
+fill_rect 116 152 89 12 #00
+fill_round_rect 117 152 87 10 1 #FF
+present
+fill_rect 79 104 23 23 #00
+fill_rect 219 104 23 23 #00
+fill_circle 90 114 10 #FF
+fill_triangle 79 117 95 104 90 98 #00
+fill_triangle 79 117 90 98 74 111 #00
+fill_circle 230 114 10 #FF
+fill_triangle 224 104 240 117 245 111 #00
+fill_triangle 224 104 245 111 229 98 #00
+fill_rect 116 151 89 12 #00
+fill_round_rect 117 151 87 10 1 #FF
+present
+fill_rect 79 103 23 23 #00
+fill_rect 219 103 23 23 #00
+fill_circle 90 113 10 #FF
+fill_triangle 79 116 95 103 90 97 #00
+fill_triangle 79 116 90 97 74 110 #00
+fill_circle 230 113 10 #FF
+fill_triangle 224 103 240 116 245 110 #00
+fill_triangle 224 103 245 110 229 97 #00
+fill_rect 116 150 89 12 #00
+fill_round_rect 117 150 87 10 1 #FF
+present
+fill_rect 79 102 23 23 #00
+fill_rect 219 102 23 23 #00
+fill_circle 90 112 10 #FF
+fill_triangle 79 115 95 102 90 96 #00
+fill_triangle 79 115 90 96 74 109 #00
+fill_circle 230 112 10 #FF
+fill_triangle 224 102 240 115 245 109 #00
+fill_triangle 224 102 245 109 229 96 #00
+fill_rect 116 149 89 12 #00
+fill_round_rect 117 149 87 10 1 #FF
+present
+fill_rect 79 101 23 23 #00
+fill_rect 219 101 23 23 #00
+fill_circle 90 111 10 #FF
+fill_triangle 79 114 95 101 90 95 #00
+fill_triangle 79 114 90 95 74 108 #00
+fill_circle 230 111 10 #FF
+fill_triangle 224 101 240 114 245 108 #00
+fill_triangle 224 101 245 108 229 95 #00
+fill_rect 116 148 89 12 #00
+fill_round_rect 117 148 87 10 1 #FF
+present
+fill_rect 79 100 23 23 #00
+fill_rect 219 100 23 23 #00
+fill_circle 90 110 10 #FF
+fill_triangle 79 113 95 100 90 94 #00
+fill_triangle 79 113 90 94 74 107 #00
+fill_circle 230 110 10 #FF
+fill_triangle 224 100 240 113 245 107 #00
+fill_triangle 224 100 245 107 229 94 #00
+fill_rect 116 147 89 12 #00
+fill_round_rect 117 147 87 10 1 #FF
+present
+fill_rect 79 99 23 23 #00
+fill_rect 219 99 23 23 #00
+fill_circle 90 109 10 #FF
+fill_triangle 79 112 95 99 90 93 #00
+fill_triangle 79 112 90 93 74 106 #00
+fill_circle 230 109 10 #FF
+fill_triangle 224 99 240 112 245 106 #00
+fill_triangle 224 99 245 106 229 93 #00
+fill_rect 116 146 89 12 #00
+fill_round_rect 117 146 87 10 1 #FF
+present
+fill_rect 79 98 23 23 #00
+fill_rect 219 98 23 23 #00
+fill_circle 90 108 10 #FF
+fill_triangle 79 111 95 98 90 92 #00
+fill_triangle 79 111 90 92 74 105 #00
+fill_circle 230 108 10 #FF
+fill_triangle 224 98 240 111 245 105 #00
+fill_triangle 224 98 245 105 229 92 #00
+fill_rect 116 145 89 12 #00
+fill_round_rect 117 145 87 10 1 #FF
+present
+fill_rect 79 97 23 23 #00
+fill_rect 219 97 23 23 #00
+fill_circle 90 107 10 #FF
+fill_triangle 79 110 95 97 90 91 #00
+fill_triangle 79 110 90 91 74 104 #00
+fill_circle 230 107 10 #FF
+fill_triangle 224 97 240 110 245 104 #00
+fill_triangle 224 97 245 104 229 91 #00
+fill_rect 116 144 89 12 #00
+fill_round_rect 117 144 87 10 1 #FF
+present
+== without the setup mode: face, setup nil
+== run 300 ms
+fill_rect 79 96 23 23 #00
+fill_rect 219 96 23 23 #00
+fill_circle 90 106 10 #FF
+fill_triangle 79 109 95 96 90 90 #00
+fill_triangle 79 109 90 90 74 103 #00
+fill_circle 230 106 10 #FF
+fill_triangle 224 96 240 109 245 103 #00
+fill_triangle 224 96 245 103 229 90 #00
+fill_rect 116 143 89 12 #00
+fill_round_rect 117 143 87 10 1 #FF
+present
+fill_rect 79 95 23 23 #00
+fill_rect 219 95 23 23 #00
+fill_circle 90 105 10 #FF
+fill_triangle 79 108 95 95 90 89 #00
+fill_triangle 79 108 90 89 74 102 #00
+fill_circle 230 105 10 #FF
+fill_triangle 224 95 240 108 245 102 #00
+fill_triangle 224 95 245 102 229 89 #00
+fill_rect 116 142 89 12 #00
+fill_round_rect 117 142 87 10 1 #FF
+present
+fill_rect 79 94 23 23 #00
+fill_rect 219 94 23 23 #00
+fill_circle 90 104 10 #FF
+fill_triangle 79 107 95 94 90 88 #00
+fill_triangle 79 107 90 88 74 101 #00
+fill_circle 230 104 10 #FF
+fill_triangle 224 94 240 107 245 101 #00
+fill_triangle 224 94 245 101 229 88 #00
+fill_rect 116 141 89 12 #00
+fill_round_rect 117 141 87 10 1 #FF
+present
+== gone: face, setup nil
+== run 5200 ms
+fill_rect 0 0 64 20 #00
+fill_circle 10 10 5 #E0
+text 20 6 "REC" #FF defaultx1
+fill_rect 79 93 23 23 #00
+fill_rect 219 93 23 23 #00
+fill_circle 90 103 10 #FF
+fill_triangle 79 106 95 93 90 87 #00
+fill_triangle 79 106 90 87 74 100 #00
+fill_circle 230 103 10 #FF
+fill_triangle 224 93 240 106 245 100 #00
+fill_triangle 224 93 245 100 229 87 #00
+fill_rect 116 140 89 12 #00
+fill_round_rect 117 140 87 10 1 #FF
+present
+fill_rect 79 92 23 23 #00
+fill_rect 219 92 23 23 #00
+fill_circle 90 102 10 #FF
+fill_triangle 79 105 95 92 90 86 #00
+fill_triangle 79 105 90 86 74 99 #00
+fill_circle 230 102 10 #FF
+fill_triangle 224 92 240 105 245 99 #00
+fill_triangle 224 92 245 99 229 86 #00
+fill_rect 116 139 89 12 #00
+fill_round_rect 117 139 87 10 1 #FF
+present
+fill_rect 79 91 23 23 #00
+fill_rect 219 91 23 23 #00
+fill_circle 90 101 10 #FF
+fill_triangle 79 104 95 91 90 85 #00
+fill_triangle 79 104 90 85 74 98 #00
+fill_circle 230 101 10 #FF
+fill_triangle 224 91 240 104 245 98 #00
+fill_triangle 224 91 245 98 229 85 #00
+fill_rect 116 138 89 12 #00
+fill_round_rect 117 138 87 10 1 #FF
+present
+fill_rect 79 90 23 23 #00
+fill_rect 219 90 23 23 #00
+fill_circle 90 100 10 #FF
+fill_triangle 79 103 95 90 90 84 #00
+fill_triangle 79 103 90 84 74 97 #00
+fill_circle 230 100 10 #FF
+fill_triangle 224 90 240 103 245 97 #00
+fill_triangle 224 90 245 97 229 84 #00
+fill_rect 116 137 89 12 #00
+fill_round_rect 117 137 87 10 1 #FF
+present
+fill_rect 79 89 23 23 #00
+fill_rect 219 89 23 23 #00
+fill_circle 90 99 10 #FF
+fill_triangle 79 102 95 89 90 83 #00
+fill_triangle 79 102 90 83 74 96 #00
+fill_circle 230 99 10 #FF
+fill_triangle 224 89 240 102 245 96 #00
+fill_triangle 224 89 245 96 229 83 #00
+fill_rect 116 136 89 12 #00
+fill_round_rect 117 136 87 10 1 #FF
+present
+fill_rect 79 88 23 23 #00
+fill_rect 219 88 23 23 #00
+fill_circle 90 98 10 #FF
+fill_triangle 79 101 95 88 90 82 #00
+fill_triangle 79 101 90 82 74 95 #00
+fill_circle 230 98 10 #FF
+fill_triangle 224 88 240 101 245 95 #00
+fill_triangle 224 88 245 95 229 82 #00
+fill_rect 116 135 89 12 #00
+fill_round_rect 117 135 87 10 1 #FF
+present
+fill_rect 79 87 23 23 #00
+fill_rect 219 87 23 23 #00
+fill_circle 90 97 10 #FF
+fill_triangle 79 100 95 87 90 81 #00
+fill_triangle 79 100 90 81 74 94 #00
+fill_circle 230 97 10 #FF
+fill_triangle 224 87 240 100 245 94 #00
+fill_triangle 224 87 245 94 229 81 #00
+fill_rect 116 134 89 12 #00
+fill_round_rect 117 134 87 10 1 #FF
+present
+fill_rect 79 86 23 23 #00
+fill_rect 219 86 23 23 #00
+fill_circle 90 96 10 #FF
+fill_triangle 79 99 95 86 90 80 #00
+fill_triangle 79 99 90 80 74 93 #00
+fill_circle 230 96 10 #FF
+fill_triangle 224 86 240 99 245 93 #00
+fill_triangle 224 86 245 93 229 80 #00
+fill_rect 116 133 89 12 #00
+fill_round_rect 117 133 87 10 1 #FF
+present
+fill_rect 79 85 23 23 #00
+fill_rect 219 85 23 23 #00
+fill_circle 90 95 10 #FF
+fill_triangle 79 98 95 85 90 79 #00
+fill_triangle 79 98 90 79 74 92 #00
+fill_circle 230 95 10 #FF
+fill_triangle 224 85 240 98 245 92 #00
+fill_triangle 224 85 245 92 229 79 #00
+fill_rect 116 132 89 12 #00
+fill_round_rect 117 132 87 10 1 #FF
+present
+fill_rect 79 84 23 23 #00
+fill_rect 219 84 23 23 #00
+fill_circle 90 94 10 #FF
+fill_triangle 79 97 95 84 90 78 #00
+fill_triangle 79 97 90 78 74 91 #00
+fill_circle 230 94 10 #FF
+fill_triangle 224 84 240 97 245 91 #00
+fill_triangle 224 84 245 91 229 78 #00
+fill_rect 116 131 89 12 #00
+fill_round_rect 117 131 87 10 1 #FF
+present
+fill_rect 79 83 23 23 #00
+fill_rect 219 83 23 23 #00
+fill_circle 90 93 10 #FF
+fill_triangle 79 96 95 83 90 77 #00
+fill_triangle 79 96 90 77 74 90 #00
+fill_circle 230 93 10 #FF
+fill_triangle 224 83 240 96 245 90 #00
+fill_triangle 224 83 245 90 229 77 #00
+fill_rect 116 130 89 12 #00
+fill_round_rect 117 130 87 10 1 #FF
+present
+fill_rect 79 82 23 23 #00
+fill_rect 219 82 23 23 #00
+fill_circle 90 92 10 #FF
+fill_triangle 79 95 95 82 90 76 #00
+fill_triangle 79 95 90 76 74 89 #00
+fill_circle 230 92 10 #FF
+fill_triangle 224 82 240 95 245 89 #00
+fill_triangle 224 82 245 89 229 76 #00
+fill_rect 116 129 89 12 #00
+fill_round_rect 117 129 87 10 1 #FF
+present
+fill_rect 79 81 23 23 #00
+fill_rect 219 81 23 23 #00
+fill_circle 90 91 10 #FF
+fill_triangle 79 94 95 81 90 75 #00
+fill_triangle 79 94 90 75 74 88 #00
+fill_circle 230 91 10 #FF
+fill_triangle 224 81 240 94 245 88 #00
+fill_triangle 224 81 245 88 229 75 #00
+fill_rect 116 128 89 12 #00
+fill_round_rect 117 128 87 10 1 #FF
+present
+fill_rect 79 80 23 23 #00
+fill_rect 219 80 23 23 #00
+fill_circle 90 91 10 #FF
+fill_triangle 81 99 99 84 91 74 #00
+fill_triangle 81 99 91 74 73 89 #00
+fill_circle 230 91 10 #FF
+fill_triangle 220 84 238 99 246 89 #00
+fill_triangle 220 84 246 89 228 74 #00
+present
+fill_rect 79 80 23 23 #00
+fill_rect 219 80 23 23 #00
+fill_circle 90 90 10 #FF
+fill_triangle 84 101 102 86 91 73 #00
+fill_triangle 84 101 91 73 73 88 #00
+fill_circle 230 90 10 #FF
+fill_triangle 217 86 235 101 246 88 #00
+fill_triangle 217 86 246 88 228 73 #00
+fill_rect 116 127 89 12 #00
+fill_round_rect 117 127 87 10 1 #FF
+present
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 90 10 #FF
+fill_triangle 80 97 99 82 91 73 #00
+fill_triangle 80 97 91 73 73 88 #00
+fill_circle 230 90 10 #FF
+fill_triangle 220 82 239 97 246 88 #00
+fill_triangle 220 82 246 88 228 73 #00
+present
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 90 10 #FF
+fill_triangle 79 93 95 80 90 74 #00
+fill_triangle 79 93 90 74 74 87 #00
+fill_circle 230 90 10 #FF
+fill_triangle 224 80 240 93 245 87 #00
+fill_triangle 224 80 245 87 229 74 #00
+present
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 89 10 #FF
+fill_triangle 79 92 95 79 90 73 #00
+fill_triangle 79 92 90 73 74 86 #00
+fill_circle 230 89 10 #FF
+fill_triangle 224 79 240 92 245 86 #00
+fill_triangle 224 79 245 86 229 73 #00
+fill_rect 116 126 89 12 #00
+fill_round_rect 117 126 87 10 1 #FF
+present
+fill_rect 79 78 23 23 #00
+fill_rect 219 78 23 23 #00
+fill_circle 90 88 10 #FF
+fill_triangle 79 91 95 78 90 72 #00
+fill_triangle 79 91 90 72 74 85 #00
+fill_circle 230 88 10 #FF
+fill_triangle 224 78 240 91 245 85 #00
+fill_triangle 224 78 245 85 229 72 #00
+fill_rect 116 125 89 12 #00
+fill_round_rect 117 125 87 10 1 #FF
+present
+fill_rect 79 77 23 23 #00
+fill_rect 219 77 23 23 #00
+fill_circle 90 89 10 #FF
+fill_triangle 79 92 95 79 90 73 #00
+fill_triangle 79 92 90 73 74 86 #00
+fill_circle 230 89 10 #FF
+fill_triangle 224 79 240 92 245 86 #00
+fill_triangle 224 79 245 86 229 73 #00
+fill_rect 116 124 89 12 #00
+fill_round_rect 117 126 87 10 1 #FF
+present
+fill_rect 79 78 23 23 #00
+fill_rect 219 78 23 23 #00
+fill_circle 90 90 10 #FF
+fill_triangle 79 93 95 80 90 74 #00
+fill_triangle 79 93 90 74 74 87 #00
+fill_circle 230 90 10 #FF
+fill_triangle 224 80 240 93 245 87 #00
+fill_triangle 224 80 245 87 229 74 #00
+fill_rect 116 125 89 12 #00
+fill_round_rect 117 127 87 10 1 #FF
+present
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 91 10 #FF
+fill_triangle 79 94 95 81 90 75 #00
+fill_triangle 79 94 90 75 74 88 #00
+fill_circle 230 91 10 #FF
+fill_triangle 224 81 240 94 245 88 #00
+fill_triangle 224 81 245 88 229 75 #00
+fill_rect 116 126 89 12 #00
+fill_round_rect 117 128 87 10 1 #FF
+present
+fill_rect 79 80 23 23 #00
+fill_rect 219 80 23 23 #00
+fill_circle 90 92 10 #FF
+fill_triangle 79 95 95 82 90 76 #00
+fill_triangle 79 95 90 76 74 89 #00
+fill_circle 230 92 10 #FF
+fill_triangle 224 82 240 95 245 89 #00
+fill_triangle 224 82 245 89 229 76 #00
+fill_rect 116 127 89 12 #00
+fill_round_rect 117 129 87 10 1 #FF
+present
+fill_rect 79 81 23 23 #00
+fill_rect 219 81 23 23 #00
+fill_circle 90 93 10 #FF
+fill_triangle 79 96 95 83 90 77 #00
+fill_triangle 79 96 90 77 74 90 #00
+fill_circle 230 93 10 #FF
+fill_triangle 224 83 240 96 245 90 #00
+fill_triangle 224 83 245 90 229 77 #00
+fill_rect 116 128 89 12 #00
+fill_round_rect 117 130 87 10 1 #FF
+present
+fill_rect 79 82 23 23 #00
+fill_rect 219 82 23 23 #00
+fill_circle 90 94 10 #FF
+fill_triangle 79 97 95 84 90 78 #00
+fill_triangle 79 97 90 78 74 91 #00
+fill_circle 230 94 10 #FF
+fill_triangle 224 84 240 97 245 91 #00
+fill_triangle 224 84 245 91 229 78 #00
+fill_rect 116 129 89 12 #00
+fill_round_rect 117 131 87 10 1 #FF
+present
+fill_rect 79 83 23 23 #00
+fill_rect 219 83 23 23 #00
+fill_circle 90 95 10 #FF
+fill_triangle 79 98 95 85 90 79 #00
+fill_triangle 79 98 90 79 74 92 #00
+fill_circle 230 95 10 #FF
+fill_triangle 224 85 240 98 245 92 #00
+fill_triangle 224 85 245 92 229 79 #00
+fill_rect 116 130 89 12 #00
+fill_round_rect 117 132 87 10 1 #FF
+present
+fill_rect 79 84 23 23 #00
+fill_rect 219 84 23 23 #00
+fill_circle 90 96 10 #FF
+fill_triangle 79 99 95 86 90 80 #00
+fill_triangle 79 99 90 80 74 93 #00
+fill_circle 230 96 10 #FF
+fill_triangle 224 86 240 99 245 93 #00
+fill_triangle 224 86 245 93 229 80 #00
+fill_rect 116 131 89 12 #00
+fill_round_rect 117 133 87 10 1 #FF
+present
+fill_rect 79 85 23 23 #00
+fill_rect 219 85 23 23 #00
+fill_circle 90 97 10 #FF
+fill_triangle 79 100 95 87 90 81 #00
+fill_triangle 79 100 90 81 74 94 #00
+fill_circle 230 97 10 #FF
+fill_triangle 224 87 240 100 245 94 #00
+fill_triangle 224 87 245 94 229 81 #00
+fill_rect 116 132 89 12 #00
+fill_round_rect 117 134 87 10 1 #FF
+present
+fill_rect 79 86 23 23 #00
+fill_rect 219 86 23 23 #00
+fill_circle 90 98 10 #FF
+fill_triangle 79 101 95 88 90 82 #00
+fill_triangle 79 101 90 82 74 95 #00
+fill_circle 230 98 10 #FF
+fill_triangle 224 88 240 101 245 95 #00
+fill_triangle 224 88 245 95 229 82 #00
+fill_rect 116 133 89 12 #00
+fill_round_rect 117 135 87 10 1 #FF
+present
+fill_rect 79 87 23 23 #00
+fill_rect 219 87 23 23 #00
+fill_circle 90 99 10 #FF
+fill_triangle 79 102 95 89 90 83 #00
+fill_triangle 79 102 90 83 74 96 #00
+fill_circle 230 99 10 #FF
+fill_triangle 224 89 240 102 245 96 #00
+fill_triangle 224 89 245 96 229 83 #00
+fill_rect 116 134 89 12 #00
+fill_round_rect 117 136 87 10 1 #FF
+present
+fill_rect 79 88 23 23 #00
+fill_rect 219 88 23 23 #00
+fill_circle 90 100 10 #FF
+fill_triangle 79 103 95 90 90 84 #00
+fill_triangle 79 103 90 84 74 97 #00
+fill_circle 230 100 10 #FF
+fill_triangle 224 90 240 103 245 97 #00
+fill_triangle 224 90 245 97 229 84 #00
+fill_rect 116 135 89 12 #00
+fill_round_rect 117 137 87 10 1 #FF
+present
+fill_rect 79 89 23 23 #00
+fill_rect 219 89 23 23 #00
+fill_circle 90 101 10 #FF
+fill_triangle 79 104 95 91 90 85 #00
+fill_triangle 79 104 90 85 74 98 #00
+fill_circle 230 101 10 #FF
+fill_triangle 224 91 240 104 245 98 #00
+fill_triangle 224 91 245 98 229 85 #00
+fill_rect 116 136 89 12 #00
+fill_round_rect 117 138 87 10 1 #FF
+present
+fill_rect 79 90 23 23 #00
+fill_rect 219 90 23 23 #00
+fill_circle 90 102 10 #FF
+fill_triangle 79 105 95 92 90 86 #00
+fill_triangle 79 105 90 86 74 99 #00
+fill_circle 230 102 10 #FF
+fill_triangle 224 92 240 105 245 99 #00
+fill_triangle 224 92 245 99 229 86 #00
+fill_rect 116 137 89 12 #00
+fill_round_rect 117 139 87 10 1 #FF
+present
+fill_rect 79 91 23 23 #00
+fill_rect 219 91 23 23 #00
+fill_circle 90 103 10 #FF
+fill_triangle 79 106 95 93 90 87 #00
+fill_triangle 79 106 90 87 74 100 #00
+fill_circle 230 103 10 #FF
+fill_triangle 224 93 240 106 245 100 #00
+fill_triangle 224 93 245 100 229 87 #00
+fill_rect 116 138 89 12 #00
+fill_round_rect 117 140 87 10 1 #FF
+present
+fill_rect 79 92 23 23 #00
+fill_rect 219 92 23 23 #00
+fill_circle 90 104 10 #FF
+fill_triangle 79 107 95 94 90 88 #00
+fill_triangle 79 107 90 88 74 101 #00
+fill_circle 230 104 10 #FF
+fill_triangle 224 94 240 107 245 101 #00
+fill_triangle 224 94 245 101 229 88 #00
+fill_rect 116 139 89 12 #00
+fill_round_rect 117 141 87 10 1 #FF
+present
+fill_rect 79 93 23 23 #00
+fill_rect 219 93 23 23 #00
+fill_circle 90 105 10 #FF
+fill_triangle 79 108 95 95 90 89 #00
+fill_triangle 79 108 90 89 74 102 #00
+fill_circle 230 105 10 #FF
+fill_triangle 224 95 240 108 245 102 #00
+fill_triangle 224 95 245 102 229 89 #00
+fill_rect 116 140 89 12 #00
+fill_round_rect 117 142 87 10 1 #FF
+present
+fill_rect 79 94 23 23 #00
+fill_rect 219 94 23 23 #00
+fill_circle 90 106 10 #FF
+fill_triangle 79 109 95 96 90 90 #00
+fill_triangle 79 109 90 90 74 103 #00
+fill_circle 230 106 10 #FF
+fill_triangle 224 96 240 109 245 103 #00
+fill_triangle 224 96 245 103 229 90 #00
+fill_rect 116 141 89 12 #00
+fill_round_rect 117 143 87 10 1 #FF
+present
+fill_rect 79 95 23 23 #00
+fill_rect 219 95 23 23 #00
+fill_circle 90 107 10 #FF
+fill_triangle 79 110 95 97 90 91 #00
+fill_triangle 79 110 90 91 74 104 #00
+fill_circle 230 107 10 #FF
+fill_triangle 224 97 240 110 245 104 #00
+fill_triangle 224 97 245 104 229 91 #00
+fill_rect 116 142 89 12 #00
+fill_round_rect 117 144 87 10 1 #FF
+present
+fill_rect 79 96 23 23 #00
+fill_rect 219 96 23 23 #00
+fill_circle 90 108 10 #FF
+fill_triangle 79 111 95 98 90 92 #00
+fill_triangle 79 111 90 92 74 105 #00
+fill_circle 230 108 10 #FF
+fill_triangle 224 98 240 111 245 105 #00
+fill_triangle 224 98 245 105 229 92 #00
+fill_rect 116 143 89 12 #00
+fill_round_rect 117 145 87 10 1 #FF
+present
+fill_rect 79 97 23 23 #00
+fill_rect 219 97 23 23 #00
+fill_circle 90 109 10 #FF
+fill_triangle 79 112 95 99 90 93 #00
+fill_triangle 79 112 90 93 74 106 #00
+fill_circle 230 109 10 #FF
+fill_triangle 224 99 240 112 245 106 #00
+fill_triangle 224 99 245 106 229 93 #00
+fill_rect 116 144 89 12 #00
+fill_round_rect 117 146 87 10 1 #FF
+present
+fill_rect 79 98 23 23 #00
+fill_rect 219 98 23 23 #00
+fill_circle 90 110 10 #FF
+fill_triangle 79 113 95 100 90 94 #00
+fill_triangle 79 113 90 94 74 107 #00
+fill_circle 230 110 10 #FF
+fill_triangle 224 100 240 113 245 107 #00
+fill_triangle 224 100 245 107 229 94 #00
+fill_rect 116 145 89 12 #00
+fill_round_rect 117 147 87 10 1 #FF
+present
+fill_rect 79 99 23 23 #00
+fill_rect 219 99 23 23 #00
+fill_circle 90 111 10 #FF
+fill_triangle 79 114 95 101 90 95 #00
+fill_triangle 79 114 90 95 74 108 #00
+fill_circle 230 111 10 #FF
+fill_triangle 224 101 240 114 245 108 #00
+fill_triangle 224 101 245 108 229 95 #00
+fill_rect 116 146 89 12 #00
+fill_round_rect 117 148 87 10 1 #FF
+present
+fill_rect 79 100 23 23 #00
+fill_rect 219 100 23 23 #00
+fill_circle 90 112 10 #FF
+fill_triangle 79 115 95 102 90 96 #00
+fill_triangle 79 115 90 96 74 109 #00
+fill_circle 230 112 10 #FF
+fill_triangle 224 102 240 115 245 109 #00
+fill_triangle 224 102 245 109 229 96 #00
+fill_rect 116 147 89 12 #00
+fill_round_rect 117 149 87 10 1 #FF
+present
+fill_rect 79 101 23 23 #00
+fill_rect 219 101 23 23 #00
+fill_circle 90 113 10 #FF
+fill_triangle 79 116 95 103 90 97 #00
+fill_triangle 79 116 90 97 74 110 #00
+fill_circle 230 113 10 #FF
+fill_triangle 224 103 240 116 245 110 #00
+fill_triangle 224 103 245 110 229 97 #00
+fill_rect 116 148 89 12 #00
+fill_round_rect 117 150 87 10 1 #FF
+present
+fill_rect 79 102 23 23 #00
+fill_rect 219 102 23 23 #00
+fill_circle 90 114 10 #FF
+fill_triangle 79 117 95 104 90 98 #00
+fill_triangle 79 117 90 98 74 111 #00
+fill_circle 230 114 10 #FF
+fill_triangle 224 104 240 117 245 111 #00
+fill_triangle 224 104 245 111 229 98 #00
+fill_rect 116 149 89 12 #00
+fill_round_rect 117 151 87 10 1 #FF
+present
+fill_rect 79 103 23 23 #00
+fill_rect 219 103 23 23 #00
+fill_circle 90 115 10 #FF
+fill_triangle 79 118 95 105 90 99 #00
+fill_triangle 79 118 90 99 74 112 #00
+fill_circle 230 115 10 #FF
+fill_triangle 224 105 240 118 245 112 #00
+fill_triangle 224 105 245 112 229 99 #00
+fill_rect 116 150 89 12 #00
+fill_round_rect 117 152 87 10 1 #FF
+present
+fill_rect 79 104 23 23 #00
+fill_rect 219 104 23 23 #00
+fill_circle 90 116 10 #FF
+fill_triangle 79 119 95 106 90 100 #00
+fill_triangle 79 119 90 100 74 113 #00
+fill_circle 230 116 10 #FF
+fill_triangle 224 106 240 119 245 113 #00
+fill_triangle 224 106 245 113 229 100 #00
+fill_rect 116 151 89 12 #00
+fill_round_rect 117 153 87 10 1 #FF
+present
+fill_rect 79 105 23 23 #00
+fill_rect 219 105 23 23 #00
+fill_circle 90 117 10 #FF
+fill_triangle 79 120 95 107 90 101 #00
+fill_triangle 79 120 90 101 74 114 #00
+fill_circle 230 117 10 #FF
+fill_triangle 224 107 240 120 245 114 #00
+fill_triangle 224 107 245 114 229 101 #00
+fill_rect 116 152 89 12 #00
+fill_round_rect 117 154 87 10 1 #FF
+present
+fill_rect 79 106 23 23 #00
+fill_rect 219 106 23 23 #00
+fill_circle 90 118 10 #FF
+fill_triangle 79 121 95 108 90 102 #00
+fill_triangle 79 121 90 102 74 115 #00
+fill_circle 230 118 10 #FF
+fill_triangle 224 108 240 121 245 115 #00
+fill_triangle 224 108 245 115 229 102 #00
+fill_rect 116 153 89 12 #00
+fill_round_rect 117 155 87 10 1 #FF
+present
+fill_rect 79 107 23 23 #00
+fill_rect 219 107 23 23 #00
+fill_circle 90 119 10 #FF
+fill_triangle 79 122 95 109 90 103 #00
+fill_triangle 79 122 90 103 74 116 #00
+fill_circle 230 119 10 #FF
+fill_triangle 224 109 240 122 245 116 #00
+fill_triangle 224 109 245 116 229 103 #00
+fill_rect 116 154 89 12 #00
+fill_round_rect 117 156 87 10 1 #FF
+present
+fill_rect 79 108 23 23 #00
+fill_rect 219 108 23 23 #00
+fill_circle 90 120 10 #FF
+fill_triangle 79 123 95 110 90 104 #00
+fill_triangle 79 123 90 104 74 117 #00
+fill_circle 230 120 10 #FF
+fill_triangle 224 110 240 123 245 117 #00
+fill_triangle 224 110 245 117 229 104 #00
+fill_rect 116 155 89 12 #00
+fill_round_rect 117 157 87 10 1 #FF
+present
+fill_rect 79 109 23 23 #00
+fill_rect 219 109 23 23 #00
+fill_circle 90 119 10 #FF
+fill_triangle 79 122 95 109 90 103 #00
+fill_triangle 79 122 90 103 74 116 #00
+fill_circle 230 119 10 #FF
+fill_triangle 224 109 240 122 245 116 #00
+fill_triangle 224 109 245 116 229 103 #00
+fill_rect 116 156 89 12 #00
+fill_round_rect 117 156 87 10 1 #FF
+present
+== during a recording: face, setup nil
+== run 200 ms
+fill_rect 0 0 64 20 #00
+present
+fill_rect 0 0 320 240 #00
+text 56 44 "設定モードで再起動しますか" #FF ja16x1
+text 16 84 "Bluetooth で WiFi などを設定できます" #92 ja16x1
+text 40 104 "その間、顔と HTTP は動きません" #92 ja16x1
+fill_round_rect 20 156 130 60 8 #92
+text 61 178 "やめる" #00 ja16x1
+fill_round_rect 170 156 130 60 8 #FF
+text 211 178 "再起動" #00 ja16x1
+present
+== after it: setup, setup nil
+== run 300 ms
+== gone: setup, setup nil
+== run 100 ms
+== yes: setup, setup nil
+== run 200 ms
+fill_rect 0 0 320 240 #00
+text 96 112 "再起動しています" #FF ja16x1
+present
+== gone: setup, setup true

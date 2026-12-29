@@ -188,6 +188,31 @@ module StackChan
   # /touch` and `/events` answer from what was read here.
   def self.touch: () -> Array[Integer]?
 
+  # 画面に触れている指の位置 `[x, y]` <<en>> Where a finger is on the screen, `[x, y]`
+  #
+  # 触れていなければ nil。`on_update` で毎回読む。
+  # <<en>>
+  # Nil without one. Read it in every `on_update`.
+  def self.screen: () -> [Integer, Integer]?
+
+  # この端末に設定モードがあるか <<en>> Whether the board has the setup mode
+  #
+  # `system_conf.toml` の `setup_mode` の値。
+  # <<en>>
+  # What `setup_mode` in `system_conf.toml` says.
+  def self.setup?: () -> bool
+
+  # 設定モードで再起動する <<en>> Restart into the setup mode
+  #
+  # 次の 1 回の起動だけ、アプリと WiFi を動かさずに、Bluetooth で WiFi などの
+  # 設定を受け付ける。その次の起動は通常に戻る。設定モードが無ければ
+  # RuntimeError。
+  # <<en>>
+  # For that one boot no app and no WiFi runs, and the board takes its settings
+  # over Bluetooth. The boot after it is a normal one. A RuntimeError when the
+  # board has no setup mode.
+  def self.setup: () -> void
+
   # 首を向ける。行き先を返す <<en>> Turn the head; returns where it goes
   #
   # yaw は自分の右がプラスで -90〜90 度、pitch は上がプラスで 10〜80 度。

@@ -101,6 +101,7 @@ typedef enum {
     FMRB_SETUP_NONE = 0,     /**< the normal boot */
     FMRB_SETUP_NO_WIFI,      /**< neither WiFi settings file exists */
     FMRB_SETUP_BUTTON,       /**< the button was held at boot */
+    FMRB_SETUP_ASKED,        /**< asked for on the screen, before the restart */
 } fmrb_setup_reason_t;
 
 /**
@@ -108,9 +109,10 @@ typedef enum {
  * @param enabled            system_conf setup_mode (false: never)
  * @param have_wifi_settings one of the FMRB_WIFI_TOML_* files exists
  * @param button_held        the button was down at boot
+ * @param asked              fmrb_kernel_ask_setup() came before this restart
  */
 fmrb_setup_reason_t fmrb_setup_mode_reason(bool enabled, bool have_wifi_settings,
-                                           bool button_held);
+                                           bool button_held, bool asked);
 
 /** @brief A short English line for the log and the screen. */
 const char *fmrb_setup_reason_text(fmrb_setup_reason_t reason);

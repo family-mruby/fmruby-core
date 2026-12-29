@@ -36,6 +36,9 @@ void stackchan_watch_server(void *server);
  *         hangs still does). */
 void stackchan_watch_hands_on(void);
 
+/** @brief Restart the board; it is reset anyway when that gets stuck. */
+void stackchan_watch_restart(void);
+
 #ifdef __cplusplus
 }
 #endif

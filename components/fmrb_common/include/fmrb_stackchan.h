@@ -88,6 +88,16 @@ int stackchan_taking(void);
  *         answer. */
 bool stackchan_touch(uint8_t level[3]);
 
+/** @brief Where a finger is on the screen. False without one. */
+bool stackchan_screen(int *x, int *y);
+
+/** @brief Whether the board has the setup mode (system_conf setup_mode). */
+bool stackchan_can_setup(void);
+
+/** @brief Restart into it, for that one boot. Does not return, unless the
+ *         board has none. */
+void stackchan_setup(void);
+
 /* ---- the head (doc/stackchan/plan.md 4.2; the app's task only) ---- */
 
 /** One place of a gesture: an axis without has_ stays where it is. */

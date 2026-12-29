@@ -287,11 +287,13 @@ size_t fmrb_wifi_summary_json(const char *toml_text, const char *src, bool conne
 }
 
 fmrb_setup_reason_t fmrb_setup_mode_reason(bool enabled, bool have_wifi_settings,
-                                           bool button_held)
+                                           bool button_held, bool asked)
 {
     if (!enabled) return FMRB_SETUP_NONE;
-    // The button first: it is the owner asking, whatever the files say.
+    // The button and the screen first: it is the owner asking, whatever the
+    // files say.
     if (button_held) return FMRB_SETUP_BUTTON;
+    if (asked) return FMRB_SETUP_ASKED;
     if (!have_wifi_settings) return FMRB_SETUP_NO_WIFI;
     return FMRB_SETUP_NONE;
 }
@@ -301,6 +303,7 @@ const char *fmrb_setup_reason_text(fmrb_setup_reason_t reason)
     switch (reason) {
     case FMRB_SETUP_NO_WIFI: return "no WiFi settings";
     case FMRB_SETUP_BUTTON:  return "button held at boot";
+    case FMRB_SETUP_ASKED:   return "asked on the screen";
     default:                 return "normal boot";
     }
 }

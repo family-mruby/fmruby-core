@@ -208,6 +208,44 @@ Regress.app "stackchan_control", "config/boards/stackchan/storage/app/tool/stack
     hand.call([0, 0, 0], 100)
   end
 
+  # A finger on the screen for five seconds, and the question it brings.
+  scene "setup" do |s|
+    s.start
+    press = lambda do |what, at, ms|
+      s.env.extra[:sc_screen] = at
+      s.run(ms)
+      s.mark("#{what}: #{s.env.extra[:sc_showing]}, setup #{s.env.extra[:sc_setup].inspect}")
+    end
+    no = [80, 180]
+    yes = [230, 180]
+    press.call("held for 4.9 s", [160, 100], 4900)
+    press.call("gone", nil, 300)
+    press.call("held for 5.2 s, where a button comes", yes, 5200)
+    press.call("gone from there", nil, 300)
+    s.env.extra[:sc_requests] = [[1, "/say", '{"text":"a"}'], [2, "/face", '{"face":"sad"}']]
+    press.call("beside the buttons", [160, 60], 200)
+    s.mark(s.env.extra[:sc_replies].last(2).inspect)
+    press.call("gone", nil, 300)
+    press.call("on one", no, 100)
+    press.call("and off it", yes, 100)
+    press.call("gone", nil, 300)
+    press.call("no", no, 100)
+    press.call("gone", nil, 300)
+    press.call("held again", no, 5200)
+    press.call("nobody answers", nil, 30_000)
+    s.env.extra[:sc_no_setup] = true
+    press.call("without the setup mode", no, 5200)
+    press.call("gone", nil, 300)
+    s.env.extra[:sc_no_setup] = false
+    s.env.extra[:sc_taking] = "record"
+    press.call("during a recording", no, 5200)
+    s.env.extra[:sc_taking] = nil
+    press.call("after it", no, 200)
+    press.call("gone", nil, 300)
+    press.call("yes", yes, 100)
+    press.call("gone", nil, 200)
+  end
+
   # Ten minutes without a request.
   scene "idle" do |s|
     s.start

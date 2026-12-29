@@ -18,6 +18,9 @@
  *   StackChan.mouth                      open to the sound, 0-100; nil without one
  *   StackChan.taking                     "camera" or "record" while one goes on, nil
  *   StackChan.touch                      [front, middle, back], 0-3 each
+ *   StackChan.screen                     [x, y] of a finger on the screen, nil
+ *   StackChan.setup?                     whether the board has the setup mode
+ *   StackChan.setup                      restart into it, for one boot
  *   StackChan.look(yaw: -30, pitch: 50, speed: 50)       [-30.0, 50.0]
  *   StackChan.play([[nil, 22, 250], [nil, 10, 250]])     [yaw, pitch, ms]
  *
@@ -171,6 +174,29 @@ static mrb_value sc_touch(mrb_state *mrb, mrb_value self)
     return mrb_ary_new_from_values(mrb, 3, v);
 }
 
+static mrb_value sc_screen(mrb_state *mrb, mrb_value self)
+{
+    (void)self;
+    int x, y;
+    if (!stackchan_screen(&x, &y)) return mrb_nil_value();
+    return mrb_assoc_new(mrb, mrb_fixnum_value(x), mrb_fixnum_value(y));
+}
+
+static mrb_value sc_can_setup(mrb_state *mrb, mrb_value self)
+{
+    (void)mrb;
+    (void)self;
+    return mrb_bool_value(stackchan_can_setup());
+}
+
+static mrb_value sc_setup(mrb_state *mrb, mrb_value self)
+{
+    (void)self;
+    stackchan_setup();
+    mrb_raise(mrb, E_RUNTIME_ERROR, "this board has no setup mode");
+    return mrb_nil_value();
+}
+
 // An angle, or nil for an axis that stays.
 static bool angle(mrb_state *mrb, mrb_value v, double *out)
 {
@@ -241,6 +267,9 @@ void mrb_fmrb_stackchan_init(mrb_state *mrb)
     mrb_define_class_method(mrb, m, "mouth", sc_mouth, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, m, "taking", sc_taking, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, m, "touch", sc_touch, MRB_ARGS_NONE());
+    mrb_define_class_method(mrb, m, "screen", sc_screen, MRB_ARGS_NONE());
+    mrb_define_class_method(mrb, m, "setup?", sc_can_setup, MRB_ARGS_NONE());
+    mrb_define_class_method(mrb, m, "setup", sc_setup, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, m, "look", sc_look, MRB_ARGS_KEY(3, 0));
     mrb_define_class_method(mrb, m, "play", sc_play, MRB_ARGS_REQ(1));
 }

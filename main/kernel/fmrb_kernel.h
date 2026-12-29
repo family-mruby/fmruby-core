@@ -168,6 +168,15 @@ bool fmrb_kernel_setup_capable(void);
  */
 int fmrb_kernel_setup_reason(void);
 
+#if defined(FMRB_HW_STACKCHAN)
+/**
+ * @brief The next boot is the setup mode, if a restart is what comes next. That
+ *        one boot only: the one after it is normal, and so is one after a
+ *        power cycle.
+ */
+void fmrb_kernel_ask_setup(void);
+#endif
+
 /**
  * @brief The setup mode's screen: what the board is waiting for and how to
  *        leave. Drawn the way fmrb_kernel_show_halt() draws, in other colours.

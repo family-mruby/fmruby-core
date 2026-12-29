@@ -37,6 +37,10 @@
 #include "fmrb_secret_path.h"
 #include "fmrb_sysinfo.h"
 #include "fmrb_pin_assign.h"
+#if defined(FMRB_HW_STACKCHAN)
+#include "esp_attr.h"
+#include "esp_system.h"
+#endif
 
 // Generated from kernel.rb (will be compiled by picorbc)
 extern const uint8_t fmrb_kernel_irep[];
@@ -271,6 +275,30 @@ static bool setup_button_held(void)
 #endif
 }
 
+#if defined(FMRB_HW_STACKCHAN)
+// This board has no button to hold: its app asks on the screen, and the
+// request is kept over the restart in RTC memory (not over a power cycle).
+#define SETUP_ASKED_MAGIC 0x53455455u
+RTC_NOINIT_ATTR static uint32_t s_setup_asked;
+
+void fmrb_kernel_ask_setup(void)
+{
+    s_setup_asked = SETUP_ASKED_MAGIC;
+}
+
+static bool setup_asked(void)
+{
+    const bool asked = esp_reset_reason() == ESP_RST_SW && s_setup_asked == SETUP_ASKED_MAGIC;
+    s_setup_asked = 0;
+    return asked;
+}
+#else
+static bool setup_asked(void)
+{
+    return false;
+}
+#endif
+
 static bool __attribute__((unused)) wifi_settings_exist(void)
 {
     fmrb_file_info_t info;
@@ -284,6 +312,7 @@ static void decide_setup_mode(const toml_table_t *conf)
 {
     g_setup_capable = fmrb_toml_get_bool(conf, "setup_mode", SETUP_MODE_DEFAULT);
     g_setup_reason = FMRB_SETUP_NONE;
+    const bool asked = setup_asked();
     if (!g_setup_capable) return;
     bool button = setup_button_held();
 #if defined(FMRB_HW_STOPWATCH)
@@ -293,7 +322,7 @@ static void decide_setup_mode(const toml_table_t *conf)
 #else
     bool wifi = wifi_settings_exist();
 #endif
-    fmrb_setup_reason_t reason = fmrb_setup_mode_reason(true, wifi, button);
+    fmrb_setup_reason_t reason = fmrb_setup_mode_reason(true, wifi, button, asked);
     g_setup_reason = (uint8_t)reason;
     if (reason != FMRB_SETUP_NONE) {
         g_system_config.boot_mode = FMRB_BOOT_MODE_SETUP;
@@ -1553,8 +1582,14 @@ fmrb_err_t fmrb_kernel_show_setup(void)
              "Connect the Family\n"
              "mruby Console, write\n"
              "the settings, then\n"
+#if defined(FMRB_HW_STACKCHAN)
+             "click Reboot or hold\n"
+             "a finger on the\n"
+             "screen for a second.",
+#else
              "press the button or\n"
              "click Reboot.",
+#endif
              fmrb_setup_reason_text((fmrb_setup_reason_t)g_setup_reason), name);
     FMRB_LOGI(TAG, "setup mode screen: BLE name %s", name);
     return show_screen(text, SETUP_BG);

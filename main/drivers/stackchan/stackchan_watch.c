@@ -64,7 +64,7 @@ static void reset_now(void *arg)
     esp_rom_software_reset_system();
 }
 
-static void restart(void)
+void stackchan_watch_restart(void)
 {
     esp_timer_handle_t t;
     const esp_timer_create_args_t args = { .callback = reset_now, .name = "sc_reset" };
@@ -93,7 +93,7 @@ static void act(sc_watch_t why)
         FMRB_LOGE(TAG, "%s Restarting the board (%u of %d in a row)", what,
                   (unsigned)s_boots.count, SC_RESTARTS_MAX);
         fmrb_task_delay_ms(100);   // let the line out
-        restart();
+        stackchan_watch_restart();
     }
     FMRB_LOGE(TAG, "%s Restarted %d times in a row already: staying here", what, SC_RESTARTS_MAX);
     if (why == SC_WATCH_APP_GONE) return;   // the kernel's screen says what the error was

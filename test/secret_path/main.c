@@ -269,14 +269,18 @@ static void test_summary(void)
 static void test_setup_mode(void)
 {
     // Off on this board: never, whatever the files and the button say.
-    CHECK(fmrb_setup_mode_reason(false, false, false) == FMRB_SETUP_NONE, "off, nothing");
-    CHECK(fmrb_setup_mode_reason(false, false, true) == FMRB_SETUP_NONE, "off, button");
-    CHECK(fmrb_setup_mode_reason(false, true, true) == FMRB_SETUP_NONE, "off, wifi + button");
+    CHECK(fmrb_setup_mode_reason(false, false, false, false) == FMRB_SETUP_NONE, "off, nothing");
+    CHECK(fmrb_setup_mode_reason(false, false, true, false) == FMRB_SETUP_NONE, "off, button");
+    CHECK(fmrb_setup_mode_reason(false, true, true, false) == FMRB_SETUP_NONE, "off, wifi + button");
     // On: no WiFi settings, or the button.
-    CHECK(fmrb_setup_mode_reason(true, true, false) == FMRB_SETUP_NONE, "on, wifi");
-    CHECK(fmrb_setup_mode_reason(true, false, false) == FMRB_SETUP_NO_WIFI, "on, no wifi");
-    CHECK(fmrb_setup_mode_reason(true, true, true) == FMRB_SETUP_BUTTON, "on, wifi + button");
-    CHECK(fmrb_setup_mode_reason(true, false, true) == FMRB_SETUP_BUTTON, "on, button, no wifi");
+    CHECK(fmrb_setup_mode_reason(true, true, false, false) == FMRB_SETUP_NONE, "on, wifi");
+    CHECK(fmrb_setup_mode_reason(true, false, false, false) == FMRB_SETUP_NO_WIFI, "on, no wifi");
+    CHECK(fmrb_setup_mode_reason(true, true, true, false) == FMRB_SETUP_BUTTON, "on, wifi + button");
+    CHECK(fmrb_setup_mode_reason(true, false, true, false) == FMRB_SETUP_BUTTON, "on, button, no wifi");
+    // Asked for on the screen before the restart.
+    CHECK(fmrb_setup_mode_reason(false, true, false, true) == FMRB_SETUP_NONE, "off, asked");
+    CHECK(fmrb_setup_mode_reason(true, true, false, true) == FMRB_SETUP_ASKED, "on, wifi + asked");
+    CHECK(fmrb_setup_mode_reason(true, false, false, true) == FMRB_SETUP_ASKED, "on, asked, no wifi");
     CHECK(strcmp(fmrb_setup_reason_text(FMRB_SETUP_NO_WIFI), "no WiFi settings") == 0, "text no wifi");
     CHECK(strcmp(fmrb_setup_reason_text(FMRB_SETUP_BUTTON), "button held at boot") == 0, "text button");
     // The WiFi settings files are secrets of the WiFi kind.

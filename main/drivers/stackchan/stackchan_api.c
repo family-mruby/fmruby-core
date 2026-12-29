@@ -44,6 +44,7 @@
 #include "fmrb_app.h"
 #include "fmrb_attr.h"
 #include "fmrb_hal_time.h"
+#include "fmrb_kernel.h"
 #include "fmrb_log.h"
 #include "fmrb_rtos.h"
 #include "fmrb_toml.h"
@@ -716,3 +717,26 @@ bool stackchan_led_show(int r, int g, int b)
 
 int stackchan_taking(void) { return is_serving() ? (int)stackchan_take_look() : 0; }
 bool stackchan_touch(uint8_t level[3]) { return is_serving() && stackchan_touch_look(level); }
+
+/* ---- a finger on the screen, and the setup mode it can ask for ---- */
+
+bool stackchan_screen(int *x, int *y)
+{
+    int16_t tx, ty;
+    if (!is_serving() || display_local_get_touch(&tx, &ty) <= 0) return false;
+    *x = tx;
+    *y = ty;
+    return true;
+}
+
+bool stackchan_can_setup(void) { return is_serving() && fmrb_kernel_setup_capable(); }
+
+void stackchan_setup(void)
+{
+    if (!stackchan_can_setup()) return;
+    FMRB_LOGI(TAG, "restarting into the setup mode");
+    stackchan_led_hold(0, 0, 0);
+    fmrb_task_delay_ms(200);   // let the log and the last picture out
+    fmrb_kernel_ask_setup();
+    stackchan_watch_restart();
+}
