@@ -83,9 +83,15 @@ CoreP4X は Bluetooth を本体が頼んだときだけ動かす (`ble_auto_star
 
 - S3 の端末 (WiFi が本体の中にあり、作りが違う)。
 
+## Bluetooth の既定 (2026-12-29 ユーザ)
+
+- esp-hosted 2.x の端末 (CoreP4X と、`FMRB_HOSTED2=1` の NARYAv4) の出荷時の既定は**切** (`ble_auto_start = false`)。
+  1.4 系 (Tab5、既定の NARYAv4) と S3 は今までと同じ。線 2 の NARYAv4 の設定は `config/boards/naryav4/system_conf.hosted2.toml`。
+- 使うときは、メニューの「BLE設定受付」で一時的に始めるか、設定の「BLE自動起動」を入にする。
+- 受付が終わったら (5 分、または手で終える)、自動起動が切のときだけ Bluetooth を止める。ファイルを受け取っている途中なら、それが終わってから止める。
+
 ## 未確定事項
 
-- Bluetooth の出荷時の既定 (`ble_auto_start`) と、「BLE設定受付」が終わった後に自動で止めるか (ユーザ)。
 - P4-Nano の試しがうまくいった後、Tab5 と利用者の端末をどう更新するか (ユーザ)。
 
 ## 参考
