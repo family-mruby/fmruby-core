@@ -858,7 +858,8 @@ endif()
 if(IDF_TARGET STREQUAL "esp32p4" AND
    ("$ENV{FMRB_ESP_HOSTED_LINE}" STREQUAL "2" OR "$ENV{FMRB_C6_UPDATE}" STREQUAL "1"))
     target_sources(${COMPONENT_LIB} PRIVATE
-        "drivers/wifi/c6_update.c" "drivers/wifi/c6_image.c" "drivers/wifi/c6_file.c")
+        "drivers/wifi/c6_update.c" "drivers/wifi/c6_image.c" "drivers/wifi/c6_file.c"
+        "drivers/wifi/c6_switch.c")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_C6_UPDATER)
     if("$ENV{FMRB_C6_UPDATE}" STREQUAL "1")
         target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_C6_UPDATE)

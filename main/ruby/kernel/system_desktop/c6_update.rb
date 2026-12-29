@@ -1,8 +1,8 @@
 # The update of the radio part's firmware (the ESP32-C6 beside a P4) from a
 # file on this board (doc/c6_update): offered in the notice that the C6 is too
-# old (c6_notice.rb) and in the Network dialog, asked about, followed while it
-# is sent, and told about after the restart. Part of SystemDesktopApp itself
-# (system_desktop.app.rb).
+# old or gives no version (c6_notice.rb) and in the Network dialog, asked
+# about, followed while it is sent, and told about after the restart. Part of
+# SystemDesktopApp itself (system_desktop.app.rb).
 #
 # The work and the file are C's (main/drivers/wifi/c6_update.h). Only for a
 # firmware that speaks esp-hosted 2.x: every other desktop takes
@@ -44,8 +44,8 @@ class SystemDesktopApp < FmrbApp
 
   # ---- What is offered ----
 
-  # The notice that the C6 is too old (c6_notice.rb), with the update when
-  # there is a file for it: true when it was shown here.
+  # The notice about the C6 (c6_notice.rb), with the update when there is a
+  # file for it: true when it was shown here.
   def c6_update_offer(text)
     @c6u_file = FmrbSystem.c6_update_file
     return false if @c6u_file == ""
@@ -86,9 +86,11 @@ class SystemDesktopApp < FmrbApp
   def c6_update_draw_net_row(x, y)
     return nil if @c6u_file == ""
     w = @ui.find(:net_c6).w
+    v = FmrbSystem.c6_version
+    v = c6_update_ja? ? "不明" : "unknown" unless c6_version_read?(v)
     @ui.move(:net_c6, x + 8, y, w, 16)
-    @gfx.draw_text(x + 14 + w, y + 4, "#{FmrbSystem.c6_version} -> #{@c6u_file}",
-                   FmrbConst::THEME_TEXT, FmrbConst::THEME_WINDOW_BG)
+    @gfx.draw_text(x + 14 + w, y + 4, "#{v} -> #{@c6u_file}",
+                   FmrbConst::THEME_TEXT, FmrbConst::THEME_WINDOW_BG, mixed: true)
     nil
   end
 
@@ -96,6 +98,9 @@ class SystemDesktopApp < FmrbApp
 
   def c6_update_ask
     v = FmrbSystem.c6_version
+    unless c6_version_read?(v)
+      v = c6_update_ja? ? "確認できません (古い可能性があります)" : "cannot be read (it may be old)"
+    end
     if c6_update_ja?
       text = "無線の部品 (C6) を更新しますか?\n今のバージョン: #{v}\n新しいバージョン: #{@c6u_file}\n" \
              "約 20 秒かかります。\n途中で電源を切らないでください。\n" \

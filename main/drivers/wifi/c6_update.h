@@ -59,8 +59,8 @@ fmrb_err_t c6_update_request(const char *path, uint32_t size, const char *sha256
 fmrb_err_t c6_update_start(const char *version);
 
 /** @brief The version of the file the C6 can be updated with (c6_file.h): one
- *         that fits this firmware and is not what the C6 runs. "" for none, and
- *         while the C6's own version is not known. Reads the heads of files. */
+ *         that fits this firmware and is not what the C6 runs (one that gives no version may
+ *         run it already). "" for none, and while the C6 is not linked. Reads the heads of files. */
 void c6_update_file(char *buf, size_t cap);
 
 /** @brief How the update asked for last is getting on. Never waits. */

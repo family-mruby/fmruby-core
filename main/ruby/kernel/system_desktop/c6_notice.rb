@@ -1,8 +1,9 @@
 # When the radio part (the ESP32-C6 beside a P4) cannot be used with this
 # firmware (doc/wifi_latency): a dialog once per boot, the state in the
 # Network dialog, the version in About, and the reason again where the user
-# asks for a radio. A C6 that is too old can be updated from the notice when
-# there is a file for it (c6_update.rb). Part of SystemDesktopApp itself (system_desktop.app.rb).
+# asks for a radio. A C6 that is too old, or gives no version, can be updated
+# from the notice when there is a file for it (c6_update.rb). Part of
+# SystemDesktopApp itself (system_desktop.app.rb).
 #
 # The states and which of them are told are C's (main/drivers/wifi/c6_judge.h).
 # FmrbSystem.c6_state is -1 on a machine without a C6, and nothing here shows
@@ -35,9 +36,10 @@ class SystemDesktopApp < FmrbApp
   def c6_open_dialog(st)
     Log.info("Desktop: C6 notice #{st}")
     text = c6_text(st)
-    if st == C6_OLD
+    if st == C6_OLD || st == C6_SUSPECT
       return nil if c6_update_offer(text)
-      text += c6_update_how
+      # A firmware that speaks esp-hosted 1.x has no update to put a file for
+      text += c6_update_how if FmrbSystem.c6_line >= 2
     end
     open_error_dialog(FmrbI18n.lang == "ja" ? "無線" : "Wireless", text)
     nil
@@ -68,12 +70,17 @@ class SystemDesktopApp < FmrbApp
           "Please turn the power off and on again."
       end
     elsif ja
-      "WiFi がつながりません。\n無線の部品 (C6) のバージョンを確認できません。古い可能性があります。\n" \
+      "WiFi がつながりません。\n無線の部品 (C6) のバージョンを\n確認できません。古い可能性があります。\n" \
         "端末を再起動してみてください。"
     else
       "WiFi does not connect. The version of the wireless part (C6) cannot be read; it may be old.\n" \
         "Please try restarting."
     end
+  end
+
+  # 0.x is what a C6 that does not know the question gives.
+  def c6_version_read?(ver)
+    ver != "" && !ver.start_with?("0.")
   end
 
   # A few words for the Network dialog and Config, "" without a C6.
@@ -88,7 +95,7 @@ class SystemDesktopApp < FmrbApp
       ja ? "C6: 新しい (#{ver})" : "C6: too new (#{ver})"
     elsif st == C6_NO_LINK
       ja ? "C6: 応答なし" : "C6: no answer"
-    elsif ver == "" || ver.start_with?("0.")
+    elsif !c6_version_read?(ver)
       ja ? "C6: 不明" : "C6: unknown"
     else
       "C6: #{ver}"

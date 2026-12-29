@@ -5,8 +5,22 @@
 const char *c6_file_path(int i)
 {
     static const char *const places[] = {
-        C6_FILE_STORAGE, "/mnt/sd/c6/" C6_FILE_NAME, "/tmp/c6/" C6_FILE_NAME };
+        C6_FILE_STORAGE, "/mnt/sd/c6/" C6_FILE_NAME, "/tmp/" C6_FILE_NAME };
     return i >= 0 && i < (int)(sizeof(places) / sizeof(places[0])) ? places[i] : NULL;
+}
+
+bool c6_file_wanted(c6_state_t state)
+{
+    switch (state) {
+    case C6_STATE_OK:
+    case C6_STATE_OLD:
+    case C6_STATE_NEW:
+    case C6_STATE_SILENT:
+    case C6_STATE_SUSPECT:
+        return true;
+    default:
+        return false;
+    }
 }
 
 int c6_file_find(c6_file_look_t look, void *arg, c6_image_t *img)

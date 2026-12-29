@@ -15,6 +15,7 @@
 #include "c6_file.h"
 #include "c6_image.h"
 #include "c6_link.h"
+#include "c6_switch.h"
 #include "wifi_task.h"
 #include "fmrb_platform_sys.h"
 #include "fmrb_rtos.h"
@@ -38,6 +39,7 @@
 #define OTA_WRITE(p, n)    esp_hosted_slave_ota_write((p), (n))
 #define OTA_END()          esp_hosted_slave_ota_end()
 #define OTA_ACTIVATE()     esp_hosted_slave_ota_activate()
+#define OTA_SWITCH(running) c6_switch_of(running)
 #else
 // esp_hosted 1.4.0 keeps these in rpc_wrap.h, off the include path.
 extern int rpc_ota_begin(void);
@@ -46,7 +48,9 @@ extern int rpc_ota_end(void);
 #define OTA_BEGIN()        rpc_ota_begin()
 #define OTA_WRITE(p, n)    rpc_ota_write((p), (n))
 #define OTA_END()          rpc_ota_end()
+// It has no "activate" to send; a C6 of its line needs none.
 #define OTA_ACTIVATE()     0
+#define OTA_SWITCH(running) C6_SWITCH_AT_END
 #endif
 
 static const char *TAG = "c6_update";
@@ -153,8 +157,7 @@ void c6_update_file(char *buf, size_t cap)
 {
     if (cap == 0) return;
     buf[0] = '\0';
-    int st = c6_link_state();
-    if (s_req || (st != C6_STATE_OK && st != C6_STATE_OLD && st != C6_STATE_NEW)) return;
+    if (s_req || !c6_file_wanted((c6_state_t)c6_link_state())) return;
     look_t l = { 0 };
     c6_image_t img;
     if (c6_file_find(look, &l, &img) >= 0) snprintf(buf, cap, "%s", img.version);
@@ -377,20 +380,6 @@ void c6_update_done(char *buf, size_t cap)
 
 // ---- The update --------------------------------------------------------------
 
-// Whether the C6 waits to be told to boot what it was sent: from esp-hosted
-// 2.6. An older one restarts by itself after "end".
-static bool wants_activate(void)
-{
-#if defined(ESP_HOSTED_VERSION_MAJOR_1) && ESP_HOSTED_VERSION_MAJOR_1 >= 2
-    char running[16];
-    uint32_t v[3];
-    c6_link_version(running, sizeof(running));
-    return c6_image_version(running, v) && (v[0] > 2 || (v[0] == 2 && v[1] >= 6));
-#else
-    return false;
-#endif
-}
-
 static bool update(c6_update_t *r)
 {
     if (!(r->path[0] ? check_named(r) : check_places(r))) return false;
@@ -410,26 +399,28 @@ static bool update(c6_update_t *r)
     FMRB_LOGI(TAG, "begin took %u ms", (unsigned)((fmrb_hal_time_get_us() - t0) / 1000));
     pass_t p = pass(r, true);
     if (p != PASS_OK) return stop(C6_UPDATE_FAILED, why_of(p), text_of(p));
-    // The last call decides what the C6 boots. When it fails, the C6 may have
-    // done it all the same (its answer lost): the next boot tells.
-    bool activate = wants_activate();
-    if (!activate) mark_write(s_image.version);
+    // One of the two calls decides what the C6 boots (c6_switch.h). When that
+    // one fails, the C6 may have done it all the same (its answer lost): the
+    // next boot tells. The mark for it comes first, as the C6 may restart, and
+    // take this board with it, from then on.
+    c6_switch_t how = OTA_SWITCH(running);
+    if (c6_switch_may_be_at_end(how)) mark_write(s_image.version);
     rc = OTA_END();
     if (rc != 0) {
         FMRB_LOGE(TAG, "end: %d", rc);
-        s_unsure = !activate;
+        s_unsure = c6_switch_may_be_at_end(how);
         return stop(C6_UPDATE_FAILED, C6_WHY_NOT_ACCEPTED, "the C6 did not accept what was sent");
     }
-    if (activate) {
-        mark_write(s_image.version);
+    if (c6_switch_activates(how)) {
+        if (!c6_switch_may_be_at_end(how)) mark_write(s_image.version);
         rc = OTA_ACTIVATE();
-        if (rc != 0) {
-            FMRB_LOGE(TAG, "activate: %d", rc);
+        FMRB_LOGI(TAG, "activate: %d", rc);
+        if (!c6_switch_done(how, rc)) {
             s_unsure = true;
             return stop(C6_UPDATE_FAILED, C6_WHY_NOT_SWITCHED, "the C6 did not switch to what was sent");
         }
     }
-    FMRB_LOGW(TAG, "C6 updated to %s in %u ms; restarting", s_image.version,
+    FMRB_LOGW(TAG, "C6 sent %s in %u ms; restarting", s_image.version,
               (unsigned)((fmrb_hal_time_get_us() - t0) / 1000));
     return true;
 }

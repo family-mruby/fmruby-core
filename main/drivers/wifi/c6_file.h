@@ -18,7 +18,12 @@ extern "C" {
 /** Left by an update for the next boot: the version that was sent, a line. */
 #define C6_FILE_MARK C6_FILE_DIR "/updated"
 
-/** The places in the order they are tried; NULL after the last. */
+/** Whether an update can be offered: the C6 is linked and was asked for its
+ *  version, whether it gave one or not. Without a link nothing can be sent. */
+bool c6_file_wanted(c6_state_t state);
+
+/** The places in the order they are tried; NULL after the last. /tmp has no
+ *  folders, so there the file lies at its top. */
 const char *c6_file_path(int i);
 
 /** Judges the file at path (C6_IMAGE_MISSING when there is none). */
