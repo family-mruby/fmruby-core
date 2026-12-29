@@ -36,7 +36,7 @@ static const char *TAG = "stackchan";
 #define UART_RX_RING     256      // the driver wants more than the FIFO's 128
 #define READ_WAIT_MS     8
 #define LOCK_WAIT_MS     300
-#define ARM_WAIT_MS      1000     // for both servos to say where they are
+#define ARM_WAIT_MS      2500     // for both servos to say where they are
 #define TICK_MS          SC_WRITE_MS
 #define LIMP_MS          5000
 #define APP_QUIET_MS     3000     // the app says nothing for this long: stop
@@ -132,6 +132,9 @@ static bool read_servo(int axis)
 {
     uint8_t d[SC_PRESENT_LEN];
     if (!bus_read(axis, SC_REG_PRESENT, d, sizeof(d))) return false;
+    // Just powered, a servo answers before it has measured anything: all zeros,
+    // the voltage too (seen about 0.8 s after the power came on).
+    if (d[6] == 0) return false;
     servo_t *s = &s_servo[axis];
     const int speed = d[2] << 8 | d[3], load = d[4] << 8 | d[5];
     s->tick = d[0] << 8 | d[1];
