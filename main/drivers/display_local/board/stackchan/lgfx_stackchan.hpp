@@ -14,6 +14,7 @@
 //   AW9523B (0x58)  expander: P0_1 BUS_OUT_EN (5 V to the body's side),
 //                   P0_2 the AW88298's reset, P1_0 the camera's, P1_1 the
 //                   LCD's, P1_7 BOOST_EN
+//   FT6336U (0x38)  the screen's touch
 //   PY32 (0x6F)     the body's expander (StackChan-BSP, MIT): IO 0 switches
 //                   the servos' power
 //
@@ -30,6 +31,7 @@
 
 #include <M5GFX.h>  // LovyanGFX library headers (the M5GFX device object is not used)
 #include <lgfx/v1/panel/Panel_ILI9342.hpp>
+#include <lgfx/v1/touch/Touch_FT5x06.hpp>
 
 #include "soc/gpio_reg.h"
 #include "soc/gpio_sig_map.h"
@@ -44,6 +46,7 @@
 #define STACKCHAN_AXP2101    0x34
 #define STACKCHAN_AW9523     0x58
 #define STACKCHAN_PY32       0x6F
+#define STACKCHAN_FT6336     0x38
 
 // PY32 registers (StackChan-BSP's PY32IOExpander), IO 0-7 in the low byte.
 #define PY32_REG_VERSION     0x02
@@ -103,6 +106,26 @@ struct Light_StackChan : public lgfx::ILight
         }
         lgfx::i2c::writeRegister8(STACKCHAN_I2C_PORT, STACKCHAN_AXP2101, 0x99, brightness, 0,
                                   STACKCHAN_I2C_FREQ);
+    }
+};
+
+// M5GFX's Touch_M5StackCoreS3 without the INT line (G21): that one is the
+// AW9523B's, shared with its other inputs. The chip is asked every time.
+struct Touch_StackChan : public lgfx::Touch_FT5x06
+{
+    Touch_StackChan(void)
+    {
+        _cfg.pin_int  = -1;
+        _cfg.pin_sda  = FMRB_PIN_I2C1_SDA;
+        _cfg.pin_scl  = FMRB_PIN_I2C1_SCL;
+        _cfg.i2c_addr = STACKCHAN_FT6336;
+        _cfg.i2c_port = STACKCHAN_I2C_PORT;
+        _cfg.freq     = STACKCHAN_I2C_FREQ;
+        _cfg.x_min = 0;
+        _cfg.x_max = 319;
+        _cfg.y_min = 0;
+        _cfg.y_max = 239;
+        _cfg.bus_shared = false;
     }
 };
 
@@ -168,6 +191,7 @@ private:
     Panel_StackChan_T<lgfx::Panel_ILI9342>   _panel_c;
     Panel_StackChan_T<lgfx::Panel_ILI9342E>  _panel_e;
     Light_StackChan                          _light;
+    Touch_StackChan                          _touch;
 
     // --- I2C helpers ---
 
@@ -423,6 +447,10 @@ private:
             panel = &_panel_e;
         }
         panel->setLight(&_light);
+        panel->setTouch(&_touch);
+        const int touch_id = rd(STACKCHAN_FT6336, 0xA3);
+        if (touch_id > 0) FMRB_LOGI(TAG, "touch: FT6x36 (id 0x%02x)", touch_id);
+        else FMRB_LOGW(TAG, "touch: the chip does not answer");
         setPanel(panel);
         FMRB_LOGI(TAG, "ILI9342%c 320x240 attached (id 0x%08lx, keys %02x %02x %02x %02x)",
                   variant, (unsigned long)id, keys[0], keys[1], keys[2], keys[3]);
