@@ -24,7 +24,7 @@ ESP32-P4 の端末の WiFi と Bluetooth は、別のチップ (ESP32-C6) が受
 4. 端末が自分で再起動し、「C6 を更新しました。」と出る。
 
 付いてきたファイル (約 1.2 MB) は、P4 と C6 の系統が合っていれば、起動時に自動で消える (更新の直後は、WiFi がつながってから)。
-同じフォルダ `/usr/share/c6` のライセンスの文 (`LICENSE`・`SOURCE.txt`、約 12 KB) は残る。
+同じフォルダ `/usr/share/c6` のライセンスの文 (`LICENSE`・`NOTICES.txt`・`SOURCE.txt`、約 70 KB) は残る。
 
 ## 3. SD カードから更新する
 

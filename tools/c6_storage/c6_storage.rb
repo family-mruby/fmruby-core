@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 #
 # The storage image "with the C6 update" (doc/c6_update): the files of the
-# plain one plus the firmware for the ESP32-C6 and its licence, under
+# plain one plus the firmware for the ESP32-C6 and its licences, under
 # /usr/share/c6, where the machine looks for it (main/drivers/wifi/c6_file.h).
 # rake c6:storage runs this; the container that has littlefs-python is its.
 #
-# The machine removes only the firmware when it is no longer needed. The two
-# texts stay (about 12 KB).
+# The machine removes only the firmware when it is no longer needed. The three
+# texts stay (about 70 KB).
 
 require "digest"
 require "fileutils"
@@ -18,6 +18,9 @@ module C6Storage
   PIN = File.expand_path("../../config/c6_firmware.yml", __dir__)
   DIR = "usr/share/c6"
   FIRMWARE = "#{DIR}/esp32c6-hosted.bin"
+  # The notices of the parts of ESP-IDF in the firmware: whoever made it does not
+  # ship them, and their licences ask for them beside a binary.
+  NOTICES = File.expand_path("NOTICES.txt", __dir__)
   MIN_FREE = 1024 * 1024
 
   class Error < StandardError; end
@@ -61,7 +64,7 @@ module C6Storage
       SHA-256 #{pin['firmware']['sha256']})
       License: #{pin['license_name']}, the full text is in LICENSE beside this file.
       It is built from Espressif's ESP-Hosted and ESP-IDF, whose parts carry
-      their own notices: https://github.com/espressif/esp-hosted-mcu
+      notices of their own: NOTICES.txt beside this file.
 
       Family mruby writes it to the wireless chip only when you ask for the
       update on the screen, and removes the .bin when it is no longer needed.
@@ -76,6 +79,7 @@ module C6Storage
     FileUtils.mkdir_p(File.join(dest, DIR))
     FileUtils.cp(files["firmware"], File.join(dest, FIRMWARE))
     FileUtils.cp(files["license"], File.join(dest, DIR, "LICENSE"))
+    FileUtils.cp(NOTICES, File.join(dest, DIR, "NOTICES.txt"))
     File.write(File.join(dest, DIR, "SOURCE.txt"), source_text(pin))
   end
 
