@@ -143,13 +143,14 @@ development on a trusted local network.
     Files are written only under `/home`, `/app` and `/mnt/sd`, and the keys
     and passwords are never read. `/status` stays open. Plain HTTP: the token
     can be seen by anyone who can watch the network traffic.
-- **BLE debug service** — starts at boot by default on the Retro board (NARYA v3),
-  Tab5 and NARYA v4 (`ble_auto_start` in the system configuration, the "BLE Auto
-  Start" setting); AtomS3R and StickS3 run it only in setup mode. While it runs it has
+- **BLE debug service** — starts at boot by default on the Retro board (NARYA v3)
+  and NARYA v4 (`ble_auto_start` in the system configuration, the "BLE Auto
+  Start" setting); on Tab5 it is off until that setting or the desktop's BLE Setup
+  turns it on, and AtomS3R and StickS3 run it only in setup mode. While it runs it has
   no pairing, bonding or encryption (deliberately disabled for Web Bluetooth
   compatibility): any client in radio range can connect, inspect running applications
   and their variables, spawn or kill them, and read and write ordinary files through
-  the file service. It cannot be stopped without a reboot.
+  the file service. Except on Tab5, it cannot be stopped without a reboot.
 - **WiFi credentials** are stored in plain text on the device (`config/wifi.toml`,
   deployed into the filesystem image).
 

@@ -55,22 +55,31 @@ CONFIG_BT_NIMBLE_ROLE_OBSERVER=n
 CONFIG_BT_NIMBLE_NVS_PERSIST=y
 CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=512
 
-# --- esp_hosted: SDIO transport to ESP32-C6 (Tab5 wiring, from M5Tab5-UserDemo) ---
+# --- esp_hosted 2.x: SDIO transport to ESP32-C6 (Tab5 wiring, from
+# M5Tab5-UserDemo; the pins are per SDIO slot). A Tab5 leaves the factory with
+# esp-hosted 1.4.1 on its C6, which this firmware updates (doc/c6_update). ---
 CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=y
+CONFIG_ESP_HOSTED_SDIO_SLOT_1=y
 CONFIG_ESP_HOSTED_SDIO_4_BIT_BUS=y
 CONFIG_ESP_HOSTED_SDIO_CLOCK_FREQ_KHZ=40000
-CONFIG_ESP_HOSTED_SDIO_PIN_CMD=13
-CONFIG_ESP_HOSTED_SDIO_PIN_CLK=12
-CONFIG_ESP_HOSTED_SDIO_PIN_D0=11
-# D1 is a derived symbol; the user-configurable one is the PRIV_ variant
-CONFIG_ESP_HOSTED_SDIO_PRIV_PIN_D1_4BIT_BUS=10
-CONFIG_ESP_HOSTED_SDIO_PIN_D2=9
-CONFIG_ESP_HOSTED_SDIO_PIN_D3=8
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CMD_SLOT_1=13
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CLK_SLOT_1=12
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D0_SLOT_1=11
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D1_4BIT_BUS_SLOT_1=10
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D2_4BIT_BUS_SLOT_1=9
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D3_4BIT_BUS_SLOT_1=8
 CONFIG_ESP_HOSTED_SDIO_OPTIMIZATION_RX_STREAMING_MODE=y
+# The C6's reset line must rest high: ACTIVE_HIGH, though esp_hosted's own
+# choice for a Tab5 is ACTIVE_LOW. 1.4.0 rested high whatever was chosen, and
+# the C6 ran (doc/c6_update/plan.md).
 CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE=15
-CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_LOW=y
+CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_HIGH=y
+# A link that fails must not restart the P4 (2.x's default does); the board
+# goes on without the radios, as it did on 1.4.
+CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE=n
 
-# --- esp_hosted: Bluetooth over hosted transport (vHCI) ---
+# --- esp_hosted: Bluetooth over hosted transport (vHCI). On 2.x the host also
+# starts the C6's BT controller (main/drivers/ble/ble_task.c). ---
 CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE=y
 CONFIG_ESP_HOSTED_NIMBLE_HCI_VHCI=y
 
@@ -79,7 +88,7 @@ CONFIG_ESP_HOSTED_NIMBLE_HCI_VHCI=y
 # free list and internal RAM never comes back after a burst of traffic.
 CONFIG_ESP_HOSTED_USE_MEMPOOL=n
 
-# --- esp_wifi_remote: slave target selection (read by esp_hosted 1.4.0) ---
+# --- esp_wifi_remote: slave target and the hosted library ---
 CONFIG_SLAVE_IDF_TARGET_ESP32C6=y
 CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED=y
 

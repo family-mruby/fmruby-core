@@ -99,7 +99,7 @@ end
 if spec[:retro_instead] && !%w[TAB5 NARYAv4 COREP4X].include?(ENV["FMRB_HW_TARGET"].to_s)
   mixins = mixins.map { |m| spec[:retro_instead][File.basename(m)] || m }
 end
-hosted2 = ENV["FMRB_HW_TARGET"] == "COREP4X" ||
+hosted2 = %w[TAB5 COREP4X].include?(ENV["FMRB_HW_TARGET"].to_s) ||
           (ENV["FMRB_HW_TARGET"] == "NARYAv4" && ENV["FMRB_HOSTED2"] == "1")
 if spec[:hosted1_instead] && !hosted2
   mixins = mixins.map { |m| spec[:hosted1_instead][File.basename(m)] || m }

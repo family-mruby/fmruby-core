@@ -59,9 +59,8 @@ CONFIG_BT_NIMBLE_ROLE_OBSERVER=n
 CONFIG_BT_NIMBLE_NVS_PERSIST=y
 CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=512
 
-# --- esp_hosted 2.x: SDIO transport to ESP32-C6. This board alone builds
-# with esp-hosted 2.12 (its C6 add-on ships with that firmware, and it is not
-# reflashed): main/idf_component.yml and the top-level CMakeLists.txt pick
+# --- esp_hosted 2.x: SDIO transport to ESP32-C6. The C6 add-on ships with
+# esp-hosted 2.12: main/idf_component.yml and the top-level CMakeLists.txt pick
 # the version, doc/corep4x/report/c2.md says why. The option names below are
 # 2.x's (the pins are per SDIO slot there).
 # The Stamp-AddOn C6 wiring, from M5Stack's M5CoreP4X-UserDemo pin map and

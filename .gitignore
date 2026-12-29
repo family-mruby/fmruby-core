@@ -8,7 +8,9 @@ sdkconfig.1
 dependencies.lock
 # The esp-hosted 2 boards' lock (CoreP4X; the top-level CMakeLists.txt)
 dependencies.hosted2.lock
-# The Tab5's lock (its camera; the top-level CMakeLists.txt)
+# The Tab5's lock (its camera; the top-level CMakeLists.txt), and the one it
+# had on esp-hosted 1.4
+dependencies.tab5_hosted2.lock
 dependencies.tab5.lock
 .vscode/*
 .claude/*

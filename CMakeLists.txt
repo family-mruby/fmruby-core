@@ -36,9 +36,10 @@ if(IDF_TARGET STREQUAL "linux")
     idf_build_set_property(IDF_COMPONENT_MANAGER 0)
 endif()
 # The esp-hosted line a board talks to its ESP32-C6 with (doc/corep4x/report/
-# c2.md). The C6 firmware is the board maker's and is not reflashed, so the
-# host follows it: the CoreP4X's C6 add-on runs esp-hosted 2.12, the Tab5's
-# and the P4-Nano's run 1.4. main/idf_component.yml picks esp_hosted and
+# c2.md). The two lines do not talk across: the CoreP4X's C6 add-on ships with
+# 2.12, the P4-Nano's C6 with 1.4, and the Tab5's with 1.4 too, but the
+# firmware here speaks 2.x and updates that C6 from the desktop when the user
+# says so (doc/c6_update). main/idf_component.yml picks esp_hosted and
 # esp_wifi_remote by FMRB_ESP_HOSTED_LINE (the component manager reads the
 # environment of this configure), and each line keeps a lock of its own, so
 # building one board never re-solves or rewrites the other's: the 1.4 boards
@@ -50,9 +51,11 @@ if(FMRB_HW_TARGET STREQUAL "COREP4X" OR
     set(ENV{FMRB_ESP_HOSTED_LINE} 2)
     idf_build_set_property(DEPENDENCIES_LOCK dependencies.hosted2.lock)
 elseif(FMRB_HW_TARGET STREQUAL "TAB5")
-    # The 1.4 line, and a lock of its own for the camera's components
-    set(ENV{FMRB_ESP_HOSTED_LINE} 1)
-    idf_build_set_property(DEPENDENCIES_LOCK dependencies.tab5.lock)
+    # The 2.x line, and a lock of its own for the camera's components. The name
+    # is not the one it had on the 1.4 line (dependencies.tab5.lock): a lock
+    # left from then would hold esp_hosted at 1.4.0 without a word.
+    set(ENV{FMRB_ESP_HOSTED_LINE} 2)
+    idf_build_set_property(DEPENDENCIES_LOCK dependencies.tab5_hosted2.lock)
 else()
     set(ENV{FMRB_ESP_HOSTED_LINE} 1)
 endif()

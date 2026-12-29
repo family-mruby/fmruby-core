@@ -33,7 +33,7 @@
 #include "c6_link.h"
 
 // The esp-hosted line follows the board's C6 firmware (main/idf_component.yml):
-// 1.4.0 on the Tab5 and the P4-Nano, 2.x on the CoreP4X. Only 2.x has the
+// 2.x on the Tab5 and the CoreP4X, 1.4.0 on a P4-Nano as shipped. Only 2.x has the
 // version header that defines ESP_HOSTED_VERSION_MAJOR_1.
 #if defined(ESP_HOSTED_VERSION_MAJOR_1) && ESP_HOSTED_VERSION_MAJOR_1 >= 2
 #define FMRB_ESP_HOSTED_2 1

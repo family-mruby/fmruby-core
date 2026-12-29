@@ -27,12 +27,12 @@ dependencies:
   # follows the board (FMRB_ESP_HOSTED_LINE, set by the top-level
   # CMakeLists.txt from FMRB_HW_TARGET, which also gives each line its own
   # lock file):
-  #   1  Tab5 and NARYA v4 (P4-Nano): 1.4.0 with esp_wifi_remote 0.8.5, to
-  #      match the stock Tab5 C6 slave firmware (V1.4.1) and the
-  #      M5Tab5-UserDemo reference configuration.
-  #   2  CoreP4X, and a NARYA v4 built with FMRB_HOSTED2=1: 2.12.13
+  #   1  NARYA v4 (P4-Nano): 1.4.0 with esp_wifi_remote 0.8.5, to match its
+  #      stock C6 slave firmware (V1.4.1).
+  #   2  Tab5, CoreP4X, and a NARYA v4 built with FMRB_HOSTED2=1: 2.12.13
   #      (doc/c6_update). Versions within the line work together, so a C6
-  #      that still runs 2.12.1 (the CoreP4X's add-on) is fine. esp_wifi_remote
+  #      that still runs 2.12.1 (the CoreP4X's add-on) is fine; a Tab5's stock
+  #      C6 (V1.4.1) is updated from the desktop first. esp_wifi_remote
   #      stays at 1.4.0: 2.12.13 asks for no version of it, 1.4.0 asks for
   #      esp_hosted >= 2.11, and what came after it follows IDF trees newer
   #      than the 5.5.4 built with here.
