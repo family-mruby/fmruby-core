@@ -28,12 +28,12 @@ static void range(void)
     CHECK(sc_clamp(SC_PITCH, 45.5, &d) && d == 45.5f);
 
     // Yaw plus is the robot's right, where the ticks go down.
-    CHECK(sc_tick(&USUAL, SC_YAW, 0) == 460 && sc_tick(&USUAL, SC_YAW, 90) == 172 && sc_tick(&USUAL, SC_YAW, -90) == 748);
+    CHECK(sc_tick(&USUAL, SC_YAW, 0) == 460 && sc_tick(&USUAL, SC_YAW, 90) == 748 && sc_tick(&USUAL, SC_YAW, -90) == 172);
     CHECK(sc_tick(&USUAL, SC_PITCH, 10) == 652 && sc_tick(&USUAL, SC_PITCH, 80) == 876);
     // The last clamp, on the way to the servo.
-    CHECK(sc_tick(&USUAL, SC_YAW, 5000) == 172 && sc_tick(&USUAL, SC_PITCH, -5000) == 652);
+    CHECK(sc_tick(&USUAL, SC_YAW, 5000) == 748 && sc_tick(&USUAL, SC_PITCH, -5000) == 652);
     CHECK(sc_tick(&USUAL, SC_PITCH, NAN) == -1 && sc_tick(&USUAL, SC_YAW, INFINITY) == -1);
-    CHECK(sc_deg(&USUAL, SC_YAW, 172) == 90 && sc_deg(&USUAL, SC_PITCH, 652) == 10);
+    CHECK(sc_deg(&USUAL, SC_YAW, 748) == 90 && sc_deg(&USUAL, SC_PITCH, 652) == 10);
 
     CHECK(sc_centers_ok(&USUAL));
     const sc_centers_t bad[] = { { { 0, 0 } }, { { 460, 0 } }, { { 0, 620 } }, { { -1, 620 } }, { { 460, 1023 } },

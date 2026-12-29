@@ -19,9 +19,9 @@ typedef struct {
 } axis_t;
 
 static const axis_t s_axes[SC_AXES] = {
-    // Ticks go up towards the robot's own left (expected, plan.md 3.3): this
-    // sign is the one place that says so.
-    [SC_YAW]   = { SC_YAW_MIN, SC_YAW_MAX, -128.0f, 128.0f, -1.0f, 460 },
+    // Ticks go up towards the robot's own right (seen on a K151): this sign is
+    // the one place that says so.
+    [SC_YAW]   = { SC_YAW_MIN, SC_YAW_MAX, -128.0f, 128.0f, 1.0f, 460 },
     [SC_PITCH] = { SC_PITCH_MIN, SC_PITCH_MAX, -10.0f, 90.0f, 1.0f, 620 },
 };
 #define CENTER_SPREAD  100      // about 31 degrees off the usual one

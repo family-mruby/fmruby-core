@@ -2,7 +2,7 @@
 // moves them. The rules are stackchan_motion.c's.
 //
 // The power is off from boot (lgfx_stackchan.hpp) and UART1 is closed, its two
-// pins untouched, until a person asks for arm. Then the head holds still until
+// pins untouched, until a person asks for arm. Then the head stays limp until
 // the app says where to look. The servos do the way to a goal by themselves
 // (a position and a time), so a goal is written once a move, not once a step.
 // Five seconds after the last move they go limp; the next move first tells
@@ -27,6 +27,7 @@
 #include "esp_system.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static const char *TAG = "stackchan";
@@ -36,7 +37,9 @@ static const char *TAG = "stackchan";
 #define UART_RX_RING     256      // the driver wants more than the FIFO's 128
 #define READ_WAIT_MS     8
 #define LOCK_WAIT_MS     300
-#define ARM_WAIT_MS      2500     // for both servos to say where they are
+#define STEADY_MS        400      // a position is believed after this long the same
+#define STEADY_TICKS     3
+#define ARM_WAIT_MS      3000     // for both servos to say where they are
 #define TICK_MS          SC_WRITE_MS
 #define LIMP_MS          5000
 #define APP_QUIET_MS     3000     // the app says nothing for this long: stop
@@ -272,19 +275,28 @@ static const char *prepare(void)
     return NULL;
 }
 
-// Power on, then each servo, as soon as it says where it is, is told to stay.
+// Power on and wait until both servos say where they are. A servo starts by
+// itself towards a goal of its own, fast, so from the first moment on it is
+// told to be limp; and for a while after its first answer the position is not
+// the real one, so a value counts once it has stayed the same for STEADY_MS.
+// Nothing moves here: the first goal turns the torque on (tick()).
 static const char *start(void)
 {
     if (!lock()) return "the head is busy";
     const bool open = bus_open();
     memset(s_servo, 0, sizeof(s_servo));
     memset(&s_motion, 0, sizeof(s_motion));
+    s_torque = false;
     s_state = HEAD_STARTING;
     const bool power = open && stackchan_servo_power(true) == FMRB_OK;
     unlock();
     if (!open) return "the servos' line does not open";
     if (!power) return "the servos' power does not come on";
 
+    uint8_t limp_frame[SC_FRAME_CAP];
+    const size_t limp_len = sc_frame_torque(limp_frame, false);
+    int kept[SC_AXES] = { -1, -1 };
+    uint32_t since[SC_AXES] = { 0 };
     const uint32_t t0 = now_ms();
     while (now_ms() - t0 < ARM_WAIT_MS) {
         if (!lock()) return "the head is busy";
@@ -292,29 +304,38 @@ static const char *start(void)
             unlock();
             return "it was turned off meanwhile";
         }
-        for (int a = SC_PITCH; a >= SC_YAW; a--) {
-            if (s_servo[a].read || !read_servo(a)) continue;
-            FMRB_LOGI(TAG, "head: servo %d after %u ms: %d (%.1f deg) %d.%d V %d C", a + 1,
-                      (unsigned)(now_ms() - t0), s_servo[a].tick, (double)s_servo[a].deg,
-                      s_servo[a].volt10 / 10, s_servo[a].volt10 % 10, s_servo[a].temp);
-            if (!sc_present_ok(a, s_servo[a].deg)) {
-                unlock();
-                return "a servo is where the head cannot be: are the centers right?";
+        bool steady = true;
+        for (int a = 0; a < SC_AXES; a++) {
+            bus_send(limp_frame, limp_len);
+            const uint32_t t = now_ms() - t0;
+            const servo_t *s = &s_servo[a];
+            if (!read_servo(a)) {
+                steady = false;
+                continue;
             }
-            hold(a);
+            if (kept[a] < 0 || abs(s->tick - kept[a]) > STEADY_TICKS) {
+                FMRB_LOGI(TAG, "head: servo %d after %u ms: %d (%.1f deg) speed %d %d.%d V %d C", a + 1,
+                          (unsigned)t, s->tick, (double)s->deg, s->speed, s->volt10 / 10, s->volt10 % 10,
+                          s->temp);
+                kept[a] = s->tick;
+                since[a] = t;
+            }
+            if (t - since[a] < STEADY_MS) steady = false;
         }
-        const bool both = s_servo[SC_YAW].read && s_servo[SC_PITCH].read;
-        if (both) {
-            uint8_t tx[SC_FRAME_CAP];
-            bus_send(tx, sc_frame_torque(tx, true));   // it comes up so, as far as known
+        if (steady) {
             const float deg[SC_AXES] = { s_servo[SC_YAW].deg, s_servo[SC_PITCH].deg };
-            s_moved_ms = now_ms();
-            sc_motion_place(&s_motion, deg, s_moved_ms);
-            s_torque = true;
-            s_state = HEAD_ON;
+            const bool ok = sc_present_ok(SC_YAW, deg[SC_YAW]) && sc_present_ok(SC_PITCH, deg[SC_PITCH]);
+            if (ok) {
+                s_moved_ms = now_ms();
+                sc_motion_place(&s_motion, deg, s_moved_ms);
+                s_state = HEAD_ON;
+            }
+            unlock();
+            FMRB_LOGI(TAG, "head: steady after %u ms: yaw %.1f pitch %.1f", (unsigned)(now_ms() - t0),
+                      (double)deg[SC_YAW], (double)deg[SC_PITCH]);
+            return ok ? NULL : "a servo is where the head cannot be: are the centers right?";
         }
         unlock();
-        if (both) return NULL;
         fmrb_task_delay_ms(5);
     }
     return "the servos do not say where they are";
