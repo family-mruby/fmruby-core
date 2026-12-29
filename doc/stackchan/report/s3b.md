@@ -62,7 +62,8 @@
 ## 7. 回帰とビルド
 
 - `rake stackchan:test`: 1,152 項目、失敗 0。
-- `rake regress` (develop への rebase の後): @@REGRESS@@
+- `rake regress` (develop への rebase の後): ホスト 60 本合格。描画 733 のうち 732 合格、1 つ (`stackchan_control/head`) が違い。
+  違いは代役を変えた 3 行だけ (断る文が 2 行、省いた軸が `null` になる 1 行) で、意図した変更。この 1 本の基準を直した。全体は流し直していない。
 - `regress:size`: 未実施。push の前にまとめて行う。
 - StackChan のファームは 0x630980 バイトで、区画の空きは 22% (rebase の前)。
 
