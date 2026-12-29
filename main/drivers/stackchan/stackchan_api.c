@@ -5,6 +5,10 @@
 //   POST /face     {"face":"happy"}, Authorization: Bearer <token>
 //   POST /look     {"yaw_deg":-30,"pitch_deg":50,"speed":50}
 //   POST /gesture  {"gesture":"nod"}
+//   POST /led      {"r":0,"g":40,"b":40}, {"off":true}, "pattern":"blink"
+//   POST /say      {"text":"...","duration_ms":5000}
+//   POST /image[?duration_ms=10000]   a JPEG or PNG; decoded here
+//                  (stackchan_decode.cpp), the app is told that it waits
 //   GET  /servo    no token: the servos' state and numbers
 //   POST /servo/arm[?dps=15]  POST /servo/relax  POST /servo/off
 //                  this file and stackchan_head.c alone, no app in it
@@ -17,6 +21,8 @@
 
 #include "fmrb_stackchan.h"
 #include "stackchan_head.h"
+#include "stackchan_led.h"
+#include "stackchan_picture.h"
 #include "stackchan_rules.h"
 #include "stackchan_watch.h"
 
@@ -28,6 +34,7 @@
 #include "fmrb_rtos.h"
 #include "fmrb_toml.h"
 
+#include "esp_heap_caps.h"
 #include "esp_http_server.h"
 #include "esp_wifi.h"
 
@@ -41,9 +48,14 @@ static const char *TAG = "stackchan";
 #define FIRMWARE_NAME   "stackchan-control 0.1.0"
 #define SECRETS_PATH    "/home/secrets.toml"
 #define APP_WAIT_MS     2000
+// For the whole body: under the watch's limit for the server (stackchan_rules.h).
+#define BODY_WAIT_MS    30000
+#define IMAGE_MS        10000
+#define IMAGE_MS_MAX    60000
 // A refused body up to this size is read and thrown away by the server, so
 // the client surely sees the answer; a larger one ends the connection.
 #define DRAIN_MAX       (256 * 1024)
+#define DRAIN_WAIT_MS   5000
 
 typedef struct {
     const char *path;
@@ -54,16 +66,19 @@ static const route_t s_routes[] = {
     { "/face", 1024 },
     { "/look", 1024 },
     { "/gesture", 1024 },
+    { "/led", 1024 },
+    { "/say", SC_BODY_CAP - 1 },   // 200 characters, each as two \uXXXX
 };
 #define ROUTE_COUNT ((int)(sizeof(s_routes) / sizeof(s_routes[0])))
 
-// s_lock guards s_box and s_face. Both semaphores are made by the first app
+// s_lock guards s_box, s_face and s_showing. Both semaphores are made by the first app
 // that serves; until then the server refuses with 503 and touches neither.
 // The rest is in external RAM.
 static fmrb_semaphore_t s_lock;
 static fmrb_semaphore_t s_answered;
 FMRB_EXT_RAM_BSS_ATTR static sc_box_t s_box;
 FMRB_EXT_RAM_BSS_ATTR static char s_face[16];
+FMRB_EXT_RAM_BSS_ATTR static char s_showing[16];
 // The server's own (one task, too large for its stack) and the app's.
 FMRB_EXT_RAM_BSS_ATTR static char s_in[SC_BODY_CAP];
 FMRB_EXT_RAM_BSS_ATTR static char s_out[SC_ANSWER_CAP];
@@ -158,32 +173,62 @@ static bool authorized(httpd_req_t *req)
     return form && set && same;
 }
 
-static esp_err_t post_handler(httpd_req_t *req)
+// Takes what is on its way for a while: closed at once, the sender (of a
+// photograph, say) would see the connection fail and not this answer.
+static esp_err_t refuse_large(httpd_req_t *req)
 {
-    const route_t *route = req->user_ctx;
-    if (!authorized(req)) return refuse(req, 401, "unauthorized");
-    if (httpd_req_get_hdr_value_len(req, "Transfer-Encoding") > 0) {
-        refuse(req, 411, "a Content-Length is needed");
-        return ESP_FAIL;
+    refuse(req, 413, "the body is too large");
+    const uint32_t t0 = (uint32_t)fmrb_hal_time_get_ms();
+    size_t got = 0;
+    while (got < req->content_len && (uint32_t)fmrb_hal_time_get_ms() - t0 < DRAIN_WAIT_MS) {
+        const int n = httpd_req_recv(req, s_in, sizeof(s_in));
+        if (n <= 0) return ESP_FAIL;
+        got += (size_t)n;
     }
-    if (req->content_len > route->max_body) return refuse(req, 413, "the body is too large");
+    return got < req->content_len ? ESP_FAIL : ESP_OK;
+}
 
+// Token and size. False when the request has been refused; *r then.
+static bool admitted(httpd_req_t *req, size_t max_body, esp_err_t *r)
+{
+    if (!authorized(req)) {
+        *r = refuse(req, 401, "unauthorized");
+    } else if (httpd_req_get_hdr_value_len(req, "Transfer-Encoding") > 0) {
+        refuse(req, 411, "a Content-Length is needed");
+        *r = ESP_FAIL;
+    } else if (req->content_len > max_body) {
+        *r = refuse_large(req);
+    } else {
+        return true;
+    }
+    return false;
+}
+
+static bool receive(httpd_req_t *req, char *to)
+{
+    const uint32_t t0 = (uint32_t)fmrb_hal_time_get_ms();
     size_t got = 0;
     int quiet = 0;
     while (got < req->content_len) {
-        const int n = httpd_req_recv(req, s_in + got, req->content_len - got);
-        if (n == HTTPD_SOCK_ERR_TIMEOUT && ++quiet < 2) continue;
-        if (n <= 0) {
-            if (n == HTTPD_SOCK_ERR_TIMEOUT) refuse(req, 408, "the body did not arrive");
-            return ESP_FAIL;
+        const int n = httpd_req_recv(req, to + got, req->content_len - got);
+        const bool slow = (uint32_t)fmrb_hal_time_get_ms() - t0 > BODY_WAIT_MS;
+        if (n == HTTPD_SOCK_ERR_TIMEOUT && ++quiet < 2 && !slow) continue;
+        if (n > 0) got += (size_t)n;
+        if (n <= 0 || (slow && got < req->content_len)) {
+            if (n > 0 || n == HTTPD_SOCK_ERR_TIMEOUT) refuse(req, 408, "the body did not arrive");
+            return false;
         }
-        got += (size_t)n;
     }
+    return true;
+}
 
+// Hands the request to the app and sends what it answers.
+static esp_err_t ask_app(httpd_req_t *req, const char *path, const char *body, size_t len)
+{
     if (stackchan_watch_app_id() < 0) return refuse(req, 503, "the app is not running");
     fmrb_semaphore_take(s_answered, 0);   // an answer that came as the last wait ended
     lock();
-    const uint32_t id = sc_box_ask(&s_box, route->path, s_in, got);
+    const uint32_t id = sc_box_ask(&s_box, path, body, len);
     unlock();
     if (!id) return refuse(req, 500, "the request does not fit");
     const uint32_t t0 = (uint32_t)fmrb_hal_time_get_ms();
@@ -194,9 +239,64 @@ static esp_err_t post_handler(httpd_req_t *req)
     if (ok) memcpy(s_out, s_box.answer, sizeof(s_out));
     unlock();
     if (!ok) return refuse(req, 503, "the app did not answer");
-    FMRB_LOGI(TAG, "%s: %d in %" PRIu32 " ms", route->path, status, (uint32_t)fmrb_hal_time_get_ms() - t0);
+    FMRB_LOGI(TAG, "%s: %d in %" PRIu32 " ms", path, status, (uint32_t)fmrb_hal_time_get_ms() - t0);
     return send_json(req, status, s_out);
 }
+
+static esp_err_t post_handler(httpd_req_t *req)
+{
+    const route_t *route = req->user_ctx;
+    esp_err_t r;
+    if (!admitted(req, route->max_body, &r)) return r;
+    if (!receive(req, s_in)) return ESP_FAIL;
+    return ask_app(req, route->path, s_in, req->content_len);
+}
+
+/* ---- a picture ---- */
+
+// ?duration_ms=, IMAGE_MS without one. -1 when it is not a number above 0.
+static long image_ms(httpd_req_t *req)
+{
+    char query[64], text[12];
+    if (httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK) {
+        return httpd_req_get_url_query_len(req) < sizeof(query) ? IMAGE_MS : -1;
+    }
+    const esp_err_t r = httpd_query_key_value(query, "duration_ms", text, sizeof(text));
+    if (r == ESP_ERR_NOT_FOUND) return IMAGE_MS;
+    char *end;
+    const long ms = r == ESP_OK ? strtol(text, &end, 10) : -1;
+    if (r != ESP_OK || end == text || *end != '\0' || ms <= 0) return -1;
+    return ms > IMAGE_MS_MAX ? IMAGE_MS_MAX : ms;
+}
+
+static esp_err_t image_handler(httpd_req_t *req)
+{
+    esp_err_t r;
+    if (!admitted(req, SC_PICTURE_BODY, &r)) return r;
+    if (httpd_req_get_hdr_value_len(req, "Content-Length") == 0) {
+        refuse(req, 411, "a Content-Length is needed");
+        return ESP_FAIL;
+    }
+    const long ms = image_ms(req);
+    if (ms < 0) return refuse(req, 400, "duration_ms is a number above 0");
+    if (req->content_len == 0) return refuse(req, 400, "the body is empty");
+    char *file = heap_caps_malloc(req->content_len, MALLOC_CAP_SPIRAM);
+    if (!file) return refuse(req, 503, "no memory for the picture");
+    int status = 0;
+    const bool got = receive(req, file);
+    const char *why = got ? stackchan_picture_put((const uint8_t *)file, req->content_len, &status) : NULL;
+    heap_caps_free(file);
+    if (!got) return ESP_FAIL;
+    if (why) return refuse(req, status, why);
+    char body[32];
+    const int n = snprintf(body, sizeof(body), "{\"duration_ms\":%ld}", ms);
+    r = ask_app(req, "/image", body, (size_t)n);
+    int w, h;
+    stackchan_picture_free(stackchan_picture_take(&w, &h));   // the app did not want it
+    return r;
+}
+
+static const httpd_uri_t s_image_uri = { .uri = "/image", .method = HTTP_POST, .handler = image_handler };
 
 /* ---- the servos: a person's commands, no app needed to stop ---- */
 
@@ -254,7 +354,7 @@ static esp_err_t not_allowed(httpd_req_t *req, httpd_err_code_t err)
     return ESP_FAIL;
 }
 
-int stackchan_api_route_count(void) { return ROUTE_COUNT + SERVO_URI_COUNT; }
+int stackchan_api_route_count(void) { return ROUTE_COUNT + 1 + SERVO_URI_COUNT; }
 
 fmrb_err_t stackchan_api_start(void *server)
 {
@@ -266,6 +366,7 @@ fmrb_err_t stackchan_api_start(void *server)
         const esp_err_t r = httpd_register_uri_handler(server, &uri);
         if (r != ESP_OK) FMRB_LOGE(TAG, "%s not registered: %d", s_routes[i].path, r);
     }
+    if (httpd_register_uri_handler(server, &s_image_uri) != ESP_OK) FMRB_LOGE(TAG, "/image not registered");
     for (int i = 0; i < SERVO_URI_COUNT; i++) {
         const esp_err_t r = httpd_register_uri_handler(server, &s_servo_uris[i]);
         if (r != ESP_OK) FMRB_LOGE(TAG, "%s not registered: %d", s_servo_uris[i].uri, r);
@@ -306,7 +407,7 @@ static int battery_percent(void)
 
 size_t stackchan_api_status(char *out, size_t cap)
 {
-    char battery[8] = "null", rssi[8] = "null", face[20] = "null";
+    char battery[8] = "null", rssi[8] = "null", face[20] = "null", showing[20] = "null";
     const int pct = battery_percent();
     if (pct >= 0) snprintf(battery, sizeof(battery), "%d", pct);
     wifi_ap_record_t ap;
@@ -314,6 +415,7 @@ size_t stackchan_api_status(char *out, size_t cap)
     if (stackchan_watch_app_id() >= 0) {
         lock();
         if (s_face[0]) snprintf(face, sizeof(face), "\"%s\"", s_face);
+        if (s_showing[0]) snprintf(showing, sizeof(showing), "\"%s\"", s_showing);
         unlock();
     }
     char yaw[12] = "null", pitch[12] = "null";
@@ -325,8 +427,8 @@ size_t stackchan_api_status(char *out, size_t cap)
     const int n = snprintf(out, cap,
                            "\"ok\":true,\"firmware\":\"" FIRMWARE_NAME "\",\"uptime_ms\":%" PRIu64
                            ",\"wifi_rssi\":%s,\"battery_percent\":%s,\"yaw_deg\":%s,\"pitch_deg\":%s,"
-                           "\"face\":%s,",
-                           fmrb_hal_time_get_ms(), rssi, battery, yaw, pitch, face);
+                           "\"face\":%s,\"showing\":%s,",
+                           fmrb_hal_time_get_ms(), rssi, battery, yaw, pitch, face, showing);
     if (n < 0 || (size_t)n >= cap) {
         out[0] = '\0';
         return 0;
@@ -392,7 +494,7 @@ bool stackchan_api_answer(uint32_t id, int status, const char *json, size_t len)
     return ok;
 }
 
-bool stackchan_api_set_face(const char *name)
+static bool set_word(char *word, const char *name)
 {
     size_t n = 0;
     for (; name[n]; n++) {
@@ -401,7 +503,38 @@ bool stackchan_api_set_face(const char *name)
     }
     if (!is_serving()) return true;
     lock();
-    memcpy(s_face, name, n + 1);
+    memcpy(word, name, n + 1);
     unlock();
     return true;
+}
+
+bool stackchan_api_set_face(const char *name) { return set_word(s_face, name); }
+bool stackchan_api_set_showing(const char *name) { return set_word(s_showing, name); }
+
+/* ---- the LEDs, on the PY32 the servos' power is on too ---- */
+
+#define PY32_ADDR 0x6F
+#define PY32_HZ   100000
+
+static bool py32_write(const uint8_t *frame, size_t len)
+{
+    return display_local_i2c_write(PY32_ADDR, frame, len, PY32_HZ) == FMRB_OK;
+}
+
+static bool py32_read(uint8_t reg, uint8_t *value)
+{
+    return display_local_i2c_write(PY32_ADDR, &reg, 1, PY32_HZ) == FMRB_OK &&
+           display_local_i2c_read(PY32_ADDR, value, 1, PY32_HZ) == FMRB_OK;
+}
+
+bool stackchan_led_show(int r, int g, int b)
+{
+    static const sc_led_bus_t bus = { py32_write, py32_read };
+    FMRB_EXT_RAM_BSS_ATTR static sc_led_t led;
+    FMRB_EXT_RAM_BSS_ATTR static bool failing;
+    if (!is_serving()) return false;
+    const bool ok = sc_led_show(&led, &bus, (uint32_t)fmrb_hal_time_get_ms(), r, g, b);
+    if (!ok && !failing) FMRB_LOGW(TAG, "LEDs: the PY32 does not take a write");
+    failing = !ok;
+    return ok;
 }

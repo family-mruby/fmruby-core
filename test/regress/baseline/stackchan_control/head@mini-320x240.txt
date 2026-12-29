@@ -49,9 +49,9 @@ fill_circle 230 99 10 #FF
 fill_rect 116 136 89 12 #00
 fill_round_rect 117 136 87 10 1 #FF
 present
-== /gesture {}: [1, 400, "{\"ok\":false,\"error\":\"gesture is missing\"}"]
+== /gesture {}: [1, 400, "{\"ok\":false,\"error\":\"name is missing\"}"]
 == run 50 ms
-== /gesture {"gesture":"tilt"}: [1, 409, "{\"ok\":false,\"error\":\"the servos were turned off\"}"]
+== /gesture {"name":"tilt"}: [1, 409, "{\"ok\":false,\"error\":\"the servos were turned off\"}"]
 == run 50 ms
 fill_rect 79 88 23 23 #00
 fill_rect 219 88 23 23 #00

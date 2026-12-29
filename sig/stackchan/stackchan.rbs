@@ -65,6 +65,61 @@ module StackChan
   # Lowercase letters and `_`, 15 at most; else an ArgumentError.
   def self.face=: (String name) -> String
 
+  # /status に出す、いま出している物 <<en>> What is on the screen, for /status
+  #
+  # `"face"`・`"say"`・`"image"`。使える字は `face=` と同じ。
+  # <<en>>
+  # `"face"`, `"say"` or `"image"`; the same letters as `face=`.
+  def self.showing=: (String name) -> String
+
+  # LED 12 個を同じ色にする <<en>> Set the 12 LEDs to one colour
+  #
+  # 0〜255 で、はみ出した値は端に直す。LED の色は 1 色 5〜6 ビットなので、
+  # 赤と青は 8 未満、緑は 4 未満が消灯になる。
+  #
+  # 書くのは色が変わったときだけで、1 秒に 10 回まで。早すぎた色は、次に
+  # 呼んだときに書く。`on_update` で毎回呼ぶ。LED が応えなければ false。
+  # ```ruby
+  # StackChan.led(0, 40, 40)
+  # ```
+  # <<en>>
+  # 0 to 255; a value outside goes to the end of the range. The LEDs have 5 or
+  # 6 bits a colour: red and blue under 8, and green under 4, are off.
+  #
+  # Only a new colour is written, and 10 times a second at most: one that came
+  # too soon goes out at a later call, so call it in every `on_update`. False
+  # when the LEDs do not answer.
+  # ```ruby
+  # StackChan.led(0, 40, 40)
+  # ```
+  def self.led: (Integer r, Integer g, Integer b) -> bool
+
+  # 日本語フォントで描ける文字列にする <<en>> Make text fit to draw
+  #
+  # フォントに無い字は `〓` に、改行は `\n` にそろえ、制御文字を除く。
+  # UTF-8 として壊れていれば nil。
+  # <<en>>
+  # For the Japanese font: a character it lacks becomes `〓`, line ends become
+  # `\n`, and control characters go. Nil when it is not UTF-8.
+  def self.text: (String str) -> String?
+
+  # `POST /image` の絵の名前 <<en>> The name of the picture of `POST /image`
+  #
+  # 要求 `/image` が来ている間に 1 度だけ開ける。
+  # ```ruby
+  # img = @gfx.create_image(StackChan::PICTURE)
+  # @gfx.draw_image(img[:id], x: 0, y: 0)
+  # @gfx.delete_image(img[:id])
+  # ```
+  # <<en>>
+  # It opens once, while the request `/image` is there.
+  # ```ruby
+  # img = @gfx.create_image(StackChan::PICTURE)
+  # @gfx.draw_image(img[:id], x: 0, y: 0)
+  # @gfx.delete_image(img[:id])
+  # ```
+  PICTURE: String
+
   # 首を向ける。行き先を返す <<en>> Turn the head; returns where it goes
   #
   # yaw は自分の右がプラスで -90〜90 度、pitch は上がプラスで 10〜80 度。

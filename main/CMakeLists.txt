@@ -499,7 +499,9 @@ if(NOT IDF_TARGET STREQUAL "linux")
             # The robot's HTTP API on that server (doc/stackchan/plan.md 4.3)
             list(APPEND COMPONENT_SRCS "drivers/stackchan/stackchan_api.c" "drivers/stackchan/stackchan_rules.c"
                                        "drivers/stackchan/stackchan_watch.c" "drivers/stackchan/stackchan_head.c"
-                                       "drivers/stackchan/stackchan_motion.c")
+                                       "drivers/stackchan/stackchan_motion.c" "drivers/stackchan/stackchan_led.c"
+                                       "drivers/stackchan/stackchan_picture.c" "drivers/stackchan/stackchan_decode.cpp"
+                                       "drivers/stackchan/stackchan_pngle.c")
         endif()
     endif()
     if(FMRB_HW_TARGET STREQUAL "ATOM_DISPLAY" OR FMRB_HW_TARGET IN_LIST FMRB_HW_MINI_TARGETS)

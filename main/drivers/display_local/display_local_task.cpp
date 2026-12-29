@@ -59,6 +59,9 @@ extern "C" {
 #include "fmrb_bmp332.h"
 #include "fmrb_png332_pngle.h"  // a PNG into a sprite image, the system's transparency rule
 #include "rd_encoder_jpeg.h"   // EXPORT_FRAME writes a JPEG with it
+#if defined(FMRB_HW_STACKCHAN)
+#include "stackchan_picture.h"  // the picture of its POST /image
+#endif
 #include "host_task.h"         // the input sources follow the screen size
 #include "fmrb_app.h"          // which app a canvas belongs to (the screen mode rules)
 }
@@ -3903,6 +3906,37 @@ static int process_gfx_command(uint8_t msg_type, uint8_t sub_cmd, uint8_t seq,
             send_ack(msg_type, seq, (const uint8_t *)&resp, sizeof(resp));
             return 1;
         }
+
+#if defined(FMRB_HW_STACKCHAN)
+        // Not a file: the pixels are in memory, decoded.
+        if (pl == (int)strlen(SC_PICTURE_NAME) && memcmp(p, SC_PICTURE_NAME, (size_t)pl) == 0) {
+            int w = 0, h = 0;
+            uint16_t *pixels = stackchan_picture_take(&w, &h);
+            if (pixels) {
+                auto *img = new LGFX_Sprite();
+                img->setColorDepth(lgfx::rgb565_nonswapped);
+                img->setPsram(true);
+                if (img->createSprite(w, h)) {
+                    memcpy(img->getBuffer(), pixels, (size_t)w * h * 2);
+                    slot->in_use   = true;
+                    slot->image_id = take_free_id(&g_next_image_store_id, [](uint16_t i) {
+                        return image_store_find(i) != nullptr;
+                    });
+                    slot->sprite   = img;
+                    slot->width    = (uint16_t)w;
+                    slot->height   = (uint16_t)h;
+                    resp.image_id  = slot->image_id;
+                    resp.width     = slot->width;
+                    resp.height    = slot->height;
+                } else {
+                    delete img;
+                }
+                stackchan_picture_free(pixels);
+            }
+            send_ack(msg_type, seq, (const uint8_t *)&resp, sizeof(resp));
+            return 1;
+        }
+#endif
 
         // Read file
         FILE *fp = fopen(full_path, "rb");

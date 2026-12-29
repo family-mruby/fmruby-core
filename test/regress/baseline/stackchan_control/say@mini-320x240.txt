@@ -1,0 +1,194 @@
+# scene stackchan_control/say
+# profile mini-320x240
+# window 320x240 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 320 240 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_circle 90 103 10 #FF
+fill_circle 230 103 10 #FF
+fill_round_rect 117 140 87 10 1 #FF
+present
+== run 300 ms
+fill_rect 79 92 23 23 #00
+fill_rect 219 92 23 23 #00
+fill_circle 90 65 10 #FF
+fill_circle 230 65 10 #FF
+fill_rect 116 139 89 12 #00
+fill_round_rect 117 102 87 10 1 #FF
+fill_round_rect 108 148 104 31 8 #FF
+fill_triangle 152 148 168 148 160 140 #FF
+fill_rect 116 154 88 19 #FF
+text 120 155 "こんにちは" #00 ja16x1
+present
+fill_rect 79 54 23 23 #00
+fill_rect 219 54 23 23 #00
+fill_circle 90 64 10 #FF
+fill_circle 230 64 10 #FF
+fill_rect 116 101 89 12 #00
+fill_round_rect 117 101 87 10 1 #FF
+present
+== /say {"text":"こんにちは","duration_ms":500}: [1, 200, "{\"ok\":true,\"duration_ms\":500,\"pages\":1}"], say
+== run 400 ms
+fill_rect 79 53 23 23 #00
+fill_rect 219 53 23 23 #00
+fill_circle 90 64 10 #FF
+fill_triangle 100 63 82 72 86 79 #00
+fill_triangle 100 63 86 79 104 70 #00
+fill_circle 230 64 10 #FF
+fill_triangle 237 72 219 63 215 70 #00
+fill_triangle 237 72 215 70 233 79 #00
+fill_rect 116 100 89 12 #00
+fill_round_rect 126 88 69 36 11 #FF
+present
+fill_rect 108 140 104 39 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_rect 79 53 23 23 #00
+fill_rect 219 53 23 23 #00
+fill_circle 90 96 10 #FF
+fill_triangle 100 95 82 104 86 111 #00
+fill_triangle 100 95 86 111 104 102 #00
+fill_circle 230 96 10 #FF
+fill_triangle 237 104 219 95 215 102 #00
+fill_triangle 237 104 215 102 233 111 #00
+fill_rect 125 87 71 38 #00
+fill_round_rect 126 120 69 36 11 #FF
+present
+fill_rect 79 85 23 23 #00
+fill_rect 219 85 23 23 #00
+fill_circle 90 95 10 #FF
+fill_triangle 100 94 82 103 86 110 #00
+fill_triangle 100 94 86 110 104 101 #00
+fill_circle 230 95 10 #FF
+fill_triangle 237 103 219 94 215 101 #00
+fill_triangle 237 103 215 101 233 110 #00
+fill_rect 125 119 71 38 #00
+fill_round_rect 126 119 69 36 11 #FF
+present
+fill_rect 79 84 23 23 #00
+fill_rect 219 84 23 23 #00
+fill_circle 90 94 10 #FF
+fill_triangle 100 93 82 102 86 109 #00
+fill_triangle 100 93 86 109 104 100 #00
+fill_circle 230 94 10 #FF
+fill_triangle 237 102 219 93 215 100 #00
+fill_triangle 237 102 215 100 233 109 #00
+fill_rect 125 118 71 38 #00
+fill_round_rect 126 118 69 36 11 #FF
+present
+== /face {"face":"happy"}: [1, 200, "{\"ok\":true,\"face\":\"happy\"}"], face
+== run 300 ms
+fill_rect 79 83 23 23 #00
+fill_rect 219 83 23 23 #00
+fill_circle 90 63 10 #FF
+fill_triangle 100 62 82 71 86 78 #00
+fill_triangle 100 62 86 78 104 69 #00
+fill_circle 230 63 10 #FF
+fill_triangle 237 71 219 62 215 69 #00
+fill_triangle 237 71 215 69 233 78 #00
+fill_rect 125 117 71 38 #00
+fill_round_rect 126 87 69 36 11 #FF
+fill_rect 0 220 320 20 #00
+fill_round_rect 4 148 312 88 8 #FF
+fill_triangle 152 148 168 148 160 140 #FF
+fill_rect 12 154 296 76 #FF
+text 16 155 "吾輩は猫である。名前はまだ無い。どこ" #00 ja16x1
+text 16 174 "で生れたかとんと見当がつかぬ。吾輩は" #00 ja16x1
+text 16 193 "猫である。名前はまだ無い。どこで生れ" #00 ja16x1
+text 16 212 "たかとんと見当がつかぬ。吾輩は猫であ" #00 ja16x1
+present
+fill_rect 79 52 23 23 #00
+fill_rect 219 52 23 23 #00
+fill_circle 90 62 10 #FF
+fill_triangle 100 61 82 70 86 77 #00
+fill_triangle 100 61 86 77 104 68 #00
+fill_circle 230 62 10 #FF
+fill_triangle 237 70 219 61 215 68 #00
+fill_triangle 237 70 215 68 233 77 #00
+fill_rect 125 86 71 38 #00
+fill_round_rect 126 86 69 36 11 #FF
+present
+== /say {"text":"吾輩は猫である。名前はまだ無い。どこで生れたかとんと見当がつかぬ。吾輩は猫である。名前はまだ無い。どこ: [1, 200, "{\"ok\":true,\"duration_ms\":900,\"pages\":3}"], say
+== run 300 ms
+fill_rect 12 154 296 76 #FF
+text 16 155 "る。名前はまだ無い。どこで生れたかと" #00 ja16x1
+text 16 174 "んと見当がつかぬ。吾輩は猫である。名" #00 ja16x1
+text 16 193 "前はまだ無い。どこで生れたかとんと見" #00 ja16x1
+text 16 212 "当がつかぬ。吾輩は猫である。名前はま" #00 ja16x1
+present
+== run 200 ms
+fill_rect 4 140 312 96 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_rect 0 220 320 20 #00
+fill_round_rect 16 148 288 88 8 #FF
+fill_triangle 152 148 168 148 160 140 #FF
+fill_rect 24 154 272 76 #FF
+text 28 155 "one two three four five six seven" #00 ja16x1
+text 28 174 "eight nine ten" #00 ja16x1
+text 28 212 "END〓" #00 ja16x1
+present
+== /say {"text":"one two three four five six seven eight nine ten\n\: [1, 200, "{\"ok\":true,\"duration_ms\":30000,\"pages\":1}"], say
+== run 50 ms
+== /say {"text":""}: [1, 400, "{\"ok\":false,\"error\":\"text is empty\"}"], say
+== run 50 ms
+== /say {"text":" \n "}: [1, 400, "{\"ok\":false,\"error\":\"text is empty\"}"], say
+== run 50 ms
+== /say {"text":3}: [1, 400, "{\"ok\":false,\"error\":\"text is missing\"}"], say
+== run 50 ms
+== /say {}: [1, 400, "{\"ok\":false,\"error\":\"text is missing\"}"], say
+== run 50 ms
+== /say {"text":"a","duration_ms":0}: [1, 400, "{\"ok\":false,\"error\":\"duration_ms is a number above 0\"}"], say
+== run 50 ms
+== /say {"text":"a","duration_ms":"5"}: [1, 400, "{\"ok\":false,\"error\":\"duration_ms is a number above 0\"}"], say
+== run 50 ms
+== /say {"text":"�"}: [1, 400, "{\"ok\":false,\"error\":\"text is not UTF-8\"}"], say
+== run 50 ms
+== /say {"text":"あああああああああああああああああああああああああああああああああああああああああああああああああああ: [1, 400, "{\"ok\":false,\"error\":\"text is longer than 200 characters\"}"], say
+== run 300 ms
+fill_rect 16 140 288 96 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_rect 0 220 320 20 #00
+fill_round_rect 4 148 312 88 8 #FF
+fill_triangle 152 148 168 148 160 140 #FF
+fill_rect 12 154 296 76 #FF
+text 16 155 "ああああああああああああああああああ" #00 ja16x1
+text 16 174 "ああああああああああああああああああ" #00 ja16x1
+text 16 193 "ああああああああああああああああああ" #00 ja16x1
+text 16 212 "ああああああああああああああああああ" #00 ja16x1
+present
+fill_rect 12 154 296 76 #FF
+text 16 155 "ああああああああああああああああああ" #00 ja16x1
+text 16 174 "ああああああああああああああああああ" #00 ja16x1
+text 16 193 "ああああああああああああああああああ" #00 ja16x1
+text 16 212 "ああああああああああああああああああ" #00 ja16x1
+present
+fill_rect 4 140 312 96 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_rect 79 51 23 23 #00
+fill_rect 219 51 23 23 #00
+fill_circle 90 90 10 #FF
+fill_triangle 100 89 82 98 86 105 #00
+fill_triangle 100 89 86 105 104 96 #00
+fill_circle 230 90 10 #FF
+fill_triangle 237 98 219 89 215 96 #00
+fill_triangle 237 98 215 96 233 105 #00
+fill_rect 125 85 71 38 #00
+fill_round_rect 126 114 69 36 11 #FF
+present
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 91 10 #FF
+fill_triangle 100 90 82 99 86 106 #00
+fill_triangle 100 90 86 106 104 97 #00
+fill_circle 230 91 10 #FF
+fill_triangle 237 99 219 90 215 97 #00
+fill_triangle 237 99 215 97 233 106 #00
+fill_rect 125 113 71 38 #00
+fill_round_rect 126 115 69 36 11 #FF
+present
+== /say {"text":"あああああああああああああああああああああああああああああああああああああああああああああああああああ: [1, 200, "{\"ok\":true,\"duration_ms\":100,\"pages\":3}"], face

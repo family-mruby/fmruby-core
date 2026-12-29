@@ -10,20 +10,25 @@
 # there), with these differences:
 #   - the seven faces of the API: neutral happy sad angry sleepy doubt love
 #   - no window frame, no mouse, no presets
-#   - it blinks and breathes; the mouth moves only when something is said
-#     (which nothing does yet)
+#   - it blinks and breathes; the mouth does not move
+#   - while a balloon is there it is higher up and breathes less
 #   - only a part whose shape or place changed is drawn again
 #
 # The address is small in the bottom left corner; without WiFi a line there
 # says so instead.
 #
-# POST /face, /look and /gesture come through the module StackChan (picoruby-fmrb-stackchan). To
+# On the screen is the face, the face with a balloon (POST /say) or a picture
+# (POST /image). The latter two end by themselves; each replaces the other.
+# Ten minutes without a request: the neutral face, no balloon, the LEDs off.
+#
+# The requests come through the module StackChan (picoruby-fmrb-stackchan). To
 # answer another path, add it to #answer (and to s_routes in main/drivers/
 # stackchan/stackchan_api.c).
 
 class StackChanControlApp < FmrbApp
   TICK_MS = 50
   WIFI_POLL_MS = 1000
+  IDLE_MS = 600_000
 
   DESIGN_W = 320              # the screen the center-origin numbers assume
   DESIGN_H = 240
@@ -66,6 +71,23 @@ class StackChanControlApp < FmrbApp
   }
   TILT_DEG = 10               # the face's, with the gesture of that name
 
+  LED_PATTERNS = ["blink", "breathe"]
+  BLINK_HALF_MS = 1000        # on, and off: no faster than this
+  BREATHE_MS = 4000           # there and back
+
+  SAY_MS = 5000
+  SAY_MS_MAX = 30_000
+  SAY_CHARS = 200
+  SAY_LIFT = 38               # how much higher the face is then
+  SAY_Y = 148                 # the balloon's top; its tail is above
+  SAY_TAIL = 8
+  SAY_COLS = 36               # half-width characters in a line
+  SAY_LINES = 4               # in a page
+  SAY_LINE_H = 19
+  SAY_PAD_X = 12
+  SAY_PAD_Y = 6
+  NO_LINE_START = "、。，．・」』）】〉》！？ーぁぃぅぇぉっゃゅょァィゥェォッャュョ,.!?)"
+
   def on_create
     layout(@user_area_width, @user_area_height)
     @blink = :open
@@ -73,15 +95,23 @@ class StackChanControlApp < FmrbApp
     @wifi_at = nil
     @net_key = nil
     @tilt = 0
+    @lift = 0
+    @led = [0, 0, 0]
+    @led_pattern = nil
+    @led_at = 0
+    @asked_at = Machine.board_millis
+    @busy = false             # something to put back after IDLE_MS
     JSON.parse("{}")          # set the parser up now, not in the first request
     StackChan.serve
     set_face("neutral")
+    show("face")
     redraw
     Log.info("stackchan_control: #{@w}x#{@h}")
   end
 
   def on_resize(new_width, new_height)
     layout(new_width, new_height)
+    end_show
     redraw
   end
 
@@ -89,8 +119,16 @@ class StackChanControlApp < FmrbApp
     t0 = Machine.board_millis
     StackChan.beat
     handle_request
-    draw_net if @wifi_at.nil? || t0 - @wifi_at >= WIFI_POLL_MS
-    draw_face(t0)
+    rest_face if @busy && t0 - @asked_at >= IDLE_MS
+    show_led(t0)
+    if @showing != "face"
+      end_show if t0 - @shown_at >= @show_ms
+      turn_page(t0) if @showing == "say"
+    end
+    if @showing != "image"
+      draw_net if @showing == "face" && (@wifi_at.nil? || t0 - @wifi_at >= WIFI_POLL_MS)
+      draw_face(t0)
+    end
     if @dirty
       @gfx.present
       @dirty = false
@@ -106,6 +144,8 @@ class StackChanControlApp < FmrbApp
   def handle_request
     id, path, body = StackChan.request
     return unless id
+    @asked_at = Machine.board_millis
+    @busy = true
     begin
       status, json = answer(path, body)
     rescue => e
@@ -124,6 +164,9 @@ class StackChanControlApp < FmrbApp
     when "/face" then post_face(msg)
     when "/look" then post_look(msg)
     when "/gesture" then post_gesture(msg)
+    when "/led" then post_led(msg)
+    when "/say" then post_say(msg)
+    when "/image" then show_image(msg["duration_ms"])
     else [404, failure("no such path")]
     end
   end
@@ -165,8 +208,8 @@ class StackChanControlApp < FmrbApp
   end
 
   def post_gesture(msg)
-    name = msg["gesture"]
-    return [400, failure("gesture is missing")] unless name.is_a?(String)
+    name = msg["name"] || msg["gesture"]
+    return [400, failure("name is missing")] unless name.is_a?(String)
     return [400, failure("unknown gesture")] unless GESTURES[name]
     head do
       StackChan.play(GESTURES[name])
@@ -182,6 +225,211 @@ class StackChanControlApp < FmrbApp
     [400, failure(e.message)]
   rescue RuntimeError => e
     [409, failure(e.message)]
+  end
+
+  def post_led(msg)
+    off = msg["off"]
+    return [400, failure("off is true or false")] unless off.nil? || off == true || off == false
+    pattern = nil
+    color = [0, 0, 0]
+    unless off
+      pattern = msg["pattern"]
+      return [400, failure("unknown pattern")] unless pattern.nil? || LED_PATTERNS.include?(pattern)
+      color = [msg["r"], msg["g"], msg["b"]]
+      color.each do |v|
+        return [400, failure("r, g and b are 0 to 255")] unless v.is_a?(Integer) && v >= 0 && v <= 255
+      end
+    end
+    set_led(color, pattern)
+    [200, "{\"ok\":true,\"r\":#{color[0]},\"g\":#{color[1]},\"b\":#{color[2]}," \
+          "\"pattern\":#{pattern ? "\"#{pattern}\"" : "null"}}"]
+  end
+
+  def post_say(msg)
+    text = msg["text"]
+    ms = msg["duration_ms"]
+    ms = SAY_MS if ms.nil?
+    return [400, failure("text is missing")] unless text.is_a?(String)
+    return [400, failure("duration_ms is a number above 0")] unless (ms.is_a?(Integer) || ms.is_a?(Float)) && ms > 0
+    fit = StackChan.text(text)
+    return [400, failure("text is not UTF-8")] unless fit
+    return [400, failure("text is longer than #{SAY_CHARS} characters")] if text.length > SAY_CHARS
+    return [400, failure("text is empty")] if fit.strip.empty?
+    ms = ms > SAY_MS_MAX ? SAY_MS_MAX : ms.to_i
+    ms = 1 if ms < 1
+    say(fit.strip, ms)
+    [200, "{\"ok\":true,\"duration_ms\":#{ms},\"pages\":#{@pages.length}}"]
+  end
+
+  # --- what is shown ---------------------------------------------------------
+
+  # Nobody has asked for anything for a while. The head stays as it is.
+  def rest_face
+    Log.info("stackchan_control: idle")
+    @busy = false
+    end_show
+    @tilt = 0
+    set_face("neutral")
+    set_led([0, 0, 0], nil)
+  end
+
+  def set_led(color, pattern)
+    @led = color
+    @led_pattern = pattern
+    @led_at = Machine.board_millis
+  end
+
+  # The colour of this moment; StackChan.led writes it when it is a new one.
+  def show_led(now)
+    level = 100
+    t = now - @led_at
+    if @led_pattern == "blink"
+      level = 0 if t / BLINK_HALF_MS % 2 == 1
+    elsif @led_pattern == "breathe"
+      half = BREATHE_MS / 2
+      t %= BREATHE_MS
+      level = (t < half ? t : BREATHE_MS - t) * 100 / half
+    end
+    StackChan.led(@led[0] * level / 100, @led[1] * level / 100, @led[2] * level / 100)
+  end
+
+  def show(name, ms = 0)
+    @showing = name
+    @shown_at = Machine.board_millis
+    @show_ms = ms
+    StackChan.showing = name
+  end
+
+  # Back to the face alone.
+  def end_show
+    if @showing == "image"
+      show("face")
+      redraw
+    elsif @showing == "say"
+      show("face")
+      @lift = 0
+      erase(@balloon)
+      @net_key = nil
+      draw_net
+      @dirty = true
+    end
+  end
+
+  def say(text, ms)
+    @lift = px(SAY_LIFT)
+    end_show
+    # The face goes up first: it erases where it was.
+    @lift = px(SAY_LIFT)
+    draw_face(Machine.board_millis)
+    lines = wrap(text)
+    @pages = []
+    @pages << lines.shift(SAY_LINES) until lines.empty?
+    @page = 0
+    show("say", ms)
+    draw_balloon
+  end
+
+  def turn_page(now)
+    page = (now - @shown_at) * @pages.length / @show_ms
+    return if page == @page || page >= @pages.length
+    @page = page
+    draw_page
+  end
+
+  # Lines of SAY_COLS half-width characters: not inside a word of ASCII when it
+  # fits a line, and no line begins with a mark that ends one.
+  def wrap(text)
+    lines = []
+    text.split("\n").each do |para|
+      line = ""
+      cols = 0
+      para.rstrip.each_char do |c|
+        n = c.bytesize == 1 ? 1 : 2
+        if cols + n > SAY_COLS && c == " "
+          lines << line
+          line = ""
+          cols = 0
+          next
+        elsif cols + n > SAY_COLS
+          at = break_at(line, c)
+          lines << line[0, at].rstrip
+          line = line[at, line.length - at]
+          cols = 0
+          line.each_char { |d| cols += d.bytesize == 1 ? 1 : 2 }
+        end
+        line << c
+        cols += n
+      end
+      lines << line
+    end
+    lines
+  end
+
+  # How many characters of a full line stay in it when c comes next.
+  def break_at(line, c)
+    n = line.length
+    if c.bytesize == 1
+      k = n
+      k -= 1 while k > 0 && line[k - 1].bytesize == 1 && line[k - 1] != " "
+      return k if k > 0
+    end
+    NO_LINE_START.include?(c) && n > 1 ? n - 1 : n
+  end
+
+  # As large as its largest page.
+  def draw_balloon
+    @gfx.set_font(:ja, 16)
+    w = 0
+    rows = 0
+    @pages.each do |lines|
+      rows = lines.length if lines.length > rows
+      lines.each do |line|
+        n = @gfx.text_width(line)
+        w = n if n > w
+      end
+    end
+    w += SAY_PAD_X * 2
+    w = @w - 4 if w > @w - 4
+    w = 48 if w < 48
+    h = rows * SAY_LINE_H + SAY_PAD_Y * 2
+    x = (@w - w) / 2
+    y = px(SAY_Y)
+    @balloon = [x, y - SAY_TAIL, w, h + SAY_TAIL]
+    @gfx.fill_rect(0, @h - 20, @w, 20, COL_BG) if y + h > @h - 20
+    @gfx.fill_round_rect(x, y, w, h, 8, COL_FACE)
+    @gfx.fill_triangle(@cx - 8, y, @cx + 8, y, @cx, y - SAY_TAIL, COL_FACE)
+    draw_page
+  end
+
+  def draw_page
+    x = @balloon[0]
+    y = @balloon[1] + SAY_TAIL + SAY_PAD_Y
+    w = @balloon[2]
+    @gfx.fill_rect(x + 8, y, w - 16, @balloon[3] - SAY_TAIL - SAY_PAD_Y * 2, COL_FACE)
+    @gfx.set_font(:ja, 16)
+    lines = @pages[@page]
+    i = 0
+    while i < lines.length
+      @gfx.draw_text(x + SAY_PAD_X, y + 1 + i * SAY_LINE_H, lines[i], COL_BG)
+      i += 1
+    end
+    @dirty = true
+  end
+
+  # The picture of POST /image waits in memory, decoded and no larger than the
+  # screen (stackchan_decode.cpp).
+  def show_image(ms)
+    img = @gfx.create_image(StackChan::PICTURE)
+    return [503, failure("no memory for the picture")] unless img
+    @lift = 0
+    w = img[:width]
+    h = img[:height]
+    @gfx.fill_rect(0, 0, @w, @h, COL_BG)
+    @gfx.draw_image(img[:id], x: (@w - w) / 2, y: (@h - h) / 2)
+    @gfx.delete_image(img[:id])
+    show("image", ms)
+    @dirty = true
+    [200, "{\"ok\":true,\"width\":#{w},\"height\":#{h},\"duration_ms\":#{ms}}"]
   end
 
   def set_face(name)
@@ -230,6 +478,7 @@ class StackChanControlApp < FmrbApp
 
   def draw_face(now)
     dy = (Math.sin(2 * Math::PI * (now % BREATH_CYCLE_MS) / BREATH_CYCLE_MS) * BREATH_AMP * @sc).to_i
+    dy = dy / 4 - @lift if @lift > 0
     w = @eye_w + ((BLINK_WEIGHT - @eye_w) * blink(now)).to_i
     r = px(EYE_R)
     r = 2 if r < 2

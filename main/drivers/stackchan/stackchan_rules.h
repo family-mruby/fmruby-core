@@ -38,7 +38,7 @@ bool sc_token_equal(const char given[SC_TOKEN_CAP], const char want[SC_TOKEN_CAP
 /* ---- one request, from the server to the app and back ---- */
 
 #define SC_PATH_CAP   16
-#define SC_BODY_CAP   1025    /**< the largest body handed to the app, and its terminator */
+#define SC_BODY_CAP   4097    /**< the largest body handed to the app, and its terminator */
 #define SC_ANSWER_CAP 512
 
 typedef enum { SC_BOX_IDLE = 0, SC_BOX_ASKED, SC_BOX_TAKEN, SC_BOX_ANSWERED } sc_box_state_t;

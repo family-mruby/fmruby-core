@@ -52,6 +52,14 @@ bool stackchan_api_answer(uint32_t id, int status, const char *json, size_t len)
 /** @brief The face now shown, for /status (letters and "_" only). */
 bool stackchan_api_set_face(const char *name);
 
+/** @brief What is on the screen now, for /status: face, say or image. */
+bool stackchan_api_set_showing(const char *name);
+
+/** @brief The body's 12 LEDs in one colour, 0-255 each. Call it at every
+ *         update: it writes a new colour only, ten times a second at most.
+ *         False when the LEDs do not answer. */
+bool stackchan_led_show(int r, int g, int b);
+
 /* ---- the head (doc/stackchan/plan.md 4.2; the app's task only) ---- */
 
 /** One place of a gesture: an axis without has_ stays where it is. */

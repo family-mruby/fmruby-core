@@ -513,17 +513,19 @@ namespace :stackchan do
   # stackchan_rules.c, doc/stackchan/plan.md 4.3-4.4): the Bearer token, the
   # request handed to the app and late answers, when the board restarts itself
   # and how often in a row; the head's range, speeds and frames
-  # (stackchan_motion.c). Pure C, so it builds with the host cc.
+  # (stackchan_motion.c); the LEDs' registers and pace (stackchan_led.c); what a
+  # picture file is and a text fit to draw (stackchan_picture.c). Pure C, so it builds with the host cc.
   SC_TEST_DIR = "test/stackchan"
 
-  desc "StackChan rules: token, one request in flight, restarts, the head's range and speeds (host cc, no docker)"
+  desc "StackChan rules: token, one request in flight, restarts, the head's range and speeds, LEDs, pictures and texts (host cc, no docker)"
   task :test do
     cc = ENV["CC"] || "cc"
     abort "#{cc} not found (install a C compiler or set CC)" unless system("which #{cc} > /dev/null 2>&1")
     mkdir_p "#{SC_TEST_DIR}/build"
     sh "#{cc} -std=c11 -O1 -g -Wall -Wextra -Werror -I main/drivers/stackchan " \
-       "main/drivers/stackchan/stackchan_rules.c main/drivers/stackchan/stackchan_motion.c #{SC_TEST_DIR}/main.c " \
-       "#{SC_TEST_DIR}/motion.c -lm -o #{SC_TEST_DIR}/build/stackchan_test"
+       "main/drivers/stackchan/stackchan_rules.c main/drivers/stackchan/stackchan_motion.c " \
+       "main/drivers/stackchan/stackchan_led.c main/drivers/stackchan/stackchan_picture.c #{SC_TEST_DIR}/main.c " \
+       "#{SC_TEST_DIR}/motion.c #{SC_TEST_DIR}/show.c -lm -o #{SC_TEST_DIR}/build/stackchan_test"
     sh "#{SC_TEST_DIR}/build/stackchan_test"
   end
 end

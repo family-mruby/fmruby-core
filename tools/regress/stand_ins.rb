@@ -330,6 +330,22 @@ module StackChan
   def self.face=(name)
     Regress::Env.extra[:sc_face] = name
   end
+  def self.showing=(name)
+    Regress::Env.extra[:sc_showing] = name
+  end
+  # The LEDs' colours, each once.
+  def self.led(r, g, b)
+    all = (Regress::Env.extra[:sc_led] ||= [])
+    all << [r, g, b] unless all.last == [r, g, b]
+    true
+  end
+  # The font is taken to have the characters up to U+FFFF.
+  def self.text(str)
+    return nil unless str.dup.force_encoding("UTF-8").valid_encoding?
+    str.gsub(/\r\n?/, "\n").tr("\t", " ").gsub(/[\u{10000}-\u{10FFFF}]/, "〓")
+  end
+  PICTURE = "@stackchan/picture"
+
   # The head as after /servo/off, until env.extra[:sc_head] is set; then as while
   # it is coming on (an axis left out is not known). The range is the firmware's.
   def self.look(yaw: nil, pitch: nil, speed: 50)

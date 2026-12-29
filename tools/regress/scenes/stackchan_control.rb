@@ -39,7 +39,7 @@ Regress.app "stackchan_control", "config/boards/stackchan/storage/app/tool/stack
     s.start
     bodies = [["/look", '{"yaw_deg":-30,"pitch_deg":50}'], ["/look", "{}"], ["/look", '{"yaw_deg":"3"}'],
               ["/look", '{"pitch_deg":20,"speed":101}'], ["/gesture", '{"gesture":"dance"}'], ["/gesture", "{}"],
-              ["/gesture", '{"gesture":"tilt"}']]
+              ["/gesture", '{"name":"tilt"}']]
     ask = lambda do |path, body, ms|
       s.env.extra[:sc_requests] = [[1, path, body]]
       s.run(ms)
@@ -52,6 +52,75 @@ Regress.app "stackchan_control", "config/boards/stackchan/storage/app/tool/stack
     ask.call("/gesture", '{"gesture":"tilt"}', 300)
     ask.call("/face", '{"face":"angry"}', 300)
     ask.call("/gesture", '{"gesture":"nod"}', 100)
+  end
+
+  # What POST /led makes of its body, and the two patterns.
+  scene "led" do |s|
+    s.start
+    ask = lambda do |body, ms|
+      s.env.extra[:sc_requests] = [[1, "/led", body]]
+      s.env.extra[:sc_led] = []
+      s.run(ms)
+      s.mark("#{body}: #{s.env.extra[:sc_replies].last.inspect} LEDs #{s.env.extra[:sc_led].inspect}")
+    end
+    ask.call('{"r":40,"g":20,"b":0}', 100)
+    ['{"r":40,"g":20}', '{"r":256,"g":0,"b":0}', '{"r":-1,"g":0,"b":0}', '{"r":1.5,"g":0,"b":0}', '{"r":"1","g":0,"b":0}',
+     '{"r":1,"g":0,"b":0,"pattern":"strobe"}', '{"off":1}', "{}"].each { |body| ask.call(body, 50) }
+    ask.call('{"r":40,"g":20,"b":0,"pattern":"blink"}', 3100)
+    ask.call('{"r":4,"g":4,"b":0,"pattern":"breathe"}', 4100)
+    ask.call('{"off":true}', 100)
+  end
+
+  # The balloon: short, over a face with a mark, long (pages), line ends, and
+  # what is refused; then the face alone again.
+  scene "say" do |s|
+    s.start
+    ask = lambda do |path, body, ms|
+      s.env.extra[:sc_requests] = [[1, path, body]]
+      s.run(ms)
+      s.mark("#{path} #{body[0, 60]}: #{s.env.extra[:sc_replies].last.inspect}, #{s.env.extra[:sc_showing]}")
+    end
+    ask.call("/say", '{"text":"こんにちは","duration_ms":500}', 300)
+    ask.call("/face", '{"face":"happy"}', 400)
+    long = "吾輩は猫である。名前はまだ無い。どこで生れたかとんと見当がつかぬ。" * 5
+    ask.call("/say", %({"text":"#{long}","duration_ms":900}), 300)
+    s.run(300)
+    ask.call("/say", '{"text":"one two three four five six seven eight nine ten\\n\\nEND😀","duration_ms":99999}', 200)
+    ['{"text":""}', '{"text":" \\n "}', '{"text":3}', "{}", '{"text":"a","duration_ms":0}', '{"text":"a","duration_ms":"5"}',
+     "{\"text\":\"\xE3\x81\"}", %({"text":"#{"あ" * 201}"})].each { |body| ask.call("/say", body, 50) }
+    ask.call("/say", %({"text":"#{"あ" * 200}","duration_ms":100}), 300)
+  end
+
+  # A picture: the face waits behind it, a balloon ends it, it ends by itself.
+  scene "image" do |s|
+    s.env.images["@stackchan/picture"] = [100, 60]
+    s.start
+    ask = lambda do |path, body, ms|
+      s.env.extra[:sc_requests] = [[1, path, body]]
+      s.run(ms)
+      s.mark("#{path} #{body}: #{s.env.extra[:sc_replies].last.inspect}, #{s.env.extra[:sc_showing]}")
+    end
+    ask.call("/image", '{"duration_ms":10000}', 200)
+    ask.call("/face", '{"face":"sad"}', 200)
+    s.env.images["@stackchan/picture"] = [320, 240]
+    ask.call("/image", '{"duration_ms":10000}', 100)
+    ask.call("/say", '{"text":"絵のあと","duration_ms":10000}', 100)
+    ask.call("/image", '{"duration_ms":300}', 500)
+    s.env.images["@stackchan/picture"] = nil
+    ask.call("/image", '{"duration_ms":300}', 100)
+  end
+
+  # Ten minutes without a request.
+  scene "idle" do |s|
+    s.start
+    s.env.extra[:sc_requests] = [[1, "/face", '{"face":"angry"}'], [2, "/led", '{"r":0,"g":0,"b":40}']]
+    s.run(200)
+    s.env.extra[:sc_led] = []
+    s.wait(599_000)
+    s.run(100)
+    s.mark("before: #{s.env.extra[:sc_face]}, LEDs #{s.env.extra[:sc_led].inspect}")
+    s.run(1000)
+    s.mark("after: #{s.env.extra[:sc_face]}, LEDs #{s.env.extra[:sc_led].inspect}")
   end
 
   scene "wifi" do |s|

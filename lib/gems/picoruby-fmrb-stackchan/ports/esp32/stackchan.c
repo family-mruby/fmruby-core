@@ -7,6 +7,10 @@
  *   id, path, body = StackChan.request   nil when there is none
  *   StackChan.reply(id, 200, json)       false when nobody waits any more
  *   StackChan.face = "happy"             what GET /status says
+ *   StackChan.showing = "say"            the same
+ *   StackChan.led(0, 40, 40)             every on_update: the LEDs' colour now
+ *   StackChan.text("...")                fit to draw, nil when it is not UTF-8
+ *   @gfx.create_image(StackChan::PICTURE)    the picture of POST /image
  *   StackChan.look(yaw: -30, pitch: 50, speed: 50)       [-30.0, 50.0]
  *   StackChan.play([[nil, 22, 250], [nil, 10, 250]])     [yaw, pitch, ms]
  *
@@ -21,6 +25,7 @@
 #include <math.h>
 
 #include "fmrb_stackchan.h"
+#include "stackchan_picture.h"
 
 static mrb_value sc_serve(mrb_state *mrb, mrb_value self)
 {
@@ -65,6 +70,34 @@ static mrb_value sc_set_face(mrb_state *mrb, mrb_value self)
     mrb_get_args(mrb, "z", &name);
     if (!stackchan_api_set_face(name)) mrb_raise(mrb, E_ARGUMENT_ERROR, "letters and _ only, 15 at most");
     return mrb_str_new_cstr(mrb, name);
+}
+
+static mrb_value sc_set_showing(mrb_state *mrb, mrb_value self)
+{
+    (void)self;
+    const char *name;
+    mrb_get_args(mrb, "z", &name);
+    if (!stackchan_api_set_showing(name)) mrb_raise(mrb, E_ARGUMENT_ERROR, "letters and _ only, 15 at most");
+    return mrb_str_new_cstr(mrb, name);
+}
+
+static mrb_value sc_led(mrb_state *mrb, mrb_value self)
+{
+    (void)self;
+    mrb_int c[3];
+    mrb_get_args(mrb, "iii", &c[0], &c[1], &c[2]);
+    for (int i = 0; i < 3; i++) c[i] = c[i] < 0 ? 0 : c[i] > 255 ? 255 : c[i];
+    return mrb_bool_value(stackchan_led_show((int)c[0], (int)c[1], (int)c[2]));
+}
+
+static mrb_value sc_text(mrb_state *mrb, mrb_value self)
+{
+    (void)self;
+    mrb_value in;
+    mrb_get_args(mrb, "S", &in);
+    const mrb_value out = mrb_str_new(mrb, NULL, SC_TEXT_ROOM(RSTRING_LEN(in)));
+    const int n = sc_text_fix(RSTRING_PTR(in), (size_t)RSTRING_LEN(in), RSTRING_PTR(out), stackchan_has_glyph);
+    return n < 0 ? mrb_nil_value() : mrb_str_resize(mrb, out, n);
 }
 
 // An angle, or nil for an axis that stays.
@@ -126,6 +159,10 @@ void mrb_fmrb_stackchan_init(mrb_state *mrb)
     mrb_define_class_method(mrb, m, "request", sc_request, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, m, "reply", sc_reply, MRB_ARGS_REQ(3));
     mrb_define_class_method(mrb, m, "face=", sc_set_face, MRB_ARGS_REQ(1));
+    mrb_define_class_method(mrb, m, "showing=", sc_set_showing, MRB_ARGS_REQ(1));
+    mrb_define_class_method(mrb, m, "led", sc_led, MRB_ARGS_REQ(3));
+    mrb_define_class_method(mrb, m, "text", sc_text, MRB_ARGS_REQ(1));
+    mrb_define_const(mrb, m, "PICTURE", mrb_str_new_lit(mrb, SC_PICTURE_NAME));
     mrb_define_class_method(mrb, m, "look", sc_look, MRB_ARGS_KEY(3, 0));
     mrb_define_class_method(mrb, m, "play", sc_play, MRB_ARGS_REQ(1));
 }

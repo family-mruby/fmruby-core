@@ -1,0 +1,88 @@
+# scene stackchan_control/image
+# profile mini-320x240
+# window 320x240 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 320 240 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_circle 90 103 10 #FF
+fill_circle 230 103 10 #FF
+fill_round_rect 117 140 87 10 1 #FF
+present
+== run 200 ms
+create_image 101 "@stackchan/picture"
+fill_rect 0 0 320 240 #00
+draw_image 101 110 90 1.00 0.00
+delete_image 101
+present
+== /image {"duration_ms":10000}: [1, 200, "{\"ok\":true,\"width\":100,\"height\":60,\"duration_ms\":10000}"], image
+== run 200 ms
+== /face {"face":"sad"}: [1, 200, "{\"ok\":true,\"face\":\"sad\"}"], image
+== run 100 ms
+create_image 102 "@stackchan/picture"
+fill_rect 0 0 320 240 #00
+draw_image 102 0 0 1.00 0.00
+delete_image 102
+present
+== /image {"duration_ms":10000}: [1, 200, "{\"ok\":true,\"width\":320,\"height\":240,\"duration_ms\":10000}"], image
+== run 100 ms
+fill_rect 0 0 320 240 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_circle 90 64 10 #FF
+fill_triangle 79 67 95 54 90 48 #00
+fill_triangle 79 67 90 48 74 61 #00
+fill_circle 230 64 10 #FF
+fill_triangle 224 54 240 67 245 61 #00
+fill_triangle 224 54 245 61 229 48 #00
+fill_round_rect 117 101 87 10 1 #FF
+present
+fill_round_rect 116 148 88 31 8 #FF
+fill_triangle 152 148 168 148 160 140 #FF
+fill_rect 124 154 72 19 #FF
+text 128 155 "絵のあと" #00 ja16x1
+present
+fill_rect 79 53 23 23 #00
+fill_rect 219 53 23 23 #00
+fill_circle 90 63 10 #FF
+fill_triangle 79 66 95 53 90 47 #00
+fill_triangle 79 66 90 47 74 60 #00
+fill_circle 230 63 10 #FF
+fill_triangle 224 53 240 66 245 60 #00
+fill_triangle 224 53 245 60 229 47 #00
+fill_rect 116 100 89 12 #00
+fill_round_rect 117 100 87 10 1 #FF
+present
+== /say {"text":"絵のあと","duration_ms":10000}: [1, 200, "{\"ok\":true,\"duration_ms\":10000,\"pages\":1}"], say
+== run 500 ms
+create_image 103 "@stackchan/picture"
+fill_rect 0 0 320 240 #00
+draw_image 103 0 0 1.00 0.00
+delete_image 103
+present
+fill_rect 0 0 320 240 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_circle 90 91 10 #FF
+fill_triangle 79 94 95 81 90 75 #00
+fill_triangle 79 94 90 75 74 88 #00
+fill_circle 230 91 10 #FF
+fill_triangle 224 81 240 94 245 88 #00
+fill_triangle 224 81 245 88 229 75 #00
+fill_round_rect 117 128 87 10 1 #FF
+present
+fill_rect 79 80 23 23 #00
+fill_rect 219 80 23 23 #00
+fill_circle 90 90 10 #FF
+fill_triangle 79 93 95 80 90 74 #00
+fill_triangle 79 93 90 74 74 87 #00
+fill_circle 230 90 10 #FF
+fill_triangle 224 80 240 93 245 87 #00
+fill_triangle 224 80 245 87 229 74 #00
+fill_rect 116 127 89 12 #00
+fill_round_rect 117 127 87 10 1 #FF
+present
+== /image {"duration_ms":300}: [1, 200, "{\"ok\":true,\"width\":320,\"height\":240,\"duration_ms\":300}"], face
+== run 100 ms
+== /image {"duration_ms":300}: [1, 503, "{\"ok\":false,\"error\":\"no memory for the picture\"}"], face

@@ -48,9 +48,9 @@ static esp_err_t status_handler(httpd_req_t *req)
     devctl_status_ident(ident, sizeof(ident));
 #if defined(FMRB_HW_STACKCHAN)
     // The robot's own state comes first (doc/stackchan/plan.md 5.2).
-    char own[240];
+    char own[280];
     stackchan_api_status(own, sizeof(own));
-    char body[480];
+    char body[520];
 #else
     const char *own = "";
     char body[240];
