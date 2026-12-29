@@ -72,6 +72,14 @@ module StackChan
   # `"face"`, `"say"` or `"image"`; the same letters as `face=`.
   def self.showing=: (String name) -> String
 
+  # `GET /status` の、ロボットの部分 (JSON) <<en>> The robot's part of `GET /status`, JSON
+  #
+  # 電池・角度・表情・音量など。端末のアドレスは入らない。
+  # <<en>>
+  # The battery, the angles, the face, the volume and so on; not the board's
+  # address.
+  def self.status: () -> String
+
   # LED 12 個を同じ色にする <<en>> Set the 12 LEDs to one colour
   #
   # 0〜255 で、はみ出した値は端に直す。LED の色は 1 色 5〜6 ビットなので、

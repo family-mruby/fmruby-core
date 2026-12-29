@@ -518,10 +518,11 @@ namespace :stackchan do
   # samples, volume and mouth (stackchan_voice.c); the touch zones and their
   # events (stackchan_events.c), a recording's samples (stackchan_ear.c) and the
   # camera's JPEG encoder (stackchan_jpeg.c). Pure C, so it builds with
-  # the host cc.
+  # the host cc. Then the face app on the Asterism network (asterism_test.rb,
+  # host Ruby on the stand-ins of tools/regress).
   SC_TEST_DIR = "test/stackchan"
 
-  desc "StackChan rules: token, one request in flight, restarts, the head's range and speeds, LEDs, pictures, texts, sounds, touch, recordings and the JPEG encoder (host cc, no docker)"
+  desc "StackChan rules: token, one request in flight, restarts, the head's range and speeds, LEDs, pictures, texts, sounds, touch, recordings, the JPEG encoder; the app on Asterism (host cc and ruby, no docker)"
   task :test do
     cc = ENV["CC"] || "cc"
     abort "#{cc} not found (install a C compiler or set CC)" unless system("which #{cc} > /dev/null 2>&1")
@@ -534,6 +535,7 @@ namespace :stackchan do
        "components/fmrb_audio/fmrb_wav.c #{SC_TEST_DIR}/main.c #{SC_TEST_DIR}/sense.c " \
        "#{SC_TEST_DIR}/motion.c #{SC_TEST_DIR}/show.c #{SC_TEST_DIR}/sound.c -lm -o #{SC_TEST_DIR}/build/stackchan_test"
     sh "#{SC_TEST_DIR}/build/stackchan_test"
+    sh "ruby #{SC_TEST_DIR}/asterism_test.rb"
   end
 end
 

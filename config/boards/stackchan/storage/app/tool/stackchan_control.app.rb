@@ -28,6 +28,72 @@
 # The requests come through the module StackChan (picoruby-fmrb-stackchan). To
 # answer another path, add it to #answer (and to s_routes in main/drivers/
 # stackchan/stackchan_api.c).
+#
+# With /home/asterism/config.toml the same is on the Asterism network, as the
+# object <node>/stackchan/robot (StackChanRobot below), and a hand on the head
+# goes out on the topic <node>/stackchan/touch. Pictures and sounds stay with
+# HTTP. Without that file nothing of Asterism is set up.
+
+# What other machines call. Every method is the HTTP path of its name with the
+# values in this order: the same checks, answers and clamps (#asked). What HTTP
+# refuses with a 400 is an ArgumentError here, a 409 or 503 a RuntimeError.
+class StackChanRobot
+  def self.methods_told
+    {
+      face: { args: ["name"], doc: "neutral happy sad angry sleepy doubt love" },
+      look: { args: ["yaw", "pitch", "speed"], arity: -1,
+              doc: "Turn the head: degrees, yaw plus is its own right (-90 to 90), pitch 10 to 80, speed 0 to 100 (50). nil: that axis stays." },
+      gesture: { args: ["name"], doc: "nod shake tilt home" },
+      led: { args: ["r", "g", "b", "pattern"], arity: -1,
+             doc: "The 12 LEDs, 0 to 255 each; pattern blink or breathe. led(off: true) turns them off." },
+      say: { args: ["text", "duration_ms"], arity: -1, doc: "A balloon of up to 200 characters for 5000 ms, 30000 at most." },
+      volume: { args: ["percent"], doc: "0 to 100" },
+      beep: { args: ["freq_hz", "duration_ms"], doc: "100 to 4000 Hz, 10 to 2000 ms" },
+      status: { args: [], doc: "Battery, angles, face, volume and what is shown" }
+    }
+  end
+
+  def initialize(app)
+    @app = app
+  end
+
+  def face(name)
+    @app.asked("/face", { "face" => name })
+  end
+
+  def look(yaw = nil, pitch = nil, speed = nil)
+    @app.asked("/look", { "yaw_deg" => yaw, "pitch_deg" => pitch, "speed" => speed })
+  end
+
+  def gesture(name)
+    @app.asked("/gesture", { "name" => name })
+  end
+
+  def led(r = nil, g = nil, b = nil, pattern = nil, off: nil)
+    @app.asked("/led", { "r" => r, "g" => g, "b" => b, "pattern" => pattern, "off" => off })
+  end
+
+  def say(text, duration_ms = nil)
+    @app.asked("/say", { "text" => text, "duration_ms" => duration_ms })
+  end
+
+  def volume(percent)
+    @app.asked("/volume", { "percent" => percent })
+  end
+
+  def beep(freq_hz, duration_ms)
+    @app.asked("/beep", { "freq_hz" => freq_hz, "duration_ms" => duration_ms })
+  end
+
+  # GET /status without what is about the network. As there, asking does not
+  # put off IDLE_MS.
+  def status
+    st = JSON.parse(StackChan.status)
+    st.delete("ok")
+    st.delete("wifi_rssi")
+    st
+  end
+end
 
 class StackChanControlApp < FmrbApp
   TICK_MS = 50
@@ -103,6 +169,11 @@ class StackChanControlApp < FmrbApp
   SAY_LINE_H = 19
   SAY_PAD_X = 12
   SAY_PAD_Y = 6
+  ASTERISM_CONF = "/home/asterism/config.toml"
+  ASTERISM_RETRY_MS = 30_000  # a try holds the face up, for up to 1.5 s
+  FOREVER_MS = 0x3FFFFFFF
+  ZONES = ["front", "middle", "back"]   # as GET /events names them
+
   NO_LINE_START = "、。，．・」』）】〉》！？ーぁぃぅぇぉっゃゅょァィゥェォッャュョ,.!?)"
 
   def on_create
@@ -127,6 +198,43 @@ class StackChanControlApp < FmrbApp
     show("face")
     redraw
     Log.info("stackchan_control: #{@w}x#{@h}")
+    @hand = nil               # the zone it is on, while one is there
+    @touch_topic = nil
+    @link = nil
+    return unless File.exist?(ASTERISM_CONF)
+    @link_at = 0
+    # Without WiFi it does not try.
+    @link = FmrbAsterism::Link.new(self, "stackchan", tag: "stackchan_control", retry_ms: ASTERISM_RETRY_MS,
+                                   wifi_wait_ms: FOREVER_MS)
+  end
+
+  def on_destroy
+    @link.close if @link
+  end
+
+  # The Link: connected, and not any more.
+  def link_up(link)
+    link.conn.expose("robot", StackChanRobot.new(self), methods: StackChanRobot.methods_told,
+                     doc: "The StackChan: face, head, LEDs, balloon, beep.")
+    @touch_topic = link.conn.publish("touch", type: :state, desc: "A hand on the head: type touch when it comes, " \
+                                                                  "release when it goes; zone front, middle or back")
+  end
+
+  def link_down(_link)
+    @touch_topic = nil
+  end
+
+  # A method of StackChanRobot: what the HTTP path answers to msg, as a Hash.
+  def asked(path, msg)
+    asked_now
+    # The HTTP server refuses this one before the app gets it.
+    raise "a recording is being made" if path == "/beep" && StackChan.taking == "record"
+    status, json = act(path, msg)
+    said = JSON.parse(json)
+    raise ArgumentError, said["error"] if status == 400
+    raise said["error"] unless status == 200
+    said.delete("ok")
+    said
   end
 
   def on_resize(new_width, new_height)
@@ -139,6 +247,7 @@ class StackChanControlApp < FmrbApp
     t0 = Machine.board_millis
     StackChan.beat
     handle_request
+    keep_link(t0) if @link
     rest_face if @busy && t0 - @asked_at >= IDLE_MS
     show_led(t0)
     feel(t0)
@@ -166,8 +275,7 @@ class StackChanControlApp < FmrbApp
   def handle_request
     id, path, body = StackChan.request
     return unless id
-    @asked_at = Machine.board_millis
-    @busy = true
+    asked_now
     begin
       status, json = answer(path, body)
     rescue => e
@@ -178,10 +286,21 @@ class StackChanControlApp < FmrbApp
     StackChan.reply(id, status, json)
   end
 
+  # Somebody is there: IDLE_MS begins again.
+  def asked_now
+    @asked_at = Machine.board_millis
+    @busy = true
+  end
+
   # [HTTP status, JSON] for one request.
   def answer(path, body)
     msg = parse(body)
     return [400, failure("the body is not a JSON object")] unless msg
+    act(path, msg)
+  end
+
+  # Of one over Asterism too (#asked).
+  def act(path, msg)
     case path
     when "/face" then post_face(msg)
     when "/look" then post_look(msg)
@@ -315,6 +434,38 @@ class StackChanControlApp < FmrbApp
     v >= min && v <= max ? v.round : nil
   end
 
+  # --- Asterism --------------------------------------------------------------
+
+  # One step of the connection. Nothing is sent once WiFi is gone: a send
+  # would wait. (Zenoh on this board does not open a lost session again by
+  # itself: lib/upstream/family_mruby_esp32.rb. The Link does.)
+  def keep_link(now)
+    if now - @link_at >= WIFI_POLL_MS && @link.connected?
+      @link_at = now
+      info = FmrbApp.wifi_info
+      return @link.lost("WiFi is gone") if info && !info[:connected]
+    end
+    @link.update
+  end
+
+  # A hand comes and goes: the first zone it is on, the last one it was on, and
+  # nothing in between.
+  def tell_touch(now, zone)
+    if zone && @hand.nil?
+      put_touch("touch", zone, now)
+    elsif zone.nil? && @hand
+      put_touch("release", @hand, now)
+    end
+    @hand = zone
+  end
+
+  def put_touch(type, zone, now)
+    return unless @touch_topic
+    @touch_topic.put({ "type" => type, "zone" => ZONES[zone], "uptime_ms" => now })
+  rescue Asterism::Error => e
+    Log.warn("stackchan_control: touch: #{e.message}")
+  end
+
   # --- what is shown ---------------------------------------------------------
 
   # Nobody has asked for anything for a while. The head stays as it is.
@@ -350,7 +501,14 @@ class StackChanControlApp < FmrbApp
   # A hand on the head: a smile that leaves the face of the API as it is.
   def feel(now)
     zones = StackChan.touch
-    if zones && (zones[0] > 0 || zones[1] > 0 || zones[2] > 0)
+    zone = nil
+    if zones
+      zone = 2 if zones[2] > 0
+      zone = 1 if zones[1] > 0
+      zone = 0 if zones[0] > 0
+    end
+    tell_touch(now, zone) if @link
+    if zone
       wear(SMILE) unless @smile_until
       @smile_until = now + SMILE_MS
     elsif @smile_until && now >= @smile_until

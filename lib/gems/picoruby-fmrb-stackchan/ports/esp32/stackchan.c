@@ -8,6 +8,7 @@
  *   StackChan.reply(id, 200, json)       false when nobody waits any more
  *   StackChan.face = "happy"             what GET /status says
  *   StackChan.showing = "say"            the same
+ *   StackChan.status                     GET /status without the board's part, JSON
  *   StackChan.led(0, 40, 40)             every on_update: the LEDs' colour now
  *   StackChan.text("...")                fit to draw, nil when it is not UTF-8
  *   @gfx.create_image(StackChan::PICTURE)    the picture of POST /image
@@ -85,6 +86,17 @@ static mrb_value sc_set_showing(mrb_state *mrb, mrb_value self)
     mrb_get_args(mrb, "z", &name);
     if (!stackchan_api_set_showing(name)) mrb_raise(mrb, E_ARGUMENT_ERROR, "letters and _ only, 15 at most");
     return mrb_str_new_cstr(mrb, name);
+}
+
+static mrb_value sc_status(mrb_state *mrb, mrb_value self)
+{
+    (void)self;
+    // The robot's part ends with a comma: devctl writes the board's after it.
+    char json[322] = "{";
+    const size_t n = stackchan_api_status(json + 1, sizeof(json) - 2);
+    if (n == 0) mrb_raise(mrb, E_RUNTIME_ERROR, "the status does not fit");
+    json[n] = '}';
+    return mrb_str_new(mrb, json, (mrb_int)n + 1);
 }
 
 static mrb_value sc_led(mrb_state *mrb, mrb_value self)
@@ -219,6 +231,7 @@ void mrb_fmrb_stackchan_init(mrb_state *mrb)
     mrb_define_class_method(mrb, m, "reply", sc_reply, MRB_ARGS_REQ(3));
     mrb_define_class_method(mrb, m, "face=", sc_set_face, MRB_ARGS_REQ(1));
     mrb_define_class_method(mrb, m, "showing=", sc_set_showing, MRB_ARGS_REQ(1));
+    mrb_define_class_method(mrb, m, "status", sc_status, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, m, "led", sc_led, MRB_ARGS_REQ(3));
     mrb_define_class_method(mrb, m, "text", sc_text, MRB_ARGS_REQ(1));
     mrb_define_const(mrb, m, "PICTURE", mrb_str_new_lit(mrb, SC_PICTURE_NAME));

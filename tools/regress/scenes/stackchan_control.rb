@@ -6,6 +6,8 @@
 
 Regress.app "stackchan_control", "config/boards/stackchan/storage/app/tool/stackchan_control.app.rb" do
   on { |t| t.name == "stackchan" }
+  # Without the network (test/stackchan/asterism_test.rb is with it).
+  setup { |_s| File.delete("/home/asterism/config.toml") }
 
   scene "faces" do |s|
     s.start

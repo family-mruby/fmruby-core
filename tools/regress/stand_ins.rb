@@ -333,6 +333,9 @@ module StackChan
   def self.showing=(name)
     Regress::Env.extra[:sc_showing] = name
   end
+  def self.status
+    %({"ok":true,"battery_percent":80,"wifi_rssi":-50,"face":"#{Regress::Env.extra[:sc_face]}","volume":30})
+  end
   # The LEDs' colours, each once.
   def self.led(r, g, b)
     all = (Regress::Env.extra[:sc_led] ||= [])
