@@ -1,0 +1,138 @@
+# scene stackchan_control/sound
+# profile mini-320x240
+# window 320x240 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 320 240 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_circle 90 103 10 #FF
+fill_circle 230 103 10 #FF
+fill_round_rect 117 140 87 10 1 #FF
+present
+== run 50 ms
+== /speak {}: [1, 200, "{\"ok\":true,\"duration_ms\":1234}"] []
+== run 50 ms
+fill_rect 79 92 23 23 #00
+fill_rect 219 92 23 23 #00
+fill_circle 90 102 10 #FF
+fill_circle 230 102 10 #FF
+fill_rect 116 139 89 12 #00
+fill_round_rect 117 139 87 10 1 #FF
+present
+== /speak {}: [1, 503, "{\"ok\":false,\"error\":\"the sound cannot be played\"}"] []
+== run 50 ms
+fill_rect 79 91 23 23 #00
+fill_rect 219 91 23 23 #00
+fill_circle 90 101 10 #FF
+fill_circle 230 101 10 #FF
+fill_rect 116 138 89 12 #00
+fill_round_rect 117 138 87 10 1 #FF
+present
+== /volume {"percent":0}: [1, 200, "{\"ok\":true,\"volume\":0}"] [0]
+== run 50 ms
+== /volume {"percent":100}: [1, 200, "{\"ok\":true,\"volume\":100}"] [100]
+== run 50 ms
+fill_rect 79 90 23 23 #00
+fill_rect 219 90 23 23 #00
+fill_circle 90 100 10 #FF
+fill_circle 230 100 10 #FF
+fill_rect 116 137 89 12 #00
+fill_round_rect 117 137 87 10 1 #FF
+present
+== /volume {"percent":49.6}: [1, 200, "{\"ok\":true,\"volume\":50}"] [50]
+== run 50 ms
+fill_rect 79 89 23 23 #00
+fill_rect 219 89 23 23 #00
+fill_circle 90 99 10 #FF
+fill_circle 230 99 10 #FF
+fill_rect 116 136 89 12 #00
+fill_round_rect 117 136 87 10 1 #FF
+present
+== /volume {"percent":101}: [1, 400, "{\"ok\":false,\"error\":\"percent is 0 to 100\"}"] []
+== run 50 ms
+== /volume {"percent":-1}: [1, 400, "{\"ok\":false,\"error\":\"percent is 0 to 100\"}"] []
+== run 50 ms
+fill_rect 79 88 23 23 #00
+fill_rect 219 88 23 23 #00
+fill_circle 90 98 10 #FF
+fill_circle 230 98 10 #FF
+fill_rect 116 135 89 12 #00
+fill_round_rect 117 135 87 10 1 #FF
+present
+== /volume {"percent":"30"}: [1, 400, "{\"ok\":false,\"error\":\"percent is 0 to 100\"}"] []
+== run 50 ms
+fill_rect 79 87 23 23 #00
+fill_rect 219 87 23 23 #00
+fill_circle 90 97 10 #FF
+fill_circle 230 97 10 #FF
+fill_rect 116 134 89 12 #00
+fill_round_rect 117 134 87 10 1 #FF
+present
+== /volume {"percent":true}: [1, 400, "{\"ok\":false,\"error\":\"percent is 0 to 100\"}"] []
+== run 50 ms
+fill_rect 79 86 23 23 #00
+fill_rect 219 86 23 23 #00
+fill_circle 90 96 10 #FF
+fill_circle 230 96 10 #FF
+fill_rect 116 133 89 12 #00
+fill_round_rect 117 133 87 10 1 #FF
+present
+== /volume {}: [1, 400, "{\"ok\":false,\"error\":\"percent is 0 to 100\"}"] []
+== run 50 ms
+== /volume []: [1, 400, "{\"ok\":false,\"error\":\"the body is not a JSON object\"}"] []
+== run 50 ms
+fill_rect 79 85 23 23 #00
+fill_rect 219 85 23 23 #00
+fill_circle 90 95 10 #FF
+fill_circle 230 95 10 #FF
+fill_rect 116 132 89 12 #00
+fill_round_rect 117 132 87 10 1 #FF
+present
+== /beep {"freq_hz":880,"duration_ms":200}: [1, 200, "{\"ok\":true,\"freq_hz\":880,\"duration_ms\":200}"] [[880, 200]]
+== run 50 ms
+== /beep {"freq_hz":100,"duration_ms":10}: [1, 200, "{\"ok\":true,\"freq_hz\":100,\"duration_ms\":10}"] [[100, 10]]
+== run 50 ms
+fill_rect 79 84 23 23 #00
+fill_rect 219 84 23 23 #00
+fill_circle 90 94 10 #FF
+fill_circle 230 94 10 #FF
+fill_rect 116 131 89 12 #00
+fill_round_rect 117 131 87 10 1 #FF
+present
+== /beep {"freq_hz":4000,"duration_ms":2000}: [1, 200, "{\"ok\":true,\"freq_hz\":4000,\"duration_ms\":2000}"] [[4000, 2000]]
+== run 50 ms
+fill_rect 79 83 23 23 #00
+fill_rect 219 83 23 23 #00
+fill_circle 90 93 10 #FF
+fill_circle 230 93 10 #FF
+fill_rect 116 130 89 12 #00
+fill_round_rect 117 130 87 10 1 #FF
+present
+== /beep {"freq_hz":99.9,"duration_ms":200}: [1, 400, "{\"ok\":false,\"error\":\"freq_hz is 100 to 4000\"}"] []
+== run 50 ms
+== /beep {"freq_hz":4001,"duration_ms":200}: [1, 400, "{\"ok\":false,\"error\":\"freq_hz is 100 to 4000\"}"] []
+== run 50 ms
+fill_rect 79 82 23 23 #00
+fill_rect 219 82 23 23 #00
+fill_circle 90 92 10 #FF
+fill_circle 230 92 10 #FF
+fill_rect 116 129 89 12 #00
+fill_round_rect 117 129 87 10 1 #FF
+present
+== /beep {"freq_hz":880,"duration_ms":9}: [1, 400, "{\"ok\":false,\"error\":\"duration_ms is 10 to 2000\"}"] []
+== run 50 ms
+== /beep {"freq_hz":880,"duration_ms":2001}: [1, 400, "{\"ok\":false,\"error\":\"duration_ms is 10 to 2000\"}"] []
+== run 50 ms
+fill_rect 79 81 23 23 #00
+fill_rect 219 81 23 23 #00
+fill_circle 90 91 10 #FF
+fill_circle 230 91 10 #FF
+fill_rect 116 128 89 12 #00
+fill_round_rect 117 128 87 10 1 #FF
+present
+== /beep {"freq_hz":880}: [1, 400, "{\"ok\":false,\"error\":\"duration_ms is 10 to 2000\"}"] []
+== run 50 ms
+== /beep {"duration_ms":200}: [1, 400, "{\"ok\":false,\"error\":\"freq_hz is 100 to 4000\"}"] []
+== run 50 ms
+== /beep {"freq_hz":"a","duration_ms":200}: [1, 400, "{\"ok\":false,\"error\":\"freq_hz is 100 to 4000\"}"] []

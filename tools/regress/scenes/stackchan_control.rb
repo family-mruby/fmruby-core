@@ -110,6 +110,51 @@ Regress.app "stackchan_control", "config/boards/stackchan/storage/app/tool/stack
     ask.call("/image", '{"duration_ms":300}', 100)
   end
 
+  # What POST /speak, /volume and /beep make of their bodies.
+  scene "sound" do |s|
+    s.start
+    ask = lambda do |path, body|
+      s.env.extra[:sc_requests] = [[1, path, body]]
+      s.env.extra[:sc_sound] = []
+      s.run(50)
+      s.mark("#{path} #{body}: #{s.env.extra[:sc_replies].last.inspect} #{s.env.extra[:sc_sound].inspect}")
+    end
+    s.env.extra[:sc_wav] = 1234
+    2.times { ask.call("/speak", "{}") }
+    ['{"percent":0}', '{"percent":100}', '{"percent":49.6}', '{"percent":101}', '{"percent":-1}', '{"percent":"30"}',
+     '{"percent":true}', "{}", "[]"].each { |body| ask.call("/volume", body) }
+    ['{"freq_hz":880,"duration_ms":200}', '{"freq_hz":100,"duration_ms":10}', '{"freq_hz":4000,"duration_ms":2000}',
+     '{"freq_hz":99.9,"duration_ms":200}', '{"freq_hz":4001,"duration_ms":200}', '{"freq_hz":880,"duration_ms":9}',
+     '{"freq_hz":880,"duration_ms":2001}', '{"freq_hz":880}', '{"duration_ms":200}', '{"freq_hz":"a","duration_ms":200}'
+    ].each { |body| ask.call("/beep", body) }
+  end
+
+  # The mouth follows the sound, with a balloon, turned, behind a picture, and
+  # is the face's own again afterwards.
+  scene "mouth" do |s|
+    s.start
+    talk = lambda do |name|
+      [0, 40, 100, 63, 12, nil].each do |open|
+        s.env.extra[:sc_mouth] = open
+        s.run(100)
+      end
+      s.mark(name)
+    end
+    talk.call("neutral")
+    s.env.extra[:sc_requests] = [[1, "/face", '{"face":"happy"}']]
+    talk.call("happy")
+    s.env.extra[:sc_requests] = [[2, "/say", '{"text":"こんにちは","duration_ms":700}']]
+    talk.call("with a balloon")
+    s.run(200)
+    s.env.extra[:sc_head] = true
+    s.env.extra[:sc_requests] = [[3, "/gesture", '{"name":"tilt"}']]
+    talk.call("turned")
+    s.env.images["@stackchan/picture"] = [320, 240]
+    s.env.extra[:sc_requests] = [[4, "/image", '{"duration_ms":700}']]
+    talk.call("behind a picture")
+    s.run(200)
+  end
+
   # Ten minutes without a request.
   scene "idle" do |s|
     s.start

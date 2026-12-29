@@ -9,6 +9,9 @@
 //   POST /say      {"text":"...","duration_ms":5000}
 //   POST /image[?duration_ms=10000]   a JPEG or PNG; decoded here
 //                  (stackchan_decode.cpp), the app is told that it waits
+//   POST /speak    a WAV, checked here (stackchan_sound.c); as /image
+//   POST /volume   {"percent":30}
+//   POST /beep     {"freq_hz":880,"duration_ms":200}
 //   GET  /servo    no token: the servos' state and numbers
 //   POST /servo/arm[?dps=15]  POST /servo/relax  POST /servo/off
 //                  this file and stackchan_head.c alone, no app in it
@@ -24,6 +27,7 @@
 #include "stackchan_led.h"
 #include "stackchan_picture.h"
 #include "stackchan_rules.h"
+#include "stackchan_sound.h"
 #include "stackchan_watch.h"
 
 #include "display_local_task.h"
@@ -68,6 +72,8 @@ static const route_t s_routes[] = {
     { "/gesture", 1024 },
     { "/led", 1024 },
     { "/say", SC_BODY_CAP - 1 },   // 200 characters, each as two \uXXXX
+    { "/volume", 1024 },
+    { "/beep", 1024 },
 };
 #define ROUTE_COUNT ((int)(sizeof(s_routes) / sizeof(s_routes[0])))
 
@@ -252,7 +258,39 @@ static esp_err_t post_handler(httpd_req_t *req)
     return ask_app(req, route->path, s_in, req->content_len);
 }
 
-/* ---- a picture ---- */
+/* ---- a picture, a sound ---- */
+
+// As admitted, for a body that is a file: there has to be one.
+static bool file_admitted(httpd_req_t *req, size_t max_body, esp_err_t *r)
+{
+    if (!admitted(req, max_body, r)) return false;
+    if (httpd_req_get_hdr_value_len(req, "Content-Length") == 0) {
+        refuse(req, 411, "a Content-Length is needed");
+        *r = ESP_FAIL;
+        return false;
+    }
+    if (req->content_len == 0) {
+        *r = refuse(req, 400, "the body is empty");
+        return false;
+    }
+    return true;
+}
+
+// The body in external RAM, the caller's to free. NULL when that failed; *r then.
+static uint8_t *take_file(httpd_req_t *req, esp_err_t *r)
+{
+    char *file = heap_caps_malloc(req->content_len, MALLOC_CAP_SPIRAM);
+    if (!file) {
+        *r = refuse(req, 503, "no memory for the file");
+        return NULL;
+    }
+    if (!receive(req, file)) {
+        heap_caps_free(file);
+        *r = ESP_FAIL;
+        return NULL;
+    }
+    return (uint8_t *)file;
+}
 
 // ?duration_ms=, IMAGE_MS without one. -1 when it is not a number above 0.
 static long image_ms(httpd_req_t *req)
@@ -272,21 +310,14 @@ static long image_ms(httpd_req_t *req)
 static esp_err_t image_handler(httpd_req_t *req)
 {
     esp_err_t r;
-    if (!admitted(req, SC_PICTURE_BODY, &r)) return r;
-    if (httpd_req_get_hdr_value_len(req, "Content-Length") == 0) {
-        refuse(req, 411, "a Content-Length is needed");
-        return ESP_FAIL;
-    }
+    if (!file_admitted(req, SC_PICTURE_BODY, &r)) return r;
     const long ms = image_ms(req);
     if (ms < 0) return refuse(req, 400, "duration_ms is a number above 0");
-    if (req->content_len == 0) return refuse(req, 400, "the body is empty");
-    char *file = heap_caps_malloc(req->content_len, MALLOC_CAP_SPIRAM);
-    if (!file) return refuse(req, 503, "no memory for the picture");
+    uint8_t *file = take_file(req, &r);
+    if (!file) return r;
     int status = 0;
-    const bool got = receive(req, file);
-    const char *why = got ? stackchan_picture_put((const uint8_t *)file, req->content_len, &status) : NULL;
+    const char *why = stackchan_picture_put(file, req->content_len, &status);
     heap_caps_free(file);
-    if (!got) return ESP_FAIL;
     if (why) return refuse(req, status, why);
     char body[32];
     const int n = snprintf(body, sizeof(body), "{\"duration_ms\":%ld}", ms);
@@ -297,6 +328,22 @@ static esp_err_t image_handler(httpd_req_t *req)
 }
 
 static const httpd_uri_t s_image_uri = { .uri = "/image", .method = HTTP_POST, .handler = image_handler };
+
+static esp_err_t speak_handler(httpd_req_t *req)
+{
+    esp_err_t r;
+    if (!file_admitted(req, SC_SOUND_BODY, &r)) return r;
+    uint8_t *file = take_file(req, &r);
+    if (!file) return r;
+    int status = 0;
+    const char *why = stackchan_sound_put(file, req->content_len, &status);   // takes it
+    if (why) return refuse(req, status, why);
+    r = ask_app(req, "/speak", "{}", 2);
+    stackchan_sound_drop();   // the app did not play it
+    return r;
+}
+
+static const httpd_uri_t s_speak_uri = { .uri = "/speak", .method = HTTP_POST, .handler = speak_handler };
 
 /* ---- the servos: a person's commands, no app needed to stop ---- */
 
@@ -354,7 +401,7 @@ static esp_err_t not_allowed(httpd_req_t *req, httpd_err_code_t err)
     return ESP_FAIL;
 }
 
-int stackchan_api_route_count(void) { return ROUTE_COUNT + 1 + SERVO_URI_COUNT; }
+int stackchan_api_route_count(void) { return ROUTE_COUNT + 2 + SERVO_URI_COUNT; }
 
 fmrb_err_t stackchan_api_start(void *server)
 {
@@ -367,6 +414,7 @@ fmrb_err_t stackchan_api_start(void *server)
         if (r != ESP_OK) FMRB_LOGE(TAG, "%s not registered: %d", s_routes[i].path, r);
     }
     if (httpd_register_uri_handler(server, &s_image_uri) != ESP_OK) FMRB_LOGE(TAG, "/image not registered");
+    if (httpd_register_uri_handler(server, &s_speak_uri) != ESP_OK) FMRB_LOGE(TAG, "/speak not registered");
     for (int i = 0; i < SERVO_URI_COUNT; i++) {
         const esp_err_t r = httpd_register_uri_handler(server, &s_servo_uris[i]);
         if (r != ESP_OK) FMRB_LOGE(TAG, "%s not registered: %d", s_servo_uris[i].uri, r);
@@ -427,8 +475,9 @@ size_t stackchan_api_status(char *out, size_t cap)
     const int n = snprintf(out, cap,
                            "\"ok\":true,\"firmware\":\"" FIRMWARE_NAME "\",\"uptime_ms\":%" PRIu64
                            ",\"wifi_rssi\":%s,\"battery_percent\":%s,\"yaw_deg\":%s,\"pitch_deg\":%s,"
-                           "\"face\":%s,\"showing\":%s,",
-                           fmrb_hal_time_get_ms(), rssi, battery, yaw, pitch, face, showing);
+                           "\"face\":%s,\"showing\":%s,\"speaking\":%s,\"volume\":%d,",
+                           fmrb_hal_time_get_ms(), rssi, battery, yaw, pitch, face, showing,
+                           stackchan_sound_playing() ? "true" : "false", stackchan_sound_volume());
     if (n < 0 || (size_t)n >= cap) {
         out[0] = '\0';
         return 0;
@@ -444,7 +493,7 @@ fmrb_err_t stackchan_api_serve(void)
     if (!ctx || ctx->type != APP_TYPE_USER_APP) return FMRB_ERR_INVALID_STATE;
     if (!s_lock) s_lock = fmrb_semaphore_create_mutex();
     if (!s_answered) s_answered = fmrb_semaphore_create_binary();
-    if (!s_lock || !s_answered) return FMRB_ERR_NO_MEMORY;
+    if (!s_lock || !s_answered || stackchan_sound_init() != FMRB_OK) return FMRB_ERR_NO_MEMORY;
     stackchan_watch_app(ctx);
     FMRB_LOGI(TAG, "%s answers the API", ctx->app_name);
     return FMRB_OK;
@@ -510,6 +559,13 @@ static bool set_word(char *word, const char *name)
 
 bool stackchan_api_set_face(const char *name) { return set_word(s_face, name); }
 bool stackchan_api_set_showing(const char *name) { return set_word(s_showing, name); }
+
+/* ---- the speaker ---- */
+
+int stackchan_speak(void) { return is_serving() ? stackchan_sound_speak() : -1; }
+bool stackchan_beep(int hz, int ms) { return is_serving() && stackchan_sound_beep(hz, ms); }
+void stackchan_set_volume(int percent) { if (is_serving()) stackchan_sound_set_volume(percent); }
+int stackchan_mouth(void) { return stackchan_sound_mouth(); }
 
 /* ---- the LEDs, on the PY32 the servos' power is on too ---- */
 

@@ -60,6 +60,22 @@ bool stackchan_api_set_showing(const char *name);
  *         False when the LEDs do not answer. */
 bool stackchan_led_show(int r, int g, int b);
 
+/* ---- the speaker (stackchan_sound.h; the app's task only) ---- */
+
+/** @brief Play the WAV of POST /speak. Its length in ms, -1 without one. A
+ *         sound that plays ends for the new one, here as with a beep. */
+int stackchan_speak(void);
+
+/** @brief A tone of 100-4000 Hz for 10-2000 ms. False when it cannot be. */
+bool stackchan_beep(int hz, int ms);
+
+/** @brief 0-100, 30 from boot. */
+void stackchan_set_volume(int percent);
+
+/** @brief How far the mouth is open to the sound that plays, 0-100; -1
+ *         without one. The volume does not matter. */
+int stackchan_mouth(void);
+
 /* ---- the head (doc/stackchan/plan.md 4.2; the app's task only) ---- */
 
 /** One place of a gesture: an axis without has_ stays where it is. */

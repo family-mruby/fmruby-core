@@ -346,6 +346,16 @@ module StackChan
   end
   PICTURE = "@stackchan/picture"
 
+  # The speaker: env.extra[:sc_wav] is the length of the WAV that waits,
+  # [:sc_mouth] how far the mouth is open (nil: no sound), and what was asked
+  # for is in [:sc_sound].
+  def self.speak = Regress::Env.extra.delete(:sc_wav)
+  def self.beep(hz, ms) = ((Regress::Env.extra[:sc_sound] ||= []) << [hz, ms]; true)
+  def self.volume=(percent)
+    (Regress::Env.extra[:sc_sound] ||= []) << percent
+  end
+  def self.mouth = Regress::Env.extra[:sc_mouth]
+
   # The head as after /servo/off, until env.extra[:sc_head] is set; then as while
   # it is coming on (an axis left out is not known). The range is the firmware's.
   def self.look(yaw: nil, pitch: nil, speed: 50)

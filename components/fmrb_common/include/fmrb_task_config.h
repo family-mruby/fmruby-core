@@ -340,6 +340,12 @@
 #define FMRB_STACKCHAN_HEAD_TASK_STACK_SIZE  (4 * 1024)
 #define FMRB_STACKCHAN_HEAD_TASK_PRIORITY    (6)
 
+// The StackChan's speaker (main/drivers/stackchan): 10 ms of samples at a time
+// into a ring of 80 ms, made by the first sound. Above the display and the
+// server (5), so that neither makes a gap. Its stack is in external RAM.
+#define FMRB_STACKCHAN_SOUND_TASK_STACK_SIZE (6 * 1024)
+#define FMRB_STACKCHAN_SOUND_TASK_PRIORITY   (6)
+
 // M5GFX receiver task (GFX commands via local Message Buffer)
 #define FMRB_M5GFX_TASK_STACK_SIZE      (8 * 1024)
 #define FMRB_M5GFX_TASK_PRIORITY        (6)

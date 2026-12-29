@@ -665,8 +665,8 @@
 // below), only kept deselected.
 #define FMRB_PIN_TF_CS         GPIO_NUM_4
 
-// AW88298 (speaker) and ES7210 (microphones), one clock pair (not driven yet;
-// the board builds without sound output).
+// AW88298 (speaker, main/drivers/stackchan/stackchan_sound.c) and ES7210
+// (microphones, not driven yet), one clock pair.
 #define FMRB_PIN_I2S_MCLK      GPIO_NUM_0
 #define FMRB_PIN_I2S_SCLK      GPIO_NUM_34
 #define FMRB_PIN_I2S_LRCK      GPIO_NUM_33

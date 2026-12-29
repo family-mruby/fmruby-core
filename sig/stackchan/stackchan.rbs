@@ -120,6 +120,46 @@ module StackChan
   # ```
   PICTURE: String
 
+  # `POST /speak` の WAV を鳴らす <<en>> Play the WAV of `POST /speak`
+  #
+  # 要求 `/speak` が来ている間に 1 度だけ。長さをミリ秒で返し、無ければ nil。
+  # 鳴り終わるのは待たない。前の音はそこで終わる。
+  # <<en>>
+  # Once, while the request `/speak` is there. Returns its length in
+  # milliseconds, nil when there is none. It does not wait for the end; a sound
+  # that plays ends for it.
+  def self.speak: () -> Integer?
+
+  # 高さ (Hz) と長さ (ミリ秒) の音 <<en>> A tone: Hz and milliseconds
+  #
+  # 100〜4000 Hz、10〜2000 ミリ秒。範囲の外は ArgumentError。待たずに戻り、
+  # 前の音はそこで終わる。鳴らせなければ false。
+  # ```ruby
+  # StackChan.beep(880, 200)
+  # ```
+  # <<en>>
+  # 100 to 4000 Hz for 10 to 2000 ms, else an ArgumentError. It returns at once,
+  # and a sound that plays ends for it. False when it cannot be played.
+  # ```ruby
+  # StackChan.beep(880, 200)
+  # ```
+  def self.beep: (Integer hz, Integer ms) -> bool
+
+  # 音量。0〜100、起動のときは 30 <<en>> The volume, 0-100; 30 from boot
+  #
+  # 鳴っている音にも効く。0 は無音。範囲の外は ArgumentError。
+  # <<en>>
+  # It works on a sound that plays too. 0 is silence. An ArgumentError outside.
+  def self.volume=: (Integer percent) -> Integer
+
+  # 音に合わせた口の開き 0〜100 <<en>> How far the mouth opens to the sound
+  #
+  # 音が無ければ nil。音量には左右されない。`on_update` で毎回読む。
+  # <<en>>
+  # 0 to 100, nil without a sound. The volume does not matter. Read it in every
+  # `on_update`.
+  def self.mouth: () -> Integer?
+
   # 首を向ける。行き先を返す <<en>> Turn the head; returns where it goes
   #
   # yaw は自分の右がプラスで -90〜90 度、pitch は上がプラスで 10〜80 度。

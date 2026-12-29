@@ -10,7 +10,7 @@
 # there), with these differences:
 #   - the seven faces of the API: neutral happy sad angry sleepy doubt love
 #   - no window frame, no mouse, no presets
-#   - it blinks and breathes; the mouth does not move
+#   - it blinks and breathes; the mouth moves to a sound (POST /speak, /beep)
 #   - while a balloon is there it is higher up and breathes less
 #   - only a part whose shape or place changed is drawn again
 #
@@ -74,6 +74,10 @@ class StackChanControlApp < FmrbApp
   LED_PATTERNS = ["blink", "breathe"]
   BLINK_HALF_MS = 1000        # on, and off: no faster than this
   BREATHE_MS = 4000           # there and back
+
+  MOUTH_SHUT = 5              # while a sound plays the mouth is from here
+  MOUTH_WIDE = 85             # to here, in steps of
+  MOUTH_STEP = 10
 
   SAY_MS = 5000
   SAY_MS_MAX = 30_000
@@ -167,6 +171,9 @@ class StackChanControlApp < FmrbApp
     when "/led" then post_led(msg)
     when "/say" then post_say(msg)
     when "/image" then show_image(msg["duration_ms"])
+    when "/speak" then post_speak
+    when "/volume" then post_volume(msg)
+    when "/beep" then post_beep(msg)
     else [404, failure("no such path")]
     end
   end
@@ -259,6 +266,35 @@ class StackChanControlApp < FmrbApp
     ms = 1 if ms < 1
     say(fit.strip, ms)
     [200, "{\"ok\":true,\"duration_ms\":#{ms},\"pages\":#{@pages.length}}"]
+  end
+
+  # The WAV itself is with the firmware (stackchan_sound.c).
+  def post_speak
+    ms = StackChan.speak
+    return [503, failure("the sound cannot be played")] unless ms
+    [200, "{\"ok\":true,\"duration_ms\":#{ms}}"]
+  end
+
+  def post_volume(msg)
+    percent = whole(msg["percent"], 0, 100)
+    return [400, failure("percent is 0 to 100")] unless percent
+    StackChan.volume = percent
+    [200, "{\"ok\":true,\"volume\":#{percent}}"]
+  end
+
+  def post_beep(msg)
+    hz = whole(msg["freq_hz"], 100, 4000)
+    return [400, failure("freq_hz is 100 to 4000")] unless hz
+    ms = whole(msg["duration_ms"], 10, 2000)
+    return [400, failure("duration_ms is 10 to 2000")] unless ms
+    return [503, failure("the sound cannot be played")] unless StackChan.beep(hz, ms)
+    [200, "{\"ok\":true,\"freq_hz\":#{hz},\"duration_ms\":#{ms}}"]
+  end
+
+  # A number from min to max as an Integer, nil for anything else.
+  def whole(v, min, max)
+    return nil unless v.is_a?(Integer) || v.is_a?(Float)
+    v >= min && v <= max ? v.round : nil
   end
 
   # --- what is shown ---------------------------------------------------------
@@ -499,11 +535,12 @@ class StackChanControlApp < FmrbApp
     end
 
     my = @cy + px(MOUTH_DY) + dy
-    key = [my, @mouth, @tilt]
+    open = mouth_open
+    key = [my, open, @tilt]
     if key != @mouth_key
       @mouth_key = key
       erase(@mouth_box)
-      @mouth_box = draw_mouth(@cx - (Math.sin(turn) * px(MOUTH_DY - EYE_DY)).to_i, my, @mouth, turn)
+      @mouth_box = draw_mouth(@cx - (Math.sin(turn) * px(MOUTH_DY - EYE_DY)).to_i, my, open, turn)
       @dirty = true
     end
 
@@ -514,6 +551,13 @@ class StackChanControlApp < FmrbApp
       @mark_box = key ? draw_mark(key) : nil
       @dirty = true
     end
+  end
+
+  # The face's own mouth, or one that goes with the sound.
+  def mouth_open
+    heard = StackChan.mouth
+    return @mouth unless heard
+    MOUTH_SHUT + heard * (MOUTH_WIDE - MOUTH_SHUT) / 100 / MOUTH_STEP * MOUTH_STEP
   end
 
   # 0.0 open .. 1.0 shut

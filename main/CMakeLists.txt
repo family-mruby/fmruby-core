@@ -476,7 +476,7 @@ if(NOT IDF_TARGET STREQUAL "linux")
         # board: IDF's requirement scan runs this file without the -D values,
         # so FMRB_HW_TARGET cannot decide a requirement. On the others nothing
         # references them and the linker leaves them out.
-        # esp_driver_i2s: the StopWatch's beep.
+        # esp_driver_i2s: the StopWatch's beep, the StackChan's speaker.
         list(APPEND COMPONENT_REQUIRES m5gfx esp_driver_i2c esp_driver_i2s esp_app_format)
         if(NOT FMRB_HW_TARGET STREQUAL "ATOM_DISPLAY")
             # Narya v3: native WiFi STA + mDNS (no remote desktop -- the S3
@@ -501,7 +501,8 @@ if(NOT IDF_TARGET STREQUAL "linux")
                                        "drivers/stackchan/stackchan_watch.c" "drivers/stackchan/stackchan_head.c"
                                        "drivers/stackchan/stackchan_motion.c" "drivers/stackchan/stackchan_led.c"
                                        "drivers/stackchan/stackchan_picture.c" "drivers/stackchan/stackchan_decode.cpp"
-                                       "drivers/stackchan/stackchan_pngle.c")
+                                       "drivers/stackchan/stackchan_pngle.c" "drivers/stackchan/stackchan_sound.c"
+                                       "drivers/stackchan/stackchan_voice.c")
         endif()
     endif()
     if(FMRB_HW_TARGET STREQUAL "ATOM_DISPLAY" OR FMRB_HW_TARGET IN_LIST FMRB_HW_MINI_TARGETS)

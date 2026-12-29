@@ -1,0 +1,354 @@
+# scene stackchan_control/mouth
+# profile mini-320x240
+# window 320x240 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 320 240 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_circle 90 103 10 #FF
+fill_circle 230 103 10 #FF
+fill_round_rect 117 140 87 10 1 #FF
+present
+== run 100 ms
+fill_rect 116 139 89 12 #00
+fill_round_rect 116 141 88 8 0 #FF
+present
+fill_rect 79 92 23 23 #00
+fill_rect 219 92 23 23 #00
+fill_circle 90 102 10 #FF
+fill_circle 230 102 10 #FF
+fill_rect 115 140 90 10 #00
+fill_round_rect 116 140 88 8 0 #FF
+present
+== run 100 ms
+fill_rect 79 91 23 23 #00
+fill_rect 219 91 23 23 #00
+fill_circle 90 101 10 #FF
+fill_circle 230 101 10 #FF
+fill_rect 115 139 90 10 #00
+fill_round_rect 121 133 79 21 5 #FF
+present
+== run 100 ms
+fill_rect 79 90 23 23 #00
+fill_rect 219 90 23 23 #00
+fill_circle 90 100 10 #FF
+fill_circle 230 100 10 #FF
+fill_rect 120 132 81 23 #00
+fill_round_rect 128 121 64 43 13 #FF
+present
+fill_rect 79 89 23 23 #00
+fill_rect 219 89 23 23 #00
+fill_circle 90 99 10 #FF
+fill_circle 230 99 10 #FF
+fill_rect 127 120 66 45 #00
+fill_round_rect 128 120 64 43 13 #FF
+present
+== run 100 ms
+fill_rect 127 119 66 45 #00
+fill_round_rect 124 126 73 30 8 #FF
+present
+fill_rect 79 88 23 23 #00
+fill_rect 219 88 23 23 #00
+fill_circle 90 98 10 #FF
+fill_circle 230 98 10 #FF
+fill_rect 123 125 75 32 #00
+fill_round_rect 124 125 73 30 8 #FF
+present
+== run 100 ms
+fill_rect 79 87 23 23 #00
+fill_rect 219 87 23 23 #00
+fill_circle 90 97 10 #FF
+fill_circle 230 97 10 #FF
+fill_rect 123 124 75 32 #00
+fill_round_rect 116 135 88 8 0 #FF
+present
+fill_rect 79 86 23 23 #00
+fill_rect 219 86 23 23 #00
+fill_circle 90 96 10 #FF
+fill_circle 230 96 10 #FF
+fill_rect 115 134 90 10 #00
+fill_round_rect 116 134 88 8 0 #FF
+present
+== run 100 ms
+fill_rect 115 133 90 10 #00
+fill_round_rect 117 133 87 10 1 #FF
+present
+fill_rect 79 85 23 23 #00
+fill_rect 219 85 23 23 #00
+fill_circle 90 95 10 #FF
+fill_circle 230 95 10 #FF
+fill_rect 116 132 89 12 #00
+fill_round_rect 117 132 87 10 1 #FF
+present
+== neutral
+== run 100 ms
+fill_rect 79 84 23 23 #00
+fill_rect 219 84 23 23 #00
+fill_circle 90 95 10 #FF
+fill_triangle 100 94 82 103 86 110 #00
+fill_triangle 100 94 86 110 104 101 #00
+fill_circle 230 95 10 #FF
+fill_triangle 237 103 219 94 215 101 #00
+fill_triangle 237 103 215 101 233 110 #00
+fill_rect 116 131 89 12 #00
+fill_round_rect 116 133 88 8 0 #FF
+present
+fill_rect 79 84 23 23 #00
+fill_rect 219 84 23 23 #00
+fill_circle 90 94 10 #FF
+fill_triangle 100 93 82 102 86 109 #00
+fill_triangle 100 93 86 109 104 100 #00
+fill_circle 230 94 10 #FF
+fill_triangle 237 102 219 93 215 100 #00
+fill_triangle 237 102 215 100 233 109 #00
+fill_rect 115 132 90 10 #00
+fill_round_rect 116 132 88 8 0 #FF
+present
+== run 100 ms
+fill_rect 79 83 23 23 #00
+fill_rect 219 83 23 23 #00
+fill_circle 90 93 10 #FF
+fill_triangle 100 92 82 101 86 108 #00
+fill_triangle 100 92 86 108 104 99 #00
+fill_circle 230 93 10 #FF
+fill_triangle 237 101 219 92 215 99 #00
+fill_triangle 237 101 215 99 233 108 #00
+fill_rect 115 131 90 10 #00
+fill_round_rect 121 125 79 21 5 #FF
+present
+== run 100 ms
+fill_rect 79 82 23 23 #00
+fill_rect 219 82 23 23 #00
+fill_circle 90 92 10 #FF
+fill_triangle 100 91 82 100 86 107 #00
+fill_triangle 100 91 86 107 104 98 #00
+fill_circle 230 92 10 #FF
+fill_triangle 237 100 219 91 215 98 #00
+fill_triangle 237 100 215 98 233 107 #00
+fill_rect 120 124 81 23 #00
+fill_round_rect 128 113 64 43 13 #FF
+present
+== run 100 ms
+fill_rect 79 81 23 23 #00
+fill_rect 219 81 23 23 #00
+fill_circle 90 91 10 #FF
+fill_triangle 100 90 82 99 86 106 #00
+fill_triangle 100 90 86 106 104 97 #00
+fill_circle 230 91 10 #FF
+fill_triangle 237 99 219 90 215 97 #00
+fill_triangle 237 99 215 97 233 106 #00
+fill_rect 127 112 66 45 #00
+fill_round_rect 124 118 73 30 8 #FF
+present
+== run 100 ms
+fill_rect 123 117 75 32 #00
+fill_round_rect 116 129 88 8 0 #FF
+present
+fill_rect 79 80 23 23 #00
+fill_rect 219 80 23 23 #00
+fill_circle 90 90 10 #FF
+fill_triangle 100 89 82 98 86 105 #00
+fill_triangle 100 89 86 105 104 96 #00
+fill_circle 230 90 10 #FF
+fill_triangle 237 98 219 89 215 96 #00
+fill_triangle 237 98 215 96 233 105 #00
+fill_rect 115 128 90 10 #00
+fill_round_rect 116 128 88 8 0 #FF
+present
+== run 100 ms
+fill_rect 115 127 90 10 #00
+fill_round_rect 126 114 69 36 11 #FF
+present
+== happy
+== run 100 ms
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 62 10 #FF
+fill_triangle 100 61 82 70 86 77 #00
+fill_triangle 100 61 86 77 104 68 #00
+fill_circle 230 62 10 #FF
+fill_triangle 237 70 219 61 215 68 #00
+fill_triangle 237 70 215 68 233 77 #00
+fill_rect 125 113 71 38 #00
+fill_round_rect 116 100 88 8 0 #FF
+fill_round_rect 108 148 104 31 8 #FF
+fill_triangle 152 148 168 148 160 140 #FF
+fill_rect 116 154 88 19 #FF
+text 120 155 "こんにちは" #00 ja16x1
+present
+== run 100 ms
+fill_rect 115 99 90 10 #00
+fill_round_rect 121 94 79 21 5 #FF
+present
+== run 100 ms
+fill_rect 120 93 81 23 #00
+fill_round_rect 128 83 64 43 13 #FF
+present
+== run 100 ms
+fill_rect 127 82 66 45 #00
+fill_round_rect 124 89 73 30 8 #FF
+present
+== run 100 ms
+fill_rect 123 88 75 32 #00
+fill_round_rect 116 100 88 8 0 #FF
+present
+== run 100 ms
+fill_rect 115 99 90 10 #00
+fill_round_rect 126 86 69 36 11 #FF
+present
+== with a balloon
+== run 200 ms
+fill_rect 108 140 104 39 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_rect 79 51 23 23 #00
+fill_rect 219 51 23 23 #00
+fill_circle 90 89 10 #FF
+fill_triangle 100 88 82 97 86 104 #00
+fill_triangle 100 88 86 104 104 95 #00
+fill_circle 230 89 10 #FF
+fill_triangle 237 97 219 88 215 95 #00
+fill_triangle 237 97 215 95 233 104 #00
+fill_rect 125 85 71 38 #00
+fill_round_rect 126 113 69 36 11 #FF
+present
+fill_rect 79 78 23 23 #00
+fill_rect 219 78 23 23 #00
+fill_circle 90 90 10 #FF
+fill_triangle 100 89 82 98 86 105 #00
+fill_triangle 100 89 86 105 104 96 #00
+fill_circle 230 90 10 #FF
+fill_triangle 237 98 219 89 215 96 #00
+fill_triangle 237 98 215 96 233 105 #00
+fill_rect 125 112 71 38 #00
+fill_round_rect 126 114 69 36 11 #FF
+present
+== run 100 ms
+fill_rect 79 79 23 23 #00
+fill_rect 219 79 23 23 #00
+fill_circle 90 78 10 #FF
+fill_triangle 100 79 81 84 83 92 #00
+fill_triangle 100 79 83 92 102 87 #00
+fill_circle 230 102 10 #FF
+fill_triangle 235 111 219 99 214 106 #00
+fill_triangle 235 111 214 106 231 117 #00
+fill_rect 125 113 71 38 #00
+fill_triangle 110 122 196 136 196 142 #FF
+fill_triangle 110 122 196 142 110 128 #FF
+present
+== run 100 ms
+fill_rect 79 67 23 23 #00
+fill_rect 219 91 23 23 #00
+fill_circle 90 79 10 #FF
+fill_triangle 100 80 81 85 83 93 #00
+fill_triangle 100 80 83 93 102 88 #00
+fill_circle 230 103 10 #FF
+fill_triangle 235 112 219 100 214 107 #00
+fill_triangle 235 112 214 107 231 118 #00
+fill_rect 109 121 89 23 #00
+fill_triangle 116 118 192 130 190 148 #FF
+fill_triangle 116 118 190 148 114 136 #FF
+present
+== run 100 ms
+fill_rect 113 117 81 33 #00
+fill_triangle 125 108 187 118 181 158 #FF
+fill_triangle 125 108 181 158 119 148 #FF
+present
+fill_rect 79 68 23 23 #00
+fill_rect 219 92 23 23 #00
+fill_circle 90 80 10 #FF
+fill_triangle 100 81 81 86 83 94 #00
+fill_triangle 100 81 83 94 102 89 #00
+fill_circle 230 104 10 #FF
+fill_triangle 235 113 219 101 214 108 #00
+fill_triangle 235 113 214 108 231 119 #00
+fill_rect 118 107 71 53 #00
+fill_triangle 125 109 187 119 181 159 #FF
+fill_triangle 125 109 181 159 119 149 #FF
+present
+== run 100 ms
+fill_rect 118 108 71 53 #00
+fill_triangle 120 114 190 126 186 154 #FF
+fill_triangle 120 114 186 154 116 142 #FF
+present
+fill_rect 79 69 23 23 #00
+fill_rect 219 93 23 23 #00
+fill_circle 90 81 10 #FF
+fill_triangle 100 82 81 87 83 95 #00
+fill_triangle 100 82 83 95 102 90 #00
+fill_circle 230 105 10 #FF
+fill_triangle 235 114 219 102 214 109 #00
+fill_triangle 235 114 214 109 231 120 #00
+fill_rect 115 113 77 43 #00
+fill_triangle 120 115 190 127 186 155 #FF
+fill_triangle 120 115 186 155 116 143 #FF
+present
+== run 100 ms
+fill_rect 115 114 77 43 #00
+fill_triangle 110 125 196 139 196 145 #FF
+fill_triangle 110 125 196 145 110 131 #FF
+present
+fill_rect 79 70 23 23 #00
+fill_rect 219 94 23 23 #00
+fill_circle 90 82 10 #FF
+fill_triangle 100 83 81 88 83 96 #00
+fill_triangle 100 83 83 96 102 91 #00
+fill_circle 230 106 10 #FF
+fill_triangle 235 115 219 103 214 110 #00
+fill_triangle 235 115 214 110 231 121 #00
+fill_rect 109 124 89 23 #00
+fill_triangle 110 126 196 140 196 146 #FF
+fill_triangle 110 126 196 146 110 132 #FF
+present
+== run 100 ms
+fill_rect 79 71 23 23 #00
+fill_rect 219 95 23 23 #00
+fill_circle 90 83 10 #FF
+fill_triangle 100 84 81 89 83 97 #00
+fill_triangle 100 84 83 97 102 92 #00
+fill_circle 230 107 10 #FF
+fill_triangle 235 116 219 104 214 111 #00
+fill_triangle 235 116 214 111 231 122 #00
+fill_rect 109 125 89 23 #00
+fill_triangle 123 115 189 125 183 159 #FF
+fill_triangle 123 115 183 159 117 149 #FF
+present
+== turned
+== run 100 ms
+create_image 101 "@stackchan/picture"
+fill_rect 0 0 320 240 #00
+draw_image 101 0 0 1.00 0.00
+delete_image 101
+present
+== run 100 ms
+== run 100 ms
+== run 100 ms
+== run 100 ms
+== run 100 ms
+== behind a picture
+== run 200 ms
+fill_rect 0 0 320 240 #00
+fill_rect 0 220 320 20 #00
+text 4 229 "192.0.2.10" #92 defaultx1
+fill_circle 90 93 10 #FF
+fill_triangle 100 94 81 99 83 107 #00
+fill_triangle 100 94 83 107 102 102 #00
+fill_circle 230 117 10 #FF
+fill_triangle 235 126 219 114 214 121 #00
+fill_triangle 235 126 214 121 231 132 #00
+fill_triangle 123 125 189 135 183 169 #FF
+fill_triangle 123 125 183 169 117 159 #FF
+present
+fill_rect 79 82 23 23 #00
+fill_rect 219 106 23 23 #00
+fill_circle 90 94 10 #FF
+fill_triangle 100 95 81 100 83 108 #00
+fill_triangle 100 95 83 108 102 103 #00
+fill_circle 230 118 10 #FF
+fill_triangle 235 127 219 115 214 122 #00
+fill_triangle 235 127 214 122 231 133 #00
+fill_rect 116 124 75 47 #00
+fill_triangle 123 126 189 136 183 170 #FF
+fill_triangle 123 126 183 170 117 160 #FF
+present

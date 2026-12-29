@@ -10,6 +10,7 @@
 int s_fail, s_run;
 void test_motion(void);   // motion.c
 void test_show(void);     // show.c
+void test_sound(void);    // sound.c
 #define CHECK(c) do { s_run++; if (!(c)) { s_fail++; printf("%s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
 
 static void test_token(void)
@@ -134,6 +135,7 @@ int main(void)
     test_boots();
     test_motion();
     test_show();
+    test_sound();
     printf("stackchan: %d checks, %d failed\n", s_run, s_fail);
     return s_fail ? 1 : 0;
 }

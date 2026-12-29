@@ -11,6 +11,10 @@
  *   StackChan.led(0, 40, 40)             every on_update: the LEDs' colour now
  *   StackChan.text("...")                fit to draw, nil when it is not UTF-8
  *   @gfx.create_image(StackChan::PICTURE)    the picture of POST /image
+ *   StackChan.speak                      the WAV of POST /speak; its length in ms
+ *   StackChan.beep(880, 200)             a tone: Hz, ms
+ *   StackChan.volume = 30                0-100
+ *   StackChan.mouth                      open to the sound, 0-100; nil without one
  *   StackChan.look(yaw: -30, pitch: 50, speed: 50)       [-30.0, 50.0]
  *   StackChan.play([[nil, 22, 250], [nil, 10, 250]])     [yaw, pitch, ms]
  *
@@ -100,6 +104,43 @@ static mrb_value sc_text(mrb_state *mrb, mrb_value self)
     return n < 0 ? mrb_nil_value() : mrb_str_resize(mrb, out, n);
 }
 
+static mrb_value sc_speak(mrb_state *mrb, mrb_value self)
+{
+    (void)mrb;
+    (void)self;
+    const int ms = stackchan_speak();
+    return ms < 0 ? mrb_nil_value() : mrb_fixnum_value(ms);
+}
+
+static mrb_value sc_beep(mrb_state *mrb, mrb_value self)
+{
+    (void)self;
+    mrb_int hz, ms;
+    mrb_get_args(mrb, "ii", &hz, &ms);
+    if (hz < 100 || hz > 4000 || ms < 10 || ms > 2000) {
+        mrb_raise(mrb, E_ARGUMENT_ERROR, "100 to 4000 Hz, 10 to 2000 ms");
+    }
+    return mrb_bool_value(stackchan_beep((int)hz, (int)ms));
+}
+
+static mrb_value sc_set_volume(mrb_state *mrb, mrb_value self)
+{
+    (void)self;
+    mrb_int percent;
+    mrb_get_args(mrb, "i", &percent);
+    if (percent < 0 || percent > 100) mrb_raise(mrb, E_ARGUMENT_ERROR, "0 to 100");
+    stackchan_set_volume((int)percent);
+    return mrb_fixnum_value(percent);
+}
+
+static mrb_value sc_mouth(mrb_state *mrb, mrb_value self)
+{
+    (void)mrb;
+    (void)self;
+    const int open = stackchan_mouth();
+    return open < 0 ? mrb_nil_value() : mrb_fixnum_value(open);
+}
+
 // An angle, or nil for an axis that stays.
 static bool angle(mrb_state *mrb, mrb_value v, double *out)
 {
@@ -163,6 +204,10 @@ void mrb_fmrb_stackchan_init(mrb_state *mrb)
     mrb_define_class_method(mrb, m, "led", sc_led, MRB_ARGS_REQ(3));
     mrb_define_class_method(mrb, m, "text", sc_text, MRB_ARGS_REQ(1));
     mrb_define_const(mrb, m, "PICTURE", mrb_str_new_lit(mrb, SC_PICTURE_NAME));
+    mrb_define_class_method(mrb, m, "speak", sc_speak, MRB_ARGS_NONE());
+    mrb_define_class_method(mrb, m, "beep", sc_beep, MRB_ARGS_REQ(2));
+    mrb_define_class_method(mrb, m, "volume=", sc_set_volume, MRB_ARGS_REQ(1));
+    mrb_define_class_method(mrb, m, "mouth", sc_mouth, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, m, "look", sc_look, MRB_ARGS_KEY(3, 0));
     mrb_define_class_method(mrb, m, "play", sc_play, MRB_ARGS_REQ(1));
 }

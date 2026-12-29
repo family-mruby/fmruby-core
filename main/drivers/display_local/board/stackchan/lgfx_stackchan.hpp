@@ -12,7 +12,7 @@
 //   AXP2101 (0x34)  power manager; ALDO3 the camera, ALDO4 the card slot,
 //                   DLDO1 the backlight (its voltage is the brightness)
 //   AW9523B (0x58)  expander: P0_1 BUS_OUT_EN (5 V to the body's side),
-//                   P1_1 the LCD's reset, P1_7 BOOST_EN
+//                   P0_2 the AW88298's reset, P1_1 the LCD's, P1_7 BOOST_EN
 //   PY32 (0x6F)     the body's expander (StackChan-BSP, MIT): IO 0 switches
 //                   the servos' power
 //
@@ -238,7 +238,11 @@ private:
                             && !lgfx::gpio_in(FMRB_PIN_LCD_SPI_SCLK)
                             && !lgfx::gpio_in(FMRB_PIN_LCD_SPI_MOSI);
 
-        bool ok = bit_on(STACKCHAN_AW9523, 0x02, 0b00000101);                          // port 0 outputs
+        // Port 0 outputs: P0_0 up as M5GFX has it, but P0_2 down: the speaker's
+        // amplifier stays in its reset until a sound (stackchan_amp_on), also
+        // after a crash in the middle of one.
+        bool ok = lgfx::i2c::writeRegister8(STACKCHAN_I2C_PORT, STACKCHAN_AW9523, 0x02, 0b00000001,
+                                            0b11111010, STACKCHAN_I2C_FREQ).has_value();
         ok &= bit_on(STACKCHAN_AW9523, 0x03, lines_low ? 0b10000011 : 0b00000011);     // port 1 (P1_7: BOOST_EN)
         ok &= wr(STACKCHAN_AW9523, 0x04, 0b00011000);   // port 0 directions
         ok &= wr(STACKCHAN_AW9523, 0x05, 0b00001100);   // port 1 directions

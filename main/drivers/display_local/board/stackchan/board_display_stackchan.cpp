@@ -11,7 +11,9 @@
 #include "lgfx_stackchan.hpp"
 
 #include "fmrb_log.h"
+#include "fmrb_rtos.h"
 #include "fmrb_stackchan.h"
+#include "stackchan_sound.h"
 
 static const char *TAG = "display_local";
 
@@ -84,5 +86,67 @@ extern "C" bool stackchan_py32_read(uint8_t reg, uint8_t *value) {
     return ok;
 }
 
-// No headphone jack; the speaker is not driven yet.
+// The speaker's amplifier. The registers and their order are M5Unified's
+// (M5Unified.inl, _speaker_enabled_cb_cores3; MIT, Copyright (c) M5Stack), but
+// for the chip being waited for after its reset. Its reset is the AW9523B's
+// P0_2; its registers are 16 bits, the high byte first.
+static constexpr uint8_t AW88298 = 0x36;
+static constexpr uint16_t AW88298_ID = 0x1852;
+
+static bool amp_write(uint8_t reg, uint16_t value) {
+    const uint8_t frame[3] = { reg, (uint8_t)(value >> 8), (uint8_t)value };
+    return board_display_i2c_write(AW88298, frame, sizeof(frame), STACKCHAN_I2C_FREQ) == FMRB_OK;
+}
+
+static bool amp_reset(bool held) {
+    constexpr uint8_t reg = 0x02, bit = 1 << 2;
+    return !(held ? lgfx::i2c::bitOff(STACKCHAN_I2C_PORT, STACKCHAN_AW9523, reg, bit, STACKCHAN_I2C_FREQ)
+                  : lgfx::i2c::bitOn(STACKCHAN_I2C_PORT, STACKCHAN_AW9523, reg, bit, STACKCHAN_I2C_FREQ))
+                .has_error();
+}
+
+extern "C" bool stackchan_amp_read(uint8_t reg, uint16_t *value) {
+    uint8_t v[2];
+    if (!display_local_i2c_lock()) return false;
+    const bool ok = board_display_i2c_write(AW88298, &reg, 1, STACKCHAN_I2C_FREQ) == FMRB_OK &&
+                    board_display_i2c_read(AW88298, v, sizeof(v), STACKCHAN_I2C_FREQ) == FMRB_OK;
+    display_local_i2c_unlock();
+    if (ok) *value = (uint16_t)(v[0] << 8 | v[1]);
+    return ok;
+}
+
+extern "C" fmrb_err_t stackchan_amp_on(int rate_code) {
+    if (rate_code < 0) return FMRB_ERR_INVALID_PARAM;
+    if (!display_local_i2c_lock()) return FMRB_ERR_INVALID_STATE;
+    bool ok = amp_reset(false);
+    display_local_i2c_unlock();
+    uint16_t id = 0;
+    for (int i = 0; ok && i < 25 && id != AW88298_ID; i++) {
+        fmrb_task_delay_ms(2);
+        if (!stackchan_amp_read(0x00, &id)) id = 0;
+    }
+    if (id != AW88298_ID) return FMRB_ERR_FAILED;
+    if (!display_local_i2c_lock()) return FMRB_ERR_INVALID_STATE;
+    ok = amp_write(0x61, 0x0673);                             // boost off
+    ok = ok && amp_write(0x04, 0x4040);                       // I2S on, powered
+    ok = ok && amp_write(0x05, 0x0008);                       // not muted, no limiter
+    ok = ok && amp_write(0x06, (uint16_t)(0x14C0 | rate_code));   // 16 bit clocks a side
+    ok = ok && amp_write(0x0C, 0x0064);                       // 0 dB: the samples carry the volume
+    display_local_i2c_unlock();
+    return ok ? FMRB_OK : FMRB_ERR_FAILED;
+}
+
+// Tried three times, as the servos' power is. The reset alone silences it.
+extern "C" fmrb_err_t stackchan_amp_off(void) {
+    bool ok = false;
+    for (int i = 0; i < 3 && !ok; i++) {
+        if (!display_local_i2c_lock()) return FMRB_ERR_INVALID_STATE;
+        amp_write(0x04, 0x4000);                              // I2S off
+        ok = amp_reset(true);
+        display_local_i2c_unlock();
+    }
+    return ok ? FMRB_OK : FMRB_ERR_FAILED;
+}
+
+// No headphone jack.
 void board_display_poll_headphone(void) {}
