@@ -62,6 +62,7 @@
 #include "fmrb_wasm.h"
 #endif
 #include <mruby/error.h>
+#include <mruby/proc.h>
 #include <mruby/throw.h>
 #include <mruby/checkpoint.h>
 #include <task.h>
@@ -1029,6 +1030,11 @@ void fmrb_lazy_gems_init_all(mrb_state *mrb);
 void fmrb_app_checkpoint_prepare_vm(mrb_state *mrb)
 {
     fmrb_lazy_gems_init_all(mrb);
+    // The bottom frame still has the proc of the gem that ran last. mrb_proc_new
+    // makes it the `upper` of the app's own top-level proc, and the image would
+    // carry that gem's code, which the other machine refuses when it has not
+    // the gem (picoruby-fmrb-camera is the Tab5's alone).
+    if (mrb->c == mrb->root_c && mrb->c->ci == mrb->c->cibase) mrb_vm_ci_proc_set(mrb->c->ci, NULL);
     mrb_checkpoint_open(mrb);
     fmrb_gfx_checkpoint_register(mrb);
     define_receiving_methods(mrb);
