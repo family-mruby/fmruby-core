@@ -7,7 +7,7 @@
 配布するファーム・ブラウザ版・Linux 版には、edge のコードは入らない。
 
 `rake edge:png` は、同じビルドから `edge/build/family_mruby.png` を作る。画像として開ける PNG で、拡張子を `.html` に
-変えてブラウザで開くと Family mruby が起動する (スレッドもサーバも要らない)。
+変えてブラウザで開くと Family mruby が起動する (スレッドもサーバも要らない)。仕組み・確認・公開の手順は report/png.md。
 
 ## 1. 目的
 
