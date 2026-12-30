@@ -2,8 +2,13 @@
 // fmrb_edge_pump() when it asks to be called (hosted/port/port_fiber.h).
 //
 //   const { EdgeHost } = require('./host.js');
-//   const host = await EdgeHost.start('edge/build/core.js', { stopClock: true });
-//   ... host.wake() after writing input, host.stop() ...
+//   const host = await EdgeHost.boot('edge/build/core.js', { stopClock: true });
+//   const host = await EdgeHost.resume('edge/build/core.js', bytes);
+//   ... host.wake() after writing input, host.save(), host.stop() ...
+//
+// boot() takes the storage from flash.pack beside core.js (rake edge:flash).
+// start() runs a module without storage or images (the PoC programs). What a
+// Worker needs as well is in edge/host/; this file is Node's part.
 //
 // Options:
 //   maxPumpMs   the time one pump may take (default 50)
@@ -12,7 +17,11 @@
 //   args        main()'s arguments
 'use strict';
 
+const fs = require('fs');
 const path = require('path');
+const { pathToFileURL } = require('url');
+
+const load = (name) => import(pathToFileURL(path.resolve(__dirname, '../host', name)));
 
 class EdgeHost {
   static async start(file, opts = {}) {
@@ -28,6 +37,43 @@ class EdgeHost {
     }));
     host.schedule(0);
     return host;
+  }
+
+  static async boot(file, opts = {}) {
+    const pack = opts.pack || path.join(path.dirname(path.resolve(file)), 'flash.pack');
+    return EdgeHost.withMachine(file, opts, (Machine, options) =>
+      Machine.boot({ ...options, pack: fs.readFileSync(pack), args: opts.args }));
+  }
+
+  // bytes: what save() returned, in this process or in another.
+  static async resume(file, bytes, opts = {}) {
+    const { decodeImage } = await load('image.mjs');
+    const image = decodeImage(bytes);
+    return EdgeHost.withMachine(file, opts, (Machine, options) => Machine.resume({ ...options, image }));
+  }
+
+  static async withMachine(file, opts, make) {
+    const host = new EdgeHost(opts);
+    const { Machine } = await load('machine.mjs');
+    const js = path.resolve(file);
+    host.exited = new Promise((resolve) => { host.resolveExit = resolve; });
+    host.machine = await make(Machine, {
+      createModule: require(js),
+      wasmModule: await WebAssembly.compile(fs.readFileSync(js.replace(/\.js$/, '.wasm'))),
+      moduleOptions: {
+        onExit: (code) => { host.stop(); host.resolveExit(code); },
+        onAbort: (what) => { host.aborted = String(what); },
+      },
+    });
+    host.module = host.machine.module;
+    host.schedule(0);
+    return host;
+  }
+
+  // The machine as it is now, as one block of bytes. It keeps running.
+  async save() {
+    const { encodeImage } = await load('image.mjs');
+    return encodeImage(this.machine.save());
   }
 
   constructor(opts) {

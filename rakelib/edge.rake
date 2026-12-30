@@ -62,15 +62,17 @@ namespace :edge do
     hosted_regen_mrb!("edge:mrb", EDGE_MRUBY_BUILD, "edge:mruby")
   end
 
-  # The working directory of a run: the flash tree the browser bundle packs
-  # (tracked files and the browser's settings), as real files.
-  desc "Stage edge/build/root/flash, a fresh storage for the node runs"
+  # The storage of a first boot: the flash tree the browser bundle packs
+  # (tracked files and the browser's settings), as real files for comparing
+  # with the threaded build and as the pack the edge host brings.
+  desc "Stage edge/build/root/flash and pack it into edge/build/flash.pack"
   task :flash => "wasm:webflash" do
     root = File.join(EDGE_BUILD_DIR, "root")
     rm_rf root
     mkdir_p root
     cp_r File.join(WASM_BUILD_DIR, "webflash"), File.join(root, "flash")
     mkdir_p %w[home app/usr].map { |d| File.join(root, "flash", d) }
+    ruby File.join(EDGE_DIR, "tools/pack.rb"), File.join(root, "flash"), File.join(EDGE_BUILD_DIR, "flash.pack")
   end
 
   desc "Build the firmware for the edge target (needs edge:mruby once)"
@@ -89,6 +91,14 @@ namespace :edge do
     sh "cd #{File.join(EDGE_BUILD_DIR, 'root')} && " \
        "#{wasm_node!} #{File.join(WASM_DIR, 'tools/drive.js')} --edge " \
        "--core=#{File.join(EDGE_BUILD_DIR, 'core.js')} #{ENV['ARGS']} #{cmds}"
+  end
+
+  desc "Save the edge machine and resume it in other processes (REPS=n, KEEP=dir)"
+  task :resume => :flash do
+    wasm_node!
+    keep = ENV["KEEP"].to_s.empty? ? "" : "--keep=#{ENV['KEEP']} "
+    ruby "#{File.join(EDGE_DIR, 'tools/resume_test.rb')} --reps=#{ENV['REPS'] || 1} #{keep}" \
+         "#{File.join(EDGE_BUILD_DIR, 'core.js')}"
   end
 
   desc "Remove the edge build directory"

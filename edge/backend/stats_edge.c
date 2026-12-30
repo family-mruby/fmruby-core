@@ -26,6 +26,12 @@ EMSCRIPTEN_KEEPALIVE double fmrb_edge_pauses(void)
     return (double)ullPortFiberPauses();
 }
 
+/* The kernel's tick, one a millisecond of the machine's time. */
+EMSCRIPTEN_KEEPALIVE double fmrb_edge_ticks(void)
+{
+    return (double)xTaskGetTickCount();
+}
+
 EMSCRIPTEN_KEEPALIVE double fmrb_edge_heap_used(void)
 {
     return (double)mallinfo().uordblks;

@@ -101,6 +101,7 @@ target_sources(core_objs PRIVATE
   ${WASM_BACKEND}/storage_wasm.c
   ${WASM_BACKEND}/libc_shim_wasm.c
   ${CMAKE_CURRENT_SOURCE_DIR}/backend/audio_backend_none.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/backend/files_edge.c
   ${CMAKE_CURRENT_SOURCE_DIR}/backend/libc_shim_edge.c
   ${CMAKE_CURRENT_SOURCE_DIR}/backend/stats_edge.c)
 target_include_directories(core_objs PRIVATE ${WASM_BACKEND}
@@ -113,7 +114,9 @@ target_compile_definitions(core_objs PRIVATE
 # input ring and the clipboard, launches and stops by path.
 set(EDGE_EXPORTS
   main malloc free
-  fmrb_edge_pump fmrb_edge_next_ms fmrb_edge_switches fmrb_edge_pauses
+  fmrb_edge_pump fmrb_edge_next_ms fmrb_edge_resumed
+  fmrb_edge_unpack fmrb_edge_file_size fmrb_edge_file_read
+  fmrb_edge_switches fmrb_edge_pauses fmrb_edge_ticks
   fmrb_edge_heap_used fmrb_edge_memory_top fmrb_edge_print_stacks
   fmrb_wasm_frame_seq fmrb_wasm_frame_rgba fmrb_wasm_frame_width fmrb_wasm_frame_height
   fmrb_wasm_input_ring fmrb_wasm_input_ring_events fmrb_wasm_input_wr_ptr
@@ -145,13 +148,19 @@ endif()
 
 add_executable(core $<TARGET_OBJECTS:core_objs>)
 target_link_libraries(core PRIVATE freertos_hosted lgfx_hosted ${FMRB_HOSTED_LIBMRUBY})
-# Real files through NODERAWFS, taken from the working directory.
+# Files in linear memory (WasmFS), so that a saved image has them
+# (edge/backend/files_edge.c).
 target_link_options(core PRIVATE ${EDGE_LINK_OPTS}
-  -sNODERAWFS=1
+  -sWASMFS=1
+  "SHELL:--post-js ${CMAKE_CURRENT_SOURCE_DIR}/host/asyncify_post.js"
   -sINITIAL_MEMORY=33554432
   -sMAXIMUM_MEMORY=104857600
   ${EDGE_CHECK_OPTS}
   "-sEXPORTED_FUNCTIONS=${EDGE_EXPORTS}"
   "-sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU32,HEAP32")
 set_target_properties(core PROPERTIES LINK_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/asyncify_remove.txt)
+  "${CMAKE_CURRENT_SOURCE_DIR}/asyncify_remove.txt;${CMAKE_CURRENT_SOURCE_DIR}/host/asyncify_post.js")
+find_program(RUBY ruby REQUIRED)
+add_custom_command(TARGET core POST_BUILD VERBATIM
+  COMMAND ${RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/tools/stamp.rb core.wasm core.js
+  WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

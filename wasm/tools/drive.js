@@ -8,7 +8,10 @@
 //                 edge/tools/host.js) instead of wasm/build/core.js
 //   --stop-clock  with --edge: the clock stands still while wasm runs
 //   --core=FILE   another build's core.js
-// The flash/ directory is taken from the working directory (NODERAWFS).
+//   --resume=FILE with --edge: go on from an image that save: wrote
+//   --clock-ahead=MS  Date.now() is this much ahead of the real time
+// The threaded build takes flash/ from the working directory (NODERAWFS), the
+// edge build a fresh storage from flash.pack beside core.js.
 //
 // Script commands (space separated, executed in order):
 //   wait:N          sleep N ms
@@ -16,6 +19,8 @@
 //   click:X,Y[,B]   button down+up at X,Y (B: 1=left 3=right, default 1)
 //   key:SCANCODE[,MOD]  key down+up (HID usage id; MOD = FMRB_KEYMAP_MOD bits)
 //   text:STR        type ASCII text (letters, digits, space, minimal symbols)
+//   jtext:STR       the same on a Japanese keyboard, which has " ( ) = + * at
+//                   other places (the browser build's default layout)
 //   shot:FILE       dump the current frame as PNG
 //   rec:MS[,FILE]   record the audio ring for MS ms (16-bit mono WAV when
 //                   FILE given) and report per-100ms RMS + dominant frequency
@@ -25,6 +30,10 @@
 //   cpu:MS          the CPU time used in the next MS ms, per second
 //   typing: ... typed:  the CPU time per second of the commands in between
 //   mem:            the size of the wasm memory, and with --edge the heap in use
+//   save:FILE       with --edge: write the whole machine as an image
+//   file:PATH       with --edge: print a file of the machine's storage
+//   hash:           with --edge: hashes of the picture, its number, the tick
+//   jump:MS         with --edge: Date.now() goes ahead by MS from now on
 //   stacks:         with --edge: every task's stacks and how much was used
 //
 // Example:
@@ -74,6 +83,12 @@ function writePng(w, h, rgba, file) {
     chunk('IEND', Buffer.alloc(0)),
   ]));
 }
+
+// JIS places that differ from US, for the machine's own layout: jtext:
+const JIS = {
+  '"': [31, true], '&': [35, true], "'": [36, true], '(': [37, true], ')': [38, true],
+  '=': [45, true], '+': [51, true], '*': [52, true], ':': [52, false], '_': [135, true], '[': [48, false], ']': [50, false],
+};
 
 // US keyboard: char -> [HID scancode, needs_shift]. Enough for smoke tests;
 // the browser page uses the full keymap.js instead.
@@ -180,6 +195,15 @@ function cpuReport(what, from) {
 }
 
 let typingFrom = null;
+let clockAhead = 0;
+
+// The picture and the kernel's tick; `body` is the picture without the menu
+// bar, whose clock moves by itself.
+function hash() {
+  const { w, rgba, seq } = frame();
+  const hex = (b) => crcOf(b).toString(16);
+  return `picture=${hex(rgba)} body=${hex(rgba.subarray(w * 4 * 12))} seq=${seq} ticks=${Module._fmrb_edge_ticks()}`;
+}
 
 function memory() {
   const mb = (n) => (n / 1048576).toFixed(1);
@@ -192,13 +216,17 @@ function memory() {
   console.log(line);
 }
 
-function shot(file) {
+function frame() {
   const w = Module._fmrb_wasm_frame_width();
   const h = Module._fmrb_wasm_frame_height();
   const seq = Module._fmrb_wasm_frame_seq();
   const ptr = Module._fmrb_wasm_frame_rgba();
   if (!w || !h || !ptr) throw new Error(`no frame yet (seq=${seq})`);
-  const rgba = Buffer.from(new Uint8Array(Module.HEAPU8.buffer, ptr, w * h * 4));
+  return { w, h, seq, rgba: Buffer.from(new Uint8Array(Module.HEAPU8.buffer, ptr, w * h * 4)) };
+}
+
+function shot(file) {
+  const { w, h, seq, rgba } = frame();
   writePng(w, h, rgba, file);
   console.log(`drive: shot ${file} (${w}x${h} seq=${seq})`);
 }
@@ -266,7 +294,18 @@ async function main() {
   }
   if (useEdge) {
     const { EdgeHost } = require('../../edge/tools/host.js');
-    edgeHost = await EdgeHost.start(coreFile, { stopClock: flags.includes('--stop-clock') });
+    const value = (name) => (flags.find((f) => f.startsWith(`--${name}=`)) || '').slice(name.length + 3);
+    const opts = { stopClock: flags.includes('--stop-clock') };
+    clockAhead = Number(value('clock-ahead'));
+    const now = Date.now;
+    Date.now = () => now.call(Date) + clockAhead;
+    if (value('resume')) {
+      const t0 = wallMs();
+      edgeHost = await EdgeHost.resume(coreFile, fs.readFileSync(value('resume')), opts);
+      console.log(`drive: resumed in ${(wallMs() - t0).toFixed(0)} ms`);
+    } else {
+      edgeHost = await EdgeHost.boot(coreFile, opts);
+    }
     Module = edgeHost.module;
     edgeHost.exited.then((code) => { console.error(`drive: the machine stopped (${code})`); process.exit(1); });
   }
@@ -289,9 +328,9 @@ async function main() {
       push(1, sc, mod || 0, 0, 0);
       await sleep(40);
       push(2, sc, mod || 0, 0, 0);
-    } else if (op === 'text') {
+    } else if (op === 'text' || op === 'jtext') {
       for (const ch of rest) {
-        const ent = US[ch];
+        const ent = (op === 'jtext' && JIS[ch]) || US[ch];
         if (!ent) {
           // Say so: a silently dropped character turns into a path that does
           // not exist, and the failure looks like the app's fault.
@@ -323,6 +362,20 @@ async function main() {
       cpuReport('cpu while typing', typingFrom);
     } else if (op === 'mem') {
       memory();
+    } else if (op === 'save') {
+      const t0 = wallMs();
+      const image = await edgeHost.save();
+      const t1 = wallMs();
+      const at = hash();                              // no pump has run since
+      fs.writeFileSync(rest, image);
+      console.log(`drive: saved ${rest} (${image.length} bytes in ${(t1 - t0).toFixed(0)} ms) ${at}`);
+    } else if (op === 'file') {
+      const bytes = edgeHost.machine.readFile(rest);
+      console.log(`drive: file ${rest} ` + (bytes ? JSON.stringify(Buffer.from(bytes).toString('utf8')) : 'is not there'));
+    } else if (op === 'hash') {
+      console.log(`drive: hash ${hash()}`);
+    } else if (op === 'jump') {
+      clockAhead += Number(rest);
     } else if (op === 'stacks') {
       if (edgeHost) Module._fmrb_edge_print_stacks();
     } else {
