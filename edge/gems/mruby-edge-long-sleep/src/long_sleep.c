@@ -14,9 +14,9 @@ double fmrb_edge_sleep_now(void);
 void fmrb_edge_sleep_begin(mrb_state *mrb, const void *task, double until_ms);
 void fmrb_edge_sleep_end(mrb_state *mrb, const void *task);
 
-#ifdef FMRB_PLATFORM_NATIVE
-/* The native program is never put away, so it needs no table: the gem is there
- * for a sleep to mean the same on both sides of a move. */
+#if defined(FMRB_PLATFORM_NATIVE) || defined(ESP32_PLATFORM)
+/* The native program and a board are never put away, so they need no table: the
+ * gem is there for a sleep to mean the same on both sides of a move. */
 #include <sys/time.h>
 
 double

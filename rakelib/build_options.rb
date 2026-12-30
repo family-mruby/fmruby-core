@@ -37,7 +37,7 @@ module FmrbBuildOptions
   NAMES = %w[FMRB_HW_TARGET FMRB_KERNEL_ENGINE FMRB_APP_ENGINE_DESKTOP FMRB_APP_ENGINE_EDITOR
              FMRB_FFT_SPINEL FMRB_FONT_JA FMRB_ASTERISM FMRB_IMU FMRB_EDITOR
              FMRB_OTHER_LANGS FMRB_DESKTOP FMRB_APPSTORE FMRB_GC_PROFILE FMRB_TASK_SELF_TICK FMRB_DISPLAY_BACKEND
-             FMRB_PICO_AOT FMRB_PARTIAL_PRESENT FMRB_HOSTED2 FMRB_C6_UPDATE DOCKER_IMAGE].freeze
+             FMRB_PICO_AOT FMRB_PARTIAL_PRESENT FMRB_HOSTED2 FMRB_C6_UPDATE FMRB_LONG_SLEEP DOCKER_IMAGE].freeze
 
   module_function
 
@@ -82,6 +82,8 @@ module FmrbBuildOptions
       "FMRB_HOSTED2" => hw == "NARYAv4" ? one.("FMRB_HOSTED2") : "0",
       # The C6 firmware update over HTTP, P4 only (main/CMakeLists.txt).
       "FMRB_C6_UPDATE" => p4 ? one.("FMRB_C6_UPDATE") : "0",
+      # A sleep that lasts until a time of day, P4 only (family_mruby_esp32p4.rb).
+      "FMRB_LONG_SLEEP" => p4 ? one.("FMRB_LONG_SLEEP") : "0",
       "DOCKER_IMAGE" => image.to_s,
     }
   end

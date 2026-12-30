@@ -499,6 +499,9 @@ ENGINE_ENV_OPTS = [
   # P4 only: 1 puts in the C6 firmware update started over HTTP
   # (main/drivers/wifi/c6_update.c; doc/wifi_latency).
   "-e FMRB_C6_UPDATE=#{ENV['FMRB_C6_UPDATE']}",
+  # P4 only, for trials: 1 puts in the long sleep of the edge target
+  # (lib/upstream/family_mruby_esp32p4.rb; doc/cloudflare/instruction_s2.md).
+  "-e FMRB_LONG_SLEEP=#{ENV['FMRB_LONG_SLEEP']}",
   # 2: the check of the partial present (doc/reference/partial_present.md)
   # goes in; anything else is the normal build (main/CMakeLists.txt).
   "-e FMRB_PARTIAL_PRESENT=#{ENV['FMRB_PARTIAL_PRESENT']}",

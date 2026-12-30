@@ -228,6 +228,14 @@ MRuby::CrossBuild.new("esp32p4") do |conf|
   # image and resumes it elsewhere. The baseline's table is made on the host
   # (rake checkpoint:table) and linked into main as constant data (flash).
   conf.gem core: "mruby-checkpoint"
+
+  # Only when asked for, never in a release: Kernel#sleep as on the edge
+  # target, where a sleep of ten seconds and more lasts until a time of day, so
+  # that an app moved in the middle of one wakes when it would have here
+  # (doc/cloudflare/instruction_s2.md).
+  if ENV['FMRB_LONG_SLEEP'] == '1'
+    conf.gem gemdir: File.expand_path('../../edge/gems/mruby-edge-long-sleep', __dir__)
+  end
   # conf.gem gemdir: "#{hw}/picoruby-adc"
   # conf.gem gemdir: "#{hw}/picoruby-pwm"
   # conf.gem gemdir: "#{hw}/picoruby-spi"
