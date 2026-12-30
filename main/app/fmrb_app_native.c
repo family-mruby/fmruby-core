@@ -261,15 +261,13 @@ static void make(fmrb_app_task_context_t *ctx, native_t *n, code_t *k, const cha
     }
 }
 
-static void watch_requires(fmrb_app_task_context_t *ctx, native_t *n);
-
 void fmrb_app_native_make(fmrb_app_task_context_t *ctx, const char *src, size_t len)
 {
     native_t *n = &s_native[ctx->app_id];
     fmrb_app_native_release(ctx);       // nothing is left from the last app; to be sure
     n->gen = ctx->gen;
     n->read = false;
-    watch_requires(ctx, n);
+    fmrb_app_native_watch_requires(ctx);
 #if FROM_FILES
     n->hash = paot_hash(PAOT_HASH_INIT, src, len);
     n->size = (uint32_t)len;
@@ -457,13 +455,15 @@ static mrb_value wrap_close(mrb_state *mrb, void *p)
     struct RClass *own = mrb_class_get(mrb, "Sandbox"), *c = own;
     const mrb_method_t m = mrb_method_search_vm(mrb, &c, mrb_intern_lit(mrb, "close"));
     if (MRB_METHOD_UNDEF_P(m) || !MRB_METHOD_CFUNC_P(m)) return mrb_nil_value();
+    if (MRB_METHOD_CFUNC(m) == sandbox_close) return mrb_true_value();   // wrapped already
     n->close = MRB_METHOD_CFUNC(m);
     mrb_define_method(mrb, own, "close", sandbox_close, MRB_ARGS_NONE());
     return mrb_true_value();
 }
 
-static void watch_requires(fmrb_app_task_context_t *ctx, native_t *n)
+void fmrb_app_native_watch_requires(fmrb_app_task_context_t *ctx)
 {
+    native_t *n = &s_native[ctx->app_id];
     mrb_bool raised = FALSE;
     const mrb_value ok = mrb_protect_error(ctx->mrb, wrap_close, n, &raised);
     if (raised || !mrb_true_p(ok)) FMRB_LOGW(TAG, "[%s] marked methods of required files stay Ruby", ctx->app_name);

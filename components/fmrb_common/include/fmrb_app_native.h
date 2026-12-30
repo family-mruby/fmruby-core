@@ -17,6 +17,11 @@
 // run and before require returns. ctx->mrb is open and nothing has run in it.
 void fmrb_app_native_make(fmrb_app_task_context_t *ctx, const char *src, size_t len);
 
+// Wrap Sandbox#close, to learn of the files the app requires. The function
+// above does it; a VM that is set up for checkpoints needs it earlier, before
+// its baseline is taken. A second call does nothing.
+void fmrb_app_native_watch_requires(fmrb_app_task_context_t *ctx);
+
 // The file's classes exist (FmrbApp#_init, the app's first instance): put the
 // machine code in.
 void fmrb_app_native_attach(fmrb_app_task_context_t *ctx, mrb_state *mrb);

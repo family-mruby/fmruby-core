@@ -310,6 +310,11 @@ static int create_vm_mruby(fmrb_app_task_context_t* ctx) {
     mrb_hal_task_register_vm(ctx->mrb);
 
 #ifdef FMRB_HAVE_CHECKPOINT
+#ifdef FMRB_PICO_AOT
+    // Before the baseline: it puts a C function in the place of another one,
+    // which a dump refuses when the baseline has no name for it.
+    if (ctx->movable || ctx->load_mode == FMRB_LOAD_MODE_CHECKPOINT) fmrb_app_native_watch_requires(ctx);
+#endif
     // A movable app (and an image to restore) gets mruby-checkpoint set up
     // before any program code runs (doc/checkpoint); other VMs are untouched.
     fmrb_app_checkpoint_vm_opened(ctx);
