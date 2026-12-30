@@ -64,7 +64,6 @@ endif()
 list(APPEND EDGE_LINK_OPTS
   -sMODULARIZE=1
   -sEXPORT_NAME=createFmrbEdge
-  -sENVIRONMENT=node
   -sALLOW_MEMORY_GROWTH
   -sSTACK_SIZE=65536
   # Its cookie at the low end of a stack is where the port looks for an
@@ -75,7 +74,8 @@ list(APPEND EDGE_LINK_OPTS
 function(edge_poc name)
   add_executable(${name} ${ARGN})
   target_link_libraries(${name} PRIVATE freertos_hosted)
-  target_link_options(${name} PRIVATE ${EDGE_LINK_OPTS} -sASSERTIONS=1 --profiling-funcs
+  target_link_options(${name} PRIVATE ${EDGE_LINK_OPTS} -sENVIRONMENT=node
+    -sASSERTIONS=1 --profiling-funcs
     -sINITIAL_MEMORY=33554432 -sMAXIMUM_MEMORY=104857600)
 endfunction()
 
@@ -115,7 +115,7 @@ target_compile_definitions(core_objs PRIVATE
 set(EDGE_EXPORTS
   main malloc free
   fmrb_edge_pump fmrb_edge_next_ms fmrb_edge_resumed
-  fmrb_edge_unpack fmrb_edge_file_size fmrb_edge_file_read
+  fmrb_edge_unpack fmrb_edge_file_size fmrb_edge_file_read fmrb_edge_file_list
   fmrb_edge_switches fmrb_edge_pauses fmrb_edge_ticks
   fmrb_edge_heap_used fmrb_edge_memory_top fmrb_edge_print_stacks
   fmrb_wasm_frame_seq fmrb_wasm_frame_rgba fmrb_wasm_frame_width fmrb_wasm_frame_height
@@ -146,21 +146,42 @@ if(EDGE_ASYNCIFY AND EDGE_ASYNCIFY_NARROW)
     "-sASYNCIFY_REMOVE=@${CMAKE_CURRENT_SOURCE_DIR}/asyncify_remove.txt")
 endif()
 
-add_executable(core $<TARGET_OBJECTS:core_objs>)
-target_link_libraries(core PRIVATE freertos_hosted lgfx_hosted ${FMRB_HOSTED_LIBMRUBY})
-# Files in linear memory (WasmFS), so that a saved image has them
-# (edge/backend/files_edge.c).
-target_link_options(core PRIVATE ${EDGE_LINK_OPTS}
-  -sWASMFS=1
-  "SHELL:--post-js ${CMAKE_CURRENT_SOURCE_DIR}/host/asyncify_post.js"
-  -sINITIAL_MEMORY=33554432
-  -sMAXIMUM_MEMORY=104857600
-  ${EDGE_CHECK_OPTS}
-  "-sEXPORTED_FUNCTIONS=${EDGE_EXPORTS}"
-  "-sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU32,HEAP32")
-set_target_properties(core PROPERTIES LINK_DEPENDS
-  "${CMAKE_CURRENT_SOURCE_DIR}/asyncify_remove.txt;${CMAKE_CURRENT_SOURCE_DIR}/host/asyncify_post.js")
 find_program(RUBY ruby REQUIRED)
-add_custom_command(TARGET core POST_BUILD VERBATIM
-  COMMAND ${RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/tools/stamp.rb core.wasm core.js
-  WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+# The same objects linked for two hosts:
+#   core         Node.js (edge/tools/host.js): core.js, CommonJS
+#   core_worker  a Cloudflare Worker (edge/worker/): worker/core.mjs, an ES module
+# Each link is a build of its own for a saved image (edge/tools/stamp.rb). The
+# Worker's has no runtime checks: with them core.mjs takes a Worker with
+# nodejs_compat for an old Node.js and refuses to start.
+#
+# Files are in linear memory (WasmFS), so that a saved image has them
+# (edge/backend/files_edge.c).
+function(edge_core name js environment)
+  add_executable(${name} $<TARGET_OBJECTS:core_objs>)
+  target_link_libraries(${name} PRIVATE freertos_hosted lgfx_hosted ${FMRB_HOSTED_LIBMRUBY})
+  target_link_options(${name} PRIVATE ${EDGE_LINK_OPTS}
+    -sENVIRONMENT=${environment}
+    -sWASMFS=1
+    "SHELL:--post-js ${CMAKE_CURRENT_SOURCE_DIR}/host/asyncify_post.js"
+    -sINITIAL_MEMORY=33554432
+    -sMAXIMUM_MEMORY=104857600
+    ${EDGE_CHECK_OPTS} ${ARGN}
+    "-sEXPORTED_FUNCTIONS=${EDGE_EXPORTS}"
+    "-sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU32,HEAP32")
+  get_filename_component(dir ${js} DIRECTORY)
+  get_filename_component(base ${js} NAME_WE)
+  get_filename_component(suffix ${js} EXT)
+  file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/${dir})
+  set_target_properties(${name} PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/${dir}
+    OUTPUT_NAME ${base}
+    SUFFIX ${suffix}
+    LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/asyncify_remove.txt;${CMAKE_CURRENT_SOURCE_DIR}/host/asyncify_post.js")
+  add_custom_command(TARGET ${name} POST_BUILD VERBATIM
+    COMMAND ${RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/tools/stamp.rb ${base}.wasm ${base}${suffix}
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/${dir})
+endfunction()
+
+edge_core(core core.js node)
+edge_core(core_worker worker/core.mjs web -sASSERTIONS=0)

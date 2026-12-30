@@ -10,9 +10,11 @@
 //   createModule  what core.js exports
 //   wasmModule    core.wasm as a WebAssembly.Module
 //   pack          the storage at first boot (edge/tools/pack.rb), a Uint8Array
+//   files         more files for a first boot, over the pack's: anything that
+//                 gives { path, kind: 'f' or 'd', data }, a directory first
 //   moduleOptions more for Emscripten's Module (print, onExit, onAbort, ...)
 
-import { putPages, takePages } from './image.mjs';
+import { livePages, putPages, takePages } from './image.mjs';
 
 // The identity of a build: edge/tools/stamp.rb hashes core.wasm and core.js
 // into a custom section of core.wasm.
@@ -40,9 +42,8 @@ export class Machine {
 
   static async boot(options) {
     const machine = await Machine.create(options);
-    machine.withBytes(options.pack, (ptr, length) => {
-      if (machine.module._fmrb_edge_unpack(ptr, length) < 0) throw new Error('edge: the storage pack is damaged');
-    });
+    machine.unpack(options.pack);
+    for (const file of options.files || []) machine.unpack(packOne(file));
     // Creates the first tasks and leaves with the runtime alive.
     machine.edge.main(options.args || []);
     return machine;
@@ -68,16 +69,41 @@ export class Machine {
   // ms until pump() has to be called again; 0 now, negative: only for input.
   nextMs() { return this.module._fmrb_edge_next_ms(); }
 
-  // Between two pumps only.
-  save() {
+  // The machine as an image. Between two pumps only.
+  save() { return { ...this.header(), pages: takePages(this.edge.memory()) }; }
+
+  // The same in parts, for a host without the memory for a copy: what is not
+  // in the pages, and the pages as [index, view]. Nothing of the machine may be
+  // called between the two.
+  header() {
     if (!this.edge.atRest()) throw new Error('edge: the machine is not at rest');
-    const memory = this.edge.memory();
-    return {
-      build: this.build,
-      memoryBytes: memory.length,
-      stack: this.edge.stackSave(),
-      pages: takePages(memory),
-    };
+    return { build: this.build, memoryBytes: this.edge.memory().length, stack: this.edge.stackSave() };
+  }
+
+  pages() { return livePages(this.edge.memory()); }
+
+  // What is at `path` and below, a directory before what is in it:
+  // [{ path, kind: 'f' or 'd', size, mtime }], mtime as a string.
+  listFiles(path) {
+    const m = this.module;
+    return this.withPath(path, (name) => {
+      for (let cap = 16384; ; cap *= 2) {
+        const buffer = m._malloc(cap);
+        if (!buffer) throw new Error('edge: no memory');
+        try {
+          const length = m._fmrb_edge_file_list(name, buffer, cap);
+          if (length < 0) return [];
+          if (length > cap) continue;
+          const text = new TextDecoder().decode(this.edge.memory().slice(buffer, buffer + length));
+          return text.split('\0').slice(0, -1).map((line) => {
+            const [, kind, size, mtime, entry] = /^(.) (\d+) (\S+) ([^]*)$/.exec(line);
+            return { path: entry, kind, size: Number(size), mtime };
+          });
+        } finally {
+          m._free(buffer);
+        }
+      }
+    });
   }
 
   // A file of the machine's storage (a path as an app writes it), or null.
@@ -96,6 +122,12 @@ export class Machine {
     });
   }
 
+  unpack(pack) {
+    this.withBytes(pack, (ptr, length) => {
+      if (this.module._fmrb_edge_unpack(ptr, length) < 0) throw new Error('edge: the storage pack is damaged');
+    });
+  }
+
   withPath(path, fn) { return this.withBytes(new TextEncoder().encode(path + '\0'), fn); }
 
   withBytes(bytes, fn) {
@@ -108,4 +140,17 @@ export class Machine {
       this.module._free(ptr);
     }
   }
+}
+
+// A pack of one entry (edge/backend/files_edge.c).
+function packOne({ path, kind, data = new Uint8Array(0) }) {
+  const name = new TextEncoder().encode('flash' + path);
+  const out = new Uint8Array(8 + 9 + name.length + data.length);
+  const view = new DataView(out.buffer);
+  out.set(new TextEncoder().encode('FMRBPAK1' + kind), 0);
+  view.setUint32(9, name.length, true);
+  view.setUint32(13, data.length, true);
+  out.set(name, 17);
+  out.set(data, 17 + name.length);
+  return out;
 }

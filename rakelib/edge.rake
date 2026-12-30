@@ -101,6 +101,47 @@ namespace :edge do
          "#{File.join(EDGE_BUILD_DIR, 'core.js')}"
   end
 
+  # ---- the Cloudflare Worker (edge/worker/), on this PC only ----
+  #
+  # None of this uses a Cloudflare account: wrangler dev runs the Worker in a
+  # local workerd that listens on 127.0.0.1.
+  namespace :worker do
+    worker = File.join(EDGE_DIR, "worker")
+
+    file File.join(worker, "node_modules/.package-lock.json") => File.join(worker, "package-lock.json") do
+      sh "cd #{worker} && npm ci --no-audit --no-fund"
+    end
+
+    desc "Build the firmware for the Worker and stage its page (needs edge:mruby once)"
+    task :build => ["^setup", "hosted:m5gfx", :mrb, "edge:flash",
+                    File.join(worker, "node_modules/.package-lock.json")] do
+      spinel_gen!("hosted")
+      edge_configure!
+      edge_build! "core_worker"
+      site = File.join(EDGE_BUILD_DIR, "site")
+      rm_rf site
+      mkdir_p site
+      cp Dir[File.join(worker, "page/*")] +
+         [File.join(worker, "src/frames.mjs"), File.join(ROOT_DIR, "tools/web/remote/keymap.js"),
+          File.join(EDGE_BUILD_DIR, "flash.pack")], site
+    end
+
+    desc "Run the Worker on 127.0.0.1 (PORT=8790)"
+    task :dev => :build do
+      sh "node #{File.join(worker, 'tools/dev.mjs')} --port=#{ENV['PORT'] || 8790}"
+    end
+
+    desc "Test the Worker in a local workerd (REPS=n)"
+    task :test => :build do
+      sh "node #{File.join(worker, 'tools/test.mjs')} --reps=#{ENV['REPS'] || 1}"
+    end
+
+    desc "Measure the Worker in a local workerd (CPU time, memory, bytes)"
+    task :measure => :build do
+      sh "node #{File.join(worker, 'tools/measure.mjs')}"
+    end
+  end
+
   desc "Remove the edge build directory"
   task :clean do
     rm_rf EDGE_BUILD_DIR

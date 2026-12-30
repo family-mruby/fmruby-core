@@ -10,8 +10,10 @@
  * All of this is called between pumps.
  */
 
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -103,4 +105,50 @@ EMSCRIPTEN_KEEPALIVE int fmrb_edge_file_read(const char *path, uint8_t *out, uin
     }
     close(fd);
     return (int)done;
+}
+
+typedef struct {
+    char *out;
+    uint32_t cap, len;
+} list_t;
+
+/* One entry, and for a directory what is in it. `path` is extended in place;
+ * `root` is how much of it the apps do not see. */
+static void list_entry(list_t *list, char *path, size_t len, size_t root)
+{
+    struct stat st;
+    if (stat(path, &st) != 0) return;
+    const bool is_dir = S_ISDIR(st.st_mode);
+    const bool room = list->len < list->cap;
+    int n = snprintf(room ? list->out + list->len : NULL, room ? list->cap - list->len : 0,
+                     "%c %u %lld.%09ld %s", is_dir ? 'd' : 'f',
+                     is_dir ? 0u : (unsigned)st.st_size,
+                     (long long)st.st_mtim.tv_sec, st.st_mtim.tv_nsec, path + root);
+    list->len += (uint32_t)n + 1;
+    if (!is_dir) return;
+
+    DIR *dir = opendir(path);
+    struct dirent *e;
+    if (!dir) return;
+    while ((e = readdir(dir)) != NULL) {
+        if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0) continue;
+        int added = snprintf(path + len, PATH_BYTES - len, "/%s", e->d_name);
+        if (added > 0 && (size_t)added < PATH_BYTES - len) {
+            list_entry(list, path, len + (size_t)added, root);
+        }
+        path[len] = '\0';
+    }
+    closedir(dir);
+}
+
+/* What is at `path` and below, a directory before what is in it: for every
+ * entry "<kind> <size> <mtime> <path>" and a zero byte. Returns the bytes the
+ * whole list takes; it is complete when that is not more than `cap`. */
+EMSCRIPTEN_KEEPALIVE int fmrb_edge_file_list(const char *path, char *out, uint32_t cap)
+{
+    char real[PATH_BYTES];
+    list_t list = { out, cap, 0 };
+    if (real_path(real, path) != 0) return -1;
+    list_entry(&list, real, strlen(real), strlen("flash"));
+    return (int)list.len;
 }

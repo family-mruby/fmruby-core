@@ -30,16 +30,22 @@ function isZero(page) {
   return true;
 }
 
-// Copies the pages out of `memory` (a view of the whole wasm memory).
-export function takePages(memory) {
-  const pages = new Map();
+// The pages of `memory` (a view of the whole wasm memory) that are not all
+// zero, as [index, view]: nothing is copied.
+export function* livePages(memory) {
   for (let i = 0; i * PAGE_BYTES < memory.length; i++) {
     const page = memory.subarray(i * PAGE_BYTES, (i + 1) * PAGE_BYTES);
-    if (!isZero(page)) pages.set(i, page.slice());
+    if (!isZero(page)) yield [i, page];
   }
+}
+
+export function takePages(memory) {
+  const pages = new Map();
+  for (const [i, page] of livePages(memory)) pages.set(i, page.slice());
   return pages;
 }
 
+// `pages`: a Map, or anything else that gives [index, bytes] one by one.
 export function putPages(memory, pages) {
   memory.fill(0);
   for (const [i, page] of pages) memory.set(page, i * PAGE_BYTES);

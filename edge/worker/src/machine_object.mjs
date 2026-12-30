@@ -1,0 +1,346 @@
+// machine_object.mjs - one Family mruby machine as a Durable Object.
+//
+// The machine runs while somebody watches it: a timer calls pump() when the
+// machine asks for it, input calls it at once. When nobody watches, it is saved
+// (store.mjs) and every timer is off, so that the Durable Object can leave
+// memory with the WebSockets of hidden tabs still open. It continues from the
+// image when somebody watches again.
+//
+// The clock stands still while this code computes (Workers), so nothing here
+// measures how long a call took.
+
+import { DurableObject } from 'cloudflare:workers';
+import { deflateRawSync } from 'node:zlib';
+import createModule from '../../build/worker/core.mjs';
+import wasmModule from '../../build/worker/core.wasm';
+import { Machine, buildId } from '../../host/machine.mjs';
+import { Frames } from './frames.mjs';
+import { KEY_DOWN, KEY_UP, MOUSE_BUTTON, parseMessage } from './protocol.mjs';
+import { Store } from './store.mjs';
+
+const PUMP_MS = 10;                  // the most one pump may take
+const FRAME_MS = 33;                 // the least between two pictures
+const LONGEST_WAIT_MS = 1000;        // so that a save is not missed
+const EVENTS_PER_PUMP = 32;          // the machine's ring has 256
+const EVENTS_WAITING = 2048;
+
+const deflate = (bytes) => deflateRawSync(bytes, { level: 1 });
+
+export class MachineObject extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.store = new Store(ctx.storage);
+    this.saveMs = Math.max(1, Number(env.SAVE_SECONDS) || 60) * 1000;
+    this.life = crypto.randomUUID();
+    this.viewers = new Map();        // WebSocket -> newViewer()
+    this.machine = null;
+    this.state = 'asleep';
+    this.how = null;                 // of the last start
+    this.message = null;             // why it stopped
+    this.timer = null;
+    this.starting = false;
+    this.input = [];
+    this.counts = { pumps: 0, pictures: 0, sent: 0, saves: 0 };
+    // After hibernation the WebSockets are still there.
+    for (const ws of ctx.getWebSockets()) this.viewers.set(ws, newViewer(ws.deserializeAttachment()?.seen));
+  }
+
+  // ---- the viewers ---------------------------------------------------------
+
+  async fetch() {
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server);
+    this.see(server, newViewer(false), true);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  webSocketMessage(ws, data) {
+    const m = parseMessage(data);
+    const viewer = this.viewers.get(ws);
+    if (!m || !viewer) return;
+    switch (m.t) {
+      case 'in':
+        if (viewer.seen) this.addInput(viewer, m.e);
+        break;
+      case 'ack':
+        viewer.ready = true;
+        this.sendPicture();
+        break;
+      case 'seen': this.see(ws, viewer, m.on); break;
+      case 'save': if (this.machine) this.save(); break;
+      case 'restart': this.restart(); break;
+      case 'stats': this.send(ws, JSON.stringify(this.stats())); break;
+    }
+  }
+
+  webSocketClose(ws, code) {
+    this.leave(ws);
+    try {
+      ws.close(code === 1005 ? 1000 : code);   // the answer, for the page to be done as well
+    } catch {
+      // it has gone out already, or the connection was cut
+    }
+  }
+
+  webSocketError(ws) { this.leave(ws); }
+
+  leave(ws) {
+    const viewer = this.viewers.get(ws);
+    if (!viewer) return;
+    this.release(viewer);
+    this.viewers.delete(ws);
+    this.update();
+  }
+
+  see(ws, viewer, on) {
+    if (!on) this.release(viewer);
+    viewer.seen = on;
+    viewer.ready = true;
+    viewer.has = 0;                  // the whole picture first
+    this.viewers.set(ws, viewer);
+    ws.serializeAttachment({ seen: on });
+    if (on && this.state === 'stopped') this.state = 'asleep';   // try the last image again
+    this.update();
+  }
+
+  watched() {
+    for (const viewer of this.viewers.values()) if (viewer.seen) return true;
+    return false;
+  }
+
+  // data: a string or bytes.
+  send(ws, data) {
+    try {
+      ws.send(data);
+    } catch {
+      // It is closing; webSocketClose() follows.
+    }
+  }
+
+  tellAll(message) {
+    const text = JSON.stringify(message);
+    for (const ws of this.viewers.keys()) this.send(ws, text);
+  }
+
+  tellState() {
+    const { state, how, life, message } = this;
+    this.tellAll({ t: 'state', state, how, life, message, viewers: this.viewers.size });
+  }
+
+  // ---- input ---------------------------------------------------------------
+
+  addInput(viewer, events) {
+    if (!this.machine || this.input.length + events.length > EVENTS_WAITING) return;
+    for (const e of events) {
+      // What a viewer holds down is let go when it leaves.
+      const [type, a, b, c, d] = e;
+      if (type === KEY_DOWN) viewer.held.set('k' + a, [KEY_UP, a, 0]);
+      else if (type === KEY_UP) viewer.held.delete('k' + a);
+      else if (type === MOUSE_BUTTON && d) viewer.held.set('b' + c, [MOUSE_BUTTON, a, b, c, 0]);
+      else if (type === MOUSE_BUTTON) viewer.held.delete('b' + c);
+      this.input.push(e);
+    }
+    this.schedule(0);
+  }
+
+  release(viewer) {
+    if (this.machine) this.input.push(...viewer.held.values());
+    viewer.held.clear();
+  }
+
+  feed(most) {
+    if (this.input.length === 0) return;
+    const m = this.machine.module;
+    const words = m.HEAPU32;
+    const ring = m._fmrb_wasm_input_ring() >> 2;
+    const size = m._fmrb_wasm_input_ring_events();
+    const at = m._fmrb_wasm_input_wr_ptr() >> 2;
+    for (const e of this.input.splice(0, most)) {
+      const slot = ring + (words[at] % size) * 5;
+      for (let i = 0; i < 5; i++) words[slot + i] = e[i] || 0;
+      words[at]++;
+    }
+  }
+
+  // ---- the machine ---------------------------------------------------------
+
+  // Run or rest, as the viewers want it.
+  update() {
+    if (this.starting) return;       // start() looks again at its end
+    if (!this.watched()) {
+      if (this.machine) this.rest();
+      return;
+    }
+    if (this.state === 'stopped') return this.tellState();
+    if (!this.machine) return void this.start(null);
+    this.state = 'running';
+    this.tellState();
+    this.schedule(0);
+  }
+
+  // how: null for the saved image when it can be used, or 'restart'.
+  async start(how) {
+    this.starting = true;
+    this.state = 'starting';
+    this.message = null;
+    this.tellState();
+    try {
+      const image = how ? null : this.store.image();
+      if (image && image.build !== buildId(wasmModule)) {
+        how = 'other_build';
+      } else if (image) {
+        try {
+          this.machine = await Machine.resume({ ...this.parts(), image });
+          how = 'resume';
+        } catch (error) {
+          console.error(`the saved image cannot be used: ${error.message}`);
+          this.store.keepBroken(String(error.message));
+          how = 'damaged';
+        }
+      }
+      if (!this.machine) {
+        const pack = await this.env.ASSETS.fetch('https://assets/flash.pack');
+        if (!pack.ok) throw new Error('flash.pack: ' + pack.status);
+        this.machine = await Machine.boot({
+          ...this.parts(), pack: new Uint8Array(await pack.arrayBuffer()), files: this.store.home(),
+        });
+      }
+      this.how = how || 'boot';
+      this.state = 'running';
+      this.frames = new Frames();
+      this.pictureSeq = -1;
+      this.pictureAt = 0;
+      this.savedAt = Date.now();
+      for (const viewer of this.viewers.values()) viewer.has = 0;
+    } catch (error) {
+      this.stop(error);
+    }
+    this.starting = false;
+    this.update();
+  }
+
+  parts() {
+    const log = this.env.MACHINE_LOG ? (line) => console.log(line) : () => {};
+    return { createModule, wasmModule, moduleOptions: { print: log, printErr: log } };
+  }
+
+  schedule(ms) {
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.tick(), ms);
+  }
+
+  tick() {
+    this.timer = null;
+    if (!this.machine || !this.watched()) return;
+    let wait;
+    try {
+      this.feed(EVENTS_PER_PUMP);
+      this.machine.pump(PUMP_MS);
+      this.counts.pumps++;
+      wait = this.input.length > 0 ? 0 : this.machine.nextMs();
+    } catch (error) {
+      this.stop(error);
+      this.tellState();
+      return;
+    }
+    const picture = this.sendPicture();
+    if (Date.now() - this.savedAt >= this.saveMs) this.save();
+    if (wait < 0 || wait > LONGEST_WAIT_MS) wait = LONGEST_WAIT_MS;
+    this.schedule(Math.min(wait, picture));
+  }
+
+  // The newest picture to every viewer that has shown the one before. Returns
+  // the ms until there is one to send that had to wait for its turn.
+  sendPicture() {
+    if (!this.machine) return Infinity;
+    const ready = [...this.viewers].filter(([, viewer]) => viewer.seen && viewer.ready);
+    if (ready.length === 0) return Infinity;
+    const m = this.machine.module;
+    const seq = m._fmrb_wasm_frame_seq();
+    if (seq !== this.pictureSeq) {
+      const now = Date.now();
+      const wait = this.pictureAt + FRAME_MS - now;
+      if (wait > 0 && wait <= FRAME_MS) return wait;
+      const width = m._fmrb_wasm_frame_width();
+      const height = m._fmrb_wasm_frame_height();
+      if (width === 0 || height === 0) return Infinity;
+      const pixels = new Uint32Array(m.HEAPU32.buffer, m._fmrb_wasm_frame_rgba(), width * height);
+      if (this.frames.take(pixels, width, height)) this.counts.pictures++;
+      this.pictureSeq = seq;
+      this.pictureAt = now;
+    }
+    for (const [ws, viewer] of ready) {
+      const bytes = this.frames.message(viewer.has, deflate);
+      if (!bytes) continue;
+      viewer.has = this.frames.capture;
+      viewer.ready = false;
+      this.counts.sent += bytes.length;
+      this.send(ws, bytes);
+    }
+    return Infinity;
+  }
+
+  save() {
+    this.savedAt = Date.now();
+    try {
+      const written = this.store.save(this.machine);
+      this.counts.saves++;
+      this.tellAll({ t: 'saved', at: this.savedAt, ...written });
+    } catch (error) {
+      console.error('saving failed:', error.stack);
+      this.tellAll({ t: 'saved', error: String(error.message) });
+    }
+  }
+
+  // Nobody watches: save, and nothing that would keep this object in memory.
+  rest() {
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+    if (this.state !== 'running') return;
+    this.state = 'asleep';
+    this.feed(this.input.length);
+    this.save();
+  }
+
+  // The machine broke off (a trap in wasm). It is not saved: the last image is
+  // from before.
+  stop(error) {
+    console.error('the machine stopped:', error?.stack || error);
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+    this.machine = null;
+    this.input = [];
+    this.state = 'stopped';
+    this.message = String(error?.message || error);
+  }
+
+  async restart() {
+    if (this.starting) return;
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+    if (this.machine) {
+      try {
+        this.store.saveHomeOnly(this.machine);
+      } catch (error) {
+        console.error('/home is as last saved:', error.message);
+      }
+    }
+    this.machine = null;
+    this.input = [];
+    this.store.dropImage();
+    await this.start('restart');
+  }
+
+  stats() {
+    return {
+      t: 'stats', life: this.life, state: this.state, how: this.how, ...this.counts,
+      memoryBytes: this.machine ? this.machine.edge.memory().length : 0,
+      storedBytes: this.store.bytes(),
+    };
+  }
+}
+
+// has: the number of the picture it was sent last; ready: it has shown that.
+function newViewer(seen) {
+  return { seen: !!seen, ready: true, has: 0, held: new Map() };
+}

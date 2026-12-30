@@ -1,0 +1,9 @@
+{
+  "name": "fmrb-edge-worker",
+  "private": true,
+  "type": "module",
+  "description": "Family mruby in a Cloudflare Durable Object (doc/cloudflare/plan.md)",
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

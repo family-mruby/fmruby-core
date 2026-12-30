@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family mruby</title>
+<link rel="stylesheet" href="/page.css">
+<div class="machine">
+  <canvas id="screen" width="426" height="240" tabindex="0"></canvas>
+  <div class="bar">
+    <span id="state">接続中</span>
+    <span id="viewers"></span>
+    <span id="saved"></span>
+    <button id="save">保存</button>
+    <button id="restart" title="/home のファイルは残る">最初から起動し直す</button>
+    <a href="/">ほかのマシン</a>
+  </div>
+</div>
+<script src="/keymap.js"></script>
+<script type="module" src="/page.mjs"></script>
+</html>

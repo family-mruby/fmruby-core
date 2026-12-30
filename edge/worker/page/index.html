@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family mruby on Durable Objects</title>
+<link rel="stylesheet" href="/page.css">
+<main>
+  <h1>Family mruby on Durable Objects</h1>
+  <p>Family mruby が Cloudflare の Durable Object の中で動く。1 つの名前が 1 台のマシンになる。</p>
+  <ul>
+    <li>同じ名前を開いた人は、同じ画面を見て操作する。</li>
+    <li>見ている人がいなくなると保存して止まり、次に開くと同じ所から続く。</li>
+    <li>音は出ない。</li>
+  </ul>
+  <form id="open">
+    <label>マシンの名前 (英小文字・数字・- の 32 文字まで)
+      <input id="name" name="name" pattern="[a-z0-9\-]{1,32}" maxlength="32" required autocomplete="off">
+    </label>
+    <button>開く</button>
+  </form>
+</main>
+<script>
+  const name = document.getElementById('name');
+  const letters = 'abcdefghijkmnpqrstuvwxyz23456789';
+  name.value = 'm-' + [...crypto.getRandomValues(new Uint8Array(12))].map((v) => letters[v % letters.length]).join('');
+  document.getElementById('open').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    location.href = '/m/' + name.value;
+  });
+</script>
+</html>
