@@ -21,7 +21,7 @@ endif()
 
 set(WAMR_BUILD_PLATFORM "fmrb")
 set(SHARED_PLATFORM_CONFIG ${FMRB_WAMR_COMPONENT}/platform/shared_platform.cmake)
-if(FMRB_HOSTED_PLATFORM STREQUAL "wasm")
+if(FMRB_HOSTED_PLATFORM MATCHES "^(wasm|edge)$")
   # wasm32 is 32-bit little endian; WAMR has no emscripten target
   # (report/w1a.md 3).
   set(WAMR_BUILD_TARGET "X86_32")
@@ -58,7 +58,7 @@ target_include_directories(fmrb_wamr_hosted PUBLIC ${FMRB_WAMR_COMPONENT}/includ
 target_compile_definitions(fmrb_wamr_hosted PRIVATE ${FMRB_HOSTED_CORE_DEFINES})
 target_link_libraries(fmrb_wamr_hosted PUBLIC freertos_hosted)
 # WAMR's own sources are not ours to clean up: their warnings stay warnings.
-target_compile_options(fmrb_wamr_hosted PRIVATE -pthread -Wno-error -Wno-unused-variable
+target_compile_options(fmrb_wamr_hosted PRIVATE ${FMRB_HOSTED_THREAD_FLAGS} -Wno-error -Wno-unused-variable
   -Wno-unused-function -Wno-format ${FMRB_HOSTED_SECTION_FLAGS})
 if(NOT CMAKE_C_COMPILER_ID MATCHES "Clang")
   target_compile_options(fmrb_wamr_hosted PRIVATE -Wno-maybe-uninitialized)

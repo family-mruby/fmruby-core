@@ -37,6 +37,10 @@
     #define POC_POOL_TASKS    ( 40 )
 #endif
 
+/* POC_CLOCK_STOPS: the clock stands still while wasm runs (the edge build's
+ * test of that). Test 8 is left out: its spinner waits for the clock without
+ * yielding, which has no end there. */
+
 #define POC_MAIN_PRIO      ( 10 )
 #define POC_HELPER_PRIO    ( 11 )
 
@@ -773,7 +777,9 @@ static void prvPocTask( void * pvParams )
     prvTestTls();
     prvTestDeleteOtherTask();
     prvTestMessageBuffer();
-    prvTestCooperativeLimit();
+    #ifndef POC_CLOCK_STOPS
+        prvTestCooperativeLimit();
+    #endif
     prvTestThreadPool();
     prvTestTickVersusRealTime();
 

@@ -10,7 +10,9 @@
 #
 # The including CMakeLists sets, before include():
 #
-#   FMRB_HOSTED_PLATFORM     wasm | native
+#   FMRB_HOSTED_PLATFORM     wasm | native | edge
+#                            edge is wasm without threads (edge/,
+#                            doc/cloudflare/): the fiber port, no -pthread
 #   FMRB_HOSTED_MRUBY_BUILD  the picoruby build name of its libmruby
 #                            (family-mruby-wasm / family-mruby-native)
 #   FMRB_HOSTED_NATIVE_ISA   ON when the code runs on a real CPU (native):
@@ -44,8 +46,18 @@ if(NOT FMRB_HOSTED_MRUBY_DIR)
 endif()
 set(FMRB_HOSTED_LIBMRUBY ${FMRB_HOSTED_MRUBY_DIR}/lib/libmruby.a)
 
-if(NOT FMRB_HOSTED_PLATFORM MATCHES "^(wasm|native)$")
-  message(FATAL_ERROR "FMRB_HOSTED_PLATFORM must be wasm or native (got '${FMRB_HOSTED_PLATFORM}')")
+if(NOT FMRB_HOSTED_PLATFORM MATCHES "^(wasm|native|edge)$")
+  message(FATAL_ERROR "FMRB_HOSTED_PLATFORM must be wasm, native or edge (got '${FMRB_HOSTED_PLATFORM}')")
+endif()
+
+# How the tasks run: a thread each (port.c), or a fiber each on one thread
+# (port_fiber.c), which must not be compiled with -pthread.
+if(FMRB_HOSTED_PLATFORM STREQUAL "edge")
+  set(FMRB_HOSTED_THREAD_FLAGS "")
+  set(_port_srcs ${FMRB_HOSTED_DIR}/port/port_fiber.c)
+else()
+  set(FMRB_HOSTED_THREAD_FLAGS -pthread)
+  set(_port_srcs ${FMRB_HOSTED_DIR}/port/port.c ${FMRB_HOSTED_DIR}/port/wait_for_event.c)
 endif()
 
 # Engines, the same switch names as the IDF build, but CMake variables only
@@ -79,7 +91,7 @@ endif()
 set(FREERTOS_DIR ${FMRB_HOSTED_DIR}/vendor/freertos)
 set(FREERTOS_IDF_DIR ${FMRB_HOSTED_DIR}/vendor/freertos_idf)
 
-if(FMRB_HOSTED_PLATFORM STREQUAL "wasm")
+if(FMRB_HOSTED_PLATFORM MATCHES "^(wasm|edge)$")
   set(_port_clock ${FMRB_HOSTED_DIR}/port/port_clock_wasm.c)
 else()
   set(_port_clock ${FMRB_HOSTED_DIR}/port/port_clock_posix.c)
@@ -90,8 +102,7 @@ add_library(freertos_hosted STATIC
   ${FREERTOS_DIR}/queue.c
   ${FREERTOS_DIR}/list.c
   ${FREERTOS_DIR}/stream_buffer.c
-  ${FMRB_HOSTED_DIR}/port/port.c
-  ${FMRB_HOSTED_DIR}/port/wait_for_event.c
+  ${_port_srcs}
   ${_port_clock}
   ${FMRB_HOSTED_DIR}/stub/heap_hosted.c
 )
@@ -119,7 +130,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang")
 else()
   target_compile_options(freertos_hosted PRIVATE -Wno-unused-value)
 endif()
-target_compile_options(freertos_hosted PUBLIC -pthread)
+target_compile_options(freertos_hosted PUBLIC ${FMRB_HOSTED_THREAD_FLAGS})
 if(FMRB_HOSTED_PLATFORM STREQUAL "native")
   # Task stacks are pthread stacks sized from device numbers (32-bit frames,
   # newlib); a 64-bit glibc build asks for four times as much, and never less
@@ -158,7 +169,7 @@ target_include_directories(lgfx_hosted PUBLIC ${M5GFX_SRC})
 # view of the lgfx headers picks the same (hosted) platform, ahead of the
 # ESP_PLATFORM define the rest of the core build carries.
 target_compile_definitions(lgfx_hosted PUBLIC FMRB_LGFX_HOSTED)
-target_compile_options(lgfx_hosted PRIVATE -pthread -w)
+target_compile_options(lgfx_hosted PRIVATE ${FMRB_HOSTED_THREAD_FLAGS} -w)
 # GNU ld keeps what a section references; the font tables lgfx_fonts.cpp lists
 # but this build does not compile (and the Spinel runtime's socket and crypto
 # calls, sp_net.c / sp_crypto.c not being in the snapshot) are only dropped
@@ -668,5 +679,5 @@ function(fmrb_hosted_core_objs target)
   target_link_libraries(${target} PUBLIC lgfx_hosted freertos_hosted)
   target_include_directories(${target} PRIVATE ${FMRB_HOSTED_CORE_INCLUDES})
   target_compile_definitions(${target} PRIVATE ${FMRB_HOSTED_CORE_DEFINES} FMRB_HAVE_WASM=1)
-  target_compile_options(${target} PRIVATE -pthread -Wno-format ${FMRB_HOSTED_SECTION_FLAGS})
+  target_compile_options(${target} PRIVATE ${FMRB_HOSTED_THREAD_FLAGS} -Wno-format ${FMRB_HOSTED_SECTION_FLAGS})
 endfunction()
