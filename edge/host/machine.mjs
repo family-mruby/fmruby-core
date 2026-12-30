@@ -80,6 +80,18 @@ export class Machine {
   // How many are awake after one and have not come to the next.
   awake() { return this.module._fmrb_edge_sleep_awake(); }
 
+  // The sound (edge/backend/audio_backend_edge.c): how many samples there were
+  // ever, as a u32 that wraps, and the last 16384 of them, number n at n % 16384.
+  // The view is good until the next pump.
+  soundWritten() { return this.module._fmrb_edge_audio_written() >>> 0; }
+  soundRing() {
+    const m = this.module;
+    return new Int16Array(m.HEAPU8.buffer, m._fmrb_edge_audio_ring(), m._fmrb_edge_audio_ring_samples());
+  }
+
+  // Whether somebody listens: the samples then come in smaller pieces.
+  soundHeard(on) { this.module._fmrb_edge_audio_heard(on ? 1 : 0); }
+
   // The machine as an image. Between two pumps only.
   save() { return { ...this.header(), pages: takePages(this.edge.memory()) }; }
 

@@ -100,7 +100,7 @@ target_sources(core_objs PRIVATE
   ${WASM_BACKEND}/launch_wasm.c
   ${WASM_BACKEND}/storage_wasm.c
   ${WASM_BACKEND}/libc_shim_wasm.c
-  ${CMAKE_CURRENT_SOURCE_DIR}/backend/audio_backend_none.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/backend/audio_backend_edge.c
   ${CMAKE_CURRENT_SOURCE_DIR}/backend/files_edge.c
   ${CMAKE_CURRENT_SOURCE_DIR}/backend/guests_edge.c
   ${CMAKE_CURRENT_SOURCE_DIR}/backend/libc_shim_edge.c
@@ -112,13 +112,27 @@ target_include_directories(core_objs PRIVATE ${WASM_BACKEND}
 target_compile_definitions(core_objs PRIVATE
   FMRB_PLATFORM_WASM=1 FMRB_PLATFORM_EDGE=1 FMRB_HAVE_CHECKPOINT)
 
+# When sound is rendered, without a change to the shared sources
+# (edge/backend/audio_backend_edge.c): the clock of the APU task, and what the
+# commands call.
+set(AUDIO_P4 ${CMAKE_CURRENT_SOURCE_DIR}/../main/drivers/audio_p4)
+set_property(SOURCE ${AUDIO_P4}/audio_p4_task.c APPEND PROPERTY COMPILE_DEFINITIONS
+  fmrb_hal_time_get_us=fmrb_edge_audio_time_us)
+set(AUDIO_COMMANDS audio_p4_out_set=fmrb_edge_audio_out_set
+  audio_p4_main_volume_set=fmrb_edge_audio_main_volume_set)
+foreach(name nsf_play nsf_status stop_all hold_main fmsq_play_slot note_on note_off play_wav stop_wav)
+  list(APPEND AUDIO_COMMANDS audio_p4_engine_${name}=fmrb_edge_audio_${name})
+endforeach()
+set_property(SOURCE ${AUDIO_P4}/audio_p4_handler.c APPEND PROPERTY COMPILE_DEFINITIONS ${AUDIO_COMMANDS})
+
 # What the host calls and reads: the machine's clockwork, the picture, the
-# input ring and the clipboard, launches and stops by path.
+# sound, the input ring and the clipboard, launches and stops by path.
 set(EDGE_EXPORTS
   main malloc free
   fmrb_edge_pump fmrb_edge_next_ms fmrb_edge_resumed
   fmrb_edge_unpack fmrb_edge_file_size fmrb_edge_file_read fmrb_edge_file_list fmrb_edge_file_remove
   fmrb_edge_sleep_until fmrb_edge_sleep_awake
+  fmrb_edge_audio_ring fmrb_edge_audio_ring_samples fmrb_edge_audio_written fmrb_edge_audio_heard
   fmrb_edge_booted fmrb_edge_guest_in fmrb_edge_guest_out fmrb_edge_guest_status fmrb_edge_guest_what
   fmrb_edge_guest_pid fmrb_edge_guest_gen fmrb_edge_guest_forget fmrb_edge_app_lives fmrb_edge_app_stopped
   fmrb_edge_switches fmrb_edge_pauses fmrb_edge_ticks
