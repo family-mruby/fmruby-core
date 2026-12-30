@@ -4,7 +4,7 @@
  * machine back and when it can put it away again.
  *
  * The table is in linear memory and so in a saved image. An entry is made by
- * the first long sleep of a Task and stays after it: the Task is then awake
+ * the first long sleep of a Task here and stays after it: the Task is then awake
  * until it sleeps again or ends. Nobody tells when an app is killed or a Task
  * ends, so the entries are checked against the living whenever they are asked
  * for; the host asks between two pumps, when no VM is in the middle of a
@@ -76,7 +76,7 @@ double fmrb_edge_sleep_now(void)
     return tv.tv_sec * 1000.0 + tv.tv_usec / 1000.0;
 }
 
-void fmrb_edge_sleep_begin(mrb_state *mrb, const void *task, double until_ms)
+static void set(mrb_state *mrb, const void *task, bool asleep, double until_ms)
 {
     const fmrb_app_task_context_t *ctx = fmrb_current();
     if (!ctx) return;
@@ -88,13 +88,19 @@ void fmrb_edge_sleep_begin(mrb_state *mrb, const void *task, double until_ms)
         return;
     }
     *s = (sleeper_t){ .mrb = mrb, .task = task, .app_id = ctx->app_id, .gen = ctx->gen,
-                      .asleep = true, .until_ms = until_ms };
+                      .asleep = asleep, .until_ms = until_ms };
 }
 
+void fmrb_edge_sleep_begin(mrb_state *mrb, const void *task, double until_ms)
+{
+    set(mrb, task, true, until_ms);
+}
+
+/* The entry may be missing: the sleep began on another machine and its time
+ * went by on the way here. */
 void fmrb_edge_sleep_end(mrb_state *mrb, const void *task)
 {
-    sleeper_t *s = find(mrb, task);
-    if (s) s->asleep = false;
+    set(mrb, task, false, 0);
 }
 
 /* ---- from the host, between two pumps ---- */

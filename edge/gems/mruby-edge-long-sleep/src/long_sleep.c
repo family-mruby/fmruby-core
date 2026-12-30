@@ -14,6 +14,30 @@ double fmrb_edge_sleep_now(void);
 void fmrb_edge_sleep_begin(mrb_state *mrb, const void *task, double until_ms);
 void fmrb_edge_sleep_end(mrb_state *mrb, const void *task);
 
+#ifdef FMRB_PLATFORM_NATIVE
+/* The native program is never put away, so it needs no table: the gem is there
+ * for a sleep to mean the same on both sides of a move. */
+#include <sys/time.h>
+
+double
+fmrb_edge_sleep_now(void)
+{
+  struct timeval tv;
+  gettimeofday(&tv, NULL);
+  return tv.tv_sec * 1000.0 + tv.tv_usec / 1000.0;
+}
+
+void
+fmrb_edge_sleep_begin(mrb_state *mrb, const void *task, double until_ms)
+{
+}
+
+void
+fmrb_edge_sleep_end(mrb_state *mrb, const void *task)
+{
+}
+#endif
+
 /* Whether a Task has not ended. For the firmware. */
 mrb_bool
 fmrb_edge_sleep_task_lives(mrb_state *mrb, const void *task)

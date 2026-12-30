@@ -194,4 +194,12 @@ MRuby::CrossBuild.new('family-mruby-native') do |conf|
   # and the devices (F6: the P4, and the S3 in report/f6_s3.md). Its hooks are
   # defined above (MRB_VM_SAFEPOINT_HOOK).
   conf.gem core: "mruby-checkpoint"
+
+  # Only when asked for, not in the packages: Kernel#sleep as on the edge
+  # target, where a sleep of ten seconds and more lasts until a time of day, so
+  # that an app moved in the middle of one wakes when it would have here
+  # (doc/cloudflare/instruction_s2.md).
+  if ENV['FMRB_NATIVE_LONG_SLEEP'] == '1'
+    conf.gem gemdir: File.expand_path('../../edge/gems/mruby-edge-long-sleep', __dir__)
+  end
 end

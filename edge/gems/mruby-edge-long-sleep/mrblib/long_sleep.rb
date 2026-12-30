@@ -9,9 +9,10 @@ module FmrbLongSleep
   def self.wait(sec)
     from = now
     till = from + sec * 1000.0
-    begin_until(till)
     begin
       while (left = till - now) > 0
+        # Every time: after a move to another machine it is another table.
+        begin_until(till)
         sleep_ms(left < TURN_MS ? left.to_i + 1 : TURN_MS)
       end
     ensure

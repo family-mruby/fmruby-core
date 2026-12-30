@@ -1,6 +1,8 @@
 # Kernel#sleep of the edge target (doc/cloudflare/instruction_s1.md): a long
 # sleep lasts until a time of day, also when the machine is put away meanwhile.
 # The table of who sleeps is the firmware's (edge/backend/long_sleep_edge.c).
+# Also in a native program built with FMRB_NATIVE_LONG_SLEEP=1, for apps that
+# move between the two (instruction_s2.md).
 MRuby::Gem::Specification.new('mruby-edge-long-sleep') do |spec|
   spec.license = 'MIT'
   spec.author  = ['Katsuhiko Kageyama']
