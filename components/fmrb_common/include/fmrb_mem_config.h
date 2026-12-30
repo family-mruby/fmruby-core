@@ -338,7 +338,11 @@ typedef int8_t fmrb_mem_handle_t;
 // every page of the browser's 1 GB; 1.5 GB of pages on the native program.
 #define FMRB_MEM_MAX_PAGES 1024
 #define FMRB_MEM_ARENA_FROM_HEAP 1
-#ifdef __EMSCRIPTEN__
+#if defined(FMRB_PLATFORM_EDGE)
+// The edge build's whole wasm memory is 100 MB (edge/CMakeLists.txt), and the
+// host counts it and the JavaScript side together (doc/cloudflare/plan.md).
+#define FMRB_MEM_HOST_KEEP ((size_t)16*1024*1024)
+#elif defined(__EMSCRIPTEN__)
 // Of the wasm memory's maximum: the page's own buffers, images and the rest
 // of the firmware's heap live in the same memory.
 #define FMRB_MEM_HOST_KEEP ((size_t)128*1024*1024)

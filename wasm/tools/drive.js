@@ -2,7 +2,13 @@
 // The headless verification loop for the wasm target: what sim_input +
 // sim_screenshot are to the Linux simulation.
 //
-//   node wasm/tools/drive.js <script...>
+//   node wasm/tools/drive.js [--edge] [--stop-clock] [--core=FILE] <script...>
+//
+//   --edge        the build without threads (edge/build/core.js, run by
+//                 edge/tools/host.js) instead of wasm/build/core.js
+//   --stop-clock  with --edge: the clock stands still while wasm runs
+//   --core=FILE   another build's core.js
+// The flash/ directory is taken from the working directory (NODERAWFS).
 //
 // Script commands (space separated, executed in order):
 //   wait:N          sleep N ms
@@ -13,6 +19,12 @@
 //   shot:FILE       dump the current frame as PNG
 //   rec:MS[,FILE]   record the audio ring for MS ms (16-bit mono WAV when
 //                   FILE given) and report per-100ms RMS + dominant frequency
+//   launch:PATH     open an app by its path, as a double click would
+//   settle:MS       wait until no frame has come for MS ms; report the time and
+//                   the CPU time (every thread) from the start to the last one
+//   cpu:MS          the CPU time used in the next MS ms, per second
+//   mem:            the size of the wasm memory, and with --edge the heap in use
+//   stacks:         with --edge: every task's stacks and how much was used
 //
 // Example:
 //   node wasm/tools/drive.js wait:20000 shot:a.png click:16,232 wait:2000 shot:b.png
@@ -84,7 +96,19 @@ US[')'] = [39, true];
 US['"'] = [52, true];
 US["'"] = [52, false];
 
-const Module = require(path.resolve(__dirname, '../build/core.js'));
+const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
+const useEdge = flags.includes('--edge');
+const coreFlag = flags.find((f) => f.startsWith('--core='));
+const coreFile = coreFlag ? path.resolve(coreFlag.slice(7))
+  : path.resolve(__dirname, useEdge ? '../../edge/build/core.js' : '../build/core.js');
+
+const startWall = process.hrtime.bigint();
+const startCpu = process.cpuUsage();
+const wallMs = () => Number(process.hrtime.bigint() - startWall) / 1e6;
+const cpuMs = () => { const c = process.cpuUsage(startCpu); return (c.user + c.system) / 1e3; };
+
+let edgeHost = null;                                  // --edge: started by main()
+let Module = useEdge ? null : require(coreFile);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -101,6 +125,63 @@ function push(type, a, b, c, d) {
   heap[rec + 3] = c >>> 0;
   heap[rec + 4] = d >>> 0;
   Atomics.add(heap, wrPtr >> 2, 1);
+  if (edgeHost) edgeHost.wake();
+}
+
+async function launch(file) {
+  const bytes = Buffer.from(file, 'utf8');
+  const at = Module._fmrb_wasm_launch_path();
+  const u32 = (ptr) => Module.HEAPU32[ptr >> 2];
+  Module.HEAPU8.set(bytes, at);
+  Module.HEAPU8[at + bytes.length] = 0;
+  const req = Module._fmrb_wasm_launch_req_ptr();
+  const done = Module._fmrb_wasm_launch_done_ptr();
+  Atomics.add(Module.HEAPU32, req >> 2, 1);
+  if (edgeHost) edgeHost.wake();
+  for (let i = 0; i < 1000 && u32(done) !== u32(req); i++) await sleep(10);
+  const pid = Module.HEAP32[Module._fmrb_wasm_launch_pid_ptr() >> 2];
+  console.log(`drive: launch ${file} pid=${pid}` + (u32(done) === u32(req) ? '' : ' (no answer)'));
+}
+
+async function settle(quietMs) {
+  let seq = -1;
+  let last = null;
+  let quietFrom = wallMs();
+  while (wallMs() - quietFrom < quietMs) {
+    await sleep(5);
+    const now = Module._fmrb_wasm_frame_seq();
+    if (now !== seq) {
+      seq = now;
+      quietFrom = wallMs();
+      last = { wall: quietFrom, cpu: cpuMs() };
+    }
+  }
+  console.log(`drive: settled seq=${seq} wall=${last.wall.toFixed(0)}ms cpu=${last.cpu.toFixed(0)}ms`);
+}
+
+async function measureCpu(ms) {
+  const w0 = wallMs();
+  const c0 = cpuMs();
+  const s0 = Module._fmrb_wasm_frame_seq();
+  const p0 = edgeHost ? edgeHost.pumps : 0;
+  const x0 = edgeHost ? Module._fmrb_edge_switches() : 0;
+  await sleep(ms);
+  const sec = (wallMs() - w0) / 1000;
+  let line = `drive: cpu ${((cpuMs() - c0) / sec).toFixed(1)} ms per second,` +
+             ` ${((Module._fmrb_wasm_frame_seq() - s0) / sec).toFixed(1)} frames`;
+  if (edgeHost) {
+    line += `, ${((edgeHost.pumps - p0) / sec).toFixed(0)} pumps,` +
+            ` ${((Module._fmrb_edge_switches() - x0) / sec).toFixed(0)} switches`;
+  }
+  console.log(line);
+}
+
+function memory() {
+  const mb = (n) => (n / 1048576).toFixed(1);
+  let line = `drive: wasm memory ${mb(Module.HEAPU8.buffer.byteLength)} MB`;
+  if (edgeHost) line += `, malloc in use ${mb(Module._fmrb_edge_heap_used())} MB`;
+  line += `, process rss ${mb(process.memoryUsage().rss)} MB`;
+  console.log(line);
 }
 
 function shot(file) {
@@ -170,10 +251,16 @@ async function record(ms, file) {
 }
 
 async function main() {
-  const cmds = process.argv.slice(2);
+  const cmds = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   if (cmds.length === 0) {
     console.error('drive: no commands (see the file header)');
     process.exit(2);
+  }
+  if (useEdge) {
+    const { EdgeHost } = require('../../edge/tools/host.js');
+    edgeHost = await EdgeHost.start(coreFile, { stopClock: flags.includes('--stop-clock') });
+    Module = edgeHost.module;
+    edgeHost.exited.then((code) => { console.error(`drive: the machine stopped (${code})`); process.exit(1); });
   }
   for (const cmd of cmds) {
     const [op, rest] = [cmd.slice(0, cmd.indexOf(':')), cmd.slice(cmd.indexOf(':') + 1)];
@@ -214,9 +301,22 @@ async function main() {
       await record(parseInt(ms, 10), file);
     } else if (op === 'shot') {
       shot(rest);
+    } else if (op === 'launch') {
+      await launch(rest);
+    } else if (op === 'settle') {
+      await settle(parseInt(rest, 10));
+    } else if (op === 'cpu') {
+      await measureCpu(parseInt(rest, 10));
+    } else if (op === 'mem') {
+      memory();
+    } else if (op === 'stacks') {
+      if (edgeHost) Module._fmrb_edge_print_stacks();
     } else {
       console.error(`drive: unknown command ${cmd}`);
     }
+  }
+  if (edgeHost) {
+    console.log(`drive: ${edgeHost.pumps} pumps, the longest ${edgeHost.longestPumpMs.toFixed(0)} ms`);
   }
   process.exit(0);
 }

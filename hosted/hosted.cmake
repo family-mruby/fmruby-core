@@ -669,7 +669,16 @@ set_source_files_properties(
 # directory-wide definitions). The firmware objects see FMRB_HAVE_WASM, as
 # the ESP-IDF component gives it to main; the platform links the library
 # into its executables.
-add_subdirectory(${FMRB_HOSTED_DIR}/wamr ${CMAKE_BINARY_DIR}/fmrb_wamr_hosted)
+#
+# FMRB_HOSTED_WAMR OFF leaves the runtime out: the firmware refuses a .wasm,
+# as on a board without it.
+if(NOT DEFINED FMRB_HOSTED_WAMR)
+  set(FMRB_HOSTED_WAMR ON)
+endif()
+if(FMRB_HOSTED_WAMR)
+  add_subdirectory(${FMRB_HOSTED_DIR}/wamr ${CMAKE_BINARY_DIR}/fmrb_wamr_hosted)
+  set(_wamr_defines FMRB_HAVE_WASM=1)
+endif()
 list(APPEND FMRB_HOSTED_CORE_INCLUDES ${FMRB_ROOT}/components/fmrb_wamr/include)
 
 # The shared OBJECT library. The platform adds its own backends with
@@ -678,6 +687,6 @@ function(fmrb_hosted_core_objs target)
   add_library(${target} OBJECT ${FMRB_HOSTED_CORE_SRCS})
   target_link_libraries(${target} PUBLIC lgfx_hosted freertos_hosted)
   target_include_directories(${target} PRIVATE ${FMRB_HOSTED_CORE_INCLUDES})
-  target_compile_definitions(${target} PRIVATE ${FMRB_HOSTED_CORE_DEFINES} FMRB_HAVE_WASM=1)
+  target_compile_definitions(${target} PRIVATE ${FMRB_HOSTED_CORE_DEFINES} ${_wamr_defines})
   target_compile_options(${target} PRIVATE ${FMRB_HOSTED_THREAD_FLAGS} -Wno-format ${FMRB_HOSTED_SECTION_FLAGS})
 endfunction()

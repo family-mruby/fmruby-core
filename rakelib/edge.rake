@@ -48,6 +48,49 @@ namespace :edge do
     puts "edge:poc: all checks passed"
   end
 
+  # As rake wasm:mruby: the root setup refreshes the gem copies first.
+  desc "Cross-build libmruby for the edge target (run before edge:core)"
+  task :mruby => ["^setup", "hosted:m5gfx"] do
+    wasm_emcmake!
+    picoruby = File.expand_path("components/picoruby-esp32/picoruby", ROOT_DIR)
+    config = File.expand_path("lib/upstream/family_mruby_edge.rb", ROOT_DIR)
+    sh "cd #{picoruby} && MRUBY_CONFIG=#{config} rake"
+  end
+
+  desc "Regenerate stale mruby app/kernel bytecode"
+  task :mrb do
+    hosted_regen_mrb!("edge:mrb", EDGE_MRUBY_BUILD, "edge:mruby")
+  end
+
+  # The working directory of a run: the flash tree the browser bundle packs
+  # (tracked files and the browser's settings), as real files.
+  desc "Stage edge/build/root/flash, a fresh storage for the node runs"
+  task :flash => "wasm:webflash" do
+    root = File.join(EDGE_BUILD_DIR, "root")
+    rm_rf root
+    mkdir_p root
+    cp_r File.join(WASM_BUILD_DIR, "webflash"), File.join(root, "flash")
+    mkdir_p %w[home app/usr].map { |d| File.join(root, "flash", d) }
+  end
+
+  desc "Build the firmware for the edge target (needs edge:mruby once)"
+  task :core => ["^setup", "hosted:m5gfx", :mrb] do
+    spinel_gen!("hosted")
+    edge_configure!
+    edge_build! "core"
+  end
+
+  # wasm/tools/drive.js on this build; its commands are in its header.
+  # CMDS="wait:4000 launch:default/shell shot:/tmp/a.png" ARGS=--stop-clock
+  desc "Run the edge firmware under node and take its picture (CMDS=, ARGS=)"
+  task :run => :flash do
+    out = File.join(EDGE_BUILD_DIR, "first_frame.png")
+    cmds = ENV["CMDS"] || "wait:4000 mem: shot:#{out}"
+    sh "cd #{File.join(EDGE_BUILD_DIR, 'root')} && " \
+       "#{wasm_node!} #{File.join(WASM_DIR, 'tools/drive.js')} --edge " \
+       "--core=#{File.join(EDGE_BUILD_DIR, 'core.js')} #{ENV['ARGS']} #{cmds}"
+  end
+
   desc "Remove the edge build directory"
   task :clean do
     rm_rf EDGE_BUILD_DIR
