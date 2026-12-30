@@ -102,6 +102,7 @@ target_sources(core_objs PRIVATE
   ${WASM_BACKEND}/libc_shim_wasm.c
   ${CMAKE_CURRENT_SOURCE_DIR}/backend/audio_backend_none.c
   ${CMAKE_CURRENT_SOURCE_DIR}/backend/files_edge.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/backend/guests_edge.c
   ${CMAKE_CURRENT_SOURCE_DIR}/backend/libc_shim_edge.c
   ${CMAKE_CURRENT_SOURCE_DIR}/backend/long_sleep_edge.c
   ${CMAKE_CURRENT_SOURCE_DIR}/backend/stats_edge.c)
@@ -116,8 +117,10 @@ target_compile_definitions(core_objs PRIVATE
 set(EDGE_EXPORTS
   main malloc free
   fmrb_edge_pump fmrb_edge_next_ms fmrb_edge_resumed
-  fmrb_edge_unpack fmrb_edge_file_size fmrb_edge_file_read fmrb_edge_file_list
+  fmrb_edge_unpack fmrb_edge_file_size fmrb_edge_file_read fmrb_edge_file_list fmrb_edge_file_remove
   fmrb_edge_sleep_until fmrb_edge_sleep_awake
+  fmrb_edge_booted fmrb_edge_guest_in fmrb_edge_guest_out fmrb_edge_guest_status fmrb_edge_guest_what
+  fmrb_edge_guest_pid fmrb_edge_guest_gen fmrb_edge_guest_forget fmrb_edge_app_lives fmrb_edge_app_stopped
   fmrb_edge_switches fmrb_edge_pauses fmrb_edge_ticks
   fmrb_edge_heap_used fmrb_edge_memory_top fmrb_edge_print_stacks
   fmrb_wasm_frame_seq fmrb_wasm_frame_rgba fmrb_wasm_frame_width fmrb_wasm_frame_height

@@ -107,6 +107,12 @@ EMSCRIPTEN_KEEPALIVE int fmrb_edge_file_read(const char *path, uint8_t *out, uin
     return (int)done;
 }
 
+EMSCRIPTEN_KEEPALIVE int fmrb_edge_file_remove(const char *path)
+{
+    char real[PATH_BYTES];
+    return real_path(real, path) == 0 ? unlink(real) : -1;
+}
+
 typedef struct {
     char *out;
     uint32_t cap, len;

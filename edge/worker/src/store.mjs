@@ -3,8 +3,10 @@
 //   image, page   the machine at rest (edge/host/image.mjs), one 64 KB page a
 //                 row, each with its checksum. A save writes the pages that
 //                 changed. In memory there are only the checksums.
-//   home          the files of /home once more, for a boot that cannot use the
-//                 image: one of another build, or a damaged one
+//   home          the files of /home and /app/usr once more, for a boot that
+//                 cannot use the image: one of another build, or a damaged one
+//   guest, parcel the apps that came from another machine (guests.mjs), and the
+//                 image of each: as it came while it is here, as it goes after
 //   wake          one row: how often in a row the machine was woken by its alarm
 //                 and did not come to rest, and how the last time went (JSON)
 //   broken_*      the last damaged image, for looking into it
@@ -13,7 +15,7 @@
 
 import { crc32, checkPage } from '../../host/image.mjs';
 
-const HOME = '/home';
+const HOMES = ['/home', '/app/usr'];  // what the people put there
 const PART_BYTES = 1024 * 1024;      // of a file, a row; a row may have 8 MB
 
 const IMAGE_COLUMNS = 'id INTEGER PRIMARY KEY CHECK (id = 1), build TEXT NOT NULL, memory_bytes INTEGER NOT NULL, ' +
@@ -32,6 +34,9 @@ export class Store {
       CREATE TABLE IF NOT EXISTS broken_page (${PAGE_COLUMNS});
       CREATE TABLE IF NOT EXISTS home (path TEXT NOT NULL, part INTEGER NOT NULL, kind TEXT NOT NULL,
         size INTEGER NOT NULL, mtime TEXT NOT NULL, data BLOB NOT NULL, PRIMARY KEY (path, part)) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS guest (id TEXT PRIMARY KEY, name TEXT NOT NULL, state TEXT NOT NULL, reason TEXT NOT NULL,
+        pid INTEGER NOT NULL, gen INTEGER NOT NULL, arrived_at INTEGER NOT NULL) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS parcel (id TEXT PRIMARY KEY, attributes BLOB NOT NULL, image BLOB NOT NULL) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS wake (id INTEGER PRIMARY KEY CHECK (id = 1), tries INTEGER NOT NULL, last TEXT);
     `);
     this.sums = null;                // page number -> checksum, as stored
@@ -90,7 +95,49 @@ export class Store {
   // compare with.
   dropImage() { this.sql.exec('UPDATE image SET usable = 0'); }
 
-  // The files of /home for Machine.boot(), a directory before what is in it.
+  // ---- the guests ----------------------------------------------------------
+
+  guests() { return this.sql.exec('SELECT * FROM guest ORDER BY arrived_at').toArray(); }
+
+  // undefined: none. withImage: with `attributes` and `image`, if it has them.
+  guest(id, withImage = false) {
+    const [guest] = this.sql.exec('SELECT * FROM guest WHERE id = ?', id).toArray();
+    if (!guest || !withImage) return guest;
+    const [parcel] = this.sql.exec('SELECT attributes, image FROM parcel WHERE id = ?', id).toArray();
+    return { ...guest, attributes: parcel && new Uint8Array(parcel.attributes), image: parcel && new Uint8Array(parcel.image) };
+  }
+
+  addGuest({ id, name, state, reason, pid, gen }, attributes = null, image = null) {
+    this.sql.exec('INSERT INTO guest VALUES (?, ?, ?, ?, ?, ?, ?)', id, name, state, reason, pid, gen, Date.now());
+    if (image) this.sql.exec('INSERT INTO parcel VALUES (?, ?, ?)', id, attributes, image);
+  }
+
+  setGuest(id, state, reason) { this.sql.exec('UPDATE guest SET state = ?, reason = ? WHERE id = ?', state, reason, id); }
+
+  takeGuest(id, attributes, image) {
+    this.setGuest(id, 'taken', '');
+    this.sql.exec('UPDATE parcel SET attributes = ?, image = ? WHERE id = ?', attributes, image, id);
+  }
+
+  // Together with the image of the machine that they were in: it must not go on.
+  loseGuests(ids, reason) {
+    this.storage.transactionSync(() => {
+      for (const id of ids) this.setGuest(id, 'lost', reason);
+      this.dropImage();
+    });
+  }
+
+  // The row stays: a PUT that comes late must not start it again.
+  endGuest(id) {
+    this.storage.transactionSync(() => {
+      this.sql.exec("INSERT INTO guest VALUES (?, '', 'done', '', -1, 0, ?) ON CONFLICT DO UPDATE SET state = 'done', reason = ''", id, Date.now());
+      this.sql.exec('DELETE FROM parcel WHERE id = ?', id);
+    });
+  }
+
+  // ---- the files -----------------------------------------------------------
+
+  // Those of `home` for Machine.boot(), a directory before what is in it.
   *home() {
     const files = this.sql.exec("SELECT path, kind, size FROM home WHERE part = 0 ORDER BY path").toArray();
     for (const { path, kind, size } of files) {
@@ -106,21 +153,23 @@ export class Store {
     }
   }
 
-  // Between two pumps. Returns what was written.
-  save(machine) {
+  // Between two pumps. Returns what was written. also(): more for the same
+  // transaction.
+  save(machine, also) {
     const written = { rows: 0, pages: 0, files: 0 };
     let sums, files;
     this.storage.transactionSync(() => {
       // The files first: asking for them moves things in the machine's memory.
       files = this.saveHome(machine, written);
       sums = this.savePages(machine, written);
+      also?.();
     });
     this.sums = sums;
     this.files = files;
     return written;
   }
 
-  // /home alone, of a machine whose memory is of no more use.
+  // The files alone, of a machine whose memory is of no more use.
   saveHomeOnly(machine) {
     this.files = this.storage.transactionSync(() => this.saveHome(machine, { rows: 0, files: 0 }));
   }
@@ -149,7 +198,7 @@ export class Store {
     const old = this.files || new Map(this.sql.exec('SELECT path, kind, size, mtime FROM home WHERE part = 0')
       .toArray().map((file) => [file.path, fileMark(file)]));
     const files = new Map();
-    for (const file of machine.listFiles(HOME)) {
+    for (const file of HOMES.flatMap((path) => machine.listFiles(path))) {
       const { path, kind, size, mtime } = file;
       files.set(path, fileMark(file));
       if (old.get(path) === fileMark(file)) continue;

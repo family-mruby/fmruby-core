@@ -10,6 +10,9 @@
 // time of the first one is the alarm of the Durable Object. The machine then
 // runs alone until all that woke sleep again, and is put away (alarm()).
 //
+// Apps from another machine can stay here (guests.mjs). Their requests run the
+// machine without viewers as well (visit()).
+//
 // Two of the viewers can take the seats of 1P and 2P. As long as one of them is
 // taken, only the players are listened to, and it is decided here.
 //
@@ -22,6 +25,7 @@ import createModule from '../../build/worker/core.mjs';
 import wasmModule from '../../build/worker/core.wasm';
 import { Machine, buildId } from '../../host/machine.mjs';
 import { Frames } from './frames.mjs';
+import { Guests } from './guests.mjs';
 import { KEY_DOWN, KEY_UP, MOUSE_BUTTON, PAD_BUTTON, PAD_KEYS, SEATS, parseMessage } from './protocol.mjs';
 import { Store } from './store.mjs';
 
@@ -29,6 +33,7 @@ const PUMP_MS = 10;                  // the most one pump may take
 const FRAME_MS = 33;                 // the least between two pictures
 const LONGEST_WAIT_MS = 1000;        // so that a save is not missed
 const SOON_MS = 1000;                // a program that wakes this soon is waited for
+const SETTLE_MS = 500;               // for an app that came to get to its `sleep`
 const LONGEST_PAUSE_MS = 24 * 3600 * 1000;
 const EVENTS_PER_PUMP = 32;          // the machine's ring has 256
 const EVENTS_WAITING = 2048;
@@ -39,6 +44,7 @@ export class MachineObject extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.store = new Store(ctx.storage);
+    this.guests = new Guests(this);
     this.saveMs = Math.max(1, Number(env.SAVE_SECONDS) || 60) * 1000;
     this.aloneMs = Math.max(1, Number(env.ALONE_SECONDS) || 20) * 1000;
     this.againMs = Math.max(1, Number(env.AGAIN_SECONDS) || 60) * 1000;
@@ -51,6 +57,9 @@ export class MachineObject extends DurableObject {
     this.timer = null;
     this.starting = false;
     this.alone = null;               // of a run that nobody watches: { scheduled, from, until, pumps, done }
+    this.visits = 0;                 // requests that need the machine running
+    this.arrivedAt = 0;              // when the last guest came
+    this.justSaved = false;          // nothing has run since
     this.alarmAt = null;             // as it is stored; known from start() on
     this.wakes = null;               // what the viewers were told
     this.input = [];
@@ -232,6 +241,10 @@ export class MachineObject extends DurableObject {
 
   // ---- the machine ---------------------------------------------------------
 
+  busy() { return this.watched() || this.alone !== null || this.visits > 0; }
+
+  canResume() { return this.store.hasImage(buildId(wasmModule)); }
+
   // Run or rest, as the viewers want it.
   update() {
     if (this.starting) return;       // start() looks again at its end
@@ -240,7 +253,7 @@ export class MachineObject extends DurableObject {
       const { tries, last } = this.store.wake();
       if (tries > 0) this.store.putWake({ tries: 0, last });
     }
-    if (!this.watched() && !this.alone) {
+    if (!this.busy()) {
       if (this.machine) this.rest();
       return;
     }
@@ -280,6 +293,7 @@ export class MachineObject extends DurableObject {
         });
       }
       this.how = how || 'boot';
+      if (this.how !== 'resume') this.guests.loseAll('the machine there was started anew');
       this.state = 'running';
       this.frames = new Frames();
       this.pictureSeq = -1;
@@ -305,7 +319,8 @@ export class MachineObject extends DurableObject {
 
   tick() {
     this.timer = null;
-    if (!this.machine || (!this.watched() && !this.alone)) return;
+    if (!this.machine || !this.busy()) return;
+    this.justSaved = false;
     let wait;
     try {
       this.feed(EVENTS_PER_PUMP);
@@ -356,17 +371,73 @@ export class MachineObject extends DurableObject {
     return Infinity;
   }
 
-  save() {
+  // also(): more for the same transaction.
+  saveOrThrow(also) {
     this.savedAt = Date.now();
+    const { machine } = this;
+    const written = this.store.save(machine, () => { also?.(); this.guests.look(machine); });
+    this.counts.saves++;
+    this.justSaved = true;
+    this.setAlarm();
+    this.tellAll({ t: 'saved', at: this.savedAt, ...written });
+    return written;
+  }
+
+  save() {
     try {
-      const written = this.store.save(this.machine);
-      this.counts.saves++;
-      this.setAlarm();
-      this.tellAll({ t: 'saved', at: this.savedAt, ...written });
-      return written;
+      return this.saveOrThrow();
     } catch (error) {
       console.error('saving failed:', error.stack);
       this.tellAll({ t: 'saved', error: String(error.message) });
+    }
+  }
+
+  // ---- the guests ------------------------------------------------------------
+
+  // Runs the machine for fn(machine), a request that nobody has to watch.
+  async visit(fn) {
+    this.visits++;
+    try {
+      if (this.state === 'stopped') this.state = 'asleep';
+      this.update();
+      while (this.starting) await scheduler.wait(5);
+      if (!this.machine) throw new Error(this.message || 'the machine did not start');
+      return await fn(this.machine);
+    } finally {
+      this.visits--;
+      if (!this.busy() && this.machine && this.justSaved) this.pause();
+      else this.update();
+    }
+  }
+
+  // For what must not go on in memory if it is not stored.
+  saveOrDrop(also) {
+    try {
+      this.saveOrThrow(also);
+    } catch (error) {
+      this.drop(error.message);
+      throw error;
+    }
+  }
+
+  // Back to the last image.
+  drop(why) {
+    this.stop(new Error(why));
+    this.state = 'asleep';
+  }
+
+  guestList() { return this.guests.list(); }
+
+  // method: GET, PUT, take or done. Returns { status, json } or { status, bytes }.
+  async guest(method, id, bytes) {
+    try {
+      if (method === 'PUT') return await this.guests.put(id, new Uint8Array(bytes));
+      if (method === 'take') return await this.guests.take(id);
+      if (method === 'done') return await this.guests.done(id);
+      return { status: 200, json: this.guests.one(id) };
+    } catch (error) {
+      console.error(`guest ${method}:`, error.stack);
+      return { status: 503, json: { error: String(error.message) } };
     }
   }
 
@@ -384,7 +455,8 @@ export class MachineObject extends DurableObject {
   nextAlarm() {
     if (this.alone) return this.alarmAt;         // alarm() has set it
     const now = Date.now();
-    const next = this.machine.awake() > 0 ? now : this.machine.sleepUntil();
+    const toRun = this.machine.awake() > 0 || now - this.arrivedAt < SETTLE_MS;
+    const next = toRun ? now : this.machine.sleepUntil();
     if (next === null) return null;
     // While somebody watches, the alarm is for a machine that was lost in the
     // middle of it: every save puts it off.
@@ -393,10 +465,10 @@ export class MachineObject extends DurableObject {
 
   async alarm(info) {
     this.alarmAt = null;
-    if (this.watched() || this.starting) {
-      return this.setAlarm(this.machine && !this.starting ? undefined : Date.now() + 2 * this.saveMs);
+    if (this.watched() || this.starting || this.visits > 0) {
+      return this.setAlarm(this.watched() && this.machine && !this.starting ? undefined : Date.now() + 2 * this.saveMs);
     }
-    if (!this.machine && !this.store.hasImage(buildId(wasmModule))) return;   // of another build: gone
+    if (!this.machine && !this.canResume()) return;   // of another build: gone
     // Set before anything can go wrong: whatever ends this run in the middle,
     // it is tried again, later every time.
     const { tries, last } = this.store.wake();
@@ -417,8 +489,11 @@ export class MachineObject extends DurableObject {
     const now = Date.now();
     const { scheduled, from, until, pumps } = this.alone;
     const next = this.machine.sleepUntil();
-    const atRest = this.machine.awake() === 0 && (next === null || next > now + SOON_MS);
-    if (!atRest && now < until) return false;
+    // Nobody is known to sleep: a guest that has not had its turn may be there.
+    this.alone.settled ??= from + (next === null ? SETTLE_MS : 0);
+    const atRest = this.machine.awake() === 0 && (next === null || next > now + SOON_MS) &&
+      now >= Math.max(this.alone.settled, this.arrivedAt + SETTLE_MS);
+    if (this.visits > 0 || (!atRest && now < until)) return false;
     // Too long: the alarm stays where alarm() has put it, for the others too.
     if (atRest) this.leaveAlone();
     const written = this.rest();
@@ -437,12 +512,18 @@ export class MachineObject extends DurableObject {
 
   // Nobody watches: save, and nothing that would keep this object in memory.
   rest() {
-    if (this.timer !== null) clearTimeout(this.timer);
-    this.timer = null;
-    if (this.state !== 'running') return;
-    this.state = 'asleep';
+    if (!this.pause()) return;
     this.feed(this.input.length);
     return this.save();
+  }
+
+  // Whether it was running.
+  pause() {
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+    if (this.state !== 'running') return false;
+    this.state = 'asleep';
+    return true;
   }
 
   // The machine broke off (a trap in wasm). It is not saved: the last image is

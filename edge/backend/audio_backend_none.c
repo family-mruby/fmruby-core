@@ -2,6 +2,9 @@
  * audio_backend_none.c - no sound on the edge target (doc/cloudflare/plan.md
  * 5). init() fails, and boot.c then goes on without the APU task, which would
  * otherwise render silence around the clock.
+ *
+ * It is also the only code of this target that the boot calls in a task, so
+ * the task of guests_edge.c starts here.
  */
 
 #include <stdbool.h>
@@ -9,9 +12,11 @@
 
 #include "audio_backend.h"
 #include "fmrb_err.h"
+#include "guests_edge.h"
 
 static fmrb_err_t none_init(void)
 {
+    fmrb_edge_guests_start();
     return FMRB_ERR_NOT_SUPPORTED;
 }
 

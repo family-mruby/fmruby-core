@@ -133,6 +133,47 @@ export class Machine {
     });
   }
 
+  removeFile(path) { return this.withPath(path, (name) => this.module._fmrb_edge_file_remove(name)) === 0; }
+
+  // Whether the desktop is there, after a start from the beginning.
+  booted() { return this.module._fmrb_edge_booted() !== 0; }
+
+  // Apps that come from another machine and go back (edge/backend/guests_edge.c).
+  // One request at a time: guestIn() or guestOut(), pump() until guestAnswer()
+  // is not null, guestForget().
+
+  // image, attributes: what doc/checkpoint has as <name>.ckpt and <name>.toml.
+  guestIn(name, image, attributes) {
+    const path = `/tmp/${name}.ckpt`;
+    const files = [[`/tmp/${name}.toml`, attributes], [path, image]];
+    for (const [file, data] of files) this.unpack(packOne({ path: file, kind: 'f', data }));
+    return this.withPath(path, (at) => this.module._fmrb_edge_guest_in(at)) === 0;
+  }
+
+  guestOut({ pid, gen }) { return this.module._fmrb_edge_guest_out(pid, gen) === 0; }
+
+  // Whether a request has not been forgotten, answered or not.
+  guestAsked() { return this.module._fmrb_edge_guest_status() !== 0; }
+
+  // { ok, what, pid, gen }: `what` is why not, the image's path (out) or the
+  // methods that the program calls and this build has not (in).
+  guestAnswer() {
+    const m = this.module;
+    const status = m._fmrb_edge_guest_status();
+    if (status < 2) return null;
+    const memory = this.edge.memory();
+    const from = m._fmrb_edge_guest_what();
+    const what = new TextDecoder().decode(memory.slice(from, memory.indexOf(0, from)));
+    return { ok: status === 2, what, pid: m._fmrb_edge_guest_pid(), gen: m._fmrb_edge_guest_gen() >>> 0 };
+  }
+
+  guestForget() { this.module._fmrb_edge_guest_forget(); }
+
+  appLives({ pid, gen }) { return this.module._fmrb_edge_app_lives(pid, gen) !== 0; }
+
+  // Behind a full-screen app.
+  appStopped({ pid }) { return this.module._fmrb_edge_app_stopped(pid) !== 0; }
+
   unpack(pack) {
     this.withBytes(pack, (ptr, length) => {
       if (this.module._fmrb_edge_unpack(ptr, length) < 0) throw new Error('edge: the storage pack is damaged');
