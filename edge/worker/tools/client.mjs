@@ -8,6 +8,9 @@ export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const KEY = { enter: 40, escape: 41, backspace: 42, space: 44, right: 79, left: 80 };
 
+const GREEN = 0xFF00FF00;            // as the pixels are, ABGR
+const EDITOR_LABEL = [16, 90, 40, 12];
+
 export class Client {
   // ackDelay: ms between a picture and its ack; Infinity: never.
   static async open(server, name, { ackDelay = 0 } = {}) {
@@ -78,6 +81,12 @@ export class Client {
     const state = () => this.told.findLast((m) => m.t === 'state');
     await this.until('a running machine', () => state()?.state === 'running' && this.pictures > 0);
     return state();
+  }
+
+  // Until the desktop has its icons: the label below the editor's.
+  desktop() {
+    return this.until('the desktop', () => this.screen.width === 426 &&
+      this.cut(EDITOR_LABEL).filter((p) => p === GREEN).length > 40);
   }
 
   input(...events) { this.send({ t: 'in', e: events }); }

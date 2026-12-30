@@ -136,8 +136,9 @@ namespace :edge do
       sh "node #{File.join(worker, 'tools/test.mjs')} --reps=#{ENV['REPS'] || 1}"
     end
 
-    desc "Measure the Worker in a local workerd (CPU time, memory, bytes)"
-    task :measure => :build do
+    desc "Measure the Worker in a local workerd (CPU time, memory, bytes; four minutes)"
+    task :measure => [:build, "edge:core"] do
+      sh "node --expose-gc #{File.join(worker, 'tools/memory.mjs')}"
       sh "node #{File.join(worker, 'tools/measure.mjs')}"
     end
   end

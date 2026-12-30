@@ -37,7 +37,6 @@ function check(what, ok, more = '') {
 
 const ms = (value) => `${Math.round(value)} ms`;
 const median = (values) => [...values].sort((a, b) => a - b)[values.length >> 1];
-const colours = (screen) => new Set(screen.pixels).size;
 
 async function open(server, name, options) {
   const client = await Client.open(server, name, options);
@@ -79,7 +78,7 @@ async function run(state) {
     console.log('a desktop');
     const a = await open(server, 'desk');
     check('starts from the beginning', a.start.how === 'boot');
-    await a.until('the desktop', () => colours(a.screen) > 100);
+    await a.desktop();
     check('the desktop is there', a.screen.width === 426 && a.screen.height === 240, ms(performance.now() - a.openedAt));
 
     console.log('two viewers');
@@ -104,7 +103,7 @@ async function run(state) {
 
     console.log('another name');
     const other = await open(server, 'other');
-    await other.until('the desktop', () => colours(other.screen) > 100);
+    await other.desktop();
     await sleep(1500);
     check('is another machine', other.start.how === 'boot' && other.start.life !== a.start.life);
     const desktop = await other.still(DESKTOP);
@@ -113,7 +112,7 @@ async function run(state) {
     check('that sees nothing of the first', same(desktop, other.cut(DESKTOP)) && !same(desktop, a.cut(DESKTOP)));
     // A file in /home, on this one and on a third.
     const third = await open(server, 'third');
-    await third.until('the desktop', () => colours(third.screen) > 100);
+    await third.desktop();
     await sleep(1500);
     for (const client of [other, third]) {
       await openEditor(client);
@@ -128,7 +127,7 @@ async function run(state) {
 
     console.log('nobody watches: a text that is not saved, a game, a hidden tab');
     const game = await open(server, 'game');
-    await game.until('the desktop', () => colours(game.screen) > 100);
+    await game.desktop();
     await sleep(1500);
     await game.click(...BREAKOUT_ICON);
     await game.click(...BREAKOUT_ICON);
@@ -206,14 +205,14 @@ async function run(state) {
     const files = [await open(server, 'other'), await open(server, 'third')];
     const hows = files.map((client) => client.start.how).sort();
     check('starts from the beginning', hows.join() === 'damaged,other_build', hows.join());
-    await files[0].until('the desktop', () => colours(files[0].screen) > 100);
+    await files[0].desktop();
     await sleep(1000);
     for (const client of files) await client.ask('save', 'saved');
     // Restarting by hand, with a file that is not stored yet.
     const restarted = files[0].next('state', (m) => m.state === 'running');
     files[0].send({ t: 'restart' });
     check('restarting by hand', (await restarted).how === 'restart');
-    await files[0].until('the desktop', () => colours(files[0].screen) > 100);
+    await files[0].desktop();
     for (const client of files) {
       await client.ask('save', 'saved');
       await client.close();

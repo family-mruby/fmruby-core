@@ -29,6 +29,8 @@ export class Server {
       cwd: WORKER, detached: true, stdio: ['ignore', this.output, this.output],
       env: { ...process.env, WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true',
              CLOUDFLARE_CF_FETCH_ENABLED: 'false', CI: '1',
+             // No recording of every call and message, which takes time as well.
+             X_LOCAL_OBSERVABILITY: 'false', X_LOCAL_EXPLORER: 'false',
              // Its logs and notes stay in the build directory.
              XDG_CONFIG_HOME: path.join(BUILD, 'wrangler') },
     });
