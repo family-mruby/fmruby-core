@@ -35,6 +35,7 @@ class EdgeHost {
     this.stopClock = !!opts.stopClock;
     this.pumps = 0;
     this.longestPumpMs = 0;
+    this.pumpMs = 0;                  // time spent in pumps so far
     this.timer = null;
     this.stopped = false;
     this.aborted = null;
@@ -63,6 +64,7 @@ class EdgeHost {
     this.asWasm(() => m._fmrb_edge_pump(this.maxPumpMs));
     const ms = Number(process.hrtime.bigint() - t0) / 1e6;
     this.pumps++;
+    this.pumpMs += ms;
     if (ms > this.longestPumpMs) this.longestPumpMs = ms;
     return m._fmrb_edge_next_ms();
   }

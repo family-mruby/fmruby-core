@@ -23,6 +23,7 @@
 //   settle:MS       wait until no frame has come for MS ms; report the time and
 //                   the CPU time (every thread) from the start to the last one
 //   cpu:MS          the CPU time used in the next MS ms, per second
+//   typing: ... typed:  the CPU time per second of the commands in between
 //   mem:            the size of the wasm memory, and with --edge the heap in use
 //   stacks:         with --edge: every task's stacks and how much was used
 //
@@ -159,27 +160,34 @@ async function settle(quietMs) {
   console.log(`drive: settled seq=${seq} wall=${last.wall.toFixed(0)}ms cpu=${last.cpu.toFixed(0)}ms`);
 }
 
-async function measureCpu(ms) {
-  const w0 = wallMs();
-  const c0 = cpuMs();
-  const s0 = Module._fmrb_wasm_frame_seq();
-  const p0 = edgeHost ? edgeHost.pumps : 0;
-  const x0 = edgeHost ? Module._fmrb_edge_switches() : 0;
-  await sleep(ms);
-  const sec = (wallMs() - w0) / 1000;
-  let line = `drive: cpu ${((cpuMs() - c0) / sec).toFixed(1)} ms per second,` +
-             ` ${((Module._fmrb_wasm_frame_seq() - s0) / sec).toFixed(1)} frames`;
+function cpuStart() {
+  return {
+    wall: wallMs(), cpu: cpuMs(), seq: Module._fmrb_wasm_frame_seq(),
+    pumps: edgeHost ? edgeHost.pumps : 0, pumpMs: edgeHost ? edgeHost.pumpMs : 0,
+    switches: edgeHost ? Module._fmrb_edge_switches() : 0,
+  };
+}
+
+function cpuReport(what, from) {
+  const now = cpuStart();
+  const sec = (now.wall - from.wall) / 1000;
+  const per = (key, digits) => ((now[key] - from[key]) / sec).toFixed(digits);
+  let line = `drive: ${what} ${per('cpu', 1)} ms per second, ${per('seq', 1)} frames`;
   if (edgeHost) {
-    line += `, ${((edgeHost.pumps - p0) / sec).toFixed(0)} pumps,` +
-            ` ${((Module._fmrb_edge_switches() - x0) / sec).toFixed(0)} switches`;
+    line += `, ${per('pumps', 0)} pumps taking ${per('pumpMs', 1)} ms, ${per('switches', 0)} switches`;
   }
   console.log(line);
 }
 
+let typingFrom = null;
+
 function memory() {
   const mb = (n) => (n / 1048576).toFixed(1);
   let line = `drive: wasm memory ${mb(Module.HEAPU8.buffer.byteLength)} MB`;
-  if (edgeHost) line += `, malloc in use ${mb(Module._fmrb_edge_heap_used())} MB`;
+  if (edgeHost) {
+    line += `, used up to ${mb(Module._fmrb_edge_memory_top())} MB,` +
+            ` malloc in use ${mb(Module._fmrb_edge_heap_used())} MB`;
+  }
   line += `, process rss ${mb(process.memoryUsage().rss)} MB`;
   console.log(line);
 }
@@ -306,7 +314,13 @@ async function main() {
     } else if (op === 'settle') {
       await settle(parseInt(rest, 10));
     } else if (op === 'cpu') {
-      await measureCpu(parseInt(rest, 10));
+      const from = cpuStart();
+      await sleep(parseInt(rest, 10));
+      cpuReport('cpu', from);
+    } else if (op === 'typing') {
+      typingFrom = cpuStart();
+    } else if (op === 'typed') {
+      cpuReport('cpu while typing', typingFrom);
     } else if (op === 'mem') {
       memory();
     } else if (op === 'stacks') {
@@ -316,7 +330,7 @@ async function main() {
     }
   }
   if (edgeHost) {
-    console.log(`drive: ${edgeHost.pumps} pumps, the longest ${edgeHost.longestPumpMs.toFixed(0)} ms`);
+    console.log(`drive: ${edgeHost.pumps} pumps taking ${edgeHost.pumpMs.toFixed(0)} ms, the longest ${edgeHost.longestPumpMs.toFixed(0)} ms`);
   }
   process.exit(0);
 }

@@ -26,6 +26,18 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
+# For measuring (doc/cloudflare/report/e1.md): the optimization level of the
+# firmware's own sources and of the link, a link as it would be published (no
+# checks, no function names), Asyncify off (which gives a size and does not
+# run) and Asyncify kept away from code that never waits.
+set(EDGE_OPT "-O2" CACHE STRING "-O2, -O3, -Os or -Oz")
+option(EDGE_SHIP "no runtime checks and no function names" OFF)
+option(EDGE_ASYNCIFY "OFF: the size without Asyncify; the result does not run" ON)
+option(EDGE_ASYNCIFY_NARROW "leave out of Asyncify what never waits" OFF)
+set(CMAKE_C_FLAGS_RELEASE "${EDGE_OPT} -DNDEBUG")
+set(CMAKE_CXX_FLAGS_RELEASE "${EDGE_OPT} -DNDEBUG")
+set(CMAKE_EXE_LINKER_FLAGS_RELEASE "${EDGE_OPT}")
+
 # A __thread variable goes into a section that the port saves and restores at
 # a switch; libmruby is built with the same (lib/upstream/family_mruby_edge.rb).
 add_compile_options("SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/../hosted/port/port_fiber_tls.h")
@@ -44,8 +56,12 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/../hosted/hosted.cmake)
 #   poc_stop_clock  the same for a clock that stands still during a pump
 #   fiber_poc       what only this port has (edge/poc/fiber_poc.c)
 
-set(EDGE_LINK_OPTS
-  -sASYNCIFY=1
+if(EDGE_ASYNCIFY)
+  set(EDGE_LINK_OPTS -sASYNCIFY=1)
+else()
+  set(EDGE_LINK_OPTS -sERROR_ON_UNDEFINED_SYMBOLS=0)
+endif()
+list(APPEND EDGE_LINK_OPTS
   -sMODULARIZE=1
   -sEXPORT_NAME=createFmrbEdge
   -sENVIRONMENT=node
@@ -98,7 +114,7 @@ target_compile_definitions(core_objs PRIVATE
 set(EDGE_EXPORTS
   main malloc free
   fmrb_edge_pump fmrb_edge_next_ms fmrb_edge_switches fmrb_edge_pauses
-  fmrb_edge_heap_used fmrb_edge_print_stacks
+  fmrb_edge_heap_used fmrb_edge_memory_top fmrb_edge_print_stacks
   fmrb_wasm_frame_seq fmrb_wasm_frame_rgba fmrb_wasm_frame_width fmrb_wasm_frame_height
   fmrb_wasm_input_ring fmrb_wasm_input_ring_events fmrb_wasm_input_wr_ptr
   fmrb_wasm_text_cursor
@@ -110,14 +126,32 @@ set(EDGE_EXPORTS
 list(TRANSFORM EDGE_EXPORTS PREPEND "_")
 list(JOIN EDGE_EXPORTS "," EDGE_EXPORTS)
 
+if(EDGE_SHIP)
+  set(EDGE_CHECK_OPTS -sASSERTIONS=0)
+else()
+  # The checks include one that a function left out of Asyncify is never on
+  # the stack at a switch.
+  set(EDGE_CHECK_OPTS -sASSERTIONS=1 --profiling-funcs)
+endif()
+
+# asyncify_remove.txt: the compilers of Ruby, Lua and Python, big numbers and
+# elliptic curves, the drawing library, the marking of the garbage collector.
+# They only compute and allocate, and the allocator's locks are never found
+# taken when tasks change only where one waits.
+if(EDGE_ASYNCIFY AND EDGE_ASYNCIFY_NARROW)
+  list(APPEND EDGE_CHECK_OPTS
+    "-sASYNCIFY_REMOVE=@${CMAKE_CURRENT_SOURCE_DIR}/asyncify_remove.txt")
+endif()
+
 add_executable(core $<TARGET_OBJECTS:core_objs>)
 target_link_libraries(core PRIVATE freertos_hosted lgfx_hosted ${FMRB_HOSTED_LIBMRUBY})
 # Real files through NODERAWFS, taken from the working directory.
 target_link_options(core PRIVATE ${EDGE_LINK_OPTS}
   -sNODERAWFS=1
-  -sINITIAL_MEMORY=67108864
+  -sINITIAL_MEMORY=33554432
   -sMAXIMUM_MEMORY=104857600
-  -sASSERTIONS=1
-  --profiling-funcs
+  ${EDGE_CHECK_OPTS}
   "-sEXPORTED_FUNCTIONS=${EDGE_EXPORTS}"
   "-sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU32,HEAP32")
+set_target_properties(core PROPERTIES LINK_DEPENDS
+  ${CMAKE_CURRENT_SOURCE_DIR}/asyncify_remove.txt)

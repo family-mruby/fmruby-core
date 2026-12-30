@@ -4,8 +4,10 @@
  */
 
 #include <malloc.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
 
 #include <emscripten/emscripten.h>
 
@@ -27,6 +29,13 @@ EMSCRIPTEN_KEEPALIVE double fmrb_edge_pauses(void)
 EMSCRIPTEN_KEEPALIVE double fmrb_edge_heap_used(void)
 {
     return (double)mallinfo().uordblks;
+}
+
+/* How far the wasm memory has been touched by data and heap. What lies above
+ * it, up to the memory's size, has never been used. */
+EMSCRIPTEN_KEEPALIVE double fmrb_edge_memory_top(void)
+{
+    return (double)(uintptr_t)sbrk(0);
 }
 
 /* The stacks of every task, to stdout. Called between pumps. */
