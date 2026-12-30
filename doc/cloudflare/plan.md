@@ -1,6 +1,13 @@
 # Cloudflare の Durable Object で Family mruby を動かす
 
-> 状態: 進行中 | 更新: 2026-12-30 | ブラウザ版の土台を分岐させ、スレッドなし (fiber) の wasm で OS を丸ごと動かす試作。E1 済 (Node.js でデスクトップとアプリが動いた、report/e1.md)。E2 済 (別のプロセスで続きから動く、report/e2.md)。E3 済 (手元の workerd の DO で動き、2 つのブラウザから操作できた、report/e3.md)。G1 済 (2 人が 1P・2P の席に着いて対戦できる、report/g1.md)。S1 済 (誰も開いていなくても `sleep` の時刻に起きて続く、report/s1.md)。S2 済 (Linux 版で動いているアプリが、`sleep` の途中でクラウド側へ行き、留守番をして帰ってくる、report/s2.md)。次は G2 (音)。E4 (Cloudflare に置く) はユーザの判断を待つ
+> 状態: 進行中 | 更新: 2026-12-31 | ブラウザ版の土台を分岐させ、スレッドなし (fiber) の wasm で OS を丸ごと動かす試作。E1 済 (Node.js でデスクトップとアプリが動いた、report/e1.md)。E2 済 (別のプロセスで続きから動く、report/e2.md)。E3 済 (手元の workerd の DO で動き、2 つのブラウザから操作できた、report/e3.md)。G1 済 (2 人が 1P・2P の席に着いて対戦できる、report/g1.md)。S1 済 (誰も開いていなくても `sleep` の時刻に起きて続く、report/s1.md)。S2 済 (Linux 版で動いているアプリが、`sleep` の途中でクラウド側へ行き、留守番をして帰ってくる、report/s2.md。Tab5 の実機でも往復した、report/s2_tab5.md)。次は G2 (音)。E4 (Cloudflare に置く) はユーザの判断を待つ
+
+**`edge/` は試作で、`rake regress` と CI の対象に入っていない。** 共通の `hosted/`・`main/` を変えても、edge のビルドが
+壊れたことは普段の試験では分からない。使う前に `rake edge:mruby edge:worker:build` と `rake edge:worker:test` を流す。
+配布するファーム・ブラウザ版・Linux 版には、edge のコードは入らない。
+
+`rake edge:png` は、同じビルドから `edge/build/family_mruby.png` を作る。画像として開ける PNG で、拡張子を `.html` に
+変えてブラウザで開くと Family mruby が起動する (スレッドもサーバも要らない)。
 
 ## 1. 目的
 
