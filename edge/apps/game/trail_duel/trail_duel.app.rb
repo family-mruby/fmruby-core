@@ -37,7 +37,14 @@ class TrailDuelApp < FmrbApp
   LAMP_X   = [14, 28, 14, 0] # up, right, down, left
   LAMP_Y   = [0, 10, 20, 10]
 
+  # A turn of each player: channel, pitch, how loud (0 to 15).
+  TURN_PITCH = [740, 554]
+  TURN_LOUD  = 3
+  LOUD       = 5
+
   def on_create
+    @audio = FmrbAudio.new(self)
+    @quiet_at = [nil, nil, nil, nil]     # for each channel, when its note ends
     @x0 = (@user_area_width - COLS * CELL) / 2
     @y0 = HEADER_H + (@user_area_height - HEADER_H - ROWS * CELL) / 2
     @rules = TrailRules.new(COLS, ROWS, Machine.board_millis)
@@ -52,6 +59,7 @@ class TrailDuelApp < FmrbApp
 
   def on_update
     now = Machine.board_millis
+    end_notes(now)
     case @state
     when :title  then update_title(now)
     when :ready  then start_running(now) if now >= @until
@@ -170,17 +178,22 @@ class TrailDuelApp < FmrbApp
     draw_head(0)
     draw_head(1)
     show_message("READY")
+    beep(FmrbAudio::CH_PULSE1, 440, LOUD, 120)
     @state = :ready
     @until = now + READY_MS
   end
 
   def start_running(now)
     show_message("GO")
+    beep(FmrbAudio::CH_PULSE1, 880, LOUD, 250)
     @state = :run
     @next_step = now
   end
 
   def finish_round(winner, now)
+    # Down, and a thud.
+    beep(FmrbAudio::CH_PULSE1, 330, LOUD, 400, 0xA2)
+    beep(FmrbAudio::CH_NOISE, 8, LOUD, 150)
     draw_cell(last_cell(0), C_CRASH) if @rules.crashed?(0)
     draw_cell(last_cell(1), C_CRASH) if @rules.crashed?(1)
     if winner < 0
@@ -251,8 +264,33 @@ class TrailDuelApp < FmrbApp
       if @rules.turn(player, dir)
         draw_head(player)
         @gfx.present
+        beep(player, TURN_PITCH[player], TURN_LOUD, 40)
       end
     end
+  end
+
+  # ---- sound ---------------------------------------------------------------
+
+  # A short note; the updates end it, which come at least every 100 ms.
+  def beep(channel, pitch, loud, ms, sweep = 0)
+    @audio.note_on(channel, pitch, loud, 1, sweep)
+    @quiet_at[channel] = Machine.board_millis + ms
+  end
+
+  def end_notes(now)
+    channel = 0
+    while channel < 4
+      at = @quiet_at[channel]
+      if at && now >= at
+        @audio.note_off(channel)
+        @quiet_at[channel] = nil
+      end
+      channel += 1
+    end
+  end
+
+  def on_destroy
+    end_notes(Machine.board_millis + 10_000)
   end
 
   # ---- drawing -------------------------------------------------------------
