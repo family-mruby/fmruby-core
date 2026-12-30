@@ -49,9 +49,9 @@ export const roundsWon = (client, player) =>
 
 // From the desktop, by whoever may use the mouse. The pointer is left in the
 // corner, off the board.
-export async function openDuel(client) {
-  await client.click(...ICON);
-  await client.click(...ICON);
+export async function openDuel(client, icon = ICON) {
+  await client.click(...icon);
+  await client.click(...icon);
   await client.until('the title of Trail Duel', () => client.cut([46, Y0 + 80, 120, 16]).includes(HEAD[0]), 8000);
   client.input([4, 425, 239]);
   await sleep(500);

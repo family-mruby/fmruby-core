@@ -3,6 +3,7 @@
 // build's (tools/web/remote/keymap.js).
 
 import { HEADER_BYTES, drawBody, frameHeader } from './frames.mjs';
+import { KIND_SOUND, readBlock } from './sound.mjs';
 
 const name = location.pathname.split('/')[2];
 const canvas = document.getElementById('screen');
@@ -26,13 +27,17 @@ function connect() {
     socket = ws;
     if (document.hidden) send({ t: 'seen', on: false });
     else sitAgain();
+    askForSound();
   };
   ws.onmessage = (ev) => {
     if (typeof ev.data === 'string') return told(JSON.parse(ev.data));
-    work = work.then(() => draw(ws, new Uint8Array(ev.data))).catch((e) => console.error(e));
+    const bytes = new Uint8Array(ev.data);
+    if (bytes[0] === KIND_SOUND) return hear(bytes);
+    work = work.then(() => draw(ws, bytes)).catch((e) => console.error(e));
   };
   ws.onclose = () => {
     socket = null;
+    unheard = 0;
     lostSeat();
     field('state').textContent = '接続し直している';
     setTimeout(connect, retryMs);
@@ -63,13 +68,15 @@ function told(m) {
   }
 }
 
+async function inflate(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
 async function draw(ws, bytes) {
   const header = frameHeader(bytes);
   let body = bytes.subarray(HEADER_BYTES);
-  if (header.deflated) {
-    const stream = new Blob([body]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    body = new Uint8Array(await new Response(stream).arrayBuffer());
-  }
+  if (header.deflated) body = await inflate(body);
   drawBody(screen, header, body);
   if (canvas.width !== header.width || canvas.height !== header.height) {
     canvas.width = header.width;
@@ -84,6 +91,65 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) lostSeat();
   send({ t: 'seen', on: !document.hidden });
   if (!document.hidden) sitAgain();
+  askForSound();
+});
+
+// ---- the sound -------------------------------------------------------------
+
+// Off until the button is pressed, which is also what a browser waits for
+// before it lets a page make a sound.
+let audio = null;                    // { context, player }
+let listening = false;
+let openingAudio = null;
+let blocks = Promise.resolve();      // are read in their order
+let unheard = 0;                     // came, and the machine was not told
+let hearTimer = null;
+
+async function openAudio() {
+  const context = new AudioContext({ latencyHint: 'interactive' });
+  await context.audioWorklet.addModule('/sound_worklet.mjs');
+  const player = new AudioWorkletNode(context, 'fmrb-player', { numberOfInputs: 0, outputChannelCount: [1] });
+  player.connect(context.destination);
+  return { context, player };
+}
+
+function askForSound() {
+  if (!audio) return;
+  const on = listening && !document.hidden;
+  // What is left of before is not played later.
+  audio.player.port.postMessage(null);
+  if (on) audio.context.resume(); else audio.context.suspend();
+  send({ t: 'sound', on });
+}
+
+function hear(bytes) {
+  blocks = blocks.then(() => readBlock(bytes, inflate)).then((block) => {
+    if (listening && !document.hidden) audio.player.port.postMessage(block, [block.samples.buffer]);
+  }).catch((e) => console.error(e));
+  if (++unheard >= 2) return sayHeard();
+  hearTimer ??= setTimeout(sayHeard, 250);
+}
+
+function sayHeard() {
+  clearTimeout(hearTimer);
+  hearTimer = null;
+  if (unheard > 0) send({ t: 'heard', n: unheard });
+  unheard = 0;
+}
+
+field('sound').addEventListener('click', async () => {
+  canvas.focus();
+  listening = !listening;
+  field('sound').textContent = listening ? '音を止める' : '音を出す';
+  try {
+    audio ??= await (openingAudio ??= openAudio());
+  } catch (error) {
+    console.error(error);
+    openingAudio = null;
+    listening = false;
+    field('sound').textContent = '音を出せない';
+  }
+  askForSound();
 });
 
 // ---- the seats -------------------------------------------------------------

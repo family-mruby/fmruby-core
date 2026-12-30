@@ -134,7 +134,7 @@ namespace :edge do
       rm_rf site
       mkdir_p site
       cp Dir[File.join(worker, "page/*")] +
-         [File.join(worker, "src/frames.mjs"), File.join(ROOT_DIR, "tools/web/remote/keymap.js"),
+         [File.join(worker, "src/frames.mjs"), File.join(worker, "src/sound.mjs"), File.join(ROOT_DIR, "tools/web/remote/keymap.js"),
           File.join(EDGE_BUILD_DIR, "flash.pack")], site
     end
 
@@ -143,33 +143,43 @@ namespace :edge do
       sh "node #{File.join(worker, 'tools/dev.mjs')} --port=#{ENV['PORT'] || 8790}"
     end
 
-    # The site with the programs of edge/worker/tools/apps on the desktop, in
-    # place of most others: it has room for ten (tools/wake.mjs has the places).
-    task :test_site => :build do
-      site = File.join(EDGE_BUILD_DIR, "site_test")
-      root = File.join(EDGE_BUILD_DIR, "root_test")
+    # A copy of the site as edge/build/<name>, with the programs of
+    # edge/worker/tools/<apps> on the desktop in place of most others: it has
+    # room for ten (the places are in tools/wake.mjs).
+    test_site = lambda do |name, apps, before, after|
+      site = File.join(EDGE_BUILD_DIR, name)
+      root = File.join(EDGE_BUILD_DIR, name.sub("site", "root"))
       rm_rf [site, root]
       cp_r File.join(EDGE_BUILD_DIR, "site"), site
       cp_r File.join(EDGE_BUILD_DIR, "root"), root
-      apps = File.join(root, "flash/app/edge_test")
-      mkdir_p apps
-      cp Dir[File.join(worker, "tools/apps/*")], apps
+      place = File.join(root, "flash/app/edge_test")
+      mkdir_p place
+      cp Dir[File.join(worker, "tools", apps, "*")], place
       icons = File.join(root, "flash/usr/share/desktop/desktop.toml")
-      names = %w[desktop/launcher default/editor /app/game/breakout/breakout.app.py
-                 /app/demo/long_diary/long_diary.app.rb] +
-              Dir[File.join(apps, "*.app.rb")].sort.map { |f| "/app/edge_test/#{File.basename(f)}" } +
-              ["/app/game/trail_duel/trail_duel.app.rb"]
+      names = before + Dir[File.join(place, "*.app.rb")].sort.map { |f| "/app/edge_test/#{File.basename(f)}" } + after
       File.write(icons, File.read(icons).sub(/^apps = \[.*?^\]/m, "apps = #{names.inspect}"))
       ruby File.join(EDGE_DIR, "tools/pack.rb"), File.join(root, "flash"), File.join(site, "flash.pack")
     end
 
-    desc "Test the Worker in a local workerd (REPS=n, ONLY=test or wake)"
+    task :test_site => :build do
+      duel = "/app/game/trail_duel/trail_duel.app.rb"
+      test_site.call("site_test", "apps", %w[desktop/launcher default/editor /app/game/breakout/breakout.app.py
+                                             /app/demo/long_diary/long_diary.app.rb], [duel])
+      test_site.call("site_sound", "sound_apps", %w[desktop/launcher default/editor], [duel])
+    end
+
+    desc "Test the Worker in a local workerd (REPS=n, ONLY=test, wake or sound)"
     task :test => :test_site do
       ruby File.join(EDGE_DIR, "tools/trail_rules_test.rb")
-      %w[test wake].each do |name|
+      %w[test wake sound].each do |name|
         next unless [nil, "", name].include?(ENV["ONLY"])
         sh "node --no-warnings #{File.join(worker, "tools/#{name}.mjs")} --reps=#{ENV['REPS'] || 1}"
       end
+    end
+
+    desc "Measure what the sound costs in a local workerd (six minutes)"
+    task :measure_sound => :test_site do
+      sh "node --no-warnings #{File.join(worker, 'tools/sound_measure.mjs')}"
     end
 
     # The native program as the machine at home, with the sleep of the edge

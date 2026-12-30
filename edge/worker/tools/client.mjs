@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { HEADER_BYTES, drawBody, frameHeader } from '../src/frames.mjs';
+import { KIND_SOUND, readBlock } from '../src/sound.mjs';
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -13,16 +14,19 @@ const EDITOR_LABEL = [16, 90, 40, 12];
 
 export class Client {
   // ackDelay: ms between a picture and its ack; Infinity: never.
-  static async open(server, name, { ackDelay = 0 } = {}) {
+  // port: of something in front of the server.
+  static async open(server, name, { ackDelay = 0, port = server.port } = {}) {
     const client = new Client();
     client.ackDelay = ackDelay;
     client.screen = {};
     client.told = [];                // the JSON messages
     client.pictures = 0;
     client.bytes = 0;
+    client.sound = [];               // blocks, as readBlock() has them, with cameAt
+    client.soundBytes = 0;
     client.waiting = new Set();
     client.openedAt = performance.now();
-    client.ws = new WebSocket(`ws://127.0.0.1:${server.port}/m/${name}/ws`);
+    client.ws = new WebSocket(`ws://127.0.0.1:${port}/m/${name}/ws`);
     client.ws.binaryType = 'arraybuffer';
     client.closed = new Promise((resolve) => { client.ws.onclose = resolve; });
     client.ws.onmessage = (ev) => client.receive(ev.data);
@@ -36,6 +40,8 @@ export class Client {
   receive(data) {
     if (typeof data === 'string') {
       this.told.push(JSON.parse(data));
+    } else if (new Uint8Array(data)[0] === KIND_SOUND) {
+      this.hear(new Uint8Array(data));
     } else {
       const bytes = new Uint8Array(data);
       const header = frameHeader(bytes);
@@ -49,6 +55,23 @@ export class Client {
     }
     for (const check of [...this.waiting]) check();
   }
+
+  // As page.mjs says it, half as often as blocks come.
+  hear(bytes) {
+    const cameAt = performance.now();
+    this.soundBytes += bytes.length;
+    readBlock(bytes, (body) => zlib.inflateRawSync(body)).then((block) => {
+      this.sound.push({ ...block, cameAt });
+    });
+    if (this.ackDelay === Infinity) return;
+    this.unheard = (this.unheard || 0) + 1;
+    if (this.unheard < 2) return;
+    const n = this.unheard;
+    this.unheard = 0;
+    setTimeout(() => this.send({ t: 'heard', n }), this.ackDelay);
+  }
+
+  listen(on) { this.send({ t: 'sound', on }); }
 
   send(message) { if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(message)); }
 

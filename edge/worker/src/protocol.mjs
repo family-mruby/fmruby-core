@@ -1,6 +1,7 @@
 // protocol.mjs - what goes over a machine's WebSocket.
 //
-// To the page: the picture as binary messages (frames.mjs), and JSON:
+// To the page: the picture (frames.mjs) and the sound (sound.mjs) as binary
+// messages, told apart by their first byte, and JSON:
 //   { t: 'state', state, how, life, viewers, message, seats, seat, wakes }
 //     state    'starting', 'running' or 'stopped' (the machine broke off)
 //     how      how it was started: 'boot', 'resume', 'restart', and with a boot
@@ -16,6 +17,8 @@
 // From the page, JSON:
 //   { t: 'in', e: [[type, a, b, c], ...] }   input, as in wasm/backend/input_wasm.c
 //   { t: 'ack', n }      the picture with this number is on the screen
+//   { t: 'sound', on }   send the sound, or no more; off at first and when hidden
+//   { t: 'heard', n }    n more blocks of sound have come
 //   { t: 'seen', on }    the tab is in front, or hidden
 //   { t: 'save' }        save now
 //   { t: 'restart' }     start from the beginning, with the files of /home
@@ -77,6 +80,8 @@ export function parseMessage(data) {
   switch (m.t) {
     case 'in': return Array.isArray(m.e) && m.e.length <= EVENTS_PER_MESSAGE && m.e.every(validEvent) ? m : null;
     case 'ack': return whole(m.n, 0, 0xFFFFFFFF) ? m : null;
+    case 'heard': return whole(m.n, 1, 255) ? m : null;
+    case 'sound':
     case 'seen': return typeof m.on === 'boolean' ? m : null;
     case 'sit': return whole(m.seat, 0, SEATS - 1) ? m : null;
     case 'stand':

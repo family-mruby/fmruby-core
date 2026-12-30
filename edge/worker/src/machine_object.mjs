@@ -16,6 +16,9 @@
 // Two of the viewers can take the seats of 1P and 2P. As long as one of them is
 // taken, only the players are listened to, and it is decided here.
 //
+// Those who ask for it get the sound as well (sound.mjs), apart from the picture
+// and only as fast as they say that it comes.
+//
 // The clock stands still while this code computes (Workers), so nothing here
 // measures how long a call took.
 
@@ -27,6 +30,7 @@ import { Machine, buildId } from '../../host/machine.mjs';
 import { Frames } from './frames.mjs';
 import { Guests } from './guests.mjs';
 import { KEY_DOWN, KEY_UP, MOUSE_BUTTON, PAD_BUTTON, PAD_KEYS, SEATS, parseMessage } from './protocol.mjs';
+import { Sound } from './sound.mjs';
 import { Store } from './store.mjs';
 
 const PUMP_MS = 10;                  // the most one pump may take
@@ -35,10 +39,14 @@ const LONGEST_WAIT_MS = 1000;        // so that a save is not missed
 const SOON_MS = 1000;                // a program that wakes this soon is waited for
 const SETTLE_MS = 500;               // for an app that came to get to its `sleep`
 const LONGEST_PAUSE_MS = 24 * 3600 * 1000;
+const BLOCKS_ON_THEIR_WAY = 8;       // of sound, to a viewer, 50 ms each
+const SHORTEST_REST_MS = 1000;       // for a viewer whose connection is too slow for
+const LONGEST_REST_MS = 16000;       // the sound; twice as long every time
 const EVENTS_PER_PUMP = 32;          // the machine's ring has 256
 const EVENTS_WAITING = 2048;
 
 const deflate = (bytes) => deflateRawSync(bytes, { level: 1 });
+const deflateSound = (bytes) => deflateRawSync(bytes);
 
 export class MachineObject extends DurableObject {
   constructor(ctx, env) {
@@ -51,6 +59,7 @@ export class MachineObject extends DurableObject {
     this.life = crypto.randomUUID();
     this.viewers = new Map();        // WebSocket -> newViewer()
     this.machine = null;
+    this.sound = null;
     this.state = 'asleep';
     this.how = null;                 // of the last start
     this.message = null;             // why it stopped
@@ -63,7 +72,7 @@ export class MachineObject extends DurableObject {
     this.alarmAt = null;             // as it is stored; known from start() on
     this.wakes = null;               // what the viewers were told
     this.input = [];
-    this.counts = { pumps: 0, pictures: 0, sent: 0, saves: 0 };
+    this.counts = { pumps: 0, pictures: 0, sent: 0, sound: 0, saves: 0 };
     // After hibernation the WebSockets are still there. Those were hidden tabs,
     // which have no seats: a seat is only kept by who watches.
     for (const ws of ctx.getWebSockets()) this.viewers.set(ws, newViewer(ws.deserializeAttachment()?.seen));
@@ -92,6 +101,11 @@ export class MachineObject extends DurableObject {
         viewer.ready = true;
         this.sendPicture();
         break;
+      case 'sound':
+        viewer.listens = m.on && viewer.seen;
+        this.listen();
+        break;
+      case 'heard': viewer.blocks = Math.max(0, viewer.blocks - m.n); break;
       case 'seen': this.see(ws, viewer, m.on); break;
       case 'save': if (this.machine && this.mayAct(viewer)) this.save(); break;
       case 'restart': if (this.mayAct(viewer)) this.restart(); break;
@@ -115,6 +129,7 @@ export class MachineObject extends DurableObject {
     if (!viewer) return;
     this.release(viewer);
     this.viewers.delete(ws);
+    this.listen();
     this.update();
   }
 
@@ -122,6 +137,8 @@ export class MachineObject extends DurableObject {
     if (!on) {
       this.release(viewer);
       viewer.seat = null;
+      viewer.listens = false;
+      this.listen();
     }
     viewer.seen = on;
     viewer.ready = true;
@@ -136,6 +153,9 @@ export class MachineObject extends DurableObject {
     for (const viewer of this.viewers.values()) if (viewer.seen) return true;
     return false;
   }
+
+  // The machine is told whether anybody listens.
+  listen() { this.sound?.listen([...this.viewers.values()].some((viewer) => viewer.listens)); }
 
   // data: a string or bytes.
   send(ws, data) {
@@ -296,6 +316,8 @@ export class MachineObject extends DurableObject {
       if (this.how !== 'resume') this.guests.loseAll('the machine there was started anew');
       this.state = 'running';
       this.frames = new Frames();
+      this.sound = new Sound(this.machine, deflateSound);
+      this.listen();
       this.pictureSeq = -1;
       this.pictureAt = 0;
       this.savedAt = Date.now();
@@ -334,6 +356,7 @@ export class MachineObject extends DurableObject {
     }
     if (this.alone && this.endAlone()) return;
     if (this.machine.sleepUntil() !== this.wakes) this.tellState();
+    this.sendSound();
     const picture = this.sendPicture();
     if (Date.now() - this.savedAt >= this.saveMs) this.save();
     if (wait < 0 || wait > LONGEST_WAIT_MS) wait = LONGEST_WAIT_MS;
@@ -369,6 +392,26 @@ export class MachineObject extends DurableObject {
       this.send(ws, bytes);
     }
     return Infinity;
+  }
+
+  // To everybody who listens. It must not pile up in front of the pictures: when
+  // too much is on its way to a viewer, it gets none for a while.
+  sendSound() {
+    const now = Date.now();
+    for (const bytes of this.sound.take()) {
+      for (const [ws, viewer] of this.viewers) {
+        if (!viewer.listens || now < viewer.restUntil) continue;
+        if (viewer.blocks >= BLOCKS_ON_THEIR_WAY) {
+          const again = now < viewer.restUntil + LONGEST_REST_MS;
+          viewer.restMs = again ? Math.min(viewer.restMs * 2, LONGEST_REST_MS) : SHORTEST_REST_MS;
+          viewer.restUntil = now + viewer.restMs;
+          continue;
+        }
+        viewer.blocks++;
+        this.counts.sound += bytes.length;
+        this.send(ws, bytes);
+      }
+    }
   }
 
   // also(): more for the same transaction.
@@ -533,6 +576,7 @@ export class MachineObject extends DurableObject {
     if (this.timer !== null) clearTimeout(this.timer);
     this.timer = null;
     this.machine = null;
+    this.sound = null;
     this.input = [];
     this.state = 'stopped';
     this.message = String(error?.message || error);
@@ -551,6 +595,7 @@ export class MachineObject extends DurableObject {
       }
     }
     this.machine = null;
+    this.sound = null;
     this.input = [];
     this.store.dropImage();
     await this.start('restart');
@@ -568,7 +613,11 @@ export class MachineObject extends DurableObject {
 }
 
 // has: the number of the picture it was sent last; ready: it has shown that;
-// held: what is down -> the event that lets it go; seat: 0, 1 or null.
+// held: what is down -> the event that lets it go; seat: 0, 1 or null; listens:
+// wants the sound; blocks: of it, on their way; restMs, restUntil: sendSound().
 function newViewer(seen) {
-  return { seen: !!seen, ready: true, has: 0, held: new Map(), seat: null };
+  return {
+    seen: !!seen, ready: true, has: 0, held: new Map(), seat: null,
+    listens: false, blocks: 0, restMs: SHORTEST_REST_MS, restUntil: 0,
+  };
 }
