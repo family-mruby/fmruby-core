@@ -41,6 +41,6 @@ export async function repeat(name, run, options) {
     }
     console.log(`    ${((performance.now() - started) / 1000).toFixed(0)} s`);
   }
-  console.log(failures === 0 ? `${name}: all ${checks} checks passed` : `${name}: ${failures} of ${checks} checks failed`);
+  if (checks > 0) console.log(failures === 0 ? `${name}: all ${checks} checks passed` : `${name}: ${failures} of ${checks} checks failed`);
   process.exit(failures === 0 ? 0 : 1);
 }

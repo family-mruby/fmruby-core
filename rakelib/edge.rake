@@ -172,6 +172,22 @@ namespace :edge do
       end
     end
 
+    # The native program as the machine at home, with the sleep of the edge
+    # target. rake native:mruby without the variable takes it out again.
+    task :native_home do
+      sh({ "FMRB_NATIVE_LONG_SLEEP" => "1" }, "rake native:mruby native:core")
+    end
+
+    desc "Test apps that go from the native program to the Worker and back (REPS=n)"
+    task :test_away => [:build, :native_home] do
+      sh "node --no-warnings #{File.join(worker, 'tools/away.mjs')} --reps=#{ENV['REPS'] || 1}"
+    end
+
+    desc "Measure apps that go from the native program to the Worker and back"
+    task :measure_away => [:build, :native_home] do
+      sh "node --no-warnings #{File.join(worker, 'tools/away_measure.mjs')}"
+    end
+
     desc "Measure the Worker in a local workerd (CPU time, memory, bytes; four minutes)"
     task :measure => [:build, "edge:core"] do
       sh "node --expose-gc #{File.join(worker, 'tools/memory.mjs')}"
