@@ -72,6 +72,18 @@ namespace :edge do
     mkdir_p root
     cp_r File.join(WASM_BUILD_DIR, "webflash"), File.join(root, "flash")
     mkdir_p %w[home app/usr].map { |d| File.join(root, "flash", d) }
+    # The apps that only this target has (edge/apps/), as the others tracked
+    # files only, with an icon on the desktop.
+    icons = File.join(root, "flash/usr/share/desktop/desktop.toml")
+    added = `git -C #{ROOT_DIR} ls-files -z edge/apps`.split("\0").map do |f|
+      to = f.sub(%r{\Aedge/apps/}, "app/game/")
+      mkdir_p File.dirname(File.join(root, "flash", to))
+      cp File.join(ROOT_DIR, f), File.join(root, "flash", to)
+      %Q{  "/#{to}",\n} if to.end_with?(".app.rb")
+    end
+    text = File.read(icons)
+    at = text.index(/^  "linux:/) or abort "edge:flash: no place for an icon in #{icons}"
+    File.write(icons, text.insert(at, added.compact.join))
     ruby File.join(EDGE_DIR, "tools/pack.rb"), File.join(root, "flash"), File.join(EDGE_BUILD_DIR, "flash.pack")
   end
 
@@ -133,6 +145,7 @@ namespace :edge do
 
     desc "Test the Worker in a local workerd (REPS=n)"
     task :test => :build do
+      ruby File.join(EDGE_DIR, "tools/trail_rules_test.rb")
       sh "node #{File.join(worker, 'tools/test.mjs')} --reps=#{ENV['REPS'] || 1}"
     end
 

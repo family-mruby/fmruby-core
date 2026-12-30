@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Client, KEY, same, sleep } from './client.mjs';
+import * as duel from './duel.mjs';
 import { Server } from './server.mjs';
 
 const TEXT = [6, 36, 236, 166];
@@ -93,7 +94,36 @@ async function fresh(name) {
   return client;
 }
 
+const only = process.argv.includes('--duel');        // the two players alone
 const show = (label, text) => console.log(`${label.padEnd(26)} ${text}`);
+
+// What a minute changes, and coming back after the object left memory.
+async function aMinute() {
+  const clients = {};
+  for (const [name, { prepare }] of Object.entries(SCENES)) {
+    clients[name] = await fresh(name);
+    if (name !== 'idle') await clients[name].key(KEY.space);
+    await clients[name].ask('save', 'saved');
+  }
+  const until = performance.now() + 60000;
+  await Promise.all(Object.entries(clients).map(([name, client]) => SCENES[name].during(client, until)));
+  for (const [name, client] of Object.entries(clients)) {
+    const from = performance.now();
+    const { rows, pages } = await client.ask('save', 'saved');
+    const { storedBytes } = await client.ask('stats');
+    show(`a minute of ${name}`, `${rows} rows, ${pages} pages, ${(performance.now() - from).toFixed(0)} ms, ` +
+         `${(storedBytes / 1048576).toFixed(1)} MB stored`);
+    client.savePng(path.join(path.dirname(new URL(import.meta.url).pathname), `../../build/worker_${name}.png`));
+    await client.close();
+  }
+  await sleep(12000);
+  for (const name of Object.keys(SCENES)) {
+    const client = await Client.open(server, name);
+    const { how } = await client.running();
+    show(`coming back to ${name}`, `${how}, the first picture after ${(client.pictureAt - client.openedAt).toFixed(0)} ms`);
+    await client.close();
+  }
+}
 
 try {
   await server.start();
@@ -111,7 +141,7 @@ try {
   show('first save', `${saved.rows} rows, ${saved.pages} pages, ${(performance.now() - at).toFixed(0)} ms`);
   show('memory right after it', processMb());
 
-  for (const [name, { prepare, during }] of Object.entries(SCENES)) {
+  for (const [name, { prepare, during }] of only ? [] : Object.entries(SCENES)) {
     const client = name === 'idle' ? first : await fresh(name);
     await prepare(client);
     // The compiler works in the background on what a scene uses first.
@@ -141,33 +171,46 @@ try {
     await client.close();
   }
 
-  // What a minute changes, and coming back after the object left memory.
-  const clients = {};
-  for (const [name, { prepare }] of Object.entries(SCENES)) {
-    clients[name] = await fresh(name);
-    if (name !== 'idle') await clients[name].key(KEY.space);
-    await clients[name].ask('save', 'saved');
+  // Two who play Trail Duel at the same time, a turn every 310 ms each. The
+  // first round is for the compiler.
+  const players = [await fresh('duel')];
+  await duel.openDuel(players[0]);
+  players.push(await fresh('duel'));
+  for (const [i, client] of players.entries()) await duel.sit(client, i);
+  for (const client of players) await client.key(duel.BUTTON);
+  for (const label of [null, 'two players']) {
+    await Promise.all(players.map(duel.running));
+    const before = await players[0].ask('stats');
+    const marks = players.map((client) => [client.bytes, client.sentCount, client.pictures]);
+    const cpu = cpuMs();
+    const at = performance.now();
+    const times = await Promise.all(players.map((client, i) => duel.wave(client, i, 30)));
+    const seconds = (performance.now() - at) / 1000;
+    const used = cpuMs() - cpu;
+    if (label) {
+      const { pumps } = await players[0].ask('stats');
+      show(label, `${(used / seconds).toFixed(0)} ms CPU/s, ${((pumps - before.pumps) / seconds).toFixed(0)} pumps/s`);
+      players.forEach((client, i) => {
+        const [bytes, up, pictures] = marks[i];
+        const stats = (values) => {
+          values.sort((a, b) => a - b);
+          return `median ${values[values.length >> 1].toFixed(0)} ms, longest ${values.at(-1).toFixed(0)} ms`;
+        };
+        show(`  ${i + 1}P`, `key to the head turned: ${stats(times[i].pointed)}; to the first cell: ${stats(times[i].moved)}`);
+        show('', `${((client.bytes - bytes) / 1024 / seconds).toFixed(2)} KB/s down, ${((client.sentCount - up) / seconds).toFixed(1)} messages/s up, ` +
+             `${((client.pictures - pictures) / seconds).toFixed(1)} pictures/s`);
+      });
+      break;
+    }
+    await duel.cleared(players[0]);
   }
-  const until = performance.now() + 60000;
-  await Promise.all(Object.entries(clients).map(([name, client]) => SCENES[name].during(client, until)));
-  for (const [name, client] of Object.entries(clients)) {
-    const from = performance.now();
-    const { rows, pages } = await client.ask('save', 'saved');
-    const { storedBytes } = await client.ask('stats');
-    show(`a minute of ${name}`, `${rows} rows, ${pages} pages, ${(performance.now() - from).toFixed(0)} ms, ` +
-         `${(storedBytes / 1048576).toFixed(1)} MB stored`);
-    client.savePng(path.join(path.dirname(new URL(import.meta.url).pathname), `../../build/worker_${name}.png`));
-    await client.close();
-  }
-  await sleep(12000);
-  for (const name of Object.keys(SCENES)) {
-    const client = await Client.open(server, name);
-    const { how } = await client.running();
-    show(`coming back to ${name}`, `${how}, the first picture after ${(client.pictureAt - client.openedAt).toFixed(0)} ms`);
-    await client.close();
-  }
+  for (const client of players) await client.close();
+  if (!only) await aMinute();
+} catch (error) {
+  console.error(error);
+  process.exitCode = 1;
 } finally {
   await server.stop('SIGKILL');
   fs.rmSync(state, { recursive: true, force: true });
 }
-process.exit(0);
+process.exit();

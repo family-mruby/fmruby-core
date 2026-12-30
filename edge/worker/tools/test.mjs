@@ -3,7 +3,7 @@
 //
 //   node edge/worker/tools/test.mjs [--reps=n] [--port=18890]
 //
-// Every repetition starts with no machine. It takes about a minute, of which
+// Every repetition starts with no machine. It takes about 80 seconds, of which
 // twelve seconds are the wait for workerd to take the idle Durable Objects out
 // of memory, which it does after ten.
 
@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Client, KEY, same, sleep } from './client.mjs';
+import * as duel from './duel.mjs';
 import { Server } from './server.mjs';
 
 const option = (name, value) => Number(process.argv.map((a) => new RegExp(`^--${name}=(\\d+)$`).exec(a)?.[1]).find(Boolean) ?? value);
@@ -64,6 +65,88 @@ async function keyToPicture(from, at, count = 8) {
     await sleep(60);
   }
   return median(times);
+}
+
+// Two players and one who watches, up to the middle of a round.
+async function playDuel(server) {
+  console.log('two players');
+  const [first, two, watcher] = [await open(server, 'duel'), await open(server, 'duel'), await open(server, 'duel')];
+  let one = first;
+  await one.desktop();
+  await sleep(1500);
+  await duel.openDuel(watcher);
+  check('without players everybody can act', true);
+
+  let state = await duel.sit(one, 0);
+  check('1P has a seat', state.seat === 0 && state.seats.join() === 'true,false');
+  state = await duel.sit(two, 0);
+  check('it cannot be taken twice', state.seat === null && state.seats.join() === 'true,false');
+  state = await duel.sit(two, 1);
+  check('2P has the other', state.seat === 1 && state.seats.join() === 'true,true');
+  state = await duel.sit(one, 1);
+  check('nobody has two', state.seat === 0 && (await duel.sit(watcher, 1)).seat === null);
+
+  const before = watcher.cut([0, 0, 426, 240]);
+  const saves = (await watcher.ask('stats')).saves;
+  for (const code of [duel.KEYS[0], duel.BUTTON, KEY.enter, KEY.space, KEY.escape]) await watcher.key(code);
+  await watcher.click(200, 120);
+  watcher.send({ t: 'restart' });
+  watcher.send({ t: 'save' });
+  const stats = await watcher.ask('stats');
+  check('keys, mouse and restarting of a watcher do nothing',
+        same(before, watcher.cut([0, 0, 426, 240])) && stats.how === 'boot' && stats.saves - saves <= 1);
+
+  one.input([1, duel.KEYS[duel.UP], 0]);
+  await two.until("1P's lamp", () => duel.lampLit(two, 0, duel.UP), 3000);
+  check('a button lights the lamp of its player', !duel.lampLit(two, 1, duel.UP));
+  const free = two.next('state', (m) => !m.seats[0]);
+  await one.close();                   // with the button down
+  await free;
+  await two.until("1P's lamp to go out", () => !duel.lampLit(two, 0, duel.UP), 3000);
+  one = await open(server, 'duel');
+  check('leaving lets it go and frees the seat, coming back takes it', (await duel.sit(one, 0)).seat === 0);
+
+  // Enter is a button here, not the key with which the keyboard joins 1P.
+  await two.key(KEY.enter);
+  await two.until('2P to join', () => duel.joined(two, 1), 3000);
+  check("a player's Enter is no keyboard's", !duel.joined(two, 0));
+  await one.key(duel.BUTTON);
+  await duel.running(two);
+  const start = duel.board(two).heads;
+  await Promise.all([duel.press(one, duel.UP), duel.press(two, duel.DOWN)]);
+  await sleep(400);
+  const now = duel.board(two).heads;
+  check('each turns only its own', now[0].dir === duel.UP && now[1].dir === duel.DOWN && now[0].y < start[0].y && now[1].y > start[1].y,
+        `1P ${JSON.stringify(now[0])}, 2P ${JSON.stringify(now[1])}`);
+  await Promise.all([duel.press(one, duel.RIGHT), duel.press(two, duel.LEFT)]);
+  await sleep(300);
+  const board = duel.board(two);
+  await Promise.all([one, two, watcher].map((client) => client.close()));
+  return { board, life: stats.life };
+}
+
+async function resumeDuel(server, { board, life }) {
+  const client = await open(server, 'duel');
+  const now = duel.board(client);
+  const more = now.trails.map((trail, i) => trail.size - board.trails[i].size);
+  check('the round is where it was', client.start.how === 'resume' && client.start.life !== life &&
+        now.trails.every((trail, i) => [...board.trails[i]].every((cell) => trail.has(cell))) && Math.max(...more) <= 5,
+        `${more.join(' and ')} cells more`);
+  check('the seats are free', client.start.seats.join() === 'false,false');
+  await sleep(500);
+  check('and it goes on', duel.board(client).trails[0].size > now.trails[0].size);
+
+  console.log('one player and the computer');
+  await client.key(KEY.escape);
+  await client.desktop();
+  await sleep(500);
+  await duel.openDuel(client);
+  await client.key(KEY.enter);
+  await client.key(KEY.enter);
+  await duel.running(client);
+  await client.until('the end of a round', () => duel.roundsWon(client, 0) + duel.roundsWon(client, 1) === 1, 40000);
+  check('a round comes to its end', true, `${duel.roundsWon(client, 0)} : ${duel.roundsWon(client, 1)}`);
+  await client.close();
 }
 
 let server = null;
@@ -125,6 +208,8 @@ async function run(state) {
       await sleep(500);
     }
 
+    const round = await playDuel(server);
+
     console.log('nobody watches: a text that is not saved, a game, a hidden tab');
     const game = await open(server, 'game');
     await game.desktop();
@@ -142,6 +227,9 @@ async function run(state) {
     check('hiding the tab saves', (await hidden).pages > 0);
     await sleep(ASLEEP_MS);
 
+    await resumeDuel(server, round);
+
+    console.log('the text, and the hidden tab');
     const again = await open(server, 'desk');
     check('the Durable Object had left memory', again.start.life !== a.start.life && again.start.how === 'resume',
           `the first picture after ${ms(again.pictureAt - again.openedAt)}`);
@@ -185,7 +273,7 @@ async function run(state) {
       return [file, entry];
     }));
     const kept = [...databases.values()].filter((entry) => entry.kept);
-    check('/home is in two of the four databases', databases.size === 4 && kept.length === 2);
+    check('/home is in two of the five databases', databases.size === 5 && kept.length === 2);
     const edit = (file, ...statements) => {
       const db = new DatabaseSync(file);
       for (const statement of statements) db.exec(statement);

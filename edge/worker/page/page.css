@@ -4,5 +4,10 @@ main { max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }
 label { display: block; margin-bottom: .5rem; }
 input { display: block; width: 100%; box-sizing: border-box; padding: .4rem; font: inherit; }
 .machine { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: .5rem; }
-canvas { width: min(100%, calc((100vh - 4rem) * 426 / 240)); image-rendering: pixelated; background: #000; outline: none; touch-action: none; }
+canvas { width: min(100%, calc((100vh - 8rem) * 426 / 240)); image-rendering: pixelated; background: #000; outline: none; touch-action: none; }
 .bar { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; }
+.seat { padding: 0 .5rem; border-left: 4px solid; }
+.p1 { border-color: #00ffff; }
+.p2 { border-color: #ffff00; }
+.mine { font-weight: bold; }
+.keys { color: #9aa3b2; }

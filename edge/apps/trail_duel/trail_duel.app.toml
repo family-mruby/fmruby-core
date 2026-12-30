@@ -1,0 +1,6 @@
+app_handle_name = "trail_duel"
+app_screen_name = "Trail Duel"
+app_screen_name_ja = "トレイルデュエル"
+app_category = "game"
+default_window_mode = "fullscreen"
+single_instance = true

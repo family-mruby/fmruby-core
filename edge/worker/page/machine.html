@@ -6,6 +6,13 @@
 <link rel="stylesheet" href="/page.css">
 <div class="machine">
   <canvas id="screen" width="426" height="240" tabindex="0"></canvas>
+  <div class="bar" id="seats">
+    <span class="seat p1">1P: <span id="seat0">空き</span> <button id="sit0">1P で参加</button></span>
+    <span class="seat p2">2P: <span id="seat1">空き</span> <button id="sit1">2P で参加</button></span>
+    <button id="stand">席を離れる</button>
+    <span id="role"></span>
+  </div>
+  <div class="bar keys">席に着いた人のキー: 矢印 = 十字ボタン、Z = ○、X = ×、Enter = START。ほかのキーとマウスはそのまま</div>
   <div class="bar">
     <span id="state">接続中</span>
     <span id="viewers"></span>

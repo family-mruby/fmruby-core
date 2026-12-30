@@ -25,6 +25,7 @@ function connect() {
     retryMs = 500;
     socket = ws;
     if (document.hidden) send({ t: 'seen', on: false });
+    else sitAgain();
   };
   ws.onmessage = (ev) => {
     if (typeof ev.data === 'string') return told(JSON.parse(ev.data));
@@ -32,6 +33,7 @@ function connect() {
   };
   ws.onclose = () => {
     socket = null;
+    lostSeat();
     field('state').textContent = '接続し直している';
     setTimeout(connect, retryMs);
     retryMs = Math.min(retryMs * 2, 10000);
@@ -54,6 +56,7 @@ function told(m) {
     const more = m.state === 'stopped' ? m.message : HOWS[m.how];
     field('state').textContent = STATES[m.state] + (more ? `: ${more}` : '');
     field('viewers').textContent = `${m.viewers} 人が接続`;
+    showSeats(m);
   } else if (m.t === 'saved') {
     field('saved').textContent = m.error ? `保存に失敗: ${m.error}` : `保存: ${new Date(m.at).toLocaleTimeString()}`;
   }
@@ -77,8 +80,45 @@ async function draw(ws, bytes) {
 
 document.addEventListener('visibilitychange', () => {
   letGo();
+  if (document.hidden) lostSeat();
   send({ t: 'seen', on: !document.hidden });
+  if (!document.hidden) sitAgain();
 });
+
+// ---- the seats -------------------------------------------------------------
+
+// Who has one decides the Durable Object; here is what it said last.
+let seat = null;
+let watching = false;                // somebody plays, and it is not this page
+let lost = null;                     // { seat, at } of a seat lost with the connection
+const BACK_MS = 60000;
+
+function showSeats(m) {
+  if (m.seat !== seat || watching !== (m.seat === null && m.seats.includes(true))) held.clear();
+  seat = m.seat;
+  watching = seat === null && m.seats.includes(true);
+  m.seats.forEach((taken, i) => {
+    field(`seat${i}`).textContent = i === seat ? 'あなた' : taken ? '使用中' : '空き';
+    field(`seat${i}`).classList.toggle('mine', i === seat);
+    field(`sit${i}`).hidden = taken || seat !== null;
+  });
+  field('stand').hidden = seat === null;
+  field('role').textContent = watching ? '観戦中: 操作できるのは席に着いた人' : '';
+  field('save').disabled = field('restart').disabled = watching;
+}
+
+function lostSeat() {
+  if (seat !== null) lost = { seat, at: Date.now() };
+  seat = null;
+}
+
+function sitAgain() {
+  if (lost && Date.now() - lost.at < BACK_MS) send({ t: 'sit', seat: lost.seat });
+  lost = null;
+}
+
+for (const i of [0, 1]) field(`sit${i}`).addEventListener('click', () => { send({ t: 'sit', seat: i }); canvas.focus(); });
+field('stand').addEventListener('click', () => { send({ t: 'stand' }); canvas.focus(); });
 
 // ---- the mouse -------------------------------------------------------------
 
@@ -95,7 +135,10 @@ function flushMove() {
   return events;
 }
 
-function input(...events) { send({ t: 'in', e: [...flushMove(), ...events] }); }
+function input(...events) {
+  if (watching) return void flushMove();
+  send({ t: 'in', e: [...flushMove(), ...events] });
+}
 
 function place(ev) {
   const r = canvas.getBoundingClientRect();
@@ -136,11 +179,13 @@ canvas.addEventListener('wheel', (ev) => {
 // ---- the keyboard ----------------------------------------------------------
 
 const held = new Map();
+const PAD_CODES = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyZ', 'KeyX', 'Enter']);
 
 function key(ev, down) {
   const code = RD_HID_KEYMAP[ev.code];
   if (!code || ev.isComposing) return;
   ev.preventDefault();
+  if (ev.repeat && seat !== null && PAD_CODES.has(ev.code)) return;     // a button does not repeat
   if (down) held.set(code, true); else held.delete(code);
   input([down ? 1 : 2, code, rdModMask(ev)]);
 }

@@ -6,6 +6,9 @@
 // memory with the WebSockets of hidden tabs still open. It continues from the
 // image when somebody watches again.
 //
+// Two of the viewers can take the seats of 1P and 2P. As long as one of them is
+// taken, only the players are listened to, and it is decided here.
+//
 // The clock stands still while this code computes (Workers), so nothing here
 // measures how long a call took.
 
@@ -15,7 +18,7 @@ import createModule from '../../build/worker/core.mjs';
 import wasmModule from '../../build/worker/core.wasm';
 import { Machine, buildId } from '../../host/machine.mjs';
 import { Frames } from './frames.mjs';
-import { KEY_DOWN, KEY_UP, MOUSE_BUTTON, parseMessage } from './protocol.mjs';
+import { KEY_DOWN, KEY_UP, MOUSE_BUTTON, PAD_BUTTON, PAD_KEYS, SEATS, parseMessage } from './protocol.mjs';
 import { Store } from './store.mjs';
 
 const PUMP_MS = 10;                  // the most one pump may take
@@ -41,7 +44,8 @@ export class MachineObject extends DurableObject {
     this.starting = false;
     this.input = [];
     this.counts = { pumps: 0, pictures: 0, sent: 0, saves: 0 };
-    // After hibernation the WebSockets are still there.
+    // After hibernation the WebSockets are still there. Those were hidden tabs,
+    // which have no seats: a seat is only kept by who watches.
     for (const ws of ctx.getWebSockets()) this.viewers.set(ws, newViewer(ws.deserializeAttachment()?.seen));
   }
 
@@ -60,15 +64,17 @@ export class MachineObject extends DurableObject {
     if (!m || !viewer) return;
     switch (m.t) {
       case 'in':
-        if (viewer.seen) this.addInput(viewer, m.e);
+        if (this.mayAct(viewer)) this.addInput(viewer, m.e);
         break;
+      case 'sit': this.sit(ws, viewer, m.seat); break;
+      case 'stand': this.stand(viewer); break;
       case 'ack':
         viewer.ready = true;
         this.sendPicture();
         break;
       case 'seen': this.see(ws, viewer, m.on); break;
-      case 'save': if (this.machine) this.save(); break;
-      case 'restart': this.restart(); break;
+      case 'save': if (this.machine && this.mayAct(viewer)) this.save(); break;
+      case 'restart': if (this.mayAct(viewer)) this.restart(); break;
       case 'stats': this.send(ws, JSON.stringify(this.stats())); break;
     }
   }
@@ -93,7 +99,10 @@ export class MachineObject extends DurableObject {
   }
 
   see(ws, viewer, on) {
-    if (!on) this.release(viewer);
+    if (!on) {
+      this.release(viewer);
+      viewer.seat = null;
+    }
     viewer.seen = on;
     viewer.ready = true;
     viewer.has = 0;                  // the whole picture first
@@ -117,25 +126,59 @@ export class MachineObject extends DurableObject {
     }
   }
 
+  // ---- the seats -----------------------------------------------------------
+
+  seats() {
+    const taken = new Array(SEATS).fill(false);
+    for (const { seat } of this.viewers.values()) if (seat !== null) taken[seat] = true;
+    return taken;
+  }
+
+  mayAct(viewer) { return viewer.seen && (viewer.seat !== null || !this.seats().includes(true)); }
+
+  sit(ws, viewer, seat) {
+    if (!viewer.seen || viewer.seat !== null || this.seats()[seat]) return this.tellState(ws);
+    // What anybody holds down was meant for the time before: the others do not
+    // act any more, and the player's own keys may be buttons from here on.
+    for (const other of this.viewers.values()) if (other.seat === null) this.release(other);
+    viewer.seat = seat;
+    this.tellState();
+  }
+
+  stand(viewer) {
+    if (viewer.seat === null) return;
+    this.release(viewer);
+    viewer.seat = null;
+    this.tellState();
+  }
+
   tellAll(message) {
     const text = JSON.stringify(message);
     for (const ws of this.viewers.keys()) this.send(ws, text);
   }
 
-  tellState() {
+  // To everybody, or to one.
+  tellState(only = null) {
     const { state, how, life, message } = this;
-    this.tellAll({ t: 'state', state, how, life, message, viewers: this.viewers.size });
+    const all = { t: 'state', state, how, life, message, viewers: this.viewers.size, seats: this.seats() };
+    for (const [ws, { seat }] of this.viewers) {
+      if (!only || ws === only) this.send(ws, JSON.stringify({ ...all, seat }));
+    }
   }
 
   // ---- input ---------------------------------------------------------------
 
   addInput(viewer, events) {
     if (!this.machine || this.input.length + events.length > EVENTS_WAITING) return;
-    for (const e of events) {
+    for (const event of events) {
+      const e = this.asPlayer(viewer, event);
+      if (!e) continue;
       // What a viewer holds down is let go when it leaves.
       const [type, a, b, c, d] = e;
       if (type === KEY_DOWN) viewer.held.set('k' + a, [KEY_UP, a, 0]);
       else if (type === KEY_UP) viewer.held.delete('k' + a);
+      else if (type === PAD_BUTTON && c) viewer.held.set('p' + b, [PAD_BUTTON, a, b, 0]);
+      else if (type === PAD_BUTTON) viewer.held.delete('p' + b);
       else if (type === MOUSE_BUTTON && d) viewer.held.set('b' + c, [MOUSE_BUTTON, a, b, c, 0]);
       else if (type === MOUSE_BUTTON) viewer.held.delete('b' + c);
       this.input.push(e);
@@ -143,8 +186,21 @@ export class MachineObject extends DurableObject {
     this.schedule(0);
   }
 
+  // A player's key as a button, once however long the key repeats. null: nothing
+  // to send.
+  asPlayer(viewer, e) {
+    const [type, code] = e;
+    const button = PAD_KEYS.get(code);
+    if (viewer.seat === null || button === undefined || (type !== KEY_DOWN && type !== KEY_UP)) return e;
+    const down = type === KEY_DOWN;
+    return viewer.held.has('p' + button) === down ? null : [PAD_BUTTON, viewer.seat, button, down ? 1 : 0];
+  }
+
   release(viewer) {
-    if (this.machine) this.input.push(...viewer.held.values());
+    if (this.machine && viewer.held.size > 0) {
+      this.input.push(...viewer.held.values());
+      if (this.watched()) this.schedule(0);
+    }
     viewer.held.clear();
   }
 
@@ -340,7 +396,8 @@ export class MachineObject extends DurableObject {
   }
 }
 
-// has: the number of the picture it was sent last; ready: it has shown that.
+// has: the number of the picture it was sent last; ready: it has shown that;
+// held: what is down -> the event that lets it go; seat: 0, 1 or null.
 function newViewer(seen) {
-  return { seen: !!seen, ready: true, has: 0, held: new Map() };
+  return { seen: !!seen, ready: true, has: 0, held: new Map(), seat: null };
 }

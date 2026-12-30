@@ -48,6 +48,9 @@ enum {
     INPUT_WASM_IME_GUESS,      /* a=1 the browser's IME composes, 0 a key went
                                   past it: the page's guess at whether it is
                                   on (doc/kanji_input K4b) */
+    INPUT_WASM_GAMEPAD_BUTTON, /* a=gamepad (0-1), b=button (GP_*, 0-15), c=state:
+                                  from the edge host (doc/cloudflare); the
+                                  browser's page sends none */
 };
 
 #define INPUT_WASM_TEXT_MAX 12
@@ -145,6 +148,13 @@ static void dispatch(const input_wasm_event_t *ev)
     case INPUT_WASM_IME_GUESS:
         s_ime_guess_on = ev->a != 0;
         s_ime_guess_seq++;
+        break;
+    case INPUT_WASM_GAMEPAD_BUTTON:
+        if (ev->a > 1 || ev->b > 15) {
+            FMRB_LOGW(TAG, "no such gamepad button: %u %u", (unsigned)ev->a, (unsigned)ev->b);
+            break;
+        }
+        fmrb_host_send_gamepad_button((int)ev->a, (int)ev->b, ev->c != 0);
         break;
     default:
         FMRB_LOGW(TAG, "unknown input event type %u", (unsigned)ev->type);
