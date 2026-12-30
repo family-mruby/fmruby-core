@@ -24,6 +24,11 @@
  *     next look at the clock (dPortFiberPollClockMs()), with the running task
  *     left where it is.
  *
+ *   - Time in which nobody called is not the machine's time. A machine may be
+ *     put away for a day, in memory or saved and resumed in another process,
+ *     and the day must neither be fed to the kernel tick by tick nor end every
+ *     wait at once. prvNowMs() is the clock without those gaps.
+ *
  *   - The clock may stand still while wasm runs (it does on a Cloudflare
  *     Worker, between two I/O events), so a pump is also bounded by a number
  *     of switches and of clock reads, neither of which looks at the time.
@@ -85,6 +90,13 @@
 /* Reads of the same clock value, without a switch, before the pump ends. */
 #ifndef portFIBER_MAX_STILL_READS
     #define portFIBER_MAX_STILL_READS    ( 2000 )
+#endif
+
+/* A pump that comes later than this after it was due (nextMs) means that the
+ * machine was put away; the time beyond the due moment is left out. Shorter
+ * delays are a busy host, and the kernel catches up. */
+#ifndef portFIBER_MAX_LATE_MS
+    #define portFIBER_MAX_LATE_MS    ( 1000.0 )
 #endif
 
 /* tasks.c fills a stack with the same byte (tskSTACK_FILL_BYTE), and
@@ -149,6 +161,10 @@ typedef enum { WAKE_NOW, WAKE_AT, WAKE_NEVER } Wake_t;
 static Wake_t eWake = WAKE_NEVER;
 static double dWakeAtMs;
 
+/* The clock without the time the machine was put away. */
+static double dAwayMs;
+static double dPumpEndedMs;
+
 static double dLastPollMs = -1.0;
 static uint32_t ulStillReads;
 
@@ -164,6 +180,22 @@ extern uint8_t __stop_fmrb_tls[] __attribute__( ( weak ) );
 static uint8_t * pucTlsInitial;
 
 /*-----------------------------------------------------------*/
+
+static double prvNowMs( void )
+{
+    return dPortClockNowMs() - dAwayMs;
+}
+
+/* Leave out the time since dSince. */
+static void prvSkipTimeSince( double dSince )
+{
+    double dGap = prvNowMs() - dSince;
+
+    if( dGap > 0.0 )
+    {
+        dAwayMs += dGap;
+    }
+}
 
 static size_t prvTlsBytes( void )
 {
@@ -218,7 +250,7 @@ static BaseType_t prvCatchUpTicks( void )
     xInCatchUp = pdTRUE;
     ullCatchUpCalls++;
 
-    ullDue = ( uint64_t ) ( ( dPortClockNowMs() - dTickBaseMs ) / ( double ) portTICK_PERIOD_MS );
+    ullDue = ( uint64_t ) ( ( prvNowMs() - dTickBaseMs ) / ( double ) portTICK_PERIOD_MS );
 
     while( ullTicksFed < ullDue )
     {
@@ -384,7 +416,7 @@ uint64_t ullPortFiberPauses( void )
 static BaseType_t prvPumpIsOver( void )
 {
     return ( ( ulPumpSwitches >= portFIBER_PUMP_MAX_SWITCHES ) ||
-             ( dPortClockNowMs() >= dPumpEndMs ) ) ? pdTRUE : pdFALSE;
+             ( prvNowMs() >= dPumpEndMs ) ) ? pdTRUE : pdFALSE;
 }
 
 /*
@@ -441,8 +473,16 @@ static void prvTaskEntry( void * pvParams )
 /*-----------------------------------------------------------*/
 
 EMSCRIPTEN_KEEPALIVE
+void fmrb_edge_resumed( void )
+{
+    prvSkipTimeSince( dPumpEndedMs );
+}
+
+EMSCRIPTEN_KEEPALIVE
 void fmrb_edge_pump( double max_ms )
 {
+    double dDue;
+
     if( ( xSchedulerStarted == pdFALSE ) || ( xInPump != pdFALSE ) )
     {
         return;
@@ -454,8 +494,15 @@ void fmrb_edge_pump( double max_ms )
         xHostReady = pdTRUE;
     }
 
+    dDue = ( ( eWake == WAKE_AT ) && ( dWakeAtMs > dPumpEndedMs ) ) ? dWakeAtMs : dPumpEndedMs;
+
+    if( prvNowMs() - dDue > portFIBER_MAX_LATE_MS )
+    {
+        prvSkipTimeSince( dDue );
+    }
+
     xInPump = pdTRUE;
-    dPumpEndMs = dPortClockNowMs() + max_ms;
+    dPumpEndMs = prvNowMs() + max_ms;
     ulPumpSwitches = 0;
     ulStillReads = 0;
     eWake = WAKE_NOW;
@@ -465,6 +512,7 @@ void fmrb_edge_pump( double max_ms )
     emscripten_fiber_swap( &xHostFiber, &prvGetThreadFromTask( xTaskGetCurrentTaskHandle() )->xFiber );
 
     xInPump = pdFALSE;
+    dPumpEndedMs = prvNowMs();
 }
 
 EMSCRIPTEN_KEEPALIVE
@@ -481,7 +529,7 @@ double fmrb_edge_next_ms( void )
             return -1.0;
 
         default:
-            dLeft = dWakeAtMs - dPortClockNowMs();
+            dLeft = dWakeAtMs - prvNowMs();
             return ( dLeft > 0.0 ) ? dLeft : 0.0;
     }
 }
@@ -500,7 +548,7 @@ void vPortFiberPause( void )
 
 double dPortFiberPollClockMs( void )
 {
-    double dNow = dPortClockNowMs();
+    double dNow = prvNowMs();
 
     if( xInPump == pdFALSE )
     {
@@ -520,7 +568,7 @@ double dPortFiberPollClockMs( void )
     if( ( dNow >= dPumpEndMs ) || ( ulStillReads >= portFIBER_MAX_STILL_READS ) )
     {
         vPortFiberPause();
-        dNow = dPortClockNowMs();
+        dNow = prvNowMs();
     }
 
     return dNow;
@@ -647,7 +695,8 @@ StackType_t * pxPortInitialiseStack( StackType_t * pxTopOfStack,
 
 BaseType_t xPortStartScheduler( void )
 {
-    dTickBaseMs = dPortClockNowMs();
+    dTickBaseMs = prvNowMs();
+    dPumpEndedMs = dTickBaseMs;
     ullTicksFed = 0;
     eWake = WAKE_NOW;
     xSchedulerStarted = pdTRUE;
@@ -818,7 +867,7 @@ void vPortCleanUpTCB( void * pxTCB )
 
 unsigned long ulPortGetRunTime( void )
 {
-    return ( unsigned long ) dPortClockNowMs();
+    return ( unsigned long ) prvNowMs();
 }
 
 void vPortSetStackWatchpoint( void * pxStackStart )

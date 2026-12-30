@@ -29,7 +29,8 @@ int clock_gettime(clockid_t clock, struct timespec *ts)
 {
     double ms = dPortFiberPollClockMs();
     /* One source for every clock: Date.now(), as the kernel's tick. The
-     * monotonic ones take the port's, which is held when it is set back. */
+     * monotonic ones take the port's, which is held when it is set back and
+     * leaves out the time the machine was put away. */
     if (clock == CLOCK_REALTIME) ms = emscripten_date_now();
     ts->tv_sec = (time_t)(ms / 1000.0);
     ts->tv_nsec = (long)((ms - (double)ts->tv_sec * 1000.0) * 1.0e6);

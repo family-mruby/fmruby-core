@@ -34,12 +34,17 @@ void fmrb_edge_pump( double max_ms );
 /* When to call fmrb_edge_pump() again, in ms from now (see above). */
 double fmrb_edge_next_ms( void );
 
+/* The machine's memory was put into a new process, or into this one again:
+ * the time since the last pump did not pass for it. A pump that comes more
+ * than a second late does the same by itself. */
+void fmrb_edge_resumed( void );
+
 /* Hand the CPU back to the host and carry on in the same task at the next
  * pump. No other task runs in between: to the scheduler, nothing happened but
  * the time that went by. Does nothing outside a task. */
 void vPortFiberPause( void );
 
-/* The clock (ms, monotonic) for code that may be polling it: pauses first when
+/* The machine's clock (ms, monotonic, without the time it was put away) for code that may be polling it: pauses first when
  * this pump has used its time, or when the clock has been read very often
  * without moving. On a host whose clock stands still while wasm runs, a loop
  * that waits for a time to come would otherwise never end. */

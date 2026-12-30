@@ -55,9 +55,11 @@ endif()
 if(FMRB_HOSTED_PLATFORM STREQUAL "edge")
   set(FMRB_HOSTED_THREAD_FLAGS "")
   set(_port_srcs ${FMRB_HOSTED_DIR}/port/port_fiber.c)
+  set(_hal_time_src ${FMRB_ROOT}/edge/backend/hal_time_edge.c)
 else()
   set(FMRB_HOSTED_THREAD_FLAGS -pthread)
   set(_port_srcs ${FMRB_HOSTED_DIR}/port/port.c ${FMRB_HOSTED_DIR}/port/wait_for_event.c)
+  set(_hal_time_src ${FMRB_ROOT}/components/fmrb_hal/platform/posix/fmrb_hal_time_posix.c)
 endif()
 
 # Engines, the same switch names as the IDF build, but CMake variables only
@@ -241,7 +243,7 @@ set(FMRB_HOSTED_CORE_SRCS
   ${FMRB_ROOT}/components/fmrb_hal/fmrb_hal.c
   ${FMRB_ROOT}/components/fmrb_hal/fmrb_hal_time.c
   ${FMRB_ROOT}/components/fmrb_hal/fmrb_hal_file_cwd.c
-  ${FMRB_ROOT}/components/fmrb_hal/platform/posix/fmrb_hal_time_posix.c
+  ${_hal_time_src}
   ${FMRB_ROOT}/components/fmrb_hal/platform/posix/fmrb_hal_gpio_posix.c
   ${FMRB_ROOT}/components/fmrb_hal/platform/posix/fmrb_hal_i2c_posix.c
   ${FMRB_ROOT}/components/fmrb_hal/platform/posix/fmrb_hal_rmt_posix.c
