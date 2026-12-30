@@ -1,0 +1,24 @@
+<!doctype html><meta charset=windows-1252><meta name=viewport content="width=device-width,initial-scale=1"><title>Family mruby</title><style>body{margin:0;background:#1c1f26;font-size:0}plaintext{display:none}</style><script type=module>
+// The bytes after <plaintext> are the machine: deflated parts, with CR and "=" escaped as "=" + (byte + 64).
+const parts=__PARTS__,total=__TOTAL__;
+let raw;
+if(document.characterSet==='windows-1252'){
+  const text=document.querySelector('plaintext').textContent;
+  const back=new Uint8Array(65536),all=new TextDecoder('windows-1252').decode(Uint8Array.from({length:256},(_,i)=>i));
+  for(let i=0;i<256;i++)back[all.charCodeAt(i)]=i;
+  back[0xFFFD]=0;                                  // the parser's NUL
+  raw=new Uint8Array(total);
+  for(let i=0;i<total;i++)raw[i]=back[text.charCodeAt(i)];
+}else{                                             // served with another charset
+  const file=new Uint8Array(await(await fetch(location.href)).arrayBuffer());
+  raw=file.subarray(file.length-total-16,file.length-16);
+}
+const at=(n)=>{const[,from,size]=parts.find((p)=>p[0]===n);return raw.subarray(from,from+size)};
+const part=async(n)=>{
+  const s=at(n),d=new Uint8Array(s.length);let k=0;
+  for(let i=0;i<s.length;i++)d[k++]=s[i]===61?s[++i]-64:s[i];
+  return new Uint8Array(await new Response(new Blob([d.subarray(0,k)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+};
+self.fmrbPart=part;
+document.body.replaceChildren(Object.assign(document.createElement('script'),{type:'module',textContent:new TextDecoder().decode(await part('page.js'))}));
+</script><!--

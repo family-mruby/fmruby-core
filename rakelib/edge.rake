@@ -200,6 +200,15 @@ namespace :edge do
     end
   end
 
+  # The commit it names has to be a public one: GPL-3.0 asks for its source.
+  desc "Make edge/build/family_mruby.png, which is a machine when it is named .html"
+  task :png => "edge:worker:build" do
+    commit = `git -C #{ROOT_DIR} rev-parse HEAD`.strip
+    out = File.join(EDGE_BUILD_DIR, "family_mruby.png")
+    ruby File.join(EDGE_DIR, "png/build.rb"), File.join(EDGE_DIR, "png/picture.png"), out, commit
+    cp out, out.sub(/png\z/, "html")
+  end
+
   desc "Remove the edge build directory"
   task :clean do
     rm_rf EDGE_BUILD_DIR
