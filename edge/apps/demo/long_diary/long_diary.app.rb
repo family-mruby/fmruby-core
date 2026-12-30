@@ -1,5 +1,6 @@
 # Long Diary - an entry every so often, also when nobody has the machine open
-# (doc/cloudflare/instruction_s1.md).
+# (doc/cloudflare/instruction_s1.md). It can move to another machine and back
+# in the middle of it (instruction_s2.md); each entry says where it was written.
 #
 #   Left, right: how long between two entries (from the next one on)
 #   Enter: begin
@@ -16,6 +17,28 @@ class LongDiaryApp < FmrbApp
   def on_create
     @every = 2
     @entries = []
+    @home = here
+    # The entries are in the time of the machine at home, wherever they are
+    # written.
+    now = Time.now
+    @zone = Time.gm(now.year, now.month, now.day, now.hour, now.min, now.sec).to_i - now.to_i
+    draw
+  end
+
+  # A copy: the constant itself, moved, is the one of the machine it comes to.
+  def here
+    FmrbConst::BOARD.dup
+  end
+
+  # On another machine, or back: what was drawn did not come along.
+  def on_restore
+    if here == @home
+      written = 0
+      written += 1 while written < @entries.size && @entries[-1 - written][1] != @home
+      @away = "#{written} written while away"
+    else
+      @away = nil
+    end
     draw
   end
 
@@ -31,7 +54,7 @@ class LongDiaryApp < FmrbApp
     loop do
       count += 1
       now = Time.now
-      @entries << "#{count}  #{clock(now)}"
+      @entries << ["#{count}  #{clock(now)}", here]
       File.open(FILE, "a") { |f| f.write("#{count}: #{clock(now)}, #{@entries.size} in the list\n") }
       seconds = EVERY[@every][0]
       @next_at = now + seconds
@@ -68,10 +91,15 @@ class LongDiaryApp < FmrbApp
     top = 6 + LINE_H * 2
     @gfx.draw_line(4, top, @user_area_width - 5, top, theme_border)
     top += 4
+    if @away
+      @gfx.draw_text(4, top, @away, theme_accent)
+      top += LINE_H
+    end
     rows = (@user_area_height - top) / LINE_H
     i = @entries.size > rows ? @entries.size - rows : 0
     while i < @entries.size
-      @gfx.draw_text(4, top, @entries[i], theme_fg)
+      text, where = @entries[i]
+      @gfx.draw_text(4, top, "#{text}  #{where}", theme_fg)
       top += LINE_H
       i += 1
     end
@@ -79,6 +107,7 @@ class LongDiaryApp < FmrbApp
   end
 
   def clock(time)
+    time = Time.at(time.to_i + @zone).gmtime
     format("%04d-%02d-%02d %02d:%02d:%02d", time.year, time.month, time.day, time.hour, time.min, time.sec)
   end
 end

@@ -8,3 +8,4 @@ default_window_height = 160
 default_window_pos_x = 150
 default_window_pos_y = 40
 single_instance = true
+movable = true
