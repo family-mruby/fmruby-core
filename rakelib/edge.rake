@@ -72,18 +72,18 @@ namespace :edge do
     mkdir_p root
     cp_r File.join(WASM_BUILD_DIR, "webflash"), File.join(root, "flash")
     mkdir_p %w[home app/usr].map { |d| File.join(root, "flash", d) }
-    # The apps that only this target has (edge/apps/), as the others tracked
-    # files only, with an icon on the desktop.
+    # The apps that only this target has (edge/apps/<category>/), as the others
+    # tracked files only, with an icon on the desktop.
     icons = File.join(root, "flash/usr/share/desktop/desktop.toml")
     added = `git -C #{ROOT_DIR} ls-files -z edge/apps`.split("\0").map do |f|
-      to = f.sub(%r{\Aedge/apps/}, "app/game/")
+      to = f.sub(%r{\Aedge/apps/}, "app/")
       mkdir_p File.dirname(File.join(root, "flash", to))
       cp File.join(ROOT_DIR, f), File.join(root, "flash", to)
       %Q{  "/#{to}",\n} if to.end_with?(".app.rb")
     end
     text = File.read(icons)
     at = text.index(/^  "linux:/) or abort "edge:flash: no place for an icon in #{icons}"
-    File.write(icons, text.insert(at, added.compact.join))
+    File.write(icons, text.insert(at, added.compact.reverse.join))
     ruby File.join(EDGE_DIR, "tools/pack.rb"), File.join(root, "flash"), File.join(EDGE_BUILD_DIR, "flash.pack")
   end
 
@@ -143,16 +143,44 @@ namespace :edge do
       sh "node #{File.join(worker, 'tools/dev.mjs')} --port=#{ENV['PORT'] || 8790}"
     end
 
-    desc "Test the Worker in a local workerd (REPS=n)"
-    task :test => :build do
+    # The site with the programs of edge/worker/tools/apps on the desktop, in
+    # place of most others: it has room for ten (tools/wake.mjs has the places).
+    task :test_site => :build do
+      site = File.join(EDGE_BUILD_DIR, "site_test")
+      root = File.join(EDGE_BUILD_DIR, "root_test")
+      rm_rf [site, root]
+      cp_r File.join(EDGE_BUILD_DIR, "site"), site
+      cp_r File.join(EDGE_BUILD_DIR, "root"), root
+      apps = File.join(root, "flash/app/edge_test")
+      mkdir_p apps
+      cp Dir[File.join(worker, "tools/apps/*")], apps
+      icons = File.join(root, "flash/usr/share/desktop/desktop.toml")
+      names = %w[desktop/launcher default/editor /app/game/breakout/breakout.app.py
+                 /app/demo/long_diary/long_diary.app.rb] +
+              Dir[File.join(apps, "*.app.rb")].sort.map { |f| "/app/edge_test/#{File.basename(f)}" } +
+              ["/app/game/trail_duel/trail_duel.app.rb"]
+      File.write(icons, File.read(icons).sub(/^apps = \[.*?^\]/m, "apps = #{names.inspect}"))
+      ruby File.join(EDGE_DIR, "tools/pack.rb"), File.join(root, "flash"), File.join(site, "flash.pack")
+    end
+
+    desc "Test the Worker in a local workerd (REPS=n, ONLY=test or wake)"
+    task :test => :test_site do
       ruby File.join(EDGE_DIR, "tools/trail_rules_test.rb")
-      sh "node #{File.join(worker, 'tools/test.mjs')} --reps=#{ENV['REPS'] || 1}"
+      %w[test wake].each do |name|
+        next unless [nil, "", name].include?(ENV["ONLY"])
+        sh "node --no-warnings #{File.join(worker, "tools/#{name}.mjs")} --reps=#{ENV['REPS'] || 1}"
+      end
     end
 
     desc "Measure the Worker in a local workerd (CPU time, memory, bytes; four minutes)"
     task :measure => [:build, "edge:core"] do
       sh "node --expose-gc #{File.join(worker, 'tools/memory.mjs')}"
       sh "node #{File.join(worker, 'tools/measure.mjs')}"
+    end
+
+    desc "Measure programs that wake with nobody watching (ARGS=--minutes for one sleep of ten minutes)"
+    task :measure_wake => :build do
+      sh "node --no-warnings #{File.join(worker, 'tools/wake_measure.mjs')} #{ENV['ARGS']}"
     end
   end
 

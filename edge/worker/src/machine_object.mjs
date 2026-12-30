@@ -6,6 +6,10 @@
 // memory with the WebSockets of hidden tabs still open. It continues from the
 // image when somebody watches again.
 //
+// A program in a long `sleep` goes on at its time without anybody watching: the
+// time of the first one is the alarm of the Durable Object. The machine then
+// runs alone until all that woke sleep again, and is put away (alarm()).
+//
 // Two of the viewers can take the seats of 1P and 2P. As long as one of them is
 // taken, only the players are listened to, and it is decided here.
 //
@@ -24,6 +28,8 @@ import { Store } from './store.mjs';
 const PUMP_MS = 10;                  // the most one pump may take
 const FRAME_MS = 33;                 // the least between two pictures
 const LONGEST_WAIT_MS = 1000;        // so that a save is not missed
+const SOON_MS = 1000;                // a program that wakes this soon is waited for
+const LONGEST_PAUSE_MS = 24 * 3600 * 1000;
 const EVENTS_PER_PUMP = 32;          // the machine's ring has 256
 const EVENTS_WAITING = 2048;
 
@@ -34,6 +40,8 @@ export class MachineObject extends DurableObject {
     super(ctx, env);
     this.store = new Store(ctx.storage);
     this.saveMs = Math.max(1, Number(env.SAVE_SECONDS) || 60) * 1000;
+    this.aloneMs = Math.max(1, Number(env.ALONE_SECONDS) || 20) * 1000;
+    this.againMs = Math.max(1, Number(env.AGAIN_SECONDS) || 60) * 1000;
     this.life = crypto.randomUUID();
     this.viewers = new Map();        // WebSocket -> newViewer()
     this.machine = null;
@@ -42,6 +50,9 @@ export class MachineObject extends DurableObject {
     this.message = null;             // why it stopped
     this.timer = null;
     this.starting = false;
+    this.alone = null;               // of a run that nobody watches: { scheduled, from, until, pumps, done }
+    this.alarmAt = null;             // as it is stored; known from start() on
+    this.wakes = null;               // what the viewers were told
     this.input = [];
     this.counts = { pumps: 0, pictures: 0, sent: 0, saves: 0 };
     // After hibernation the WebSockets are still there. Those were hidden tabs,
@@ -75,7 +86,7 @@ export class MachineObject extends DurableObject {
       case 'seen': this.see(ws, viewer, m.on); break;
       case 'save': if (this.machine && this.mayAct(viewer)) this.save(); break;
       case 'restart': if (this.mayAct(viewer)) this.restart(); break;
-      case 'stats': this.send(ws, JSON.stringify(this.stats())); break;
+      case 'stats': this.stats().then((stats) => this.send(ws, JSON.stringify(stats))); break;
     }
   }
 
@@ -160,7 +171,8 @@ export class MachineObject extends DurableObject {
   // To everybody, or to one.
   tellState(only = null) {
     const { state, how, life, message } = this;
-    const all = { t: 'state', state, how, life, message, viewers: this.viewers.size, seats: this.seats() };
+    const wakes = this.wakes = this.machine ? this.machine.sleepUntil() : this.alarmAt;
+    const all = { t: 'state', state, how, life, message, wakes, viewers: this.viewers.size, seats: this.seats() };
     for (const [ws, { seat }] of this.viewers) {
       if (!only || ws === only) this.send(ws, JSON.stringify({ ...all, seat }));
     }
@@ -223,7 +235,12 @@ export class MachineObject extends DurableObject {
   // Run or rest, as the viewers want it.
   update() {
     if (this.starting) return;       // start() looks again at its end
-    if (!this.watched()) {
+    if (this.watched()) {
+      this.leaveAlone();
+      const { tries, last } = this.store.wake();
+      if (tries > 0) this.store.putWake({ tries: 0, last });
+    }
+    if (!this.watched() && !this.alone) {
       if (this.machine) this.rest();
       return;
     }
@@ -241,6 +258,7 @@ export class MachineObject extends DurableObject {
     this.message = null;
     this.tellState();
     try {
+      this.alarmAt = await this.ctx.storage.getAlarm();
       const image = how ? null : this.store.image();
       if (image && image.build !== buildId(wasmModule)) {
         how = 'other_build';
@@ -287,7 +305,7 @@ export class MachineObject extends DurableObject {
 
   tick() {
     this.timer = null;
-    if (!this.machine || !this.watched()) return;
+    if (!this.machine || (!this.watched() && !this.alone)) return;
     let wait;
     try {
       this.feed(EVENTS_PER_PUMP);
@@ -299,6 +317,8 @@ export class MachineObject extends DurableObject {
       this.tellState();
       return;
     }
+    if (this.alone && this.endAlone()) return;
+    if (this.machine.sleepUntil() !== this.wakes) this.tellState();
     const picture = this.sendPicture();
     if (Date.now() - this.savedAt >= this.saveMs) this.save();
     if (wait < 0 || wait > LONGEST_WAIT_MS) wait = LONGEST_WAIT_MS;
@@ -341,11 +361,78 @@ export class MachineObject extends DurableObject {
     try {
       const written = this.store.save(this.machine);
       this.counts.saves++;
+      this.setAlarm();
       this.tellAll({ t: 'saved', at: this.savedAt, ...written });
+      return written;
     } catch (error) {
       console.error('saving failed:', error.stack);
       this.tellAll({ t: 'saved', error: String(error.message) });
     }
+  }
+
+  // ---- the programs that sleep ----------------------------------------------
+
+  // The alarm that belongs to the image just saved. `at`: a time that does not
+  // come from the machine.
+  setAlarm(at = this.nextAlarm()) {
+    if (at === this.alarmAt) return;
+    this.alarmAt = at;
+    if (at === null) this.ctx.storage.deleteAlarm();
+    else this.ctx.storage.setAlarm(at);
+  }
+
+  nextAlarm() {
+    if (this.alone) return this.alarmAt;         // alarm() has set it
+    const now = Date.now();
+    const next = this.machine.awake() > 0 ? now : this.machine.sleepUntil();
+    if (next === null) return null;
+    // While somebody watches, the alarm is for a machine that was lost in the
+    // middle of it: every save puts it off.
+    return Math.ceil(this.watched() ? Math.max(next, now + 2 * this.saveMs) : next);
+  }
+
+  async alarm(info) {
+    this.alarmAt = null;
+    if (this.watched() || this.starting) {
+      return this.setAlarm(this.machine && !this.starting ? undefined : Date.now() + 2 * this.saveMs);
+    }
+    if (!this.machine && !this.store.hasImage(buildId(wasmModule))) return;   // of another build: gone
+    // Set before anything can go wrong: whatever ends this run in the middle,
+    // it is tried again, later every time.
+    const { tries, last } = this.store.wake();
+    this.store.putWake({ tries: tries + 1, last });
+    const from = Date.now();
+    this.setAlarm(from + Math.min(this.againMs * 2 ** tries, LONGEST_PAUSE_MS));
+    if (this.state === 'stopped') this.state = 'asleep';
+    // Until it is put away, for the Durable Object to stay.
+    await new Promise((done) => {
+      this.alone = { scheduled: info?.scheduledTime ?? from, from, until: from + this.aloneMs, pumps: this.counts.pumps, done };
+      this.update();
+    });
+  }
+
+  // After a pump: whether the run is over, because all that woke sleep again or
+  // because it took too long.
+  endAlone() {
+    const now = Date.now();
+    const { scheduled, from, until, pumps } = this.alone;
+    const next = this.machine.sleepUntil();
+    const atRest = this.machine.awake() === 0 && (next === null || next > now + SOON_MS);
+    if (!atRest && now < until) return false;
+    // Too long: the alarm stays where alarm() has put it, for the others too.
+    if (atRest) this.leaveAlone();
+    const written = this.rest();
+    this.store.putWake({
+      tries: atRest ? 0 : this.store.wake().tries,
+      last: { scheduled, from, to: Date.now(), atRest, pumps: this.counts.pumps - pumps, life: this.life, how: this.how, ...written },
+    });
+    this.leaveAlone();
+    return true;
+  }
+
+  leaveAlone() {
+    this.alone?.done();
+    this.alone = null;
   }
 
   // Nobody watches: save, and nothing that would keep this object in memory.
@@ -355,7 +442,7 @@ export class MachineObject extends DurableObject {
     if (this.state !== 'running') return;
     this.state = 'asleep';
     this.feed(this.input.length);
-    this.save();
+    return this.save();
   }
 
   // The machine broke off (a trap in wasm). It is not saved: the last image is
@@ -368,6 +455,7 @@ export class MachineObject extends DurableObject {
     this.input = [];
     this.state = 'stopped';
     this.message = String(error?.message || error);
+    this.leaveAlone();
   }
 
   async restart() {
@@ -387,9 +475,11 @@ export class MachineObject extends DurableObject {
     await this.start('restart');
   }
 
-  stats() {
+  // Over a viewer's WebSocket, or from the Worker without anybody watching: it
+  // does not start the machine.
+  async stats() {
     return {
-      t: 'stats', life: this.life, state: this.state, how: this.how, ...this.counts,
+      t: 'stats', id: this.ctx.id.toString(), wakes: await this.ctx.storage.getAlarm(), wake: this.store.wake(), life: this.life, state: this.state, how: this.how, ...this.counts,
       memoryBytes: this.machine ? this.machine.edge.memory().length : 0,
       storedBytes: this.store.bytes(),
     };

@@ -5,7 +5,6 @@
 // compiled code and SQLite in it; memory.mjs has the isolate's part. One
 // viewer. wrangler runs a second workerd in front, which is not counted.
 
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -20,23 +19,9 @@ const state = fs.mkdtempSync(path.join(os.tmpdir(), 'fmrb-edge-worker-'));
 const server = new Server({ port, inspectorPort: port + 1, state, vars: { SAVE_SECONDS: 3600 } });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, async () => { await server.stop('SIGKILL'); process.exit(1); });
 
-// The process with the machines: of the server's two workerds the one that does
-// not listen on its port.
-let machines = null;
-function findMachines() {
-  const listening = execFileSync('ss', ['-ltnpH', `sport = :${port}`], { encoding: 'utf8' });
-  const front = Number(/pid=(\d+)/.exec(listening)[1]);
-  const others = server.pids().filter(([pid, name]) => name === 'workerd' && pid !== front);
-  if (others.length !== 1) throw new Error(`${others.length} processes that may have the machines`);
-  machines = others[0][0];
-}
-const tick = 10;                     // ms, of the times in /proc/<pid>/stat
-const cpuMs = () => {
-  const fields = fs.readFileSync(`/proc/${machines}/stat`, 'utf8').replace(/^.*\) /s, '').split(' ');
-  return (Number(fields[11]) + Number(fields[12])) * tick;
-};
+const cpuMs = () => server.cpuMs();
 const processMb = () => {
-  const status = fs.readFileSync(`/proc/${machines}/status`, 'utf8');
+  const status = fs.readFileSync(`/proc/${server.machines()}/status`, 'utf8');
   return ['VmRSS', 'VmHWM'].map((key) => `${key} ${(Number(new RegExp(`${key}:\\s+(\\d+)`).exec(status)[1]) / 1024).toFixed(0)} MB`).join(', ');
 };
 
@@ -127,7 +112,6 @@ async function aMinute() {
 
 try {
   await server.start();
-  findMachines();
   await sleep(1000);
   const quiet = cpuMs();
   await sleep(3000);

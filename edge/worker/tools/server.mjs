@@ -1,8 +1,8 @@
-// server.mjs - the Worker in a local workerd, by way of wrangler dev, for
-// dev.mjs, test.mjs and measure.mjs. No Cloudflare account is used, nothing is
-// sent about its use, and it listens on 127.0.0.1 only.
+// server.mjs - the Worker in a local workerd, by way of wrangler dev, for the
+// other tools here. No Cloudflare account is used, nothing is sent about its
+// use, and it listens on 127.0.0.1 only.
 
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,9 +12,10 @@ const BUILD = path.resolve(WORKER, '../build');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export class Server {
-  // state: where workerd keeps the Durable Objects' storage.
-  constructor({ port, inspectorPort, state, vars = {}, output = 'ignore' }) {
-    Object.assign(this, { port, inspectorPort, state, vars, output });
+  // state: where workerd keeps the Durable Objects' storage; site: another one
+  // than edge/build/site.
+  constructor({ port, inspectorPort, state, site, vars = {}, output = 'ignore' }) {
+    Object.assign(this, { port, inspectorPort, state, site, vars, output });
     this.base = `http://127.0.0.1:${port}`;
   }
 
@@ -23,6 +24,7 @@ export class Server {
       '--ip', '127.0.0.1', '--port', String(this.port), '--persist-to', this.state,
       '--inspector-ip', '127.0.0.1', '--inspector-port', String(this.inspectorPort),
       '--show-interactive-dev-session=false'];
+    if (this.site) args.push('--assets', this.site);
     for (const [name, value] of Object.entries(this.vars)) args.push('--var', `${name}:${value}`);
     // A process group of its own, so that stop() reaches workerd as well.
     this.child = spawn(process.execPath, args, {
@@ -34,6 +36,7 @@ export class Server {
              // Its logs and notes stay in the build directory.
              XDG_CONFIG_HOME: path.join(BUILD, 'wrangler') },
     });
+    this.workerd = null;
     this.exited = new Promise((resolve) => this.child.once('exit', resolve));
     let gone = false;
     this.exited.then(() => { gone = true; });
@@ -78,6 +81,24 @@ export class Server {
       }
     }
     return found;
+  }
+
+  // The process with the machines: of the two workerds the one that does not
+  // listen on the port (wrangler runs one in front).
+  machines() {
+    if (this.workerd) return this.workerd;
+    const listening = execFileSync('ss', ['-ltnpH', `sport = :${this.port}`], { encoding: 'utf8' });
+    const front = Number(/pid=(\d+)/.exec(listening)[1]);
+    const others = this.pids().filter(([pid, name]) => name === 'workerd' && pid !== front);
+    if (others.length !== 1) throw new Error(`${others.length} processes that may have the machines`);
+    this.workerd = others[0][0];
+    return this.workerd;
+  }
+
+  // The CPU time it has used, in ms (/proc counts in steps of 10).
+  cpuMs() {
+    const fields = fs.readFileSync(`/proc/${this.machines()}/stat`, 'utf8').replace(/^.*\) /s, '').split(' ');
+    return (Number(fields[11]) + Number(fields[12])) * 10;
   }
 
   // The files of the Durable Objects, for looking into them or changing them

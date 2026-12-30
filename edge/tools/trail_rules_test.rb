@@ -2,7 +2,7 @@
 #
 #   ruby edge/tools/trail_rules_test.rb
 
-require_relative "../apps/trail_duel/trail_rules"
+require_relative "../apps/game/trail_duel/trail_rules"
 
 $failures = 0
 def check(what, expected, got)

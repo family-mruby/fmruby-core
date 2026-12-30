@@ -1,0 +1,10 @@
+app_handle_name = "long_diary"
+app_screen_name = "Long Diary"
+app_screen_name_ja = "長い日記"
+app_category = "demo"
+default_window_mode = "window"
+default_window_width = 210
+default_window_height = 160
+default_window_pos_x = 150
+default_window_pos_y = 40
+single_instance = true

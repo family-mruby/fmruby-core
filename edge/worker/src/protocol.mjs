@@ -1,13 +1,15 @@
 // protocol.mjs - what goes over a machine's WebSocket.
 //
 // To the page: the picture as binary messages (frames.mjs), and JSON:
-//   { t: 'state', state, how, life, viewers, message, seats, seat }
+//   { t: 'state', state, how, life, viewers, message, seats, seat, wakes }
 //     state    'starting', 'running' or 'stopped' (the machine broke off)
 //     how      how it was started: 'boot', 'resume', 'restart', and with a boot
 //              because of the saved image: 'other_build', 'damaged'
 //     life     differs every time the Durable Object is made in memory
 //     seats    [bool, bool]: whether 1P and 2P are taken
 //     seat     the one of this page, 0 or 1, or null
+//     wakes    when the first program in a long `sleep` goes on, watched or not
+//              (ms as Date.now()), or null
 //   { t: 'saved', at, rows, pages, files }   or { t: 'saved', error }
 //   { t: 'stats', ... }                      the answer to 'stats'
 //

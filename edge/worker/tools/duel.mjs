@@ -1,4 +1,4 @@
-// duel.mjs - Trail Duel (edge/apps/trail_duel) as a viewer without a browser
+// duel.mjs - Trail Duel (edge/apps/game/trail_duel) as a viewer without a browser
 // sees and plays it, for test.mjs and measure.mjs. The places and colours are
 // those trail_duel.app.rb draws with on 426 x 240.
 

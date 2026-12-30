@@ -18,6 +18,12 @@
   "vars": {
     // Seconds between two saves while somebody watches.
     "SAVE_SECONDS": "60",
+    // A program in a long `sleep` is woken with nobody watching: the most the
+    // machine runs for it, and the pause after it has not come to the next
+    // `sleep` by then, doubled every time in a row. A Worker may use 30 seconds
+    // of CPU time for one alarm.
+    "ALONE_SECONDS": "20",
+    "AGAIN_SECONDS": "60",
     // "1": the machine's log on the console.
     "MACHINE_LOG": ""
   },

@@ -5,6 +5,8 @@
 //                 changed. In memory there are only the checksums.
 //   home          the files of /home once more, for a boot that cannot use the
 //                 image: one of another build, or a damaged one
+//   wake          one row: how often in a row the machine was woken by its alarm
+//                 and did not come to rest, and how the last time went (JSON)
 //   broken_*      the last damaged image, for looking into it
 //
 // A save is one transaction, so what is stored is always one moment.
@@ -30,6 +32,7 @@ export class Store {
       CREATE TABLE IF NOT EXISTS broken_page (${PAGE_COLUMNS});
       CREATE TABLE IF NOT EXISTS home (path TEXT NOT NULL, part INTEGER NOT NULL, kind TEXT NOT NULL,
         size INTEGER NOT NULL, mtime TEXT NOT NULL, data BLOB NOT NULL, PRIMARY KEY (path, part)) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS wake (id INTEGER PRIMARY KEY CHECK (id = 1), tries INTEGER NOT NULL, last TEXT);
     `);
     this.sums = null;                // page number -> checksum, as stored
     this.files = null;               // path -> what listFiles() said when it was stored
@@ -42,6 +45,20 @@ export class Store {
     const [row] = this.sql.exec('SELECT * FROM image').toArray();
     if (!row || !row.usable) return null;
     return { build: row.build, memoryBytes: row.memory_bytes, stack: row.stack, pages: this.storedPages(row.pages) };
+  }
+
+  // Whether there is an image that this build can go on from.
+  hasImage(build) {
+    return this.sql.exec('SELECT build FROM image WHERE usable = 1').toArray()[0]?.build === build;
+  }
+
+  wake() {
+    const [row] = this.sql.exec('SELECT tries, last FROM wake').toArray();
+    return { tries: row?.tries || 0, last: row?.last ? JSON.parse(row.last) : null };
+  }
+
+  putWake({ tries, last }) {
+    this.sql.exec('INSERT OR REPLACE INTO wake VALUES (1, ?, ?)', tries, last && JSON.stringify(last));
   }
 
   *storedPages(expected) {

@@ -55,6 +55,7 @@ function told(m) {
   if (m.t === 'state') {
     const more = m.state === 'stopped' ? m.message : HOWS[m.how];
     field('state').textContent = STATES[m.state] + (more ? `: ${more}` : '');
+    field('wakes').textContent = m.wakes === null ? '' : `次に起きる時刻: ${new Date(m.wakes).toLocaleString()}`;
     field('viewers').textContent = `${m.viewers} 人が接続`;
     showSeats(m);
   } else if (m.t === 'saved') {
