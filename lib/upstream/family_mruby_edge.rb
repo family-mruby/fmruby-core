@@ -153,4 +153,8 @@ MRuby::CrossBuild.new('family-mruby-edge') do |conf|
   # mruby-checkpoint (doc/checkpoint), as on the native program
   # (family_mruby_native.rb says what the two defines are for).
   conf.gem core: "mruby-checkpoint"
+
+  # Kernel#sleep of ten seconds and more lasts until a time of day, also while
+  # the machine is put away (doc/cloudflare/instruction_s1.md).
+  conf.gem gemdir: "#{core}/edge/gems/mruby-edge-long-sleep"
 end

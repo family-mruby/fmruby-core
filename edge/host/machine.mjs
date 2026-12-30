@@ -69,6 +69,17 @@ export class Machine {
   // ms until pump() has to be called again; 0 now, negative: only for input.
   nextMs() { return this.module._fmrb_edge_next_ms(); }
 
+  // The programs that are in a long `sleep`, or were in one
+  // (edge/backend/long_sleep_edge.c). When the first has to wake, in ms as
+  // Date.now(), which may have gone by; null: nobody sleeps until a time.
+  sleepUntil() {
+    const until = this.module._fmrb_edge_sleep_until();
+    return until >= 0 && until <= 8.64e15 ? until : null;
+  }
+
+  // How many are awake after one and have not come to the next.
+  awake() { return this.module._fmrb_edge_sleep_awake(); }
+
   // The machine as an image. Between two pumps only.
   save() { return { ...this.header(), pages: takePages(this.edge.memory()) }; }
 
