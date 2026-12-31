@@ -2147,10 +2147,12 @@ function applySettingsSnapshot(text) {
 function exportHome() {
   if (!M) return;
   const parts = [];
+  let written = 0;
   for (const st of STORES) {
     for (const e of storeEntries(M, st.path)) {
       const name = st.tar + '/' + e.name;
       const size = e.isDir ? 0 : e.data.length;
+      written++;
       parts.push(tarHeader(name, size, e.isDir));
       if (!e.isDir) {
         parts.push(e.data);
@@ -2177,7 +2179,7 @@ function exportHome() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  statusLine.textContent = 'wrote ' + entries.length + ' entries to a .tar';
+  statusLine.textContent = 'wrote ' + written + ' entries to a .tar';
 }
 
 // A tar from anywhere at all: every name is rebuilt from safe parts, so
