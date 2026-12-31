@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { appSettings, exportApp, findNeeds, machineContents } from './export.mjs';
+import { appFiles, appName, appSettings, exportApp, filesFor, findNeeds, machineContents, mayHoldKeys, needGroups, whyNot } from './export.mjs';
 
 const latin = (bytes) => Buffer.from(bytes).toString('latin1');
 const bytes = (text) => new Uint8Array(Buffer.from(text));
@@ -128,6 +128,21 @@ test('only a full-screen app is alone, and only without the desktop asked for', 
   assert.deepEqual([on('fullscreen'), on('fullscreen', true), on('window'), on('window', true)], [false, true, true, true]);
 });
 
+test('the files of an app are those of its name, or its whole folder', () => {
+  const paths = ['/home/a.app.rb', '/home/a.app.toml', '/home/a.png', '/home/ab.png', '/home/a.d/x', '/home/key.txt', '/app/usr/a/a.app.rb', '/app/usr/a/data/m.txt', '/app/usr/a/.git/x', '/app/usr/a/data/.x', '/app/usr/ab/x'];
+  assert.deepEqual(appFiles(paths, '/home/a.app.rb', false), ['/home/a.app.rb', '/home/a.app.toml', '/home/a.png']);
+  assert.deepEqual(appFiles(paths, '/app/usr/a/a.app.rb', true), ['/app/usr/a/a.app.rb', '/app/usr/a/data/m.txt']);
+  assert.deepEqual(appFiles(['a.app.rb', 'b/c.png', '.x'], 'a.app.rb', true), ['a.app.rb', 'b/c.png']);
+  assert.deepEqual(['/home/a.b.app.lua', 'x.app.bas', '/home/a.rb', '/home/.app.rb', '/a/b.app.wasm'].map(appName), ['a.b', 'x', undefined, undefined, undefined]);
+  assert.deepEqual([whyNot('/home/a.app.rb'), /WebAssembly/.test(whyNot('/home/a.app.wasm')), /not a path/.test(whyNot('/home/a b.app.rb'))], [null, true, true]);
+});
+
+test('what may hold keys or the settings of the machine is known by its path', () => {
+  for (const path of ['/home/asterism/config.toml', '/home/asterism_node.txt', '/home/secrets.toml', '/home/wifi.toml', '/home/wifi_p4.toml', '/app/usr/a/secrets.toml', '/app/usr/a/API_KEY.txt', '/home/x/client.pem',
+    '/home/x/client.key', '/home/.ssh/id', '/home/.x', '/home/appstore_sources.txt', '/home/services.toml', '/home/chat/settings.toml', '/home/x/password.json']) assert.ok(mayHoldKeys(path), path);
+  for (const path of ['/home/a.app.rb', '/home/secret_door.app.toml', '/home/secrets.app.toml', '/home/token.png', '/home/keys.rb', '/home/x/services.toml', '/app/usr/a/settings.toml']) assert.ok(!mayHoldKeys(path), path);
+});
+
 // ---- the gems, and what is missing ----
 
 const GEMS = '/home/lib/ruby/gems';
@@ -193,6 +208,19 @@ test('strings that look like files are told when there is no such file', () => {
   assert.deepEqual(names(found.paths), ['/usr/share/none.png', 'c.wav', '#{dir}/d.txt', '/home/save/a.dat']);
   assert.equal(found.paths[0].from, `${START}:1`);
   assert.deepEqual(names(needsOf('x = "a.png"', {}, { '/app/usr/probe/p.lua': 'load("z.png")' }).paths), ['a.png', 'z.png']);
+});
+
+test('the needs are told in groups, and the files they may mean are found', () => {
+  const found = needsOf('require "x"\nrequire "a"\nrequire_relative "../util"\n"/home/pic/a.png" "/home/pic" "e.png" "#{d}/c.txt" "/mnt/s.txt"\n', { 'a-1': { files: { 'lib/a.rb': "begin\n  require 'c'\nrescue LoadError\nend\n" } } });
+  const groups = needGroups(found);
+  assert.deepEqual(Object.fromEntries(Object.entries(groups).map(([k, list]) => [k, list.map((n) => n.name)])),
+    { missing: ['x', '../util'], native: [], lazy: ['c'], paths: ['e.png', '#{d}/c.txt', '/mnt/s.txt'], home: ['/home/pic/a.png'] });
+  const there = ['/app/usr/util.rb', '/home/util.rb', '/home/pic/a.png', '/home/pic/e.png', '/home/c.txt', '/home/xb.png', '/app/usr/eng/eng.rb', '/app/usr/eng/data/m.bin', '/app/usr/eng.txt'];
+  assert.deepEqual(filesFor(groups.missing[1], there), ['/app/usr/util.rb']);
+  assert.deepEqual(filesFor(groups.home[0], there), ['/home/pic/a.png']);
+  assert.deepEqual(groups.paths.map((n) => filesFor(n, there)), [['/home/pic/e.png'], ['/home/c.txt'], []]);
+  assert.deepEqual(filesFor({ name: '/app/usr/eng' }, there), ['/app/usr/eng/eng.rb', '/app/usr/eng/data/m.bin']);
+  assert.deepEqual(filesFor({ name: 'x' }, there), []);
 });
 
 test('the gems come to their folder, and the page is told which they are', () => {

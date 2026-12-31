@@ -354,6 +354,27 @@ namespace :wasm do
     h[/^#define FMRB_OS_VERSION "([^"]+)"/, 1] or abort "wasm:dist: no FMRB_OS_VERSION in fmrb.h"
   end
 
+  # The template of the page's "App as HTML" (doc/html_export), or nil and why
+  # there is none: edge/build/family_mruby.png, made at this very commit, so that
+  # an app runs in the file on the machine it was written on.
+  def wasm_app_template
+    return nil, "NO_APP_TEMPLATE=1" if ENV["NO_APP_TEMPLATE"] == "1"
+    file = File.join(EDGE_BUILD_DIR, "family_mruby.png")
+    return nil, "there is no #{file}" unless File.exist?(file)
+    made = File.binread(file)[/fmruby-core at (\h{40})/n, 1]
+    head = `git -C #{ROOT_DIR} rev-parse HEAD`.strip
+    return nil, "#{file} was made at #{made.to_s[0, 8]}, and this is #{head[0, 8]}" unless made == head
+    file
+  end
+
+  # A published page has it. Asked before the build, which takes minutes.
+  task :app_template do
+    next if ENV["NO_APP_TEMPLATE"] == "1"
+    template, why = wasm_app_template
+    abort "The page's \"App as HTML\" needs the machine as one file: #{why}.\n" \
+          "Make it with rake edge:mruby && rake edge:png, or set NO_APP_TEMPLATE=1 to publish without it." unless template
+  end
+
   desc "Assemble a self-contained, publishable directory in wasm/build/dist"
   task :dist => [:web, :scan] do
     dist = File.join(WASM_BUILD_DIR, "dist")
@@ -367,10 +388,18 @@ namespace :wasm do
                File.join(web, "vendor/coi-serviceworker.js"),
                # the Web apps (doc/rack_server N11b): the page's relay, and the
                # Service Worker that runs coi-serviceworker inside it
-               File.join(web, "webapps.js"), File.join(web, "sw.js")]
-    version = wasm_dist_version(payload + page)
+               File.join(web, "webapps.js"), File.join(web, "sw.js"),
+               File.join(web, "apphtml.js")]
+    # Fetched when "App as HTML" is pressed. The module as .js: there are
+    # servers that do not know .mjs, and a browser takes a module only as
+    # JavaScript.
+    template, no_template = wasm_app_template
+    on_demand = { File.join(EDGE_DIR, "html/export.mjs") => "app_html_export.js" }
+    on_demand[template] = File.basename(template) if template
+    version = wasm_dist_version(payload + page + on_demand.keys)
 
     (payload + page).each { |f| cp f, File.join(dist, File.basename(f)) }
+    on_demand.each { |f, name| cp f, File.join(dist, name) }
 
     # The page is written for development (module and keymap out of the build
     # and tool trees); here everything sits beside index.html, and every URL
@@ -384,6 +413,10 @@ namespace :wasm do
       %q{src="../build/core_web.js"}            => %Q{src="core_web.js?v=#{version}"},
       %q{src="crt.js"}                          => %Q{src="crt.js?v=#{version}"},
       %q{src="main.js"}                         => %Q{src="main.js?v=#{version}"},
+      %q{src="apphtml.js"}                      => %Q{src="apphtml.js?v=#{version}"},
+      %q{code: '../../edge/html/export.mjs'}    => %Q{code: 'app_html_export.js?v=#{version}'},
+      %q{template: '../../edge/build/family_mruby.png'} =>
+        %Q{template: '#{"family_mruby.png?v=#{version}" if template}'},
       %q{window.FMRB_WASM_BASE = '../build/';}  => %q{window.FMRB_WASM_BASE = '';},
       %q{window.FMRB_WASM_VER = '';}            => %Q{window.FMRB_WASM_VER = '?v=#{version}';},
       %q{window.FMRB_OS_VERSION = '';}          => %Q{window.FMRB_OS_VERSION = '#{wasm_os_version}';},
@@ -398,6 +431,7 @@ namespace :wasm do
     mark = wasm_dev_mark
     puts "wasm:dist: #{dist} (version #{version}, #{(total / 1024.0 / 1024).round(2)} MB" +
          (mark.empty? ? ")" : ", trial build: dev #{mark})")
+    puts "  without the template of \"App as HTML\": #{no_template} (rake edge:png makes it)" unless template
     puts "  serve it with any static server, e.g.:"
     puts "    (cd #{dist} && python3 -m http.server 8007)"
     puts "  coi-serviceworker supplies the cross-origin isolation, so no headers are needed."
@@ -435,7 +469,7 @@ namespace :wasm do
   end
 
   desc "Stage the bundle into the docs site for GitHub Pages (FMRB_SITE_DIR=path to family-mruby.github.io)"
-  task :site => [:no_dev_mark, :release_bundle, :dist] do
+  task :site => [:app_template, :no_dev_mark, :release_bundle, :dist] do
     # Where the site is checked out. tmp/ first: that is the working clone
     # inside this tree, and it is the one being published from; the sibling of
     # family-mruby is the other place it turns up. FMRB_SITE_DIR beats both.
@@ -459,7 +493,7 @@ namespace :wasm do
   end
 
   desc "Copy the built bundle to a host that serves it (FMRB_WEB_DEST=user@host:/path)"
-  task :deploy => [:no_dev_mark, :release_bundle, :dist] do
+  task :deploy => [:app_template, :no_dev_mark, :release_bundle, :dist] do
     dest = ENV["FMRB_WEB_DEST"] or
       abort "set FMRB_WEB_DEST, e.g. FMRB_WEB_DEST=host:/var/www/fmrb-web/ rake wasm:deploy"
     dist = File.join(WASM_BUILD_DIR, "dist")

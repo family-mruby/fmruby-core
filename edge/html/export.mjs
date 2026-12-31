@@ -20,7 +20,8 @@
 //   needs = findNeeds({ start, files }, { machine, installed, extra });
 //
 // finds out from the app's code which gems those are, and what of the things it
-// names is nowhere (at findNeeds).
+// names is nowhere (at findNeeds). What belongs to an app is decided here too
+// (at appFiles), for all who call this.
 //
 // Of the template come the page (the tEXt chunk with boot.html), which the app
 // goes into, and the machine's parts (the fmRb chunk). The picture stays behind:
@@ -49,6 +50,39 @@ function base64(bytes) {
 // nothing of it may look like markup.
 const literal = (value) => JSON.stringify(value).replace(/[<>&\u007f-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 const markup = (text) => Array.from(text, (c) => (/[\w .,-]/.test(c) ? c : `&#${c.codePointAt(0)};`)).join('');
+
+// ---- which files are an app's ----
+
+const APP = /([^/]+)\.app\.(?:rb|lua|py|bas)$/;
+const folderOf = (path) => path.slice(0, path.lastIndexOf('/') + 1);
+
+// The name of the app that a program is, or undefined: <name>.app.rb, .lua, .py, .bas.
+export const appName = (path) => APP.exec(path)?.[1];
+
+// Why there can be no HTML file for a program, or null.
+export function whyNot(start) {
+  if (start.endsWith('.app.wasm')) return 'a WebAssembly app does not run in the HTML file';
+  if (!isPath(start) || !/^[\w./-]+$/.test(start) || start.length > PATH_MAX) return `not a path of letters, digits, "_", "-" and ".", up to ${PATH_MAX}`;
+  return null;
+}
+
+// Of all `paths` those of the app with the program `start`, as `asend -a` takes
+// them (FmrbAppPackage): the files beside it whose names begin with "<name>.",
+// or with `whole` all there is in its folder but for hidden files.
+export function appFiles(paths, start, whole) {
+  const dir = folderOf(start), name = `${appName(start)}.`;
+  return paths.filter((path) => {
+    if (!path.startsWith(dir)) return false;
+    const rest = path.slice(dir.length);
+    return whole ? !/(^|\/)\./.test(rest) : rest.startsWith(name) && !rest.includes('/');
+  });
+}
+
+// Whether a file may hold keys, or the settings of the machine it is on, by its
+// path. Such a file is not to be given away with an app.
+const OWN_SETTINGS = /^\/home\/(asterism|(appstore_\w+|smalruby_mesh|\w+_probe_host)\.txt$|chat\/settings\.toml$|(services|services_state|associations|desktop|editor|colors)\.toml$)/;
+const KEYS = /(^|\/)((secrets?|tokens?|passwords?|credentials?|api_?keys?|wifi\w*)(\.(toml|txt|json|ya?ml|conf|ini))+|[^/]+\.(pem|key|p12|pfx))$/i;
+export const mayHoldKeys = (path) => OWN_SETTINGS.test(path) || KEYS.test(path) || /\/\./.test(path);
 
 // The app's settings as the machine reads them (components/fmrb_toml/
 // fmrb_app_meta.c): those of <name>.app.toml, or, for a .rb without that file,
@@ -105,7 +139,7 @@ const isPath = (path) => /^(\/[^/\0]+)+$/.test(path) && !path.split('/').some((p
 
 function putApp(html, { start, files: given, gems = [], title, desktop = false }) {
   const files = [...given, ...gems.flatMap(({ dir, files: own }) => own.map(({ path, data }) => ({ path: `${GEMS}/${dir}/${path}`, data })))];
-  if (!isPath(start) || !/^[\w./-]+$/.test(start) || start.length > PATH_MAX) throw new Error(`${start}: not a path of letters, digits, "_", "-" and ".", up to ${PATH_MAX}`);
+  if (whyNot(start)) throw new Error(`${start}: ${whyNot(start)}`);
   for (const { path } of files) if (!isPath(path)) throw new Error(`${path}: not a path on the machine`);
   if (!files.some((f) => f.path === start)) throw new Error(`${start} is not among the files`);
   let made = 0;
@@ -238,7 +272,8 @@ const useful = ({ files, about }) => [...files].filter(([path]) => !path.startsW
 //
 //   gems       [{ dir, files }] for exportApp()
 //   missing    [{ name, from, lazy }] what is required and is nowhere. lazy: in
-//              a gem, and not whenever that is loaded, so it may do without
+//              a gem, and not whenever that is loaded, so it may do without.
+//              at: the path, where a require_relative of the app says it
 //   native     [{ name, from }] gems with a C library: not for this machine, and
 //              not among `gems`
 //   paths      [{ name, from }] files that the app's strings seem to name, and
@@ -252,7 +287,7 @@ export function findNeeds({ files }, { machine, installed = [], extra = [] }) {
   const missing = new Map(), native = new Map();
   const own = new Set(files.map((f) => f.path));
   const there = (path) => own.has(path) || machine.paths.has(path);
-  const note = (map, name, from, lazy = false) => { if (!map.has(name) || (map.get(name).lazy && !lazy)) map.set(name, { name, from, lazy }); };
+  const note = (map, name, from, lazy = false, more = {}) => { if (!map.has(name) || (map.get(name).lazy && !lazy)) map.set(name, { name, from, lazy, ...more }); };
 
   function take(gem, from) {
     if (used.has(gem.name) || native.has(gem.name)) return;
@@ -308,13 +343,36 @@ export function findNeeds({ files }, { machine, installed = [], extra = [] }) {
     for (const { how, name, line } of requiresOf(rubyCode(data))) {
       const from = `${path}:${line}`;
       if (how !== 'require_relative') need(name, from, false);
-      else if (!NAMES('/' + join(parent(path), name)).some(there)) note(missing, name, from);
+      else {
+        const at = '/' + join(parent(path), name);
+        if (!NAMES(at).some(there)) note(missing, name, from, false, { at });
+      }
     }
   }
   const values = (map) => [...map.values()];
   const taken = values(used).map((gem) => ({ dir: gem.dir, files: useful(gem) }));
   return { gems: taken, missing: values(missing),
     native: values(native).map(({ name, from }) => ({ name, from })), paths: namedPaths(files, [...machine.paths, ...own, ...taken.flatMap(({ dir, files: of }) => of.map(({ path }) => `${GEMS}/${dir}/${path}`))]) };
+}
+
+// The needs in the groups that people are told of them in. What `missing` and
+// `native` say is so; lazy, paths and home are guesses, and /home is where apps
+// keep what they make themselves.
+export function needGroups({ missing, native, paths }) {
+  const mine = ({ name }) => /^\/home(\/|$)/.test(name);
+  return { missing: missing.filter((m) => !m.lazy), native, lazy: missing.filter((m) => m.lazy), paths: paths.filter((p) => !mine(p)), home: paths.filter(mine) };
+}
+
+// Of `paths`, files that are on the machine, those that such a need may mean:
+// the file, all in a folder of that name, or, where the need does not say from
+// the root, whatever ends so.
+export function filesFor({ name, at }, paths) {
+  const tail = name.replace(/^.*#\{[^}]*\}/, ''), path = at || '/' + join('', tail);
+  if (path === '/') return [];
+  const files = [path, ...NAMES(path)];
+  if (!at && !(tail === name && name.startsWith('/'))) return paths.filter((p) => files.some((f) => p.endsWith(f)));
+  const found = paths.filter((p) => files.includes(p));
+  return found.length ? found : paths.filter((p) => p.startsWith(`${path}/`));
 }
 
 // Strings of the app's programs that look like the path of a file: from the

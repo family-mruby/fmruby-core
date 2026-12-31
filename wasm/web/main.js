@@ -2911,9 +2911,10 @@ const exportBtn = document.getElementById('home-export');
 const importBtn = document.getElementById('home-import-btn');
 const importInput = document.getElementById('home-import');
 const resetBtn = document.getElementById('home-reset');
+const appHtmlBtn = document.getElementById('app-html-btn');   // apphtml.js
 function enableStorageButtons() {
   for (const b of [exportBtn, importBtn, resetBtn,
-                   addFilesBtn, addFolderBtn, destSelect, workLinkBtn]) {
+                   addFilesBtn, addFolderBtn, destSelect, workLinkBtn, appHtmlBtn]) {
     if (b) b.disabled = false;
   }
   refreshDestinations();

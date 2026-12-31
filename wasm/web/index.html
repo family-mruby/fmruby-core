@@ -242,6 +242,22 @@
   .panel button:disabled { color: #808088; border-color: #3a3a44; cursor: default; }
   /* Erasing is the one thing here that cannot be undone. */
   .panel button.danger { border-color: #6b3a3a; color: #c99; }
+  /* An app as HTML (apphtml.js). What is surely missing has the colour of a
+     refusal, what only may be missing that of a note. */
+  #app-html { margin-top: 6px; overflow-wrap: anywhere; }
+  #app-html p { margin: 6px 0; }
+  #app-html .head { margin-top: 10px; color: #a0a0ad; }
+  #app-html ul { margin: 2px 0 6px; padding: 0; list-style: none; }
+  #app-html #app-html-files { max-height: 220px; overflow-y: auto; border: 1px solid #2a2a33; padding: 3px 6px; }
+  #app-html li label, #app-html p label { display: flex; align-items: flex-start; gap: 6px; }
+  #app-html input[type=checkbox] { flex: 0 0 auto; width: auto; margin: 3px 0 0; }
+  #app-html .row > select { flex: 1 1 140px; min-width: 0; }
+  #app-html .sure, #app-html .guess { margin: 6px 0; padding: 3px 8px; border-left: 3px solid #555; color: #b0b0bc; }
+  #app-html .sure { color: #f08a80; border-color: #a04a40; background: #2a1b1a; }
+  #app-html .sure p, #app-html .guess p { margin: 0; }
+  #app-html .guess ul { max-height: 220px; overflow-y: auto; }
+  #app-html .from, #app-html .out { color: #9a9aa8; }
+  #app-html-state.bad { color: #f08a80; }
   /* The whole page is the drop target, so the whole page says so. */
   body.dropping { outline: 2px dashed #6a6; outline-offset: -6px; }
   #status { max-width: 100%; box-sizing: border-box; }
@@ -379,6 +395,35 @@
         <button id="home-reset" class="danger" type="button" disabled>Erase</button>
       </div>
     </div>
+    <!-- An app as one HTML file (apphtml.js, doc/html_export) -->
+    <div class="group">
+      <div class="row">
+        <span class="lead">Share</span>
+        <button id="app-html-btn" type="button" aria-expanded="false" aria-controls="app-html" disabled>App as HTML...</button>
+      </div>
+      <div id="app-html" hidden>
+        <div id="app-html-form" hidden>
+          <div class="row">
+            <label class="lead" for="app-html-app">App</label>
+            <select id="app-html-app"></select>
+            <button id="app-html-again" type="button">Reload</button>
+          </div>
+          <p class="head">In the file</p>
+          <ul id="app-html-files"></ul>
+          <div class="row">
+            <label class="lead" for="app-html-more">Also</label>
+            <select id="app-html-more"></select>
+            <button id="app-html-add" type="button">Add</button>
+          </div>
+          <div id="app-html-needs"></div>
+          <p id="app-html-desktop-row" hidden><label><input id="app-html-desktop" type="checkbox"><span>Go to the desktop when the app ends</span></label></p>
+          <p>The app's source code is in the file as it is, and whoever gets the file can read it.</p>
+          <p>The app cannot use the network there.</p>
+          <div class="row"><button id="app-html-make" type="button">Download</button></div>
+        </div>
+        <p id="app-html-state" role="status"></p>
+      </div>
+    </div>
     <input id="home-import" type="file" accept=".tar" hidden>
     <input id="add-files" type="file" multiple hidden>
     <input id="add-folder" type="file" webkitdirectory hidden>
@@ -418,6 +463,12 @@
     <li><b>Backup:</b> <b>Download</b> saves your work and settings as one
       file; <b>Restore</b> puts them back, here or in another browser.
       <b>Erase</b> clears both, and puts every setting back to its default.</li>
+    <li><b>App as HTML:</b> writes an app of <code>/home</code> or
+      <code>/app/usr</code> into one HTML file that starts it, for a browser
+      on a computer, without a server. The file is made in this browser and
+      sent nowhere. The app's own files and the gems it requires go in; other
+      files are added from the list. Files that may hold keys or settings are
+      not offered.</li>
     <li><b>Two tabs:</b> only the first one saves.</li>
     <li><b>Network:</b> Asterism apps reach a Zenoh router over WebSocket
       (<code>ws/&lt;host&gt;:&lt;port&gt;</code>). From an https page that is
@@ -586,9 +637,13 @@
   // A trial build's mark (the short commit; rake wasm:dist with
   // FMRB_WEB_DEV=1), shown in the title and under the heading. Empty: none.
   window.FMRB_DEV_MARK = '';
+  // What "App as HTML" fetches when it is pressed (apphtml.js). A published
+  // page without a template of its own commit has an empty one.
+  window.FMRB_APP_HTML = { code: '../../edge/html/export.mjs', template: '../../edge/build/family_mruby.png' };
 </script>
 <script src="../build/core_web.js"></script>
 <script src="crt.js"></script>
 <script src="main.js"></script>
+<script src="apphtml.js"></script>
 </body>
 </html>
