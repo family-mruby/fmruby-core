@@ -214,7 +214,7 @@ fmruby-core の設計・計画文書の索引と、文書の置き方の規約�
 - `store_stream_ja/` [App Store: 大きいアプリのインストールと日本語化](store_stream_ja/plan.md) — **進行中** (2026-12-27) S1 (届いた分ずつ書く)・S2 (日本語化)・S3 (進み具合の行だけ描き直す)・S4 (タブの切り替えでも消した画面を出さない) を実装。P4-Nano で明滅が無いことをユーザが確認。残り: Retro の端末での確認 (report/s1s2.md) 〔3 files〕
 - `uart_log/` [UART に出すログを設定で選ぶ](uart_log/plan.md) — **完了** (2026-12-24) つないでいない UART へのログの送り待ちをなくす。周期の統計は既定で出さず最新の値だけを持ち (`uart_stats`)、リリースのファームの UART は警告とエラーだけにする (`uart_log`)。ログアプリが読むバッファには今までどおり残る。U1・U2 済 (P4-Nano で確認、report/u1_u2.md)。リリースのビルドで `"auto"` が効くことも確認 (2026-12-24) 〔2 files〕
 - `ui_widgets/` [汎用 UI 部品 (FmrbUI) の計画](ui_widgets/plan.md) — - 〔29 files〕
-- `usb_gamepad/` [無線ゲームパッド (ELECOM JC-GP40S) と、使えない USB HID 機器の扱い](usb_gamepad/README.md) — **進行中** (2026-12-31) ELECOM の無線パッドを P4-Nano で認識・登録した。使えない HID 機器は閉じずに読み捨てる。残りはボタンの番号・スティックの向きとゲームでの確認 〔1 files〕
+- `usb_gamepad/` [無線ゲームパッド (ELECOM JC-GP40S) と、使えない USB HID 機器の扱い](usb_gamepad/README.md) — **進行中** (2026-12-31) ELECOM の無線パッドを P4-Nano で認識・登録した。使えない HID 機器は閉じずに読み捨てる。残りはボタンの番号・スティックの向きとゲームでの確認 〔4 files〕
 - `user_extension/` [ユーザによるシステム拡張の余地 (構想の棚卸し)](user_extension/ideas.md) — - 〔18 files〕
 - `vm_mem_pages/` [アプリの VM のメモリを 1 MB のページで配り、走っている途中でも足す](vm_mem_pages/plan.md) — **完了** (2026-12-20) P1〜P4 済 (P4-Nano で確認)。 Modern のアプリのプール (1 MB / 2 MB の決め打ち) を、PSRAM の 1 MB のページを配る簡単な割り当てに置き換え、足りなくなったら途中でもページを足す 〔10 files〕
 - `wasm/` [wasm (ブラウザ) 対応の検討と計画](wasm/plan.md) — **完了** (2026-09-26) P1-P5 完了。**自前の nginx で公開中** (置き先を選んだ経緯と nginx 設定は report/hosting.md)。音の可聴確認とスマホでの実操作も確認済み 〔28 files〕
