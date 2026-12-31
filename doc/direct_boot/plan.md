@@ -53,6 +53,8 @@ on_update  (@boot_anim_state != :done のあいだ)
 抜けるときは `pop_fullscreen_frames` が resume し、デスクトップの
 `on_resume` が `draw_foreground` + `draw_background` を**両方やり直す**。
 
+> 2026-12-31 の訂正: この経路では `on_resume` は呼ばれず、2 秒の待ちの後に描いていた。キーボードの行き先が戻った知らせで描くように直した ([html_export/report/p1b.md](../html_export/report/p1b.md))。
+
 **この後始末が既にあることが、案 2 を安くしている** — 起動時に一度も描かなく
 ても、全画面アプリを閉じた時点で正しく描かれる。
 

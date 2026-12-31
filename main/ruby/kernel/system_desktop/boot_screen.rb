@@ -219,9 +219,7 @@ class SystemDesktopApp < FmrbApp
     # say what is being waited for, in the middle of the screen.
     #
     # Only the picture is skipped. The desktop is fully alive underneath, and
-    # the way back is already built: enter_fullscreen suspends it and the
-    # resume path redraws both layers, so closing the app gives a correct
-    # desktop with nothing extra here.
+    # paints both layers when the app gives the screen back (end_direct_boot).
     @direct_boot = false
     startup = read_conf_string("startup_app")
     info = (startup && !startup.empty?) ? startup_app_info(startup) : nil
@@ -251,8 +249,7 @@ class SystemDesktopApp < FmrbApp
     # Not while direct boot is waiting: the regions describe a desktop, and
     # there is no menu bar on the canvas yet. Full-area compositing for those
     # few seconds is what this machine did before the optimisation existed;
-    # the switch is thrown when the desktop is finally painted (clear_starting
-    # or on_resume).
+    # the switch is thrown when the desktop is finally painted (end_direct_boot).
     unless @direct_boot
       @composite_regions_enabled = true
       update_composite_regions

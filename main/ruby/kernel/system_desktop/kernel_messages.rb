@@ -86,6 +86,7 @@ class SystemDesktopApp < FmrbApp
         @taskbar_focused_pid = pid
         draw_foreground if @boot_anim_state == :done && !@direct_boot
       end
+      direct_boot_focus(pid)
       # An app the keyboard went to gives it back while the C6 is updated.
       c6_update_hold if c6_update_busy? && pid != FmrbConst::PROC_ID_SYSTEM_APP
     elsif msg["cmd"] == "spawn_failed"

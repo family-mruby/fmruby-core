@@ -41,9 +41,8 @@ class SystemDesktopApp < FmrbApp
 
   # Stop waiting for the fullscreen startup app and give the desktop it was
   # standing in for. Every way out of direct boot comes through here: the app
-  # failed, the app started but never took the screen, or nothing happened at
-  # all. Not the happy path -- when the app does take the screen the kernel
-  # suspends this task, and on_resume paints when it hands the screen back.
+  # gave the screen back (direct_boot_focus), it failed, it started but never
+  # took the screen, or nothing happened at all.
   def end_direct_boot
     return unless @direct_boot
     @direct_boot = false
@@ -54,6 +53,15 @@ class SystemDesktopApp < FmrbApp
     update_composite_regions
     draw_background
     draw_foreground
+  end
+
+  # The keyboard comes back to the desktop when the startup app ends or is put
+  # aside with Ctrl+Tab. Nothing else says that this task was suspended in the
+  # meantime: the kernel stops the task itself, and "app_started" may still
+  # have been in the queue then, so that the grace time begins only now.
+  def direct_boot_focus(pid)
+    return unless @direct_boot && @starting_name.nil?
+    end_direct_boot if pid == FmrbConst::PROC_ID_SYSTEM_APP
   end
 
   def tick_starting
