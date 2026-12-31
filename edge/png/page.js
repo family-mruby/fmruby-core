@@ -8,7 +8,7 @@ const say = (en, ja) => (navigator.language.startsWith('ja') ? ja : en);
 const marks = { start: performance.now() };
 const css = document.createElement('style');
 css.textContent = `body{margin:0;background:#1c1f26;color:#9aa3b2;font:13px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}
-canvas,img{width:min(100vw,calc((100vh - 4.5rem)*426/240));image-rendering:pixelated;background:#000;outline:none;touch-action:none}
+canvas,img{width:min(100%,calc((100vh - 4.5rem)*426/240));image-rendering:pixelated;background:#000;outline:none;touch-action:none}
 a{color:inherit}.licenses{box-sizing:border-box;width:min(48rem,100%);padding:1rem}summary{cursor:pointer}pre{white-space:pre-wrap;margin:0 0 1rem}`;
 document.head.append(css);
 // This same file, as the PNG it is; with an app it is none.
