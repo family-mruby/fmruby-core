@@ -63,3 +63,8 @@ fmrb_err_t usb_task_unsubscribe_raw_reports(int8_t slot_index)
     (void)slot_index;
     return FMRB_ERR_NOT_SUPPORTED;
 }
+
+fmrb_err_t usb_task_reload_config(void)
+{
+    return FMRB_ERR_NOT_SUPPORTED;
+}

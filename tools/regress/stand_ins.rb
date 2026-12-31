@@ -210,6 +210,7 @@ class FmrbApp
   def self.usb_devices = Regress::Env.extra[:usb] || []
   def self.hid_raw_subscribe(_slot) = true
   def self.hid_raw_unsubscribe(_slot) = true
+  def self.hid_config_reload = true
 
   # The spawner's reader (fmrb_app_meta.c): the .app.toml beside path, its
   # top-level keys as Strings, an array's items joined by a space; nil

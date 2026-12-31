@@ -229,6 +229,7 @@ const char *fmrb_spx_app_usb_devices(void);
 
 int fmrb_spx_app_hid_raw_subscribe(int slot);   /**< 1 ok / 0 fail */
 int fmrb_spx_app_hid_raw_unsubscribe(int slot); /**< 1 ok / 0 fail */
+int fmrb_spx_app_hid_config_reload(void);       /**< 1 ok / 0 fail */
 
 /* ---- class: the calls the Spinel side lacked (doc/codebase_tidy T5) ------ */
 

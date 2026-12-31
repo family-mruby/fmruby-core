@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "hid_report_parser.h"
+#include "hid_gamepad.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -12,38 +13,24 @@ extern "C" {
 #define HID_DEVICE_CONFIG_PATH "/etc/hid_devices.toml"
 #define HID_DEVICE_CONFIG_MAX_ENTRIES 16
 
-#define GAMEPAD_MAX_AXES 6
-
-typedef struct {
-    uint16_t bit_offset;
-    uint8_t bit_size;
-    int16_t center;       // Center value (e.g. 128 for unsigned 0-255)
-    bool found;
-} hid_gamepad_axis_info_t;
-
-typedef struct {
-    bool valid;
-    uint16_t vid;
-    uint16_t pid;
-    char name[32];
-    uint8_t report_len;   // Total report length in bytes
-    // Buttons bitmask field
-    uint16_t buttons_bit_offset;
-    uint8_t buttons_bit_size;
-    // HAT switch field
-    bool has_hat;
-    uint16_t hat_bit_offset;
-    uint8_t hat_bit_size;
-    // Axes: left_x, left_y, right_x, right_y, l2, r2
-    hid_gamepad_axis_info_t axes[GAMEPAD_MAX_AXES];
-} hid_gamepad_report_layout_t;
-
 /**
  * Initialize HID device configuration from TOML file.
  * Must be called after filesystem is mounted and before usb_task_init().
  * If the config file does not exist, logs a warning and continues.
  */
 void hid_device_config_init(void);
+
+/**
+ * Read the TOML file again.
+ *
+ * The file is read in the calling task, so not to be called from the USB
+ * tasks. The lookups below may go on meanwhile: they wait only while the new
+ * tables take the place of the old ones. Without a file the tables are empty.
+ *
+ * @return false if the file could not be read or has a mistake: the tables
+ *         stay as they were
+ */
+bool hid_device_config_reload(void);
 
 /**
  * Look up a mouse layout by VID/PID.
@@ -68,6 +55,17 @@ bool hid_device_config_find_mouse(uint16_t vid, uint16_t pid,
  */
 bool hid_device_config_find_gamepad(uint16_t vid, uint16_t pid,
                                      hid_gamepad_report_layout_t *layout_out);
+
+/**
+ * Look up the order of a gamepad's buttons and axes ([[gamepad_map]]).
+ *
+ * @param vid      USB Vendor ID
+ * @param pid      USB Product ID
+ * @param map_out  Output: the map; not valid when there is no entry
+ * @return true if a matching entry was found
+ */
+bool hid_device_config_find_gamepad_map(uint16_t vid, uint16_t pid,
+                                        hid_gamepad_map_t *map_out);
 
 /**
  * Check if control transfers should be skipped for this device.

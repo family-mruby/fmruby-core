@@ -980,6 +980,11 @@ int fmrb_spx_app_hid_raw_unsubscribe(int slot)
     return usb_task_unsubscribe_raw_reports((int8_t)slot) == FMRB_OK ? 1 : 0;
 }
 
+int fmrb_spx_app_hid_config_reload(void)
+{
+    return usb_task_reload_config() == FMRB_OK ? 1 : 0;
+}
+
 int fmrb_spx_app_boot_complete(void)
 {
     status_led_set_boot_complete();

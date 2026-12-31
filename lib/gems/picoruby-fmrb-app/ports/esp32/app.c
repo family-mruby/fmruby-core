@@ -2468,6 +2468,16 @@ static mrb_value mrb_fmrb_app_s_hid_raw_unsubscribe(mrb_state *mrb, mrb_value kl
     return (ret == FMRB_OK) ? mrb_true_value() : mrb_false_value();
 }
 
+// FmrbApp.hid_config_reload -> bool
+// Read /etc/hid_devices.toml again; the gamepads that are connected take
+// their new [[gamepad_map]] at once.
+static mrb_value mrb_fmrb_app_s_hid_config_reload(mrb_state *mrb, mrb_value klass)
+{
+    (void)mrb;
+    (void)klass;
+    return (usb_task_reload_config() == FMRB_OK) ? mrb_true_value() : mrb_false_value();
+}
+
 /* ---- FmrbMic: the microphone, read straight from the app task -------------
  *
  * No message round trip: the samples are produced in this firmware (the
@@ -2699,6 +2709,7 @@ void mrb_picoruby_fmrb_app_init_impl(mrb_state *mrb)
     mrb_define_class_method(mrb, app_class, "usb_devices", mrb_fmrb_app_s_usb_devices, MRB_ARGS_NONE());
     mrb_define_class_method(mrb, app_class, "hid_raw_subscribe", mrb_fmrb_app_s_hid_raw_subscribe, MRB_ARGS_REQ(1));
     mrb_define_class_method(mrb, app_class, "hid_raw_unsubscribe", mrb_fmrb_app_s_hid_raw_unsubscribe, MRB_ARGS_REQ(1));
+    mrb_define_class_method(mrb, app_class, "hid_config_reload", mrb_fmrb_app_s_hid_config_reload, MRB_ARGS_NONE());
 
     // Note: Constants now defined in FmrbConst module (picoruby-fmrb-const gem)
 

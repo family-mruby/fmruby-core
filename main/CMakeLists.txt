@@ -92,6 +92,7 @@ set(COMPONENT_ESP32_SRCS
     "drivers/usb/usb_task.c"
     "drivers/usb/hid_report_parser.c"
     "drivers/usb/hid_device_config.c"
+    "drivers/usb/hid_gamepad.c"
     "drivers/ble/ble_framing.c"
     "drivers/debug/fmrb_debug_transport_ble.c"
     "drivers/hw_proxy/hw_proxy.c"
@@ -524,6 +525,7 @@ if(NOT IDF_TARGET STREQUAL "linux")
             "drivers/usb/usb_task.c"
             "drivers/usb/hid_report_parser.c"
             "drivers/usb/hid_device_config.c"
+            "drivers/usb/hid_gamepad.c"
             "conn_check/usb_hid_conn_check.c"
         )
         list(APPEND COMPONENT_ESP32_SRCS "drivers/usb/usb_none.c")

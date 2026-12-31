@@ -42,6 +42,24 @@
 #   hat              - HAT/D-pad field: offset (bits), size (bits) (optional)
 #   left_x, left_y, right_x, right_y, l2, r2 - Axis fields: offset, size, center
 #
+# A gamepad without an entry is read by its own report descriptor.
+#
+# [[gamepad_map]] fields (the order of a gamepad's buttons and axes; for any
+# gamepad, with or without a [[gamepad]] entry; the first entry that fits counts):
+#   vid, pid         - USB Vendor/Product ID (hex integers)
+#   buttons          - buttons[n]: what a game gets as button n: 0 to 15 is the
+#                      number the button has without this table, 16 + 2 * axis
+#                      the + side of an axis, 17 + 2 * axis its - side, -1 none
+#   axes             - axes[n]: the axis that becomes axis n (0 to 5: left_x,
+#                      left_y, right_x, right_y, l2, r2), -(axis + 1) reversed
+#   A number that is missing or out of range leaves that button or axis as it is.
+#   Example, a pad with buttons 0 and 2 the other way round and axis 3 reversed:
+#     [[gamepad_map]]
+#     vid = 0x1234
+#     pid = 0x5678
+#     buttons = [2, 1, 0]
+#     axes = [0, 1, 2, -4]
+#
 # Bit offsets are counted from the start of report data (after Report ID if present).
 # For signed relative axes, set min to negative value (e.g., min = -2048).
 # For absolute axes (e.g., touchpad), set relative = false.

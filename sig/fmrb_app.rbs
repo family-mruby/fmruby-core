@@ -2540,6 +2540,25 @@ class FmrbApp
   %a{fmrb.internal}
   def self.hid_raw_unsubscribe: (Integer slot) -> bool
 
+  # USB 入力機器の設定を読み直す <<en>> Read the USB input settings again
+  #
+  # `/etc/hid_devices.toml` を読み直す。つながっているパッドには `[[gamepad_map]]` を
+  # すぐ使い、`[[gamepad]]` と `[[mouse]]` は次に接続した機器から使う。
+  # ファイルに誤りがあるときと、USB の入力機器を扱わない OS では false で、何も変わらない。
+  # ```ruby
+  # FmrbApp.hid_config_reload
+  # ```
+  # <<en>>
+  # Reads `/etc/hid_devices.toml` again. A connected gamepad takes its
+  # `[[gamepad_map]]` at once; `[[gamepad]]` and `[[mouse]]` count from the next
+  # connection. false, and nothing changes, when the file has a mistake or this
+  # system drives no USB input devices.
+  # ```ruby
+  # FmrbApp.hid_config_reload
+  # ```
+  %a{fmrb.internal}
+  def self.hid_config_reload: () -> bool
+
   # 自分の pid <<en>> This app's own pid
   #
   # `ps` の :id と同じ番号。一覧から自分を外すときに使う。

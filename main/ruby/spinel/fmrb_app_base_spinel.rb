@@ -2321,6 +2321,10 @@ class FmrbApp
   def self.hid_raw_unsubscribe(slot)
     FmrbSpxApp.fmrb_spx_app_hid_raw_unsubscribe(slot) == 1
   end
+
+  def self.hid_config_reload
+    FmrbSpxApp.fmrb_spx_app_hid_config_reload == 1
+  end
 end
 
 # The machine's settings and services (doc/codebase_tidy T5), as the mruby

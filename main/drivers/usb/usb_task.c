@@ -25,37 +25,21 @@
 #endif
 #include "hid_report_parser.h"
 #include "hid_device_config.h"
+#include "hid_gamepad.h"
 #include "fmrb_keymap.h"
 
 static const char *TAG = "usb_task";
 
 #define MAX_HID_DEVICES 4
 #define MAX_GAMEPAD_DEVICES 2
-#define MAX_GAMEPAD_BUTTONS 16
-#define MAX_GAMEPAD_AXES 6
 #define HID_CALLBACK_MUTEX_TIMEOUT_MS 10  // Timeout for mutex in callbacks (10ms)
 
 // Custom protocol ID for gamepad (not in standard HID protocol enum)
 #define HID_PROTOCOL_GAMEPAD 0xFF
 
-// Vendor/Product IDs for supported gamepads
-#define VID_SONY 0x054C
-#define PID_PS5_DUALSENSE 0x0CE6
-#define VID_LOGITECH 0x046D
-#define PID_LOGITECH_F310 0xC216
-#define PID_LOGITECH_F710 0xC219
-
 // Vendor/Product IDs for devices with known control transfer issues
 #define VID_SIPEED 0x359F
 #define PID_NANOKVM_USB 0x3302
-
-// Gamepad axis indices
-#define GAMEPAD_AXIS_LEFT_X 0
-#define GAMEPAD_AXIS_LEFT_Y 1
-#define GAMEPAD_AXIS_RIGHT_X 2
-#define GAMEPAD_AXIS_RIGHT_Y 3
-#define GAMEPAD_AXIS_L2 4
-#define GAMEPAD_AXIS_R2 5
 
 typedef struct {
     hid_host_device_handle_t handle;
@@ -82,11 +66,11 @@ typedef struct {
     struct {
         int gamepad_id;  // 0 or 1
         uint16_t prev_buttons;  // Button state bitmask (16 bits)
-        int16_t prev_axes[MAX_GAMEPAD_AXES];  // Previous axis values
-        uint8_t prev_hat;  // Previous HAT switch value
+        int16_t prev_axes[GAMEPAD_MAX_AXES];  // Previous axis values
     } gamepad_state;
     hid_mouse_report_layout_t report_layout;  // Parsed HID report layout for mouse
-    hid_gamepad_report_layout_t gamepad_layout;  // Parsed gamepad report layout from TOML
+    hid_gamepad_report_layout_t gamepad_layout;  // From TOML or the report descriptor
+    hid_gamepad_map_t gamepad_map;  // Order of the buttons and axes ([[gamepad_map]])
 } hid_device_info_t;
 
 // Task handles and state
@@ -549,16 +533,8 @@ static bool is_control_transfer_broken(uint16_t vid, uint16_t pid)
 
 static bool is_gamepad_device(uint16_t vid, uint16_t pid)
 {
-    // Check for PS5 DualSense
-    if (vid == VID_SONY && pid == PID_PS5_DUALSENSE) {
+    if (hid_gamepad_is_builtin(vid, pid)) {
         return true;
-    }
-
-    // Check for known Logitech gamepads by PID
-    if (vid == VID_LOGITECH) {
-        if (pid == PID_LOGITECH_F310 || pid == PID_LOGITECH_F710) {
-            return true;
-        }
     }
 
     // Check TOML configuration
@@ -986,23 +962,6 @@ static void process_mouse_report(hid_device_info_t *device, const uint8_t *data,
     }
 }
 
-// Extract unsigned bits from report data at arbitrary bit offset
-static uint32_t extract_bits(const uint8_t *data, size_t data_len, uint16_t bit_offset, uint8_t bit_size)
-{
-    if (bit_size == 0 || bit_size > 32) return 0;
-    uint32_t result = 0;
-    for (int i = 0; i < bit_size; i++) {
-        uint16_t bit_pos = bit_offset + i;
-        uint16_t byte_idx = bit_pos / 8;
-        uint8_t bit_idx = bit_pos % 8;
-        if (byte_idx >= data_len) break;
-        if (data[byte_idx] & (1 << bit_idx)) {
-            result |= (1U << i);
-        }
-    }
-    return result;
-}
-
 static void process_gamepad_report(hid_device_info_t *device, const uint8_t *data, size_t len)
 {
     int gamepad_id = device->gamepad_state.gamepad_id;
@@ -1010,90 +969,18 @@ static void process_gamepad_report(hid_device_info_t *device, const uint8_t *dat
         return;
     }
 
-    uint16_t buttons = 0;
-    int16_t axes[MAX_GAMEPAD_AXES] = {0};
-
-    const hid_gamepad_report_layout_t *layout = &device->gamepad_layout;
-
-    if (layout->valid) {
-        // TOML-configured gamepad: generic bit-field extraction
-        if (len < layout->report_len) return;
-
-        // Extract buttons
-        if (layout->buttons_bit_size > 0) {
-            buttons = (uint16_t)extract_bits(data, len,
-                                             layout->buttons_bit_offset,
-                                             layout->buttons_bit_size);
-        }
-
-        // Extract axes
-        for (int a = 0; a < GAMEPAD_MAX_AXES; a++) {
-            if (!layout->axes[a].found) continue;
-            uint32_t raw = extract_bits(data, len,
-                                        layout->axes[a].bit_offset,
-                                        layout->axes[a].bit_size);
-            axes[a] = (int16_t)((int32_t)raw - layout->axes[a].center);
-        }
-
-        // HAT switch -> D-pad buttons (bits 12-15: up, down, left, right)
-        if (layout->has_hat) {
-            uint8_t hat = (uint8_t)extract_bits(data, len,
-                                                layout->hat_bit_offset,
-                                                layout->hat_bit_size);
-            // Convert HAT to direction bits
-            uint16_t hat_buttons = 0;
-            if (hat <= 7) {
-                // HAT values: 0=N, 1=NE, 2=E, 3=SE, 4=S, 5=SW, 6=W, 7=NW
-                static const uint16_t hat_map[8] = {
-                    0x1000,         // 0: up
-                    0x1000 | 0x8000, // 1: up+right
-                    0x8000,         // 2: right
-                    0x2000 | 0x8000, // 3: down+right
-                    0x2000,         // 4: down
-                    0x2000 | 0x4000, // 5: down+left
-                    0x4000,         // 6: left
-                    0x1000 | 0x4000, // 7: up+left
-                };
-                hat_buttons = hat_map[hat];
-            }
-            buttons |= hat_buttons;
-
-            // Send HAT change events
-            uint8_t prev_hat = device->gamepad_state.prev_hat;
-            if (hat != prev_hat) {
-                device->gamepad_state.prev_hat = hat;
-            }
-        }
-    } else if (device->vid == VID_SONY && device->pid == PID_PS5_DUALSENSE) {
-        // PS5 DualSense report format (64 bytes, USB mode)
-        if (len < 10) return;
-        axes[GAMEPAD_AXIS_LEFT_X] = (int16_t)((int)data[1] - 128);
-        axes[GAMEPAD_AXIS_LEFT_Y] = (int16_t)((int)data[2] - 128);
-        axes[GAMEPAD_AXIS_RIGHT_X] = (int16_t)((int)data[3] - 128);
-        axes[GAMEPAD_AXIS_RIGHT_Y] = (int16_t)((int)data[4] - 128);
-        axes[GAMEPAD_AXIS_L2] = data[5];
-        axes[GAMEPAD_AXIS_R2] = data[6];
-        buttons = ((uint16_t)data[8]) | (((uint16_t)data[9]) << 8);
-    } else if (device->vid == VID_LOGITECH) {
-        // Logitech gamepad report format (8 bytes)
-        if (len < 6) return;
-        axes[GAMEPAD_AXIS_LEFT_X] = (int8_t)data[0];
-        axes[GAMEPAD_AXIS_LEFT_Y] = (int8_t)data[1];
-        axes[GAMEPAD_AXIS_RIGHT_X] = (int8_t)data[2];
-        axes[GAMEPAD_AXIS_RIGHT_Y] = (int8_t)data[3];
-        buttons = ((uint16_t)data[4]) | (((uint16_t)data[5]) << 8);
-        if (len >= 8) {
-            axes[GAMEPAD_AXIS_L2] = data[6];
-            axes[GAMEPAD_AXIS_R2] = data[7];
-        }
-    } else {
-        return;  // Unknown format, skip
+    hid_gamepad_state_t state;
+    if (!hid_gamepad_read(&device->gamepad_layout, device->vid, device->pid, data, len, &state)) {
+        return;
     }
+    hid_gamepad_map_apply(&device->gamepad_map, &state);
+    const uint16_t buttons = state.buttons;
+    const int16_t *axes = state.axes;
 
     // Detect button changes
     uint16_t changed_buttons = buttons ^ device->gamepad_state.prev_buttons;
     if (changed_buttons) {
-        for (int btn = 0; btn < MAX_GAMEPAD_BUTTONS; btn++) {
+        for (int btn = 0; btn < GAMEPAD_MAX_BUTTONS; btn++) {
             if (changed_buttons & (1 << btn)) {
                 int state = (buttons & (1 << btn)) ? 1 : 0;
                 FMRB_LOGD(TAG, "Gamepad %d button %d %s", gamepad_id, btn, state ? "pressed" : "released");
@@ -1105,7 +992,7 @@ static void process_gamepad_report(hid_device_info_t *device, const uint8_t *dat
 
     // Detect axis changes (with deadzone of 5)
     const int deadzone = 5;
-    for (int axis = 0; axis < MAX_GAMEPAD_AXES; axis++) {
+    for (int axis = 0; axis < GAMEPAD_MAX_AXES; axis++) {
         int16_t delta = axes[axis] - device->gamepad_state.prev_axes[axis];
         if (delta < 0) delta = -delta;
         if (delta > deadzone) {
@@ -1116,7 +1003,117 @@ static void process_gamepad_report(hid_device_info_t *device, const uint8_t *dat
     }
 }
 
-// ---- The layout of a mouse that is neither boot class nor in the config ----
+// Let go of everything the pad holds. With the device lock held.
+static void release_gamepad(hid_device_info_t *device)
+{
+    int gamepad_id = device->gamepad_state.gamepad_id;
+    if (gamepad_id < 0) {
+        return;
+    }
+
+    for (int btn = 0; btn < GAMEPAD_MAX_BUTTONS; btn++) {
+        if (device->gamepad_state.prev_buttons & (1 << btn)) {
+            fmrb_host_send_gamepad_button(gamepad_id, btn, 0);  // 0 = released
+        }
+    }
+    device->gamepad_state.prev_buttons = 0;
+
+    // Reset axes to center (0)
+    for (int axis = 0; axis < GAMEPAD_MAX_AXES; axis++) {
+        if (device->gamepad_state.prev_axes[axis] != 0) {
+            fmrb_host_send_gamepad_axis(gamepad_id, axis, 0);
+            device->gamepad_state.prev_axes[axis] = 0;
+        }
+    }
+}
+
+// Set up the gamepad side of a device: the first free gamepad ID, nothing
+// pressed, and the order of its buttons from the config file. Returns false
+// when all the IDs are taken. With the device lock held.
+static bool assign_gamepad(hid_device_info_t *device)
+{
+    bool id_used[MAX_GAMEPAD_DEVICES] = {false};
+    for (int i = 0; i < MAX_HID_DEVICES; i++) {
+        const hid_device_info_t *other = &g_hid_devices[i];
+        if (other != device && other->connected && other->proto == HID_PROTOCOL_GAMEPAD) {
+            int gid = other->gamepad_state.gamepad_id;
+            if (gid >= 0 && gid < MAX_GAMEPAD_DEVICES) {
+                id_used[gid] = true;
+            }
+        }
+    }
+    for (int id = 0; id < MAX_GAMEPAD_DEVICES; id++) {
+        if (!id_used[id]) {
+            device->gamepad_state.gamepad_id = id;
+            device->gamepad_state.prev_buttons = 0;
+            memset(device->gamepad_state.prev_axes, 0, sizeof(device->gamepad_state.prev_axes));
+            hid_device_config_find_gamepad_map(device->vid, device->pid, &device->gamepad_map);
+            FMRB_LOGI(TAG, "Gamepad assigned ID: %d%s", id, device->gamepad_map.valid ? " (mapped)" : "");
+            return true;
+        }
+    }
+    FMRB_LOGW(TAG, "No free gamepad ID available (max %d)", MAX_GAMEPAD_DEVICES);
+    return false;
+}
+
+fmrb_err_t usb_task_reload_config(void)
+{
+    if (g_hid_devices_mutex == NULL) {
+        return FMRB_ERR_INVALID_STATE;
+    }
+    if (!hid_device_config_reload()) {
+        return FMRB_ERR_FAILED;
+    }
+    if (fmrb_semaphore_take(g_hid_devices_mutex, FMRB_MAX_DELAY) != FMRB_TRUE) {
+        return FMRB_ERR_TIMEOUT;
+    }
+    for (int i = 0; i < MAX_HID_DEVICES; i++) {
+        hid_device_info_t *device = &g_hid_devices[i];
+        if (!device->connected || device->proto != HID_PROTOCOL_GAMEPAD) continue;
+        hid_gamepad_map_t map;
+        hid_device_config_find_gamepad_map(device->vid, device->pid, &map);
+        if (memcmp(&map, &device->gamepad_map, sizeof(map)) == 0) continue;
+        // The number that goes down has to be the one that comes up.
+        release_gamepad(device);
+        device->gamepad_map = map;
+        FMRB_LOGI(TAG, "Gamepad %d: %s", device->gamepad_state.gamepad_id,
+                  map.valid ? "new map" : "map removed");
+    }
+    fmrb_semaphore_give(g_hid_devices_mutex);
+    return FMRB_OK;
+}
+
+// Drive the device in the slot as a gamepad, with the layout its descriptor
+// gave. Without a free gamepad ID nothing can be done with it.
+static void use_as_gamepad(int slot, uint32_t gen, const hid_gamepad_report_layout_t *layout)
+{
+    if (fmrb_semaphore_take(g_hid_devices_mutex, FMRB_MAX_DELAY) != FMRB_TRUE) {
+        return;
+    }
+    hid_device_info_t *device = &g_hid_devices[slot];
+    if (device->connected && device->generation == gen) {
+        if (assign_gamepad(device)) {
+            device->proto = HID_PROTOCOL_GAMEPAD;
+            device->gamepad_layout = *layout;
+            device->report_copy_len = GAMEPAD_MAX_REPORT_LEN;
+            FMRB_LOGI(TAG, "Slot %d: a gamepad by its descriptor: report_id=%s(%d) len=%d "
+                      "buttons=%d+%d hat=%s", slot, layout->has_report_id ? "yes" : "no",
+                      layout->report_id, layout->report_len, layout->buttons_bit_offset,
+                      layout->buttons_bit_size, layout->has_hat ? "yes" : "no");
+            for (int a = 0; a < GAMEPAD_MAX_AXES; a++) {
+                const hid_gamepad_axis_info_t *axis = &layout->axes[a];
+                if (!axis->found) continue;
+                FMRB_LOGI(TAG, "  axis %d: offset=%d size=%d range=[%"PRId32"..%"PRId32"]", a,
+                          axis->bit_offset, axis->bit_size, axis->logical_min, axis->logical_max);
+            }
+        } else {
+            clear_slot(device);  // Read and thrown away, see drop_device
+        }
+    }
+    fmrb_semaphore_give(g_hid_devices_mutex);
+}
+
+// ---- The layout of a mouse or gamepad neither boot class nor in the config ----
 //
 // Its report descriptor says it. A task of its own asks, since neither USB task
 // can (see the keyboard's state below): asked for in the HID task, the answer
@@ -1173,14 +1170,20 @@ static void mouse_desc_task(void *arg)
 
     hid_mouse_report_layout_t parsed;
     memset(&parsed, 0, sizeof(parsed));
+    hid_gamepad_report_layout_t pad;
     if (desc == NULL || desc_len == 0) {
         FMRB_LOGW(TAG, "Slot %d: no report descriptor, not used", slot);
         drop_device(slot, gen);
     } else if (!hid_report_parse_mouse(desc, desc_len, &parsed)) {
-        FMRB_LOGI(TAG, "Slot %d: not a mouse (descriptor of %d bytes), not used", slot, (int)desc_len);
-        // What a [[gamepad]] or [[mouse]] entry of hid_devices.toml is written from.
-        ESP_LOG_BUFFER_HEX(TAG, desc, desc_len);
-        drop_device(slot, gen);
+        if (hid_gamepad_parse(desc, desc_len, &pad)) {
+            use_as_gamepad(slot, gen, &pad);
+        } else {
+            FMRB_LOGI(TAG, "Slot %d: neither a mouse nor a gamepad (descriptor of %d bytes), not used",
+                      slot, (int)desc_len);
+            // What a [[gamepad]] or [[mouse]] entry of hid_devices.toml is written from.
+            ESP_LOG_BUFFER_HEX(TAG, desc, desc_len);
+            drop_device(slot, gen);
+        }
     } else if (fmrb_semaphore_take(g_hid_devices_mutex, FMRB_MAX_DELAY) == FMRB_TRUE) {
         hid_device_info_t *device = &g_hid_devices[slot];
         if (device->connected && device->generation == gen) {
@@ -1506,32 +1509,7 @@ static void hid_host_device_callback(hid_host_device_handle_t hid_device_handle,
             if (is_gamepad) {
                 // Try to load TOML layout for this gamepad
                 hid_device_config_find_gamepad(vid, pid, &slot->gamepad_layout);
-                int free_id = -1;
-                bool id_used[MAX_GAMEPAD_DEVICES] = {false, false};
-                for (int i = 0; i < MAX_HID_DEVICES; i++) {
-                    if (g_hid_devices[i].connected && i != (slot - g_hid_devices) &&
-                        g_hid_devices[i].proto == HID_PROTOCOL_GAMEPAD) {
-                        int gid = g_hid_devices[i].gamepad_state.gamepad_id;
-                        if (gid >= 0 && gid < MAX_GAMEPAD_DEVICES) {
-                            id_used[gid] = true;
-                        }
-                    }
-                }
-                for (int i = 0; i < MAX_GAMEPAD_DEVICES; i++) {
-                    if (!id_used[i]) {
-                        free_id = i;
-                        break;
-                    }
-                }
-
-                if (free_id >= 0) {
-                    slot->gamepad_state.gamepad_id = free_id;
-                    slot->gamepad_state.prev_buttons = 0;
-                    slot->gamepad_state.prev_hat = 0x0F;  // Neutral
-                    memset(slot->gamepad_state.prev_axes, 0, sizeof(slot->gamepad_state.prev_axes));
-                    FMRB_LOGI(TAG, "Gamepad assigned ID: %d", free_id);
-                } else {
-                    FMRB_LOGW(TAG, "No free gamepad ID available (max %d)", MAX_GAMEPAD_DEVICES);
+                if (!assign_gamepad(slot)) {
                     memset(slot, 0, sizeof(*slot));
                     slot->gamepad_state.gamepad_id = -1;
                     fmrb_semaphore_give(g_hid_devices_mutex);
@@ -1855,25 +1833,7 @@ static void hid_host_task(void *arg)
                         g_hid_devices[i].mouse_state.prev_buttons = 0;
 
                     } else if (g_hid_devices[i].proto == HID_PROTOCOL_GAMEPAD) {
-                        // Send gamepad button release for all pressed buttons
-                        int gamepad_id = g_hid_devices[i].gamepad_state.gamepad_id;
-                        if (gamepad_id >= 0) {
-                            uint16_t buttons = g_hid_devices[i].gamepad_state.prev_buttons;
-                            for (int btn = 0; btn < MAX_GAMEPAD_BUTTONS; btn++) {
-                                if (buttons & (1 << btn)) {
-                                    fmrb_host_send_gamepad_button(gamepad_id, btn, 0);  // 0 = released
-                                }
-                            }
-                            g_hid_devices[i].gamepad_state.prev_buttons = 0;
-
-                            // Reset axes to center (0)
-                            for (int axis = 0; axis < MAX_GAMEPAD_AXES; axis++) {
-                                if (g_hid_devices[i].gamepad_state.prev_axes[axis] != 0) {
-                                    fmrb_host_send_gamepad_axis(gamepad_id, axis, 0);
-                                    g_hid_devices[i].gamepad_state.prev_axes[axis] = 0;
-                                }
-                            }
-                        }
+                        release_gamepad(&g_hid_devices[i]);
                     }
                 }
                 fmrb_semaphore_give(g_hid_devices_mutex);

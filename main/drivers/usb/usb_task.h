@@ -90,6 +90,16 @@ fmrb_err_t usb_task_subscribe_raw_reports(int8_t slot_index, uint16_t subscriber
  */
 fmrb_err_t usb_task_unsubscribe_raw_reports(int8_t slot_index);
 
+/**
+ * @brief Read /etc/hid_devices.toml again
+ *
+ * The gamepads that are connected take their new [[gamepad_map]] at once, what
+ * they hold being released first. New layouts ([[gamepad]], [[mouse]]) count
+ * from the next connection. Reads the file in the calling task, so not to be
+ * called from the USB tasks. On an error everything stays as it was.
+ */
+fmrb_err_t usb_task_reload_config(void);
+
 #ifdef __cplusplus
 }
 #endif

@@ -111,6 +111,7 @@ module FmrbSpxApp
   ffi_func :fmrb_spx_app_usb_devices, [], :binstr
   ffi_func :fmrb_spx_app_hid_raw_subscribe, [:int], :int
   ffi_func :fmrb_spx_app_hid_raw_unsubscribe, [:int], :int
+  ffi_func :fmrb_spx_app_hid_config_reload, [], :int
   ffi_func :fmrb_spx_app_wifi_connect, [:str, :int, :str, :int], :int
   ffi_func :fmrb_spx_app_wifi_disconnect, [], :int
   ffi_func :fmrb_spx_app_wifi_forget, [:str, :int], :int
