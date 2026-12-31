@@ -467,8 +467,9 @@
     <li><b>App as HTML:</b> writes an app of <code>/app/usr</code> into one
       HTML file that starts it, for a browser on a computer, without a server.
       The file is made in this browser and sent nowhere. The app's folder and
-      the gems it requires go in; the folder of another app it uses is added
-      from the list. Nothing else of <code>/home</code> goes in, nor files
+      the gems it requires go in, and the apps that it needs
+      (<code>app_requires</code>). An app from the App Store can be written
+      too. Nothing else of <code>/home</code> goes in, nor files
       whose names say that they may hold keys. <code>create_app</code> in the
       Shell makes an app with its folder.</li>
     <li><b>Two tabs:</b> only the first one saves.</li>

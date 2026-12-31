@@ -93,14 +93,28 @@
     const paths = [...sizes.keys()].sort();
     // An app in a folder is that folder; one in /app/usr itself, the files of its name.
     const own = new Set(code.appFiles(paths, start, /^\/app\/usr\/[^/]+\//.test(start)));
+    // The apps that it says it needs, with their folders.
+    const lacking = [], asked = new Set();
+    const askFor = (program) => {
+      const settings = program.replace(/\.[^.]*$/, '.toml');
+      if (asked.has(program) || !sizes.has(settings)) return;
+      asked.add(program);
+      for (const id of code.appRequires([{ path: settings, data: read(settings) }], program)) {
+        const other = APPS + '/' + id + '/', its = paths.filter((p) => p.startsWith(other) && !/\/\./.test(p));
+        if (!its.length) lacking.push({ name: id, from: settings });
+        for (const p of its) own.add(p);
+        askFor(other + id + '.app.rb');
+      }
+    };
+    askFor(start);
     const chosen = paths.filter((p) => own.has(p) || more.has(p) || [...more].some((m) => m.endsWith('/') && p.startsWith(m)));
     const listed = chosen.filter((p) => p === start || !code.mayHoldKeys(p));
     const files = listed.filter((p) => p === start || !without.has(p)).map((path) => ({ path, data: read(path) }));
     const extra = [...more].filter((m) => m.startsWith('gem:')).map((m) => m.slice(4));
-    const needs = code.findNeeds({ files }, { machine, installed: gemFiles, extra });
-    return { start, files, listed, needs, leftOut: chosen.filter((p) => !listed.includes(p)), settings: code.appSettings(files, start) };
+    const needs = code.findNeeds({ start, files }, { machine, installed: gemFiles, extra });
+    return { start, files, listed, needs, lacking, leftOut: chosen.filter((p) => !listed.includes(p)), settings: code.appSettings(files, start) };
   }
-  const keyOf = ({ start, files, needs }) => JSON.stringify([start, files.map((f) => f.path), needs.gems.map((g) => g.dir), needs.missing, needs.native, needs.paths]);
+  const keyOf = ({ start, files, needs, lacking }) => JSON.stringify([start, files.map((f) => f.path), lacking, needs.gems.map((g) => g.dir), needs.missing, needs.native, needs.paths]);
 
   // ---- what is shown ----
 
@@ -176,7 +190,7 @@
     moreSelect.disabled = $('add').disabled = !moreSelect.options.length;
   }
 
-  function showNeeds({ listed, needs }) {
+  function showNeeds({ listed, needs, lacking }) {
     const groups = code.needGroups(needs), have = new Set(listed);
     const there = [...sizes.keys()].filter((p) => !have.has(p)).sort();
     const item = ({ need, found }) => {
@@ -211,13 +225,14 @@
     const lazy = [];
     if (groups.lazy.length) {                            // tilt alone names some 40: folded
       const box = el('details', undefined, { className: 'guess' });
-      box.append(el('summary', groups.lazy.length + ' more that code in the gems requires, and the app may never use'), el('p', groups.lazy.map((m) => m.name).join(', ')));
+      box.append(el('summary', groups.lazy.length + ' more required by code that the app may never use'), el('p', groups.lazy.map((m) => m.name).join(', ')));
       lazy.push(box);
     }
     const guesses = [
       ...block('Names in it that look like files it does not have:', groups.paths),
       ...block('Files in /home that it names. They are not put in; the app may make them itself, and a file that it reads belongs in the app\'s folder:', groups.home), ...lazy];
     $('needs').replaceChildren(
+      ...block('Missing: other apps that this one needs. They are in the App Store.', lacking, true),
       ...block('Missing: the app requires these, and they are not in the file. A gem is installed with "gem install" in the Shell.', groups.missing, true),
       ...block('Missing: gems with a C library, which do not work in the HTML file.', groups.native, true),
       ...(guesses.length ? [el('p', 'Perhaps missing (found by reading the code, which can be wrong)', { className: 'head' })] : []), ...guesses);
@@ -273,8 +288,8 @@
   function make() {
     try {
       scan();
-      const { start, files, needs, settings } = sizes.has(appSelect.value) ? gather(appSelect.value) : {};
-      if (!start || keyOf({ start, files, needs }) !== shown) {
+      const { start, files, needs, lacking, settings } = sizes.has(appSelect.value) ? gather(appSelect.value) : {};
+      if (!start || keyOf({ start, files, needs, lacking }) !== shown) {
         refresh();
         say('The files have changed. The list is new; press Download again.', true);
         return;

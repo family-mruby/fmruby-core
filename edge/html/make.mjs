@@ -14,7 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { appFiles, appName, exportApp, findNeeds, machineContents, needGroups } from './export.mjs';
+import { appFiles, appName, appRequires, exportApp, findNeeds, machineContents, needGroups } from './export.mjs';
 
 const { values: options, positionals } = parseArgs({ allowPositionals: true,
   options: { desktop: { type: 'boolean' }, gems: { type: 'string' }, gem: { type: 'string', default: '' } } });
@@ -44,7 +44,7 @@ const home = place?.replace(/\/+$/, '') || (at >= 0 ? '/' + dir.slice(at + flash
 const load = (from, rels, to = '') => rels.sort().map((n) => ({ path: to + n, data: new Uint8Array(fs.readFileSync(path.join(from, n))) }));
 const start = `${home}/${program}`, files = load(dir, appFiles(names, program, whole), `${home}/`);
 const template = new Uint8Array(fs.readFileSync(templateFile));
-const needs = findNeeds({ files }, { machine: await machineContents(template), extra: options.gem.split(/[, ]+/).filter(Boolean),
+const needs = findNeeds({ start, files }, { machine: await machineContents(template), extra: options.gem.split(/[, ]+/).filter(Boolean),
   installed: options.gems ? load(options.gems, walk(options.gems)) : [] });
 const bytes = exportApp(template, { start, files, gems: needs.gems, desktop: options.desktop });
 fs.writeFileSync(output, bytes);
@@ -54,8 +54,10 @@ for (const { dir: gem, files: own } of needs.gems) console.log(`gem ${gem}: ${ow
 console.log(`${output}: ${bytes.length} bytes`);
 const tell = (title, list) => { if (list.length) console.log([title, ...list.map(({ name, from }) => `  ${name}  (${from})`)].join('\n')); };
 const groups = needGroups(needs);
+const apps = appRequires(files, start);
+if (apps.length) console.log(`The app needs other apps (app_requires), which are not put in here: ${apps.join(', ')}`);
 tell('Required, and neither built in nor among the gems:', groups.missing);
-if (groups.lazy.length) console.log(`The same within the gems, in code that the app may never use: ${groups.lazy.map((m) => m.name).join(', ')}`);
+if (groups.lazy.length) console.log(`The same in code of the gems, or in files of the app that nothing seems to load: ${groups.lazy.map((m) => m.name).join(', ')}`);
 tell('Gems with a C library, which do not work in a browser and are left out:', groups.native);
 tell('Strings in the app that look like files it does not have. This is a guess, and others may be missing:', groups.paths);
 tell('The same in /home, where the app may make them itself:', groups.home);

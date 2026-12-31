@@ -52,3 +52,22 @@
   「Add to desktop」のメニューが出た。再読み込みは、題名の右のボタンでできる。この段では直していない。
 - サイトの `getting_started/studio` に、書き出しのボタンの説明はまだない。
 - コミットすると HEAD が変わるので、`rake edge:png` を流し直す (p2.md の 5 章)。
+
+## 5. App Store のアプリ (2026-12-31 追加)
+
+- App Store から入れたアプリは `/app/usr/<id>/` にあるので、そのまま書き出せる。
+- **必要な別のアプリも自動で入れる。** `.app.toml` の `app_requires` をたどる (`export.mjs` の `appRequires`)。入れていなければ赤い欄に出す。
+- **プログラムが読み込まない Ruby のファイルの `require` は、手がかりの扱いにした。** アプリのフォルダには PC 用の道具が入っていることがあり
+  (`rd_engine` の `chunky_png`)、確かな物の欄に余計な知らせが出ていた。
+- `rake edge:html` は `app_requires` のアプリの名前を表示する。入れはしない。
+
+| 項目 (Chromium、ヘッドレス) | 結果 |
+|---|---|
+| 公開中の App Store から `swing_adventure` を入れて書き出す | HTML で始まった (5.99 MB) |
+| `rpg_demo`・`star_well` (`rd_engine` が必要) | 必要なアプリが自動で入り、HTML で始まった |
+| `area512_tour` (`area512_runner`)、`stackchan_remote` (`stackchan`) | 同じ |
+| 必要なアプリを入れていないとき | 4 本とも赤い欄に出た |
+| `rake edge:html_test` | 21 本とも通った |
+| ほかの 38 本 | 試していない |
+
+ネットワーク・センサー・マイクを使うアプリは、書き出せても HTML ではその機能を使えない。

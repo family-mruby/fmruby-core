@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { appFiles, appName, appSettings, exportApp, filesFor, findNeeds, machineContents, mayHoldKeys, needGroups, whyNot } from './export.mjs';
+import { appFiles, appName, appRequires, appSettings, exportApp, filesFor, findNeeds, machineContents, mayHoldKeys, needGroups, whyNot } from './export.mjs';
 
 const latin = (bytes) => Buffer.from(bytes).toString('latin1');
 const bytes = (text) => new Uint8Array(Buffer.from(text));
@@ -137,6 +137,12 @@ test('the files of an app are those of its name, or its whole folder', () => {
   assert.deepEqual([whyNot('/home/a.app.rb'), /WebAssembly/.test(whyNot('/home/a.app.wasm')), /not a path/.test(whyNot('/home/a b.app.rb'))], [null, true, true]);
 });
 
+test('the other apps that an app needs are those of its app_requires', () => {
+  const requires = (toml) => appRequires([{ path: '/app/usr/a/a.app.toml', data: bytes(toml) }], '/app/usr/a/a.app.rb');
+  assert.deepEqual(requires('app_requires = ["rd_engine", \'b-2\']  # c\napp_requires_min = { rd_engine = "1.1.0" }\n'), ['rd_engine', 'b-2']);
+  assert.deepEqual([requires('app_requires = [\n  "a",\n  "b",\n]\n'), requires('app_name = "x"\n'), requires('[t]\napp_requires = ["a"]\n'), requires('# app_requires = ["a"]\n')], [['a', 'b'], [], [], []]);
+});
+
 test('what may hold keys is known by its name', () => {
   for (const name of ['secrets.toml', 'wifi.toml', 'wifi_p4.toml', 'API_KEY.txt', 'data/password.json', 'client.pem', 'client.key', '.ssh/id', '.x']) assert.ok(mayHoldKeys(`/app/usr/a/${name}`), name);
   for (const name of ['a.app.rb', 'secret_door.app.toml', 'secrets.app.toml', 'token.png', 'keys.rb', 'settings.toml']) assert.ok(!mayHoldKeys(`/app/usr/a/${name}`), name);
@@ -149,7 +155,7 @@ const MACHINE = { features: new Set(['json', 'set']), withGems: new Set(['zlib']
 // { 'a-1.0': { needs, files: { 'lib/a.rb': code } } } as the files of the folder
 const gemFiles = (gems) => Object.entries(gems).flatMap(([dir, { files, ...about }]) =>
   Object.entries({ 'gem.json': JSON.stringify(about), ...files }).map(([path, text]) => ({ path: `${dir}/${path}`, data: bytes(text) })));
-const needsOf = (code, gems = {}, more = {}, extra = []) => findNeeds({ files: [{ path: START, data: bytes(code) },
+const needsOf = (code, gems = {}, more = {}, extra = []) => findNeeds({ start: START, files: [{ path: START, data: bytes(code) },
   ...Object.entries(more).map(([path, text]) => ({ path, data: bytes(text) }))] }, { machine: MACHINE, installed: gemFiles(gems), extra });
 const dirs = (needs) => needs.gems.map((g) => g.dir).sort();
 const names = (list) => list.map((n) => (n.lazy ? `(${n.name})` : n.name));
@@ -193,6 +199,11 @@ test('what is nowhere is told, once, and with its place', () => {
     gems, { '/app/usr/probe/lib/own.rb': '', '/app/usr/probe/y.rb': '' });
   assert.deepEqual(names(found.missing), ['x', 'gone', 'b', '(c)', 'z']);
   assert.deepEqual(found.missing.slice(0, 3).map((m) => m.from), [`${START}:5`, 'a-1.0/gem.json', 'a-1.0/lib/a.rb:1']);
+});
+
+test('what only a file asks for that the program does not load may do without', () => {
+  const more = { '/app/usr/probe/lib/a.rb': 'require_relative "b"\n', '/app/usr/probe/lib/b.rb': 'require "x"\n', '/app/usr/probe/tools/t.rb': 'require "y"\nrequire_relative "u"\n' };
+  assert.deepEqual(names(needsOf('require "a"\n', {}, more).missing), ['x', '(y)', '(u)']);
 });
 
 test('a gem with a C library is told and not taken', () => {

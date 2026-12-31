@@ -123,6 +123,14 @@ export function appSettings(files, start) {
   return { title: setting(text, 'app_screen_name') || start.replace(/^.*\//, '').replace(/\.app\.\w+$/, ''), fullscreen };
 }
 
+// The ids of the apps that it needs beside it (app_requires, as the App Store
+// reads it): each is a folder of /app/usr.
+export function appRequires(files, start) {
+  const top = settingsText(files, start).split(/^\s*\[/m)[0];
+  const [, list = ''] = /^\s*app_requires\s*=\s*\[([^\]]*)\]/m.exec(top) || [];
+  return Array.from(list.matchAll(/"([\w-]+)"|'([\w-]+)'/g), (m) => m[1] ?? m[2]);
+}
+
 const GEMS = '/home/lib/ruby/gems';
 const json = (data) => { try { return JSON.parse(new TextDecoder().decode(data)) || {}; } catch { return {}; } };
 
@@ -260,10 +268,23 @@ function newestGems(installed) {
 // them, and no .mrb made for another place than this one.
 const useful = ({ files, about }) => [...files].filter(([path]) => !path.startsWith('mrb/') && (!path.endsWith('.mrb') || about.mrb_root === GEMS)).map(([path, data]) => ({ path, data }));
 
+// The files of the app that its program loads, and what those load, by the names
+// in their code. A folder may hold tools for the PC that nothing loads.
+function loadedFrom(start, ruby) {
+  const loaded = new Set(ruby.has(start) ? [start] : ruby.keys());
+  for (const path of loaded) {                                           // which grows
+    for (const { how, name } of ruby.get(path)) {
+      const ends = NAMES(how === 'require_relative' ? '/' + join(parent(path), name) : '/' + join('', name));
+      for (const other of ruby.keys()) if (ends.some((end) => (how === 'require_relative' ? other === end : other.endsWith(end)))) loaded.add(other);
+    }
+  }
+  return loaded;
+}
+
 // findNeeds(app, { machine, installed, extra }) -> what the app needs besides
 // its own files.
 //
-//   app        { files }, as for exportApp()
+//   app        { start, files }, as for exportApp()
 //   machine    machineContents()
 //   installed  the gems there are to take from, [{ path, data }], the paths as
 //              they are in the machine's folder of gems: "tilt-2.10.0/lib/tilt.rb"
@@ -271,7 +292,8 @@ const useful = ({ files, about }) => [...files].filter(([path]) => !path.startsW
 //
 //   gems       [{ dir, files }] for exportApp()
 //   missing    [{ name, from, lazy }] what is required and is nowhere. lazy: in
-//              a gem, and not whenever that is loaded, so it may do without.
+//              a gem, and not whenever that is loaded, or in a file of the app
+//              that nothing seems to load, so it may do without.
 //              at: the path, where a require_relative of the app says it
 //   native     [{ name, from }] gems with a C library: not for this machine, and
 //              not among `gems`
@@ -281,7 +303,7 @@ const useful = ({ files, about }) => [...files].filter(([path]) => !path.startsW
 // `from` is where that was read. The code is read, not run: a name that is put
 // together while it runs is not seen, and one of `paths` may be a file that the
 // app makes itself.
-export function findNeeds({ files }, { machine, installed = [], extra = [] }) {
+export function findNeeds({ start, files }, { machine, installed = [], extra = [] }) {
   const gems = newestGems(installed), used = new Map(), read = new Map();
   const missing = new Map(), native = new Map();
   const own = new Set(files.map((f) => f.path));
@@ -338,13 +360,15 @@ export function findNeeds({ files }, { machine, installed = [], extra = [] }) {
   }
 
   for (const name of extra) takeNamed(name, 'GEM', false);
-  for (const { path, data } of files.filter((f) => f.path.endsWith('.rb'))) {
-    for (const { how, name, line } of requiresOf(rubyCode(data))) {
-      const from = `${path}:${line}`;
-      if (how !== 'require_relative') need(name, from, false);
+  const ruby = new Map(files.filter((f) => f.path.endsWith('.rb')).map(({ path, data }) => [path, requiresOf(rubyCode(data))]));
+  const loaded = loadedFrom(start, ruby);
+  for (const [path, requires] of ruby) {
+    for (const { how, name, line } of requires) {
+      const from = `${path}:${line}`, lazy = !loaded.has(path);
+      if (how !== 'require_relative') need(name, from, lazy);
       else {
         const at = '/' + join(parent(path), name);
-        if (!NAMES(at).some(there)) note(missing, name, from, false, { at });
+        if (!NAMES(at).some(there)) note(missing, name, from, lazy, { at });
       }
     }
   }
