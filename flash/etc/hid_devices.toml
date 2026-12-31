@@ -93,6 +93,23 @@ left_y = { offset = 32, size = 8, center = 128 }
 right_x = { offset = 40, size = 8, center = 128 }
 right_y = { offset = 48, size = 8, center = 128 }
 
+# ELECOM JC-GP40S (wireless 2.4 GHz), its switch on DirectInput.
+# The receiver is 2565:0578, without gamepad data, until the pad is on.
+# From its report descriptor: X, Y, Z, Rz (8 bits each), hat (4), 13 buttons,
+# no Report ID. The 13th button is left out: bit 12 is the hat's Up here.
+# Which button has which number is not checked yet.
+[[gamepad]]
+vid = 0x056E
+pid = 0x2026
+name = "ELECOM JC-GP40S"
+report_len = 8
+buttons = { offset = 36, size = 12 }
+hat = { offset = 32, size = 4 }
+left_x = { offset = 0, size = 8, center = 128 }
+left_y = { offset = 8, size = 8, center = 128 }
+right_x = { offset = 16, size = 8, center = 128 }
+right_y = { offset = 24, size = 8, center = 128 }
+
 # Sipeed NanoKVM-USB - Absolute coordinates, 13-bit X/Y
 [[mouse]]
 vid = 0x359F
