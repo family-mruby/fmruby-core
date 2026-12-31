@@ -1,6 +1,6 @@
 # 実機の確認が溜まっているもの (Tab5 / Retro)
 
-> 状態: 計画済 | 更新: 2026-12-24 | Tab5 は全部済 (2026-10-18)、残りは Retro。 P4-Nano (NARYAv4) と sim で確かめた変更のうち、Tab5 と Retro (S3) の実機でまだ動かしていないものの一覧。実機をつないだ日にまとめて確かめる (ユーザ決定: 後日)
+> 状態: 計画済 | 更新: 2026-12-31 | Tab5 は全部済 (2026-10-18)、残りは Retro (3.9.0 での結果は [report/retro_20261231.md](report/retro_20261231.md))。 P4-Nano (NARYAv4) と sim で確認した変更のうち、Tab5 と Retro (S3) の実機でまだ動かしていないものの一覧。実機をつないだ日にまとめて確認する (ユーザ決定: 後日)
 
 ## 進め方
 
@@ -12,7 +12,7 @@
 
 | 項目 | 確かめること | 経緯 |
 |---|---|---|
-| 正規表現 (mruby-regexp、遅延) | アプリで `=~`・`gsub(/…/)` が動く、スタックが溢れない | picoruby_sync (2026-12-24、sim で確認) |
+| 正規表現 (mruby-regexp、遅延) | 済 (2026-12-31、3.9.0)。3,000 字の文字列でも落ちない | picoruby_sync (2026-12-24、sim で確認) |
 | 上流 Spinel の取り込み | カーネル・エディタ (Spinel) の起動と打鍵、アプリの起動と終了、Guru 0 | doc/spinel_upstream_ext (P2b-2 は P4-Nano のみ) |
 | ミュートと音量 | 済 (2026-10-07、ユーザ確認で問題なし)。WROVER のファームの更新 (SET_OUTPUT 0x0F)、ミュート・音量の段・起動の音、再起動で残る | reference/audio_output.md |
 | WROVER のフラッシュの書き込みと NTSC | Config で音量を動かすと WROVER が自分の設定ファイルを書く。映像が乱れないか | archive/audio_mute (8.4) |
@@ -22,6 +22,7 @@
 | Shell の打鍵、App Store のスタック | 打鍵の感じ、App Store の install の連打 | shell_input_lag、App Store 16 KB |
 | 起動の和音 (FMSQ、MAIN と SUB) | 起動の音が鳴り、低音が弱くならないか (2 つの三角波は同じコマで始まらないと 1 コマのずれで 0.67 倍)。WROVER のオーディオ側の FMSQ の表 (16 件) が起動のくり返しで埋まらないか | boot_splash (report/b2.md) |
 | NSF プレーヤでの POWERON リセット | NSF を鳴らすと端末が落ちる (panic なし、rst:0x1)。音量を下げる・別の電源で起きないか (ハブの電源の不足の見立て)。WROVER の USB の認識が不安定な件も同じ電源か | 2026-12-02、Spinel デスクトップの確認中 |
+| カーネルのスタックの空き | 続けてアプリを入れ替えると、16 KB のうち残り 1,492 B まで減った (2026-12-31、3.9.0)。増えた原因と、前のリリースの同じ操作での値は調べていない | report/retro_20261231.md |
 | 壊れた SD カードで起動が落ち続ける | カードの不良で、起動のたびに落ちて再起動をくり返す (新旧どちらのファームも)。落ちる所は 2 つ: 漢字の辞書を探す stat の中の SD の読み (sdspi、Double exception)、その後の UART のリンクの割り込みの確保 (intr_alloc の表が壊れている、LoadProhibited)。見立て: 読みの失敗のくり返しで main_task のスタックが溢れ、近くを壊している。確かめるには不良のカードを挿して、スタックの high-water と、SD をマウントせずに辞書を探さない場合を比べる。直し方の候補: SD の確かめ (マウント後の 1 回の読み) に失敗したらアンマウントして先へ進む | 2026-12-07、AREA512 の Retro 確認 (area512_compat/report/a6.md) |
 | draw_lines と はみ出す形 | WROVER を通信プロトコルのバージョン 10 で焼き、draw_lines の線 (1 色・線ごとの色) と、canvas の左や上にはみ出す draw_line・fill_rect が sim と同じに描かれるか (line_batch_probe の lines と batch で見る) | line_batch_3d (report/l1.md 2 章・8 章) |
 
