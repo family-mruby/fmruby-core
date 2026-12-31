@@ -1,5 +1,5 @@
 // "App as HTML" in the page's "Your files" (doc/html_export): an app of this
-// machine's /home or /app/usr as one HTML file that starts it. The file is put
+// machine's /app/usr as one HTML file that starts it. The file is put
 // together here, in the page, and handed over as a download.
 //
 // The work is edge/html/export.mjs's, which rake edge:html uses too: which
@@ -8,21 +8,22 @@
 // the template (family_mruby.png, 5.5 MB) is fetched before the button is
 // pressed.
 //
-// What goes in is what the list shows and has ticked, and the gems. A file that
-// may hold keys or the machine's settings is not offered (mayHoldKeys).
+// What goes in is what the list shows and has ticked, and the gems. Of /home
+// nothing does but the gems: that is where a person's own files are. A file
+// that may hold keys is not offered either (mayHoldKeys).
 (function () {
   const $ = (id) => document.getElementById('app-html' + (id ? '-' + id : ''));
   const button = $('btn'), stateLine = $('state'), appSelect = $('app'), moreSelect = $('more');
-  const PLACES = ['/home', '/app/usr'], FLASH = '/flash';   // FLASH: the page's own prefix, as in main.js
-  const GEM_DIR = '/home/lib/ruby/gems/';
+  const FLASH = '/flash';   // the page's own prefix, as in main.js
+  const APPS = '/app/usr', GEMS = '/home/lib/ruby/gems';
 
   let code = null;          // export.mjs
   let template = null;      // the bytes of family_mruby.png
   let machine = null;       // what the machine in it has
   let loading = false;
-  let sizes = new Map();    // the machine's files: path -> size, but for the gems
+  let sizes = new Map();    // the files of /app/usr: path -> size
   let gemFiles = [];        // the installed gems, as findNeeds() takes them
-  let more = new Set();     // what was added: files, folders ("/home/x/"), gems ("gem:tilt")
+  let more = new Set();     // what was added: files, folders ("/app/usr/x/"), gems ("gem:tilt")
   let without = new Set();  // files that were unticked
   let shown = '';           // what the lists were made from
 
@@ -80,21 +81,17 @@
   // ---- what is on the machine, and what of it goes in ----
 
   function scan() {
-    sizes = new Map();
-    gemFiles = [];
-    for (const place of PLACES) {
-      for (const [path, size] of walk(place, new Map())) {
-        if (path.startsWith(GEM_DIR)) gemFiles.push({ path: path.slice(GEM_DIR.length), data: read(path) });
-        else sizes.set(path, size);
-      }
-    }
+    sizes = walk(APPS, new Map());
+    gemFiles = [...walk(GEMS, new Map()).keys()].map((path) => ({ path: path.slice(GEMS.length + 1), data: read(path) }));
+    // Not in /home/lib: that is where the libraries are.
+    $('home').hidden = ![...walk('/home', new Map()).keys()].some((p) => code.appName(p) && !p.startsWith('/home/lib/'));
   }
 
   // The app at `start` as it is now: its files, those unticked and left out, and
   // its needs.
   function gather(start) {
     const paths = [...sizes.keys()].sort();
-    // An app in a folder of /app/usr is that folder; one in /home shares its with others.
+    // An app in a folder is that folder; one in /app/usr itself, the files of its name.
     const own = new Set(code.appFiles(paths, start, /^\/app\/usr\/[^/]+\//.test(start)));
     const chosen = paths.filter((p) => own.has(p) || more.has(p) || [...more].some((m) => m.endsWith('/') && p.startsWith(m)));
     const listed = chosen.filter((p) => p === start || !code.mayHoldKeys(p));
@@ -117,8 +114,7 @@
 
   function showApps() {
     const keep = appSelect.value;
-    // Not in /home/lib: that is where the libraries are.
-    const programs = [...sizes.keys()].filter((p) => (code.appName(p) || p.endsWith('.app.wasm')) && !p.startsWith('/home/lib/') && !/\/\./.test(p)).sort();
+    const programs = [...sizes.keys()].filter((p) => (code.appName(p) || p.endsWith('.app.wasm')) && !/\/\./.test(p)).sort();
     appSelect.replaceChildren(...programs.map((path) => {
       const beside = path.replace(/\.[^.]*$/, '.toml');
       const { title } = code.appSettings([path, beside].filter((p) => sizes.has(p)).map((p) => ({ path: p, data: read(p) })), path);
@@ -156,35 +152,26 @@
       ...listed.map((path) => row(path + ' (' + humanSize(sizes.get(path)) + ')', inside.has(path),
                                   path === start ? null : (on) => (on ? without.delete(path) : without.add(path)))),
       ...needs.gems.map(gemRow),
-      ...leftOut.map((path) => el('li', 'left out, may hold keys or settings: ' + path, { className: 'out' })));
+      ...leftOut.map((path) => el('li', 'left out, may hold keys: ' + path, { className: 'out' })));
   }
 
-  // The rest of the machine's files, to add: of /home every file and folder, of
-  // /app/usr the apps.
+  // What else can be added: the other apps, and the gems.
   function showMore({ listed, needs }) {
     const have = new Set(listed), paths = [...sizes.keys()].filter((p) => !have.has(p) && !code.mayHoldKeys(p)).sort();
-    const folders = new Map();
+    const others = new Map();                            // a folder and how many files are in it, or a file
     for (const p of paths) {
-      for (let at = p.lastIndexOf('/'); at > 0; at = p.lastIndexOf('/', at - 1)) {
-        const dir = p.slice(0, at + 1);
-        if (dir === '/home/' || dir === '/app/usr/') break;
-        folders.set(dir, (folders.get(dir) || 0) + 1);
-      }
+      const [dir] = /^\/app\/usr\/[^/]+\//.exec(p) || [p];
+      others.set(dir, dir === p ? 0 : (others.get(dir) || 0) + 1);
     }
     const group = (label, values, text) => {
       const g = el('optgroup', undefined, { label });
       g.append(...values.map((value) => el('option', text(value), { value })));
       return values.length ? [g] : [];
     };
-    const apps = (p) => p.startsWith('/app/usr/') && !/^\/app\/usr\/[^/]+\/./.test(p);
-    const folder = (p) => p + ' (' + count(folders.get(p)) + ')', file = (p) => p + ' (' + humanSize(sizes.get(p)) + ')';
     const gems = [...new Set(gemFiles.map((f) => f.path.split('/')[0]))].filter((dir) => /^[^.].*-/.test(dir) && !needs.gems.some((g) => g.dir === dir))
       .map((dir) => 'gem:' + dir.slice(0, dir.lastIndexOf('-')));
-    const from = [...folders.keys()].sort();
     moreSelect.replaceChildren(
-      ...group('Folders in /home', from.filter((p) => p.startsWith('/home/')), folder),
-      ...group('Files in /home', paths.filter((p) => p.startsWith('/home/')), file),
-      ...group('In /app/usr', [...from, ...paths].filter(apps).sort(), (p) => (folders.has(p) ? folder(p) : file(p))),
+      ...group('In /app/usr', [...others.keys()], (p) => p + ' (' + (others.get(p) ? count(others.get(p)) : humanSize(sizes.get(p))) + ')'),
       ...group('Gems', [...new Set(gems)].sort(), (g) => g.slice(4)));
     moreSelect.disabled = $('add').disabled = !moreSelect.options.length;
   }
@@ -198,7 +185,7 @@
       const offered = found.filter((p) => !code.mayHoldKeys(p)), folder = need.name.replace(/\/+$/, '') + '/';
       if (!found.length) return li;
       if (!offered.length) {
-        li.append(' on this machine, may hold keys or settings: not offered');
+        li.append(' on this machine, may hold keys: not offered');
       } else if (offered.length > 1 && offered.every((p) => p.startsWith(folder))) {
         const b = el('button', 'Add ' + count(offered.length), { type: 'button' });
         b.addEventListener('click', () => add([folder]));
@@ -221,10 +208,15 @@
       box.append(el('p', title), ul);
       return [box];
     };
-    const lazy = groups.lazy.length ? [el('p', 'Required in the gems, in code that the app may never use: ' + groups.lazy.map((m) => m.name).join(', '), { className: 'guess' })] : [];
+    const lazy = [];
+    if (groups.lazy.length) {                            // tilt alone names some 40: folded
+      const box = el('details', undefined, { className: 'guess' });
+      box.append(el('summary', groups.lazy.length + ' more that code in the gems requires, and the app may never use'), el('p', groups.lazy.map((m) => m.name).join(', ')));
+      lazy.push(box);
+    }
     const guesses = [
       ...block('Names in it that look like files it does not have:', groups.paths),
-      ...block('Files in /home that it names, and may make itself:', groups.home), ...lazy];
+      ...block('Files in /home that it names. They are not put in; the app may make them itself, and a file that it reads belongs in the app\'s folder:', groups.home), ...lazy];
     $('needs').replaceChildren(
       ...block('Missing: the app requires these, and they are not in the file. A gem is installed with "gem install" in the Shell.', groups.missing, true),
       ...block('Missing: gems with a C library, which do not work in the HTML file.', groups.native, true),
@@ -248,7 +240,7 @@
       scan();
       const any = showApps();
       $('form').hidden = !any;
-      if (any) show(); else say('There is no app in /home or /app/usr (<name>.app.rb, .lua, .py, .bas) that can go into an HTML file.');
+      if (any) show(); else say('There is no app in /app/usr (<name>.app.rb, .lua, .py, .bas) that can go into an HTML file.');
     } catch (e) {
       say('The files could not be read: ' + e.message, true);
       console.warn('fmrb: app as HTML:', e);

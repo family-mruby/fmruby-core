@@ -1,0 +1,54 @@
+# P2b: 書き出すのは /app/usr だけ、create_app はフォルダに作る
+
+> 状態: 完了 | 更新: 2026-12-31 | Shell の `create_app` が `/app/usr/<名前>/` にアプリを作り、スタジオの書き出しは `/app/usr` のアプリだけを扱う。`create_app`、Editor での編集、書き出し、`file://` での起動までが、ブラウザ版 (Chromium、ヘッドレス) で通った
+
+指示書は [instruction_p2b.md](../instruction_p2b.md)。直す前は `56b53643`。[p2.md](p2.md) の `/home` に関する記述は、この段で変わった。
+
+## 1. 作った物
+
+| 場所 | 中身 |
+|---|---|
+| `main/ruby/default_app/shell/shell_commands.rb` | `create_app` が `/app/usr/<名前>/<名前>.app.rb` と `.app.toml` を作る。ヘルプと使い方の表示 |
+| `wasm/web/apphtml.js`・`index.html` | 一覧と「Also」を `/app/usr` だけにした。`/home` のアプリがあるときの知らせ。How to use it の 1 項目 |
+| `edge/html/export.mjs`・`export_test.mjs` | `mayHoldKeys` から `/home` の設定ファイルのパスを外した |
+| サイトの checkout の 10 ページ (英語・日本語 5 組) | `hello_world`・`shell`・`app_toml`・`remote_desktop`・`serial_files` の例をフォルダの形にした。未コミット |
+
+テンプレート (`/usr/share/template/`) には場所を書いた所がなく、変えていない。
+
+## 2. 決めたこと
+
+- **`create_app` が断る条件は 3 つ**: `/app/usr/<名前>`、`/app/usr/<名前>.app.rb`、`/app/usr/<名前>.app.toml` のどれかがある。
+- **テンプレートを読んでからフォルダを作る。** 書けなかったときは、2 つのファイルとフォルダを消す。`/app/usr` を作っていた場合、それは残る。
+- **`/home` の中は、アプリのプログラムがあるかを名前で見るだけ** (`/home/lib` を除く)。中身は読まない。
+- **`/home` のファイルの知らせには「Add」を付けない。** 入れないことと、アプリが読むファイルはアプリのフォルダに入れることを書く。
+- **遠隔のツールの例は `mkdir` と `put` にした。** `push` は、大きさが同じファイルを送らないので、直して送り直す手順に向かない。
+- サイトの `hello_world` に、3.9.0 までは `/app/usr/` に直接置いていたことと、その形のアプリも動くことを書いた。
+
+## 3. 確認の結果
+
+ブラウザ版は `rake wasm:dist`、ひな形は `rake edge:png` で作り直した。どちらの wasm にも、新しいヘルプの文が入っていることを確認した。
+
+| 項目 | 結果 |
+|---|---|
+| 1. `create_app my_clock` (Shell にキーで入力) | フォルダと 2 つのファイルができ、起動した。ランチャーの再読み込みの後、一覧に出た |
+| 1. 2 回目、前の形の `.app.rb`・`.app.toml` がある名前 | 理由が出て、何も書かなかった。前のファイルは変わらない |
+| 2 つ目のファイルを書けない (ページの側で失敗を起こした) | 理由が出て、フォルダは残らなかった |
+| 前の形のアプリ | 起動し、書き出して `file://` でも動いた。ランチャーでは見ていない |
+| 2. Editor で 1 行足して保存し、書き出して `file://` で開く | 足した行が動いた |
+| 3. `/home` のアプリとファイル | 一覧、「Also」、書き出した HTML 3 個のどれにも入っていない。知らせが出た |
+| 3. gem | `mustermann`・`tilt` のアプリに 4 個が入り、動いた |
+| 4. `rake regress` | 通った (ホストの試験 62、描画 792) |
+| 4. `rake edge:html_test` | 19 本とも通った |
+| 4. `wording_check` | fmruby-core・サイトとも 0 件 |
+| 4. サイトの `./build.sh` (中で `scripts/check_links.rb` を流す) | 通った |
+| Retro・Modern の実機と sim、`rake regress:run` (VM プール) | 試していない |
+| スマートフォンの幅 | P2 で確認した後、この段では見ていない |
+
+## 4. 残件
+
+- `../doc/release.md` は変えていない。要る変更は p2.md の 6 章のまま。
+- サイトの変更は、`create_app` の変更が入るリリースに合わせて公開する。
+- サイトの `hello_world` は、ランチャーの中を右クリックすると再スキャンすると書いている。ブラウザ版では、アイコンの上の右クリックで
+  「Add to desktop」のメニューが出た。再読み込みは、題名の右のボタンでできる。この段では直していない。
+- サイトの `getting_started/studio` に、書き出しのボタンの説明はまだない。
+- コミットすると HEAD が変わるので、`rake edge:png` を流し直す (p2.md の 5 章)。

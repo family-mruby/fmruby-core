@@ -78,11 +78,10 @@ export function appFiles(paths, start, whole) {
   });
 }
 
-// Whether a file may hold keys, or the settings of the machine it is on, by its
-// path. Such a file is not to be given away with an app.
-const OWN_SETTINGS = /^\/home\/(asterism|(appstore_\w+|smalruby_mesh|\w+_probe_host)\.txt$|chat\/settings\.toml$|(services|services_state|associations|desktop|editor|colors)\.toml$)/;
+// Whether a file may hold keys, by its name. Such a file is not to be given away
+// with an app.
 const KEYS = /(^|\/)((secrets?|tokens?|passwords?|credentials?|api_?keys?|wifi\w*)(\.(toml|txt|json|ya?ml|conf|ini))+|[^/]+\.(pem|key|p12|pfx))$/i;
-export const mayHoldKeys = (path) => OWN_SETTINGS.test(path) || KEYS.test(path) || /\/\./.test(path);
+export const mayHoldKeys = (path) => KEYS.test(path) || /\/\./.test(path);
 
 // The app's settings as the machine reads them (components/fmrb_toml/
 // fmrb_app_meta.c): those of <name>.app.toml, or, for a .rb without that file,

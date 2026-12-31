@@ -402,6 +402,7 @@
         <button id="app-html-btn" type="button" aria-expanded="false" aria-controls="app-html" disabled>App as HTML...</button>
       </div>
       <div id="app-html" hidden>
+        <p id="app-html-home" hidden>An app in /home cannot be written into an HTML file: put it in /app/usr/&lt;name&gt;/.</p>
         <div id="app-html-form" hidden>
           <div class="row">
             <label class="lead" for="app-html-app">App</label>
@@ -463,12 +464,13 @@
     <li><b>Backup:</b> <b>Download</b> saves your work and settings as one
       file; <b>Restore</b> puts them back, here or in another browser.
       <b>Erase</b> clears both, and puts every setting back to its default.</li>
-    <li><b>App as HTML:</b> writes an app of <code>/home</code> or
-      <code>/app/usr</code> into one HTML file that starts it, for a browser
-      on a computer, without a server. The file is made in this browser and
-      sent nowhere. The app's own files and the gems it requires go in; other
-      files are added from the list. Files that may hold keys or settings are
-      not offered.</li>
+    <li><b>App as HTML:</b> writes an app of <code>/app/usr</code> into one
+      HTML file that starts it, for a browser on a computer, without a server.
+      The file is made in this browser and sent nowhere. The app's folder and
+      the gems it requires go in; the folder of another app it uses is added
+      from the list. Nothing else of <code>/home</code> goes in, nor files
+      whose names say that they may hold keys. <code>create_app</code> in the
+      Shell makes an app with its folder.</li>
     <li><b>Two tabs:</b> only the first one saves.</li>
     <li><b>Network:</b> Asterism apps reach a Zenoh router over WebSocket
       (<code>ws/&lt;host&gt;:&lt;port&gt;</code>). From an https page that is

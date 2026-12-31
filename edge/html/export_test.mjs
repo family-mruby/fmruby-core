@@ -137,10 +137,9 @@ test('the files of an app are those of its name, or its whole folder', () => {
   assert.deepEqual([whyNot('/home/a.app.rb'), /WebAssembly/.test(whyNot('/home/a.app.wasm')), /not a path/.test(whyNot('/home/a b.app.rb'))], [null, true, true]);
 });
 
-test('what may hold keys or the settings of the machine is known by its path', () => {
-  for (const path of ['/home/asterism/config.toml', '/home/asterism_node.txt', '/home/secrets.toml', '/home/wifi.toml', '/home/wifi_p4.toml', '/app/usr/a/secrets.toml', '/app/usr/a/API_KEY.txt', '/home/x/client.pem',
-    '/home/x/client.key', '/home/.ssh/id', '/home/.x', '/home/appstore_sources.txt', '/home/services.toml', '/home/chat/settings.toml', '/home/x/password.json']) assert.ok(mayHoldKeys(path), path);
-  for (const path of ['/home/a.app.rb', '/home/secret_door.app.toml', '/home/secrets.app.toml', '/home/token.png', '/home/keys.rb', '/home/x/services.toml', '/app/usr/a/settings.toml']) assert.ok(!mayHoldKeys(path), path);
+test('what may hold keys is known by its name', () => {
+  for (const name of ['secrets.toml', 'wifi.toml', 'wifi_p4.toml', 'API_KEY.txt', 'data/password.json', 'client.pem', 'client.key', '.ssh/id', '.x']) assert.ok(mayHoldKeys(`/app/usr/a/${name}`), name);
+  for (const name of ['a.app.rb', 'secret_door.app.toml', 'secrets.app.toml', 'token.png', 'keys.rb', 'settings.toml']) assert.ok(!mayHoldKeys(`/app/usr/a/${name}`), name);
 });
 
 // ---- the gems, and what is missing ----
