@@ -5,3 +5,7 @@ default_window_width = 200
 default_window_height = 100
 default_window_pos_x = 30
 default_window_pos_y = 40
+
+# Who made the app, and its license. Both may be left out.
+# app_author = "Your name"
+# app_license = "MIT"
