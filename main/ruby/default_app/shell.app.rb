@@ -590,6 +590,7 @@ class ShellApp < FmrbApp
       when 0x4A then queue_key(-5); return  # Home
       when 0x4D then queue_key(-6); return  # End
       when 0x4C then queue_key(-7); return  # Delete
+      when 0x58 then queue_key(13); return  # Enter on the keypad, which brings no character
       end
       if character > 0
         queue_key(character)
