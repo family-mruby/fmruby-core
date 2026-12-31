@@ -142,7 +142,7 @@ module ShellCommandsMixin
       @history << "  cp <src> <dst> - Copy file"
       @history << "  mv <src> <dst> - Move/rename file"
       @history << "  edit [-f] <file> - Open file in the editor (-f: fullscreen)"
-      @history << "  create_app <name> - Generate /app/usr/<name>.app.{rb,toml} from template"
+      @history << "  create_app <name> - Generate the app /app/usr/<name>/ from template"
       @history << "  irb - Interactive Ruby ($shell = this shell app)"
       @history << "  open <file> - Open a file with the app it is associated with"
       @history << "  run <script> [&] - Run script"
@@ -2113,7 +2113,7 @@ module ShellCommandsMixin
   def cmd_create_app(args)
     if args.empty?
       @history << "Usage: create_app <name>"
-      @history << "  Generates /app/usr/<name>.app.{rb,toml} from template"
+      @history << "  Generates /app/usr/<name>/<name>.app.{rb,toml} from template"
       return
     end
 
@@ -2124,19 +2124,17 @@ module ShellCommandsMixin
       return
     end
 
-    rb_virtual   = "/app/usr/#{name}.app.rb"
-    toml_virtual = "/app/usr/#{name}.app.toml"
-
-    if app_file_exists?(rb_virtual)
-      @history << "Error: #{rb_virtual} already exists"
-      return
+    dir = "/app/usr/#{name}"
+    # The last two: an app of that name without a folder of its own.
+    taken = [dir, "#{dir}.app.rb", "#{dir}.app.toml"]
+    i = 0
+    while i < taken.size
+      if virtual_is_dir?(taken[i]) || virtual_file_exists?(taken[i])
+        @history << "Error: #{taken[i]} already exists"
+        return
+      end
+      i += 1
     end
-    if app_file_exists?(toml_virtual)
-      @history << "Error: #{toml_virtual} already exists"
-      return
-    end
-
-    return unless ensure_app_usr_dir
 
     rb_tmpl   = read_template(TEMPLATE_RB_PATH)
     toml_tmpl = read_template(TEMPLATE_TOML_PATH)
@@ -2148,8 +2146,21 @@ module ShellCommandsMixin
     rb_content   = substitute_template(rb_tmpl, name, class_name, title)
     toml_content = substitute_template(toml_tmpl, name, class_name, title)
 
-    return unless write_text_file(rb_virtual, rb_content)
-    return unless write_text_file(toml_virtual, toml_content)
+    return unless make_app_dir("/app/usr") && make_app_dir(dir)
+
+    rb_virtual   = "#{dir}/#{name}.app.rb"
+    toml_virtual = "#{dir}/#{name}.app.toml"
+    unless write_text_file(rb_virtual, rb_content) && write_text_file(toml_virtual, toml_content)
+      # Not half an app: all there is in the new folder is from here.
+      begin
+        File.delete(rb_virtual) if virtual_file_exists?(rb_virtual)
+        File.delete(toml_virtual) if virtual_file_exists?(toml_virtual)
+        Dir.delete(dir)
+      rescue => e
+        @history << "Error: cannot remove #{dir}: #{e.message}"
+      end
+      return
+    end
 
     @history << "Created: #{rb_virtual}"
     @history << "Created: #{toml_virtual}"
@@ -2190,29 +2201,13 @@ module ShellCommandsMixin
     out.join(' ')
   end
 
-  def app_file_exists?(virtual_path)
+  def make_app_dir(dir)
+    return true if virtual_is_dir?(dir)
     begin
-      f = File.open(virtual_path, "r")
-      f.close
-      return true
-    rescue
-      return false
-    end
-  end
-
-  def ensure_app_usr_dir
-    begin
-      d = Dir.open("/app/usr")
-      d.close
-      return true
-    rescue
-      # Not present, fall through to mkdir
-    end
-    begin
-      Dir.mkdir("/app/usr")
+      Dir.mkdir(dir)
       return true
     rescue => e
-      @history << "Error: cannot create /app/usr: #{e.message}"
+      @history << "Error: cannot create #{dir}: #{e.message}"
       return false
     end
   end
@@ -2238,6 +2233,7 @@ module ShellCommandsMixin
   end
 
   def write_text_file(virtual_path, content)
+    f = nil
     begin
       f = File.open(virtual_path, "w")
       f.write(content)
@@ -2245,6 +2241,11 @@ module ShellCommandsMixin
       return true
     rescue => e
       @history << "Error: cannot write #{virtual_path}: #{e.message}"
+      begin
+        f.close if f
+      rescue
+        # Closed already, or the close is what failed.
+      end
       return false
     end
   end
