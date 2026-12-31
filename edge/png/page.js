@@ -18,11 +18,19 @@ const line = Object.assign(document.createElement('div'), { textContent: say('St
 const licenses = Object.assign(document.createElement('a'), { textContent: 'Licenses', href: '#' });
 licenses.onclick = async (ev) => {
   ev.preventDefault();
-  const text = Object.assign(document.createElement('pre'), { textContent: new TextDecoder().decode(await fmrbPart('licenses')) });
+  const text = Object.assign(document.createElement('pre'), { textContent: gemLicenses() + new TextDecoder().decode(await fmrbPart('licenses')) });
   document.body.append(text);
   text.scrollIntoView();
   licenses.onclick = (again) => { again.preventDefault(); text.scrollIntoView(); };
 };
+// The gems that came with the app: [folder, name and licences, licence files].
+function gemLicenses() {
+  const gems = app?.gems || [], bar = `\n\n${'='.repeat(78)}\n\n`;
+  if (!gems.length) return '';
+  const read = (path) => new TextDecoder().decode(bytesOf(app.files.find((f) => f[0] === path)[1]));
+  return ['Ruby gems in this file:\n\n' + gems.map(([, name]) => name).join('\n'),
+    ...gems.flatMap(([dir, name, texts]) => texts.map((file) => `${name}: ${file}\n\n${read(`${dir}/${file}`)}`)), ''].join(bar);
+}
 const about = document.createElement('div');
 about.append(app ? `${app.title} / ` : '', 'Family mruby, GPL-3.0. ', Object.assign(document.createElement('a'),
   { textContent: 'Source', href: `https://github.com/family-mruby/fmruby-core/tree/${COMMIT}` }), ' / ', licenses);
@@ -85,24 +93,36 @@ function putHome(s, { files, made, at }) {
   s.put(at, 'at');
   s.put(files, 'files');
 }
+// The gems that came with the app are in /home, but not in what is saved of it:
+// they are always as this file has them. Nor are the folders above them, when
+// there is nothing else in those.
+const gemDirs = new Set((app?.gems || []).map(([dir]) => dir));
+const ofGem = (path) => gemDirs.has(path.split('/', 6).join('/'));       // /home/lib/ruby/gems/<one>
+const aboveGems = new Set(Array.from(gemDirs).flatMap((dir) => dir.split('/').slice(2, -1).map((_, i, all) => ['/home', ...all.slice(0, i + 1)].join('/'))));
+const withoutGems = (list) => {
+  const kept = list.filter((f) => f.path !== '/home' && !ofGem(f.path));
+  return kept.filter((f) => !aboveGems.has(f.path) || kept.some((other) => !aboveGems.has(other.path) && other.path.startsWith(`${f.path}/`)));
+};
 let files = home.files;
 if (app) {
-  const own = app.files.flatMap(([path, data]) => {
-    const dirs = path.split('/').slice(1, -1).map((_, i, all) => ({ path: '/' + all.slice(0, i + 1).join('/'), kind: 'd' }));
-    return [...dirs, { path, kind: 'f', data: bytesOf(data) }];
-  });
+  const withDirs = (list) => {
+    const dirs = new Set(list.flatMap(([path]) => path.split('/').slice(1, -1).map((_, i, all) => '/' + all.slice(0, i + 1).join('/'))));
+    return [...Array.from(dirs, (path) => ({ path, kind: 'd' })), ...list.map(([path, data]) => ({ path, kind: 'f', data: bytesOf(data) }))];
+  };
+  const own = withDirs(app.files.filter(([path]) => !ofGem(path)));
   // The files of /home that were saved with this version of the app have its
   // own among them, as it left them. Another version's own go over the saved.
   const same = home.made === app.made;
   if (!same) home.inDb = false;
   files = same ? [...own.filter((f) => !f.path.startsWith('/home/')), ...files] : [...files, ...own];
+  files = [...files.filter((f) => !ofGem(f.path)), ...withDirs(app.files.filter(([path]) => ofGem(path)))];
 }
 let listed;                                                              // what /home was when it was saved or read
 let settled;                                                             // the same, where the next page finds it whatever happens
 let stored = null;                                                       // the files that IndexedDB has, and their states
 let mayHave = new Set();                                                 // the paths of `stored`, and of saves on their way
 let savingAt = 0;
-const homeFiles = () => machine.listFiles('/home').filter((f) => f.path !== '/home');
+const homeFiles = () => withoutGems(machine.listFiles('/home'));
 const stateOf = (f) => (f.kind === 'f' ? `${f.size} ${f.mtime}` : f.kind);
 const statesOf = (list) => new Map(list.map((f) => [f.path, stateOf(f)]));
 const nextAt = () => (home.at = Math.max(Date.now(), home.at + 1));      // also when the clock was set back

@@ -221,8 +221,10 @@ namespace :edge do
 
   # The template is the PNG as it was made last (rake edge:png), or another one
   # (TEMPLATE=). No build of the firmware. DESKTOP=1: also a full-screen app has
-  # the desktop behind it, as an app with a window always has.
-  desc "Make an HTML file that starts an app (APP=program or folder, OUT=, DESKTOP=1, PLACE=path on the machine)"
+  # the desktop behind it, as an app with a window always has. GEMS=: a folder
+  # like the machine's /home/lib/ruby/gems, from which the gems that the app
+  # requires go into the file; GEM=: more of them. What is not found is printed.
+  desc "Make an HTML file that starts an app (APP=program or folder, OUT=, DESKTOP=1, PLACE=path on the machine, GEMS=folder, GEM=names)"
   task :html do
     app = ENV["APP"].to_s
     abort "edge:html: APP= names the program or the folder of an app" if app.empty?
@@ -230,7 +232,8 @@ namespace :edge do
     abort "edge:html: no #{template} (rake edge:png makes it)" unless File.exist?(template)
     out = ENV["OUT"] || File.join(EDGE_BUILD_DIR, "#{File.basename(app).sub(/\.app\..*/, '')}.html")
     sh(*[wasm_node!, File.join(EDGE_DIR, "html/make.mjs"), template, app, out,
-         ("--desktop" if ENV["DESKTOP"] == "1"), ENV["PLACE"]].compact)
+         ("--desktop" if ENV["DESKTOP"] == "1"), ENV["PLACE"],
+         ("--gems=#{ENV['GEMS']}" if ENV["GEMS"]), ("--gem=#{ENV['GEM']}" if ENV["GEM"])].compact)
   end
 
   desc "Test how an app is put into an HTML file (no build, no browser)"

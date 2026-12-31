@@ -40,6 +40,14 @@ def without_tests(pack)
   out
 end
 
+# What `require` takes without a file: the table of the build (picoruby-require),
+# and what picoruby-cruby-compat adds to it when the first gem is loaded. For
+# findNeeds() of edge/html/export.mjs; the page itself does not use it.
+table = rd["components/picoruby-esp32/picoruby/build/family-mruby-edge/mrbgems/picogem_init.c"][/prebuilt_gems\[\] = \{(.*?)\};/m, 1]
+features = table.to_s.scan(/"([^"]+)"/).flatten.uniq
+abort "no names in picogem_init.c" if features.empty?
+with_gems = Dir[File.join(ROOT, "lib/gems/picoruby-cruby-compat/mrblib/*.rb")].sort.flat_map { |f| File.read(f).scan(/\$LOADED_FEATURES << "([^"]+)"/).flatten }
+
 core = built["worker/core.mjs"].sub("export default createFmrbEdge;", "").gsub("import.meta.url", "location.href")
 image = rd["edge/host/image.mjs"].gsub(/^export /, "")
 machine = rd["edge/host/machine.mjs"].gsub(/^import .*$/, "").gsub(/^export /, "")
@@ -50,6 +58,7 @@ index = []
 payload = "".b
 { "page.js" => page, "core.wasm" => without_names(built["worker/core.wasm"]),
   "flash.pack" => without_tests(built["flash.pack"]),
+  "features.json" => JSON.generate(features: features, withGems: with_gems),
   "licenses" => %w[LICENSE THIRD_PARTY_LICENSES.md ASSETS.md].map { |f| rd[f] }.join("\n\n#{"=" * 78}\n\n") }.each do |name, data|
   z = Zlib::Deflate.new(9, -15, 9)
   packed = z.deflate(data, Zlib::FINISH).b
