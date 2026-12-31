@@ -1,0 +1,559 @@
+# scene hid_inspector/wheel_ja
+# profile modern-640x360
+# window 640x360 fullscreen lang ja
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 640 360 #FF
+text 8 6 "マウスを動かしてください (ボタンは押さない)" #00 ja12x1
+text 8 42 "GAMEPAD  056E:2026" #00 ja12x1
+text 20 56 "-" #60 ja12x1
+text 8 74 "MOUSE  1234:5678" #00 ja12x1
+text 20 88 "-" #60 ja12x1
+text 8 330 "Esc = 終わる" #00 ja12x1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "マウスを動かしてください (ボタンは押さない)" #00 ja12x1
+text 8 42 "GAMEPAD  056E:2026" #00 ja12x1
+text 20 56 "-" #60 ja12x1
+text 8 74 "MOUSE  1234:5678" #00 ja12x1
+text 20 88 "-" #60 ja12x1
+text 8 330 "Esc = 終わる" #00 ja12x1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "マウスをいったん止めてください" #00 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_rect 131 40 4 12 #E8
+text 139 40 "左右の動き" #00 ja12x1
+draw_rect 211 42 100 8 #60
+fill_rect 211 42 0 8 #E8
+text 139 55 "上下の動き" #60 ja12x1
+text 139 70 "左ボタン" #60 ja12x1
+text 139 85 "右ボタン" #60 ja12x1
+text 139 100 "中ボタン" #60 ja12x1
+text 139 115 "ホイール" #60 ja12x1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 ja12x1
+text 8 330 "BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+present
+== run 600 ms
+fill_rect 0 0 640 360 #FF
+text 8 6 "左右に何度も往復させてください" #00 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_triangle 54 151 54 167 40 159 #E8
+fill_triangle 74 151 74 167 88 159 #E8
+fill_rect 131 40 4 12 #E8
+text 139 40 "左右の動き" #00 ja12x1
+draw_rect 211 42 100 8 #60
+fill_rect 211 42 0 8 #E8
+text 139 55 "上下の動き" #60 ja12x1
+text 139 70 "左ボタン" #60 ja12x1
+text 139 85 "右ボタン" #60 ja12x1
+text 139 100 "中ボタン" #60 ja12x1
+text 139 115 "ホイール" #60 ja12x1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 ja12x1
+text 8 330 "BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "マウスをいったん止めてください" #00 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+text 139 40 "左右の動き" #00 ja12x1
+text 277 40 "OS に届いた" #14 ja12x1
+fill_rect 131 55 4 12 #E8
+text 139 55 "上下の動き" #00 ja12x1
+draw_rect 211 57 100 8 #60
+fill_rect 211 57 0 8 #E8
+text 139 70 "左ボタン" #60 ja12x1
+text 139 85 "右ボタン" #60 ja12x1
+text 139 100 "中ボタン" #60 ja12x1
+text 139 115 "ホイール" #60 ja12x1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 ja12x1
+text 8 330 "BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+present
+== run 600 ms
+fill_rect 0 0 640 360 #FF
+text 8 6 "上下 (奥と手前) に何度も往復させてください" #00 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_triangle 56 151 72 151 64 137 #E8
+fill_triangle 56 167 72 167 64 181 #E8
+text 139 40 "左右の動き" #00 ja12x1
+text 277 40 "OS に届いた" #14 ja12x1
+fill_rect 131 55 4 12 #E8
+text 139 55 "上下の動き" #00 ja12x1
+draw_rect 211 57 100 8 #60
+fill_rect 211 57 0 8 #E8
+text 139 70 "左ボタン" #60 ja12x1
+text 139 85 "右ボタン" #60 ja12x1
+text 139 100 "中ボタン" #60 ja12x1
+text 139 115 "ホイール" #60 ja12x1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 ja12x1
+text 8 330 "BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+present
+== run 600 ms
+fill_rect 0 0 640 360 #FF
+text 8 6 "マウスをいったん止めてください" #00 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "左右の動き" #00 ja12x1
+text 211 40 "bit 16-27" #00 ja12x1
+text 277 40 "OS に届いた" #14 ja12x1
+text 139 55 "上下の動き" #00 ja12x1
+text 211 55 "bit 28-39" #00 ja12x1
+text 277 55 "OS に届いた" #14 ja12x1
+fill_rect 131 70 4 12 #E8
+text 139 70 "左ボタン" #00 ja12x1
+text 139 85 "右ボタン" #60 ja12x1
+text 139 100 "中ボタン" #60 ja12x1
+text 139 115 "ホイール" #60 ja12x1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 ja12x1
+text 8 330 "Space = ない・反応しない   BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+present
+fill_rect 0 0 640 360 #FF
+text 8 6 "左ボタンを押してください" #00 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+fill_round_rect 23 54 34 50 6 #E8
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "左右の動き" #00 ja12x1
+text 211 40 "bit 16-27" #00 ja12x1
+text 277 40 "OS に届いた" #14 ja12x1
+text 139 55 "上下の動き" #00 ja12x1
+text 211 55 "bit 28-39" #00 ja12x1
+text 277 55 "OS に届いた" #14 ja12x1
+fill_rect 131 70 4 12 #E8
+text 139 70 "左ボタン" #00 ja12x1
+text 139 85 "右ボタン" #60 ja12x1
+text 139 100 "中ボタン" #60 ja12x1
+text 139 115 "ホイール" #60 ja12x1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 ja12x1
+text 8 330 "Space = ない・反応しない   BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "ボタンから指を離してください" #00 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+fill_round_rect 23 54 34 50 6 #14
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "左右の動き" #00 ja12x1
+text 211 40 "bit 16-27" #00 ja12x1
+text 277 40 "OS に届いた" #14 ja12x1
+text 139 55 "上下の動き" #00 ja12x1
+text 211 55 "bit 28-39" #00 ja12x1
+text 277 55 "OS に届いた" #14 ja12x1
+text 139 70 "左ボタン" #00 ja12x1
+text 211 70 "bit 8" #00 ja12x1
+text 277 70 "OS に届いた" #14 ja12x1
+fill_rect 131 85 4 12 #E8
+text 139 85 "右ボタン" #00 ja12x1
+text 139 100 "中ボタン" #60 ja12x1
+text 139 115 "ホイール" #60 ja12x1
+text 8 314 "1234:5678  02 01 00 00 00 00 " #60 ja12x1
+text 8 330 "Space = ない・反応しない   BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "右ボタンを押してください" #00 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+fill_round_rect 72 54 34 50 6 #E8
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "左右の動き" #00 ja12x1
+text 211 40 "bit 16-27" #00 ja12x1
+text 277 40 "OS に届いた" #14 ja12x1
+text 139 55 "上下の動き" #00 ja12x1
+text 211 55 "bit 28-39" #00 ja12x1
+text 277 55 "OS に届いた" #14 ja12x1
+text 139 70 "左ボタン" #00 ja12x1
+text 211 70 "bit 8" #00 ja12x1
+text 277 70 "OS に届いた" #14 ja12x1
+fill_rect 131 85 4 12 #E8
+text 139 85 "右ボタン" #00 ja12x1
+text 139 100 "中ボタン" #60 ja12x1
+text 139 115 "ホイール" #60 ja12x1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 ja12x1
+text 8 330 "Space = ない・反応しない   BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "右ボタンを押してください" #00 ja12x1
+text 8 22 "そのボタンは確認済みです" #C0 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+fill_round_rect 23 54 34 50 6 #14
+fill_round_rect 72 54 34 50 6 #E8
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "左右の動き" #00 ja12x1
+text 211 40 "bit 16-27" #00 ja12x1
+text 277 40 "OS に届いた" #14 ja12x1
+text 139 55 "上下の動き" #00 ja12x1
+text 211 55 "bit 28-39" #00 ja12x1
+text 277 55 "OS に届いた" #14 ja12x1
+text 139 70 "左ボタン" #00 ja12x1
+text 211 70 "bit 8" #00 ja12x1
+text 277 70 "OS に届いた" #14 ja12x1
+fill_rect 131 85 4 12 #E8
+text 139 85 "右ボタン" #00 ja12x1
+text 139 100 "中ボタン" #60 ja12x1
+text 139 115 "ホイール" #60 ja12x1
+text 8 314 "1234:5678  02 01 00 00 00 00 " #60 ja12x1
+text 8 330 "Space = ない・反応しない   BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "右ボタンを押してください" #00 ja12x1
+text 8 22 "そのボタンは確認済みです" #C0 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+fill_round_rect 72 54 34 50 6 #E8
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "左右の動き" #00 ja12x1
+text 211 40 "bit 16-27" #00 ja12x1
+text 277 40 "OS に届いた" #14 ja12x1
+text 139 55 "上下の動き" #00 ja12x1
+text 211 55 "bit 28-39" #00 ja12x1
+text 277 55 "OS に届いた" #14 ja12x1
+text 139 70 "左ボタン" #00 ja12x1
+text 211 70 "bit 8" #00 ja12x1
+text 277 70 "OS に届いた" #14 ja12x1
+fill_rect 131 85 4 12 #E8
+text 139 85 "右ボタン" #00 ja12x1
+text 139 100 "中ボタン" #60 ja12x1
+text 139 115 "ホイール" #60 ja12x1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 ja12x1
+text 8 330 "Space = ない・反応しない   BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "ボタンから指を離してください" #00 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+fill_round_rect 72 54 34 50 6 #14
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "左右の動き" #00 ja12x1
+text 211 40 "bit 16-27" #00 ja12x1
+text 277 40 "OS に届いた" #14 ja12x1
+text 139 55 "上下の動き" #00 ja12x1
+text 211 55 "bit 28-39" #00 ja12x1
+text 277 55 "OS に届いた" #14 ja12x1
+text 139 70 "左ボタン" #00 ja12x1
+text 211 70 "bit 8" #00 ja12x1
+text 277 70 "OS に届いた" #14 ja12x1
+text 139 85 "右ボタン" #00 ja12x1
+text 211 85 "bit 9" #00 ja12x1
+text 277 85 "OS に届いた" #14 ja12x1
+fill_rect 131 100 4 12 #E8
+text 139 100 "中ボタン" #00 ja12x1
+text 139 115 "ホイール" #60 ja12x1
+text 8 314 "1234:5678  02 02 00 00 00 00 " #60 ja12x1
+text 8 330 "Space = ない・反応しない   BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "ホイールを押し込んでください (中ボタン)" #00 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #E8
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "左右の動き" #00 ja12x1
+text 211 40 "bit 16-27" #00 ja12x1
+text 277 40 "OS に届いた" #14 ja12x1
+text 139 55 "上下の動き" #00 ja12x1
+text 211 55 "bit 28-39" #00 ja12x1
+text 277 55 "OS に届いた" #14 ja12x1
+text 139 70 "左ボタン" #00 ja12x1
+text 211 70 "bit 8" #00 ja12x1
+text 277 70 "OS に届いた" #14 ja12x1
+text 139 85 "右ボタン" #00 ja12x1
+text 211 85 "bit 9" #00 ja12x1
+text 277 85 "OS に届いた" #14 ja12x1
+fill_rect 131 100 4 12 #E8
+text 139 100 "中ボタン" #00 ja12x1
+text 139 115 "ホイール" #60 ja12x1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 ja12x1
+text 8 330 "Space = ない・反応しない   BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+present
+== key backspace
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "右ボタンを押してください" #00 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+fill_round_rect 72 54 34 50 6 #E8
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "左右の動き" #00 ja12x1
+text 211 40 "bit 16-27" #00 ja12x1
+text 277 40 "OS に届いた" #14 ja12x1
+text 139 55 "上下の動き" #00 ja12x1
+text 211 55 "bit 28-39" #00 ja12x1
+text 277 55 "OS に届いた" #14 ja12x1
+text 139 70 "左ボタン" #00 ja12x1
+text 211 70 "bit 8" #00 ja12x1
+text 277 70 "OS に届いた" #14 ja12x1
+fill_rect 131 85 4 12 #E8
+text 139 85 "右ボタン" #00 ja12x1
+text 139 100 "中ボタン" #60 ja12x1
+text 139 115 "ホイール" #60 ja12x1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 ja12x1
+text 8 330 "Space = ない・反応しない   BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "ボタンから指を離してください" #00 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+fill_round_rect 72 54 34 50 6 #14
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "左右の動き" #00 ja12x1
+text 211 40 "bit 16-27" #00 ja12x1
+text 277 40 "OS に届いた" #14 ja12x1
+text 139 55 "上下の動き" #00 ja12x1
+text 211 55 "bit 28-39" #00 ja12x1
+text 277 55 "OS に届いた" #14 ja12x1
+text 139 70 "左ボタン" #00 ja12x1
+text 211 70 "bit 8" #00 ja12x1
+text 277 70 "OS に届いた" #14 ja12x1
+text 139 85 "右ボタン" #00 ja12x1
+text 211 85 "bit 9" #00 ja12x1
+text 277 85 "OS に届いた" #14 ja12x1
+fill_rect 131 100 4 12 #E8
+text 139 100 "中ボタン" #00 ja12x1
+text 139 115 "ホイール" #60 ja12x1
+text 8 314 "1234:5678  02 02 00 00 00 00 " #60 ja12x1
+text 8 330 "Space = ない・反応しない   BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "ホイールを押し込んでください (中ボタン)" #00 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #E8
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "左右の動き" #00 ja12x1
+text 211 40 "bit 16-27" #00 ja12x1
+text 277 40 "OS に届いた" #14 ja12x1
+text 139 55 "上下の動き" #00 ja12x1
+text 211 55 "bit 28-39" #00 ja12x1
+text 277 55 "OS に届いた" #14 ja12x1
+text 139 70 "左ボタン" #00 ja12x1
+text 211 70 "bit 8" #00 ja12x1
+text 277 70 "OS に届いた" #14 ja12x1
+text 139 85 "右ボタン" #00 ja12x1
+text 211 85 "bit 9" #00 ja12x1
+text 277 85 "OS に届いた" #14 ja12x1
+fill_rect 131 100 4 12 #E8
+text 139 100 "中ボタン" #00 ja12x1
+text 139 115 "ホイール" #60 ja12x1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 ja12x1
+text 8 330 "Space = ない・反応しない   BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "ボタンから指を離してください" #00 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #14
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "左右の動き" #00 ja12x1
+text 211 40 "bit 16-27" #00 ja12x1
+text 277 40 "OS に届いた" #14 ja12x1
+text 139 55 "上下の動き" #00 ja12x1
+text 211 55 "bit 28-39" #00 ja12x1
+text 277 55 "OS に届いた" #14 ja12x1
+text 139 70 "左ボタン" #00 ja12x1
+text 211 70 "bit 8" #00 ja12x1
+text 277 70 "OS に届いた" #14 ja12x1
+text 139 85 "右ボタン" #00 ja12x1
+text 211 85 "bit 9" #00 ja12x1
+text 277 85 "OS に届いた" #14 ja12x1
+text 139 100 "中ボタン" #00 ja12x1
+text 211 100 "bit 10" #00 ja12x1
+text 277 100 "OS に届いた" #14 ja12x1
+fill_rect 131 115 4 12 #E8
+text 139 115 "ホイール" #00 ja12x1
+text 8 314 "1234:5678  02 04 00 00 00 00 " #60 ja12x1
+text 8 330 "Space = ない・反応しない   BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "ホイールを奥へ回してください" #00 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #E8
+draw_round_rect 60 50 9 50 3 #00
+fill_triangle 57 38 71 38 64 29 #E8
+text 139 40 "左右の動き" #00 ja12x1
+text 211 40 "bit 16-27" #00 ja12x1
+text 277 40 "OS に届いた" #14 ja12x1
+text 139 55 "上下の動き" #00 ja12x1
+text 211 55 "bit 28-39" #00 ja12x1
+text 277 55 "OS に届いた" #14 ja12x1
+text 139 70 "左ボタン" #00 ja12x1
+text 211 70 "bit 8" #00 ja12x1
+text 277 70 "OS に届いた" #14 ja12x1
+text 139 85 "右ボタン" #00 ja12x1
+text 211 85 "bit 9" #00 ja12x1
+text 277 85 "OS に届いた" #14 ja12x1
+text 139 100 "中ボタン" #00 ja12x1
+text 211 100 "bit 10" #00 ja12x1
+text 277 100 "OS に届いた" #14 ja12x1
+fill_rect 131 115 4 12 #E8
+text 139 115 "ホイール" #00 ja12x1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 ja12x1
+text 8 330 "Space = ない・反応しない   BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "OS に正しく届いていない操作があります" #00 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #14
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "左右の動き" #00 ja12x1
+text 211 40 "bit 16-27" #00 ja12x1
+text 277 40 "OS に届いた" #14 ja12x1
+text 139 55 "上下の動き" #00 ja12x1
+text 211 55 "bit 28-39" #00 ja12x1
+text 277 55 "OS に届いた" #14 ja12x1
+text 139 70 "左ボタン" #00 ja12x1
+text 211 70 "bit 8" #00 ja12x1
+text 277 70 "OS に届いた" #14 ja12x1
+text 139 85 "右ボタン" #00 ja12x1
+text 211 85 "bit 9" #00 ja12x1
+text 277 85 "OS に届いた" #14 ja12x1
+text 139 100 "中ボタン" #00 ja12x1
+text 211 100 "bit 10" #00 ja12x1
+text 277 100 "OS に届いた" #14 ja12x1
+text 139 115 "ホイール" #00 ja12x1
+text 211 115 "bit 40-47" #00 ja12x1
+text 277 115 "OS に届かない" #C0 ja12x1
+text 139 134 "S でこのマウスの配置を登録します" #00 ja12x1
+text 8 314 "1234:5678  02 00 00 00 00 01 " #60 ja12x1
+text 8 330 "Enter = 最初から   BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+text 8 344 "S = 登録する   " #00 ja12x1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "OS に正しく届いていない操作があります" #00 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+fill_round_rect 23 54 34 50 6 #14
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 77 151 3 #EE
+text 139 40 "左右の動き" #00 ja12x1
+text 211 40 "bit 16-27" #00 ja12x1
+text 277 40 "OS に届いた" #14 ja12x1
+text 139 55 "上下の動き" #00 ja12x1
+text 211 55 "bit 28-39" #00 ja12x1
+text 277 55 "OS に届いた" #14 ja12x1
+text 139 70 "左ボタン" #00 ja12x1
+text 211 70 "bit 8" #00 ja12x1
+text 277 70 "OS に届いた" #14 ja12x1
+text 139 85 "右ボタン" #00 ja12x1
+text 211 85 "bit 9" #00 ja12x1
+text 277 85 "OS に届いた" #14 ja12x1
+text 139 100 "中ボタン" #00 ja12x1
+text 211 100 "bit 10" #00 ja12x1
+text 277 100 "OS に届いた" #14 ja12x1
+text 139 115 "ホイール" #00 ja12x1
+text 211 115 "bit 40-47" #00 ja12x1
+text 277 115 "OS に届かない" #C0 ja12x1
+text 139 134 "S でこのマウスの配置を登録します" #00 ja12x1
+text 8 314 "1234:5678  02 01 1E C0 FE 00 " #60 ja12x1
+text 8 330 "Enter = 最初から   BackSpace = 1 つ戻る   Esc = 終わる" #00 ja12x1
+text 8 344 "S = 登録する   " #00 ja12x1
+present
+== key "s"
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "保存しました。再起動すると反映されます" #00 ja12x1
+draw_round_rect 12 40 105 170 42 #00
+fill_round_rect 23 54 34 50 6 #14
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 77 151 3 #EE
+text 139 44 "再起動の後、この確認をもう一度行うと" #00 ja12x1
+text 139 60 "結果が分かります (デスクトップで I)" #00 ja12x1
+text 8 314 "1234:5678  02 01 1E C0 FE 00 " #60 ja12x1
+text 8 330 "R = 今すぐ再起動   Esc = 終わる" #00 ja12x1
+present
+== # HID Device Configuration
+
+# Auto-generated by HID Inspector
+[[mouse]]
+vid = 0x1234
+pid = 0x5678
+name = "HID Inspector 1234:5678"
+report_id = 0x02
+report_len = 8
+buttons = { offset = 0, size = 8, min = 0, max = 1, relative = false }
+x = { offset = 8, size = 12, min = -2047, max = 2047, relative = true }
+y = { offset = 20, size = 12, min = -2047, max = 2047, relative = true }
+wheel = { offset = 32, size = 8, min = -127, max = 127, relative = true }

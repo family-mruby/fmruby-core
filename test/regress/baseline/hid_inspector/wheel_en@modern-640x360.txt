@@ -1,0 +1,559 @@
+# scene hid_inspector/wheel_en
+# profile modern-640x360
+# window 640x360 fullscreen lang en
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 640 360 #FF
+text 8 6 "Move the mouse (press no button)" #00 defaultx1
+text 8 42 "GAMEPAD  056E:2026" #00 defaultx1
+text 20 56 "-" #60 defaultx1
+text 8 74 "MOUSE  1234:5678" #00 defaultx1
+text 20 88 "-" #60 defaultx1
+text 8 330 "Esc: quit" #00 defaultx1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "Move the mouse (press no button)" #00 defaultx1
+text 8 42 "GAMEPAD  056E:2026" #00 defaultx1
+text 20 56 "-" #60 defaultx1
+text 8 74 "MOUSE  1234:5678" #00 defaultx1
+text 20 88 "-" #60 defaultx1
+text 8 330 "Esc: quit" #00 defaultx1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "Hold the mouse still" #00 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_rect 131 40 4 12 #E8
+text 139 40 "Left-right" #00 defaultx1
+draw_rect 231 42 100 8 #60
+fill_rect 231 42 0 8 #E8
+text 139 55 "Up-down" #60 defaultx1
+text 139 70 "Left button" #60 defaultx1
+text 139 85 "Right button" #60 defaultx1
+text 139 100 "Middle button" #60 defaultx1
+text 139 115 "Wheel" #60 defaultx1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 defaultx1
+text 8 330 "BackSpace: back   Esc: quit" #00 defaultx1
+present
+== run 600 ms
+fill_rect 0 0 640 360 #FF
+text 8 6 "Move left and right, back and forth" #00 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_triangle 54 151 54 167 40 159 #E8
+fill_triangle 74 151 74 167 88 159 #E8
+fill_rect 131 40 4 12 #E8
+text 139 40 "Left-right" #00 defaultx1
+draw_rect 231 42 100 8 #60
+fill_rect 231 42 0 8 #E8
+text 139 55 "Up-down" #60 defaultx1
+text 139 70 "Left button" #60 defaultx1
+text 139 85 "Right button" #60 defaultx1
+text 139 100 "Middle button" #60 defaultx1
+text 139 115 "Wheel" #60 defaultx1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 defaultx1
+text 8 330 "BackSpace: back   Esc: quit" #00 defaultx1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "Hold the mouse still" #00 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+text 139 40 "Left-right" #00 defaultx1
+text 297 40 "system: yes" #14 defaultx1
+fill_rect 131 55 4 12 #E8
+text 139 55 "Up-down" #00 defaultx1
+draw_rect 231 57 100 8 #60
+fill_rect 231 57 0 8 #E8
+text 139 70 "Left button" #60 defaultx1
+text 139 85 "Right button" #60 defaultx1
+text 139 100 "Middle button" #60 defaultx1
+text 139 115 "Wheel" #60 defaultx1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 defaultx1
+text 8 330 "BackSpace: back   Esc: quit" #00 defaultx1
+present
+== run 600 ms
+fill_rect 0 0 640 360 #FF
+text 8 6 "Move up and down, back and forth" #00 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_triangle 56 151 72 151 64 137 #E8
+fill_triangle 56 167 72 167 64 181 #E8
+text 139 40 "Left-right" #00 defaultx1
+text 297 40 "system: yes" #14 defaultx1
+fill_rect 131 55 4 12 #E8
+text 139 55 "Up-down" #00 defaultx1
+draw_rect 231 57 100 8 #60
+fill_rect 231 57 0 8 #E8
+text 139 70 "Left button" #60 defaultx1
+text 139 85 "Right button" #60 defaultx1
+text 139 100 "Middle button" #60 defaultx1
+text 139 115 "Wheel" #60 defaultx1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 defaultx1
+text 8 330 "BackSpace: back   Esc: quit" #00 defaultx1
+present
+== run 600 ms
+fill_rect 0 0 640 360 #FF
+text 8 6 "Hold the mouse still" #00 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "Left-right" #00 defaultx1
+text 231 40 "bit 16-27" #00 defaultx1
+text 297 40 "system: yes" #14 defaultx1
+text 139 55 "Up-down" #00 defaultx1
+text 231 55 "bit 28-39" #00 defaultx1
+text 297 55 "system: yes" #14 defaultx1
+fill_rect 131 70 4 12 #E8
+text 139 70 "Left button" #00 defaultx1
+text 139 85 "Right button" #60 defaultx1
+text 139 100 "Middle button" #60 defaultx1
+text 139 115 "Wheel" #60 defaultx1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 defaultx1
+text 8 330 "Space: no such button, or no answer   BackSpace: back   Esc: quit" #00 defaultx1
+present
+fill_rect 0 0 640 360 #FF
+text 8 6 "Press the left button" #00 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+fill_round_rect 23 54 34 50 6 #E8
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "Left-right" #00 defaultx1
+text 231 40 "bit 16-27" #00 defaultx1
+text 297 40 "system: yes" #14 defaultx1
+text 139 55 "Up-down" #00 defaultx1
+text 231 55 "bit 28-39" #00 defaultx1
+text 297 55 "system: yes" #14 defaultx1
+fill_rect 131 70 4 12 #E8
+text 139 70 "Left button" #00 defaultx1
+text 139 85 "Right button" #60 defaultx1
+text 139 100 "Middle button" #60 defaultx1
+text 139 115 "Wheel" #60 defaultx1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 defaultx1
+text 8 330 "Space: no such button, or no answer   BackSpace: back   Esc: quit" #00 defaultx1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "Let go of the button" #00 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+fill_round_rect 23 54 34 50 6 #14
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "Left-right" #00 defaultx1
+text 231 40 "bit 16-27" #00 defaultx1
+text 297 40 "system: yes" #14 defaultx1
+text 139 55 "Up-down" #00 defaultx1
+text 231 55 "bit 28-39" #00 defaultx1
+text 297 55 "system: yes" #14 defaultx1
+text 139 70 "Left button" #00 defaultx1
+text 231 70 "bit 8" #00 defaultx1
+text 297 70 "system: yes" #14 defaultx1
+fill_rect 131 85 4 12 #E8
+text 139 85 "Right button" #00 defaultx1
+text 139 100 "Middle button" #60 defaultx1
+text 139 115 "Wheel" #60 defaultx1
+text 8 314 "1234:5678  02 01 00 00 00 00 " #60 defaultx1
+text 8 330 "Space: no such button, or no answer   BackSpace: back   Esc: quit" #00 defaultx1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "Press the right button" #00 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+fill_round_rect 72 54 34 50 6 #E8
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "Left-right" #00 defaultx1
+text 231 40 "bit 16-27" #00 defaultx1
+text 297 40 "system: yes" #14 defaultx1
+text 139 55 "Up-down" #00 defaultx1
+text 231 55 "bit 28-39" #00 defaultx1
+text 297 55 "system: yes" #14 defaultx1
+text 139 70 "Left button" #00 defaultx1
+text 231 70 "bit 8" #00 defaultx1
+text 297 70 "system: yes" #14 defaultx1
+fill_rect 131 85 4 12 #E8
+text 139 85 "Right button" #00 defaultx1
+text 139 100 "Middle button" #60 defaultx1
+text 139 115 "Wheel" #60 defaultx1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 defaultx1
+text 8 330 "Space: no such button, or no answer   BackSpace: back   Esc: quit" #00 defaultx1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "Press the right button" #00 defaultx1
+text 8 22 "That button has been checked already." #C0 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+fill_round_rect 23 54 34 50 6 #14
+fill_round_rect 72 54 34 50 6 #E8
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "Left-right" #00 defaultx1
+text 231 40 "bit 16-27" #00 defaultx1
+text 297 40 "system: yes" #14 defaultx1
+text 139 55 "Up-down" #00 defaultx1
+text 231 55 "bit 28-39" #00 defaultx1
+text 297 55 "system: yes" #14 defaultx1
+text 139 70 "Left button" #00 defaultx1
+text 231 70 "bit 8" #00 defaultx1
+text 297 70 "system: yes" #14 defaultx1
+fill_rect 131 85 4 12 #E8
+text 139 85 "Right button" #00 defaultx1
+text 139 100 "Middle button" #60 defaultx1
+text 139 115 "Wheel" #60 defaultx1
+text 8 314 "1234:5678  02 01 00 00 00 00 " #60 defaultx1
+text 8 330 "Space: no such button, or no answer   BackSpace: back   Esc: quit" #00 defaultx1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "Press the right button" #00 defaultx1
+text 8 22 "That button has been checked already." #C0 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+fill_round_rect 72 54 34 50 6 #E8
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "Left-right" #00 defaultx1
+text 231 40 "bit 16-27" #00 defaultx1
+text 297 40 "system: yes" #14 defaultx1
+text 139 55 "Up-down" #00 defaultx1
+text 231 55 "bit 28-39" #00 defaultx1
+text 297 55 "system: yes" #14 defaultx1
+text 139 70 "Left button" #00 defaultx1
+text 231 70 "bit 8" #00 defaultx1
+text 297 70 "system: yes" #14 defaultx1
+fill_rect 131 85 4 12 #E8
+text 139 85 "Right button" #00 defaultx1
+text 139 100 "Middle button" #60 defaultx1
+text 139 115 "Wheel" #60 defaultx1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 defaultx1
+text 8 330 "Space: no such button, or no answer   BackSpace: back   Esc: quit" #00 defaultx1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "Let go of the button" #00 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+fill_round_rect 72 54 34 50 6 #14
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "Left-right" #00 defaultx1
+text 231 40 "bit 16-27" #00 defaultx1
+text 297 40 "system: yes" #14 defaultx1
+text 139 55 "Up-down" #00 defaultx1
+text 231 55 "bit 28-39" #00 defaultx1
+text 297 55 "system: yes" #14 defaultx1
+text 139 70 "Left button" #00 defaultx1
+text 231 70 "bit 8" #00 defaultx1
+text 297 70 "system: yes" #14 defaultx1
+text 139 85 "Right button" #00 defaultx1
+text 231 85 "bit 9" #00 defaultx1
+text 297 85 "system: yes" #14 defaultx1
+fill_rect 131 100 4 12 #E8
+text 139 100 "Middle button" #00 defaultx1
+text 139 115 "Wheel" #60 defaultx1
+text 8 314 "1234:5678  02 02 00 00 00 00 " #60 defaultx1
+text 8 330 "Space: no such button, or no answer   BackSpace: back   Esc: quit" #00 defaultx1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "Press the wheel (middle button)" #00 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #E8
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "Left-right" #00 defaultx1
+text 231 40 "bit 16-27" #00 defaultx1
+text 297 40 "system: yes" #14 defaultx1
+text 139 55 "Up-down" #00 defaultx1
+text 231 55 "bit 28-39" #00 defaultx1
+text 297 55 "system: yes" #14 defaultx1
+text 139 70 "Left button" #00 defaultx1
+text 231 70 "bit 8" #00 defaultx1
+text 297 70 "system: yes" #14 defaultx1
+text 139 85 "Right button" #00 defaultx1
+text 231 85 "bit 9" #00 defaultx1
+text 297 85 "system: yes" #14 defaultx1
+fill_rect 131 100 4 12 #E8
+text 139 100 "Middle button" #00 defaultx1
+text 139 115 "Wheel" #60 defaultx1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 defaultx1
+text 8 330 "Space: no such button, or no answer   BackSpace: back   Esc: quit" #00 defaultx1
+present
+== key backspace
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "Press the right button" #00 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+fill_round_rect 72 54 34 50 6 #E8
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "Left-right" #00 defaultx1
+text 231 40 "bit 16-27" #00 defaultx1
+text 297 40 "system: yes" #14 defaultx1
+text 139 55 "Up-down" #00 defaultx1
+text 231 55 "bit 28-39" #00 defaultx1
+text 297 55 "system: yes" #14 defaultx1
+text 139 70 "Left button" #00 defaultx1
+text 231 70 "bit 8" #00 defaultx1
+text 297 70 "system: yes" #14 defaultx1
+fill_rect 131 85 4 12 #E8
+text 139 85 "Right button" #00 defaultx1
+text 139 100 "Middle button" #60 defaultx1
+text 139 115 "Wheel" #60 defaultx1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 defaultx1
+text 8 330 "Space: no such button, or no answer   BackSpace: back   Esc: quit" #00 defaultx1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "Let go of the button" #00 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+fill_round_rect 72 54 34 50 6 #14
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "Left-right" #00 defaultx1
+text 231 40 "bit 16-27" #00 defaultx1
+text 297 40 "system: yes" #14 defaultx1
+text 139 55 "Up-down" #00 defaultx1
+text 231 55 "bit 28-39" #00 defaultx1
+text 297 55 "system: yes" #14 defaultx1
+text 139 70 "Left button" #00 defaultx1
+text 231 70 "bit 8" #00 defaultx1
+text 297 70 "system: yes" #14 defaultx1
+text 139 85 "Right button" #00 defaultx1
+text 231 85 "bit 9" #00 defaultx1
+text 297 85 "system: yes" #14 defaultx1
+fill_rect 131 100 4 12 #E8
+text 139 100 "Middle button" #00 defaultx1
+text 139 115 "Wheel" #60 defaultx1
+text 8 314 "1234:5678  02 02 00 00 00 00 " #60 defaultx1
+text 8 330 "Space: no such button, or no answer   BackSpace: back   Esc: quit" #00 defaultx1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "Press the wheel (middle button)" #00 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #E8
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "Left-right" #00 defaultx1
+text 231 40 "bit 16-27" #00 defaultx1
+text 297 40 "system: yes" #14 defaultx1
+text 139 55 "Up-down" #00 defaultx1
+text 231 55 "bit 28-39" #00 defaultx1
+text 297 55 "system: yes" #14 defaultx1
+text 139 70 "Left button" #00 defaultx1
+text 231 70 "bit 8" #00 defaultx1
+text 297 70 "system: yes" #14 defaultx1
+text 139 85 "Right button" #00 defaultx1
+text 231 85 "bit 9" #00 defaultx1
+text 297 85 "system: yes" #14 defaultx1
+fill_rect 131 100 4 12 #E8
+text 139 100 "Middle button" #00 defaultx1
+text 139 115 "Wheel" #60 defaultx1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 defaultx1
+text 8 330 "Space: no such button, or no answer   BackSpace: back   Esc: quit" #00 defaultx1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "Let go of the button" #00 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #14
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "Left-right" #00 defaultx1
+text 231 40 "bit 16-27" #00 defaultx1
+text 297 40 "system: yes" #14 defaultx1
+text 139 55 "Up-down" #00 defaultx1
+text 231 55 "bit 28-39" #00 defaultx1
+text 297 55 "system: yes" #14 defaultx1
+text 139 70 "Left button" #00 defaultx1
+text 231 70 "bit 8" #00 defaultx1
+text 297 70 "system: yes" #14 defaultx1
+text 139 85 "Right button" #00 defaultx1
+text 231 85 "bit 9" #00 defaultx1
+text 297 85 "system: yes" #14 defaultx1
+text 139 100 "Middle button" #00 defaultx1
+text 231 100 "bit 10" #00 defaultx1
+text 297 100 "system: yes" #14 defaultx1
+fill_rect 131 115 4 12 #E8
+text 139 115 "Wheel" #00 defaultx1
+text 8 314 "1234:5678  02 04 00 00 00 00 " #60 defaultx1
+text 8 330 "Space: no such button, or no answer   BackSpace: back   Esc: quit" #00 defaultx1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "Turn the wheel away from you" #00 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #E8
+draw_round_rect 60 50 9 50 3 #00
+fill_triangle 57 38 71 38 64 29 #E8
+text 139 40 "Left-right" #00 defaultx1
+text 231 40 "bit 16-27" #00 defaultx1
+text 297 40 "system: yes" #14 defaultx1
+text 139 55 "Up-down" #00 defaultx1
+text 231 55 "bit 28-39" #00 defaultx1
+text 297 55 "system: yes" #14 defaultx1
+text 139 70 "Left button" #00 defaultx1
+text 231 70 "bit 8" #00 defaultx1
+text 297 70 "system: yes" #14 defaultx1
+text 139 85 "Right button" #00 defaultx1
+text 231 85 "bit 9" #00 defaultx1
+text 297 85 "system: yes" #14 defaultx1
+text 139 100 "Middle button" #00 defaultx1
+text 231 100 "bit 10" #00 defaultx1
+text 297 100 "system: yes" #14 defaultx1
+fill_rect 131 115 4 12 #E8
+text 139 115 "Wheel" #00 defaultx1
+text 8 314 "1234:5678  02 00 00 00 00 00 " #60 defaultx1
+text 8 330 "Space: no such button, or no answer   BackSpace: back   Esc: quit" #00 defaultx1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "Some of it does not reach the system." #00 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+draw_round_rect 23 54 34 50 6 #60
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #14
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 64 159 3 #EE
+text 139 40 "Left-right" #00 defaultx1
+text 231 40 "bit 16-27" #00 defaultx1
+text 297 40 "system: yes" #14 defaultx1
+text 139 55 "Up-down" #00 defaultx1
+text 231 55 "bit 28-39" #00 defaultx1
+text 297 55 "system: yes" #14 defaultx1
+text 139 70 "Left button" #00 defaultx1
+text 231 70 "bit 8" #00 defaultx1
+text 297 70 "system: yes" #14 defaultx1
+text 139 85 "Right button" #00 defaultx1
+text 231 85 "bit 9" #00 defaultx1
+text 297 85 "system: yes" #14 defaultx1
+text 139 100 "Middle button" #00 defaultx1
+text 231 100 "bit 10" #00 defaultx1
+text 297 100 "system: yes" #14 defaultx1
+text 139 115 "Wheel" #00 defaultx1
+text 231 115 "bit 40-47" #00 defaultx1
+text 297 115 "system: NO" #C0 defaultx1
+text 139 134 "S writes an entry for this mouse." #00 defaultx1
+text 8 314 "1234:5678  02 00 00 00 00 01 " #60 defaultx1
+text 8 330 "Enter: check again   BackSpace: back   Esc: quit" #00 defaultx1
+text 8 344 "S: save   " #00 defaultx1
+present
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "Some of it does not reach the system." #00 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+fill_round_rect 23 54 34 50 6 #14
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 77 151 3 #EE
+text 139 40 "Left-right" #00 defaultx1
+text 231 40 "bit 16-27" #00 defaultx1
+text 297 40 "system: yes" #14 defaultx1
+text 139 55 "Up-down" #00 defaultx1
+text 231 55 "bit 28-39" #00 defaultx1
+text 297 55 "system: yes" #14 defaultx1
+text 139 70 "Left button" #00 defaultx1
+text 231 70 "bit 8" #00 defaultx1
+text 297 70 "system: yes" #14 defaultx1
+text 139 85 "Right button" #00 defaultx1
+text 231 85 "bit 9" #00 defaultx1
+text 297 85 "system: yes" #14 defaultx1
+text 139 100 "Middle button" #00 defaultx1
+text 231 100 "bit 10" #00 defaultx1
+text 297 100 "system: yes" #14 defaultx1
+text 139 115 "Wheel" #00 defaultx1
+text 231 115 "bit 40-47" #00 defaultx1
+text 297 115 "system: NO" #C0 defaultx1
+text 139 134 "S writes an entry for this mouse." #00 defaultx1
+text 8 314 "1234:5678  02 01 1E C0 FE 00 " #60 defaultx1
+text 8 330 "Enter: check again   BackSpace: back   Esc: quit" #00 defaultx1
+text 8 344 "S: save   " #00 defaultx1
+present
+== key "s"
+== update
+fill_rect 0 0 640 360 #FF
+text 8 6 "Saved. It takes effect after a reboot." #00 defaultx1
+draw_round_rect 12 40 105 170 42 #00
+fill_round_rect 23 54 34 50 6 #14
+draw_round_rect 72 54 34 50 6 #60
+draw_line 12 108 116 108 #00
+fill_round_rect 60 50 9 50 3 #FF
+draw_round_rect 60 50 9 50 3 #00
+fill_circle 77 151 3 #EE
+text 139 44 "Then do this check once more" #00 defaultx1
+text 139 60 "(key I on the desktop)." #00 defaultx1
+text 8 314 "1234:5678  02 01 1E C0 FE 00 " #60 defaultx1
+text 8 330 "R: reboot now   Esc: quit" #00 defaultx1
+present
+== # HID Device Configuration
+
+# Auto-generated by HID Inspector
+[[mouse]]
+vid = 0x1234
+pid = 0x5678
+name = "HID Inspector 1234:5678"
+report_id = 0x02
+report_len = 8
+buttons = { offset = 0, size = 8, min = 0, max = 1, relative = false }
+x = { offset = 8, size = 12, min = -2047, max = 2047, relative = true }
+y = { offset = 20, size = 12, min = -2047, max = 2047, relative = true }
+wheel = { offset = 32, size = 8, min = -127, max = 127, relative = true }

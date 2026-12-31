@@ -206,7 +206,10 @@ class FmrbApp
   def self.linux_available? = false
   def self.set_text_cursor(*) = nil
   def self.wifi_info = Regress::Env.wifi
-  def self.usb_devices = []
+  # The USB input devices: a scene may give its own (Env.extra[:usb]).
+  def self.usb_devices = Regress::Env.extra[:usb] || []
+  def self.hid_raw_subscribe(_slot) = true
+  def self.hid_raw_unsubscribe(_slot) = true
 
   # The spawner's reader (fmrb_app_meta.c): the .app.toml beside path, its
   # top-level keys as Strings, an array's items joined by a space; nil

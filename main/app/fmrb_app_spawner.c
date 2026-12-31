@@ -392,11 +392,16 @@ static const builtin_app_entry_t builtin_app_table[] = {
         .flags = FMRB_SHELL_APP_TASK_FLAGS,
         .core_affinity = -1,
         .headless = false,
-        .window_width = 280,
-        .window_height = 200,
-        .window_pos_x = 5,
-        .window_pos_y = 15,
-        .rounded_corners = true
+        // The whole screen: the mouse being checked clicks and turns its wheel
+        // here, and must not reach the desktop or another window with it.
+        .fullscreen = true,
+        .fullscreen_switchable = true,
+        .fullscreen_flags = FMRB_FULLSCREEN_ANY_SIZE,
+        .window_width = 0,   // filled from the fullscreen size (fullscreen_window_size)
+        .window_height = 0,
+        .window_pos_x = 0,
+        .window_pos_y = 0,
+        .rounded_corners = false
     }},
     /* The app store used to live in /app/tool as ordinary Ruby, which meant
      * 855 lines were compiled at every launch -- the codegen working set is

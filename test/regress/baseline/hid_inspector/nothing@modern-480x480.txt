@@ -1,0 +1,15 @@
+# scene hid_inspector/nothing
+# profile modern-480x480
+# window 480x480 fullscreen lang ja
+== start
+sprite_clip 0 0 0 0
+fill_rect 0 0 480 480 #FF
+text 8 6 "マウスが見つかりません。接続してください" #00 ja12x1
+text 8 450 "Esc = 終わる" #00 ja12x1
+present
+== key space
+== update
+fill_rect 0 0 480 480 #FF
+text 8 6 "マウスが見つかりません。接続してください" #00 ja12x1
+text 8 450 "Esc = 終わる" #00 ja12x1
+present
