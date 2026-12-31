@@ -71,3 +71,16 @@
 | ほかの 38 本 | 試していない |
 
 ネットワーク・センサー・マイクを使うアプリは、書き出せても HTML ではその機能を使えない。
+
+## 6. 作者とライセンス (2026-12-31 ユーザ)
+
+- `.app.toml` の `app_author` と `app_license` (App Store が読んでいる項目) を、書き出した HTML の Licenses に出す。どちらも任意で、
+  書いていなければ何も出さない。`app_license` は、画面の下のアプリの名前の後にも出す。
+- 一緒に入れたアプリ (`app_requires`) の分と、アプリのフォルダにある `LICENSE` などのファイルの全文も出す。
+- Licenses は 1 件ずつ畳んで並べる。押すと本文が開く。OS の分 (GPL-3.0、ほかのソフトウェア、画像・フォント・音) も 3 件に分けた。
+- **`app_license` が `MIT` で、`LICENSE` か `COPYING` がないアプリには、MIT の標準の本文を付ける。** Copyright の行は `app_author` から作り、
+  年は書かない。素材の分のファイル (`LICENSE-StackChan.txt` など) は、別の件として並べる。ほかのライセンスは名前だけを出す。
+- `create_app` のひな形に、`app_author` と `app_license` の 2 行をコメントで入れた。
+- 確認 (Chromium、ヘッドレス): `shooter` で MIT の本文、`stackchan_remote` で 2 つのアプリの本文と `LICENSE-StackChan.txt`、
+  `LICENSE` を置いた試験用のアプリでそのファイルの中身が出た。書いていないアプリでは OS の 3 件だけが出た。
+  ひな形のまま書き出したアプリも始まった。`rake edge:html_test` は 22 本、`rake regress` はホスト 62 組と描画 792 件が通った。

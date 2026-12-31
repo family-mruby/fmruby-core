@@ -62,6 +62,16 @@ test('a title is text, whatever is in it', () => {
   assert.ok(!/["'<>]/.test(shown));
 });
 
+test('the author and the license of an app come from its settings, and may be missing', () => {
+  const other = [{ path: '/app/usr/engine/engine.app.toml', data: bytes('app_author = "B"\n') }, { path: '/app/usr/engine/LICENSE', data: bytes('free') }, { path: '/app/usr/engine/engine.app.lua', data: bytes('') }];
+  const toml = (text) => ({ path: '/app/usr/probe/probe.app.toml', data: bytes(text) });
+  const told = (...files) => { const { app } = read(make({ files: [program, ...files] })); return [app.license, app.apps]; };
+  assert.deepEqual(told(), ['', []]);
+  assert.deepEqual(told(toml('app_screen_name = "P"\n')), ['', []]);
+  assert.deepEqual(told(toml('app_screen_name = "P"\napp_author = "A"\napp_license = "MIT"\n'), ...other),
+    ['MIT', [['P', 'A', 'MIT', []], ['engine', 'B', '', ['/app/usr/engine/LICENSE']]]]);
+});
+
 test('the files come as they are, whatever is in them', () => {
   const files = [program,
     { path: '/app/usr/probe/end.txt', data: bytes('--> </script> <!-- </plaintext>') },

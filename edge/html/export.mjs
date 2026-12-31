@@ -134,10 +134,25 @@ export function appRequires(files, start) {
 const GEMS = '/home/lib/ruby/gems';
 const json = (data) => { try { return JSON.parse(new TextDecoder().decode(data)) || {}; } catch { return {}; } };
 
+const LICENCE = /^(licen[sc]e|copying|bsdl|notice)[^/]*$/i;
+
+// What the page tells of the app, and of the others that came with it, as their
+// settings have it: [name, app_author, app_license, paths of licence files].
+// All but the name may be empty; an app that says nothing of it is left out.
+function appNotices(files, start) {
+  const others = files.map((f) => f.path).filter((path) => path.endsWith('.app.toml')).map((path) => path.replace(/toml$/, 'rb'));
+  const programs = [start, ...others.filter((path) => path !== start.replace(/\w+$/, 'rb'))];
+  return programs.map((program) => {
+    const text = settingsText(files, program), dir = folderOf(program);
+    return [appSettings(files, program).title, setting(text, 'app_author') || '', setting(text, 'app_license') || '',
+      files.map((f) => f.path).filter((path) => path.startsWith(dir) && LICENCE.test(path.slice(dir.length)))];
+  }).filter(([, author, licence, texts]) => author || licence || texts.length);
+}
+
 // What the page has to know of a gem: [folder, name for people, licence files].
 function gemNotice({ dir, files }) {
   const { licenses = [], license_files: named = [] } = json(files.find((f) => f.path === 'gem.json')?.data);
-  const texts = files.map((f) => f.path).filter((path) => named.includes(path) || /^(licen[sc]e|copying|bsdl|notice)[^/]*$/i.test(path));
+  const texts = files.map((f) => f.path).filter((path) => named.includes(path) || LICENCE.test(path));
   return [`${GEMS}/${dir}`, `${dir.replace(/-(?=[^-]*$)/, ' ')} (${[licenses].flat().join(', ') || '?'})`, texts];
 }
 
@@ -153,7 +168,7 @@ function putApp(html, { start, files: given, gems = [], title, desktop = false }
   for (const { path, data } of files) made = crc32(data, crc32(new TextEncoder().encode(path), made));
   const own = appSettings(files, start);
   title ||= own.title;
-  const app = { title, start, desktop: Boolean(desktop) || !own.fullscreen, made, gems: gems.map(gemNotice), files: files.map(({ path, data }) => [path, base64(data)]) };
+  const app = { title, start, desktop: Boolean(desktop) || !own.fullscreen, made, license: setting(settingsText(given, start), 'app_license') || '', apps: appNotices(given, start), gems: gems.map(gemNotice), files: files.map(({ path, data }) => [path, base64(data)]) };
   if (html.split(NO_APP).length !== 2) throw new Error('the template has no place for an app');
   return html.replace(NO_APP, () => `const app=${literal(app)},tail=0;`)
              .replace(/<title>[^<]*<\/title>/, () => `<title>${markup(title)}</title>`);

@@ -9,30 +9,69 @@ const marks = { start: performance.now() };
 const css = document.createElement('style');
 css.textContent = `body{margin:0;background:#1c1f26;color:#9aa3b2;font:13px/1.6 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}
 canvas,img{width:min(100vw,calc((100vh - 4.5rem)*426/240));image-rendering:pixelated;background:#000;outline:none;touch-action:none}
-a{color:inherit}pre{white-space:pre-wrap;max-width:80ch;padding:1rem}`;
+a{color:inherit}.licenses{box-sizing:border-box;width:min(48rem,100%);padding:1rem}summary{cursor:pointer}pre{white-space:pre-wrap;margin:0 0 1rem}`;
 document.head.append(css);
 // This same file, as the PNG it is; with an app it is none.
 const picture = app ? document.createElement('div') : Object.assign(new Image(), { src: location.href });
 const canvas = Object.assign(document.createElement('canvas'), { width: 426, height: 240, tabIndex: 0 });
 const line = Object.assign(document.createElement('div'), { textContent: say('Starting', '\u8d77\u52d5\u4e2d') });
 const licenses = Object.assign(document.createElement('a'), { textContent: 'Licenses', href: '#' });
+const BAR = `\n\n${'='.repeat(78)}\n\n`;                                  // between the files of the part (build.rb)
 licenses.onclick = async (ev) => {
   ev.preventDefault();
-  const text = Object.assign(document.createElement('pre'), { textContent: gemLicenses() + new TextDecoder().decode(await fmrbPart('licenses')) });
-  document.body.append(text);
-  text.scrollIntoView();
-  licenses.onclick = (again) => { again.preventDefault(); text.scrollIntoView(); };
+  const own = new TextDecoder().decode(await fmrbPart('licenses')).split(BAR);
+  const names = ['GPL-3.0', 'software of others in it', 'pictures, fonts and sounds'];
+  const list = document.createElement('div');
+  list.className = 'licenses';
+  list.append(...[...appLicenses(), ...own.map((text, i) => [`Family mruby: ${own.length === names.length ? names[i] : 'licenses'}`, text])].map(([name, text]) => {
+    const item = document.createElement(text ? 'details' : 'div');
+    if (text) item.append(Object.assign(document.createElement('summary'), { textContent: name }), Object.assign(document.createElement('pre'), { textContent: text }));
+    else item.textContent = name;
+    return item;
+  }));
+  document.body.append(list);
+  list.scrollIntoView();
+  licenses.onclick = (again) => { again.preventDefault(); list.scrollIntoView(); };
 };
-// The gems that came with the app: [folder, name and licences, licence files].
-function gemLicenses() {
-  const gems = app?.gems || [], bar = `\n\n${'='.repeat(78)}\n\n`;
-  if (!gems.length) return '';
+// [name, text] of the licenses of the app, of the apps it needs and of the gems.
+// apps: [name, author, license, paths of licence files], as far as they say; one
+// that says MIT and has no LICENSE of its own gets the text of that license.
+// gems: [folder, name and licences, licence files].
+function appLicenses() {
+  const { apps = [], gems = [] } = app || {};
   const read = (path) => new TextDecoder().decode(bytesOf(app.files.find((f) => f[0] === path)[1]));
-  return ['Ruby gems in this file:\n\n' + gems.map(([, name]) => name).join('\n'),
-    ...gems.flatMap(([dir, name, texts]) => texts.map((file) => `${name}: ${file}\n\n${read(`${dir}/${file}`)}`)), ''].join(bar);
+  const items = (name, paths, text) => {
+    const files = paths.map((path) => [`${name}: ${path.replace(/^.*\//, '')}`, read(path)]);
+    return text || !files.length ? [[name, text], ...files] : files;
+  };
+  return [...apps.flatMap(([name, author, license, paths]) => items(name + (author && ` by ${author}`) + (license && ` (${license})`), paths,
+    /^MIT( License)?$/i.test(license) && !paths.some((path) => /\/(licen[sc]e|copying)(\.\w+)?$/i.test(path)) ? mitLicense(author) : '')),
+    ...gems.flatMap(([dir, name, texts]) => items(`gem ${name}`, texts.map((file) => `${dir}/${file}`), ''))];
 }
+const mitLicense = (author) => `MIT License
+${author && `
+Copyright (c) ${author}
+`}
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+`;
 const about = document.createElement('div');
-about.append(app ? `${app.title} / ` : '', 'Family mruby, GPL-3.0. ', Object.assign(document.createElement('a'),
+about.append(app ? `${app.title}${app.license && ` (${app.license})`} / ` : '', 'Family mruby, GPL-3.0. ', Object.assign(document.createElement('a'),
   { textContent: 'Source', href: `https://github.com/family-mruby/fmruby-core/tree/${COMMIT}` }), ' / ', licenses);
 document.body.append(picture, line, about);
 document.title = app ? app.title : 'Family mruby';                      // the <title> went with the old body
