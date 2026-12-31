@@ -31,33 +31,81 @@ document.title = app ? app.title : 'Family mruby';                      // the <
 const context = canvas.getContext('2d');
 
 // ---- /home, in IndexedDB; each app has its own ----
+// A page that goes away may not live until a write of it has ended. What
+// IndexedDB has not got by then goes to localStorage, which is written at once,
+// as changes to what IndexedDB has; the next page puts them into it. `at` says
+// which of two is the later one, also when they come from two tabs.
+const homeName = app ? `fmrb-app ${app.start} ${app.title}` : 'fmrb-png';
 const db = await new Promise((done) => {
   try {
-    const r = indexedDB.open(app ? `fmrb-app ${app.start} ${app.title}` : 'fmrb-png', 1);
+    const r = indexedDB.open(homeName, 1);
     r.onupgradeneeded = () => r.result.createObjectStore('home');
     r.onsuccess = () => done(r.result);
     r.onerror = () => done(null);
   } catch { done(null); }
 });
-const store = (mode, fn) => new Promise((done, failed) => {
-  const t = db.transaction('home', mode), r = fn(t.objectStore('home'));
-  t.commit?.();                                                          // so that it ends also when the page does
-  t.oncomplete = () => done(r.result);
-  t.onabort = () => failed(t.error);                                     // an error ends in this too
-});
-let files = (db && await store('readonly', (s) => s.get('files'))) || [];
+const bytesOf = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+function textOf(bytes) {
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 0x6000) text += String.fromCharCode(...bytes.subarray(i, i + 0x6000));
+  return btoa(text);
+}
+function readLeft() {
+  try { return JSON.parse(localStorage.getItem(homeName)); } catch { return null; }
+}
+function dropLeft(at) {                                                  // it is in IndexedDB, or older than what is
+  const left = readLeft();
+  if (left && left.at <= at) localStorage.removeItem(homeName);
+}
+// What was saved last. inDb: IndexedDB has it too, not only localStorage.
+const home = { files: [], made: undefined, at: 0, inDb: true };
+if (db) {
+  const left = readLeft();
+  await new Promise((done, failed) => {
+    const t = db.transaction('home', left ? 'readwrite' : 'readonly'), s = t.objectStore('home');
+    const [files, made, at] = ['files', 'made', 'at'].map((name) => s.get(name));
+    let later = false;
+    at.onsuccess = () => {
+      Object.assign(home, { files: files.result || [], made: made.result, at: at.result || 0 });
+      later = left?.at > home.at;
+      if (!later) return;
+      const all = new Map(left.whole ? [] : home.files.map((f) => [f.path, f]));
+      for (const path of left.gone) all.delete(path);
+      for (const [path, kind, data] of left.files) all.set(path, { path, kind, data: bytesOf(data) });
+      Object.assign(home, { files: [...all.values()], made: left.made, at: left.at });
+      putHome(s, home);
+    };
+    t.oncomplete = done;
+    t.onabort = () => { home.inDb = false; if (later) done(); else failed(t.error); };
+  });
+  if (home.inDb) dropLeft(home.at);
+}
+function putHome(s, { files, made, at }) {
+  if (app) s.put(made, 'made');
+  s.put(at, 'at');
+  s.put(files, 'files');
+}
+let files = home.files;
 if (app) {
   const own = app.files.flatMap(([path, data]) => {
     const dirs = path.split('/').slice(1, -1).map((_, i, all) => ({ path: '/' + all.slice(0, i + 1).join('/'), kind: 'd' }));
-    return [...dirs, { path, kind: 'f', data: Uint8Array.from(atob(data), (c) => c.charCodeAt(0)) }];
+    return [...dirs, { path, kind: 'f', data: bytesOf(data) }];
   });
   // The files of /home that were saved with this version of the app have its
   // own among them, as it left them. Another version's own go over the saved.
-  const same = db && await store('readonly', (s) => s.get('made')) === app.made;
+  const same = home.made === app.made;
+  if (!same) home.inDb = false;
   files = same ? [...own.filter((f) => !f.path.startsWith('/home/')), ...files] : [...files, ...own];
 }
 let listed;                                                              // what /home was when it was saved or read
+let settled;                                                             // the same, where the next page finds it whatever happens
+let stored = null;                                                       // the files that IndexedDB has, and their states
+let mayHave = new Set();                                                 // the paths of `stored`, and of saves on their way
+let savingAt = 0;
 const homeFiles = () => machine.listFiles('/home').filter((f) => f.path !== '/home');
+const stateOf = (f) => (f.kind === 'f' ? `${f.size} ${f.mtime}` : f.kind);
+const statesOf = (list) => new Map(list.map((f) => [f.path, stateOf(f)]));
+const nextAt = () => (home.at = Math.max(Date.now(), home.at + 1));      // also when the clock was set back
 const note = (text) => { if (!ended) line.textContent = text; };
 let saving = Promise.resolve();                                          // the last save, which may still be on its way
 function saveHome() {
@@ -66,14 +114,46 @@ function saveHome() {
   const now = JSON.stringify(list);
   if (now === listed) return saving;
   listed = now;
+  if (now !== settled) settled = null;
+  const at = savingAt = nextAt();
+  for (const f of list) mayHave.add(f.path);
   const copy = list.map((f) => ({ path: f.path, kind: f.kind, data: f.kind === 'f' ? machine.readFile(f.path) : new Uint8Array(0) }));
-  saving = store('readwrite', (s) => { if (app) s.put(app.made, 'made'); return s.put(copy, 'files'); }).then(
-    () => note(say('/home is saved in this browser', '/home \u3092\u3053\u306e\u30d6\u30e9\u30a6\u30b6\u306b\u4fdd\u5b58\u3057\u307e\u3057\u305f') + ` (${new Date().toLocaleTimeString()})`),
+  saving = new Promise((done, failed) => {
+    const t = db.transaction('home', 'readwrite');
+    putHome(t.objectStore('home'), { files: copy, made: app?.made, at });
+    t.commit?.();                                                        // so that it ends also when the page does
+    t.oncomplete = done;
+    t.onabort = () => failed(t.error);                                   // an error ends in this too
+  }).then(
+    () => {
+      stored = statesOf(list);
+      if (listed === now) { settled = now; mayHave = new Set(stored.keys()); }
+      dropLeft(at);
+      note(say('/home is saved in this browser', '/home \u3092\u3053\u306e\u30d6\u30e9\u30a6\u30b6\u306b\u4fdd\u5b58\u3057\u307e\u3057\u305f') + ` (${new Date().toLocaleTimeString()})`);
+    },
     (error) => {
       listed = null;                                                     // tried again
       note(`${say('/home is not saved', '/home \u3092\u4fdd\u5b58\u3067\u304d\u307e\u305b\u3093')}: ${error?.message}`);
     });
   return saving;
+}
+// The page may be about to go. Changes too big for localStorage (about 5 MB,
+// which all files opened from a disk can have to share) are left to saveHome().
+function leaveHome() {
+  if (!db) return;
+  const list = homeFiles();
+  const now = JSON.stringify(list);
+  if (now !== settled) {
+    const states = statesOf(list);
+    const changed = list.filter((f) => stored?.get(f.path) !== stateOf(f));
+    const changes = {
+      at: now === listed ? savingAt : nextAt(), made: app?.made, whole: !stored,
+      files: changed.map((f) => [f.path, f.kind, f.kind === 'f' ? textOf(machine.readFile(f.path)) : '']),
+      gone: [...mayHave].filter((path) => !states.has(path)),
+    };
+    try { localStorage.setItem(homeName, JSON.stringify(changes)); settled = now; } catch { /* no room */ }
+  }
+  saveHome();
 }
 
 // ---- the machine ----
@@ -87,8 +167,16 @@ const machine = await Machine.boot({ createModule: createFmrbEdge, wasmModule, p
   moduleOptions: { print() {}, printErr() {} } });
 const m = machine.module;
 marks.booted = performance.now();
-listed = JSON.stringify(homeFiles());                                    // no program has run yet
-document.addEventListener('visibilitychange', () => { if (document.hidden) saveHome(); });
+{                                                                        // no program has run yet
+  const list = homeFiles();
+  if (home.inDb) {
+    stored = statesOf(list);
+    mayHave = new Set(stored.keys());
+  }
+  if (home.inDb || home.made !== app?.made) listed = settled = JSON.stringify(list);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) leaveHome(); });
+addEventListener('pagehide', leaveHome);
 
 const waiting = [];
 let timer = null, seq = -1, savedAt = performance.now();
