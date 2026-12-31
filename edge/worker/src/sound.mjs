@@ -161,7 +161,9 @@ const PULL = 0.005;                  // the most the speed is changed to stay th
 const RING = 32768;
 
 export class Player {
-  constructor(outputRate) {
+  // seconds: another BEHIND, for a page that has the machine in itself.
+  constructor(outputRate, seconds = 0) {
+    this.wanted = seconds * RATE || BEHIND;
     this.step = RATE / outputRate;
     this.ring = new Float32Array(RING);
     this.end = 0;                    // after the newest sample, as a number that does not wrap
@@ -171,7 +173,7 @@ export class Player {
     this.level = 0;                  // the last sample, which is held where there is none
     this.slow = 0;                   // the part of the output that is no sound
     this.speed = 1;
-    this.behind = BEHIND;            // smoothed, when a block has come
+    this.behind = this.wanted;       // smoothed, when a block has come
     this.counts = { blocks: 0, lost: 0, late: 0, begun: 0 };
   }
 
@@ -196,13 +198,13 @@ export class Player {
 
     const behind = this.end - this.place;
     if (behind < LEAST || behind > MOST) {
-      this.place = this.end - BEHIND;
-      this.behind = BEHIND;
+      this.place = this.end - this.wanted;
+      this.behind = this.wanted;
       this.speed = 1;
       counts.begun++;
     } else {
       this.behind += (behind - this.behind) * 0.05;
-      this.speed = 1 + Math.max(-PULL, Math.min(PULL, (this.behind - BEHIND) / RATE / 4));
+      this.speed = 1 + Math.max(-PULL, Math.min(PULL, (this.behind - this.wanted) / RATE / 4));
     }
   }
 

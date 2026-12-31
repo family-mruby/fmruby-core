@@ -152,3 +152,7 @@ EMSCRIPTEN_KEEPALIVE int fmrb_edge_app_stopped(int32_t pid)
     const fmrb_app_task_context_t *ctx = fmrb_app_get_context_by_id(pid);
     return ctx && ctx->state == PROC_STATE_SUSPENDED;
 }
+
+/* Whether an app runs. A page that is for one app sees from it that the app
+ * has ended. */
+EMSCRIPTEN_KEEPALIVE int fmrb_edge_any_user_app(void) { return fmrb_app_any_user_app(); }

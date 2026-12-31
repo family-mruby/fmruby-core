@@ -43,7 +43,8 @@ end
 core = built["worker/core.mjs"].sub("export default createFmrbEdge;", "").gsub("import.meta.url", "location.href")
 image = rd["edge/host/image.mjs"].gsub(/^export /, "")
 machine = rd["edge/host/machine.mjs"].gsub(/^import .*$/, "").gsub(/^export /, "")
-page = [core, image, machine, rd["tools/web/remote/keymap.js"].sub("'use strict';", ""), rd["edge/png/page.js"].sub("__COMMIT__", ARGV[2])].join("\n")
+sound = rd["edge/worker/src/sound.mjs"].gsub(/^export /, "") + rd["edge/worker/page/sound_worklet.mjs"].gsub(/^import .*$/, "")
+page = ["const SOUND_WORKLET = #{JSON.generate(sound)};", core, image, machine, rd["tools/web/remote/keymap.js"].sub("'use strict';", ""), rd["edge/png/page.js"].sub("__COMMIT__", ARGV[2])].join("\n")
 
 index = []
 payload = "".b

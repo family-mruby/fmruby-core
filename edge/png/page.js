@@ -1,6 +1,9 @@
-// The page of the one-file machine. createFmrbEdge, Machine and RD_HID_KEYMAP
-// come before it (build.rb).
+// The page of the one-file machine. createFmrbEdge, Machine, RD_HID_KEYMAP and
+// SOUND_WORKLET come before it (build.rb). fmrbApp: null, or the app that this
+// file is for (edge/html/export.mjs).
 const COMMIT = '__COMMIT__';
+const app = self.fmrbApp;
+const alone = app && !app.desktop;
 const say = (en, ja) => (navigator.language.startsWith('ja') ? ja : en);
 const marks = { start: performance.now() };
 const css = document.createElement('style');
@@ -8,7 +11,8 @@ css.textContent = `body{margin:0;background:#1c1f26;color:#9aa3b2;font:13px/1.6 
 canvas,img{width:min(100vw,calc((100vh - 4.5rem)*426/240));image-rendering:pixelated;background:#000;outline:none;touch-action:none}
 a{color:inherit}pre{white-space:pre-wrap;max-width:80ch;padding:1rem}`;
 document.head.append(css);
-const picture = Object.assign(new Image(), { src: location.href });      // this same file, as the PNG it is
+// This same file, as the PNG it is; with an app it is none.
+const picture = app ? document.createElement('div') : Object.assign(new Image(), { src: location.href });
 const canvas = Object.assign(document.createElement('canvas'), { width: 426, height: 240, tabIndex: 0 });
 const line = Object.assign(document.createElement('div'), { textContent: say('Starting', '\u8d77\u52d5\u4e2d') });
 const licenses = Object.assign(document.createElement('a'), { textContent: 'Licenses', href: '#' });
@@ -20,15 +24,16 @@ licenses.onclick = async (ev) => {
   licenses.onclick = (again) => { again.preventDefault(); text.scrollIntoView(); };
 };
 const about = document.createElement('div');
-about.append('Family mruby, GPL-3.0. ', Object.assign(document.createElement('a'),
+about.append(app ? `${app.title} / ` : '', 'Family mruby, GPL-3.0. ', Object.assign(document.createElement('a'),
   { textContent: 'Source', href: `https://github.com/family-mruby/fmruby-core/tree/${COMMIT}` }), ' / ', licenses);
 document.body.append(picture, line, about);
+document.title = app ? app.title : 'Family mruby';                      // the <title> went with the old body
 const context = canvas.getContext('2d');
 
-// ---- /home, in IndexedDB ----
+// ---- /home, in IndexedDB; each app has its own ----
 const db = await new Promise((done) => {
   try {
-    const r = indexedDB.open('fmrb-png', 1);
+    const r = indexedDB.open(app ? `fmrb-app ${app.start} ${app.title}` : 'fmrb-png', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('home');
     r.onsuccess = () => done(r.result);
     r.onerror = () => done(null);
@@ -36,22 +41,39 @@ const db = await new Promise((done) => {
 });
 const store = (mode, fn) => new Promise((done, failed) => {
   const t = db.transaction('home', mode), r = fn(t.objectStore('home'));
+  t.commit?.();                                                          // so that it ends also when the page does
   t.oncomplete = () => done(r.result);
-  t.onerror = () => failed(t.error);
+  t.onabort = () => failed(t.error);                                     // an error ends in this too
 });
-const files = (db && await store('readonly', (s) => s.get('files'))) || [];
-let listed = null;
-async function saveHome() {
-  if (!db) return;
-  const list = machine.listFiles('/home').filter((f) => f.path !== '/home');
+let files = (db && await store('readonly', (s) => s.get('files'))) || [];
+if (app) {
+  const own = app.files.flatMap(([path, data]) => {
+    const dirs = path.split('/').slice(1, -1).map((_, i, all) => ({ path: '/' + all.slice(0, i + 1).join('/'), kind: 'd' }));
+    return [...dirs, { path, kind: 'f', data: Uint8Array.from(atob(data), (c) => c.charCodeAt(0)) }];
+  });
+  // The files of /home that were saved with this version of the app have its
+  // own among them, as it left them. Another version's own go over the saved.
+  const same = db && await store('readonly', (s) => s.get('made')) === app.made;
+  files = same ? [...own.filter((f) => !f.path.startsWith('/home/')), ...files] : [...files, ...own];
+}
+let listed;                                                              // what /home was when it was saved or read
+const homeFiles = () => machine.listFiles('/home').filter((f) => f.path !== '/home');
+const note = (text) => { if (!ended) line.textContent = text; };
+let saving = Promise.resolve();                                          // the last save, which may still be on its way
+function saveHome() {
+  if (!db) return saving;
+  const list = homeFiles();
   const now = JSON.stringify(list);
-  if (now === listed) return;
-  const first = listed === null;
+  if (now === listed) return saving;
   listed = now;
-  if (first) return;
   const copy = list.map((f) => ({ path: f.path, kind: f.kind, data: f.kind === 'f' ? machine.readFile(f.path) : new Uint8Array(0) }));
-  await store('readwrite', (s) => s.put(copy, 'files'));
-  line.textContent = say('/home is saved in this browser', '/home \u3092\u3053\u306e\u30d6\u30e9\u30a6\u30b6\u306b\u4fdd\u5b58\u3057\u307e\u3057\u305f') + ` (${new Date().toLocaleTimeString()})`;
+  saving = store('readwrite', (s) => { if (app) s.put(app.made, 'made'); return s.put(copy, 'files'); }).then(
+    () => note(say('/home is saved in this browser', '/home \u3092\u3053\u306e\u30d6\u30e9\u30a6\u30b6\u306b\u4fdd\u5b58\u3057\u307e\u3057\u305f') + ` (${new Date().toLocaleTimeString()})`),
+    (error) => {
+      listed = null;                                                     // tried again
+      note(`${say('/home is not saved', '/home \u3092\u4fdd\u5b58\u3067\u304d\u307e\u305b\u3093')}: ${error?.message}`);
+    });
+  return saving;
 }
 
 // ---- the machine ----
@@ -60,9 +82,13 @@ marks.unpacked = performance.now();
 const wasmModule = await WebAssembly.compile(wasm);
 marks.compiled = performance.now();
 const machine = await Machine.boot({ createModule: createFmrbEdge, wasmModule, pack, files,
+  args: app ? [`--fmrb-conf=startup_app="${app.start}"`, `--fmrb-conf=boot_mode="${alone ? 'app' : 'desktop'}"`,
+    '--fmrb-conf=startup_app_retries=0', '--fmrb-conf=boot_splash=false'] : [],
   moduleOptions: { print() {}, printErr() {} } });
 const m = machine.module;
 marks.booted = performance.now();
+listed = JSON.stringify(homeFiles());                                    // no program has run yet
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveHome(); });
 
 const waiting = [];
 let timer = null, seq = -1, savedAt = performance.now();
@@ -82,11 +108,26 @@ function tick() {
     line.textContent = `${say('Stopped', '\u505c\u6b62\u3057\u307e\u3057\u305f')}: ${error.message}`;
     throw error;
   }
+  hear();
+  if (alone) watch();
   const wait = waiting.length ? 0 : machine.nextMs();
   if (m._fmrb_wasm_frame_seq() !== seq) draw();
   if (performance.now() - savedAt > 3000) { savedAt = performance.now(); saveHome(); }
   if (wait === 0) { timer = 0; soon.port2.postMessage(0); }
   else timer = setTimeout(tick, wait < 0 || wait > 1000 ? 1000 : wait);
+}
+// An app that is alone: when it has ended there is nothing else to use. After
+// an error the machine's own screen says which.
+let ran = false, ended = false;
+function watch() {
+  const runs = machine.anyApp();
+  if (runs) ran = true;
+  if (runs || !ran || ended) return;
+  ended = true;
+  const again = Object.assign(document.createElement('button'), { textContent: say('Start again', '\u3082\u3046\u4e00\u5ea6') });
+  again.onclick = async () => { await saveHome(); location.reload(); };
+  line.replaceChildren(say('The app has ended. ', '\u30a2\u30d7\u30ea\u304c\u7d42\u308f\u308a\u307e\u3057\u305f\u3002 '), again);
+  again.focus();
 }
 function draw() {
   const w = m._fmrb_wasm_frame_width(), h = m._fmrb_wasm_frame_height();
@@ -99,10 +140,49 @@ function draw() {
     marks.firstFrame = performance.now();
     picture.replaceWith(canvas);
     canvas.focus();
-    line.textContent = say('Keyboard and mouse work. No sound and no network.', '\u30ad\u30fc\u30dc\u30fc\u30c9\u3068\u30de\u30a6\u30b9\u3067\u64cd\u4f5c\u3067\u304d\u307e\u3059\u3002\u97f3\u3068\u30cd\u30c3\u30c8\u30ef\u30fc\u30af\u306f\u4f7f\u3048\u307e\u305b\u3093\u3002');
+    note(say('Sound starts with the first key or click. No network.', '\u97f3\u306f\u3001\u6700\u521d\u306e\u30ad\u30fc\u304b\u30af\u30ea\u30c3\u30af\u306e\u5f8c\u304b\u3089\u51fa\u307e\u3059\u3002\u30cd\u30c3\u30c8\u30ef\u30fc\u30af\u306f\u4f7f\u3048\u307e\u305b\u3093\u3002'));
   }
 }
+// ---- sound, from the first key or click on: a browser gives none before ----
+let speaker = null, asked = false, heardTo = 0, hearAt = 0;
+const heard = () => speaker?.audio.state === 'running';
+// Called for each press and release. Not each counts for the browser (a touch
+// does when it ends), and it may have stopped the sound since.
+async function openSound() {
+  if (speaker && !heard()) speaker.audio.resume().catch(() => {});
+  if (asked) return;
+  asked = true;
+  try {
+    const audio = new AudioContext({ latencyHint: 'interactive' });
+    // Not as a blob:, which Chromium does not load from file://.
+    await audio.audioWorklet.addModule('data:text/javascript;charset=utf-8,' + encodeURIComponent(SOUND_WORKLET));
+    const node = new AudioWorkletNode(audio, 'fmrb-player', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { behind: 0.12 } });
+    node.connect(audio.destination);
+    machine.soundHeard(true);
+    heardTo = machine.soundWritten();
+    speaker = { audio, node };
+    self.fmrbSpeaker = speaker;
+  } catch (error) {
+    note(`${say('No sound', '\u97f3\u3092\u51fa\u305b\u307e\u305b\u3093')}: ${error.message}`);
+  }
+}
+function hear() {
+  if (!speaker) return;
+  // In a hidden tab the browser may let the machine run once a second: what
+  // sound comes of that is a click each time. And what is sent to a speaker
+  // that is stopped piles up there.
+  const late = performance.now() - hearAt > 400;
+  hearAt = performance.now();
+  if (late || !heard()) { heardTo = machine.soundWritten(); return; }
+  const ring = machine.soundRing(), size = (machine.soundWritten() - heardTo) >>> 0;
+  if (!size) return;
+  if (size > ring.length) { heardTo = machine.soundWritten(); return; }
+  const samples = Int16Array.from({ length: size }, (_, i) => ring[(heardTo + i) % ring.length]);
+  speaker.node.port.postMessage({ at: heardTo, first: false, samples }, [samples.buffer]);
+  heardTo = (heardTo + size) >>> 0;
+}
 function input(e) {
+  if (e[0] <= 3) openSound();                                            // keys and buttons
   waiting.push(e);
   if (timer) { clearTimeout(timer); timer = 0; soon.port2.postMessage(0); }
 }

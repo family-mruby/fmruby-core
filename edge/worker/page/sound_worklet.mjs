@@ -5,12 +5,13 @@
 import { Player } from './sound.mjs';
 
 registerProcessor('fmrb-player', class extends AudioWorkletProcessor {
-  constructor() {
+  constructor({ processorOptions }) {
     super();
-    this.player = new Player(sampleRate);
+    const seconds = processorOptions?.behind;
+    this.player = new Player(sampleRate, seconds);
     this.port.onmessage = ({ data }) => {
       if (data) this.player.push(data);
-      else this.player = new Player(sampleRate);
+      else this.player = new Player(sampleRate, seconds);
     };
   }
 

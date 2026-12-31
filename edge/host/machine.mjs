@@ -186,6 +186,9 @@ export class Machine {
   // Behind a full-screen app.
   appStopped({ pid }) { return this.module._fmrb_edge_app_stopped(pid) !== 0; }
 
+  // Whether an app runs.
+  anyApp() { return this.module._fmrb_edge_any_user_app() !== 0; }
+
   unpack(pack) {
     this.withBytes(pack, (ptr, length) => {
       if (this.module._fmrb_edge_unpack(ptr, length) < 0) throw new Error('edge: the storage pack is damaged');

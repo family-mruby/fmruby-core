@@ -219,6 +219,25 @@ namespace :edge do
     cp out, out.sub(/png\z/, "html")
   end
 
+  # The template is the PNG as it was made last (rake edge:png), or another one
+  # (TEMPLATE=). No build of the firmware. DESKTOP=1: also a full-screen app has
+  # the desktop behind it, as an app with a window always has.
+  desc "Make an HTML file that starts an app (APP=program or folder, OUT=, DESKTOP=1, PLACE=path on the machine)"
+  task :html do
+    app = ENV["APP"].to_s
+    abort "edge:html: APP= names the program or the folder of an app" if app.empty?
+    template = ENV["TEMPLATE"] || File.join(EDGE_BUILD_DIR, "family_mruby.png")
+    abort "edge:html: no #{template} (rake edge:png makes it)" unless File.exist?(template)
+    out = ENV["OUT"] || File.join(EDGE_BUILD_DIR, "#{File.basename(app).sub(/\.app\..*/, '')}.html")
+    sh(*[wasm_node!, File.join(EDGE_DIR, "html/make.mjs"), template, app, out,
+         ("--desktop" if ENV["DESKTOP"] == "1"), ENV["PLACE"]].compact)
+  end
+
+  desc "Test how an app is put into an HTML file (no build, no browser)"
+  task :html_test do
+    sh wasm_node!, "--test", File.join(EDGE_DIR, "html/export_test.mjs")
+  end
+
   desc "Remove the edge build directory"
   task :clean do
     rm_rf EDGE_BUILD_DIR
