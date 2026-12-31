@@ -136,6 +136,10 @@ Modern (P4)・sim・ブラウザ版・ネイティブ版は、アプリのプー
   `Pages: .. more would pass the limit of 1024` が出て、アプリは NoMemoryError に
   なる。wasm はメモリが尽きるとページごと落ちるので、上限無しのアプリもここで止める
 
+スレッドなしの wasm (`edge/`。起動する PNG・書き出した HTML) は、ブラウザ版と同じページの作りで、
+wasm のメモリの最大が 100 MB、全体の予備が 16 MB。メモリの配置の実測と図は
+[freertos_fiber.html](freertos_fiber.html)。
+
 ## 3. 何が尽きると NoMemoryError になるか
 
 **割り当てが失敗するのは、空きの合計が足りないときではなく、頼んだ大きさの

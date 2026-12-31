@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>スレッドなしの FreeRTOS</title>
+<meta name="claude:search" content="Family mruby をスレッドなしの wasm で動かす仕組みの解説。FreeRTOS のタスクを fiber で切り替える流れと、線形メモリの配置、スタック、アプリのプールとページ、保存と再開を図で説明する。メモリの地図は 4 つの場面を切り替えて見られる。技術解説、アーキテクチャの説明書。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f0);--sub:light-dark(#55585c,#a9acb0);--line:light-dark(#c9cbce,#3b3d40);--soft:light-dark(#f0f0ee,#1c1d1e);--red:light-dark(#d9002a,#ff4a5e);--redsoft:light-dark(#f9d3d9,#4a1a21);--mid:light-dark(#85898e,#7d8186);--midsoft:light-dark(#e4e5e7,#292b2d);--inksoft:light-dark(#cfd0d2,#3f4143)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 system-ui,"Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif;overflow-x:clip}
+header,section,footer{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+header>*,section>*,footer>*{max-width:1160px;margin-inline:auto}
+section{border-top:4px solid var(--ink)}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.12;font-weight:800;margin:0 0 16px}
+h2{font-size:clamp(24px,3vw,34px);line-height:1.25;font-weight:800;margin:0 auto 16px}
+h3{font-size:20px;line-height:1.4;font-weight:700;margin:40px auto 8px}
+p,ul,ol{max-width:44em}
+section>p,section>ul,section>ol{margin:0 auto 14px;max-width:1160px}
+section>p,section li{padding-right:max(0px,calc(100% - 44em))}
+ul,ol{padding-left:1.4em}li{margin:4px 0}
+code{font:14px/1.6 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;background:var(--soft);padding:1px 5px}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+nav{display:flex;gap:4px 20px;overflow-x:auto;border-top:1px solid var(--line);padding:0 max(5vw,16px);background:var(--bg)}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:500;font-size:15px;padding:10px 0;min-height:44px}nav a:hover{color:var(--red)}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:2;border-bottom:1px solid var(--line)}}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+button{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:6px 14px;background:var(--bg);color:var(--ink);border:1.5px solid var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#map{display:block;width:100%;height:auto}
+.now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.now b{display:block;font-size:clamp(20px,3vw,28px);line-height:1.2;font-weight:800}.now span{font-size:13px;color:var(--sub);line-height:1.4;display:block}
+.key{list-style:none;padding:0;margin:8px 0 0;font-size:14px;line-height:1.5;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 16px}
+.key i{display:inline-block;width:12px;height:12px;margin-right:8px;vertical-align:-1px}
+.note,figcaption{font-size:14px;line-height:1.7;color:var(--sub)}
+figure{margin:20px auto 28px}figcaption{margin-top:8px;max-width:52em}
+.scroll{overflow-x:auto}.scroll svg{display:block;width:100%;min-width:800px;height:auto}
+svg text{font-family:system-ui,"Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif;fill:var(--ink);font-size:14px}
+svg .s{fill:var(--sub);font-size:13px}svg .w{fill:var(--bg)}svg .b{font-weight:700}svg .r{fill:var(--red);font-weight:700}
+svg .m{text-anchor:middle}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.6}
+th,td{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--line)}thead th{border-bottom:2px solid var(--ink)}
+.bars{display:grid;gap:3px;font-size:14px}
+.bars div{display:grid;grid-template-columns:130px minmax(0,1fr) 176px;gap:12px;align-items:center;line-height:1.5}
+.bars u{display:block;height:16px;background:var(--midsoft);text-decoration:none}.bars u i{display:block;height:100%;background:var(--red)}
+.bars em{font-style:normal;color:var(--sub);font-variant-numeric:tabular-nums}
+.lin{display:grid;border:1.5px solid var(--ink)}
+.lin div{display:grid;grid-template-columns:104px minmax(0,1fr) 84px;gap:14px;padding:8px 14px;align-content:center;border-top:1px solid var(--bg);font-size:14px;line-height:1.5}
+.lin b{font-variant-numeric:tabular-nums;font-weight:500}.lin em{font-style:normal;text-align:right;font-weight:700}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--sub)}.bars div{grid-template-columns:96px minmax(0,1fr) 84px;font-size:13px;gap:8px}.lin div{grid-template-columns:62px minmax(0,1fr) 62px;gap:8px;padding:8px}}
+</style></head><body>
+<header><div class="hero"><div>
+<h1>スレッドなしの FreeRTOS</h1>
+<p>Family mruby には、スレッドを使わずに 1 つの wasm で OS 全体を動かすビルドがあります。起動する PNG、アプリを書き出した HTML、Cloudflare の試作がこれを使います。</p>
+<p>FreeRTOS のカーネルは ESP-IDF の物をそのまま使い、タスクの切り替え方だけを差し替えています。タスクのスタックも、アプリのヒープも、ファイルも、画面の絵も、1 つの線形メモリに入ります。</p>
+<p class="note">この図は、線形メモリ 32 MB を 64 KB ごとに区切った実測です。1 マスが 64 KB、1 行が 2 MB。濃いマスは 0 以外の値が書かれた所、淡いマスは確保してあるが中身がすべて 0 の所です。</p>
+</div><div>
+<div class="tabs" id="tabs"></div>
+<svg id="map" role="img" aria-label="線形メモリ 32 MB の使われ方"></svg>
+<div class="now" id="now"></div>
+<ul class="key" id="key"></ul>
+</div></div></header>
+<nav><a href="#whole">全体の形</a><a href="#pump">pump</a><a href="#switch">切り替え</a><a href="#clock">時計</a><a href="#hog">CPU を離さないタスク</a><a href="#memory">メモリの配置</a><a href="#stacks">スタック</a><a href="#pools">プールとページ</a><a href="#end">返し方と上限</a><a href="#image">保存と再開</a><a href="#compare">スレッドありとの比較</a></nav>
+
+<section id="whole"><h2>JavaScript が呼んでいる間だけ OS が進む</h2>
+<p>wasm の中に FreeRTOS、カーネル、デスクトップ、アプリが全部入っています。JavaScript は <code>fmrb_edge_pump()</code> を呼んで OS を進め、戻ってきたら画面を描き、次に呼ぶ時刻まで待ちます。</p>
+<figure><div class="scroll"><svg viewBox="0 0 900 330" role="img" aria-label="JavaScript が pump を呼び、wasm の中の移植層が fiber を切り替える">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<g fill="none" stroke="var(--ink)" stroke-width="1.5"><rect x="10" y="30" width="230" height="280"/><rect x="380" y="30" width="510" height="280"/></g>
+<text x="10" y="20" class="b">JavaScript (ページ、Worker)</text><text x="380" y="20" class="b">wasm (スレッドは 1 本)</text>
+<g fill="var(--soft)"><rect x="30" y="50" width="190" height="52"/><rect x="30" y="116" width="190" height="52"/><rect x="30" y="182" width="190" height="52"/><rect x="30" y="248" width="190" height="46"/></g>
+<text x="42" y="81">タイマーと入力の受け取り</text><text x="42" y="147">画面を canvas に描く</text><text x="42" y="213">音のデータを取り出す</text><text x="42" y="276">/home を保存する</text>
+<g stroke="var(--red)" stroke-width="2.5" fill="none"><path d="M244 100H376" marker-end="url(#a)"/><path d="M376 220H244" marker-end="url(#a)"/></g>
+<text x="310" y="90" class="m r">pump(10 ms)</text><text x="310" y="210" class="m r">次に起きる時刻</text><text x="310" y="242" class="m s">全員が待ちに入る、</text><text x="310" y="260" class="m s">または時間切れで戻る</text>
+<g><rect x="400" y="50" width="92" height="84" fill="var(--midsoft)"/><rect x="502" y="50" width="92" height="84" fill="var(--midsoft)"/><rect x="604" y="50" width="92" height="84" fill="var(--redsoft)"/><rect x="706" y="50" width="92" height="84" fill="var(--redsoft)"/><rect x="808" y="50" width="64" height="84" fill="var(--soft)"/></g>
+<text x="446" y="88" class="m">カーネル</text><text x="446" y="110" class="m s">Spinel</text><text x="548" y="88" class="m">デスクトップ</text><text x="548" y="110" class="m s">mruby</text><text x="650" y="88" class="m">アプリ</text><text x="650" y="110" class="m s">mruby</text><text x="752" y="88" class="m">アプリ</text><text x="752" y="110" class="m s">Lua など</text><text x="840" y="97" class="m">idle</text>
+<rect x="400" y="152" width="472" height="58" fill="var(--soft)"/><text x="414" y="176" class="b">FreeRTOS のカーネル (tasks.c、queue.c ほか)</text><text x="414" y="197" class="s">ESP-IDF の物と同じ。次のタスクを優先度で決める</text>
+<rect x="400" y="228" width="472" height="64" fill="var(--ink)"/><text x="414" y="254" class="b w">移植層 port_fiber.c</text><text x="414" y="276" class="w">fiber の切り替え、tick の供給、スタックの確保、pump の出入り</text>
+</svg></div><figcaption>四角の「カーネル」から「idle」までが FreeRTOS のタスクです。1 つのタスクが 1 つの fiber に対応し、同時に動くのは 1 つです。</figcaption></figure>
+</section>
+
+<section id="pump"><h2>pump 1 回の流れ</h2>
+<p>pump は、動けるタスクがなくなるまでタスクを順に回し、JavaScript へ戻ります。wasm の中で眠ることはありません。</p>
+<figure><div class="scroll"><svg viewBox="0 0 900 430" role="img" aria-label="pump の中でタスク A、タスク B、idle の順に動き、JavaScript に戻る">
+<g class="b"><text x="110" y="22" class="m b">JavaScript</text><text x="330" y="22" class="m b">タスク A (優先度 高)</text><text x="560" y="22" class="m b">タスク B</text><text x="780" y="22" class="m b">idle</text></g>
+<g stroke="var(--line)" stroke-width="1.5"><path d="M110 34V420M330 34V420M560 34V420M780 34V420"/></g>
+<rect x="100" y="40" width="20" height="28" fill="var(--ink)"/><rect x="320" y="78" width="20" height="62" fill="var(--red)"/><rect x="550" y="150" width="20" height="62" fill="var(--red)"/><rect x="770" y="222" width="20" height="54" fill="var(--mid)"/><rect x="100" y="286" width="20" height="36" fill="var(--ink)"/><rect x="100" y="372" width="20" height="26" fill="var(--ink)"/><rect x="320" y="396" width="20" height="24" fill="var(--red)"/>
+<g stroke="var(--ink)" stroke-width="1.8" fill="none"><path d="M122 64L316 80" marker-end="url(#a)"/><path d="M342 138L546 152" marker-end="url(#a)"/><path d="M572 210L766 224" marker-end="url(#a)"/><path d="M768 274L124 290" marker-end="url(#a)"/><path d="M122 392L316 400" marker-end="url(#a)"/></g>
+<path d="M110 326V368" stroke="var(--mid)" stroke-width="3" stroke-dasharray="4 4"/>
+<text x="215" y="62" class="m">pump(10)</text><text x="350" y="104">処理する</text><text x="350" y="124" class="s">キューが空なので待つ</text><text x="580" y="176">処理する</text><text x="580" y="196" class="s">vTaskDelay(5) で待つ</text><text x="760" y="244" text-anchor="end">動けるタスクがない</text><text x="760" y="264" text-anchor="end" class="s">最も早い時間切れを記録する</text><text x="136" y="312">画面を描く。次は 5 ms 後</text><text x="136" y="346" class="s">wasm は動いていない (setTimeout で待つ)</text><text x="215" y="384" class="m">pump(10)</text><text x="350" y="412">続きから</text>
+</svg></div><figcaption>時間は上から下へ進みます。待っている間にキーやマウスの入力があると、時刻を待たずに次の pump が呼ばれます。</figcaption></figure>
+<table class="stack"><thead><tr><th>pump が終わる条件</th><th>値</th><th>そのときのタスク</th></tr></thead><tbody>
+<tr><td>全タスクが待ちに入った</td><td>—</td><td>idle の中で止まる</td></tr>
+<tr><td>持ち時間を使い切った</td><td>PNG と HTML では 10 ms</td><td>次のタスクの切り替え時か、時計を読んだ所で止まる</td></tr>
+<tr><td>切り替えの回数が上限になった</td><td>5,000 回</td><td>選ばれたタスクが次の pump で始まる</td></tr>
+<tr><td>時計が進まないまま読み続けた</td><td>2,000 回</td><td>読んだ所で止まる</td></tr></tbody></table>
+<p class="note" style="margin-top:12px">後の 2 つは、wasm の実行中に時計が止まる Cloudflare Worker のための物です。</p>
+</section>
+
+<section id="switch"><h2>タスクの切り替え</h2>
+<p>wasm の関数の局所変数と「どこまで実行したか」は、wasm の実行エンジンの中にあり、プログラムから読めません。そのため、スタックポインタを書き換えるだけではタスクを替えられません。</p>
+<p>Emscripten の <strong>Asyncify</strong> は、待つ可能性のある関数に「途中で抜ける」「途中から入る」ための命令をビルド時に加えます。切り替えはこれを使い、呼び出しをいったん全部抜けて、別のタスクの呼び出しを組み立て直します。</p>
+<figure><div class="scroll"><svg viewBox="0 0 900 350" role="img" aria-label="タスク A の呼び出しをメモリに書き出し、タスク B の呼び出しをメモリから戻す">
+<text x="150" y="22" class="m b">1. A が待ちに入る</text><text x="450" y="22" class="m b">2. A を書き出す</text><text x="750" y="22" class="m b">3. B を読み戻す</text>
+<g stroke="var(--line)"><path d="M300 10V290M600 10V290"/></g>
+<g fill="var(--red)"><rect x="40" y="46" width="220" height="30"/><rect x="40" y="80" width="220" height="30"/><rect x="40" y="114" width="220" height="30"/></g>
+<g class="w"><text x="150" y="66" class="m w">アプリの本体</text><text x="150" y="100" class="m w">キューの受信</text><text x="150" y="134" class="m w">vPortYield</text></g>
+<text x="40" y="164" class="s">実行エンジンの中の呼び出し</text>
+<g fill="none" stroke="var(--red)" stroke-dasharray="5 4" stroke-width="1.5"><rect x="340" y="46" width="220" height="30"/><rect x="340" y="80" width="220" height="30"/><rect x="340" y="114" width="220" height="30"/></g>
+<text x="450" y="66" class="m s">3 番目に抜ける</text><text x="450" y="100" class="m s">2 番目に抜ける</text><text x="450" y="134" class="m s">1 番目に抜ける</text>
+<g fill="var(--ink)"><rect x="640" y="46" width="220" height="30"/><rect x="640" y="80" width="220" height="30"/></g><text x="750" y="66" class="m w">デスクトップの本体</text><text x="750" y="100" class="m w">vTaskDelay</text><text x="640" y="130" class="s">止まった所まで入り直して続ける</text>
+<path d="M450 150V206" stroke="var(--red)" stroke-width="2.5" marker-end="url(#a)"/><path d="M750 206V140" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="462" y="184" class="s">局所変数と位置を書く</text><text x="762" y="184" class="s">読む</text>
+<g id="mem"><rect x="40" y="212" width="220" height="74" fill="none" stroke="var(--ink)"/><rect x="340" y="212" width="220" height="74" fill="none" stroke="var(--ink)"/><rect x="640" y="212" width="220" height="74" fill="none" stroke="var(--ink)"/>
+<rect x="41" y="213" width="218" height="36" fill="var(--soft)"/><rect x="41" y="249" width="60" height="36" fill="var(--inksoft)"/><rect x="341" y="213" width="70" height="36" fill="var(--redsoft)"/><rect x="341" y="249" width="60" height="36" fill="var(--inksoft)"/><rect x="641" y="213" width="70" height="36" fill="var(--redsoft)"/><rect x="641" y="249" width="218" height="36" fill="var(--soft)"/></g>
+<text x="250" y="236" text-anchor="end" class="s">A の退避場所: 空</text><text x="250" y="272" text-anchor="end" class="s">B の退避場所: B の分</text><text x="550" y="236" text-anchor="end" class="s">A の分が入る</text><text x="550" y="272" text-anchor="end" class="s">B の分</text><text x="850" y="236" text-anchor="end" class="s">A の分</text><text x="850" y="272" text-anchor="end" class="s">読み終わり</text>
+<text x="40" y="310" class="s">線形メモリの中の退避場所 (タスクごとに 32 KB)</text>
+</svg></div><figcaption>切り替え 1 回は、呼び出しが浅いとき 0.35〜0.42 µs、20 段深いとき 0.45〜0.57 µs でした (Node.js、4 万回の平均)。呼び出しが深いほど、書く量と読む量が増えます。</figcaption></figure>
+<p>同時に、次の 3 つもタスクごとに退避して戻します。</p>
+<ul><li><code>__thread</code> の変数。スレッドがないと全タスクで共有の変数になるため、ビルド時に <code>fmrb_tls</code> という 1 つの区画に集め、丸ごと写します。</li><li><code>errno</code></li><li>クリティカルセクションの入れ子の数。割り込みを止める働きはなく、0 でない間は tick を進めないという判定に使います。</li></ul>
+<p>Asyncify で加えた命令の分、<code>core.wasm</code> は約 40% 大きくなり (gzip で約 22%)、Ruby の計算はスレッドありのビルドの約 1.5 倍の時間がかかります。</p>
+</section>
+
+<section id="clock"><h2>時計と tick</h2>
+<p>実機ではタイマーの割り込みが 1 ms ごとに tick を進めます。ここには割り込みがないので、切り替えのたびと idle のときに実時間を見て、過ぎた分だけ <code>xTaskIncrementTick()</code> を呼びます。</p>
+<figure><div class="scroll"><svg viewBox="0 0 900 170" role="img" aria-label="tick は切り替えの時点でまとめて進む。1 秒を超える遅れは数えない">
+<path d="M20 60H880" stroke="var(--ink)" stroke-width="1.5"/><g fill="var(--soft)"><rect x="40" y="40" width="150" height="40"/><rect x="250" y="40" width="110" height="40"/><rect x="760" y="40" width="110" height="40"/></g>
+<rect x="360" y="40" width="400" height="40" fill="var(--bg)" stroke="var(--mid)" stroke-dasharray="5 4"/>
+<text x="115" y="28" class="m b">pump</text><text x="305" y="28" class="m b">pump</text><text x="815" y="28" class="m b">pump</text><text x="560" y="28" class="m">1 秒を超えて呼ばれなかった間</text><text x="560" y="65" class="m s">OS の時間に入れない</text>
+<g fill="var(--red)"><circle cx="70" cy="60" r="5"/><circle cx="130" cy="60" r="5"/><circle cx="180" cy="60" r="5"/><circle cx="256" cy="60" r="5"/><circle cx="330" cy="60" r="5"/><circle cx="766" cy="60" r="5"/><circle cx="840" cy="60" r="5"/></g>
+<g class="s"><text x="70" y="108" class="m s">+2</text><text x="130" y="108" class="m s">+3</text><text x="180" y="108" class="m s">+2</text><text x="256" y="108" class="m s">+4</text><text x="330" y="108" class="m s">+3</text><text x="766" y="108" class="m s">+1</text><text x="840" y="108" class="m s">+3</text></g>
+<text x="40" y="146" class="s">赤い点が切り替えか idle。下の数は進めた tick の例。</text></svg></div>
+<figcaption>1 秒以内の遅れは、次の機会に追いつきます。それより長く止まっていた分を除くので、1 日後に再開しても 8,640 万回の tick を取り戻す処理は起きません。<code>Time.now</code> は今の時刻を返します。</figcaption></figure>
+</section>
+
+<section id="hog"><h2>CPU を離さないタスク</h2>
+<p>割り込みがないので、動いているタスクから CPU を取り上げることはできません。待ちも切り替えもしないタスクには、次の仕組みがあります。</p>
+<table class="stack"><thead><tr><th>対象</th><th>仕組み</th><th>効果</th></tr></thead><tbody>
+<tr><td>同じ VM の中の Ruby の Task</td><td>VM が命令を実行しながら一定の間隔で時計を見る</td><td>50 ms ごとに Task が替わる</td></tr>
+<tr><td>ページ</td><td>時計を読んだときに pump の持ち時間が過ぎていれば、そのタスクの途中で JavaScript へ戻る</td><td>ブラウザは固まらない。次の pump で同じタスクが続く</td></tr>
+<tr><td>ほかの FreeRTOS のタスク</td><td>なし</td><td>計算し続けるアプリがあると、OS の画面はほとんど更新されない</td></tr>
+<tr><td>時計を読まない C の長い処理</td><td>なし</td><td>終わるまで戻らない</td></tr></tbody></table>
+</section>
+
+<section id="memory"><h2>メモリの配置</h2>
+<p>線形メモリは 0 番地から始まる 1 本の配列です。最初は 32 MB で、足りなくなると伸び、上限は 100 MB です。伸びたメモリは縮みません。前半は大きさがビルド時に決まり、後半を <code>malloc</code> が使います。</p>
+<figure><div class="lin" id="lin"></div><figcaption>番地は 2026-12-31 のビルド (Node.js 用) の値です。箱の高さは大きさに比例しません。ビルドを変えると番地も変わります。</figcaption></figure>
+<h3>確保のしかたは 2 段</h3>
+<p>OS 全体で使う <code>malloc</code> と、アプリやカーネルが 1 つずつ持つ「プール」の 2 段に分かれています。</p>
+<figure><div class="scroll"><svg viewBox="0 0 900 300" role="img" aria-label="malloc の下に、スタック、ファイル、画面、アプリのページが並ぶ。アプリはページの中で自分の割り当て器を使う">
+<rect x="10" y="10" width="880" height="46" fill="var(--ink)"/><text x="450" y="39" class="m b w">malloc (Emscripten の標準の割り当て器、OS に 1 つ)</text>
+<g stroke="var(--ink)" stroke-width="1.8" fill="none"><path d="M100 58V92" marker-end="url(#a)"/><path d="M280 58V92" marker-end="url(#a)"/><path d="M460 58V92" marker-end="url(#a)"/><path d="M725 58V92" marker-end="url(#a)"/></g>
+<g fill="var(--midsoft)"><rect x="20" y="96" width="160" height="80"/><rect x="200" y="96" width="160" height="80"/><rect x="380" y="96" width="160" height="80"/></g><rect x="560" y="96" width="330" height="194" fill="var(--redsoft)"/>
+<text x="100" y="128" class="m b">タスク</text><text x="100" y="152" class="m s">スタック、キュー、TCB</text><text x="280" y="128" class="m b">ファイル</text><text x="280" y="152" class="m s">WasmFS の中身</text><text x="460" y="128" class="m b">画面</text><text x="460" y="152" class="m s">Window と画面の絵</text>
+<text x="725" y="122" class="m b">アプリのページ (1 枚 1 MB)</text>
+<g fill="var(--bg)" stroke="var(--red)" stroke-width="1.5"><rect x="576" y="140" width="144" height="134"/><rect x="730" y="140" width="144" height="134"/></g>
+<text x="648" y="164" class="m b">アプリ 1</text><text x="802" y="164" class="m b">アプリ 2</text>
+<g fill="var(--red)"><rect x="588" y="178" width="54" height="18"/><rect x="646" y="178" width="20" height="18"/><rect x="588" y="202" width="28" height="18"/><rect x="636" y="202" width="70" height="18"/><rect x="742" y="178" width="84" height="18"/><rect x="742" y="202" width="40" height="18"/></g>
+<text x="648" y="244" class="m s">mruby: estalloc</text><text x="802" y="244" class="m s">Lua: TLSF</text><text x="648" y="262" class="m s">GC もこの中だけ</text><text x="802" y="262" class="m s">GC もこの中だけ</text>
+<text x="20" y="214" class="s">カーネル、デスクトップ、システムのプールも</text><text x="20" y="234" class="s">同じ作りですが、置き場所は malloc ではなく</text><text x="20" y="254" class="s">ビルド時に決まった前半の区画です。</text>
+</svg></div><figcaption>アプリのヒープを分けておくと、1 つのアプリがメモリを使い切っても、ほかのアプリとカーネルのヒープは減りません。アプリが落ちたときも、プールごと返せば片付きます。</figcaption></figure>
+<table class="stack"><thead><tr><th>プール</th><th>大きさ</th><th>置き場所</th><th>使い道</th></tr></thead><tbody>
+<tr><td>SYSTEM</td><td>500 KB</td><td>固定</td><td>ドライバ類、読み込んだアプリのソース</td></tr>
+<tr><td>KERNEL</td><td>500 KB</td><td>固定</td><td>カーネル (Spinel)</td></tr>
+<tr><td>SYSTEM_APP</td><td>1.5 MB</td><td>固定</td><td>デスクトップ (mruby)</td></tr>
+<tr><td>SYSTEM_OVERLAY</td><td>500 KB</td><td>固定</td><td>予備の枠</td></tr>
+<tr><td>LOG_BUFFER</td><td>128 KB</td><td>固定</td><td>ログ</td></tr>
+<tr><td>USER_APP</td><td>1 MB から</td><td>malloc</td><td>アプリ。<code>large_memory = 1</code> なら続いた 2 MB から</td></tr>
+<tr><td>EDITOR_DOC</td><td>1 MB</td><td>malloc</td><td>エディタの文書。最初に使うときに取る</td></tr>
+<tr><td>TMPFS</td><td>2 MB</td><td>malloc</td><td><code>/tmp</code>。最初に書くときに取る</td></tr></tbody></table>
+<h3>malloc の内訳</h3>
+<p>起動した直後の使用量は 6.8 MB でした。このうちファイルが約 3.7 MB、タスクのスタックが約 1 MB で、残りの約 2 MB に画面の絵やキューなどが入ると見ています (残りは差し引きで、内訳は測っていません)。</p>
+</section>
+
+<section id="stacks"><h2>1 タスクのスタック</h2>
+<p>タスク 1 つに、C のスタックと Asyncify の退避場所の 2 つが要ります。C のスタックには、番地を取った変数や配列が置かれます。退避場所には、切り替えのときに実行エンジンの中の局所変数と位置が書かれます。</p>
+<figure><div class="scroll"><svg viewBox="0 0 900 300" role="img" aria-label="カーネルの塊、C のスタック 64 KB、退避場所 32 KB、TLS の写し">
+<text x="20" y="22" class="b">カーネルが取る塊</text><text x="20" y="42" class="s">xTaskCreate の指定の大きさ (アプリは 16 KB から)</text><rect x="20" y="56" width="180" height="70" fill="var(--soft)" stroke="var(--ink)"/><rect x="140" y="57" width="59" height="68" fill="var(--ink)"/><text x="80" y="96" class="m s">使わない</text><text x="170" y="96" class="m w">記録</text>
+<path d="M170 128V160H316" stroke="var(--ink)" stroke-width="1.8" fill="none" marker-end="url(#a)"/><path d="M170 160V244H316" stroke="var(--ink)" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="20" y="184" class="s">番地を 2 つ持つ</text>
+<rect x="320" y="126" width="560" height="60" fill="var(--midsoft)" stroke="var(--ink)"/><rect x="674" y="127" width="205" height="58" fill="var(--red)"/><rect x="321" y="127" width="12" height="58" fill="var(--ink)"/>
+<text x="320" y="114" class="b">C のスタック 64 KB</text><text x="776" y="161" class="m w">使った分</text><text x="510" y="161" class="m s">0xA5 で埋めてある</text><path d="M670 156H610" stroke="var(--red)" stroke-width="2.5" marker-end="url(#a)"/><text x="320" y="204" class="s">下端の 16 B を切り替えのたびに見る。0xA5 でなければ、溢れたとして止める</text>
+<rect x="320" y="232" width="280" height="36" fill="var(--midsoft)" stroke="var(--ink)"/><rect x="321" y="233" width="12" height="34" fill="var(--red)"/><path d="M338 250H390" stroke="var(--red)" stroke-width="2.5" marker-end="url(#a)"/><text x="614" y="255"><tspan class="b">退避場所 32 KB</tspan></text><text x="320" y="288" class="s">溢れると wasm の trap で止まる</text>
+</svg></div><figcaption>カーネルの塊が 64 KB 以上あるタスクは、その塊を C のスタックとして使います。それより小さいときは、移植層が 64 KB を別に取ります。別に <code>__thread</code> の変数の写しも 1 つ持ちます。</figcaption></figure>
+<h3>実際に使った量</h3>
+<p>Shell とゲーム (Flappy) を開いた状態の、起動からの最大です。棒の長さは 64 KB に対する割合です。</p>
+<div class="bars" id="bars" style="margin-block:12px"></div>
+<p>11 タスクの確保は合計約 1.2 MB で、使ったのは C のスタックが約 100 KB、退避場所が約 6 KB でした。退避場所は最大でも 1,100 B です。大きさには余裕がありますが、減らせるのは 1 タスクあたり数十 KB なので、そのままにしています。</p>
+</section>
+
+<section id="pools"><h2>アプリのプールとページ</h2>
+<p>最初のアプリを開いたとき、9 MB を <code>malloc</code> で 1 回取り、1 MB のページ 9 枚に分けます。アプリにはページ単位で渡します。1 ページのアプリは後ろから、続いた 2 ページが要るアプリは前から取り、続いた空きが細切れになるのを抑えます。</p>
+<figure><div class="scroll"><svg id="pages" viewBox="0 0 900 420" role="img" aria-label="ページの渡し方の 4 段階"></svg></div>
+<figcaption>上の 3 段は同じ 1 回の実行ログの値です。<code>irb</code> で 1,000 文字の文字列を 3,000 個、続けて 4,000 個作ろうとしました。最後の段は、別の実行で例外を起こすアプリを開いたときのログです。</figcaption></figure>
+<h3>足りなくなったとき</h3>
+<figure><div class="scroll"><svg viewBox="0 0 900 250" role="img" aria-label="確保に失敗すると GC、ページの追加、NoMemoryError の順に進む">
+<g fill="var(--soft)" stroke="var(--ink)" stroke-width="1.5"><rect x="10" y="50" width="150" height="76"/><rect x="220" y="50" width="150" height="76"/><rect x="430" y="50" width="200" height="76"/><rect x="690" y="50" width="200" height="76"/></g>
+<text x="85" y="84" class="m b">プールの中で探す</text><text x="85" y="106" class="m s">続いた空きが要る</text><text x="295" y="84" class="m b">GC をする</text><text x="295" y="106" class="m s">その VM の中だけ</text><text x="530" y="84" class="m b">上限と残りを調べる</text><text x="530" y="106" class="m s">6 ページ、全体の予備 16 MB</text><text x="790" y="84" class="m b">ページを 1 枚足す</text><text x="790" y="106" class="m s">離れた番地でもよい</text>
+<g stroke="var(--ink)" stroke-width="1.8" fill="none"><path d="M162 88H216" marker-end="url(#a)"/><path d="M372 88H426" marker-end="url(#a)"/><path d="M632 88H686" marker-end="url(#a)"/><path d="M790 48V20H85V46" marker-end="url(#a)"/></g><path d="M530 128V182" stroke="var(--red)" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="189" y="78" class="m s">ない</text><text x="399" y="78" class="m s">まだない</text><text x="659" y="78" class="m s">よい</text><text x="440" y="14" class="m s">もう一度探す</text><text x="544" y="160" class="r">どちらかに当たる</text>
+<rect x="430" y="186" width="200" height="44" fill="var(--red)"/><text x="530" y="213" class="m b w">NoMemoryError</text></svg></div>
+<figcaption>GC がない BASIC などは、GC を飛ばしてすぐにページを足します。</figcaption></figure>
+<ul><li><strong>空きの合計ではなく、続いた空きで決まります。</strong>細かい隙間が合計 900 KB あっても、100 KB の続いた空きがなければ 100 KB は取れません。</li>
+<li><strong>1 回で取れるのは 1 ページまでです。</strong>足したページは離れた番地にあるので、1 MB を超える文字列や配列は、<code>large_memory = 1</code> の続いた 2 ページの中でしか取れません。</li>
+<li><strong>上限は <code>.app.toml</code> で変えられます。</strong><code>max_pages</code> は 1〜16 です。<code>unlimited_memory = 1</code> にするとページ数の上限がなくなり、全体の予備に当たるまで伸びます。</li>
+<li><strong>コンパイルの一時的な山もこの中です。</strong>Flappy では、コンパイルの途中の最大が 331 KB、終わった後が 212 KB でした。</li></ul>
+</section>
+
+<section id="end"><h2>返し方と上限</h2>
+<p>アプリが終わると、次のように片付けます。タスクが使っていた物は、その fiber に居るまま解放できないので、別のタスク (自分で終わったときは idle) が解放します。</p>
+<table class="stack"><thead><tr><th>物</th><th>返す先</th><th>補足</th></tr></thead><tbody>
+<tr><td>VM のヒープ</td><td>ページの表</td><td>オブジェクトを 1 つずつ解放しなくても、ページごと空く。中身は 0 で埋めない</td></tr>
+<tr><td>足したページ</td><td>ページの表</td><td><code>malloc</code> には返さず、次のアプリが使う。大きな塊の細切れを防ぐため</td></tr>
+<tr><td>C のスタック、退避場所、TLS の写し</td><td>malloc</td><td>解放の前に、溢れの検査と最大使用量の記録をする</td></tr>
+<tr><td>Window の絵、キュー</td><td>malloc</td><td>強制終了でも OS が持ち主を調べて返す</td></tr>
+<tr><td>線形メモリ</td><td>返さない</td><td>wasm のメモリは縮められない。ページを閉じると全部なくなる</td></tr></tbody></table>
+<h3>どこまで伸びるか</h3>
+<p>アプリにページを足すときは、「100 MB まで伸ばせる分 + malloc の空き」から 16 MB を必ず残します。残りをアプリが使い切ると、画面や OS のための <code>malloc</code> まで失敗するためです。線形メモリは、足りなくなると今の大きさの 20% 以上をまとめて伸ばします。測った 4 つの場面では 32 MB のままでした。</p>
+<p>100 MB は、Cloudflare の Durable Object の上限 128 MB (JavaScript の分を含む) に合わせた値です。PNG と HTML も同じ <code>core.wasm</code> なので、同じ上限になります。</p>
+</section>
+
+<section id="image"><h2>メモリを写せば、OS を保存できる</h2>
+<p>pump が JavaScript に戻っている間は、どのタスクの状態も線形メモリに書き出されています。そこでメモリを写すと、OS 全体の保存になります。</p>
+<figure><div class="scroll"><svg viewBox="0 0 900 230" role="img" aria-label="線形メモリの 0 でないページとスタックポインタを保存し、別のプロセスで書き戻す">
+<text x="20" y="22" class="b">動いている OS</text><text x="350" y="22" class="b">イメージ</text><text x="680" y="22" class="b">別のプロセスの OS</text>
+<g id="s1"></g><g id="s2"></g><g id="s3"></g>
+<path d="M232 90H338" stroke="var(--red)" stroke-width="2.5" marker-end="url(#a)"/><path d="M562 90H668" stroke="var(--red)" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="285" y="78" class="m s">約 40 ms</text><text x="615" y="78" class="m s">約 70 ms</text>
+<text x="20" y="176" class="s">64 KB ごとに見て、</text><text x="20" y="196" class="s">全部 0 のページは書かない</text><text x="350" y="176" class="s">198 ページ (12.4 MB)、スタックポインタ、</text><text x="350" y="196" class="s">ビルドの識別子、チェックサム</text><text x="680" y="176" class="s">書き戻して pump を呼ぶと</text><text x="680" y="196" class="s">同じ所から続く</text></svg></div>
+<figcaption>ページ数と大きさはデスクトップが出た直後の値です。時間は Node.js での値で、gzip をかける時間は入っていません。</figcaption></figure>
+<ul><li>線形メモリの外で保存する値は、スタックポインタ 1 つです。</li><li>Asyncify が使う「番号と関数の表」は JavaScript 側にあります。起動のたびに同じ順で番号を付けるので、保存しなくても一致します。</li><li>番地はビルドごとに変わるので、違うビルドのイメージは識別子を見て断ります。</li><li>変わったページだけを書けば、保存の量は減ります。操作のない 2 秒間で変わったのは 27 ページ、圧縮して 119 KB でした。</li></ul>
+<p>この保存を使っているのは Cloudflare の試作です。PNG と HTML は、メモリ全体ではなく <code>/home</code> のファイルだけをブラウザの IndexedDB に保存し、開くたびに起動し直します。</p>
+</section>
+
+<section id="compare"><h2>スレッドありのビルドとの比較</h2>
+<table class="stack"><thead><tr><th>項目</th><th>スレッドあり (Web Studio)</th><th>スレッドなし</th></tr></thead><tbody>
+<tr><td>タスク</td><td>Web Worker 1 本ずつ</td><td>fiber (メモリの中のスタック)</td></tr>
+<tr><td>同時に動くタスク</td><td>1 つ</td><td>1 つ</td></tr>
+<tr><td>待ち方</td><td>Worker が眠る</td><td>JavaScript へ戻る</td></tr>
+<tr><td>必要な物</td><td><code>SharedArrayBuffer</code> と、それを許可する HTTP ヘッダ</td><td>なし。<code>file://</code> でも動く</td></tr>
+<tr><td>線形メモリ</td><td>最初 256 MB、上限 1 GB</td><td>最初 32 MB、上限 100 MB</td></tr>
+<tr><td>アプリのページのための予備</td><td>128 MB</td><td>16 MB</td></tr>
+<tr><td>OS を丸ごと保存</td><td>この方法ではできない</td><td>できる</td></tr>
+<tr><td>Ruby の計算時間</td><td>1</td><td>約 1.5 倍</td></tr>
+<tr><td>何もしていないときの CPU 時間 (1 秒あたり)</td><td>75〜114 ms</td><td>22〜25 ms</td></tr>
+<tr><td><code>core.wasm</code> (gzip)</td><td>約 3.7 MB</td><td>約 4.4 MB</td></tr></tbody></table>
+<p class="note" style="margin-top:12px">計算時間、CPU 時間、大きさは 2026-12-30 の Node.js での測定です。2 つのビルドは最適化の指定と入っている機能が違い、スレッドありの方には Asterism と音の生成が入っています。</p>
+</section>
+<footer style="border-top:4px solid var(--ink)"><p class="note">メモリの地図、番地、スタックの使用量、ページのログは、2026-12-31 に Node.js 用のビルドを動かして取りました。この日の値の 1 MB は 1,024 × 1,024 B です。ほかの測定値は <code>doc/cloudflare/report/e1.md</code> と <code>e2.md</code> の物です。</p>
+<p class="note">ソース: <code>hosted/port/port_fiber.c</code> (移植層)、<code>components/fmrb_mem/</code> (プールとページ)、<code>components/fmrb_common/include/fmrb_mem_config.h</code> (大きさ)、<code>edge/host/machine.mjs</code> と <code>image.mjs</code> (pump と保存)。アプリのメモリの詳細は <code>doc/reference/app_memory.md</code>。</p></footer>
+<script>
+{
+const $=i=>document.getElementById(i);
+const rows={
+a:['#############################################################...','...###.....###############.........#.......#.#.####..###########','################.......#########################################','############################################....................','.'.repeat(64),'.'.repeat(64),'.'.repeat(64),'.'.repeat(64)],
+b:['#############################################################...','...###.....###############.........#.......#.#.#####.###########','################.......#########################################','############################################....................','.'.repeat(64),'...........................................########........#....','.'.repeat(64),'.'.repeat(64)],
+c:['#############################################################...','...###.....###############.........#.......#.#.#####.###########','################.......#########################################','############################################....................','.'.repeat(64),'...........................#######.........########........####.','.'.repeat(64),'.'.repeat(64)],
+f:['#############################################################...','...###.....###############.........#.......#.#.#####.###########','################.......#########################################','############################################....................','.'.repeat(64),'...........................................#####################','####################################.......#....................','.'.repeat(64)]};
+const S=[{k:'a',n:'デスクトップ',m:'6.8 MB',t:14.7,p:198},{k:'b',n:'Shell を開く',m:'16.2 MB',t:23.7,p:208},{k:'c',n:'ゲームも開く',m:'16.4 MB',t:23.9,p:218},{k:'f',n:'Shell が 4 MB 使う',m:'19.2 MB',t:26.7,p:257}];
+const K=[['data','定数と変数の初期値','3.7 MB'],['pool','固定のプールほか','3.7 MB'],['heap','malloc (スタック、ファイル、画面)',''],['app','アプリのページ',''],['free','まだ使っていない','']];
+const C={data:['--mid','--midsoft'],pool:['--ink','--inksoft'],heap:['--mid','--midsoft'],app:['--red','--redsoft'],free:['--soft','--soft']};
+const region=(i,s)=>{const b=(i+.5)*65536;if(b<0x3bb7ab)return'data';if(b<0x7724d0)return'pool';if(b>=s.t*1048576)return'free';if(s.k!=='a'&&b>=0xebdd08&&!(b>=0x17bdd08&&s.k!=='f'))return'app';return'heap'};
+function show(s){
+ const d=rows[s.k].join('');let o='';
+ for(let i=0;i<512;i++){const x=46+(i%32)*16,y=Math.floor(i/32)*16,r=region(i,s);o+=`<rect x="${x}" y="${y}" width="14.5" height="14.5" fill="var(${C[r][d[i]==='#'?0:1]})"${r==='data'?' opacity=".6"':''}/>`}
+ for(let r=0;r<16;r+=2)o+=`<text x="38" y="${r*16+12}" text-anchor="end" class="s">${r*2} MB</text>`;
+ $('map').setAttribute('viewBox','-8 0 566 256');$('map').innerHTML=o;
+ $('now').innerHTML=[['malloc が使用中',s.m],['使った範囲の上端',s.t+' MB'],['0 でないマス',s.p+' / 512']].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('');
+ [...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===s.k));
+}
+$('tabs').innerHTML=S.map(s=>`<button id="t-${s.k}" data-k="${s.k}">${s.n}</button>`).join('');
+$('tabs').onclick=e=>{const s=S.find(s=>s.k===e.target.dataset.k);if(s)show(s)};
+$('key').innerHTML=K.map(([k,n,z])=>`<li><i style="background:var(${C[k][0]});${k==='data'?'opacity:.6;':''}${k==='free'?'outline:1px solid var(--line)':''}"></i>${n}${z?' '+z:''}</li>`).join('');
+show(S[2]);
+$('lin').innerHTML=[['0 MB','定数と変数の初期値。フォント、変換済みのプログラムなど','3.73 MB',44,'--midsoft'],['3.74 MB','固定のプール (SYSTEM、KERNEL、SYSTEM_APP、OVERLAY、LOG)','3.09 MB',92,'--inksoft'],['6.83 MB','そのほかの静的な変数。ページの表など','0.56 MB',44,'--inksoft'],['7.38 MB','JavaScript から直接呼ばれた関数のスタック','64 KB',44,'--soft'],['7.45 MB','malloc: タスクのスタック、ファイル、画面の絵、キュー','',92,'--midsoft'],['14.74 MB','アプリのページ 9 枚 (最初のアプリを開いたときに malloc から取る)','9 MB',92,'--redsoft'],['23.74 MB','malloc の続き。足したページもここから','',56,'--midsoft'],['32 MB','伸ばせる範囲 (100 MB まで)','68 MB',56,'--bg']].map(([a,n,z,h,c])=>`<div style="min-height:${h}px;background:var(${c})"><b>${a}</b><span>${n}</span><em>${z}</em></div>`).join('');
+$('bars').innerHTML=[['fmrb_kernel',21216,704],['FlappyDemo',14772,1088],['system_desktop',14772,1100],['fmrb_host',14592,188],['FM-Shell',13928,1088],['app_main *',10640,244],['input_wasm',4608,384],['audio_p4',4016,200],['display_local',3696,524],['IDLE',20,72],['guests',0,160]].map(([n,c,a])=>`<div><span>${n}</span><u><i style="width:${c/655.36}%"></i></u><em>${c.toLocaleString()} B / 退避 ${a.toLocaleString()} B</em></div>`).join('')+'<p class="note" style="margin:8px 0 0">* app_main だけは C のスタックが 256 KB です。</p>';
+{let o='';const row=(y,t,s,n,own)=>{o+=`<text x="10" y="${y+20}" class="b">${t}</text><text x="10" y="${y+42}" class="s">${s}</text>`;for(let i=0;i<n;i++){const u=own(i);o+=`<rect x="${270+i*44}" y="${y}" width="${40}" height="52" fill="var(${u?'--red':'--midsoft'})"${i>8?' stroke="var(--ink)" stroke-dasharray="4 3"':''}/><text x="${290+i*44}" y="${y+32}" class="m${u?' w':' s'}">${i}</text>`}};
+row(24,'Shell を開く','1 ページ。残りは空き',9,i=>i===8);
+row(120,'3,000 個作る','3 ページ足して 4 MB',12,i=>i>=8);
+row(216,'さらに 4,000 個','6 ページで上限、NoMemoryError',14,i=>i>=8);
+row(312,'アプリが終わる','ページが戻り、次のアプリが使う',9,()=>0);
+o+='<path d="M268 100H664" stroke="var(--mid)"/><text x="466" y="96" class="m s">最初に取る 9 枚</text><text x="776" y="96" class="m s">後から malloc で足す分</text><text x="10" y="404" class="s">足したページはアプリが終わっても表に残り、空きとして次のアプリに渡されます。</text>';$('pages').innerHTML=o}
+const cells=(x,f)=>{let o='';for(let i=0;i<40;i++){const v=f(i);if(v!==null)o+=`<rect x="${x+(i%10)*20}" y="${40+Math.floor(i/10)*28}" width="18" height="25" fill="var(${v?'--red':'--midsoft'})"/>`}return o};
+const live=i=>i<9||(i>10&&i<22&&i!==16);
+$('s1').innerHTML=cells(20,i=>live(i));$('s2').innerHTML=cells(350,i=>live(i)?1:null);$('s3').innerHTML=cells(680,i=>live(i));
+for(const c of document.querySelectorAll('.stack tbody td'))c.dataset.l=c.closest('table').rows[0].cells[c.cellIndex].textContent;
+}
+</script></body></html>

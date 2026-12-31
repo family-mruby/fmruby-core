@@ -7,6 +7,10 @@
 queue.c / list.c / stream_buffer.c) は ESP-IDF v5.5.4 同梱のものを
 **無改変**で使っており、書いたのは port 層だけである。
 
+スレッドを使わないビルド (起動する PNG・書き出した HTML・Cloudflare の試作) の移植層は別で、
+`hosted/port/port_fiber.c`。仕組みとメモリの管理は図付きの
+[freertos_fiber.html](../reference/freertos_fiber.html)。
+
 ## ファイル構成
 
 | ファイル | 行数 | 役割 |

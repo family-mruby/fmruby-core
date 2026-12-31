@@ -9,6 +9,9 @@
 `rake edge:png` は、同じビルドから `edge/build/family_mruby.png` を作る。画像として開ける PNG で、拡張子を `.html` に
 変えてブラウザで開くと Family mruby が起動する (スレッドもサーバも要らない)。仕組み・確認・公開の手順は report/png.md。
 
+タスクの切り替え (fiber) と、線形メモリ・スタック・アプリのページの管理は、図付きの
+[freertos_fiber.html](../reference/freertos_fiber.html) にまとめてある。
+
 ## 1. 目的
 
 URL を 1 台の Family mruby にする。
