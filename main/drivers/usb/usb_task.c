@@ -166,10 +166,10 @@ EXT_RAM_BSS_ATTR static uint32_t s_usb_loop_last_ms, s_usb_loop_max_ms, s_usb_lo
 EXT_RAM_BSS_ATTR static uint32_t s_usb_cb_drops, s_mouse_send_fails, s_input_health_ms;
 static fmrb_spinlock_t g_input_report_spinlock = FMRB_SPINLOCK_INITIALIZER;
 
-// Pending disconnect item with generation (to prevent slot reuse issues)
+// A device the HID driver says is gone. The driver keeps its interface until it
+// is closed once more, so the handle stays valid until this is worked off.
 typedef struct {
-    int8_t slot_index;   // Device slot index (0-3), -1 if invalid
-    uint32_t generation; // Generation counter (must match to process)
+    hid_host_device_handle_t handle;
 } pending_disconnect_item_t;
 
 // Pending disconnect ring buffer (for deferred cleanup from callbacks)
@@ -178,51 +178,7 @@ static pending_disconnect_item_t g_pending_disconnects[PENDING_DISCONNECT_QUEUE_
 static volatile int g_pending_disconnect_head = 0;  // Write index
 static volatile int g_pending_disconnect_tail = 0;  // Read index
 static volatile bool g_pending_disconnect_overflow = false;  // Ring overflow flag
-static volatile bool g_pending_disconnect_cleanup_needed = false;  // Full scan needed (mutex fail)
 static fmrb_spinlock_t g_pending_disconnect_spinlock = FMRB_SPINLOCK_INITIALIZER;
-
-// Pending protocol setup item (deferred from callback to task context)
-// Used for both Boot devices (SET_PROTOCOL) and Non-boot mice (descriptor parse)
-typedef struct {
-    int8_t slot_index;   // Device slot index (0-3), -1 if invalid
-    uint32_t generation; // Generation counter (must match to process)
-    bool is_boot;        // true if Boot Interface device (needs SET_PROTOCOL(Boot))
-    uint8_t proto;       // HID_PROTOCOL_KEYBOARD or HID_PROTOCOL_MOUSE
-} pending_protocol_setup_item_t;
-
-// Pending protocol setup ring buffer
-#define PENDING_PROTOCOL_SETUP_QUEUE_SIZE 8
-static pending_protocol_setup_item_t g_pending_protocol_setups[PENDING_PROTOCOL_SETUP_QUEUE_SIZE];
-static volatile int g_pending_protocol_setup_head = 0;
-static volatile int g_pending_protocol_setup_tail = 0;
-static fmrb_spinlock_t g_pending_protocol_setup_spinlock = FMRB_SPINLOCK_INITIALIZER;
-
-static void pending_protocol_setup_push(int8_t slot_index, uint32_t generation, bool is_boot, uint8_t proto)
-{
-    fmrb_enter_critical(&g_pending_protocol_setup_spinlock);
-    int next_head = (g_pending_protocol_setup_head + 1) % PENDING_PROTOCOL_SETUP_QUEUE_SIZE;
-    if (next_head != g_pending_protocol_setup_tail) {
-        g_pending_protocol_setups[g_pending_protocol_setup_head].slot_index = slot_index;
-        g_pending_protocol_setups[g_pending_protocol_setup_head].generation = generation;
-        g_pending_protocol_setups[g_pending_protocol_setup_head].is_boot = is_boot;
-        g_pending_protocol_setups[g_pending_protocol_setup_head].proto = proto;
-        g_pending_protocol_setup_head = next_head;
-    }
-    fmrb_exit_critical(&g_pending_protocol_setup_spinlock);
-}
-
-static bool pending_protocol_setup_pop(pending_protocol_setup_item_t *item)
-{
-    fmrb_enter_critical(&g_pending_protocol_setup_spinlock);
-    if (g_pending_protocol_setup_tail == g_pending_protocol_setup_head) {
-        fmrb_exit_critical(&g_pending_protocol_setup_spinlock);
-        return false;
-    }
-    *item = g_pending_protocol_setups[g_pending_protocol_setup_tail];
-    g_pending_protocol_setup_tail = (g_pending_protocol_setup_tail + 1) % PENDING_PROTOCOL_SETUP_QUEUE_SIZE;
-    fmrb_exit_critical(&g_pending_protocol_setup_spinlock);
-    return true;
-}
 
 // Screen dimensions (shared for all mice). They follow the host's screen size,
 // which the fullscreen high-resolution mode changes (doc/fullscreen_hires/).
@@ -328,9 +284,9 @@ static bool input_report_check_overflow(void)
     return overflow;
 }
 
-// Push slot_index+generation to pending disconnect ring (called from callback - must be fast)
+// Push a device to the pending disconnect ring (called from callback - must be fast)
 // IMPORTANT: No logging in this function (avoid callback bloat)
-static void pending_disconnect_push(int8_t slot_index, uint32_t generation)
+static void pending_disconnect_push(hid_host_device_handle_t handle)
 {
     // Critical section: update ring buffer atomically
     fmrb_enter_critical(&g_pending_disconnect_spinlock);
@@ -340,8 +296,7 @@ static void pending_disconnect_push(int8_t slot_index, uint32_t generation)
         // Ring overflow - set flag to trigger full scan (no logging here!)
         g_pending_disconnect_overflow = true;
     } else {
-        g_pending_disconnects[g_pending_disconnect_head].slot_index = slot_index;
-        g_pending_disconnects[g_pending_disconnect_head].generation = generation;
+        g_pending_disconnects[g_pending_disconnect_head].handle = handle;
         g_pending_disconnect_head = next_head;
     }
 
@@ -378,27 +333,6 @@ static bool pending_disconnect_check_overflow(void)
     fmrb_exit_critical(&g_pending_disconnect_spinlock);
 
     return overflow;
-}
-
-// Check and clear cleanup needed flag (called from task context)
-static bool pending_disconnect_check_cleanup_needed(void)
-{
-    bool cleanup = false;
-
-    fmrb_enter_critical(&g_pending_disconnect_spinlock);
-    cleanup = g_pending_disconnect_cleanup_needed;
-    g_pending_disconnect_cleanup_needed = false;
-    fmrb_exit_critical(&g_pending_disconnect_spinlock);
-
-    return cleanup;
-}
-
-// Request full cleanup scan (called from callback - must be fast)
-static void pending_disconnect_request_cleanup(void)
-{
-    fmrb_enter_critical(&g_pending_disconnect_spinlock);
-    g_pending_disconnect_cleanup_needed = true;
-    fmrb_exit_critical(&g_pending_disconnect_spinlock);
 }
 // Snapshot connected devices for callers outside the USB task (e.g. Ruby
 // FmrbApp.usb_devices). Uses a short mutex timeout so the Ruby VM is not
@@ -578,21 +512,6 @@ static void clear_slot(hid_device_info_t* device)
 static bool is_control_transfer_broken(uint16_t vid, uint16_t pid)
 {
     return (vid == VID_SIPEED && pid == PID_NANOKVM_USB);
-}
-
-// Check if another active slot shares the same USB device address.
-// Used to avoid closing a device handle when sibling interfaces are still active.
-// Caller must hold g_hid_devices_mutex.
-static bool has_sibling_interface(int slot_index, uint8_t dev_addr)
-{
-    if (dev_addr == 0) return false;
-    for (int i = 0; i < MAX_HID_DEVICES; i++) {
-        if (i == slot_index) continue;
-        if (g_hid_devices[i].connected && g_hid_devices[i].dev_addr == dev_addr) {
-            return true;
-        }
-    }
-    return false;
 }
 
 // // Set fallback layout for nanoKVM-USB absolute pointer interface
@@ -1197,6 +1116,103 @@ static void process_gamepad_report(hid_device_info_t *device, const uint8_t *dat
     }
 }
 
+// ---- The layout of a mouse that is neither boot class nor in the config ----
+//
+// Its report descriptor says it. A task of its own asks, since neither USB task
+// can (see the keyboard's state below): asked for in the HID task, the answer
+// never came, every USB input stood still for 6 s, and the device was closed.
+// The device is started before it is asked: some answer only once they are read.
+#define MOUSE_DESC_TASK_STACK_SIZE (4 * 1024)
+#define MOUSE_DESC_TASK_PRIORITY   (4)
+#define MOUSE_DESC_TRIES           3
+#define MOUSE_DESC_RETRY_MS        500
+EXT_RAM_BSS_ATTR static uint32_t s_mouse_desc_gen[MAX_HID_DEVICES];
+
+// The device in the slot, or NULL once it is gone.
+static hid_host_device_handle_t slot_handle(int slot, uint32_t gen)
+{
+    hid_host_device_handle_t handle = NULL;
+    if (g_usb_running && fmrb_semaphore_take(g_hid_devices_mutex, FMRB_MAX_DELAY) == FMRB_TRUE) {
+        if (g_hid_devices[slot].connected && g_hid_devices[slot].generation == gen) {
+            handle = g_hid_devices[slot].handle;
+        }
+        fmrb_semaphore_give(g_hid_devices_mutex);
+    }
+    return handle;
+}
+
+// Give up a device that nothing here can drive: it loses its slot, and its
+// reports are read and thrown away until it is unplugged. It is not closed. The
+// receiver of a wireless pad, waiting for its pad, comes off the bus every 2 s
+// when nobody reads it, and the pad never gets to connect.
+static void drop_device(int slot, uint32_t gen)
+{
+    if (fmrb_semaphore_take(g_hid_devices_mutex, FMRB_MAX_DELAY) == FMRB_TRUE) {
+        hid_device_info_t *device = &g_hid_devices[slot];
+        if (device->connected && device->generation == gen) {
+            clear_slot(device);
+        }
+        fmrb_semaphore_give(g_hid_devices_mutex);
+    }
+}
+
+static void mouse_desc_task(void *arg)
+{
+    int slot = (int)(intptr_t)arg;
+    uint32_t gen = s_mouse_desc_gen[slot];
+
+    // Composite devices may need time to settle.
+    size_t desc_len = 0;
+    const uint8_t *desc = NULL;
+    for (int i = 0; i < MOUSE_DESC_TRIES && desc == NULL; i++) {
+        if (i > 0) fmrb_task_delay_ms(MOUSE_DESC_RETRY_MS);
+        hid_host_device_handle_t handle = slot_handle(slot, gen);
+        if (handle == NULL) break;
+        desc = hid_host_get_report_descriptor(handle, &desc_len);
+    }
+
+    hid_mouse_report_layout_t parsed;
+    memset(&parsed, 0, sizeof(parsed));
+    if (desc == NULL || desc_len == 0) {
+        FMRB_LOGW(TAG, "Slot %d: no report descriptor, not used", slot);
+        drop_device(slot, gen);
+    } else if (!hid_report_parse_mouse(desc, desc_len, &parsed)) {
+        FMRB_LOGI(TAG, "Slot %d: not a mouse (descriptor of %d bytes), not used", slot, (int)desc_len);
+        // What a [[gamepad]] or [[mouse]] entry of hid_devices.toml is written from.
+        ESP_LOG_BUFFER_HEX(TAG, desc, desc_len);
+        drop_device(slot, gen);
+    } else if (fmrb_semaphore_take(g_hid_devices_mutex, FMRB_MAX_DELAY) == FMRB_TRUE) {
+        hid_device_info_t *device = &g_hid_devices[slot];
+        if (device->connected && device->generation == gen) {
+            device->report_layout = parsed;
+            uint8_t calc_len = (uint8_t)(parsed.report_byte_len + (parsed.has_report_id ? 1 : 0));
+            if (calc_len > 64) calc_len = 64;
+            if (calc_len > device->report_copy_len) device->report_copy_len = calc_len;
+            FMRB_LOGI(TAG, "Descriptor parse OK: slot=%d report_id=%s(%d) copy_len=%d %s", slot,
+                      parsed.has_report_id ? "yes" : "no", parsed.report_id, device->report_copy_len,
+                      parsed.x.is_relative ? "rel" : "abs");
+            FMRB_LOGI(TAG, "  buttons: offset=%d size=%d", parsed.buttons.bit_offset, parsed.buttons.bit_size);
+            FMRB_LOGI(TAG, "  X: offset=%d size=%d range=[%d..%d]", parsed.x.bit_offset, parsed.x.bit_size,
+                      parsed.x.logical_min, parsed.x.logical_max);
+            FMRB_LOGI(TAG, "  Y: offset=%d size=%d range=[%d..%d]", parsed.y.bit_offset, parsed.y.bit_size,
+                      parsed.y.logical_min, parsed.y.logical_max);
+        }
+        fmrb_semaphore_give(g_hid_devices_mutex);
+    }
+    fmrb_task_delete(NULL);
+}
+
+static void mouse_desc_request(int slot_index, uint32_t generation)
+{
+    s_mouse_desc_gen[slot_index] = generation;
+    fmrb_task_handle_t handle = NULL;
+    if (fmrb_task_create_ex(mouse_desc_task, "mouse_desc", MOUSE_DESC_TASK_STACK_SIZE,
+                            (void *)(intptr_t)slot_index, MOUSE_DESC_TASK_PRIORITY, &handle,
+                            FMRB_TASK_FLAG_PSRAM) != FMRB_PASS) {
+        FMRB_LOGW(TAG, "Slot %d: no task to ask for the descriptor with", slot_index);
+    }
+}
+
 #if defined(FMRB_MODERN_RESOLUTIONS)
 // ---- The keys held when a keyboard comes up (doc/modern_resolution R2) ----
 //
@@ -1303,11 +1319,13 @@ static void hid_host_interface_callback(hid_host_device_handle_t hid_device_hand
                     }
                 }
                 fmrb_semaphore_give(g_hid_devices_mutex);
+            } else {
+                s_usb_cb_drops++;
             }
 
-            // If mutex failed or device not found, drop this report (no logging)
+            // Drop the report without the mutex, or of a device without a slot
+            // (no logging)
             if (slot_idx < 0 || copy_len == 0) {
-                s_usb_cb_drops++;
                 break;
             }
 
@@ -1330,32 +1348,9 @@ static void hid_host_interface_callback(hid_host_device_handle_t hid_device_hand
             break;
 
         case HID_HOST_INTERFACE_EVENT_DISCONNECTED: {
-            // DISCONNECTED cleanup - always defer to task context for proper stop/close
+            // Stopped, closed and taken off its slot in the HID task.
             // IMPORTANT: No logging in callback (avoid heavy operations)
-            // This ensures hid_host_device_stop/close are called consistently
-
-            // Find slot_index+generation with short mutex (1ms timeout)
-            int8_t slot_idx = -1;
-            uint32_t generation = 0;
-            if (fmrb_semaphore_take(g_hid_devices_mutex, FMRB_MS_TO_TICKS(1)) == FMRB_TRUE) {
-                for (int i = 0; i < MAX_HID_DEVICES; i++) {
-                    if (g_hid_devices[i].handle == hid_device_handle &&
-                        g_hid_devices[i].connected) {
-                        slot_idx = (int8_t)i;
-                        generation = g_hid_devices[i].generation;
-                        break;
-                    }
-                }
-                fmrb_semaphore_give(g_hid_devices_mutex);
-            }
-
-            // Push slot_index+generation to deferred queue if found, otherwise request full scan
-            if (slot_idx >= 0) {
-                pending_disconnect_push(slot_idx, generation);
-            } else {
-                // Mutex timeout or device not found - request full cleanup scan as safety net
-                pending_disconnect_request_cleanup();
-            }
+            pending_disconnect_push(hid_device_handle);
             break;
         }
 
@@ -1674,13 +1669,12 @@ static void hid_host_device_callback(hid_host_device_handle_t hid_device_handle,
                         fmrb_semaphore_give(g_hid_devices_mutex);
                     }
                 } else if (!hid_device_config_skip_control_transfer(vid, pid)) {
-                    // Non-boot, no config: schedule descriptor parse to learn the
-                    // layout dynamically. If parse succeeds, the worker applies the
-                    // resulting layout; if it fails, the worker disconnects the
-                    // device (it's not a mouse-class HID we can drive).
-                    FMRB_LOGI(TAG, "Non-boot mouse slot %d: scheduling descriptor parse (VID=0x%04X PID=0x%04X)",
+                    // Non-boot, no config: a task of its own reads the descriptor.
+                    // If that describes a mouse, its layout is applied; if not,
+                    // the device gets no slot (nothing here can drive it).
+                    FMRB_LOGI(TAG, "Non-boot mouse slot %d: asking for its descriptor (VID=0x%04X PID=0x%04X)",
                               slot_index, vid, pid);
-                    pending_protocol_setup_push(slot_index, slot_generation, false, proto);
+                    mouse_desc_request(slot_index, slot_generation);
                 }
             } else if (is_boot_device && proto == HID_PROTOCOL_KEYBOARD) {
                 FMRB_LOGI(TAG, "Boot keyboard ready for slot %d", slot_index);
@@ -1886,216 +1880,25 @@ static void hid_host_task(void *arg)
             }
         }
 
-        // Process pending mouse descriptor parse (deferred from callback)
-        {
-            pending_protocol_setup_item_t setup;
-            while (g_usb_running && pending_protocol_setup_pop(&setup)) {
-                if (setup.slot_index < 0 || setup.slot_index >= MAX_HID_DEVICES) continue;
-
-                hid_host_device_handle_t handle = NULL;
-                if (fmrb_semaphore_take(g_hid_devices_mutex, FMRB_MAX_DELAY) == FMRB_TRUE) {
-                    hid_device_info_t* device = &g_hid_devices[setup.slot_index];
-                    if (device->connected && device->generation == setup.generation &&
-                        device->handle != NULL) {
-                        handle = device->handle;
-                    }
-                    fmrb_semaphore_give(g_hid_devices_mutex);
-                }
-                if (handle == NULL) continue;
-
-                // SET_PROTOCOL is no longer issued from this worker; for Boot
-                // devices the callback path now handles it synchronously
-                // before hid_host_device_start. Only non-boot devices reach
-                // here, and they need descriptor parsing to learn their
-                // report layout.
-                FMRB_LOGI(TAG, "Parsing report descriptor for slot %d (proto=%d)",
-                          setup.slot_index, setup.proto);
-
-                // Retry descriptor fetch (composite devices may need time to settle)
-                #define DESC_FETCH_MAX_RETRIES 3
-                #define DESC_FETCH_RETRY_DELAY_MS 500
-                size_t desc_len = 0;
-                const uint8_t *desc = NULL;
-                for (int retry = 0; retry < DESC_FETCH_MAX_RETRIES; retry++) {
-                    if (retry > 0) {
-                        FMRB_LOGI(TAG, "Retrying descriptor fetch for slot %d (attempt %d/%d)",
-                                  setup.slot_index, retry + 1, DESC_FETCH_MAX_RETRIES);
-                        fmrb_task_delay_ms(DESC_FETCH_RETRY_DELAY_MS);
-                    }
-                    desc = hid_host_get_report_descriptor(handle, &desc_len);
-                    if (desc != NULL && desc_len > 0) break;
-                }
-                if (desc != NULL && desc_len > 0) {
-                    FMRB_LOGI(TAG, "Report descriptor: %d bytes", (int)desc_len);
-                    hid_mouse_report_layout_t parsed;
-                    memset(&parsed, 0, sizeof(parsed));
-                    if (hid_report_parse_mouse(desc, desc_len, &parsed)) {
-                        if (fmrb_semaphore_take(g_hid_devices_mutex, FMRB_MAX_DELAY) == FMRB_TRUE) {
-                            hid_device_info_t* device = &g_hid_devices[setup.slot_index];
-                            if (device->connected && device->generation == setup.generation) {
-                                device->report_layout = parsed;
-                                uint8_t calc_len = (uint8_t)(parsed.report_byte_len +
-                                                   (parsed.has_report_id ? 1 : 0));
-                                if (calc_len > 64) calc_len = 64;
-                                if (calc_len > device->report_copy_len) {
-                                    device->report_copy_len = calc_len;
-                                }
-                                FMRB_LOGI(TAG, "Descriptor parse OK: slot=%d report_id=%s(%d) copy_len=%d %s",
-                                          setup.slot_index,
-                                          parsed.has_report_id ? "yes" : "no",
-                                          parsed.report_id,
-                                          device->report_copy_len,
-                                          parsed.x.is_relative ? "rel" : "abs");
-                                FMRB_LOGI(TAG, "  buttons: offset=%d size=%d",
-                                          parsed.buttons.bit_offset, parsed.buttons.bit_size);
-                                FMRB_LOGI(TAG, "  X: offset=%d size=%d range=[%d..%d]",
-                                          parsed.x.bit_offset, parsed.x.bit_size,
-                                          parsed.x.logical_min, parsed.x.logical_max);
-                                FMRB_LOGI(TAG, "  Y: offset=%d size=%d range=[%d..%d]",
-                                          parsed.y.bit_offset, parsed.y.bit_size,
-                                          parsed.y.logical_min, parsed.y.logical_max);
-                            }
-                            fmrb_semaphore_give(g_hid_devices_mutex);
-                        }
-                    } else {
-                        // Descriptor parse did not find mouse fields - this
-                        // device is not a mouse-class HID we can drive.
-                        FMRB_LOGI(TAG, "Descriptor parse: not a mouse (slot=%d), disconnecting", setup.slot_index);
-                        goto disconnect_unparseable;
-                    }
-                } else {
-                    // Failed to get descriptor at all (device unresponsive or
-                    // control transfer broken). Without a descriptor we cannot
-                    // determine the report layout for a non-boot device.
-                    FMRB_LOGW(TAG, "No descriptor for non-boot mouse slot=%d, disconnecting",
-                              setup.slot_index);
-                    goto disconnect_unparseable;
-                }
-
-                if (false) {
-                disconnect_unparseable:
-                    if (fmrb_semaphore_take(g_hid_devices_mutex, FMRB_MAX_DELAY) == FMRB_TRUE) {
-                        hid_device_info_t* device = &g_hid_devices[setup.slot_index];
-                        if (device->connected && device->generation == setup.generation) {
-                            hid_host_device_handle_t dh = device->handle;
-                            bool sibling = has_sibling_interface(setup.slot_index, device->dev_addr);
-                            clear_slot(device);
-                            fmrb_semaphore_give(g_hid_devices_mutex);
-                            if (sibling) {
-                                FMRB_LOGI(TAG, "Sibling interface active, skipping device close for slot %d", setup.slot_index);
-                            } else {
-                                hid_host_device_stop(dh);
-                                hid_host_device_close(dh);
-                            }
-                        } else {
-                            fmrb_semaphore_give(g_hid_devices_mutex);
-                        }
-                    }
-                }
-            }
-        }
-
-        // Process pending disconnects (deferred from callback)
-        // This runs in task context, so we can use portMAX_DELAY and call stop/close safely
+        // Work off the devices the driver says are gone: free the slot, if the
+        // device still has one, then close for the second time, which takes the
+        // interface out of the driver. Only that device is touched.
         // Skip if USB is stopping (usb_task_stop will handle cleanup)
         pending_disconnect_item_t item;
         while (g_usb_running && pending_disconnect_pop(&item)) {
-            // Validate slot_index
-            if (item.slot_index < 0 || item.slot_index >= MAX_HID_DEVICES) {
-                continue;  // Invalid slot, skip
-            }
-
-            // Get handle from slot with mutex, validate generation to prevent slot reuse issues
-            hid_host_device_handle_t handle = NULL;
-            if (fmrb_semaphore_take(g_hid_devices_mutex, FMRB_MAX_DELAY) == FMRB_TRUE) {
-                hid_device_info_t* device = &g_hid_devices[item.slot_index];
-                // Only process if generation matches (prevents processing wrong device after slot reuse)
-                if (device->connected && device->generation == item.generation && device->handle != NULL) {
-                    handle = device->handle;
-                }
-                fmrb_semaphore_give(g_hid_devices_mutex);
-            }
-
-            // If we got a valid handle, stop and close outside mutex (can be slow)
-            if (handle != NULL) {
-                FMRB_LOGI(TAG, "Processing deferred disconnect for slot %d gen %u", item.slot_index, item.generation);
-
-                // Stop device with error checking
-                esp_err_t ret = hid_host_device_stop(handle);
-                if (ret != ESP_OK && ret != ESP_ERR_NOT_FOUND && ret != ESP_ERR_INVALID_STATE) {
-                    FMRB_LOGW(TAG, "hid_host_device_stop failed: 0x%x", ret);
-                }
-
-                // Close device with error checking
-                ret = hid_host_device_close(handle);
-                if (ret != ESP_OK && ret != ESP_ERR_NOT_FOUND && ret != ESP_ERR_INVALID_STATE) {
-                    FMRB_LOGW(TAG, "hid_host_device_close failed: 0x%x", ret);
-                }
-
-                // Then, clean up the device slot (inside mutex)
-                if (fmrb_semaphore_take(g_hid_devices_mutex, FMRB_MAX_DELAY) == FMRB_TRUE) {
-                    hid_device_info_t* device = &g_hid_devices[item.slot_index];
-                    // Triple-check: generation + handle match (prevent slot reuse issues)
-                    if (device->connected && device->generation == item.generation && device->handle == handle) {
-                        FMRB_LOGI(TAG, "HID Device Disconnected (deferred, proto=%d)", device->proto);
-                        clear_slot(device);  // This increments generation, invalidating queued reports
-                    }
-                    fmrb_semaphore_give(g_hid_devices_mutex);
-                }
-            }
-        }
-
-        // Check for cleanup needed flag (set when DISCONNECTED callback fails to get mutex)
-        if (pending_disconnect_check_cleanup_needed()) {
-            FMRB_LOGW(TAG, "Full cleanup scan requested (callback mutex timeout)");
-
-            // 2-stage scan to avoid calling stop() inside mutex (prevents deadlock)
-            // Stage 1: Collect candidates with mutex
-            typedef struct {
-                hid_host_device_handle_t handle;
-                int8_t slot_idx;
-                uint32_t generation;
-            } cleanup_candidate_t;
-            cleanup_candidate_t candidates[MAX_HID_DEVICES];
-            int candidate_count = 0;
-
             if (fmrb_semaphore_take(g_hid_devices_mutex, FMRB_MAX_DELAY) == FMRB_TRUE) {
                 for (int i = 0; i < MAX_HID_DEVICES; i++) {
-                    if (g_hid_devices[i].connected && g_hid_devices[i].handle != NULL) {
-                        candidates[candidate_count].handle = g_hid_devices[i].handle;
-                        candidates[candidate_count].slot_idx = (int8_t)i;
-                        candidates[candidate_count].generation = g_hid_devices[i].generation;
-                        candidate_count++;
+                    hid_device_info_t* device = &g_hid_devices[i];
+                    if (device->connected && device->handle == item.handle) {
+                        FMRB_LOGI(TAG, "HID Device Disconnected (slot %d, proto=%d)", i, device->proto);
+                        clear_slot(device);  // This increments generation, invalidating queued reports
                     }
                 }
                 fmrb_semaphore_give(g_hid_devices_mutex);
             }
-
-            // Stage 2: Call stop() and close() outside mutex (may block or trigger callbacks)
-            // Stage 3: Verify generation match and clear slot inside mutex
-            for (int i = 0; i < candidate_count; i++) {
-                esp_err_t ret_stop = hid_host_device_stop(candidates[i].handle);
-                esp_err_t ret_close = hid_host_device_close(candidates[i].handle);
-
-                // If both stop and close indicate device is gone (NOT_FOUND or INVALID_STATE),
-                // it's an orphaned device - clean up the slot
-                bool is_orphan = (ret_stop == ESP_ERR_NOT_FOUND || ret_stop == ESP_ERR_INVALID_STATE) &&
-                                 (ret_close == ESP_ERR_NOT_FOUND || ret_close == ESP_ERR_INVALID_STATE);
-
-                if (is_orphan) {
-                    // Device already gone - verify and clean up the slot
-                    if (fmrb_semaphore_take(g_hid_devices_mutex, FMRB_MAX_DELAY) == FMRB_TRUE) {
-                        hid_device_info_t* device = &g_hid_devices[candidates[i].slot_idx];
-                        // Verify generation + handle match (prevent slot reuse issues)
-                        if (device->connected &&
-                            device->generation == candidates[i].generation &&
-                            device->handle == candidates[i].handle) {
-                            FMRB_LOGI(TAG, "Cleanup scan: slot %d orphaned, clearing", candidates[i].slot_idx);
-                            clear_slot(device);
-                        }
-                        fmrb_semaphore_give(g_hid_devices_mutex);
-                    }
-                }
+            esp_err_t ret = hid_host_device_close(item.handle);
+            if (ret != ESP_OK) {
+                FMRB_LOGW(TAG, "hid_host_device_close failed: 0x%x", ret);
             }
         }
 
@@ -2210,7 +2013,6 @@ fmrb_err_t usb_task_init(void)
     g_pending_disconnect_head = 0;
     g_pending_disconnect_tail = 0;
     g_pending_disconnect_overflow = false;
-    g_pending_disconnect_cleanup_needed = false;
 
     FMRB_LOGI(TAG, "Initializing USB Host...");
 
