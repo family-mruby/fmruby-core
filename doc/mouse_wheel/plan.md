@@ -1,6 +1,6 @@
 # マウスホイール対応 検討と計画
 
-> 状態: 進行中 | 更新: 2026-09-01 | **W1 完了** (ブラウザ・sim で実測)、**W2 完了・NARYA v4 実機で確認済** (report/w2.md)。残りは W3 (実機 USB マウス・白名簿) / W4 (nsf/smf と修飾キー)
+> 状態: 進行中 | 更新: 2026-12-31 | **W1 完了** (ブラウザ・sim で実測)、**W2 完了・NARYA v4 実機で確認済** (report/w2.md)。W3 完了 (report/w3.md)、W5 (HID Inspector) は実装済みで実物のマウスは未確認。残りは W4 (nsf/smf と修飾キー)
 
 ログとランチャーをホイールで送りたい、という要望 (2026-08-31)。
 入力の一番下 (USB HID の report descriptor) から一番上 (アプリの
@@ -127,8 +127,9 @@
 |---|---|---|
 | **W1** | 中核の配管 4 か所 + sim (SDL) + 注入 (`fmrb_input.rb wheel N`) + アプリ側の受け | **完了 2026-08-31** (report/w1.md)。log / shell / デスクトップの一覧がホイールで動く。**FmrbUI 案は成り立たず `wheel_rows` に変更**。sim も 2026-09-01 に実測済 (中継 switch の穴を 1 つ塞いだ) |
 | **W2** | ブラウザ (wasm の ring + ページ) と遠隔デスクトップ (rd_input + web クライアント) | **前半 (ブラウザ) は W1 と一緒に完了** — 検証がこの経路のため。**後半 (遠隔デスクトップ) も完了 2026-09-01** (report/w2.md)。**NARYA v4 実機で確認済** (log 9 行 / ランチャー 1 アイコン行) |
-| **W3** | 実機 USB。`hid_devices.toml` の `wheel` フィールド (白名簿) と HID Inspector でのホイール値表示 | **完了 2026-09-01** (report/w3.md)。NARYA v4 + MOSART コンボで実機確認。Boot マウス向けに `protocol = "report"` も追加。**記述子には頼らない**と決着 (SDK 側の問題)。Inspector のウィザードにホイールの段は未実装 |
+| **W3** | 実機 USB。`hid_devices.toml` の `wheel` フィールド (白名簿) と HID Inspector でのホイール値表示 | **完了 2026-09-01** (report/w3.md)。NARYA v4 + MOSART コンボで実機確認。Boot マウス向けに `protocol = "report"` も追加。**記述子には頼らない**と決着 (SDK 側の問題)。Inspector のウィザードのホイールの段は W5 |
 | **W4** | アプリ個別 | **大半は W1 で済んだ** (editor 本文・shell 履歴・logviewer・launcher・file_manager / file_selector)。残りは nsf_player / smf_player と、修飾キー付き (Ctrl+ホイール等) |
+| **W5** | HID Inspector を、マウスなしで使える確認画面に作り直す (ホイールの段・`protocol = "report"` の登録を含む) | 実装済み 2026-12-31 (report/w5.md)。実物のマウスでは未確認 |
 
 W1 だけで実用になるのが要点。実機 (W3) を最後に置いたのは、W1-W2 が
 **私が自分で端から端まで検証できる経路**で、実機は人手が要るため
