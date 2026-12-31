@@ -263,6 +263,22 @@ static void test_keys(void)
         CHECK(c == jis[i].ch, "jp: KEY %u (mod %u) -> usage 0x%02x -> '%c', want '%c'", jis[i].code, jis[i].mod, u,
               c, jis[i].ch);
     }
+    // The keypad types the same on both layouts, with Shift or without.
+    static const struct { unsigned code; char ch; } pad[] = {
+        { KEY_KP0, '0' }, { KEY_KP1, '1' }, { KEY_KP2, '2' }, { KEY_KP3, '3' }, { KEY_KP4, '4' },
+        { KEY_KP5, '5' }, { KEY_KP6, '6' }, { KEY_KP7, '7' }, { KEY_KP8, '8' }, { KEY_KP9, '9' },
+        { KEY_KPSLASH, '/' }, { KEY_KPASTERISK, '*' }, { KEY_KPMINUS, '-' }, { KEY_KPPLUS, '+' },
+        { KEY_KPDOT, '.' }, { KEY_KPENTER, 0 }, { KEY_NUMLOCK, 0 }, { KEY_102ND, 0 },
+    };
+    for (size_t i = 0; i < sizeof(pad) / sizeof(pad[0]); i++) {
+        uint8_t u = fmrb_linux_key_to_hid(pad[i].code);
+        for (int k = 0; k < 4; k++) {
+            char c = fmrb_keymap_scancode_to_char(u, (k & 1) ? FMRB_KEYMAP_MOD_LSHIFT : 0,
+                                                  (k & 2) ? FMRB_KEYMAP_LAYOUT_JP : FMRB_KEYMAP_LAYOUT_US);
+            CHECK(u != 0 && c == pad[i].ch, "keypad: KEY %u (case %d) -> usage 0x%02x -> %d, want %d", pad[i].code, k,
+                  u, c, pad[i].ch);
+        }
+    }
     fmrb_keymap_set_layout(was);
     CHECK(fmrb_linux_key_mod_bit(KEY_LEFTSHIFT) == FMRB_KEYMAP_MOD_LSHIFT &&
           fmrb_linux_key_mod_bit(KEY_RIGHTALT) == FMRB_KEYMAP_MOD_RALT &&

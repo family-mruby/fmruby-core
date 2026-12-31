@@ -126,8 +126,21 @@ static const keymap_entry_t jp_keymap[] = {
     // nothing and the kana key typed ']'.
 };
 
+// The keypad, 0x54 to 0x63: the same on every layout and with Shift. NumLock is
+// not followed, so its keys always type. Enter (0x58) has no character: the
+// programs that take it look at the scancode.
+#define KEYPAD_FIRST 0x54
+#define KEYPAD_LAST  0x63
+static const char keypad[KEYPAD_LAST - KEYPAD_FIRST + 1] = {
+    '/', '*', '-', '+', 0, '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '.',
+};
+
 char fmrb_keymap_scancode_to_char(uint8_t scancode, uint8_t modifier, fmrb_keymap_layout_t layout)
 {
+    if (scancode >= KEYPAD_FIRST && scancode <= KEYPAD_LAST) {
+        return keypad[scancode - KEYPAD_FIRST];
+    }
+
     // Check if Shift is pressed
     int shift_pressed = (modifier & (FMRB_KEYMAP_MOD_LSHIFT | FMRB_KEYMAP_MOD_RSHIFT)) != 0;
 
