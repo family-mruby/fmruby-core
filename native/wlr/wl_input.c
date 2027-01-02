@@ -32,10 +32,10 @@ static int winop_key(uint32_t code)
 {
     if (!native_winops_enabled() || !(s.super_held[0] || s.super_held[1])) return 0;
     switch (code) {
-    case KEY_LEFT: return WINOPS_DO_LEFT;
-    case KEY_RIGHT: return WINOPS_DO_RIGHT;
-    case KEY_UP: return WINOPS_DO_MAX;
-    case KEY_DOWN: return WINOPS_DO_RESTORE;
+    case KEY_LEFT: return FMRB_LAYOUT_DO_LEFT;
+    case KEY_RIGHT: return FMRB_LAYOUT_DO_RIGHT;
+    case KEY_UP: return FMRB_LAYOUT_DO_MAX;
+    case KEY_DOWN: return FMRB_LAYOUT_DO_RESTORE;
     default: return 0;
     }
 }

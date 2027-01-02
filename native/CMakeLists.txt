@@ -140,7 +140,6 @@ set(NATIVE_BACKEND_SRCS
   ${N}/backend/input_native.c
   # The PC's window operations (L13): maximize, halves, back
   ${N}/backend/native_winops.c
-  ${N}/backend/winops_geom.c
   ${N}/machine/native_machine.c
   ${N}/present/fmrb_present.c
   ${N}/output/output_sdl.c

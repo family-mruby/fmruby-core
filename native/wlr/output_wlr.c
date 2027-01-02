@@ -91,9 +91,10 @@
  * The PC's windows and screen (L13):
  *   maximize    a window's request (xdg, X11 _NET_WM_STATE) is passed to
  *               Family mruby's side, whose window operations
- *               (native_winops.h: also a title's double-click and
- *               Super+arrows, which wl_input.c takes from the keyboard
- *               whoever has it) lay the stand-in out; each window is told
+ *               (fmrb_app_layout.h: also the title bar's maximize button, a
+ *               double-click on the title, and Super+arrows, which
+ *               wl_input.c takes from the keyboard whoever has it) lay the
+ *               stand-in out; each window is told
  *               how it is laid out (maximized, tiled left / right).
  *   fullscreen  a window's request (xdg set_fullscreen, X11
  *               _NET_WM_STATE_FULLSCREEN; a browser's Fullscreen API, a

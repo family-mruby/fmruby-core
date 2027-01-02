@@ -126,10 +126,11 @@
  *   [desktop]  variant        mouse (the Modern desktop) | keys (the
  *                             keyboard-only desktop, system_desktop_keys)
  *              window_ops     true: the PC's window operations (L13,
- *                             native_winops.h): a double-click on a title
- *                             maximizes, Super+arrows lay the window in
- *                             front out; false (the Cardputer, the keys
- *                             desktop) none
+ *                             native_winops.h): Super+arrows lay the
+ *                             window in front out, and a Linux window may
+ *                             ask to be maximized; false (the Cardputer,
+ *                             the keys desktop) none. The title bar's
+ *                             maximize button is every machine's.
  *   [system]   services       none | linux: the OS services the desktop
  *                             shows and uses (L6, native/sys/); none keeps
  *                             the simulation's answers

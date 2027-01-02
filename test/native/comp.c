@@ -14,9 +14,6 @@
 //           notices taken from another thread
 //           ; the layout (maximized, a half; L13) carried with the
 //           places
-//   winops  native/backend/winops_geom.c (L13): the work area and its
-//           halves, the title a double-click is on, a double-click's time
-//           and distance
 //   link    native/wlr/comp_link.c: places (only changes wake the loop),
 //           close and lock commands from Family mruby's side, the lock's
 //           state
@@ -40,7 +37,6 @@
 #include "comp_link.h"
 #include "comp_route.h"
 #include "native_frame.h"
-#include "winops_geom.h"
 
 static int g_fail = 0;
 static int g_count = 0;
@@ -719,28 +715,10 @@ static void test_layout_state(void)
     comp_route_destroy(&r);
 }
 
-static void test_winops(void)
-{
-    winops_rect_t m = winops_layout_rect(WINOPS_MAX, 426, 240);
-    CHECK(m.x == 0 && m.y == 13 && m.w == 426 && m.h == 227, "max %d,%d %dx%d", m.x, m.y, m.w, m.h);
-    winops_rect_t l = winops_layout_rect(WINOPS_LEFT, 427, 240);
-    winops_rect_t r = winops_layout_rect(WINOPS_RIGHT, 427, 240);
-    CHECK(l.x == 0 && l.w == 213 && r.x == 213 && r.w == 214 && l.y == 13 && r.h == 227, "halves %d+%d", l.w, r.w);
-    m = winops_layout_rect(WINOPS_MAX, 640, 400);
-    CHECK(m.w == 640 && m.h == 387, "a wide screen %dx%d", m.w, m.h);
-    // The title: right of the menu button, left of the close button.
-    CHECK(winops_on_title(14, 0, 200) && winops_on_title(187, 10, 200), "title ends");
-    CHECK(!winops_on_title(13, 5, 200) && !winops_on_title(188, 5, 200) && !winops_on_title(50, 11, 200),
-          "the buttons and the content are not the title");
-    CHECK(winops_double(1000, 50, 5, 1400, 54, 1) && !winops_double(1000, 50, 5, 1401, 50, 5) &&
-          !winops_double(1000, 50, 5, 1100, 55, 5), "a double-click's time and distance");
-}
-
 int main(void)
 {
     test_place();
     test_layout_state();
-    test_winops();
     test_ime_place();
     test_view();
     test_hits();
@@ -756,6 +734,6 @@ int main(void)
         printf("native comp: %d of %d checks failed\n", g_fail, g_count);
         return 1;
     }
-    printf("native comp: %d checks passed (route, holes, stacking, focus, notices, places, frame hand-over, the arrow's tip, the view with the frame, the IME's places, the windows' layout, window operations)\n", g_count);
+    printf("native comp: %d checks passed (route, holes, stacking, focus, notices, places, frame hand-over, the arrow's tip, the view with the frame, the IME's places, the windows' layout)\n", g_count);
     return 0;
 }

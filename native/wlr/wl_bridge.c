@@ -37,8 +37,8 @@
  *     it but for under a frame pixel, which the compositor paints in the
  *     frame's colour.
  *   - a window asks to be maximized, or no longer (notice MAXIMIZE, L13):
- *     the stand-in's window is maximized or put back by the PC's window
- *     operations (native_winops.h), as a double-click on its title does;
+ *     the stand-in is maximized or put back (native_winops.h), as its
+ *     maximize button does;
  *     the places carry how each window is laid out, and the compositor
  *     tells the window (maximized, tiled). A window so laid out keeps the
  *     stand-in's size: a size of its own (FIT) does not shrink it.
@@ -336,7 +336,7 @@ static void take_notices(action_t *act, int *n_act)
                 /* Laid out by the window operations, the
                  * stand-in keeps its size; the scale's remainder shows the
                  * frame's colour. */
-                if (b->pid >= 0 && native_winops_layout(b->pid) != WINOPS_NONE) break;
+                if (b->pid >= 0 && fmrb_app_layout_get(b->pid) != FMRB_LAYOUT_NONE) break;
                 if (b->pid >= 0) {
                     act[(*n_act)++] = (action_t){ 3, b->pid, 0, 0, nt.w, nt.h };
                 } else {
@@ -422,7 +422,7 @@ static void build_places(comp_places_t *pl)
             p.y = s_list[j].y + FRAME_TOP;
             p.w = s_list[j].width - FRAME_W;
             p.h = s_list[j].height - FRAME_H;
-            p.state = (int)native_winops_layout(b->pid);
+            p.state = (int)fmrb_app_layout_get(b->pid);
             p.shown = ctx != NULL && ctx->state == PROC_STATE_RUNNING;
             /* Insert by z (bottom to top). */
             int k = pl->n;
@@ -536,7 +536,7 @@ static void match_requests(void)
     }
     fmrb_semaphore_give(s_br.lock);
     for (int i = 0; i < n_max; i++) {
-        native_winops_apply(max_pid[i], max_on[i] ? WINOPS_DO_MAX : WINOPS_DO_RESTORE, "the Linux window asked");
+        native_winops_apply(max_pid[i], max_on[i] ? FMRB_LAYOUT_DO_MAX : FMRB_LAYOUT_DO_RESTORE, "the Linux window asked");
     }
 }
 

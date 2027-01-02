@@ -261,7 +261,7 @@ namespace :native do
     # another with an eventfd (native/backend/native_frame.c).
     cincs = %w[native/wlr native/present native/backend]
     csrcs = %w[native/wlr/comp_route.c native/wlr/comp_link.c native/present/fmrb_present.c
-               native/backend/native_frame.c native/backend/winops_geom.c]
+               native/backend/native_frame.c]
               .push("#{NATIVE_TEST_DIR}/comp.c")
     sh "#{cc} -std=gnu11 -O1 -g -Wall -Wextra -Werror #{cincs.map { |i| "-I #{i}" }.join(' ')} " \
        "#{csrcs.join(' ')} -lpthread -o #{NATIVE_TEST_BUILD}/native_comp_test"

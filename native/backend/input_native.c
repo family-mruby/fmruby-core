@@ -110,12 +110,11 @@ static void dispatch(const native_event_t *ev)
         fmrb_host_send_key_up((uint8_t)ev->a, (uint8_t)ev->a, (uint8_t)ev->b);
         break;
     case NATIVE_INPUT_MOUSE_BUTTON:
-        if (native_winops_button((int)ev->a, (int)ev->b, (int)ev->c, ev->d != 0)) break;
         fmrb_host_send_mouse_click((uint16_t)ev->a, (uint16_t)ev->b,
                                    (uint8_t)ev->c, (uint8_t)ev->d);
         break;
     case NATIVE_INPUT_WINOP:
-        native_winops_front((winops_do_t)ev->a, "Super and an arrow");
+        native_winops_front((fmrb_layout_op_t)ev->a, "Super and an arrow");
         break;
     case NATIVE_INPUT_MOUSE_MOVE:
         fmrb_host_send_mouse_move((uint16_t)ev->a, (uint16_t)ev->b);
@@ -217,7 +216,6 @@ static void inject_packet(uint8_t type, const uint8_t *data, uint16_t len)
     case HID_EVENT_MOUSE_BUTTON:
         if (len >= sizeof(hid_mouse_button_event_t)) {
             const hid_mouse_button_event_t *m = (const hid_mouse_button_event_t *)data;
-            if (native_winops_button(m->x, m->y, m->button, m->state != 0)) break;
             fmrb_host_send_mouse_click(m->x, m->y, m->button, m->state);
         }
         break;

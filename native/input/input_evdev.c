@@ -201,7 +201,6 @@ static void sink_move(void *ud, int x, int y)
 static void sink_button(void *ud, int x, int y, int button, bool down)
 {
     (void)ud;
-    if (native_winops_button(x, y, button, down)) return;   /* a title's double-click (L13) */
     fmrb_host_send_mouse_click(x, y, button, down ? 1 : 0);
 }
 
