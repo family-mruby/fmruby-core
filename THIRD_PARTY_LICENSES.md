@@ -948,7 +948,7 @@ License 2.0 OR Apache License 2.0; Family mruby Core uses it under the Apache
 License 2.0, the side that can be combined with this project's GPL-3.0. The
 text is above in the ESP-IDF entry)
 
-Note: zenoh-pico 1.10.1 (Copyright (c) 2022-2026 ZettaScale Technology) is not
+Note: zenoh-pico 1.10.2 (Copyright (c) 2022-2026 ZettaScale Technology) is not
 committed to this repository but cloned at the commit picoruby-asterism-zenoh
 pins (its ZENOH_PICO_PIN) by `rake zenoh:setup`, and compiled into the Linux
 and ESP32-P4 firmware through that gem. Its LICENSE and NOTICE.md are copied
