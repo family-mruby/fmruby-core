@@ -325,13 +325,13 @@ class SizeRun
   end
 
   # The stand-in's title bar drawn to its full width: the title colour in
-  # its middle and just left of the close button at its current right end.
+  # its middle and between the two buttons at its current right end.
   # A stand-in's content on the output: where the window may show.
   def content_rect(w, inf = @info) = [w[:x], w[:y], w[:fw] * inf["scale"].to_i, w[:fh] * inf["scale"].to_i]
 
   def title_bar_ok(pic, w)
     ty = w[:fy] - FRAME_TOP + 2
-    right = w[:fx] + w[:fw] - 14
+    right = w[:fx] + w[:fw] - 11
     pic.pixel(right, ty) == TITLE_RGB && pic.pixel(w[:fx] + w[:fw] / 2, ty) == TITLE_RGB
   end
 
