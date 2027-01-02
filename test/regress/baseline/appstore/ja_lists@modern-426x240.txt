@@ -3,6 +3,7 @@
 # window 280x190 lang ja
 == start
 sprite_clip 1 11 278 178
+draw_rect 260 2 7 7 #FF
 composite_regions [0,0,0,0,4,4,1,276,0,276,0,4,4,1,0,186,0,186,4,4,1,276,186,276,186,4,4,1,4,0,4,0,272,4,0,4,186,4,186,272,4,0,0,4,0,4,280,182,0]
 fill_rect 1 11 278 178 #FF
 fill_triangle 278 181 278 188 271 188 #C5
@@ -15,6 +16,7 @@ fill_rect 3 7 9 1 #FF
 text 15 2 "App Store" #FF defaultx1
 fill_circle 274 5 3 #FF
 draw_round_rect 0 0 280 190 4 #60
+draw_rect 260 2 7 7 #FF
 gfxblock 2 {w:280,h:190}
 draw_line 0 0 2 0 #01
 draw_line 0 1 0 2 #01
@@ -54,6 +56,7 @@ fill_rect 205 14 54 11 #FF
 textm 3 169 "一覧を取得しています..." #00 bg=#FF x1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 present
 == update
@@ -81,6 +84,7 @@ present
 fill_rect 1 11 278 178 #FF
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
@@ -133,12 +137,14 @@ draw_round_rect 211 141 66 16 2 #60
 textm 236 145 "追加" #FF x1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 present
 == click 36,129
 fill_rect 1 11 278 178 #FF
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
@@ -190,12 +196,14 @@ draw_round_rect 211 141 66 16 2 #60
 textm 236 145 "追加" #FF x1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 present
 == click 244,149
 fill_rect 1 11 278 178 #FF
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
@@ -248,12 +256,14 @@ draw_round_rect 211 141 66 16 2 #60
 textm 236 145 "追加" #FF x1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 present
 == click 176,129
 fill_rect 1 11 278 178 #FF
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
@@ -309,12 +319,14 @@ draw_round_rect 211 141 66 16 2 #60
 textm 236 145 "追加" #FF x1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 present
 == click 176,129
 fill_rect 1 11 278 178 #FF
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
@@ -370,12 +382,14 @@ draw_round_rect 211 141 66 16 2 #60
 textm 236 145 "追加" #FF x1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 present
 == click 244,149
 fill_rect 1 11 278 178 #FF
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
@@ -429,6 +443,7 @@ draw_round_rect 211 141 66 16 2 #60
 textm 236 145 "追加" #FF x1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 present
 == update 1/2
@@ -445,6 +460,7 @@ present
 fill_rect 1 11 278 178 #FF
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
@@ -499,12 +515,14 @@ draw_round_rect 211 141 66 16 2 #60
 textm 236 145 "追加" #FF x1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 present
 == click 41,44
 fill_rect 1 11 278 178 #FF
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
@@ -559,12 +577,14 @@ draw_round_rect 211 141 66 16 2 #60
 textm 236 145 "追加" #FF x1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 present
 == click 36,129
 fill_rect 1 11 278 178 #FF
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
@@ -617,6 +637,7 @@ draw_round_rect 211 141 66 16 2 #60
 textm 236 145 "追加" #FF x1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 present
 == update
@@ -628,6 +649,7 @@ present
 fill_rect 1 11 278 178 #FF
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
@@ -680,6 +702,7 @@ draw_round_rect 211 141 66 16 2 #60
 textm 236 145 "追加" #FF x1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 present
 == update
@@ -690,6 +713,7 @@ present
 fill_rect 1 11 278 178 #FF
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 draw_circle 270 19 4 #00
 fill_rect 271 15 4 3 #FF
@@ -739,5 +763,6 @@ textm 3 131 "An app in directories" #00 bg=#FF x1
 textm 3 169 "公式の一覧だけに戻しました" #00 bg=#FF x1
 fill_triangle 278 181 278 188 271 188 #C5
 gfxblock 1 again
+draw_rect 260 2 7 7 #FF
 gfxblock 2 again
 present
