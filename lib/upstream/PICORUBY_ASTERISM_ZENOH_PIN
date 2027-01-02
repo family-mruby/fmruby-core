@@ -12,4 +12,4 @@
 #   `rake setup` (or any build).
 repo: https://github.com/ruby-asterism/picoruby-asterism-zenoh.git
 branch: main
-commit: 1932019e387f72fe0d457d3167c7dadea7bb0bf2
+commit: d2b437de1c7aff7cb8a730679d29d41a96e9820c
