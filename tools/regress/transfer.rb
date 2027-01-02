@@ -395,7 +395,10 @@ module Regress
       def web_console = File.join(OUT, "web.chrome.log")
 
       # The page with app (an app's path) opened at boot. fresh: false keeps
-      # the browser's profile, and with it the page's /home.
+      # the browser's profile, and with it the page's /home. The profile's
+      # record of the last session goes: Chrome opens those tabs again beside
+      # the one asked for, and two pages are then on the network under one name
+      # and take each other's commands.
       def web_up(chrome, app: PROBE, fresh: true)
         Tree.need_free_port!(WEB_PORT, "the development server")
         serve_log = File.join(OUT, "web.serve.log")
@@ -410,7 +413,7 @@ module Regress
           sleep 0.3
         end
         profile = File.join(OUT, "web_profile")
-        FileUtils.rm_rf(profile) if fresh
+        FileUtils.rm_rf(fresh ? profile : File.join(profile, "Default", "Sessions"))
         FileUtils.rm_f(web_console)
         url = "http://localhost:#{WEB_PORT}/?autostart=1&drive=1&app=#{app}&zenoh=ws/127.0.0.1:#{ROUTER_WS_PORT}"
         @web_chrome = Process.spawn(chrome, "--headless=new", "--user-data-dir=#{profile}", "--no-first-run",
