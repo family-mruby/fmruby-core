@@ -2336,7 +2336,8 @@ obstacle to adoption, that text has been removed.
 Repository: https://github.com/gzuidhof/coi-serviceworker
 License: MIT License
 
-Note: wasm/web/vendor/coi-serviceworker.js, in the browser build.
+Note: wasm/web/vendor/coi-serviceworker.js, in the browser build. Changed here: a
+response whose status takes no body (204 and the like) is passed on without one.
 --------------------------------------------------------------------------------
 
 Copyright (c) 2021 Guido Zuidhof
