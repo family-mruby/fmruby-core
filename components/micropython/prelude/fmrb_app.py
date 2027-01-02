@@ -239,6 +239,10 @@ class FmrbApp(_FmrbAppBoundary):
         # Close button.
         g.fill_circle(w - self.CLOSE_BTN_CX_OFFSET, self.CLOSE_BTN_CY,
                       self.CLOSE_BTN_R, self.CLOSE_BTN_NORMAL_COLOR)
+        # The maximize button, left of it (drawn in C, one picture for every
+        # engine's frame).
+        if self.resizable:
+            _fmrb.max_button_draw()
         # The resize mark goes under the border, which is drawn next.
         if self.resizable:
             self.draw_resize_mark(w, h)
@@ -395,6 +399,10 @@ class FmrbApp(_FmrbAppBoundary):
         kind = ev.get("type")
         if kind != "mouse_down" and kind != "mouse_up":
             return
+
+        # The maximize button's picture; what the press does is the kernel's.
+        if self.resizable and not self.fullscreen:
+            _fmrb.max_button_event(kind == "mouse_down", ev.get("wx", 0), ev.get("wy", 0))
 
         cx = self.window_width - self.CLOSE_BTN_CX_OFFSET
         cy = self.CLOSE_BTN_CY

@@ -355,6 +355,8 @@ list(APPEND FMRB_HOSTED_CORE_SRCS
   ${FMRB_ROOT}/main/app/fmrb_app_task.c
   ${FMRB_ROOT}/main/app/fmrb_app_error.c
   ${FMRB_ROOT}/main/app/fmrb_app_window.c
+  ${FMRB_ROOT}/main/app/fmrb_app_layout.c
+  ${FMRB_ROOT}/main/app/fmrb_layout_geom.c
   ${FMRB_ROOT}/main/app/fmrb_app_pack.c
   ${FMRB_ROOT}/main/app/fmrb_app_spawner.c
   ${FMRB_ROOT}/main/app/fmrb_app_shell.c

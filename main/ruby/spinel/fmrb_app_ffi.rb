@@ -56,6 +56,10 @@ module FmrbSpxApp
   # hit shape of a frameless window (fmrb_app.h layout): 1 ok / 0 refused
   ffi_func :fmrb_spx_app_set_hit_shape, [:str, :int], :int
   ffi_func :fmrb_spx_app_hit_sprite_place, [:int, :int, :int, :int], :int
+  # the frame's maximize button (fmrb_app_layout.h)
+  ffi_func :fmrb_spx_app_max_button_draw, [], :int
+  ffi_func :fmrb_spx_app_max_button_event, [:int, :int, :int], :int
+  ffi_func :fmrb_spx_app_max_button_refresh, [], :int
   ffi_func :fmrb_spx_app_is_file_app, [], :int
   ffi_func :fmrb_spx_app_create_canvas, [:int, :int, :int, :int, :int], :int
   ffi_func :fmrb_spx_app_delete_canvas, [:int], :int

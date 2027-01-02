@@ -12,6 +12,7 @@
 #include "task.h"
 #include "fmrb_kernel.h"
 #include "fmrb_app.h"
+#include "fmrb_app_layout.h"
 #include "fmrb_rtos.h"
 #include "fmrb_msg.h"
 #include "fmrb_msg_payload.h"
@@ -487,6 +488,15 @@ static mrb_value mrb_kernel_update_window_size(mrb_state *mrb, mrb_value self)
     return mrb_bool_value(ret == FMRB_OK);
 }
 
+// FmrbKernel#_toggle_window_max(pid) -> bool
+// Maximize a window, or put a maximized one back (fmrb_app_layout.h).
+static mrb_value mrb_kernel_toggle_window_max(mrb_state *mrb, mrb_value self)
+{
+    mrb_int pid;
+    mrb_get_args(mrb, "i", &pid);
+    return mrb_bool_value(fmrb_app_layout_apply((int)pid, FMRB_LAYOUT_DO_TOGGLE, "its title bar"));
+}
+
 // FmrbKernel#_set_app_fullscreen(pid, on, width, height) -> bool
 // Switch a running app between windowed and fullscreen (no respawn).
 static mrb_value mrb_kernel_set_app_fullscreen(mrb_state *mrb, mrb_value self)
@@ -827,6 +837,7 @@ void mrb_fmrb_kernel_init(mrb_state *mrb)
     mrb_define_method(mrb, handler_class, "_bring_to_front", mrb_kernel_bring_to_front, MRB_ARGS_REQ(1));
     mrb_define_method(mrb, handler_class, "_update_window_position", mrb_kernel_update_window_position, MRB_ARGS_REQ(3));
     mrb_define_method(mrb, handler_class, "_update_window_size", mrb_kernel_update_window_size, MRB_ARGS_REQ(3));
+    mrb_define_method(mrb, handler_class, "_toggle_window_max", mrb_kernel_toggle_window_max, MRB_ARGS_REQ(1));
     mrb_define_method(mrb, handler_class, "_set_app_fullscreen", mrb_kernel_set_app_fullscreen, MRB_ARGS_REQ(4));
     mrb_define_method(mrb, handler_class, "_screen_mode_size", mrb_kernel_screen_mode_size, MRB_ARGS_REQ(1));
     mrb_define_method(mrb, handler_class, "_fullscreen_size", mrb_kernel_fullscreen_size, MRB_ARGS_REQ(1));

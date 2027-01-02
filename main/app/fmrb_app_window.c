@@ -215,6 +215,129 @@ fmrb_err_t fmrb_app_bring_to_front(uint8_t pid) {
     return FMRB_OK;
 }
 
+/* ---- telling the host and the app about a window's new place and size.
+ * Called with g_ctx_lock held, after the context was changed. */
+
+// Show the canvas at the window's position.
+static void send_present(const fmrb_app_task_context_t *ctx)
+{
+    // Send PRESENT command to Host to reflect new position immediately.
+    // Not fmrb_gfx_submit(): this runs on the kernel task on behalf of another
+    // app and holds g_ctx_lock, so it must not block on the app flow-control
+    // semaphore, and the message comes from the kernel rather than the app.
+    gfx_cmd_t cmd;
+    fmrb_gfx_cmd_present(&cmd, ctx->canvas_id, (int16_t)ctx->window_pos_x, (int16_t)ctx->window_pos_y,
+                         0xFF);  // 0xFF = no transparency
+
+    fmrb_msg_t msg = {
+        .type = FMRB_MSG_TYPE_APP_GFX,
+        .src_pid = PROC_ID_KERNEL,
+        .size = sizeof(gfx_cmd_t)
+    };
+    memcpy(msg.data, &cmd, sizeof(gfx_cmd_t));
+
+    fmrb_err_t ret = fmrb_msg_send(PROC_ID_HOST, &msg, 100);
+
+    if (ret != FMRB_OK) {
+        FMRB_LOGW(TAG, "Failed to send PRESENT command to Host: %d", ret);
+    }
+}
+
+// The canvas's active area and place.
+static void send_update_window(const fmrb_app_task_context_t *ctx)
+{
+    // Send UPDATE_WINDOW command to Host to update canvas active size
+    fmrb_link_graphics_update_window_t update_cmd = {
+        .canvas_id = ctx->canvas_id,
+        .x = (int32_t)ctx->window_pos_x,
+        .y = (int32_t)ctx->window_pos_y,
+        .width = (int32_t)ctx->window_width,
+        .height = (int32_t)ctx->window_height
+    };
+
+    fmrb_err_t ret = fmrb_transport_send(
+        FMRB_LINK_TYPE_GRAPHICS,
+        FMRB_LINK_GFX_UPDATE_WINDOW,
+        (const uint8_t*)&update_cmd,
+        sizeof(update_cmd),
+        FMRB_TRANSPORT_TIMEOUT_DEFAULT
+    );
+
+    if (ret != FMRB_OK) {
+        FMRB_LOGW(TAG, "Failed to send UPDATE_WINDOW command to Host: %d", ret);
+    }
+}
+
+// The app's "resize" control message, with the context's size.
+static void send_resize(const fmrb_app_task_context_t *ctx)
+{
+    uint8_t pid = (uint8_t)ctx->app_id;
+    uint16_t width = ctx->window_width;
+    uint16_t height = ctx->window_height;
+
+    // Send resize event message to app (APP_CONTROL message)
+    // Format: msgpack {"cmd": "resize", "width": xxx, "height": yyy}
+    fmrb_msg_t resize_msg = {
+        .type = FMRB_MSG_TYPE_APP_CONTROL,
+        .src_pid = PROC_ID_KERNEL,
+        .size = 0
+    };
+
+    // Create msgpack data manually
+    uint8_t* data = resize_msg.data;
+    size_t pos = 0;
+
+    // Map with 3 elements (fixmap | 3 = 0x83)
+    data[pos++] = 0x83;
+
+    // Key: "cmd" (fixstr | 3 = 0xA3)
+    data[pos++] = 0xA3;
+    data[pos++] = 'c'; data[pos++] = 'm'; data[pos++] = 'd';
+
+    // Value: "resize" (fixstr | 6 = 0xA6)
+    data[pos++] = 0xA6;
+    data[pos++] = 'r'; data[pos++] = 'e'; data[pos++] = 's';
+    data[pos++] = 'i'; data[pos++] = 'z'; data[pos++] = 'e';
+
+    // Key: "width" (fixstr | 5 = 0xA5)
+    data[pos++] = 0xA5;
+    data[pos++] = 'w'; data[pos++] = 'i'; data[pos++] = 'd';
+    data[pos++] = 't'; data[pos++] = 'h';
+
+    // Value: width (uint16)
+    data[pos++] = 0xCD;  // uint16
+    data[pos++] = (width >> 8) & 0xFF;
+    data[pos++] = width & 0xFF;
+
+    // Key: "height" (fixstr | 6 = 0xA6)
+    data[pos++] = 0xA6;
+    data[pos++] = 'h'; data[pos++] = 'e'; data[pos++] = 'i';
+    data[pos++] = 'g'; data[pos++] = 'h'; data[pos++] = 't';
+
+    // Value: height (uint16)
+    data[pos++] = 0xCD;  // uint16
+    data[pos++] = (height >> 8) & 0xFF;
+    data[pos++] = height & 0xFF;
+
+    resize_msg.size = pos;
+
+    fmrb_err_t ret = fmrb_msg_send(pid, &resize_msg, 100);
+    if (ret != FMRB_OK) {
+        FMRB_LOGW(TAG, "Failed to send resize event to app PID %d: %d", pid, ret);
+    } else {
+        FMRB_LOGD(TAG, "Resize event sent to app PID %d", pid);
+    }
+}
+
+// Not below the app's smallest size (fallback: global 64x64).
+static void clamp_window_size(const fmrb_app_task_context_t *ctx, uint16_t *width, uint16_t *height)
+{
+    uint16_t min_w = ctx->min_window_width  > 0 ? ctx->min_window_width  : 64;
+    uint16_t min_h = ctx->min_window_height > 0 ? ctx->min_window_height : 64;
+    if (*width  < min_w) *width  = min_w;
+    if (*height < min_h) *height = min_h;
+}
+
 /**
  * Update window position for drag and drop
  * System/gui_app cannot be moved
@@ -250,26 +373,7 @@ fmrb_err_t fmrb_app_update_window_position(uint8_t pid, uint16_t x, uint16_t y) 
     ctx->window_pos_y = y;
     g_window_gen++;
 
-    // Send PRESENT command to Host to reflect new position immediately.
-    // Not fmrb_gfx_submit(): this runs on the kernel task on behalf of another
-    // app and holds g_ctx_lock, so it must not block on the app flow-control
-    // semaphore, and the message comes from the kernel rather than the app.
-    gfx_cmd_t cmd;
-    fmrb_gfx_cmd_present(&cmd, ctx->canvas_id, (int16_t)x, (int16_t)y,
-                         0xFF);  // 0xFF = no transparency
-
-    fmrb_msg_t msg = {
-        .type = FMRB_MSG_TYPE_APP_GFX,
-        .src_pid = PROC_ID_KERNEL,
-        .size = sizeof(gfx_cmd_t)
-    };
-    memcpy(msg.data, &cmd, sizeof(gfx_cmd_t));
-
-    fmrb_err_t ret = fmrb_msg_send(PROC_ID_HOST, &msg, 100);
-
-    if (ret != FMRB_OK) {
-        FMRB_LOGW(TAG, "Failed to send PRESENT command to Host: %d", ret);
-    }
+    send_present(ctx);
 
     fmrb_semaphore_give(g_ctx_lock);
     return FMRB_OK;
@@ -410,11 +514,7 @@ fmrb_err_t fmrb_app_update_window_size(uint8_t pid, uint16_t width, uint16_t hei
         return FMRB_ERR_NOT_SUPPORTED;
     }
 
-    // Apply per-app minimum size (fallback: global 64x64)
-    uint16_t min_w = ctx->min_window_width  > 0 ? ctx->min_window_width  : 64;
-    uint16_t min_h = ctx->min_window_height > 0 ? ctx->min_window_height : 64;
-    if (width  < min_w) width  = min_w;
-    if (height < min_h) height = min_h;
+    clamp_window_size(ctx, &width, &height);
 
     // Update size
     ctx->window_width = width;
@@ -423,82 +523,30 @@ fmrb_err_t fmrb_app_update_window_size(uint8_t pid, uint16_t width, uint16_t hei
     FMRB_LOGD(TAG, "Window '%s' (PID %d) resized to %dx%d",
               ctx->app_name, pid, width, height);
 
-    // Send UPDATE_WINDOW command to Host to update canvas active size
-    fmrb_link_graphics_update_window_t update_cmd = {
-        .canvas_id = ctx->canvas_id,
-        .x = (int32_t)ctx->window_pos_x,
-        .y = (int32_t)ctx->window_pos_y,
-        .width = (int32_t)width,
-        .height = (int32_t)height
-    };
-
-    fmrb_err_t ret = fmrb_transport_send(
-        FMRB_LINK_TYPE_GRAPHICS,
-        FMRB_LINK_GFX_UPDATE_WINDOW,
-        (const uint8_t*)&update_cmd,
-        sizeof(update_cmd),
-        FMRB_TRANSPORT_TIMEOUT_DEFAULT
-    );
-
-    if (ret != FMRB_OK) {
-        FMRB_LOGW(TAG, "Failed to send UPDATE_WINDOW command to Host: %d", ret);
-    }
-
-    // Send resize event message to app (APP_CONTROL message)
-    // Format: msgpack {"cmd": "resize", "width": xxx, "height": yyy}
-    fmrb_msg_t resize_msg = {
-        .type = FMRB_MSG_TYPE_APP_CONTROL,
-        .src_pid = PROC_ID_KERNEL,
-        .size = 0
-    };
-
-    // Create msgpack data manually
-    uint8_t* data = resize_msg.data;
-    size_t pos = 0;
-
-    // Map with 3 elements (fixmap | 3 = 0x83)
-    data[pos++] = 0x83;
-
-    // Key: "cmd" (fixstr | 3 = 0xA3)
-    data[pos++] = 0xA3;
-    data[pos++] = 'c'; data[pos++] = 'm'; data[pos++] = 'd';
-
-    // Value: "resize" (fixstr | 6 = 0xA6)
-    data[pos++] = 0xA6;
-    data[pos++] = 'r'; data[pos++] = 'e'; data[pos++] = 's';
-    data[pos++] = 'i'; data[pos++] = 'z'; data[pos++] = 'e';
-
-    // Key: "width" (fixstr | 5 = 0xA5)
-    data[pos++] = 0xA5;
-    data[pos++] = 'w'; data[pos++] = 'i'; data[pos++] = 'd';
-    data[pos++] = 't'; data[pos++] = 'h';
-
-    // Value: width (uint16)
-    data[pos++] = 0xCD;  // uint16
-    data[pos++] = (width >> 8) & 0xFF;
-    data[pos++] = width & 0xFF;
-
-    // Key: "height" (fixstr | 6 = 0xA6)
-    data[pos++] = 0xA6;
-    data[pos++] = 'h'; data[pos++] = 'e'; data[pos++] = 'i';
-    data[pos++] = 'g'; data[pos++] = 'h'; data[pos++] = 't';
-
-    // Value: height (uint16)
-    data[pos++] = 0xCD;  // uint16
-    data[pos++] = (height >> 8) & 0xFF;
-    data[pos++] = height & 0xFF;
-
-    resize_msg.size = pos;
-
-    ret = fmrb_msg_send(pid, &resize_msg, 100);
-    if (ret != FMRB_OK) {
-        FMRB_LOGW(TAG, "Failed to send resize event to app PID %d: %d", pid, ret);
-    } else {
-        FMRB_LOGD(TAG, "Resize event sent to app PID %d", pid);
-    }
+    send_update_window(ctx);
+    send_resize(ctx);
 
     fmrb_semaphore_give(g_ctx_lock);
     return FMRB_OK;
+}
+
+void fmrb_app_place_window_locked(fmrb_app_task_context_t *ctx, uint16_t x, uint16_t y,
+                                  uint16_t width, uint16_t height)
+{
+    clamp_window_size(ctx, &width, &height);
+    ctx->window_pos_x = x;
+    ctx->window_pos_y = y;
+    ctx->window_width = width;
+    ctx->window_height = height;
+    g_window_gen++;
+    // UPDATE_WINDOW carries the place too. No PRESENT: the canvas holds the
+    // picture of the old size until the app redraws it.
+    send_update_window(ctx);
+}
+
+void fmrb_app_tell_resized_locked(const fmrb_app_task_context_t *ctx)
+{
+    send_resize(ctx);
 }
 
 /**

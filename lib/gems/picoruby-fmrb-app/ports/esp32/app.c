@@ -13,6 +13,7 @@
 #include <mruby/gc.h>
 
 #include "fmrb_app.h"
+#include "fmrb_app_layout.h"
 #include "fmrb_app_uart.h"
 #include "fmrb_hal.h"
 #include "fmrb_tmpfs.h"
@@ -556,6 +557,8 @@ app_control_call(mrb_state *mrb, mrb_value self, fmrb_app_task_context_t *ctx,
                    mrb_fixnum_value(ctx->window_pos_x));
         mrb_iv_set(mrb, self, mrb_intern_lit(mrb, "@pos_y"),
                    mrb_fixnum_value(ctx->window_pos_y));
+        // A maximized window that was moved is not maximized any more.
+        fmrb_app_max_button_refresh();
         return SPIN_NEXT;
     }
     if (strcmp(cmd, "suspend") == 0 || strcmp(cmd, "resume") == 0 ||
@@ -872,6 +875,24 @@ static mrb_value mrb_fmrb_app_s_set_hit_shape(mrb_state *mrb, mrb_value self)
     fmrb_err_t ret = fmrb_app_set_hit_shape((uint8_t)ctx->app_id,
         (const uint8_t *)RSTRING_PTR(str), (size_t)RSTRING_LEN(str));
     return mrb_bool_value(ret == FMRB_OK);
+}
+
+// The maximize button of the app's frame (fmrb_app_layout.h).
+// FmrbApp#_max_button_draw -> nil
+static mrb_value mrb_fmrb_app_max_button_draw(mrb_state *mrb, mrb_value self)
+{
+    fmrb_app_max_button_draw();
+    return mrb_nil_value();
+}
+
+// FmrbApp#_max_button_event(down, wx, wy) -> nil
+static mrb_value mrb_fmrb_app_max_button_event(mrb_state *mrb, mrb_value self)
+{
+    mrb_bool down;
+    mrb_int wx, wy;
+    mrb_get_args(mrb, "bii", &down, &wx, &wy);
+    fmrb_app_max_button_event(down, (int)wx, (int)wy);
+    return mrb_nil_value();
 }
 
 // FmrbApp._hit_sprite_place(sprite_id, x, y, visible) -> nil: a sprite with a
@@ -2610,6 +2631,8 @@ void mrb_picoruby_fmrb_app_init_impl(mrb_state *mrb)
     mrb_define_method(mrb, app_class, "_init", mrb_fmrb_app_init, MRB_ARGS_NONE());
     mrb_define_method(mrb, app_class, "_spin", mrb_fmrb_app_spin, MRB_ARGS_REQ(1));
     mrb_define_method(mrb, app_class, "_cleanup", mrb_fmrb_app_cleanup, MRB_ARGS_NONE());
+    mrb_define_method(mrb, app_class, "_max_button_draw", mrb_fmrb_app_max_button_draw, MRB_ARGS_NONE());
+    mrb_define_method(mrb, app_class, "_max_button_event", mrb_fmrb_app_max_button_event, MRB_ARGS_REQ(3));
 #ifdef FMRB_HAVE_CHECKPOINT
     mrb_define_method(mrb, app_class, "_checkpoint_canvases", mrb_fmrb_app_checkpoint_canvases, MRB_ARGS_NONE());
 #endif

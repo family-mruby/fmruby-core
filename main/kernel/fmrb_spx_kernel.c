@@ -13,6 +13,7 @@
 #include <time.h>
 #include <sys/time.h>
 #include "fmrb_app.h"
+#include "fmrb_app_layout.h"
 #include "fmrb_kernel.h"
 #include "fmrb_msg.h"
 #include "fmrb_rtos.h"
@@ -185,6 +186,11 @@ int fmrb_spx_update_window_size(int pid, int w, int h)
         return FMRB_SPX_ERR_RANGE;
     }
     return fmrb_app_update_window_size((uint8_t)pid, (uint16_t)w, (uint16_t)h) == FMRB_OK ? 1 : 0;
+}
+
+int fmrb_spx_toggle_window_max(int pid)
+{
+    return fmrb_app_layout_apply(pid, FMRB_LAYOUT_DO_TOGGLE, "its title bar") ? 1 : 0;
 }
 
 int fmrb_spx_set_app_fullscreen(int pid, int on, int w, int h)

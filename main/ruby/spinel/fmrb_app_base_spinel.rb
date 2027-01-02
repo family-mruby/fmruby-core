@@ -1650,6 +1650,9 @@ class FmrbApp
     g.draw_text(15, 2, @_name, on_bar)
     # Close button + rounded border.
     g.fill_circle(w - 6, 5, 3, on_bar)
+    # The maximize button, left of it (fmrb_app_layout.c: one picture for
+    # every engine's frame).
+    FmrbSpxApp.fmrb_spx_app_max_button_draw if @_resizable
     # The resize mark, under the border.
     draw_resize_mark(w, h) if @_resizable
     g.draw_round_rect(0, 0, w, h, CORNER_R, FmrbConst::THEME_BORDER)
@@ -1749,6 +1752,15 @@ class FmrbApp
           # stopped it.
           stop
         end
+      end
+    end
+    # The maximize button's picture while it is pressed. What the press does
+    # is the kernel's (input_router.rb).
+    if @_resizable && ev[:button] == 1
+      if ev[:type] == :mouse_down
+        FmrbSpxApp.fmrb_spx_app_max_button_event(1, ev[:wx], ev[:wy])
+      elsif ev[:type] == :mouse_up
+        FmrbSpxApp.fmrb_spx_app_max_button_event(0, ev[:wx], ev[:wy])
       end
     end
     # A right click on the title bar opens the window menu (doc/window_menu).
@@ -1977,6 +1989,8 @@ class FmrbApp
       my = h["y"]
       @pos_x = mx if mx.is_a?(Integer)
       @pos_y = my if my.is_a?(Integer)
+      # a maximized window that was moved is not maximized any more
+      FmrbSpxApp.fmrb_spx_app_max_button_refresh if @_resizable
     elsif cmd == "quit_request" || cmd == "long_press" || cmd == "focus" || cmd == "blur" ||
           cmd == "before_park"
       _handle_system_control(h)

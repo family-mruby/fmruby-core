@@ -442,6 +442,19 @@ static mp_obj_t fmrb_is_file_app(void) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_0(fmrb_is_file_app_obj, fmrb_is_file_app);
 
+/* The maximize button of the app's frame (fmrb_app_layout.h). */
+static mp_obj_t fmrb_max_button_draw(void) {
+    fmrb_mp_bridge_max_button_draw();
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_0(fmrb_max_button_draw_obj, fmrb_max_button_draw);
+
+static mp_obj_t fmrb_max_button_event(mp_obj_t down, mp_obj_t wx, mp_obj_t wy) {
+    fmrb_mp_bridge_max_button_event(mp_obj_is_true(down), mp_obj_get_int(wx), mp_obj_get_int(wy));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_3(fmrb_max_button_event_obj, fmrb_max_button_event);
+
 static mp_obj_t fmrb_should_exit(void) {
     return mp_obj_new_bool(fmrb_mp_bridge_should_exit());
 }
@@ -656,6 +669,12 @@ static void dispatch_control(mp_obj_t app, const uint8_t *data, size_t size) {
         }
         return;
     }
+    if (strcmp(c, "moved") == 0) {
+        // The kernel moved the window. The place is read from the context when
+        // it is needed; the frame's maximize button may have to change.
+        fmrb_mp_bridge_max_button_refresh();
+        return;
+    }
     if (strcmp(c, "suspend") == 0 || strcmp(c, "resume") == 0 ||
         strcmp(c, "stop") == 0 || strcmp(c, "clear_and_stop") == 0 ||
         strcmp(c, "quit_request") == 0) {
@@ -793,6 +812,8 @@ static const mp_rom_map_elem_t fmrb_module_globals_table[] = {
     { MP_ROM_QSTR(MP_QSTR_send_message), MP_ROM_PTR(&fmrb_send_message_obj) },
     { MP_ROM_QSTR(MP_QSTR_set_window_pos), MP_ROM_PTR(&fmrb_set_window_pos_obj) },
     { MP_ROM_QSTR(MP_QSTR_is_file_app), MP_ROM_PTR(&fmrb_is_file_app_obj) },
+    { MP_ROM_QSTR(MP_QSTR_max_button_draw), MP_ROM_PTR(&fmrb_max_button_draw_obj) },
+    { MP_ROM_QSTR(MP_QSTR_max_button_event), MP_ROM_PTR(&fmrb_max_button_event_obj) },
     { MP_ROM_QSTR(MP_QSTR_should_exit), MP_ROM_PTR(&fmrb_should_exit_obj) },
     { MP_ROM_QSTR(MP_QSTR_ticks_ms), MP_ROM_PTR(&fmrb_ticks_ms_obj) },
 

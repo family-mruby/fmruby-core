@@ -16,6 +16,7 @@
 #include <string.h>
 #include "fmrb_app.h"
 #include "fmrb_app_canvas.h"
+#include "fmrb_app_layout.h"
 #include "fmrb_gfx.h"
 #include "fmrb_gfx_cmd.h"
 #include "fmrb_hid_decode.h"
@@ -209,6 +210,8 @@ static void draw_frame(shell_t *s)
     submit(&cmd);
     /* Close button. */
     circle(s, w - CLOSE_BTN_CX_OFFSET, CLOSE_BTN_CY, CLOSE_BTN_R, t->text_light);
+    /* The maximize button, left of it. */
+    if (s->resizable) fmrb_app_max_button_draw();
     /* Rounded border. */
     fmrb_gfx_cmd_round_rect(&cmd, cv, 0, 0, (int16_t)w, (int16_t)h, CORNER_R, t->border, false);
     submit(&cmd);
@@ -494,6 +497,8 @@ static void frame_event(shell_t *s, const fmrb_shell_event_t *ev)
         } else if (hit && !s->fullscreen) {
             stop(s);   /* the press was missed, the release is on the button */
         }
+        /* The maximize button's picture; what the press does is the kernel's. */
+        if (s->resizable && !s->fullscreen) fmrb_app_max_button_event(down, ev->wx, ev->wy);
     }
     if (up && ev->button == 3 && ev->wy < TITLE_BAR_H && !s->fullscreen) {
         request_window_menu(s, ev->wx, ev->wy);
@@ -580,6 +585,10 @@ static void dispatch_control(shell_t *s, const fmrb_msg_t *msg)
         s->suspended = true;
         call_hook(s, FMRB_SHELL_HOOK_SUSPEND);
         FMRB_LOGI(TAG, "App %s suspended", s->ctx->app_name);
+    } else if (strcmp(cmd, "moved") == 0) {
+        /* Present reads the place from the context; a maximized window that
+           was moved is not maximized any more. */
+        fmrb_app_max_button_refresh();
     } else if (strcmp(cmd, "resume") == 0) {
         s->suspended = false;
         call_hook(s, FMRB_SHELL_HOOK_RESUME);
@@ -607,8 +616,7 @@ static void dispatch_control(shell_t *s, const fmrb_msg_t *msg)
             request_window_menu(s, c.x, c.y);
         }
     }
-    /* "moved" needs nothing: present reads the place from the context.
-       Other controls (topics, run results) are not offered to these apps. */
+    /* Other controls (topics, run results) are not offered to these apps. */
 }
 
 /* _spin: deliver messages until the wait is over or the app is ending. */

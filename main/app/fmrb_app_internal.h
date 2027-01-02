@@ -108,3 +108,11 @@ bool report_mruby_result(fmrb_app_task_context_t* ctx, mrb_value task);
 
 // fmrb_app_window.c: the hit shapes of frameless windows, one per slot
 extern uint16_t g_hit_shape_len[FMRB_MAX_APPS];
+// Move and resize a window in one step (not below the app's smallest size:
+// the context says what it got), and tell its app about the new size. Both
+// with g_ctx_lock held, for a RUNNING / SUSPENDED app with a window; the first
+// does not tell the app, so the caller can note the result before the app
+// redraws (fmrb_app_layout.c).
+void fmrb_app_place_window_locked(fmrb_app_task_context_t *ctx, uint16_t x, uint16_t y,
+                                  uint16_t width, uint16_t height);
+void fmrb_app_tell_resized_locked(const fmrb_app_task_context_t *ctx);

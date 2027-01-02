@@ -668,11 +668,10 @@ module AppLifecycleMixin
   def request_enter_fullscreen(pid)
     return if @fullscreen_pid == pid
     settle_park
+    # The place to come back to, as it is now (a window the kernel or its app
+    # moved since the list was read).
+    update_window_list
     win = find_window_by_pid(pid)
-    unless win
-      update_window_list
-      win = find_window_by_pid(pid)
-    end
     if win
       @window_geometry = {} unless @window_geometry
       @window_geometry[pid] = { x: win[:x], y: win[:y], w: win[:width], h: win[:height] }
@@ -712,6 +711,11 @@ module AppLifecycleMixin
     _bring_to_front(pid)
     _set_hid_target(pid)
     @hid_target_pid = pid
+    # The app may have drawn its frame before it was back in its place: a
+    # maximized window's button is right from here.
+    update_window_list
+    win = find_window_by_pid(pid)
+    notify_moved(pid) if win && win[:resizable]
   end
 
   # Ask the innermost fullscreen app to close. Restoring what was underneath is

@@ -33,6 +33,19 @@ module InputRouterMixin
   WINDOW_DRAG_TITLE = 0
   WINDOW_DRAG_ANYWHERE = 1
 
+  # The maximize button of a resizable window's title bar
+  # (doc/window_maximize/): its middle from the right edge and the top, and
+  # how far from there a press still hits it. Same as FMRB_MAX_BTN_* in
+  # components/fmrb_common/include/fmrb_layout_geom.h, which draws it.
+  MAX_BUTTON_CX = 17
+  MAX_BUTTON_CY = 5
+  MAX_BUTTON_REACH = 5
+
+  # Two presses on a title this near and this soon are a double-click, which
+  # does what the button does.
+  TITLE_DOUBLE_MS = 400
+  TITLE_DOUBLE_PX = 4
+
   def handle_hid_event(msg)
     data_binary = msg[:data]
     src_pid = msg[:src_pid]
@@ -144,6 +157,17 @@ module InputRouterMixin
         # The press goes to the app now, unless an anywhere-drag holds it.
         hold_press = false
 
+        # A resizable window's title bar: the maximize button, and the title
+        # for a double-click. The second press of one is the kernel's: the app
+        # is not given it nor its release, and no drag starts.
+        sizable = !in_fullscreen && !frameless && button == 1 && target_window[:resizable] == true
+        if title_double_click?(sizable, target_window, relative_x, relative_y, x, y)
+          @capture_mode = :taken
+          @capture_pid = target_pid
+          toggle_window_max(target_pid)
+          return
+        end
+
         # Check for resize handle (bottom-right 10x10 area) first
         # Only for resizable windows
         if !in_fullscreen && target_window[:resizable] &&
@@ -171,10 +195,16 @@ module InputRouterMixin
           send_resize_preview("resize_preview_start",
                               win_x, win_y, win_width, win_height)
           Log.info("Start resize: PID #{target_pid}, size=(#{win_width}x#{win_height})")
+        elsif sizable && max_button_hit?(relative_x, relative_y, win_width)
+          # The app is given the press (it draws the button pressed); the
+          # release decides.
+          @capture_mode = :max
+          @capture_pid = target_pid
         # Check if click is in menu bar region (not resizing and not close button)
         elsif !in_fullscreen && !frameless && drag_mode == WINDOW_DRAG_TITLE &&
-              target_name != "system_desktop" && target_name != "system_overlay" && relative_y < 11 && relative_x < win_width - 10
-          # Start drag and capture mouse (excluding close button area on the right)
+              target_name != "system_desktop" && target_name != "system_overlay" && relative_y < 11 &&
+              relative_x < win_width - (target_window[:resizable] ? MAX_BUTTON_CX + MAX_BUTTON_REACH : 10)
+          # Start drag and capture mouse (excluding the buttons' area on the right)
           @capture_mode = :drag
           @capture_pid = target_pid
           @drag_offset_x = x - win_x
@@ -295,9 +325,10 @@ module InputRouterMixin
         # - Drag: forward to @capture_pid so the app sees the cursor leaving.
         # - Anywhere-drag, held or dragging: not forwarded. The app has not
         #   been told of the press, so moves would read as hovering.
+        # - A double-click on a title: not forwarded, as its press was not.
         # - Otherwise: forward to @hid_target_pid (focused window).
         target_pid = if @capture_mode == :resize || @capture_mode == :press ||
-                        @capture_mode == :grab || @capture_mode == :long
+                        @capture_mode == :grab || @capture_mode == :long || @capture_mode == :taken
                        nil
                      else
                        @capture_pid || @hid_target_pid
@@ -367,15 +398,17 @@ module InputRouterMixin
         end
 
       when 5  # Mouse button up
-        # Another button let go while an anywhere-drag holds the left one:
-        # pass it on and keep the hold (the left release settles it).
-        held = @capture_mode == :press || @capture_mode == :grab || @capture_mode == :long
+        # Another button let go while an anywhere-drag, the maximize button or
+        # a title's double-click holds the left one: pass it on and keep the
+        # hold (the left release settles it).
+        held = @capture_mode == :press || @capture_mode == :grab || @capture_mode == :long ||
+               @capture_mode == :max || @capture_mode == :taken
         other_button = held && button != 1
         # Forward to captured window or mouse_down window
         target_pid = @capture_pid || @mouse_down_pid
-        # An anywhere-drag took the press from the app, or a long press has
-        # been told already: nothing to tell it.
-        if (@capture_mode == :grab || @capture_mode == :long) && !other_button
+        # An anywhere-drag or a title's double-click took the press from the
+        # app, or a long press has been told already: nothing to tell it.
+        if (@capture_mode == :grab || @capture_mode == :long || @capture_mode == :taken) && !other_button
           target_pid = nil
         end
         update_window_list(false) if target_pid
@@ -405,6 +438,12 @@ module InputRouterMixin
             end
             order_pending_move_before(target_pid)
             _send_raw_message(target_pid, FmrbConst::MSG_TYPE_HID_EVENT, relative_data)
+
+            # Let go on the maximize button: after the release, so that the
+            # app has drawn the button as it was before it is resized.
+            if @capture_mode == :max && !other_button && max_button_hit?(relative_x, relative_y, win_width)
+              toggle_window_max(target_pid)
+            end
 
             # Close-button click: ask non-mruby apps to stop via APP_CONTROL so
             # their runtime can unwind in its own context (Lua hook / BASIC
@@ -599,8 +638,54 @@ module InputRouterMixin
     Log.error("tick_long_press failed: #{e.class}: #{e.message}")
   end
 
-  # Whether the app runs a Ruby base, the only one that knows "long_press"
-  # (and "moved"); the other runtimes are not sent them.
+  # Whether (rx, ry), relative to a window of width w, hits its maximize
+  # button.
+  def max_button_hit?(rx, ry, w)
+    dx = rx - (w - MAX_BUTTON_CX)
+    dy = ry - MAX_BUTTON_CY
+    dx >= -MAX_BUTTON_REACH && dx <= MAX_BUTTON_REACH &&
+      dy >= -MAX_BUTTON_REACH && dy <= MAX_BUTTON_REACH
+  end
+
+  # Maximize a window, or put a maximized one back (fmrb_app_layout.c, which
+  # also tells the app its new size and place).
+  def toggle_window_max(pid)
+    mark_window_list_dirty if _toggle_window_max(pid)
+  end
+
+  # From mouse down: whether this press and the one before make a double-click
+  # on the title of win (sizable: a resizable window with a title bar, pressed
+  # with the left button), and remember this one for the next. The title is
+  # the bar's rows right of the menu button and left of the maximize button.
+  # The first press drags the window while it is held, so a hand that shook
+  # has moved it a little: the window goes back to where it was first (else a
+  # maximized window would no longer be one). Moved farther, it was a drag.
+  def title_double_click?(sizable, win, rx, ry, x, y)
+    pid = win[:pid]
+    on_title = sizable && ry >= 0 && ry < 11 && rx >= 14 &&
+               rx < win[:width] - (MAX_BUTTON_CX + MAX_BUTTON_REACH)
+    now = Machine.board_millis
+    again = on_title && @title_pid == pid && now - @title_ms <= TITLE_DOUBLE_MS &&
+            (x - @title_x).abs <= TITLE_DOUBLE_PX && (y - @title_y).abs <= TITLE_DOUBLE_PX &&
+            (win[:x] - @title_win_x).abs <= TITLE_DOUBLE_PX && (win[:y] - @title_win_y).abs <= TITLE_DOUBLE_PX
+    if again
+      @title_pid = -1
+      if win[:x] != @title_win_x || win[:y] != @title_win_y
+        _update_window_position(pid, @title_win_x, @title_win_y)
+      end
+      return true
+    end
+    @title_pid = on_title ? pid : -1
+    @title_ms = now
+    @title_x = x
+    @title_y = y
+    @title_win_x = win[:x]
+    @title_win_y = win[:y]
+    false
+  end
+
+  # Whether the app runs a Ruby base, the only one that knows "long_press";
+  # the other runtimes are not sent it.
   def long_press_runtime?(pid)
     info = _get_app_info(pid)
     return false unless info
@@ -609,16 +694,18 @@ module InputRouterMixin
   end
 
   # Tell an app the kernel has moved its window (end of a drag), so its
-  # pos_x / pos_y say where it is. The base handles it without a hook; only
-  # the Ruby runtimes have that base, so the others are not sent it.
+  # pos_x / pos_y say where it is, and a maximized window's button changes
+  # back. Every base handles it without a hook; the BASIC runtime has none.
+  # Lua, Python and wasm apps need it only for the button.
   def notify_moved(pid)
     info = _get_app_info(pid)
     return unless info
     vm = info[:vm_type]
-    return unless vm == :mruby || vm == :native
     update_window_list(false)
     win = find_window_by_pid(pid)
     return unless win
+    return unless vm == :mruby || vm == :native ||
+                  (win[:resizable] && (vm == :lua || vm == :micropython || vm == :wasm))
     data = MessagePack.pack({ "cmd" => "moved", "x" => win[:x], "y" => win[:y] })
     _send_raw_message(pid, FmrbConst::MSG_TYPE_APP_CONTROL, data)
   rescue => e

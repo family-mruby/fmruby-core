@@ -160,6 +160,7 @@ class FmrbApp
         # runs the program), so a framed window has its frame before the
         # app's first drawing: an app needs no draw_window_frame of its own.
         _build_frame_block
+        _max_button_draw if @_resizable
         _apply_rounded_corner_regions
       end
     else
@@ -201,6 +202,9 @@ class FmrbApp
     if @_frame_block
       @_frame_block.draw(w: @window_width, h: @window_height)
     end
+    # The maximize button, left of the close button. Drawn in C
+    # (fmrb_app_layout.c: one picture for every engine's frame).
+    _max_button_draw if @_resizable && @_canvas
     # Re-stamp the 3 outer pixels of each rounded corner with the canvas
     # color key, so resize / clear-induced opaque pixels there composite
     # as transparent again. Runs after the frame draw so the round-rect
@@ -656,6 +660,11 @@ class FmrbApp
           stop
         end
       end
+    end
+    # The maximize button's picture while it is pressed. What the press does
+    # is the kernel's (input_router.rb).
+    if @_resizable && ev[:button] == 1 && (ev[:type] == :mouse_down || ev[:type] == :mouse_up)
+      _max_button_event(ev[:type] == :mouse_down, ev[:wx], ev[:wy])
     end
     # A right click on the title bar opens the window menu on the desktop
     # (doc/window_menu: Send to, Reload for a file app, Close). A fullscreen

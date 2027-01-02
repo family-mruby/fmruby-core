@@ -112,7 +112,7 @@ class FmrbKernelImpl < FmrbKernel
 
     # Mouse capture state (for drag and resize only)
     @capture_pid = nil     # Window that captured mouse
-    @capture_mode = nil    # :drag, :resize, :press, :grab, :long, or nil
+    @capture_mode = nil    # :drag, :resize, :press, :grab, :long, :max, :taken, or nil
 
     # Drag state (only valid when @capture_mode == :drag, or :press / :grab
     # for an anywhere-drag: the press held back, then the drag)
@@ -135,6 +135,15 @@ class FmrbKernelImpl < FmrbKernel
     @resize_start_height = 0
     @resize_start_x = 0
     @resize_start_y = 0
+
+    # The last press on a resizable window's title, for a double-click: whose
+    # (-1: none), when and where, and where the window was
+    @title_pid = -1
+    @title_ms = 0
+    @title_x = 0
+    @title_y = 0
+    @title_win_x = 0
+    @title_win_y = 0
 
     # Window list optimization
     @window_list_dirty = true

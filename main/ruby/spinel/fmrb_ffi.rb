@@ -42,6 +42,7 @@ module FmrbSpx
   ffi_func :fmrb_spx_bring_to_front, [:int], :int
   ffi_func :fmrb_spx_update_window_pos, [:int, :int, :int], :int
   ffi_func :fmrb_spx_update_window_size, [:int, :int, :int], :int
+  ffi_func :fmrb_spx_toggle_window_max, [:int], :int
   ffi_func :fmrb_spx_set_app_fullscreen, [:int, :int, :int, :int], :int
   # the screen the display switches to for the app as the fullscreen top,
   # packed (w << 16 | h) or 0; screen mode

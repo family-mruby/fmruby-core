@@ -22,6 +22,7 @@
 #include "fmrb_gen/fmrb_boundary.h"
 #include "fmrb_boundary_msg.h"
 #include "fmrb_app.h"
+#include "fmrb_app_layout.h"
 #include "fmrb_app_shell.h"
 #include "fmrb_app_canvas.h"
 #include "fmrb_gfx_drawer.h"
@@ -326,6 +327,8 @@ int32_t fmrb_bnd_app_set_window_position(int32_t x, int32_t y)
     ctx->window_pos_x = (uint16_t)x;
     ctx->window_pos_y = (uint16_t)y;
     fmrb_app_window_moved();
+    // A maximized window that moves itself is not maximized any more.
+    fmrb_app_max_button_refresh();
     return 0;
 }
 

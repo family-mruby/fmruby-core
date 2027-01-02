@@ -14,6 +14,7 @@
 #include <time.h>
 #include <sys/time.h>
 #include "fmrb_app.h"
+#include "fmrb_app_layout.h"
 #include "fmrb_app_uart.h"
 #include "fmrb_gfx.h"
 #include "fmrb_app_canvas.h"
@@ -230,6 +231,24 @@ int fmrb_spx_app_set_hit_shape(const char *data, int len)
     if (!ctx || len < 0) return 0;
     return fmrb_app_set_hit_shape((uint8_t)ctx->app_id, (const uint8_t *)data,
                                   (size_t)len) == FMRB_OK ? 1 : 0;
+}
+
+int fmrb_spx_app_max_button_draw(void)
+{
+    fmrb_app_max_button_draw();
+    return 0;
+}
+
+int fmrb_spx_app_max_button_event(int down, int wx, int wy)
+{
+    fmrb_app_max_button_event(down != 0, wx, wy);
+    return 0;
+}
+
+int fmrb_spx_app_max_button_refresh(void)
+{
+    fmrb_app_max_button_refresh();
+    return 0;
 }
 
 /* FmrbApp._hit_sprite_place: a hit-marked sprite moved or was shown/hidden.

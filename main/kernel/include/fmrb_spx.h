@@ -99,6 +99,8 @@ int fmrb_spx_set_focused_window(int win_id); /**< 0 ok, negative error */
 int fmrb_spx_bring_to_front(int pid);        /**< 1 ok, 0 no, negative error */
 int fmrb_spx_update_window_pos(int pid, int x, int y);   /**< 1/0/neg */
 int fmrb_spx_update_window_size(int pid, int w, int h);  /**< 1/0/neg */
+/** Maximize a window or put a maximized one back (fmrb_app_layout.h). 1/0 */
+int fmrb_spx_toggle_window_max(int pid);
 /** Switch a running app between windowed and fullscreen (no respawn). 1/0/neg */
 int fmrb_spx_set_app_fullscreen(int pid, int on, int w, int h);
 /** The screen the display switches to while app pid is the fullscreen top,

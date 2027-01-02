@@ -98,6 +98,12 @@ bool fmrb_mp_bridge_send(int dest_pid, int msg_type, const uint8_t *data, uint32
 /** Update this app's window position (the canvas follows on the next present). */
 void fmrb_mp_bridge_set_window_pos(int32_t x, int32_t y);
 
+/** The maximize button of this app's frame (fmrb_app_layout.h): draw it over
+ *  the frame, its press and release, and after the window was moved. */
+void fmrb_mp_bridge_max_button_draw(void);
+void fmrb_mp_bridge_max_button_event(bool down, int32_t wx, int32_t wy);
+void fmrb_mp_bridge_max_button_refresh(void);
+
 /** True when this app was started from a file rather than built in. */
 bool fmrb_mp_bridge_is_file_app(void);
 

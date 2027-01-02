@@ -248,6 +248,26 @@ class FmrbApp
     @_bg_canvas = nil
   end
 
+  # The frame's maximize button is drawn in C (fmrb_app_layout.c): the same
+  # commands, for a window as the user left it. What a press of it does is
+  # the kernel's, so nothing more happens in a scene.
+  def _max_button_draw
+    return if !@_resizable || @_fullscreen || !@_canvas
+    g = window_gfx
+    bar = FmrbConst::THEME_MENU_BG
+    ink = FmrbConst::THEME_TEXT_LIGHT
+    w = @window_width
+    left = w - 23
+    if 15 + @_name.to_s.bytesize * 6 > left
+      g.fill_rect(left, 2, w - 2 - left, 1, bar)
+      g.fill_rect(left, 3, w - 1 - left, 7, bar)
+      g.fill_circle(w - 6, 5, 3, ink)
+    end
+    g.draw_rect(w - 20, 2, 7, 7, ink)
+  end
+
+  def _max_button_event(_down, _wx, _wy) = nil
+
   def _spin(_ms) = nil
   def _cleanup = nil
   def _create_canvas(_w, _h, _z, _t, _tc) = (Regress::Env.ids += 1)

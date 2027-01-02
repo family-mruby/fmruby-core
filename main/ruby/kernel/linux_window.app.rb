@@ -97,11 +97,12 @@ class LinuxWindowApp < FmrbApp
     window_gfx.fill_rect(3, 3, 9, 1, on_bar)
     window_gfx.fill_rect(3, 5, 9, 1, on_bar)
     window_gfx.fill_rect(3, 7, 9, 1, on_bar)
-    room = w - 15 - 14
+    room = w - 15 - 25   # up to the maximize button
     t = @title.to_s
     t = FmrbI18n.truncate_to(t, room) if @gfx.text_width(t) > room
     window_gfx.draw_text(15, 2, t, on_bar)
     window_gfx.fill_circle(w - CLOSE_BTN_CX_OFFSET, CLOSE_BTN_CY, CLOSE_BTN_R, on_bar)
+    _max_button_draw
     # The resize mark, as on every resizable window. The window manager's
     # corner (the bottom-right 10x10) stays Family mruby's for the pointer
     # even where the hole beside the mark shows the Linux window

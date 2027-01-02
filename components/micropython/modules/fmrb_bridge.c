@@ -15,6 +15,7 @@
 #include "fmrb_app.h"
 #include "fmrb_err.h"
 #include "fmrb_app_canvas.h"
+#include "fmrb_app_layout.h"
 #include "fmrb_hal_file.h"
 #include "fmrb_kernel.h"
 #include "fmrb_link_protocol.h"
@@ -168,6 +169,20 @@ void fmrb_mp_bridge_set_window_pos(int32_t x, int32_t y) {
     }
     ctx->window_pos_x = (uint16_t)x;
     ctx->window_pos_y = (uint16_t)y;
+    // A maximized window that moves itself is not maximized any more.
+    fmrb_app_max_button_refresh();
+}
+
+void fmrb_mp_bridge_max_button_draw(void) {
+    fmrb_app_max_button_draw();
+}
+
+void fmrb_mp_bridge_max_button_event(bool down, int32_t wx, int32_t wy) {
+    fmrb_app_max_button_event(down, (int)wx, (int)wy);
+}
+
+void fmrb_mp_bridge_max_button_refresh(void) {
+    fmrb_app_max_button_refresh();
 }
 
 /* The nine theme colours, in the order of fmrb_theme_t. Copied out rather

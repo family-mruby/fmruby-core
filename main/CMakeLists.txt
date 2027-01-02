@@ -15,6 +15,9 @@ set(COMPONENT_SRCS
     "app/fmrb_app_task.c"
     "app/fmrb_app_error.c"
     "app/fmrb_app_window.c"
+    # Maximize, half screen and back, and the maximize button (doc/window_maximize).
+    "app/fmrb_app_layout.c"
+    "app/fmrb_layout_geom.c"
     "app/fmrb_app_pack.c"
     "app/fmrb_app_spawner.c"
     # The app shell (doc/app_boundary W3): window, frame and life in C for an

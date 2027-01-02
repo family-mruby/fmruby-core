@@ -130,6 +130,7 @@ class FmrbKernel
     FmrbSpx.fmrb_spx_window_hit(pid, x, y) == 1
   end
   def _update_window_size(pid, w, h);     FmrbSpx.fmrb_spx_update_window_size(pid, w, h) == 1; end
+  def _toggle_window_max(pid);            FmrbSpx.fmrb_spx_toggle_window_max(pid) == 1; end
   # Runtime window <-> fullscreen switch. Spinel has no bool FFI arg, so the flag
   # crosses as an int.
   def _set_app_fullscreen(pid, on, w, h)

@@ -109,6 +109,12 @@ class TestKernel
     @press_x = 0
     @press_y = 0
     @press_data = ""
+    @title_pid = -1
+    @title_ms = 0
+    @title_x = 0
+    @title_y = 0
+    @title_win_x = 0
+    @title_win_y = 0
   end
 
   # Window fixtures. Symbol keys, matching what the C _get_window_list returns.
@@ -151,6 +157,11 @@ class TestKernel
 
   def _update_window_size(pid, w, h)
     puts "  > update_size pid=#{pid} w=#{w} h=#{h}" if $trace
+    true
+  end
+
+  def _toggle_window_max(pid)
+    puts "  > toggle_max pid=#{pid}" if $trace
     true
   end
 

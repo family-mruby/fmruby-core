@@ -81,6 +81,11 @@ int fmrb_spx_app_set_window_param(int which, int value);
 /** @brief Declare this app's hit shape (fmrb_app_set_hit_shape); len 0 withdraws. 1 ok, 0 refused. */
 int fmrb_spx_app_set_hit_shape(const char *data, int len);
 /** @brief Move / show / hide a hit-marked sprite's entries (fmrb_app_hit_shape_place_sprite). */
+/* The maximize button of this app's frame (fmrb_app_layout.h): draw it over
+ * the frame, its press and release, and after the window was moved. */
+int fmrb_spx_app_max_button_draw(void);
+int fmrb_spx_app_max_button_event(int down, int wx, int wy);
+int fmrb_spx_app_max_button_refresh(void);
 int fmrb_spx_app_hit_sprite_place(int sprite_id, int x, int y, int visible);
 
 /** 1 if this app was loaded from a file (FMRB_LOAD_MODE_FILE), else 0. */
