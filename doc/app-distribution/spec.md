@@ -63,7 +63,7 @@ Ruby (および Lua / BASIC / MicroPython) で書いたアプリを、Web で公
 | `default_window_width` / `_height` | 100 | Window の大きさ。**既定は 100x100 = 1 行 15 文字ほど**。狭い |
 | `default_window_pos_x` / `_y` | 50 | Window の位置 |
 | `min_window_width` / `_height` | 0 | 縮小の下限 |
-| `resizable` | 0 | 大きさを変えられるか |
+| `resizable` | 0 | 大きさを変えられるか。1 のとき、右下の角で大きさを変えられ、タイトルバーの閉じるボタンの左に最大化ボタンが出る。ボタンかタイトルバーのダブルクリックで、Window がメニューバー (上の 13 画素) の下いっぱいに広がり、もう一度で元の位置と大きさに戻る。どちらの操作もアプリには `on_resize` で届く。枠なし (`window_frame = "none"`)・全画面には出ない (doc/window_maximize) |
 | `rounded_corners` | 1 | 角の丸め |
 | `window_frame` | `"normal"` | `"none"` で枠・タイトルバー・閉じるボタンの無い Window。地は透ける色で、アプリが描いた所だけが見える (3.4 節) |
 | `window_drag` | 枠つきは `"title"`、枠なしは `"anywhere"` | カーネルが Window をどこで掴んで動かすか。`"title"` はタイトルバー、`"anywhere"` はどこでも (4 px より動いたらドラッグ、動かずに離したらクリック)、`"none"` は動かさない (3.4 節) |

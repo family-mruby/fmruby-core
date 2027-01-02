@@ -280,9 +280,16 @@ class FmrbApp
 
   # 右下の角で大きさを変えられるか <<en>> Whether the window resizes from its corner
   #
-  # .app.toml の resizable。枠の右下に印が出る。
+  # .app.toml の resizable。枠の右下に印が、タイトルバーの閉じるボタンの左に
+  # 最大化ボタンが出る。ボタンを押すか、タイトルバーをダブルクリックすると、
+  # Window はメニューバーの下いっぱいに広がり、もう一度で元の位置と大きさに
+  # 戻る。操作はシステムが受け持ち、アプリには `on_resize` が来る。
   # <<en>>
-  # The app's .app.toml resizable; the frame shows the mark at the corner.
+  # The app's .app.toml resizable; the frame shows the mark at the corner and,
+  # left of the close button, the maximize button. The button, or a
+  # double-click on the title bar, makes the window fill everything below the
+  # menu bar; doing it again puts the window back where it was, at its size.
+  # The system does this; the app gets `on_resize`.
   # ```ruby
   # pad = resizable? ? 9 : 0
   # ```
@@ -989,7 +996,8 @@ class FmrbApp
 
   # Window のふちと題名を描き直す <<en>> Redraw the frame and the title
   #
-  # タイトルバーとわく、閉じるボタンを描きます。全画面のときは何もしません。
+  # タイトルバーとわく、閉じるボタン、大きさを変えられる Window では
+  # 最大化ボタンも描きます。全画面のときは何もしません。
   #
   # **ふつうは呼ばなくてよい。** 起動したときは基底が描き、
   # clear_user_area も区画を塗った後に枠を描き直します。大きさが変わった
@@ -1005,8 +1013,8 @@ class FmrbApp
   # @gfx.present
   # ```
   # <<en>>
-  # Draws the title bar, the border and the close button. Does nothing in
-  # full screen.
+  # Draws the title bar, the border, the close button and, on a resizable
+  # window, the maximize button. Does nothing in full screen.
   #
   # **Usually there is no need to call it.** The base draws the frame when
   # the app starts, and clear_user_area draws it again after painting the

@@ -22,8 +22,9 @@
   知らせ (`apps_changed`、`focus_changed`) の通り道はすでにある。
 - Linux の Window は代役アプリの中身の位置に、コンポジタが置き直す。代役アプリを
   動かせば Linux の Window も動く。
-- 最大化と Super+矢印 (L13) は C (native/backend/native_winops.c) で、
-  これも上の関数を呼んでいるだけ。
+- 最大化は全機種で C の共通の関数 (main/app/fmrb_app_layout.c、
+  doc/window_maximize) が行う。ネイティブ版の Super+矢印 (L13、
+  native/backend/native_winops.c) も同じ関数を呼ぶ。
 
 ## 方針
 
@@ -98,8 +99,8 @@
 
 - **修飾キー**: Linux 版は Super、ブラウザ版は Alt (Super は Windows に取られる)。
   設定で変えられる。
-- **L13 の最大化・Super+矢印**: arranger が動いている間は C 側
-  (native_winops.c) を止め、全部 arranger に回す。arranger を止めれば
+- **最大化ボタンと L13 の Super+矢印**: arranger が動いている間は C 側
+  (fmrb_app_layout.c・native_winops.c) を止め、全部 arranger に回す。arranger を止めれば
   今の動きに戻る。
 - **大きさを変えられない Window**: 並べる対象から外して浮かせる (ダイアログと同じ扱い)。
 - **自動起動はサービスの仕組みを使う**: /etc/services.toml の `app =` 項目
