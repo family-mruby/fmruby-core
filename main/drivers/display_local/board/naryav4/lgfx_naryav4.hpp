@@ -39,6 +39,7 @@
 #include "fmrb_pin_assign.h"
 
 #include "dpi_fb_align.hpp"
+#include "naryav4_hdmi_mode.h"
 
 // Display mode. Fixed by P0 measurement; see the file comment before changing
 // any of it.
@@ -58,8 +59,7 @@
 //
 // 426x240 x3 = 1278x720 also lands on this mode exactly, and 16:9 removes the
 // 4:3 stretch a 800x600 signal suffered on a widescreen monitor.
-#define NARYAV4_HDMI_W          1280
-#define NARYAV4_HDMI_H          720
+// The numbers are in naryav4_hdmi_mode.h.
 #define NARYAV4_DSI_LANES       2
 #define NARYAV4_DSI_LANE_MBPS   1000
 #define NARYAV4_DSI_LDO_CHAN    3
@@ -155,28 +155,27 @@ private:
             return false;
         }
 
-        // 800x600@60, VESA timing. Same numbers as the driver's own
-        // LT8912B_800x600_PANEL_60HZ_DPI_CONFIG / VIDEO_TIMING_800x600_60Hz
-        // macros, spelled out here for the same C++ reason as above.
+        // The timing is naryav4_hdmi_mode.h's, spelled out here rather than
+        // through the driver's macros for the same C++ reason as above.
         //
-        // dpi_clk_src stays at DEFAULT (PLL_F240M): 240/6 = exactly 40MHz.
+        // dpi_clk_src stays at DEFAULT (PLL_F240M): 240/3 = exactly 80MHz.
         // Do not move this to APLL -- it produces the same nominal frequency
         // with fractional-divider jitter, and the LT8912B's DDS never locks to
         // it (measured both ways, doc/naryav4/report/p0.md).
         _dpi = {};
         _dpi.virtual_channel    = 0;
         _dpi.dpi_clk_src        = MIPI_DSI_DPI_CLK_SRC_DEFAULT;
-        _dpi.dpi_clock_freq_mhz = 80;
+        _dpi.dpi_clock_freq_mhz = NARYAV4_HDMI_PCLK_MHZ;
         _dpi.pixel_format       = LCD_COLOR_PIXEL_FORMAT_RGB888;
         _dpi.num_fbs            = 1;
         _dpi.video_timing.h_size            = NARYAV4_HDMI_W;
         _dpi.video_timing.v_size            = NARYAV4_HDMI_H;
-        _dpi.video_timing.hsync_pulse_width = 40;
-        _dpi.video_timing.hsync_back_porch  = 220;
-        _dpi.video_timing.hsync_front_porch = 110;
-        _dpi.video_timing.vsync_pulse_width = 5;
-        _dpi.video_timing.vsync_back_porch  = 20;
-        _dpi.video_timing.vsync_front_porch = 5;
+        _dpi.video_timing.hsync_pulse_width = NARYAV4_HDMI_HS;
+        _dpi.video_timing.hsync_back_porch  = NARYAV4_HDMI_HBP;
+        _dpi.video_timing.hsync_front_porch = NARYAV4_HDMI_HFP;
+        _dpi.video_timing.vsync_pulse_width = NARYAV4_HDMI_VS;
+        _dpi.video_timing.vsync_back_porch  = NARYAV4_HDMI_VBP;
+        _dpi.video_timing.vsync_front_porch = NARYAV4_HDMI_VFP;
         _dpi.flags.disable_lp   = true;
 
         // The same numbers on the bridge side. Not the driver's own
@@ -184,21 +183,21 @@ private:
         // 64MHz, which the P4 cannot divide exactly (240/64 = 3.75, rounded to
         // 60MHz) -- the case P0 measured as broken.
         lt8912b_vendor_config_t vendor = {};
-        vendor.video_timing.hfp          = 110;
-        vendor.video_timing.hs           = 40;
-        vendor.video_timing.hbp          = 220;
-        vendor.video_timing.hact         = 1280;
-        vendor.video_timing.htotal       = 1650;
-        vendor.video_timing.vfp          = 5;
-        vendor.video_timing.vs           = 5;
-        vendor.video_timing.vbp          = 20;
-        vendor.video_timing.vact         = 720;
-        vendor.video_timing.vtotal       = 750;
+        vendor.video_timing.hfp          = NARYAV4_HDMI_HFP;
+        vendor.video_timing.hs           = NARYAV4_HDMI_HS;
+        vendor.video_timing.hbp          = NARYAV4_HDMI_HBP;
+        vendor.video_timing.hact         = NARYAV4_HDMI_W;
+        vendor.video_timing.htotal       = NARYAV4_HDMI_HTOTAL;
+        vendor.video_timing.vfp          = NARYAV4_HDMI_VFP;
+        vendor.video_timing.vs           = NARYAV4_HDMI_VS;
+        vendor.video_timing.vbp          = NARYAV4_HDMI_VBP;
+        vendor.video_timing.vact         = NARYAV4_HDMI_H;
+        vendor.video_timing.vtotal       = NARYAV4_HDMI_VTOTAL;
         vendor.video_timing.h_polarity   = 1;
         vendor.video_timing.v_polarity   = 1;
-        vendor.video_timing.vic          = 4;
-        vendor.video_timing.aspect_ratio = LT8912B_ASPECT_RATION_16_9;
-        vendor.video_timing.pclk_mhz     = 80;
+        vendor.video_timing.vic          = NARYAV4_HDMI_VIC;
+        vendor.video_timing.aspect_ratio = NARYAV4_HDMI_ASPECT;
+        vendor.video_timing.pclk_mhz     = NARYAV4_HDMI_PCLK_MHZ;
         vendor.mipi_config.dsi_bus    = dsi;
         vendor.mipi_config.dpi_config = &_dpi;
         vendor.mipi_config.lane_num   = NARYAV4_DSI_LANES;
@@ -235,8 +234,46 @@ private:
                   NARYAV4_HDMI_W, NARYAV4_HDMI_H, _fb,
                   dpi_fb_is_aligned(_fb) ? "aligned" : "UNALIGNED",
                   (unsigned)fb_pad);
+#if FMRB_HDMI_MODE != 0
+        xTaskCreate(mode_trial_task, "hdmi_trial", 4096, this, 2, nullptr);
+#endif
         return true;
     }
+
+#if FMRB_HDMI_MODE != 0
+    static bool rd(esp_lcd_panel_io_handle_t io, int reg, uint8_t *v)
+    {
+        return esp_lcd_panel_io_rx_param(io, reg, v, 1) == ESP_OK;
+    }
+
+    // What the bridge makes of a trial mode, once a second for a minute: its
+    // count of a line (main page 0x9c/0x9d, a 800MHz reference, so htotal x 10
+    // at an exact 80MHz) and its DDS word (CEC page 0x0c..0x0f, 0x16C16 a MHz).
+    // A locked DDS stays within +/-0.01% (doc/naryav4/report/p2.md).
+    static void mode_trial_task(void *arg)
+    {
+        auto self = static_cast<Panel_Naryav4Hdmi *>(arg);
+        static const char *TAG = "hdmi_trial";
+        FMRB_LOGI(TAG, "mode %d: %dx%d of %dx%d, line count %d expected", FMRB_HDMI_MODE,
+                  NARYAV4_HDMI_W, NARYAV4_HDMI_H, NARYAV4_HDMI_HTOTAL, NARYAV4_HDMI_VTOTAL,
+                  NARYAV4_HDMI_HTOTAL * 800 / NARYAV4_HDMI_PCLK_MHZ);
+        for (int i = 1; i <= 60; ++i) {
+            vTaskDelay(pdMS_TO_TICKS(1000));
+            uint8_t h[2] = {}, v[2] = {}, d[4] = {};
+            bool ok = rd(self->_io.main, 0x9c, &h[0]) && rd(self->_io.main, 0x9d, &h[1])
+                   && rd(self->_io.main, 0x9e, &v[0]) && rd(self->_io.main, 0x9f, &v[1]);
+            for (int n = 0; ok && n < 4; ++n) ok = rd(self->_io.cec_dsi, 0x0c + n, &d[n]);
+            if (!ok) {
+                FMRB_LOGW(TAG, "t=%d the bridge did not answer", i);
+                continue;
+            }
+            uint32_t dds = d[0] | (d[1] << 8) | ((uint32_t)d[2] << 16) | ((uint32_t)d[3] << 24);
+            FMRB_LOGI(TAG, "t=%d line=%u frame=%u dds=0x%08x", i, (unsigned)(h[0] | (h[1] << 8)),
+                      (unsigned)(v[0] | (v[1] << 8)), (unsigned)dds);
+        }
+        vTaskDelete(nullptr);
+    }
+#endif
 
     bool build_line_table(void)
     {

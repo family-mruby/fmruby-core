@@ -746,6 +746,13 @@ if(IDF_TARGET STREQUAL "linux")
         "-Wl,--wrap=esp_log_system_timestamp")
 endif()
 
+# FMRB_HDMI_MODE=1 or 2 in the environment builds the NARYA v4 with a trial
+# HDMI mode (board/naryav4/naryav4_hdmi_mode.h). Read when CMake configures.
+if(FMRB_HW_TARGET STREQUAL "NARYAv4" AND "$ENV{FMRB_HDMI_MODE}" MATCHES "^[12]$")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_HDMI_MODE=$ENV{FMRB_HDMI_MODE})
+    message(STATUS "FMRB_HDMI_MODE=$ENV{FMRB_HDMI_MODE}: a trial HDMI mode")
+endif()
+
 if(FMRB_PARTIAL_PRESENT)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE FMRB_PARTIAL_PRESENT=${FMRB_PARTIAL_PRESENT})
     if(IDF_TARGET STREQUAL "esp32p4")

@@ -502,6 +502,9 @@ ENGINE_ENV_OPTS = [
   # P4 only, for trials: 1 puts in the long sleep of the edge target
   # (lib/upstream/family_mruby_esp32p4.rb; doc/cloudflare/instruction_s2.md).
   "-e FMRB_LONG_SLEEP=#{ENV['FMRB_LONG_SLEEP']}",
+  # NARYAv4 only, for trials: 1 or 2 picks another HDMI mode
+  # (board/naryav4/naryav4_hdmi_mode.h; doc/naryav4/plan.md, P8).
+  "-e FMRB_HDMI_MODE=#{ENV['FMRB_HDMI_MODE']}",
   # 2: the check of the partial present (doc/reference/partial_present.md)
   # goes in; anything else is the normal build (main/CMakeLists.txt).
   "-e FMRB_PARTIAL_PRESENT=#{ENV['FMRB_PARTIAL_PRESENT']}",
